@@ -84,3 +84,11 @@
     (when seat
       (setf (seat-removed-p seat) t
             (seat-keymap seat) nil))))
+
+;;; river_xkb_binding_v1
+;;;
+;;; Only pressed is handled: released and stop_repeat keep the generated no-ops.
+
+(defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
+  (let ((work (press-binding *wm* proxy)))
+    (when work (post (wm-mailbox *wm*) work))))

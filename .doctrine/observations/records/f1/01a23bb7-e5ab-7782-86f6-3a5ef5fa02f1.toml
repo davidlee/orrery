@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23bb7-e5ab-7782-86f6-3a5ef5fa02f1"
+recorded_at = "2026-12-03T11:43:57.35526181Z"
+kind = "friction"
+summary = "Stale fasl after restoring a mutated source file (2nd sighting)"
+detail = "SL-002 PHASE-06 negative controls: NC1 mutated src/wm/bindings.lisp, ran just test, restored by cp, slept 2 s; NC2 then mutated src/river/river.lisp, slept 2 s, ran just test. That run failed press-runs-target-bound-at-press and press-on-removed-seat-runs-nothing exactly as NC1 did, so bindings.fasl still held NC1's code. A clean run straight after was 356/356 and NC2 alone failed only its own test. Same pattern as the PHASE-04 flake (defkeymap :INHERITED after restoring packages.lisp). Workaround: run one clean just test after each restore before the next control; trust a single red only after a re-run."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

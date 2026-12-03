@@ -72,3 +72,132 @@
     (forget-window wm 'never-focused)
     (is (equal '(w2 w3) (seat-focus-history a)))
     (is (equal '(w3) (seat-focus-history b)))))
+
+;;; Presses: PRESS-BINDING turns a river press into work for the mailbox. The
+;;; keymap is a test-local variable, never *ROOT-KEYMAP*. Commands are closures
+;;; that record into a LOG, a vector of (name . *seat*).
+
+(defvar *test-keymap* nil "A keymap variable for press tests; bound per test.")
+(defvar *test-submap* nil "A second keymap variable, bound as a target (a mode).")
+
+(defun test-keymap (&rest key-target-pairs)
+  "A keymap binding each KEY-STRING to its TARGET in KEY-TARGET-PAIRS."
+  (let ((keymap (empty-keymap)))
+    (loop for (key-string target) on key-target-pairs by #'cddr
+          do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
+    keymap))
+
+(defun rebind-test-keymap (key-string target)
+  "Rebind KEY-STRING to TARGET in *TEST-KEYMAP*, as a queued rebind would."
+  (setf *test-keymap* (keymap-bind *test-keymap* (parse-key key-string) target)))
+
+(defun fresh-binding-proxy ()
+  "A river-xkb-binding-v1 object that is connected to nothing."
+  (make-instance
+   'com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1))
+
+(defun seat-holding (key-string proxy)
+  "A live seat on *TEST-KEYMAP* whose binding table holds PROXY for KEY-STRING."
+  (let ((seat (make-seat :seat-proxy)))
+    (setf (seat-keymap seat) '*test-keymap*
+          (gethash (parse-key key-string) (seat-bindings seat)) proxy)
+    seat))
+
+(defun make-log ()
+  (make-array 0 :adjustable t :fill-pointer t))
+
+(defun recorder (name log)
+  "A command that appends (NAME . *SEAT*) to LOG."
+  (lambda () (vector-push-extend (cons name *seat*) log)))
+
+(defun log-names (log)
+  (map 'list #'car log))
+
+(test press-runs-target-bound-at-press
+  ;; RV-003 F-1: the target is chosen when the press is taken. A rebind queued
+  ;; before the press's work runs must not change what that press runs. An
+  ;; implementation that looks the key up when the thunk runs would run B here,
+  ;; so this test fails against it.
+  (let* ((log (make-log))
+         (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding "Super+x" proxy))
+         (wm (wm-with-seats seat))
+         (work (press-binding wm proxy)))
+    (is (functionp work) "a bound key gave no work: ~S" work)
+    (rebind-test-keymap "Super+x" (recorder :b log))
+    (when (functionp work) (funcall work))
+    (is (equal '(:a) (log-names log))
+        "expected the target bound at press (A) to run once, ran ~S" (log-names log))
+    (is (every (lambda (entry) (eq seat (cdr entry))) log)
+        "*seat* was not bound to the pressed seat: ~S" (map 'list #'cdr log))))
+
+(test press-of-unbound-key-is-nil
+  (let* ((log (make-log))
+         (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
+         (held (fresh-binding-proxy))
+         (seat (seat-holding "Super+x" held))
+         (wm (wm-with-seats seat)))
+    (is (null (press-binding wm (fresh-binding-proxy)))
+        "a proxy no seat holds gave work")
+    (setf *test-keymap* (test-keymap))
+    (is (null (press-binding wm held))
+        "a key the keymap no longer binds gave work")
+    (is (zerop (length log)) "nothing should have run, ran ~S" (log-names log))))
+
+(test press-on-removed-seat-runs-nothing
+  (let* ((log (make-log))
+         (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding "Super+x" proxy))
+         (wm (wm-with-seats seat))
+         (work (press-binding wm proxy)))
+    (is (functionp work) "a live seat gave no work: ~S" work)
+    ;; the removed handler's state: marked removed, no keymap
+    (setf (seat-removed-p seat) t
+          (seat-keymap seat) nil)
+    (when (functionp work) (funcall work))
+    (is (zerop (length log))
+        "a seat removed after the press still ran ~S" (log-names log))
+    (is (null (press-binding wm proxy))
+        "a press on an already-removed seat gave work")))
+
+(test press-of-keymap-target-warns-and-runs-nothing
+  (let* ((log (make-log))
+         (*test-submap* (test-keymap "x" (recorder :inner log)))
+         (*test-keymap* (test-keymap "Super+m" '*test-submap*))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding "Super+m" proxy))
+         (work (press-binding (wm-with-seats seat) proxy))
+         (warnings '()))
+    (is (functionp work) "a keymap-bound key gave no work: ~S" work)
+    (handler-bind ((warning (lambda (condition)
+                              (push (princ-to-string condition) warnings)
+                              (muffle-warning condition))))
+      (when (functionp work) (funcall work)))
+    (is (and (= 1 (length warnings)) (search "modes" (first warnings)))
+        "expected one warning mentioning modes, got ~S" warnings)
+    (is (zerop (length log)) "a keymap target ran ~S" (log-names log))))
+
+(test pressed-handler-posts-work
+  (let* ((log (make-log))
+         (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding "Super+x" proxy))
+         (wm (wm-with-seats seat))
+         (stranger (fresh-binding-proxy)))
+    (let ((*wm* wm))
+      (com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1-pressed
+       proxy))
+    (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
+    (let ((items (take-all (wm-mailbox wm))))
+      (is (= 1 (length items)) "expected one posted item, got ~S" items)
+      (when (and items (functionp (first items)))
+        (funcall (first items))
+        (is (equal '(:a) (log-names log)) "the posted item ran ~S" (log-names log))
+        (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
+            (cdr (aref log 0)))))
+    (let ((*wm* wm))
+      (com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1-pressed
+       stranger))
+    (is (null (take-all (wm-mailbox wm))) "an unbound proxy posted work")))

@@ -50,6 +50,8 @@
    #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
    #:seat-removed-p #:seat-bindings #:seat-focus #:focus-window #:previous-window
    #:forget-window #:*seat* #:current-seat #:*root-keymap*
+   ;; binding presses
+   #:press-binding
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
    #:output-height
@@ -63,7 +65,8 @@
         #:orrery.model
         #:orrery.wm
         #:com.andrewsoutar.cl-wayland-client
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
   (:export)

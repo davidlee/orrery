@@ -142,3 +142,170 @@ takes effect without waiting on the mailbox."
       (in-wm (bind "Super+z" 'record-seat))
       (is-true (wait-for (lambda () (binding-object-p (seat-binding "Super+z"))))
                "no binding object after a bind on the WM thread"))))
+
+;;; Presses: a bound key runs its command on the WM thread with *seat* bound.
+;;; "Records nothing" is only asserted after a later positive event (a sentinel
+;;; press that records, or text that reaches a window's file), never a sleep.
+
+(defvar *marks* '()
+  "What the commands below ran, newest first. WM thread only.")
+
+(defun record-other ()
+  "A command for tests, other than RECORD-SEAT: note that it ran."
+  (push :other *marks*))
+
+(defun record-context ()
+  "A command for tests: note the thread it ran on and the proxy of *SEAT*."
+  (push (list :context sb-thread:*current-thread* (and *seat* (seat-proxy *seat*)))
+        *marks*))
+
+(defun fail-command ()
+  "A command for tests that signals an error."
+  (error "orrery test: this command always fails"))
+
+(defun marks ()
+  "What RECORD-OTHER and RECORD-CONTEXT noted, oldest first."
+  (in-wm (reverse *marks*)))
+
+(defmacro with-recordings (&body body)
+  "Run BODY with nothing recorded by any recording command. Inside WITH-SESSION."
+  `(with-recording
+     (in-wm (setf *marks* '()))
+     ,@body))
+
+(defun current-seat-proxy ()
+  (in-wm (seat-proxy (current-seat))))
+
+(defun bind-and-wait (key-string command)
+  "Bind KEY-STRING to COMMAND and wait until the seat holds its binding object."
+  (bind key-string command)
+  (is-true (wait-for (lambda () (binding-object-p (seat-binding key-string))))
+           "no binding object for ~A after bind, got ~S"
+           key-string (seat-binding key-string)))
+
+(defun await-recorded (count)
+  "Wait until RECORD-SEAT has recorded COUNT times; true if it did."
+  (wait-for (lambda () (= count (length (recorded-seats))))))
+
+(defun await-marks (count)
+  "Wait until the other recording commands have noted COUNT times."
+  (wait-for (lambda () (= count (length (marks))))))
+
+(defun await-text (file text)
+  "Wait until FILE contains TEXT; fail the test if it never does."
+  (is-true (wait-for (lambda () (search text (typed-text file))))
+           "~S never reached the file, which holds ~S" text (typed-text file)))
+
+(test bound-key-runs-command
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (let ((file (spawn-recording-window))
+            (proxy (current-seat-proxy)))
+        (bind-and-wait "x" 'record-seat)
+        (bind-and-wait "t" 'record-context)
+        (with-recordings
+          ;; focus: unbound text reaches the window
+          (type-line display "y")
+          (await-text file "y")
+          ;; x is bound with no modifier, so its text would reach the file if
+          ;; it were not grabbed
+          (press display "x")
+          (is-true (await-recorded 1) "x recorded ~S, not once" (recorded-seats))
+          (press display "t")
+          (is-true (await-marks 1) "t noted ~S, not once" (marks))
+          ;; a later positive event: unbound text reaches the file
+          (type-line display "z")
+          (await-text file "z")
+          (is (not (search "x" (typed-text file)))
+              "the bound key reached the window: ~S" (typed-text file))
+          (is (equal (list proxy) (recorded-seats))
+              "recorded ~S, expected exactly one press of x for ~S"
+              (recorded-seats) proxy)
+          (destructuring-bind (&optional tag thread seat-proxy) (first (marks))
+            (is (eq :context tag) "no context noted: ~S" (marks))
+            (is (eq (wm-thread *wm*) thread)
+                "the command ran on ~S, not the WM thread" thread)
+            (is (eq proxy seat-proxy)
+                "*seat* held proxy ~S, expected ~S" seat-proxy proxy)))))))
+
+(test modifiers-must-match
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (let ((file (spawn-recording-window)))
+        (bind-and-wait "Super+x" 'record-seat)
+        (with-recordings
+          ;; plain x is not Super+x: it reaches the window, and records nothing
+          (type-line display "x")
+          (await-text file "x")
+          (press display "Super+x")
+          (is-true (await-recorded 1)
+                   "Super+x recorded ~S, not once" (recorded-seats))
+          ;; the earlier plain x ran before this positive event
+          (is (equal (list (current-seat-proxy)) (recorded-seats))
+              "recorded ~S after x and Super+x" (recorded-seats)))))))
+
+(test rebind-takes-effect-at-once
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (bind-and-wait "Super+x" 'record-seat)
+      (with-recordings
+        (let ((before (seat-binding "Super+x")))
+          (press display "Super+x")
+          (is-true (await-recorded 1) "the first press recorded ~S" (recorded-seats))
+          (bind "Super+x" 'record-other)
+          (is (eq before (seat-binding "Super+x"))
+              "rebinding replaced the binding object: ~S then ~S"
+              before (seat-binding "Super+x"))
+          (press display "Super+x")
+          (is-true (await-marks 1) "the new command noted ~S, not once" (marks))
+          (is (equal '(:other) (marks)) "the new command noted ~S" (marks))
+          (is (= 1 (length (recorded-seats)))
+              "the old command ran again: ~S" (recorded-seats)))))))
+
+(test unbind-stops-key
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (let ((file (spawn-recording-window)))
+        ;; x is bound with no modifier, so once unbound its text reaches the
+        ;; window: that text is the positive event proving the press arrived
+        (bind-and-wait "x" 'record-seat)
+        (with-recordings
+          (press display "x")
+          (is-true (await-recorded 1) "the bound key recorded ~S" (recorded-seats))
+          (unbind "x")
+          (is-true (wait-for (lambda () (null (seat-binding "x"))))
+                   "the seat still holds ~S after unbind" (seat-binding "x"))
+          (type-line display "x")
+          (await-text file "x")
+          (is (= 1 (length (recorded-seats)))
+              "the unbound key still recorded: ~S" (recorded-seats)))))))
+
+(test failing-command-is-contained
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (bind-and-wait "Super+e" 'fail-command)
+      (bind-and-wait "Super+x" 'record-seat)
+      (with-recordings
+        (press display "Super+e")
+        (press display "Super+x")
+        (is-true (await-recorded 1)
+                 "the press after the failing command recorded ~S" (recorded-seats))
+        (is (eq :alive (in-wm :alive))
+            "the WM did not answer after the failing command")))))
+
+(test shift-binding-fires
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (bind-and-wait "Super+Shift+q" 'record-seat)
+      (with-recordings
+        (press display "Super+Shift+q")
+        (is-true (await-recorded 1)
+                 "Super+Shift+q recorded ~S, not once" (recorded-seats))
+        (is (equal (list (current-seat-proxy)) (recorded-seats))
+            "recorded ~S" (recorded-seats))))))
