@@ -57,6 +57,14 @@ stored, and whether `sendable-rect-p` covers every number an operation
 sends. F-4 is routed `control`: `/plan` must give a phase the criterion on
 the RV-007 ledger (test 3 fails with `refresh` stubbed out).
 
+## Plan (2026-12-04)
+
+Eight phases; commitment ledger of 118 rows. Plan reviews RV-008
+(commitments) and RV-009 (sequencing), run by fresh Sonnet and Opus
+subagents, are concluded with every finding verified. RV-009 F-5 and F-6
+were tolerated, with reasons in `plan.md`. The user cleared adding a
+property-test library if `for-all` proves costly (variance on C-91).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked · b89a6947
@@ -81,8 +89,9 @@ fresh-as-of: 2026-12-04 · design locked · b89a6947
 
 ### Open
 
-- RV-007 F-4 (`control`): transcribe its criterion onto a phase at `/plan`;
-  the raiser verifies after `slice phases`
+- RV-007 F-4 (`control`): transcribed onto PHASE-07 (EN-2, EX-3, EX-4,
+  EX-6, VA-1) and ledger row C-117; awaits the raiser's verify
+  (`doctrine review show RV-007 -f F-4`)
 - QUE-006; RSK-001
 - Governance wording deferred to reconciliation: design § Code impact →
   Governance
