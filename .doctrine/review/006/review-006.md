@@ -146,3 +146,34 @@ test for each item:
 
 - ISS-004, ISS-005, IMP-011: resolve, citing PHASE-07 and RV-006.
 - IMP-012, IMP-017: stay open (F-8, F-7).
+
+## Reconciliation Outcome
+
+Applied 2026-12-04 after PHASE-07 (f2f16100), with the user's confirmation.
+
+### Code (fix-now)
+- PHASE-07 landed F-1..F-4 and the F-5 / F-6 docstrings (f2f16100); notes
+  in 43d7d300.
+
+### Direct edits applied (design.md)
+- § Keymaps: a target is a non-NIL symbol or a function object; "global
+  value" → "value (read through `symbol-value`)"; NIL rejected (F-4, F-6).
+- § Changing keymaps from the REPL: `update-keymap` block matches the code;
+  "running" defined; direct set on NOT-RUNNING, including after river ends
+  the session; `start` without `stop`; NO-ANSWER named (F-1). defkeymap
+  binding rule and the new-NAME case (F-5). The `setf` paragraph now says
+  safe only for a keymap value (F-2).
+- § The manage sequence: fourth ordering rule — `stop` via `end-session` on
+  the WM thread, nothing sent after it, river `XkbBindings.zig:57`, in-flight
+  events unverified (F-3).
+- § Seat lifecycle: inert seats after `stop` (F-3); `connect` cleanup on a
+  failed global bind (F-1, placed beside the existing `connect` paragraph).
+
+### REVs completed
+- None needed.
+
+### Follow-up / tolerated
+- F-7 → IMP-017, F-8 → IMP-012 (stay open). F-9 tolerated (multi-seat
+  verified only on pure parts).
+
+Reconcile pass complete — handoff to /close.

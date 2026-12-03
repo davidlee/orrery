@@ -307,11 +307,12 @@ the old one intact, so the WM thread can read a keymap with no lock.
 (defun target-kind (target))              ; -> :keymap or :command
 ```
 
-**Targets (DEC-004).** A target is a symbol or a function object. A symbol
-whose global value is a keymap is a keymap target; any other target is a
-command. A command symbol is called through its name each time it runs, so
+**Targets (DEC-004).** A target is a non-NIL symbol or a function object.
+A symbol whose value (read through `symbol-value`) is a keymap is a keymap
+target; any other target is a command. A command symbol is called through its name each time it runs, so
 redefining the function at the REPL changes what the key does without
-rebinding. `keymap-bind` rejects any other target with a `type-error`.
+rebinding. `keymap-bind` rejects any other target, NIL included, with a
+`type-error`.
 
 Keymaps are named by special variables. The root keymap is
 `orrery.wm:*root-keymap*`, defined empty in L2 because seat records refer to
@@ -334,9 +335,14 @@ function:
 ```lisp
 (defun update-keymap (name function)
   "Set NAME's keymap to FUNCTION applied to it, on the WM thread when orrery
-is running, else directly."
-  (flet ((update () (setf (symbol-value name) (funcall function (symbol-value name)))))
-    (if *wm* (call-in-wm #'update) (update))))
+is running, else directly. FUNCTION must return a keymap: anything else
+signals a TYPE-ERROR and leaves NAME as it was."
+  (flet ((update ()
+           (let ((new (funcall function (symbol-value name))))
+             (check-type new keymap)
+             (setf (symbol-value name) new))))
+    (handler-case (call-in-wm #'update)
+      (not-running () (update)))))
 ```
 
 - `bind` returns once the keymap has changed. River receives the binding
@@ -344,18 +350,38 @@ is running, else directly."
   reconciliation runs after the mailbox (DEC-006).
 - Called on the WM thread, from a command, `call-in-wm` runs the update
   directly. The manage step after the command reconciles it.
-- With no WM running the symbol is set directly. Keymaps survive `stop` and
-  `start`, and reconciliation applies them when seats arrive.
+- orrery is *running* while `*wm*` is set: from `start` until the WM thread
+  has stopped dispatching and released the connection. The WM thread ends
+  after `stop`, and also when river ends the session by itself. Its last
+  step clears `*wm*`, as does a `stop` that has joined it. So after river
+  ends the session, `start` works without a `stop` first.
+- When orrery is not running, `call-in-wm` signals ISS-001's NOT-RUNNING
+  and `update-keymap` sets the variable directly. This also covers a WM
+  thread that stops dispatching before it runs the update: the update is
+  abandoned there, so running it in the caller is safe. Keymaps survive
+  `stop`, `start` and the end of a session, and reconciliation applies them
+  when seats arrive.
+- `bind`, `unbind` and `defkeymap` can still signal ISS-001's NO-ANSWER: the
+  WM thread is dispatching but did not start the update within the timeout
+  (5 s). The update is abandoned and the variable is unchanged.
 - `defkeymap` expands to a `defvar` of NAME (initially empty) and an
   `update-keymap` that replaces the whole keymap. Like `defparameter`,
   re-evaluating it resets the keymap, so reloading `orrery` restores the
   default root keymap and drops keys bound at the REPL. Its keys are parsed
   when the form is evaluated, not compiled; parsing at compile time stays a
   deferred option (DEC-013).
+- Each `defkeymap` binding is `(KEY TARGET)`. KEY is evaluated. A symbol
+  TARGET is taken literally; any other TARGET form, such as `(lambda () ...)`
+  or `#'f`, is evaluated. All keys are parsed before anything changes, so an
+  invalid key leaves an existing NAME as it was. A new NAME is left bound to
+  an empty keymap, because the `defvar` has already run.
 
-Only these three functions and the WM thread write keymap variables. A REPL
-`setf` of one would still be safe, since symbol-value writes are atomic and
-keymaps are immutable, but `update-keymap` is the documented path.
+Only these three functions and the WM thread write keymap variables.
+`update-keymap` checks the type: a value that is not a keymap signals a
+`type-error` in the caller and the variable keeps its old value. A REPL
+`setf` skips that check. It is safe only for a keymap value, since
+symbol-value writes are atomic and keymaps are immutable. A `setf` of
+anything else stops reconciliation until the variable holds a keymap again.
 
 <!-- doctrine:section sec-4 -->
 ## Seats, reconciliation and dispatch
@@ -388,10 +414,10 @@ so a second, reverse table is not worth keeping in step.
 
 ```mermaid
 flowchart LR
-  A[run mailbox,<br/>contained] --> B[reap closed<br/>windows] --> C[adopt new<br/>windows] --> D["**reconcile<br/>bindings**"] --> E["**reap removed<br/>seats**"] --> F[arrange] --> G["**send focus<br/>per seat**"]
+  A[run mailbox,<br/>contained] -- not stopping --> B[reap closed<br/>windows] --> C[adopt new<br/>windows] --> D["**reconcile<br/>bindings**"] --> E["**reap removed<br/>seats**"] --> F[arrange] --> G["**send focus<br/>per seat**"]
 ```
 
-Bold steps are new. Order matters in three places:
+Bold steps are new. Order matters in four places:
 
 - Reconcile runs after the mailbox, so a `bind` from the REPL, or a command
   that changed a keymap, reaches river in the same sequence (DEC-006).
@@ -399,6 +425,13 @@ Bold steps are new. Order matters in three places:
   objects are destroyed before its seat proxy (DEC-007).
 - Send focus runs last, so a command's focus change and the fallback after
   a closed window are both sent in the same sequence.
+- `stop` asks river to end window management from the mailbox step: it
+  posts `end-session`, which sends river's `stop` at most once and marks the
+  WM as stopping. The rest of that manage sequence then sends nothing. river
+  makes the seats inert at `stop` (river `XkbBindings.zig:57`), so a binding
+  object created after it is never created on river's side, and enabling it
+  is a protocol error (ISS-005). River events already in flight when `stop`
+  is sent, such as a new window, are not verified.
 
 ### Reconciliation (DEC-003, DEC-006)
 
@@ -458,8 +491,14 @@ drops the record, as `reap-closed-windows` does for windows. Binding-object
 `destroy` has no manage-sequence restriction (river-xkb-bindings-v1.xml:102-107),
 and after `removed` river honours only `destroy` (wm-xml:1586-1594).
 
+After `stop`, river leaves the seats inert (`XkbBindings.zig:57`) and
+creates no new binding objects for them. Reconcile therefore does not run
+after `stop` in the same sequence; see § The manage sequence.
+
 The bindings global is bound in `connect`, before the first manage sequence,
-so seats never arrive before it (research Q4). `run` destroys it on exit,
+so seats never arrive before it (research Q4). If binding a global fails,
+`connect` destroys the manager, if bound, and disconnects, so a failed
+`start` leaves nothing behind. `run` destroys the bindings global on exit,
 before the window manager proxy.
 
 ### Dispatch (DEC-003, DEC-009, DEC-010)
