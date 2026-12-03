@@ -24,15 +24,115 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "orrery.asd"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/geometry.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/layout.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layout.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/spike.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/geometry.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/focus-history.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/package.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+
+[[selector]]
+selector = ".doctrine/project-orientation.md"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"

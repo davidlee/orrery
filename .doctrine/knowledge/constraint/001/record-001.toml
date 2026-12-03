@@ -1,0 +1,32 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 1
+slug = "anything-possible-with-the-pointer-is-also-available-to-a-key-binding"
+title = "Anything possible with the pointer is also available to a key binding"
+record_kind = "constraint"
+status = "active"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+statement = "Every action orrery offers through the pointer must also be reachable from a key binding."
+source = "operator"
+applies_to = ["commands", "resize", "SL-003"]
+waiver_reason = ""
+waived_by     = ""
+waived_on     = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-003"

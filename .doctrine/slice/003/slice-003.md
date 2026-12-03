@@ -35,18 +35,20 @@ uses.
 
 ## Scope & Objectives
 
-- **Tree value.** An immutable, recursive layout tree in L1: a node has a
-  rule, params and ordered children; each child is a node or a window and
-  carries a weight. Only a flat root is ever built here, but the type and
+- **Tree value.** An immutable, recursive layout tree in L1: a container
+  has a rule, params and ordered children; each child is a container or a
+  window and carries a weight. ("Container" is PRD-001's word; ADR-004
+  says "node", which river also uses for its scene nodes.) Only a flat root is ever built here, but the type and
   the evaluator are recursive from the start.
 - **Pure edits.** insert, remove, reorder (swap with neighbour, promote to
-  first), set rule, set weight, set a rule param. Each is tree → tree and
-  ends in `normalise`, which for a flat root has little to do; it exists so
-  IMP-009 extends one function.
+  first), set rule, set weight, set a rule param, move an edge. Each is
+  tree → tree and ends in `normalise`, built in ADR-004 §4's full form
+  (prune empty containers, collapse transparent single-child ones) and
+  tested on nested trees, although the WM builds only flat roots here.
 - **Rules.** `share` (horizontal and vertical), `master-stack` and
   `overlay`, each named by a symbol so a redefinition at the REPL takes
   effect on the next manage sequence (REQ-001). Each declares its metadata:
-  axis, single-child transparency, optional resize handler.
+  axis, single-child transparency, optional edge-move handler.
 - **Evaluator and plan.** One pure function from (tree, area) to the plan.
   Rounding happens once, here. `share` children exactly partition the
   parent.
@@ -55,13 +57,14 @@ uses.
   not how it is used.
 - **Applier.** `arrange` and `render` read the plan: propose sizes, set
   positions, and hide or show windows by the plan's visibility (needed by
-  `overlay`). Windows no longer store their own rect as layout state.
+  `overlay`). The requests are computed as pure operation lists in L1;
+  the L2 functions only send them. Windows no longer store their own rect as layout state.
 - **Derived focus.** `overlay` shows the most recently focused child, read
   from the focus history; nodes store no focus pointer (ADR-004 §5).
 - **Commands.** The actions that exercise the above, bindable through
   SL-002's keymaps: choose the root's rule, focus next and previous, swap
-  with neighbour, promote to master, grow and shrink (DEC-017: resize by
-  key).
+  with neighbour, promote to master, and resize by moving one named edge
+  of the focused window (DEC-017: resize by key; CON-001).
 - **Retire the spike contract.** `*layout*` and `(count area) → rects` go;
   `master-stack` becomes a rule.
 
@@ -111,9 +114,9 @@ rules, and part of REQ-008 and REQ-014.
 - **Rule signature.** ADR-004 fixes its shape, not its Lisp form: what a
   rule receives for each child (weight only, or the child), and how
   visibility is returned. Design decides.
-- **Property testing.** No property-test library is in use yet. Design
-  chooses one or a small in-house generator; `t/generator.lisp` is the
-  precedent.
+- **Property testing.** No property-test library is in use yet
+  (`t/generator.lisp` tests the protocol generator; it is not a
+  precedent). Design chooses a library or FiveAM's own `for-all`.
 - **Live redefinition.** EVD-001 showed a redefined layout re-lays out
   windows. The new rule lookup must keep that property; it needs a test.
 
@@ -123,8 +126,11 @@ rules, and part of REQ-008 and REQ-014.
 - Property tests: `normalise` is idempotent; every window appears exactly
   once in the tree and in the plan; `share` children exactly partition the
   parent; an edit never loses or duplicates a window.
-- Headless integration (foot clients): windows report the plan's sizes and
-  positions; switching the root to `overlay` shows one window and hides the
+- Unit tests on the pure operation lists for positions, alignment,
+  visibility and stacking: river reports sizes only, so no integration
+  test can observe them.
+- Headless integration (foot clients), kept thin: windows report the
+  plan's sizes; switching the root to `overlay` shows one window and hides the
   rest; switching back restores the arrangement; a rule redefined from the
   test thread changes the arrangement.
 - `just` test and lint gates green with zero warnings (POL-001).
