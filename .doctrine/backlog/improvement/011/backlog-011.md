@@ -24,3 +24,7 @@ User ruling: fold into SL-002's audit/reconcile (RV-006), owned by the
 SL-002 session, rather than fix separately. Since the ISS-001 merge
 (`utlpkzkq`), a closed gate makes `request-manage` signal `not-running`,
 which removes ISS-004's crash; the rest of ISS-004 stands. See also ISS-005.
+
+## Resolution (2026-12-04)
+
+Fixed in SL-002 PHASE-07 (f2f16100), found by audit RV-006; design.md updated at reconcile (6673d86b).

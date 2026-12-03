@@ -52,3 +52,7 @@ for the seat, so the bindings exist before the stop.
   (as `get_seat` would need too) — worth reporting.
 
 Related: ISS-001 (gate), ISS-004 (session lifecycle).
+
+## Resolution (2026-12-04)
+
+Fixed in SL-002 PHASE-07 (f2f16100), found by audit RV-006; design.md updated at reconcile (6673d86b).

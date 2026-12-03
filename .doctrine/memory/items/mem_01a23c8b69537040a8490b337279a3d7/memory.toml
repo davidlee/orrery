@@ -1,0 +1,50 @@
+memory_uid = "mem_01a23c8b69537040a8490b337279a3d7"
+memory_key = "mem.fact.river.stop-inert-seats"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river stop makes seats inert: send nothing after stop in that manage sequence"
+summary = "After river_window_manager_v1.stop, river leaves seats inert; get_xkb_binding creates nothing and a later enable is 'invalid object N'. orrery's end-session marks stopping-p and manage sends nothing more."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src/wm/wm.lisp", "src/session/session.lisp", "src/wm/bindings.lisp"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "55d4cce23263945d59a8f6fcdfa501bd8eff86e7"
+ref_name = ""
+checkout_state_id = "e720c489684ce729714b0e031e30a1deb7f78798b0e64fc155da1f44620bea8a"
+base_commit = "6673d86b339dea259b20f0200428011128debabd"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-006"
+
+[[source]]
+kind = "backlog"
+ref = "ISS-005"
+

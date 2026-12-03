@@ -205,7 +205,7 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · PHASE-07 done (f2f16100) · next: verify RV-006 F-1..F-4, conclude, /reconcile
+fresh-as-of: 2026-12-04 · SL-002 closed · RV-006 concluded, design reconciled (6673d86b); ISS-004/ISS-005/IMP-011 resolved; IMP-012, IMP-017 open; memory mem.fact.river.stop-inert-seats
 
 ### Produced
 - PHASE-06: binding-of, press-binding, run-target (src/wm/bindings.lisp), river-xkb-binding-v1-pressed (src/river/river.lisp), press-binding export; t/seat.lisp press tests (VT-1 + 2), t/bindings.lisp press tests (VT-2) + helpers (record-other, record-context, fail-command, with-recordings, bind-and-wait, await-recorded, await-marks, await-text); IMP-012
