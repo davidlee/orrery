@@ -71,8 +71,8 @@ fresh-as-of: 2026-12-04 · design reviewing (run rev 34) · b89a6947
 
 ### Open
 
-- RV-007: F-1..F-4, F-6 answered (raiser to verify; F-4 is routed `control`,
-  its criterion is on the ledger for `/plan`); F-5 awaits the user on RSK-001
+- RV-007: F-1..F-6 answered (raiser to verify; F-4 is routed `control`,
+  its criterion is on the ledger for `/plan`)
 - User acts still to record: section-reviewed, review-disposed, design-accepted
 - QUE-006; RSK-001
 - Governance wording deferred to reconciliation: design § Code impact →

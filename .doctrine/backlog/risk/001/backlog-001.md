@@ -20,8 +20,8 @@ rounds reach it on a wider output. Also from `tree-set-weight` with an
 extreme ratio, or a `share` with more children than pixels.
 
 Accepted for SL-003 by the user (2026-12-04): deferred unless testing
-shows something untoward. That acceptance was given on the earlier claim
-that no command could reach the state.
+shows something untoward. Confirmed by the user on the corrected reach
+(2026-12-04): the deferral stands; their one output is a 4k monitor.
 
 Fixes, smallest first:
 

@@ -162,14 +162,32 @@ Control, for planning. Incorrect candidate the check must reject: refresh redefi
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Shipped resize and layout commands can reach the deferred zero-area focus case"
 detail = "The applier says no command can produce a zero-area window (design.md:427–430), but master-stack redistributes weights within the stack and rule changes retain those weights (design.md:156–159, 185–211, 292–327). Exact replay using default settings: start share-h with equal A/B/C. Shrink A's right and C's left edges until their weights are each 1/20 of the total and B has 9/10. Promote B, cycle to master-stack and shrink A's bottom edge to the stack floor. A is now 1/20 of the A+C subtotal, or 1/200 of the root total. Return to share-h on an 80 px logical width. A's edges are 72 and 72.4, both rounding to 72. Resize, promote and cycle are shipped commands (design.md:557–565), and river's output contract permits positive dimensions of this size (pinned XML:1482–1499). Correct the reachability claim in the draft and RSK-001 and revisit whether the existing deferral covers this case. A numerical replay confirms the geometry. Live compositor focus remains untested."
+disposition = "fix-now"
+response = """
+Replay confirmed by hand: A ends at 1/200 of the root total, and on an 80 px width its edges are 72 and 72.4, both rounding to 72.
+
+Claim corrected in the design (section Evaluator and plan, Operations) and in RSK-001: shipped commands can reach the zero-area state, because the floor is 1/20 of the extent the current rule divides and weights are kept across rule changes.
+
+Deferral revisited with the user on the corrected reach. User ruling 2026-12-04: "yes it still stands. I have one 4k monitor." RSK-001 stays open and deferred; its fix point remains the moment focus first reads the plan (DEC-018). No mechanism change in SL-003."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Replay confirmed by hand: A ends at 1/200 of the root total, and on an 80 px width its edges are 72 and 72.4, both rounding to 72.
+
+Claim corrected in the design (section Evaluator and plan, Operations) and in RSK-001: shipped commands can reach the zero-area state, because the floor is 1/20 of the extent the current rule divides and weights are kept across rule changes.
+
+Deferral revisited with the user on the corrected reach. User ruling 2026-12-04: "yes it still stands. I have one 4k monitor." RSK-001 stays open and deferred; its fix point remains the moment focus first reads the plan (DEC-018). No mechanism change in SL-003."""
 
 [[finding]]
 id = "F-6"
