@@ -455,7 +455,331 @@ The boundary is therefore:
 
 For orrery, given the layouts the spec lists, that boundary falls entirely in the left
 column — with the caveat that resize for tiled windows has to remain a layout parameter
-(argen's `primary-ratio` model), not a per-window rectangle.
+(argen's `primary-ratio` model), not a per-window rectangle. §5.12 shows that this caveat
+does not cost the "grab an edge" feel.
+
+### 5.12 Frame surgery vs layout-supplied resize
+
+"Frame surgery" is not gliver's phrase — *frame* is StumpWM's name for what gliver calls a
+**container**. It means the user edits the container set directly instead of a layout
+computing it (`contrib/commands/container.scm`):
+
+| command | effect |
+|---|---|
+| `container-split-horizontal` / `-vertical` | halve the focused container, insert a new one beside/below it, honouring gaps and usable area |
+| `container-destroy` | remove a container; its windows migrate to a neighbour |
+| `container-destroy-others` | absorb every other container's windows into the current one, then resize it to fill the usable area |
+| `container-move-windows-to-container!`, `container-swap-windows!` | move/swap windows between existing containers |
+| `window-container-move-left/right/up/down`, `-next/-prev`, `pull-by-number` | the directional operations of §5.10 |
+
+Every one bails out unless `layout-type-manual?` (they log "Layout-type is not manual" and
+return). That mode is documented as "StumpWM-style manual layout where the window manager
+doesn't automatically create/destroy containers or rearrange windows", and
+`layout-manual-update` as "the only automatic action is placing new windows into the
+currently focused container". A workspace is born with exactly one full-area container
+(`workspace-add!`), so you start with one frame and subdivide; `layout-manual-reload` only
+rescales existing rectangles for output changes, it never re-splits.
+
+So frame surgery means **the user is the layout algorithm**: geometry stops being a function
+of order and becomes edited data. That is exactly the capability a derived model cannot
+have, and exactly why directional *move* is durable only there (§5.10).
+
+It is *not*, however, what makes drag-resize pleasant. Umbriel is order/fraction-derived
+(scrolling, dwindle, master) and still supports `Mod+Right-drag`, because the drag edits
+the layout's parameters through a session the layout itself creates — `src/layout/layout.h`:
+
+```cpp
+struct ResizeGrab {
+  virtual void applyDelta(double dx, double dy, const wlr_box& usable) = 0;
+  virtual const Layout* ownerLayout() const = 0;   // stale-grab detection
+};
+struct TiledResizeGrab {                           // src/input/cursor.h
+  View* view; Workspace* workspace;
+  double startX, startY; uint32_t edges;
+  std::unique_ptr<ResizeGrab> session;             // created by the layout
+  bool deferred;                                   // client-redraw lockstep
+};
+```
+
+Pointer motion calls `session->applyDelta(cursor - start, usable)` and then `markArrange`.
+The layout's `ResizeGrab` subclass maps deltas onto its own numbers; per `docs/user/layout.md`,
+"Scrolling: primary changes column extent; secondary changes a row. Dwindle: primary
+adjusts horizontal splits; secondary adjusts vertical splits. Master: primary changes the
+master fraction; secondary changes a row. Floating: primary changes width; secondary
+changes height." Nothing is stored per window: the plan stays a pure function of order and
+fractions, which is why resize survives a reflow there and cannot in gliver's manual mode.
+
+So a window-level drag is not the same thing as window-level geometry. Three separable
+*tiers*:
+
+| tier | what the drag edits | contract cost |
+|---|---|---|
+| T1 keys only (`primary-ratio +0.05`) | a layout parameter | a parameter delta on one command |
+| T2 pointer drag, tiled (Umbriel's shape) | the same parameter, from pointer deltas | one layout method — "this window, this edge → resize session with `applyDelta`" — plus a grab state in input |
+| T3 window-level free rectangles (gliver manual) | stored rects; layout bypassed | per-window stored geometry and a manual mode; loses reflow, and reopens what "left" means |
+
+T2 does not touch the model: the plan stays `(windows, area, params) -> rects`, and the drag
+edits `params` between plan evaluations. It also supplies the per-layout vocabulary §5.10
+needs — a layout that can say "this edge maps to my column extent on axis X" can also say
+"who is my neighbour on side X" — so the two features share one widening of the contract.
+
+Two wrinkles T2 inherits, both visible in Umbriel's code and better budgeted than
+discovered:
+
+1. **Grab identity.** `ownerLayout()` exists so a layout-mode change or config reload
+   mid-drag cancels the session instead of applying deltas to a stale layout.
+2. **Client-redraw lockstep.** `deferred` exists so a frame is never shown with a buffer
+   stretched to a box it was not drawn for (`windows_resize.wait_for_redraw`).
+
+Recommendation for orrery: T2 only. It buys nearly all of the feel for one method plus a
+grab state, and every layout on the list (scrolling, columns, stacktile) has an axis to
+drag. T3 buys arbitrary geometry and costs the derived model, the single meaning of
+"left", and reflow altogether; defer it, and treat it as a separate mode rather than a
+widening of the layout contract.
+
+#### 5.12.1 Stacking mode: T3 by delegation
+
+Umbriel's stacking mode *is* T3 — drag-resize there is per window — but it is T3 by
+delegation, which is much cheaper than gliver's version. `src/layout/stacking.h` is almost
+entirely no-ops:
+
+```cpp
+void arrange(const wlr_box&) override {}
+wlr_box targetBox(const View*) const override { return {}; }   // stacking.cpp
+bool setWidthFraction(int, double) override { return false; }
+double widthFraction(int) const override { return 1.0; }
+```
+
+The layout computes nothing; each view owns its box, and the write path differs from the
+tiled one:
+
+| | tiled (T2) | floating / stacking (T3) |
+|---|---|---|
+| session | `layout.beginResize(view, edges, usable)` → layout-owned `ResizeGrab` | `FloatingResizeGrab { geometryX/Y/W/H snapshot, edges }`, owned by input |
+| delta becomes | a layout parameter (extent, split, master fraction) | a new pixel box: `processResize()` rebuilds it from snapshot + cursor, clamps to `sizeHints()`, calls `resizeFloating(box)` |
+| staleness | `ownerLayout()` cancels on layout swap | none needed — the box is the state |
+| stored as | nothing per window | fractions of the usable area: `rememberPositionFraction`, `floatingFractionSize`, `resizeFloatingFractions`, `resizeFloatingEdge` |
+
+Two things make this cheaper than gliver's manual mode:
+
+1. **It is relative, not absolute.** `m_floating` keeps position and size as fractions of
+   the usable area, so output resize, strut changes and scale jumps rescale for free (with
+   clamping to the grabbable margin). gliver stores absolute pixels per container and
+   rescales proportionally only in `layout-manual-reload`.
+2. **Both representations coexist per view.** `m_tiled` is a flag, and a window keeps its
+   floating box while it lives in a tiled workspace and gets it back on return
+   (`restoreFloatingPosition`, `restoresTiledOnUnpin`, and the docs' "keeps its normal size
+   and position when moved through a tiled workspace").
+
+The design point: **T2 vs T3 is a per-layout property, not a global architecture.** It is
+decided by whether a layout *writes* boxes or *reads* them. The plan contract therefore
+needs one addition — a layout may decline to produce a rect for a window, and the plan
+falls back to that window's own stored box. Direction queries (§5.10) stay uniform because
+they read the published plan (§5.11) either way, and the plan discriminates the resize
+path the same way Umbriel does.
+
+The cost is what Umbriel pays openly: two resize paths, two placement paths, and one
+stale-state rule (does this window restore its tiled or its floating home?). The trap is
+the one gliver's global coordinate space hides: once rects come from two sources the plan
+must stay **workspace-scoped**, because the same window can be free in one workspace and
+tiled in another — so no global "one rect per window" index.
+
+### 5.13 Would proportional coordinates repair gliver's model?
+
+Partly, and gliver already converts to them on every reload. `layout-manual-reload`
+(multi-container branch) normalises absolute pixels against the bounding box of all
+containers, then multiplies back by the available area:
+
+```scheme
+(bbox-w  (- max-x+w min-x))                      ; bounding box of all containers
+(rel-x   (/ (- (container-x c) min-x) bbox-w))   ; absolute -> relative
+(rel-w   (/ (container-width c) bbox-w))
+(new-w   (* rel-w avail-width))                  ; relative -> absolute again
+(container-size-set! c new-w new-h)              ; floors it on the way in
+```
+
+So the fraction model is not an alternative gliver declined; it is a round trip gliver
+performs at every reload and discards. Storing the relative form would *delete* that pass.
+Three defects go with it:
+
+| defect | cause | fix under fractional storage |
+|---|---|---|
+| gaps resize with the output | `rel-x`/`rel-w` normalise against a bbox that includes the gaps | gaps composed at evaluation (`fraction × usable − gap`) stay invariant |
+| cumulative rounding loss | `container-size-set!`/`position-set!` floor on each pass, so every split/destroy/reload sheds sub-pixel remainders | one rounding per plan, not per reload |
+| hotplug, scale and strut changes need a repair pass | absolute geometry is coupled to the output | geometry is a function of `(fraction, usable, gap, border)`; nothing to repair |
+
+What fractions do **not** fix is the structural half. `layout-manual-container-destroyed`
+is ~100 lines that recover, from pixels, the structure the model discarded: it filters the
+remaining containers into `candidates-below`/`-above`/`-right`/`-left` with a tolerance of
+`inner-gap + border-width + 10`, picks a group, takes the union bbox of the destroyed
+container and that group, then rescales the group proportionally into the enlarged box.
+`container-remove!` deliberately leaves a hole and relies on that recovery. Fractional
+rects are still independently edited numbers: nothing in them states "these siblings
+exactly tile that box".
+
+| problem | fractions | nested split tree |
+|---|---|---|
+| output/scale/strut coupling | fixed | fixed |
+| gap drift | fixed | fixed |
+| rounding accumulation | fixed | fixed |
+| overlapping or gapped siblings are representable | no — needs an explicit invariant check | fixed by construction |
+| resizing one window moves its neighbour | no — no propagation, both sides edited by hand | fixed: one weight per split |
+| destroy: who takes the space, and how | no — still a policy, still an adjacency guess | the sibling does, structurally |
+| nested arrangements (left column full-height, right two stacked) | expressible, but as three unrelated rects | expressible and reflowable |
+| client that refuses its proposed size | no (needs §5.11 reconciliation) | no (same) |
+| empty containers needing placeholder windows | no | smaller symptom: a leaf is a slot with a window list |
+
+Two separable ideas that are easy to conflate: **propagation** is what a tree buys and a
+flat fraction set cannot. Umbriel's tiled layouts have propagation because each layout *is*
+an algorithm over order; gliver's manual mode has no algorithm, so it has no propagation
+and fractions do not grant it one. Also, gliver's containers carry both axes independently,
+which is why the destroy heuristic searches four directions: there is no row or column to
+consult. Even a flat fractional model would want an axis tag (argen's column) instead of
+geometric adjacency guessing.
+
+#### 5.13.1 The tree is a layout, not a geometry store
+
+The tree option is more appealing than "adopt gliver's model" suggests, because it is not
+that model. gliver's containers store **final absolute geometry**, and that geometry is an
+*input* to the next pass. A split tree stores **structure plus weights** — a parameter set —
+and geometry is *computed*. That makes it exactly as pure as Stacktile:
+
+```
+stacktile :  (ordered windows, column tags, ratios, area, gaps)  -> rects
+split tree:  (leaves with weights, nesting, area, gaps)          -> rects
+```
+
+Both are "parameters in, plan out". The tree is simply a larger parameter space, so it can
+live as one implementation of the layout contract without touching the architecture of
+§5.11: same pure function, same published plan, same direction queries, same T2 resize.
+
+It would also settle §5.10's ambiguity for free. In a tree, "move left" has one meaning —
+lift the leaf out and re-insert it before its nearest leftward sibling, pruning the parent
+that became empty — because the neighbour relation is structural and the structure is
+spatial. No choosing between swap / reorder / join-column.
+
+Its flexibility is a unification too: the named layouts become attach policies over one
+geometry function. Dwindle splits the focused leaf; master keeps one designated leaf;
+Stacktile is a fixed two-column shape; Monocle is one leaf with a tab group; 2×2 is a fixed
+tree. One `rects` function, five rules about where a new window goes.
+
+What it costs, stated plainly:
+
+1. **Invariant surface moves, it does not shrink.** Prune empty parents, collapse
+   single-child splits, keep focus paths valid across move/destroy/restore. That is the
+   same class of bug as gliver's geometry drift, relocated into the structure — which is
+   precisely the complexity argen's flat list avoids by having one level of nesting.
+2. **It is not universal.** A tree partitions an area, so it cannot express Umbriel's
+   scrolling strip: a sequence of extents with a camera offset, where columns may exceed
+   the viewport and the total need not fill it. Nor floating. §5.14 shows why this is a
+   *rule* difference rather than an algebra difference — the strip is the `run` rule, and
+   the tree is `share` on both axes — so the contract keeps more than one rule, not more
+   than one model.
+3. **Per workspace, not per WM.** The tree is a parameter of a workspace (or a context ×
+   output cell), so multi-context attachment must decide where tree state lives — the same
+   question argen answers for column tags.
+
+Recommendation: for orrery, the flat-fraction repair (option 1) is a patch to a model you
+do not have, so its real value is as a diagnosis of gliver. The tree (option 2) is the more
+interesting one because it is compatible with the derived-plan architecture, fixes
+propagation and directional-move meaning, and can start as a single new layout behind the
+existing contract. If it is adopted, adopt it as the *general* tiling case with the current
+layouts as presets, prove `leaves exactly partition the area` as a property in tests, and
+keep the scrolling strip as a separate algebra rather than bending it into a partition.
+
+### 5.14 Scrolling as a placement rule, not a third algebra
+
+§5.13.1 called the strip "a separate algebra". It is not. Given a parent extent and
+ordered children, a child's `(offset, extent)` comes from one of three rules:
+
+| rule | extent | offset | invariant |
+|---|---|---|---|
+| **share** | `weight × parent` | prefix sum of weights | `Σ weights = 1`, each ≥ a minimum |
+| **run** | own length | prefix sum of lengths + gaps, then `− camera` | camera clamped to `[lo, hi]` |
+| **place** | own length | own offset | inside the usable area |
+
+```
+place-axis(rule, parent-extent, children) -> [(offset, extent)]
+  share : total = Σw; acc = 0
+          each -> (acc, w/total * parent); acc += w/total * parent
+  run   : each -> (acc, len); acc += len + gap
+          then subtract camera from every offset
+  place : each -> (own-offset, own-extent), clamped to parent
+```
+
+The models are combinations rather than alternatives:
+
+| model | main axis | cross axis | camera |
+|---|---|---|---|
+| tiling tree (§5.13.1) | share | share | no |
+| **scrolling strip** | **run** | share | yes — pan, reveal focus, centre an underfull strip |
+| floating / stacking (§5.12.1) | place | place | no |
+| (unclaimed) | share | share | yes — pannable/zoomable tiled canvas |
+| (unclaimed) | place | run | yes — free strip |
+
+The conceptual reason the strip reads as a bastard child of the other two: **it is `share`
+whose sum is no longer bounded**, so the parent stops being a bound and becomes a viewport.
+That one change forces a camera, and nothing else.
+
+Both comparators already implement exactly that. Umbriel `ScrollingLayout::arrange`, main
+axis:
+
+```cpp
+int runningColumnX = centeringOffset(viewportPrimary);
+...
+const int primarySize = columnWidth(columnIndex, viewportPrimary);   // run: own extent
+const int primary = (v ? usable.y : usable.x) + edgePad + runningColumnX
+                  - lround(m_scroll);                                // prefix sum - camera
+```
+
+and cross axis, in the same function:
+
+```cpp
+const double totalWeight = columnTotalWeight(column);
+const int startGapPx = lround(max(0.0, column.topGapWeight) / totalWeight * stackCross);
+int crossSize = lround(weight / totalWeight * stackCross);            // share: normalised
+```
+
+`topGapWeight` shows the cross axis also needs a *spacer child* — one that consumes a share
+without holding a window — which the tree wants too for empty slots. `vertical()` swaps
+which axis is which. argen reaches the same shape from the other side: `Scrolling.zig`
+accumulates `x += col_w + ip` from per-column pixel widths, then derives the camera from the
+focused column's `x0`/`x1` — pixel lengths instead of fractions of the viewport, a variant
+of the same rule.
+
+What the unification buys, restated from earlier sections:
+
+- **Directional move (§5.10) gets one meaning across two rules.** `share` and `run` are both
+  ordered, so "move left" is "reorder in the sibling list"; only the rule decides whether
+  geometry follows from weights or lengths. `place` is the one unordered case, where move
+  is a different verb (set a position).
+- **T2 drag (§5.12) is one mapping with three branches.** Drag on a `run` axis edits that
+  child's length; on `share` it edits two weights; on `place` it edits the box. Same grab
+  state, same clamping.
+- **Tab groups unify** with tree leaves and scrolling rows: a slot holding a list of windows,
+  one visible. Umbriel already does this in both places (`column.tabs.unitCount`, stacking
+  tab groups); argen already does it in `ContextWindow`.
+- **A future tree layout is not a new algebra** — it is `share` on both axes, which would
+  already exist.
+
+What it does **not** absorb, stated plainly: scrolling's *policies* are functions over camera
+and rects, not geometry rules — `centeringOffset`, `ensureVisible`, gesture rest offsets,
+`columnBleed` (decorations overhanging the tile), and the clamp that keeps a wide column
+from being focused off-screen. Those belong to the run node as parameters. The algebra gives
+you `run`; it does not give you "rest flush with the viewport's trailing edge".
+
+The cost: one node type with three rules risks becoming three algebras in a hat, with
+illegal combinations to exclude and rule-specific invariants now checked in one place
+(`Σw = 1` for share, camera clamp for run, usable clamp for place). That set is small and
+property-testable — a better home for those bugs than N independent layouts — but complexity
+is relocated, not reduced. What genuinely improves is testability: each rule asserts "the
+children's boxes exactly cover / extend / sit inside the parent as claimed".
+
+Recommendation for orrery: make the geometry core a per-axis fold with an explicit rule,
+implement the three rules in L1 with property tests, and keep named layouts as presets —
+attach policy, rule per axis, camera target. REQ-024's contract is unchanged; `params` grows
+a rule and a camera. The strip stops being a special case and becomes the reason the rule
+exists.
 
 ---
 
@@ -548,7 +872,9 @@ plan of §5.11: one structure serving layout application, direction queries, hit
 and JSON. It also unblocks §5.10: `focus left/right/up/down` becomes a pure function
 `(windows, rects, current, direction) -> window` over the last plan — deterministic,
 unit-testable, and no stored geometry to keep consistent. Directional *move* should be
-deferred, because it needs a per-layout decision about what "left" means (§5.10).
+deferred, because it needs a per-layout decision about what "left" means (§5.10). Window
+resize likewise stays a layout parameter; if pointer drag is wanted, take Umbriel's
+`ResizeGrab` shape (T2 in §5.12), not per-window rectangles.
 
 **Layout contract (REQ-024).** Widen orrery's `(count area) → rects` to argen's shape:
 `(ordered windows, area, parameters, border width) → rects + visibility`. Keep it a
@@ -556,7 +882,10 @@ function in L1, but let it return a `(window . rect)` plan rather than a bare li
 columns/stacking can be expressed and so the applier stays dumb. Model per-layout
 parameters as a plist keyed by name with a declared schema (`(:primary-ratio :float 0.5)`),
 which gives argen's "`layout set <key> <value>` works for every layout" property while
-staying inside Lisp.
+staying inside Lisp. That contract also admits a nested split tree as one implementation —
+structure plus weights in, rects out, no stored geometry (§5.13.1) — which is the only
+serious candidate for getting propagation and a single meaning for directional move
+without leaving the derived model.
 
 **Extension seam (ADR-003).** gliver's hook-per-layout design is the cautionary tale: it
 makes layout behaviour implicit and forces each layout to duplicate its parameter
