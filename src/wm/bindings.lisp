@@ -13,8 +13,9 @@ asks for. A seat with no keymap reconciles to the empty keymap."
     (let ((keymap (if (seat-keymap seat)
                       (symbol-value (seat-keymap seat))
                       (empty-keymap))))
-      (loop for (op . key) in (binding-plan (alexandria:hash-table-keys (seat-bindings seat))
-                                            (keymap-keys keymap))
+      (loop for (op . key) in (binding-operations
+                               (alexandria:hash-table-keys (seat-bindings seat))
+                               (keymap-keys keymap))
             do (ecase op
                  (:destroy (river-xkb-binding-v1-destroy (gethash key (seat-bindings seat)))
                   (remhash key (seat-bindings seat)))

@@ -15,22 +15,24 @@
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height
-   #:split-weighted #:align #:sendable-rect-p
+   #:has-area-p #:split-weighted #:align #:sendable-rect-p
    ;; rule form
    #:placement #:placement-p #:placement-rect #:placement-visible-p
    #:rule-traits #:make-rule-traits #:rule-traits-p #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge
+   ;; lists
+   #:neighbour #:swap-members #:same-members-p #:params-with
    ;; tree
    #:container #:container-p #:container-rule #:container-params
    #:container-children #:child #:child-p #:child-item #:child-weight
-   #:tree-windows #:tree-container-of #:neighbour
+   #:tree-windows #:tree-container-of #:policy-position
    #:tree-insert #:tree-remove #:tree-swap #:tree-promote #:tree-set-rule
    #:tree-set-param #:tree-set-weight #:normalise
-   ;; edge moves
-   #:*minimum-share* #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; built-in rules
-   #:share-h #:share-v #:master-stack #:overlay #:master-stack-move-edge
-   #:ignore-edge-move
+   #:share-h #:share-v #:master-stack #:overlay
+   ;; resize
+   #:*minimum-share* #:clamp-transfer #:trade-weight #:tree-move-edge
+   #:master-stack-move-edge #:ignore-move-edge
    ;; evaluator and plan
    #:invalid-placements #:invalid-placements-rule #:active-child #:evaluate
    #:leaf-placement #:plan-placement #:arrange-operations #:render-operations
@@ -48,7 +50,7 @@
    ;; focus history
    #:history-raise #:history-remove
    ;; reconciliation
-   #:binding-plan)
+   #:binding-operations)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
@@ -66,7 +68,7 @@ mailbox and gate locks."))
    #:wm-xkb-bindings
    ;; the cell: one tree and its latest plan
    #:cell #:cell-p #:make-cell #:cell-tree #:cell-plan #:current-cell
-   #:edit-tree #:cell-remove-windows #:insert-position #:*layouts*
+   #:edit-tree #:cell-remove-windows #:*layouts*
    #:*new-window-position* #:adopt-window #:arrange
    ;; windows
    #:make-window #:window-proxy #:window-width #:window-height

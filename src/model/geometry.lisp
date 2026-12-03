@@ -10,6 +10,10 @@ width or height is a type error, so a rule that computes one fails at once."
   (width 0 :type (rational 0))
   (height 0 :type (rational 0)))
 
+(defun has-area-p (rect)
+  "True when RECT has a positive width and height."
+  (and (plusp (rect-width rect)) (plusp (rect-height rect))))
+
 (defun split-weighted (start length weights)
   "Divide the span [START, START+LENGTH) into adjacent (offset . size) pieces
 sized in proportion to WEIGHTS, positive rationals. Exact: no rounding, so the

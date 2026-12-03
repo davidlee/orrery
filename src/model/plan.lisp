@@ -4,8 +4,16 @@
 ;;;; plan.
 ;;;;
 ;;;; A plan is an alist ((window . placement) ...) in tree order, each
-;;;; placement's rect rounded to integers. Operations are tagged lists, as in
-;;;; binding-plan: pure data for a thin applier to send.
+;;;; placement's rect rounded to integers.
+;;;;
+;;;; Operations are what an applier sends to put a plan on screen: pure data,
+;;;; each a proper list headed by its kind.
+;;;;
+;;;;   (:propose window width height)  propose the window's size
+;;;;   (:show window)                  show the window
+;;;;   (:hide window)                  hide the window
+;;;;   (:position window x y)          put the window's origin at x, y
+;;;;   (:top window)                   raise the window above the others
 
 ;;; Invalid rule results
 
@@ -49,10 +57,6 @@ first child; nil when CONTAINER is empty."
         (first children))))
 
 ;;; Leaf step
-
-(defun has-area-p (rect)
-  "True when RECT has a positive width and height."
-  (and (plusp (rect-width rect)) (plusp (rect-height rect))))
 
 (defun leaf-placement (rect visible-p)
   "The placement of a window given RECT, rounded by round-rect. Visible when

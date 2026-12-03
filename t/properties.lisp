@@ -57,7 +57,7 @@ same window happen.")
       (list :ratio (/ (random-between 1 19) 20))
       '()))
 
-(defun gen-layout-tree (&key (rules *built-in-rules*) (max-depth 3)
+(defun gen-tree-literal (&key (rules *built-in-rules*) (max-depth 3)
                           (max-children 4) (allow-empty t))
   "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
 nested to MAX-DEPTH, up to MAX-CHILDREN children each, random positive weights,
@@ -133,7 +133,7 @@ at least one."
 (defun gen-edit-root ()
   "A generator of root literals for edit sequences: a flat tree, windows from
 the pool."
-  (gen-layout-tree :max-depth 0 :allow-empty nil))
+  (gen-tree-literal :max-depth 0 :allow-empty nil))
 
 (defun random-edge (rule)
   "An edge to move under RULE: usually one the rule can act on, sometimes any."
@@ -148,7 +148,7 @@ the pool."
 (defun gen-edge-move ()
   "A generator of (FORM WINDOW EDGE DELTA): a flat share-h, share-v or
 master-stack root of 1 to 5 children and an edge move of one of its windows."
-  (let ((trees (gen-layout-tree :rules '(share-h share-v master-stack)
+  (let ((trees (gen-tree-literal :rules '(share-h share-v master-stack)
                                 :max-depth 0 :max-children 5 :allow-empty nil)))
     (lambda ()
       (let ((form (funcall trees)))
@@ -193,7 +193,8 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
 
 (test normalise-is-idempotent-on-random-trees
   (with-fixed-random-state
-    (for-all ((form (gen-layout-tree :rules (cons 'opaque-rule *built-in-rules*))))
+    (for-all ((form (gen-tree-literal
+                     :rules (cons 'opaque-rule *built-in-rules*))))
       (let* ((tree (tree-of form))
              (once (normalise tree)))
         (is-tree (tree-form once) (normalise once))
@@ -213,7 +214,7 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
 
 (test evaluation-has-one-plan-entry-per-window
   (with-fixed-random-state
-    (for-all ((form (gen-layout-tree))
+    (for-all ((form (gen-tree-literal))
               (area (gen-area))
               (history (gen-history)))
       (let ((tree (tree-of form)))
@@ -276,7 +277,7 @@ the evaluator's leaf step does to a tile."
 
 (test share-rules-partition-the-area-exactly
   (with-fixed-random-state
-    (for-all ((form (gen-layout-tree :rules '(share-h share-v)
+    (for-all ((form (gen-tree-literal :rules '(share-h share-v)
                                      :max-depth 0 :allow-empty nil))
               (area (gen-area)))
       (let* ((outer (rounded area))
@@ -284,7 +285,7 @@ the evaluator's leaf step does to a tile."
         (is (null (partition-defect (tree-of form) outer plan))
             "the children of ~S in ~S do not partition: ~S"
             form area (partition-defect (tree-of form) outer plan))))
-    (for-all ((form (gen-layout-tree :rules '(share-h share-v) :allow-empty nil))
+    (for-all ((form (gen-tree-literal :rules '(share-h share-v) :allow-empty nil))
               (area (gen-area)))
       (let* ((outer (rounded area))
              (plan (evaluate (tree-of form) area '())))

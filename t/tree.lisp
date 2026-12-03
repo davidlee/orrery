@@ -1,4 +1,4 @@
-;;;; The layout tree: structs, queries, edits and normalise. See design § The
+;;;; The tree: structs, queries, edits and normalise. See design § The
 ;;;; tree and its edits.
 ;;;;
 ;;;; Trees are written with the tree literal (t/tree-literal.lisp). Rules that
@@ -70,28 +70,15 @@
     (is (eq tree (tree-container-of tree nil)))
     (is (eq tree (tree-container-of tree 'absent)))))
 
-(test neighbour-steps-through-the-list
-  (let ((items '(a b c)))
-    (is (eq 'c (neighbour items 'b :next)))
-    (is (eq 'a (neighbour items 'b :previous)))
-    (is (eq 'b (neighbour items 'a :next)))
-    (is (eq 'b (neighbour items 'c :previous)))))
+;;; policy-position
 
-(test neighbour-without-wrap-stops-at-the-ends
-  (let ((items '(a b c)))
-    (is (null (neighbour items 'c :next)))
-    (is (null (neighbour items 'a :previous)))))
-
-(test neighbour-with-wrap-goes-round
-  (let ((items '(a b c)))
-    (is (eq 'a (neighbour items 'c :next :wrap t)))
-    (is (eq 'c (neighbour items 'a :previous :wrap t)))
-    ;; away from the ends wrap changes nothing
-    (is (eq 'c (neighbour items 'b :next :wrap t)))))
-
-(test neighbour-of-an-absent-item-is-nil
-  (is (null (neighbour '(a b c) 'z :next)))
-  (is (null (neighbour '(a b c) 'z :previous :wrap t))))
+(test policy-position-maps-each-policy
+  (dolist (focused '(nil w))
+    (is (eq :first (policy-position :first focused)))
+    (is (eq :last (policy-position :last focused))))
+  (is (equal '(:after w) (policy-position :after-focused 'w)))
+  (is (eq :last (policy-position :after-focused nil))
+      "with nothing focused, :after-focused falls back to :last"))
 
 ;;; tree-insert
 

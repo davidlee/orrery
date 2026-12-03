@@ -36,7 +36,7 @@ before the WM thread destroys the proxies and the display.")
             :documentation "Every window river has announced and not yet
 reported closed, in arrival order. Where each one goes is the cell's business.")
    (cell :initarg :cell :initform (make-cell) :reader wm-cell
-         :documentation "The layout tree and its plan. Find it with CURRENT-CELL.")
+         :documentation "The tree and its plan. Find it with CURRENT-CELL.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -102,7 +102,7 @@ a seat."
   "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POSITION* puts
 it relative to the primary seat's focus, then give that seat the focus on it.
 Sends nothing and leaves the window struct alone."
-  (let ((position (insert-position *new-window-position* (primary-focus wm)))
+  (let ((position (policy-position *new-window-position* (primary-focus wm)))
         (seat (primary-seat wm)))
     (edit-tree (current-cell wm)
                (lambda (tree) (tree-insert tree window position)))

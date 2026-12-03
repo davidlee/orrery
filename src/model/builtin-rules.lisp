@@ -2,7 +2,8 @@
 
 ;;;; The built-in rules and their traits. A rule is a pure function
 ;;;; (children params rect active) -> one placement per child, in exact
-;;;; rationals. See design § Rules → Built-in rules.
+;;;; rationals. Their :move-edge handlers live in resize.lisp and are named
+;;;; here only as symbols. See design § Rules → Built-in rules.
 
 ;;; share-h, share-v
 
@@ -52,42 +53,6 @@ a lone child gets all of RECT."
                                (rect-height rect)))
               (share :vertical (rest children) stack-rect)))))
 
-(defun move-divider (container edge delta)
-  "CONTAINER with the master/stack divider moved by DELTA of the width, as the
-master's :right edge or a stack window's :left edge. The floor holds on both
-sides. CONTAINER itself when the divider does not move."
-  (let* ((params (container-params container))
-         (ratio (master-ratio params))
-         (shift (ecase edge
-                  (:right (clamp-transfer ratio (- 1 ratio) delta))
-                  (:left (- (clamp-transfer (- 1 ratio) ratio delta))))))
-    (if (zerop shift)
-        container
-        (rebuild-container container
-                           :params (params-with params :ratio (+ ratio shift))))))
-
-(defun move-stack-edge (container child edge delta)
-  "CONTAINER with the top or bottom EDGE of the stack window CHILD moved by
-DELTA: weight traded within the stack, which excludes the master."
-  (let ((children (container-children container)))
-    (replace-children container
-                      (cons (first children)
-                            (trade-edge (rest children) child :vertical edge
-                                        delta)))))
-
-(defun master-stack-move-edge (container child edge delta)
-  "The edge-move handler of master-stack: the master's :right and a stack
-window's :left move the divider; a stack window's :top and :bottom trade with
-the window above or below. Every other edge, and a lone child, do nothing."
-  (let ((children (container-children container)))
-    (cond ((null (rest children)) container)
-          ((eq child (first children))
-           (if (eq edge :right)
-               (move-divider container :right delta)
-               container))
-          ((eq edge :left) (move-divider container :left delta))
-          (t (move-stack-edge container child edge delta)))))
-
 ;;; overlay
 
 (defun overlay (children params rect active)
@@ -95,11 +60,6 @@ the window above or below. Every other edge, and a lone child, do nothing."
   (declare (ignore params))
   (loop for child in children
         collect (placement rect (eq child active))))
-
-(defun ignore-edge-move (container child edge delta)
-  "The edge-move handler of overlay: hidden weights are not edited."
-  (declare (ignore child edge delta))
-  container)
 
 ;;; traits
 
@@ -111,4 +71,4 @@ the window above or below. Every other edge, and a lone child, do nothing."
       (make-rule-traits :axis :horizontal :transparent-p t
                         :move-edge 'master-stack-move-edge)
       (rule-traits 'overlay)
-      (make-rule-traits :move-edge 'ignore-edge-move))
+      (make-rule-traits :move-edge 'ignore-move-edge))

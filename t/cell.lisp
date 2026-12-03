@@ -35,16 +35,6 @@
       (funcall thunk))
     (nreverse texts)))
 
-;;; insert-position
-
-(test insert-position-maps-each-policy
-  (dolist (focused '(nil w))
-    (is (eq :first (insert-position :first focused)))
-    (is (eq :last (insert-position :last focused))))
-  (is (equal '(:after w) (insert-position :after-focused 'w)))
-  (is (eq :last (insert-position :after-focused nil))
-      "with nothing focused, :after-focused falls back to :last"))
-
 ;;; Defaults
 
 (test cell-defaults

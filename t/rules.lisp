@@ -180,11 +180,11 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
     (is-true (rule-traits-transparent-p traits))
     (is (eq 'master-stack-move-edge (rule-traits-move-edge traits)))))
 
-(test overlay-traits-have-no-axis-are-opaque-and-ignore-edge-moves
+(test overlay-traits-have-no-axis-are-opaque-and-use-ignore-move-edge
   (let ((traits (rule-traits 'overlay)))
     (is (null (rule-traits-axis traits)))
     (is-false (rule-traits-transparent-p traits))
-    (is (eq 'ignore-edge-move (rule-traits-move-edge traits)))))
+    (is (eq 'ignore-move-edge (rule-traits-move-edge traits)))))
 
 (test normalise-collapses-a-one-child-share-h
   (is-tree '(outer () x a) (normalise (tree-of '(outer () x (share-h () a))))))
@@ -495,13 +495,13 @@ indices into them."
   (is (equal '(master-stack () m)
              (move-edge-form '(master-stack () m) 'm :right 1/10))))
 
-;;; ignore-edge-move
+;;; ignore-move-edge
 
-(test ignore-edge-move-returns-the-container-itself
+(test ignore-move-edge-returns-the-container-itself
   (let ((container (tree-of '(overlay () a b))))
     (dolist (edge '(:left :right :top :bottom))
       (is (eq container
-              (ignore-edge-move container (first (container-children container))
+              (ignore-move-edge container (first (container-children container))
                                 edge 1/10))))))
 
 (test overlay-edge-moves-leave-the-tree-unchanged

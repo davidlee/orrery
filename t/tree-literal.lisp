@@ -1,4 +1,4 @@
-;;;; Tree literal: write a layout tree as nested data, so a test reads at a
+;;;; Tree literal: write a tree as nested data, so a test reads at a
 ;;;; glance. Test infrastructure only.
 ;;;;
 ;;;;   (rule params child-form ...)       a container

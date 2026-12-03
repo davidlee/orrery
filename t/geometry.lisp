@@ -1,5 +1,5 @@
-;;;; Exact rational geometry: split-weighted, align, sendable-rect-p, and the
-;;;; rect type. See design § Exact arithmetic, § Rects that can be sent.
+;;;; Exact rational geometry: has-area-p, split-weighted, align,
+;;;; sendable-rect-p, and the rect type. See design § Exact arithmetic, § Rects that can be sent.
 
 (in-package #:orrery/tests)
 
@@ -7,6 +7,14 @@
 
 (defparameter *int32-max* (1- (expt 2 31)))
 (defparameter *int32-min* (- (expt 2 31)))
+
+;;; has-area-p
+
+(test has-area-p-needs-a-positive-width-and-height
+  (is-true (has-area-p (rect 0 0 1 1)))
+  (is-true (has-area-p (rect -5 -5 1/2 3)))
+  (is-false (has-area-p (rect 0 0 0 10)))
+  (is-false (has-area-p (rect 0 0 10 0))))
 
 ;;; split-weighted
 

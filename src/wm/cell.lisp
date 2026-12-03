@@ -1,6 +1,6 @@
 (in-package #:orrery.wm)
 
-;;; The cell: one layout tree and the plan last evaluated from it. See design
+;;; The cell: one tree and the plan last evaluated from it. See design
 ;;; § Cell, manage sequence and appliers.
 ;;;
 ;;; Writers are few by design. EDIT-TREE is the only writer of the tree.
@@ -23,25 +23,18 @@ nothing is focused).")
 (defstruct (cell (:conc-name cell-%)
                  (:constructor make-cell
                      (&key (tree (container (first *layouts*))) (plan '()))))
-  "A layout tree and the plan last evaluated from it. Read it with CELL-TREE
+  "A tree and the plan last evaluated from it. Read it with CELL-TREE
 and CELL-PLAN; the writers are named in the header."
   tree
   plan)
 
 (defun cell-tree (cell)
-  "The layout tree of CELL."
+  "The tree of CELL."
   (cell-%tree cell))
 
 (defun cell-plan (cell)
   "The plan last evaluated from CELL's tree."
   (cell-%plan cell))
-
-(defun insert-position (policy focused)
-  "The tree-insert position POLICY gives a new window when FOCUSED, a window
-or NIL, is in focus."
-  (ecase policy
-    ((:first :last) policy)
-    (:after-focused (if focused (list :after focused) :last))))
 
 (defun edit-tree (cell function)
   "Replace CELL's tree with the result of calling FUNCTION on it; return the

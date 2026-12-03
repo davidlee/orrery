@@ -159,16 +159,18 @@ code of its own.
 |---|---|
 | `src/packages.lisp` | one package per layer, plus the `orrery` facade |
 | `src/foreign/xkb.lisp` | libxkbcommon keysym lookups |
-| `src/model/geometry.lisp` | `rect` (exact rationals), `split-weighted`, `align`, `sendable-rect-p` |
+| `src/model/lists.lisp` | list helpers: `neighbour`, `swap-members`, `same-members-p`, `params-with` |
+| `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` |
-| `src/model/tree.lisp` | `container`, `child`, tree queries and edits, edge moves |
-| `src/model/rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, and their traits |
+| `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `policy-position`, `normalise` |
+| `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, and their traits |
+| `src/model/resize.lisp` | edge moves: `tree-move-edge` and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
 | `src/model/mailbox.lisp` | the only state shared between threads |
 | `src/model/keys.lisp` | `parse-key` and the key type |
 | `src/model/keymap.lisp` | immutable keymaps |
 | `src/model/focus-history.lisp` | per-seat most-recently-used focus lists |
-| `src/model/reconcile.lisp` | `binding-plan`: what to create and destroy |
+| `src/model/reconcile.lisp` | `binding-operations`: what to create and destroy |
 | `src/wm/cell.lisp` | the cell (layout tree and plan), `edit-tree`, `*layouts*`, `*new-window-position*` |
 | `src/wm/wm.lisp` | WM state; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |

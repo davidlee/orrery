@@ -16,10 +16,12 @@
                 :components ((:file "xkb")))
                (:module "model"
                 :serial t
-                :components ((:file "geometry")
+                :components ((:file "lists")
+                             (:file "geometry")
                              (:file "rule")
                              (:file "tree")
-                             (:file "rules")
+                             (:file "builtin-rules")
+                             (:file "resize")
                              (:file "plan")
                              (:file "mailbox")
                              (:file "gate")
@@ -57,6 +59,7 @@
   :components ((:file "package")
                (:file "layers")
                (:file "tree-literal")
+               (:file "lists")
                (:file "geometry")
                (:file "rules")
                (:file "tree")
