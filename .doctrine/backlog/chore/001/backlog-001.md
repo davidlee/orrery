@@ -8,3 +8,8 @@
 (RV-002 F-5). The gate the project actually runs is `just test` and
 `just lint` (0 warnings); `just integration` needs river and may stay outside
 the default gate. There is no Lisp formatter step today.
+
+## Done (2026-12-03)
+
+`justfile`: `gate: test lint`. `doctrine check gate` runs it: 339/339,
+lint 0 warnings, exit 0. `integration` stays outside (needs river).

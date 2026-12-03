@@ -18,6 +18,10 @@ integration:
 lint:
     {{sbcl}} --load scripts/lint.lisp
 
+# The end-of-phase gate (`doctrine check gate` runs it): unit tests and a
+# zero-warning lint. `integration` needs river, so it stays outside.
+gate: test lint
+
 # Nested river in a window on the current desktop, for REPL sessions.
 nested:
     river -no-xwayland -c 'echo "orrery: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; exec sleep infinity'
