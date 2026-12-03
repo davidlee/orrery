@@ -32,7 +32,9 @@
             :documentation "In arrival order: the first is the master.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
-is the primary seat.")))
+is the primary seat.")
+   (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
+                 :documentation "The river_xkb_bindings_v1 global proxy.")))
 
 (defvar *wm* nil
   "The running WM, or NIL.")
@@ -50,6 +52,7 @@ is the primary seat.")))
   (run-contained (take-all (wm-mailbox wm)))
   (reap-closed-windows wm)
   (adopt-new-windows wm)
+  (reconcile-bindings wm)
   (reap-removed-seats wm)
   (arrange wm)
   (send-focus wm))

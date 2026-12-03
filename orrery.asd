@@ -6,7 +6,8 @@
   :depends-on ("alexandria"
                "cffi"
                "com.andrewsoutar.cl-wayland-client"
-               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1")
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
   :pathname "src/"
   :serial t
   :components ((:file "packages")
@@ -20,15 +21,19 @@
                              (:file "mailbox")
                              (:file "keys")
                              (:file "keymap")
-                             (:file "focus-history")))
+                             (:file "focus-history")
+                             (:file "reconcile")))
                (:module "wm"
                 :serial t
                 :components ((:file "wm")
-                             (:file "seat")))
+                             (:file "seat")
+                             (:file "bindings")))
                (:module "river"
                 :components ((:file "river")))
                (:module "session"
-                :components ((:file "session"))))
+                :serial t
+                :components ((:file "session")
+                             (:file "keymaps"))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"
@@ -39,8 +44,7 @@
 (defsystem "orrery/tests"
   :description "Unit tests: no compositor needed."
   :depends-on ("orrery" "orrery/layers" "fiveam"
-               "com.andrewsoutar.cl-wayland-client.generator"
-               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
+               "com.andrewsoutar.cl-wayland-client.generator")
   :pathname "t/"
   :serial t
   :components ((:file "package")
@@ -51,6 +55,8 @@
                (:file "keymap")
                (:file "focus-history")
                (:file "seat")
+               (:file "reconcile")
+               (:file "session")
                (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 

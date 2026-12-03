@@ -47,6 +47,17 @@
      (unwind-protect (progn ,@body)
        (stop))))
 
+;;; Tests that bind keys change the global *ROOT-KEYMAP*; this puts it back.
+
+(defmacro with-saved-root-keymap (&body body)
+  "Run BODY, then restore the global value of *ROOT-KEYMAP* by a direct SETF.
+Wrap it outside WITH-SESSION / WITH-HEADLESS-RIVER, so the restore happens
+after orrery has stopped and no WM thread is reading the keymap."
+  (let ((saved (gensym "SAVED")))
+    `(let ((,saved (symbol-value '*root-keymap*)))
+       (unwind-protect (progn ,@body)
+         (setf (symbol-value '*root-keymap*) ,saved)))))
+
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
 

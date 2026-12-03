@@ -34,13 +34,16 @@ version advertised, capped at the version of the protocol XML."
                    :display display
                    :display-name display-name
                    :manager (bind-global registry "river_window_manager_v1"
-                                         'river-window-manager-v1))))
+                                         'river-window-manager-v1)
+                   :xkb-bindings (bind-global registry "river_xkb_bindings_v1"
+                                              'river-xkb-bindings-v1))))
 
 (defun run (wm)
   "The WM thread: dispatch events until river finishes with us."
   (unwind-protect
        (loop until (wm-finished-p wm)
              do (wl-display-dispatch (wm-display wm)))
+    (river-xkb-bindings-v1-destroy (wm-xkb-bindings wm))
     (river-window-manager-v1-destroy (wm-manager wm))
     (wl-display-disconnect (wm-display wm))))
 

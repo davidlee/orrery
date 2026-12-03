@@ -27,7 +27,9 @@
    #:keymap #:keymap-p #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-keys #:target-kind
    ;; focus history
-   #:history-raise #:history-remove)
+   #:history-raise #:history-remove
+   ;; reconciliation
+   #:binding-plan)
   (:documentation "L1: pure data and functions. No protocol, no threads but the mailbox lock."))
 
 (defpackage #:orrery.wm
@@ -35,17 +37,18 @@
         #:orrery.foreign
         #:orrery.model
         #:com.andrewsoutar.cl-wayland-client
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:export
    ;; the WM and its state, for the layers above, the REPL and the tests
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
-   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seats #:wm-outputs
+   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seats #:wm-outputs #:wm-xkb-bindings
    ;; windows
    #:make-window #:window-proxy #:window-rect #:window-width #:window-height
    #:window-closed-p
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
-   #:seat-removed-p #:seat-focus #:focus-window #:previous-window
+   #:seat-removed-p #:seat-bindings #:seat-focus #:focus-window #:previous-window
    #:forget-window #:*seat* #:current-seat #:*root-keymap*
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
@@ -73,9 +76,11 @@
         #:orrery.wm
         #:orrery.river
         #:com.andrewsoutar.cl-wayland-client
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn)
+   #:start #:stop #:refresh #:call-in-wm #:spawn
+   #:update-keymap #:bind #:unbind #:defkeymap)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
 (defpackage #:orrery.commands
@@ -99,6 +104,8 @@
   (:export
    ;; session
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm*
+   ;; keymaps
+   #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; layouts
    #:*layout* #:master-stack
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly

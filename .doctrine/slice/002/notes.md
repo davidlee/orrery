@@ -40,6 +40,9 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 | PHASE-03 T1 contract unit tests (red) | pi `implement`, fresh | $0.023, 11 req | 8 tests (VT-1..VT-3) red on undefined functions; ambiguities listed | `closed-window-falls-back-per-seat` asserted `(null (history-remove '(w2 w3) 'w1))` — could never pass; removed by orchestrator |
 | PHASE-03 T3 integration harness | pi `implement`, fresh, parallel with T1 | $0.044, 33 req | with-session, in-wm, press/wtype-arguments, spawn-recording-window, typed-text; t/bindings.lisp; spike refactor | `with-session` spliced BODY into a `progn`, so `(declare (ignore display))` was a compile error at run time; lint did not catch it (see below). Orchestrator rewrote it as call-with-session + lambda |
 | PHASE-03 T2 implementation (green) | pi `implement`, fresh (separate from T1) | $0.033, 25 req | focus-history, run-contained, seat.lisp, wm/river/packages/asd; green first pass, no test edits; moved send-focus into seat.lisp (struct accessor inlining warning when called from wm.lisp) | kept `set-difference` in reap-closed-windows (order not kept; the order picks the master); exported 4 symbols with no user yet. Both fixed by orchestrator |
+| PHASE-04 T1 contract tests (red) | Claude Sonnet capsule-worker, fresh (reason: contract-test adherence) | 47k tokens, 9 tool calls | t/reconcile.lisp (VT-1), t/session.lisp (VT-3 + defkeymap reset/invalid), facade list (VT-4), t/bindings.lisp (VT-2), with-saved-root-keymap; red on undefined functions only | no defect found; did not test parse-before-post (orchestrator added keys-are-parsed-before-posting) |
+| PHASE-04 T2 implementation (green) | Claude Sonnet capsule-worker, fresh (separate from T1) | 44k tokens, 9 tool calls | reconcile.lisp, bindings.lisp, keymaps.lisp, wm/session/packages; green first pass, no test edits, exports each with a user | defkeymap/bind bound `map` (a CL symbol) unhygienically; orchestrator switched to a gensym and `old` |
+| PHASE-04 review | Claude Opus, read-only, frozen diff (reason: per-phase review, ordering/lifetime risk) | 88k tokens, 11 tool calls | 0 blocker, 2 major, 7 minor, 4 nit; adjudicated in § PHASE-04 verification | none found wrong; M2 is pre-existing exposure (inference, not reproduced) |
 
 ## PHASE-01 verification (VA-3, 2026-12-03, orchestrator)
 
@@ -75,6 +78,16 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
   - **wtype drops the first key** of about one run in three against headless river (each run is a new virtual keyboard); `-s 100` lost none in 40. `press` now passes `-s 100`. Probe in notes only; the PHASE-06 Shift-path tests rely on press.
   - Exports trimmed to current users: seat, seat-bindings, reap-removed-seats, request-close stay internal until PHASE-04/05 use them.
 
+## PHASE-04 verification (VA-1, VA-2, 2026-12-03, sub-orchestrator charter A)
+
+- `just test`: 339 checks, 0 failures. `just integration`: 28 checks, 0 failures. `just lint`: 0 warnings, 0 layer violations. Cold cache (ISS-002): `just clean-bindings`, xkb bindings regenerated, then all three gates green.
+- Each VT name run by name via `fiveam:run!` → T: creates-missing, destroys-stale, unchanged-is-empty, empty-desired-destroys-all, destroys-before-creates (VT-1); bind-creates-binding-object, invalid-key-raises-in-caller, keymap-survives-restart (VT-2); update-keymap-without-wm-sets-directly (VT-3); facade-exports-public-api (VT-4). Extra: bind-and-unbind-without-wm, defkeymap-resets-on-reevaluation, defkeymap-invalid-key-changes-nothing, keys-are-parsed-before-posting, defkeymap-evaluates-non-symbol-targets, defkeymap-rejects-malformed-binding, bind-runs-on-the-wm-thread.
+- EX-5 assumption held: river accepts a second WM connection after `stop` and announces its seat again; keymap-survives-restart passed at its first run. No fallback used.
+- Negative controls (each restored, sleep 2 s either side): binding-plan with `eql` → unchanged-is-empty, destroys-stale, destroys-before-creates red; creates before destroys → destroys-before-creates red; update-keymap always posts → the four no-WM session tests red; bind parses inside the update → keys-are-parsed-before-posting red; defkeymap seed-once → defkeymap-resets-on-reevaluation red; facade without defkeymap → facade-exports-public-api red (unit). Integration: reconcile removed from manage → bind-creates-binding-object, keymap-survives-restart, bind-runs-on-the-wm-thread red; plan recreating every binding each manage → bind-creates-binding-object red (same-object check; the churn then crashed river's connection, "invalid object"); update-keymap never posts → bind-runs-on-the-wm-thread red.
+- VA-1 grep (src/): only update-keymap writes a keymap variable (`setf symbol-value`, keymaps.lisp:11; defkeymap's defvar only initialises); get-xkb-binding, enable and binding destroy only in reconcile-bindings (bindings.lisp:17-23); run destroys the xkb global (session.lisp:46) before the manager (:47). `disable` unused.
+- Review (Opus) adjudication: M1 (no test that a running bind goes through the WM thread) fixed: bind-runs-on-the-wm-thread. m1 (bind from the WM thread) fixed in the same test. m2 (defkeymap parse in caller) fixed in keys-are-parsed-before-posting. Nits fixed: defkeymap checks each binding is (key target) at expansion (defkeymap-rejects-malformed-binding); lambda target tested. Deferred: M2, m4, m5 and the connect leak → ISS-004; m3 → IMP-011. m6 (enable and modifiers not observed) → PHASE-06 press tests. m7 (reconcile-after-mailbox order) accepted, covered by reading. Nit: a defkeymap of a new NAME with an invalid key leaves NAME bound to an empty keymap (the defvar ran) — accepted; the sheet's D7 wording "unchanged" applies to an existing NAME.
+- Flake seen twice, not reproduced in 12 later runs: one unit run reported 1 failure (log lost), and one negative-control run saw `defkeymap` :INHERITED in ORRERY right after packages.lisp was restored, as if packages.fasl were stale. Recorded as friction.
+
 ## Implementation run (PHASE-04 → 06 → 05, /super-orchestrator, 2026-12-03)
 
 Run plan: orchestration.md. Charters read this section instead of restating it.
@@ -99,12 +112,17 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 | phase | what | why | tier |
 |---|---|---|---|
 | PHASE-04 | worker choice per task on fit (Sonnet capsule-workers for test authoring and implementation; Opus for review; pi for cheap probes) | user ruling 2026-12-03 relayed by seat: pick the best model for the job, cost no constraint; Sonnet chosen for adherence (each prior phase had a defective pi test) | decided |
+| PHASE-04 | defkeymap TARGET: a symbol is taken literally, any other form evaluated (sheet D7) | design § Default commands writes bare symbols; lambdas still useful; scope and contracts unchanged | decided |
+| PHASE-04 | review M1, m1, m2, nits: added 4 tests and a binding-shape check in defkeymap | close test gaps a plausible wrong implementation passed; no contract change | decided |
+| PHASE-04 | review M2, m4, m5, connect leak → ISS-004; m3 → IMP-011 | fixes need a design amendment to update-keymap "as written" or are pre-existing | deferred |
+| PHASE-04 | review m6 (enable/modifiers unobserved) left to PHASE-06 press tests; m7 accepted by reading | PHASE-06 presses exercise both; DEC-006 order untestable headless without hooks | decided |
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · PHASE-03 complete (see § PHASE-03 verification) · next /phase-plan PHASE-04 (orchestration via /super-orchestrator)
+fresh-as-of: 2026-12-03 · PHASE-04 complete (see § PHASE-04 verification) · next PHASE-06 (charter B, /super-orchestrator)
 
 ### Produced
+- PHASE-04: src/model/reconcile.lisp (binding-plan), src/wm/bindings.lisp (reconcile-bindings), src/session/keymaps.lisp (update-keymap, bind, unbind, defkeymap), xkb-bindings slot + manage order (wm.lisp), connect/run (session.lisp), exports; t/reconcile.lisp, t/session.lisp, VT-2 tests + with-saved-root-keymap; ISS-004, IMP-011 (deferred review findings)
 - PHASE-03: src/model/focus-history.lisp, run-contained (src/model/mailbox.lisp), src/wm/seat.lisp, seats in src/wm/wm.lisp + src/river/river.lisp; t/focus-history.lisp, t/seat.lisp, t/bindings.lisp; harness in t/headless.lisp (with-session, in-wm, press, spawn-recording-window, typed-text, type-line, recording command); wtype in flake.nix; lint fix in scripts/lint.lisp
 - PHASE-02: src/foreign/xkb.lisp, src/model/keys.lisp, src/model/keymap.lisp, t/keys.lisp, t/keymap.lisp
 - PHASE-01: src/packages.lisp (7 packages), src/<layer>/ moves, scripts/layers.lisp (orrery/layers), lint layer check, t/layers.lisp
@@ -120,6 +138,8 @@ fresh-as-of: 2026-12-03 · PHASE-03 complete (see § PHASE-03 verification) · n
 - RV-004 (plan review: commitments, F-1..F-21), RV-005 (plan review: sequencing, F-1..F-16): all verified, both concluded
 
 ### Learned
+- river accepts a second WM connection after stop and re-announces its seat (PHASE-04 EX-5 assumption confirmed)
+- a review-found gap: integration tests that poll through in-wm trigger manage sequences themselves, so they cannot tell a direct write from a posted one; bind-runs-on-the-wm-thread checks the thread
 - mem.fact.orrery.fiveam-load-time-compile-lint: lint missed test-body and deferred warnings until PHASE-03 (fixed)
 - mem.fact.orrery.wtype-first-key-drop: press passes -s 100
 - cat-in-foot assumption (C-77) confirmed; VA-1 confirmed client-side focus test needs the focus_window send
@@ -134,12 +154,14 @@ fresh-as-of: 2026-12-03 · PHASE-03 complete (see § PHASE-03 verification) · n
 
 ### Open
 - Further design review: none needed (2026-12-03). Residual empirical risk: wtype Shift path (PHASE-06). cat-in-foot and the F-3 control were confirmed in PHASE-03.
-- Next: /phase-plan PHASE-04, driven by /super-orchestrator (handover via /sketch-orchestration). PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
-- PHASE-04/05 must export what they start to use: seat, seat-bindings (04), request-close (05); reap-removed-seats stays internal
+- Next: PHASE-06 then PHASE-05, driven by /super-orchestrator (handover via /sketch-orchestration). PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
+- PHASE-05 must export request-close; reap-removed-seats, reconcile-bindings and seat stay internal (PHASE-04 exported seat-bindings, wm-xkb-bindings, binding-plan, update-keymap)
+- PHASE-06: orrery.river must also :use the xkb protocol package for river-xkb-binding-v1-pressed; press tests should observe enable and modifiers (review m6)
+- Unexplained unit flake (PHASE-04 verification, last bullet): watch for a stale-fasl pattern after a restore
 - send-focus lives in seat.lisp: calling a seat struct accessor from wm.lisp (compiled first) warns that it could not be inlined
 - Audit candidates (PHASE-02): NIL target accepted by keymap-bind; target-kind uses symbol-value not the global value
 - Raiser acts (verify/conclude) by the orchestrator need the user's explicit permission (classifier block on RV-003; user granted for RV-004/RV-005 2026-12-03)
-- Plan assumptions to verify at first red run: river accepts 2nd WM connection after stop (PHASE-04 keymap-survives-restart, fallback stated), wtype Shift path (PHASE-06 shift-binding-fires)
+- Plan assumption to verify at first red run: wtype Shift path (PHASE-06 shift-binding-fires). (2nd WM connection: confirmed PHASE-04)
 - User ruling 2026-12-03 (RV-003 F-2): defkeymap resets on reload (defparameter semantics), not seed-once
 - DEC-008 unverified: river accepting two seats focusing one window
 - Test-helper review during the slice (DEC-016)

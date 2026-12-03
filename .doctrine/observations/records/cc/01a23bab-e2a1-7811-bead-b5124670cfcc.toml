@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23bab-e2a1-7811-bead-b5124670cfcc"
+recorded_at = "2026-12-03T11:30:50.145506534Z"
+kind = "friction"
+summary = "Unit gate flaked twice after source restores during negative controls"
+detail = "SL-002 PHASE-04: one just test run reported 1 failure (log lost); one control run saw ORRERY's defkeymap :INHERITED right after src/packages.lisp was restored by cp, as if packages.fasl were stale despite a 2 s sleep. 12 later runs green. Suspect ASDF timestamp staleness beyond mem.fact.orrery.asdf-mtime-negative-controls."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
