@@ -1,0 +1,28 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 3
+slug = "rule-a-pure-function-placing-a-nodes-children"
+title = "Rule: a pure function placing a node's children"
+record_kind = "concept"
+status = "active"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # currently empty; seeded for scaffold-order invariant
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the rule contract this concept names"
+target = "ADR-004"

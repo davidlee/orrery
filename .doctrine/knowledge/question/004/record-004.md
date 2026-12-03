@@ -1,0 +1,27 @@
+# QUE-004: Is a floating window's box stored per window or per cell membership?
+
+A floating window has a stored box, in fractions of the usable area, on a
+layer above the tree (ADR-004 §7). Where that box is stored is open.
+
+- *Per window*: umbriel's choice (`docs/GLIVER-VS-ARGEN.md` §5.12.1). One
+  remembered box everywhere, so a window floats back to the same place in
+  every context.
+- *Per cell membership*: lets a window float in one context and tile in
+  another, with separate boxes, since a membership is already independent
+  (ADR-005).
+
+It turns on ADR-005's split of per-window state (title, floating default)
+from per-membership state (position, weight), where getting one wrong is a
+quiet bug. It affects REQ-016.
+
+## Answer (2026-12-03)
+
+Per window. A floating window has one box, wherever it is shown.
+
+- It simplifies *pinned* windows: windows shown in every context keep one
+  place.
+- The author does not use floating as a primary layout, so conflicts between
+  arrangements are not a driver.
+
+Pinned windows are not yet a requirement in PRD-001; this answer only keeps
+them cheap.

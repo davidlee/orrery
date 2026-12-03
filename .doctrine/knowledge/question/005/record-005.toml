@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 5
+slug = "how-does-the-plan-reconcile-a-size-the-client-refuses"
+title = "How does the plan reconcile a size the client refuses?"
+record_kind = "question"
+status = "open"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "How does the plan reconcile a size the client refuses?"
+why_matters = "river's propose_dimensions is a request; a client may answer with another size, and may publish min/max hints (note 5.11). Decides whether a plan entry carries planned position plus confirmed size and a stale flag, and whether rules see minimum sizes. Affects directional focus and hit-testing accuracy."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "IMP-007"
