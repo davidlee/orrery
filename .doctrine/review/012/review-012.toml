@@ -1,0 +1,295 @@
+id    = 12
+slug  = "sl-003-plan-review-phase-0911-commitments-and-finding-fidelity"
+title = "SL-003 plan review (PHASE-09..11): commitments and finding fidelity"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-10 EX-3 and EX-4 contradict on primary-focus-history: arrange's history read has no home without a notinline"
+detail = """
+Expected: PHASE-10's criteria for F-4 and F-11 agree on where the primary seat's focus *history* is read, since arrange needs it (C-56: "In this slice it is the primary seat's ... and the empty list when there is no seat"), and the result compiles with zero warnings (POL-001) without a notinline.
+
+Observed:
+- PHASE-10/EX-3 says "the seat lookups live in seat.lisp ... No notinline declaration ... Resolves CHR-004". CHR-004's whole content is "Move primary-focus-history next to primary-seat in seat.lisp (drops a notinline in wm.lisp)"; plan.md (Sequencing) likewise says PHASE-10 puts "the focus lookups in seat.lisp".
+- PHASE-10/EX-4 says primary-focus-history (wm.lisp) is gone and callers write (seat-focus (primary-seat wm)). That replaces the focused-window reads (render, adopt-window) but not arrange's history read (wm.lisp:132-140 passes (primary-focus-history wm) to evaluate-or-warn).
+- With primary-focus-history gone, arrange (wm.lisp, loaded before seat.lisp per orrery.asd's wm module: cell, wm, seat, bindings) must call the struct accessor seat-focus-history directly, and handle a NIL seat. Calling a defstruct accessor before its defstruct is exactly what wm.lisp:96-97's notinline works around; EX-3 forbids it.
+- "The seat lookups live in seat.lisp" is already true today (primary-seat seat.lisp:42, current-seat seat.lisp:46), so EX-3's seat half settles nothing as worded.
+
+Cost: an implementer meets contradictory instructions mid-phase (keep CHR-004's move vs delete the function) and either reintroduces notinline or invents an unplanned function.
+
+Suggested fix: say which history lookup survives and where. E.g. EX-3: "primary-focus-history moves to seat.lisp beside primary-seat (CHR-004), accepting a WM with no seat"; EX-4: "primary-focus (wm.lisp) and focused-window are gone ..." (dropping primary-focus-history from EX-4's list). Or, if F-11's NIL-accepting pattern should extend to history, name (seat-focus-history* seat) / a NIL-accepting history reader in seat.lisp and state that arrange calls it.
+"""
+disposition = "fix-now"
+response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-09/EX-1 drops F-2's third leg: readers still hand out the live children, params and plan lists, now widened on the facade"
+detail = """
+Expected: an exit criterion settles all of RV-010 F-2, whose refactoring has three legs: read-only rect slots; copy list arguments at construction; "document or snapshot what public inspectors return" (CELL-TREE / CELL-PLAN return live objects).
+
+Observed: PHASE-09/EX-1 covers the first two legs only. The copy happens once, into the stored slot, and the readers return that stored list: container-children and container-params (src/model/tree.lisp, read by update-holder etc.) and the cell's plan alist (cell.lisp:35). So (setf (first (container-children (cell-tree (current-cell)))) x) or (setf (getf (container-params root) :ratio) 5) still changes the live tree without edit-tree, and (setf (cdr (assoc w (cell-plan c))) p) changes the published plan. PHASE-10/EX-8 then adds container-children and container-params to the facade, widening exactly the surface F-2's third leg is about. EX-1's wording "changing a caller's list never changes a tree" is true only for constructor arguments; PHASE-09's objective ("Make L1's published values values") and the C-13 variance read as if the whole leak is closed. (EX-2 does catch a non-integer rect swapped into the plan, so the plan half is partly mitigated.)
+
+Suggested fix: either (a) add the third leg to EX-1 — e.g. readers handed to the facade return fresh lists, or the facade docstrings / README state that returned lists must not be modified — with a red test for the container-children mutation; or (b) narrow EX-1/the objective to the constructor leg and record in plan.md Notes that F-2's inspector leg is accepted as convention, citing the user's acceptance.
+"""
+disposition = "tolerated"
+response = "User decision (2026-12-04, reply '2. agreed, a)'): readers keep returning the stored lists; PHASE-09/EX-1 requires their docstrings, the facade notes and README to say the lists are shared and must not be modified. No copying readers. Recorded in plan.md Names."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "User decision (2026-12-04, reply '2. agreed, a)'): readers keep returning the stored lists; PHASE-09/EX-1 requires their docstrings, the facade notes and README to say the lists are shared and must not be modified. No copying readers. Recorded in plan.md Names."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-10/EX-8 omits container-rule, so a :move-edge handler still cannot rebuild its container through the facade (F-15)"
+detail = """
+Expected: PHASE-10/EX-8 settles RV-010 F-15: "the facade exports what a rule or :move-edge handler author reads and calls" — F-15's fix: "export the edge-move helpers or drop :move-edge from the documented API".
+
+Observed: a :move-edge handler is (handler container child edge delta) → container (C-28). With EX-8's list (child-item, child-weight, container-children, container-params, placement-rect, placement-visible-p, plan-placement, clamp-transfer, trade-weight) plus the existing facade (container, child, rule-traits, make-rule-traits; src/packages.lisp:146-157), a handler author can compute new children with trade-weight but cannot rebuild the container without container-rule, which is not on the facade and not in EX-8. The built-in handlers do it through rebuild-container / replace-children (tree.lisp:83, 302; rules.lisp:66,73), also not exported. So the handler extension point stays unreachable without orrery.model::, the coupling F-15 names.
+
+Suggested fix: add container-rule to EX-8's list (and VT-4's keywords), or export replace-children (the copy-or-share helper EX-4 promotes) for handler authors. Optionally have VT-4 or a README example define a tiny handler through the facade only.
+"""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-8 and VT-4 add container-rule."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-8 and VT-4 add container-rule."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "PHASE-09/EX-4 names three rebuild sites, but its equalp property also needs set-rule, set-weight and set-param no-ops"
+detail = """
+Expected: PHASE-09/EX-4's enumerated rebuild sites are sufficient for the property it mandates ("an edit whose result is equalp to its input returns its input").
+
+Observed: EX-4 names update-container-of, normalise and edit-children as the sites that adopt replace-children. But several no-op edits produce a fresh container or child elsewhere, and the property will flag them:
+- tree-set-rule with the container's current rule: (rebuild-container container :rule rule) at tree.lisp:183, unconditionally.
+- tree-set-weight with the current weight: substitute (child window weight) builds a new child (tree.lisp:207-209); same-members-p compares with eq (tree.lisp:27-29), so even replace-children in edit-children copies.
+- tree-set-param with the value already first in the plist: params-with conses a new plist (tree.lisp:185-187), equalp to the old.
+So the implementer learns the real scope from a red property, not the criterion. Also, equalp is looser than "changes nothing" (strings compare case-insensitively, 1 = 1.0); with tree-set-param now in the generator (EX-10), a param value generator that ever draws such values makes the property demand eq for a real change.
+
+Suggested fix: state the scope as "every edit, including set-rule, set-param and set-weight with their current value" (or name those sites), and phrase the property over a structural equality that matches the tree's own (e.g. the tree literal's printed form, or a test-local tree= using eql on params/weights), or constrain the generator to rational/symbol params.
+"""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-4 names set-rule, set-param, set-weight with the current value, and the property uses the tree literal's printed form, not equalp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-4 names set-rule, set-param, set-weight with the current value, and the property uses the tree literal's printed form, not equalp."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-11 has no VT-keyword follow-up: F-25's helpers can remove cell-plan and skip-event from t/arrangement.lisp"
+detail = """
+Expected: as PHASE-09/EX-11 and PHASE-10/EX-10 do, PHASE-11 lists the earlier VT keywords its test restructuring breaks, since verify-vt checks raw substrings in the one mandated file (plan.toml template: "keywords = raw substrings that must appear in it") and PHASE-11/EX-8 requires every VT PASS.
+
+Observed: PHASE-11/EX-4 (F-25) replaces each "(in-wm … (current-cell))" site in t/arrangement.lisp with two small helpers. Every occurrence of cell-plan in t/arrangement.lisp is at those sites (lines 15, 53, 104, 110, 137, 143). If the helpers live in t/headless.lisp — the integration helper home PHASE-05/EX-7 and PHASE-07/EX-1 mandate ("extended not duplicated") — PHASE-05/VT-2's keyword cell-plan disappears from t/arrangement.lisp. Likewise PHASE-07/VT-1's keyword skip-event occurs in t/arrangement.lisp only in test 5's docstring (line 124); EX-4 turns test 5's injected failure into a named helper, a likely edit of that docstring. PHASE-11 has no keyword-follow-up criterion, so the failure surfaces only at EX-8.
+
+Suggested fix: add a PHASE-11 exit criterion mirroring PHASE-09/EX-11: say where the F-25 helpers live, and that PHASE-05/VT-2 (cell-plan) and PHASE-07/VT-1 (skip-event) keywords follow them in the same change (e.g. to the helper names), ids unchanged.
+"""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-11/EX-9 keeps PHASE-05/VT-2 (cell-plan) and PHASE-07/VT-1 (skip-event) keywords in step."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-11/EX-9 keeps PHASE-05/VT-2 (cell-plan) and PHASE-07/VT-1 (skip-event) keywords in step."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-10/EX-2 replan omits C-72's empty-first and where evaluate-or-warn lives"
+detail = """
+Expected: PHASE-10/EX-2 (replan, F-3) keeps how C-72 is met: "plan := empty; when there is an area: try plan := (evaluate ...) ... The plan is emptied first, so a failed evaluation leaves no plan." That is pinned today by t/cell.lisp:186 arrange-empties-the-plan-when-a-non-error-condition-escapes-a-rule (a serious-condition that is not an error escapes evaluate-or-warn's handler-case).
+
+Observed: EX-2 specifies replan's result only — "the plan of the tree in area, or '() without an area or after warning ... when evaluation fails" — which an implementer naturally writes as (setf plan (if area (evaluate-or-warn tree area history) '())). That leaves the old plan in place when a non-error condition unwinds, breaking C-72 and the existing test. The C-64 variance does not mention C-72. Separately, EX-2 does not say where evaluate-or-warn lives: it is in wm.lisp:125, and replan in cell.lisp (loaded before wm.lisp) would call forward across the load order PHASE-10/EX-3 is straightening.
+
+Suggested fix: EX-2: "replan empties the stored plan before evaluating, so a condition that escapes evaluation leaves it empty (C-72)", and "evaluate-or-warn moves to cell.lisp beside replan". Keep t/cell.lisp:186 as a replan test (or list it in PHASE-10/VT-2's expects).
+"""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-2 — replan empties first (C-72; the non-error-condition test stays as a replan test); evaluate-or-warn moves to cell.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-2 — replan empties first (C-72; the non-error-condition test stays as a replan test); evaluate-or-warn moves to cell.lisp."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-09/EX-8 'Resolves IMP-020' overstated: active-child stays O(H x N)"
+detail = """
+Expected: an exit criterion that "resolves" a backlog item does what the item asks.
+
+Observed: PHASE-09/EX-8 ends "Resolves IMP-020". IMP-020 is "active-child rebuilds window lists per child and history window (O(H x N) per container)" and suggests e.g. "one pass mapping window → direct child". EX-8 replaces tree-windows with the non-allocating find-container-of in active-child's presence check. That removes allocation, but active-child still searches each child's subtree for each history window (plan.lisp:37,46 via child-holds-p): the traversal stays O(H × N) per container. RV-010 F-33 itself only asked for non-allocating presence checks, so EX-8 settles F-33; it is the IMP-020 claim that is overstated.
+
+Suggested fix: drop "Resolves IMP-020" (leave IMP-020 open, noting the allocation part is gone), or add to EX-8 the single-pass window → direct-child mapping IMP-020 proposes, with its own measurement in VA-1.
+"""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-8 no longer claims IMP-020; plan.md notes IMP-020 stays open (allocation removed, O(H x N) search remains)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-8 no longer claims IMP-020; plan.md notes IMP-020 stays open (allocation removed, O(H x N) search remains)."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Variance rows missing for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108; C-111 misclassed and misattributed"
+detail = """
+Expected: each refactor that changes how a quoted design commitment is met has a variance row (lib:reference/commitment-ledger.md § Variances), with the right class.
+
+Observed (missing rows; all realisation, all basis = the user's 2026-12-04 acceptance):
+- C-41 (built-in traits table: overlay's edge-move `ignore-edge-move`) and C-87 (t/rules.lisp table: "`ignore-edge-move`") — only C-47 has the rename variance.
+- C-67 (manage diagram: "empty plan; tree-remove; forget in every seat") — C-18's variance covers the edit table, not the manage sequence.
+- C-79 (commands table: `cycle-layout` row, key Super+w) — the rename is recorded on C-65/C-78/C-80, not on the table that defines the command.
+- C-17 (query table lists `neighbour` as a tree query, satisfied by PHASE-01/EX-3) — PHASE-09/EX-6 moves it to lists.lisp.
+- C-63 (cell defstruct default (container (first *layouts*)); "(current-cell wm) → cell") — *layouts* → *rules*, and current-cell gains PHASE-10/EX-6's thread check; only C-84's variance mentions the check.
+- C-89 ("adopt as a tree edit where SL-002's WM fixture (`wm-with-seats`) allows") — PHASE-11/EX-1 removes wm-with-seats.
+- C-108 (orrery.asd: "model components rule, tree, rules, plan") — C-112's variance covers load order, not this row.
+- C-09 (glossary "layout tree, tree") — PHASE-09/EX-9 retires the term "layout tree" from code.
+Class/accuracy:
+- C-111 is recorded as realisation, but the quoted commitment is a fact ("Unchanged: ... src/wm/seat.lisp, src/wm/bindings.lisp") that no longer holds; that is a change to what must be true (intent), which the user's act ("accept the frozen file changes") already satisfies as basis. Its change text says seat.lisp changes in "PHASE-09/PHASE-10", but only PHASE-10 (EX-3, EX-4) touches seat.lisp; PHASE-09 touches bindings.lisp.
+
+Suggested fix: append realisation variances for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108 (one line each, citing the PHASE-09..11 criterion); re-record C-111 as class intent (retires = false) with the phase attribution corrected.
+"""
+disposition = "fix-now"
+response = "Fixed in commitment ledger: realisation variances appended for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108; C-111 re-recorded as intent with corrected phase attribution (append-only; supersedes the earlier row)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in commitment ledger: realisation variances appended for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108; C-111 re-recorded as intent with corrected phase attribution (append-only; supersedes the earlier row)."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "PHASE-09 scope: plan.md understates its src/wm changes; VA-1's 'layout tree' grep exceeds EX-9's scope"
+detail = """
+Expected: PHASE-09's stated scope and its verification agree with its exit criteria.
+
+Observed:
+- plan.md (Sequencing, PHASE-09 bullet): "The one change outside src/model is binding-operations at its caller in bindings.lisp." But PHASE-09/EX-6 moves the policy mapping out of src/wm/cell.lisp (cell.lisp:39-44) and renames it, so src/wm/wm.lisp:104 (adopt-window's caller), src/packages.lisp's orrery.wm exports (packages.lisp:69 insert-position) and t/cell.lisp:38-45 also change in PHASE-09.
+- PHASE-09/VA-1 greps for 'layout tree' under src/ and t/, but EX-9 limits the term change to "src/model and t". src/wm/cell.lisp:3,26,32 and src/wm/wm.lisp:39 say "layout tree", and no PHASE-10 criterion renames them (README.md:111,142,172 too). VA-1 fails as written unless the implementer goes beyond EX-9.
+
+Suggested fix: correct the plan.md sentence (list cell.lisp, wm.lisp, packages.lisp); either widen EX-9 to src/ (and README in PHASE-10/EX-5) or narrow VA-1's 'layout tree' grep to src/model and t.
+"""
+disposition = "fix-now"
+response = "Fixed: plan.md lists PHASE-09's src/wm and packages.lisp touches; EX-9 widens 'layout tree' to src/ and t/ (README in PHASE-10/EX-5)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed: plan.md lists PHASE-09's src/wm and packages.lisp touches; EX-9 widens 'layout tree' to src/ and t/ (README in PHASE-10/EX-5)."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "VT teeth and ambiguity: align refusal, gen-edit-root, README call-in-wm, table-text keyword, F-1 render sequence"
+detail = """
+Expected: each VT has teeth for what its expects claims, and each exit criterion leg is proved.
+
+Observed:
+- PHASE-09/VT-5 expects "align refuses a non-integer rect" but its test_file is t/plan.lisp and no keyword names align; align's tests live in t/geometry.lisp (PHASE-01/VT-1). The align leg of PHASE-09/EX-2 has no keyword-level proof.
+- PHASE-09/VT-4 keyword gen-edit-root already exists (t/properties.lisp:133), so it passes before EX-10's nested-root change; only tree-set-param has teeth.
+- PHASE-10/EX-6's README leg ("README's REPL examples call through call-in-wm") is proved by nothing: the proof row maps EX-6 to VT-2 only, and VA-1 does not read README's examples.
+- PHASE-11/VT-2 keyword "share-v :top :bottom :left :right" requires that exact single-spaced text; aligned or reformatted table rows fail the gate with behaviour unchanged.
+- Ambiguity, PHASE-10/EX-1: "an overlay root whose focus changes between two renders". The stored plan only changes on arrange (C-77), so a focus change followed by render alone changes :top but not show/hide. State the sequence (arrange, render, focus change, arrange, render) so the test's show/hide assertions are achievable.
+
+Suggested fix: move the align refusal to t/geometry.lisp with its own VT (keywords align plus a test name), or add align to VT-5 and its test file; give VT-4 a new test-name keyword for nested roots; add README's call-in-wm examples to PHASE-10/VA-1; use a test name rather than table text for PHASE-11/VT-2; spell out EX-1's sequence.
+"""
+disposition = "fix-now"
+response = "Fixed: PHASE-09/VT-7 (align refusal, t/geometry.lisp); VT-4 keyword nested-edit-root; PHASE-10/VA-1 reads README's call-in-wm examples; PHASE-11/VT-2 keys on *share-axes*; PHASE-10/EX-1 spells the sequence arrange, render, focus change, arrange, render."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed: PHASE-09/VT-7 (align refusal, t/geometry.lisp); VT-4 keyword nested-edit-root; PHASE-10/VA-1 reads README's call-in-wm examples; PHASE-11/VT-2 keys on *share-axes*; PHASE-10/EX-1 spells the sequence arrange, render, focus change, arrange, render."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

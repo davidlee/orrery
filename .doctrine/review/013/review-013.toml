@@ -1,0 +1,194 @@
+id    = 13
+slug  = "sl-003-plan-review-phase-0911-sequencing"
+title = "SL-003 plan review (PHASE-09..11): sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-10 EX-3 with EX-4 leaves arrange needing a forward struct accessor; no-notinline cannot hold under POL-001 as written"
+detail = """
+Expected: PHASE-10/EX-3 (no notinline in src/wm; asd order cell, wm, seat, bindings) and EX-4 (primary-focus and primary-focus-history gone) are jointly achievable with zero style warnings (POL-001, just lint fails on any style warning).
+Observed: arrange (src/wm/wm.lisp:132-143) needs the primary seat's focus history for evaluate (and EX-2's replan takes history). Its only source today is primary-focus-history (wm.lisp:93-99), which carries (declare (notinline seat-focus-history)) because the seat defstruct is in seat.lisp, loaded after wm.lisp. With the wrapper removed, arrange must call (seat-focus-history (primary-seat wm)) from wm.lisp. I reproduced in SBCL that a call to a defstruct accessor compiled before its defstruct gives STYLE-WARNING 'could not be inlined because the structure definition ... was not yet seen' even inside one compilation unit, so lint fails; the struct accessor also cannot accept NIL (no seat). Reordering the asd does not help: seat.lisp uses window-proxy (wm.lisp struct accessor, send-focus, request-close) and current-seat's default needs *wm*, which EX-3 moves to wm.lisp. RV-010 F-4 proposed moving primary-focus-history into seat.lisp; F-11 deletes it; the plan took the deletion and lost the history lookup.
+Suggested fix: state in PHASE-10/EX-4 how arrange gets the history, e.g. a seat.lisp defun (seat-history seat) that accepts NIL, mirroring seat-focus accepting NIL (a forward call to a defun is warning-free), and name it in plan.md Names for user agreement; or move the seat defstruct into wm.lisp beside window/output. VA-1 should grep for it."""
+disposition = "fix-now"
+response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-10 EX-6 guard reads an unbound slot: the wm thread slot has no initform"
+detail = """
+Expected: per PHASE-10/EX-6, current-cell and current-seat do not check when the WM's thread is unset (unit tests, start-up).
+Observed: src/wm/wm.lisp:26 (thread :accessor wm-thread) has no initform; unit-test WMs come from (make-instance 'wm) (t/cell.lisp:11, t/seat.lisp:10,105), so (wm-thread wm) signals UNBOUND-SLOT. A guard written as (wm-thread wm) breaks every unit test that calls current-cell or current-seat. start (src/session/session.lisp:86-87, frozen) sets the slot only after make-thread returns, so the WM thread can also run with the slot unbound.
+Suggested fix: EX-6 states the representation of 'unset': give the slot :initform nil in wm.lisp (session.lisp needs no change), and put the check in one wm.lisp helper used by both current-cell and current-seat (seat.lisp loads after wm.lisp, so it can call it) rather than two copies."""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-6 — thread slot :initform nil; one guard in wm.lisp used by current-cell and current-seat."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-6 — thread slot :initform nil; one guard in wm.lisp used by current-cell and current-seat."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-09 load order: resize.lisp before builtin-rules.lisp makes master-stack-move-edge depend forward on master-ratio; evaluate-or-warn's home is unstated"
+detail = """
+Expected: PHASE-09/EX-12's model order (lists, geometry, rule, tree, resize, builtin-rules, plan) has each file depend only on earlier ones, the property F-4 asks of src/wm.
+Observed: EX-5 moves all three handlers to resize.lisp. master-stack-move-edge's helper move-divider (src/model/rules.lisp:55-67) calls master-ratio (rules.lisp:35-37), which the master-stack rule also uses and which stays in builtin-rules.lisp, loaded after resize.lisp. A forward call to a defun compiles without warning in ASDF's compilation unit, so lint stays green, but resize then depends on builtin-rules. Every other reference checks out: lists has no deps; has-area-p uses only rect; tree needs neighbour, same-members-p, params-with (lists); resize needs rule-traits (rule), replace-children and rebuild-container (tree), params-with (lists); plan needs has-area-p (geometry). Separately, PHASE-10/EX-2 puts replan in cell.lisp and changes evaluate-or-warn to take a tree, but does not say where evaluate-or-warn lives. Today it is in wm.lisp:125, after cell.lisp, so replan would call forward into wm.lisp.
+Suggested fix: EX-5 states that master-ratio (and move-divider and move-stack-edge) move to resize.lisp, or that master-ratio sits in resize.lisp and builtin-rules uses it. EX-2 states that evaluate-or-warn moves to cell.lisp beside replan."""
+disposition = "fix-now"
+response = "Fixed in plan: model order lists, geometry, rule, tree, builtin-rules, resize, plan (PHASE-09/EX-12); evaluate-or-warn to cell.lisp (PHASE-10/EX-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: model order lists, geometry, rule, tree, builtin-rules, resize, plan (PHASE-09/EX-12); evaluate-or-warn to cell.lisp (PHASE-10/EX-2)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Fixtures (F-16) land after PHASE-10 writes the most new WM tests; moving them earlier avoids rewriting those tests twice"
+detail = """
+Expected: test support exists before the phase that writes the most tests that need it, unless the fixture's shape depends on that phase.
+Observed: PHASE-10 adds hand-built WM tests: the F-1 request-recording test with a nonzero output origin, replan, off-thread guards, set-rule/cycle-rule (VT-1..VT-3, VT-5). They must use wm-with-cell (t/cell.lisp:9), wm-with-seats (t/seat.lisp:8), sized-output (t/cell.lisp:15, no origin parameter) and wm-on-tree (t/commands.lisp:11). PHASE-11/EX-1 then deletes those helpers and rewrites the tests. PHASE-11/EN-1 says PHASE-10 makes the WM's shape final. But make-test-wm (&key tree seats focus area) depends only on the wm class slots, make-cell, make-seat and focus-window, and PHASE-10 changes none of these (PHASE-10 removes primary-focus and moves *wm*/current-cell). Only the thread-slot initform (see the EX-6 finding) would touch the class, and it is additive.
+Suggested fix: move PHASE-11/EX-1 (t/fixtures.lisp, make-test-wm, sized-output with an origin, the run-with-*wm* helper) to the start of PHASE-10, after the F-1 test, or to the end of PHASE-09. PHASE-10's new tests then use it once. PHASE-11 keeps the rest of theme 6 (axis table, helper names, test pruning)."""
+disposition = "fix-now"
+response = "Fixed in plan: fixtures are PHASE-10/EX-11 (after EX-1) with VT-6; PHASE-11/EX-1 migrates existing tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: fixtures are PHASE-10/EX-11 (after EX-1) with VT-6; PHASE-11/EX-1 migrates existing tests."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-09 changes manage-sequence code but lacks PHASE-10's integration-host entry criterion"
+detail = """
+Expected: a phase that changes code the manage sequence runs has the integration-host entry criterion, as PHASE-05..07 and PHASE-10/EN-2 do. plan.md says pi worker sandboxes cannot run just integration.
+Observed: PHASE-09 changes what reap, adopt and binding reconciliation run: cell-remove-windows to tree-remove-windows (EX-8; called from reap-closed-windows, src/wm/wm.lisp:81), insert-position to policy-position (EX-6; adopt-window, wm.lisp:105), binding-plan to binding-operations (EX-9; reconcile-bindings, src/wm/bindings.lisp:16). It also changes container construction and edit sharing (EX-1, EX-3, EX-4), which every manage sequence uses. EX-12 requires just integration, but PHASE-09 has only EN-1 and no host criterion.
+Suggested fix: add PHASE-09/EN-2 with PHASE-10/EN-2's wording, so the phase is not given to a worker that cannot run its own exit gate."""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EN-2 integration host."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EN-2 integration host."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-09 is two phases: behaviour-preserving moves/renames and defect fixes; one TDD pass carries 12 exit criteria over ~15 files"
+detail = """
+Expected: one worker can finish a phase in one red/green/refactor pass and leave it green. If a later criterion fails, it should not force a rework of mechanical moves.
+Observed: PHASE-09 has 12 exit criteria, against 7 for PHASE-11 and 10 for PHASE-10. It touches src/model/{geometry,rule,tree,rules→builtin-rules,plan,reconcile}.lisp, the new lists.lisp and resize.lisp, src/wm/{cell,wm,bindings}.lisp, src/packages.lisp, orrery.asd, t/{geometry,tree,lists,properties,plan,reconcile,layers,cell}.lisp, and plan.toml. Two kinds of work are mixed. The moves and renames (EX-5, EX-6, EX-9, EX-11, EX-12; F-6, F-20, F-9, F-10) are behaviour-preserving, with no red test. The defect fixes and new behaviour (EX-1 to EX-4, EX-7, EX-8, EX-10; F-2, F-8, F-30, F-5, F-23, F-33, F-41) each start from a red test. Doing the defect fixes first means editing code that is about to move. Doing the moves first gives a green checkpoint.
+Suggested fix: split PHASE-09 into (a) the moves and renames, with the asd order, the exports and the VT keyword edits, and green at the end; and (b) the value and type defects and the edit-sharing work on the new layout. Or keep one phase but have the phase sheet order the work this way, with a green checkpoint after (a)."""
+disposition = "fix-now"
+response = "Fixed in plan: one phase, ordered — PHASE-09/EX-13 puts moves and renames first, green and committed, then the defect fixes; PHASE-09/VA-2 records the checkpoint. Not split, so phase ids stay as authored."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: one phase, ordered — PHASE-09/EX-13 puts moves and renames first, green and committed, then the defect fixes; PHASE-09/VA-2 records the checkpoint. Not split, so phase ids stay as authored."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "VT keyword upkeep misses PHASE-05/VT-2 cell-plan under PHASE-11/EX-4 and PHASE-01/VT-2 tree-remove under PHASE-09/EX-8"
+detail = """
+Expected: each phase's VT-upkeep criterion lists every earlier keyword that its moves or renames remove or empty of meaning. verify-vt matches keywords as substrings of the file text, comments included: PHASE-07/VT-1's skip-event passes only because a docstring has it, t/arrangement.lisp:124.
+Observed: (1) PHASE-11/EX-4 replaces the (in-wm ... (current-cell)) reads in t/arrangement.lisp with two helpers. Every cell-plan in that file (6 sites, e.g. lines 15, 53, 104, 110, 137, 143) is such a read. If the helpers go to t/headless.lisp, beside the similar helpers at headless.lisp:139 and 153, PHASE-05/VT-2's keyword cell-plan leaves t/arrangement.lisp and verify-vt fails. PHASE-11/EX-8 names no keyword upkeep. (2) PHASE-09/EX-8 replaces tree-remove with tree-remove-windows. PHASE-01/VT-2 keeps the keyword tree-remove, which then passes only as a substring of tree-remove-windows, while PHASE-09/VA-1 asserts there is no bare tree-remove. PHASE-09/EX-11 omits it.
+Suggested fix: PHASE-11/EX-8 says the arrangement helpers live in t/arrangement.lisp, or updates PHASE-05/VT-2's keyword (for instance to the helper's name). PHASE-09/EX-11 adds PHASE-01/VT-2 tree-remove → tree-remove-windows."""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-11 adds tree-remove -> tree-remove-windows; PHASE-11/EX-9 covers cell-plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-09/EX-11 adds tree-remove -> tree-remove-windows; PHASE-11/EX-9 covers cell-plan."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "PHASE-10 EX-1 should name the request-recording seam that already exists in t/"
+detail = """
+Expected: an implementer can tell from EX-1 how a unit test with no compositor observes river requests, and does not add a hook to src.
+Observed: send-operation (src/wm/wm.lisp:145-155) calls rwm:river-window-v1-* and river-node-v1-* directly. A seam exists in t/. with-rule-functions (t/tree-literal.lisp:75) rebinds any global function for the dynamic extent of a body and restores it afterwards. t/commands.lisp:218 already uses it to stub rwm:river-window-v1-propose-dimensions around (arrange wm). make-window accepts any objects as proxy and node, and output-x and output-y are setf-able for the nonzero origin (sized-output, t/cell.lisp:15, sets only width and height). So the test is feasible with current helpers. EX-1 does not say so, and the helper's name suggests it only rebinds rules.
+Suggested fix: EX-1 (or the phase sheet) says: record by rebinding the five rwm: request functions with with-rule-functions, and do not add a src seam. Consider adding a general name for that helper to PHASE-11/EX-6's helper renames."""
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-1 names with-rule-functions and forbids a src seam."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in plan: PHASE-10/EX-1 names with-rule-functions and forbids a src seam."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -16,3 +16,7 @@ Note for IMP-003 (2026-12-03): argen keeps focus order per (context, output) (do
 Unverified (verify at use): whether river accepts two seats focusing one window. Inference: integration tests (headless river + wtype) cover one seat only; multi-seat is covered by unit tests on pure parts.
 
 Rejected: single derived primary seat (A) - focus storage and the command calling convention both get dearer to change as commands accumulate; same window on every seat (B) - contradicts multi-seat; full per-seat policy (C) - policy questions are better answered with contexts/outputs use cases.
+
+
+
+Note (2026-12-04, SL-003 plan, user assent): the seam for scoping focus history by context and output is `seat-focus-history`. SL-003 PHASE-10/EX-3 makes the history slot private (`seat-%focus-history`, used only in seat.lisp) and `seat-focus-history` a function that accepts NIL; every reader outside seat.lisp goes through it. When history becomes (seat, context) or (seat, cell)-scoped, that function gains the scope and the storage changes behind it. Motivation: a window can sit in several cells (ADR-005), so a history shared across contexts would let focus in one context change the active child in another.

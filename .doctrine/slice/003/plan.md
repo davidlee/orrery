@@ -70,15 +70,20 @@ flowchart LR
     symbol-only rules, integer plans checked where they become requests),
     `tree.lisp` loses its list helpers and resize code to `lists.lisp` and
     `resize.lisp`, one copy-or-share helper, batch removal, and L1's renames.
-    The one change outside `src/model` is `binding-operations` at its caller
-    in `bindings.lisp`.
+    Outside `src/model` it touches only the callers of what it renames or
+    moves: `bindings.lisp` (`binding-operations`), `cell.lisp` and `wm.lisp`
+    (`policy-position`, `tree-remove-windows`, "tree" in comments) and
+    `packages.lisp`. Moves and renames land first, green and committed; the
+    defect fixes follow on the new layout, each from a red test (RV-013 F-6).
   - PHASE-10, L2/L3: the applier witness (F-1, MAJOR) lands *first*, so the
-    WM refactors that follow run under a test that sees requests. Then one
+    WM refactors that follow run under a test that sees requests. The shared
+    WM fixtures come next, so the phase's new tests are written once against
+    them (RV-013 F-4). Then one
     plan writer (`replan`), `*wm*`/`current-cell` beside the wm class and
     the focus lookups in `seat.lisp`, the rule commands, the thread guard,
     and the facade.
-  - PHASE-11, tests only: fixtures and helper names settle last, against the
-    WM shape PHASE-10 leaves. Moving them earlier would rewrite them twice.
+  - PHASE-11, tests only: the existing tests move onto the fixtures, and the
+    axis tables, helper names and pruning settle last.
   Order inside the findings: F-11 needs F-4 (both PHASE-10); F-33's
   `find-container-of` needs F-10's L1 rename (both PHASE-09).
 
@@ -123,6 +128,11 @@ before wiring.
   `update-container-of`, verb-first `move-edge` names, `binding-operations`,
   `resize.lisp`, `builtin-rules.lisp`, `lists.lisp`, `policy-position`,
   `resolve-position`, `replan`, `tree-remove-windows`, `t/fixtures.lisp`.
+  From the plan review (user, 2026-12-04): the seat's history slot becomes
+  private (`seat-%focus-history`, as `cell-%`) and `seat-focus-history` a
+  function accepting NIL. It is the one place to change when history gains
+  context and output scope (DEC-008, IMP-003). Readers return shared lists
+  by documented convention, not copies (RV-012 F-2).
 - **Freeze lifted (user, 2026-12-04)** for `src/wm/seat.lisp` (F-4, F-11)
   and `src/wm/bindings.lisp` (F-9's rename at its one caller); PHASE-05/VA-1
   and PHASE-08/VA-1 read the earlier freeze and stand as history. Recorded
@@ -137,6 +147,12 @@ before wiring.
   change how a commitment is met, the commitment ledger records a
   realisation variance; the design's text follows at reconciliation
   (RV-010 brief, entries marked *after PHASE-09*).
+- **IMP-020 stays open.** PHASE-09 removes `active-child`'s allocation
+  (RV-010 F-33) but not its O(H × N) search, which IMP-020 asks for
+  (RV-012 F-7).
+- **Plan review** of PHASE-09..11: RV-012 (commitments) and RV-013
+  (sequencing), each by a fresh reviewer. Their findings revised the plan;
+  dispositions are on each ledger.
 - **Research advisory.** `doctrine slice research 3` reports drift because
   the scope was amended and `design.md` added after the research stamp;
   neither changes a research finding the plan relies on.
