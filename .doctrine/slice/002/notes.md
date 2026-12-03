@@ -159,6 +159,13 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 - **User ruling update (2026-12-03):** pick the best model for each job (pi, Sonnet or Opus) on fit and quality; cost is not a constraint this run (weekly Claude usage ~10%, resets in a day). Nothing wrong with pi. Log each choice's reason.
 - **Halt:** PHASE-05 left `in_progress`, waiting only on VH-1 (user's manual check). No /audit.
 
+## Audit (RV-006, 2026-12-04)
+
+- Surface: main line at 4e23d043 (SL-002 + ISS-001 + ISS-002 merges). Gates: unit 374/374, integration 106/106, lint 0; verify-vt 16/16; conformance 0 undelivered, 36 undeclared (all .doctrine bookkeeping).
+- An integration run on the uncommitted ISS-001 merge aborted in senders-refuse-after-river-finishes ("invalid object 5"). The ISS-001 session diagnosed it as ISS-005, and `start-settled` keeps the tests clear of it.
+- F-1..F-9 raised and disposed. User rulings 2026-12-04: ISS-004, IMP-011 and ISS-005 fold into SL-002; fix-now work lands as an appended PHASE-07; F-5/F-6 design-wrong, F-7/F-8 follow-up, F-9 tolerated.
+- Next: /plan appends PHASE-07 (brief § Code) → /phase-plan → /execute → raiser verifies F-1..F-4 → conclude RV-006 → /reconcile (design.md edits in the brief).
+
 ## Autonomy log
 
 | phase | what | why | tier |
@@ -179,7 +186,7 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · all 6 phases complete, VH-1 passed (dee3984c) · next /audit SL-002
+fresh-as-of: 2026-12-04 · audit RV-006 open, F-1..F-9 disposed · next /plan PHASE-07 (fix-now)
 
 ### Produced
 - PHASE-06: binding-of, press-binding, run-target (src/wm/bindings.lisp), river-xkb-binding-v1-pressed (src/river/river.lisp), press-binding export; t/seat.lisp press tests (VT-1 + 2), t/bindings.lisp press tests (VT-2) + helpers (record-other, record-context, fail-command, with-recordings, bind-and-wait, await-recorded, await-marks, await-text); IMP-012
