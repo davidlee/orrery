@@ -179,7 +179,7 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · PHASE-06 complete (see § PHASE-06 verification) · next PHASE-05 (seat, /super-orchestrator)
+fresh-as-of: 2026-12-03 · all 6 phases complete, VH-1 passed (dee3984c) · next /audit SL-002
 
 ### Produced
 - PHASE-06: binding-of, press-binding, run-target (src/wm/bindings.lisp), river-xkb-binding-v1-pressed (src/river/river.lisp), press-binding export; t/seat.lisp press tests (VT-1 + 2), t/bindings.lisp press tests (VT-2) + helpers (record-other, record-context, fail-command, with-recordings, bind-and-wait, await-recorded, await-marks, await-text); IMP-012
@@ -197,8 +197,13 @@ fresh-as-of: 2026-12-03 · PHASE-06 complete (see § PHASE-06 verification) · n
 - design.md (locked, run dr-01a23ab9 rev 63); RV-003 design review (conducted, F-1..F-3 verified)
 - plan.toml (6 phases; order 01,02,03,04,06,05), plan.md, commitment-ledger.toml (108 rows, 30 proofs, 3 variances)
 - RV-004 (plan review: commitments, F-1..F-21), RV-005 (plan review: sequencing, F-1..F-16): all verified, both concluded
+- PHASE-04 16e4c791: reconcile (binding-plan, reconcile-bindings), src/session/keymaps.lisp (bind/unbind/defkeymap/update-keymap)
+- PHASE-06 ab224a6a: press dispatch (binding-of, press-binding, run-target, pressed handler)
+- PHASE-05 5dfd0d76: src/commands/commands.lisp (3 commands, default *root-keymap*), README + project-orientation, DEC-016 helper refactor (t/headless.lisp)
+- Backlog from the run: ISS-004, IMP-011, IMP-012, IMP-013..016 (helper leftovers), IMP-017 (commands' WM-thread contract)
 
 ### Learned
+- a REPL image loaded before a change keeps the old (empty) *root-keymap*: VH-1 first failed on that; the fresh-image guidance holds
 - C-77 Shift path confirmed: wtype -M logo -M shift -k q fires (q, Super+Shift) on headless river (PHASE-06)
 - an assertion ordered behind a sentinel can still pass when wtype drops the key under test; prove the press arrived (text reaching a window) instead
 - river accepts a second WM connection after stop and re-announces its seat (PHASE-04 EX-5 assumption confirmed)
