@@ -49,10 +49,28 @@ Knowledge: CON-001 (pointer actions also available by key).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-04 · design reviewing (run rev 32) · c474c054
 
 ### Produced
 
+- design.md (9 sections, materialised at run rev 29); RV-007 (design review)
+- CON-001; QUE-006; CHR-003; IMP-018; IMP-019; RSK-001
+- slice-003.md scope amended; research baseline restamped
+
 ### Learned
 
+- Design-run payload shapes: provenance is an object
+  (`{"provenance":"agent-proposed"}`); declare inquiry nodes first and add
+  `needs` in a second apply; resolve with a `cp-` checkpoint that `disposes`
+  the inquiry.
+- User conduct: one design question per turn; pure-function tests, thin
+  end-to-end tests (both in agent memory).
+
 ### Open
+
+- RV-007: 7 findings to disposition (1 blocker, 3 major, 2 minor at handover)
+- QUE-006; RSK-001
+- SL-002 at reconcile: re-check design § Cell and § Commands if it moves
+  `src/wm/` or the command conventions
+- Governance wording deferred to reconciliation: design § Code impact →
+  Governance
