@@ -225,9 +225,8 @@ the protocol XML under PROTOCOL-SEARCH-ROOTS."
   (let ((index (make-hash-table :test 'equal)))
     (dolist (root (protocol-search-roots) index)
       (loop for (subname . file) in (root-protocol-files root)
-            for protocol = (dom:document-element
-                            (handler-case (parse-protocol file)
-                              (error (e) (error "Unable to parse protocol XML ~A:~%~A" file e))))
+            ;; A malformed file signals; cxml's error names it.
+            for protocol = (dom:document-element (parse-protocol file))
             when (string= (dom:tag-name protocol) "protocol")
               do (loop for interface across (dom:get-elements-by-tag-name protocol "interface")
                        do (ensure-gethash (get-attribute interface "name") index subname))))))

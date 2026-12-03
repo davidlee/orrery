@@ -1,0 +1,235 @@
+id    = 2
+slug  = "reconciliation-review-of-sl-001"
+title = "reconciliation review of SL-001"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-001 PHASE-01 (21953e15 plus the F-4 fix in the working
+copy). Checked: slice conformance (6 undeclared, 0 undelivered); every
+design.md § Discovery mechanism contract against generator.lisp; EX-1..7 and
+VT-1..4 (verify-vt PASS); test, lint and integration rerun; the DEC-001 orrery:
+marks and README listing; ADR-001 (nothing generated tracked); and the boundary
+(codegen, asdf-generated-system, src untouched). The design's load-order claim
+was checked against a cold-cache standalone load.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-001"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected design-declared paths only; observed undeclared flake.nix edit"
+detail = """
+Conformance: `M flake.nix` undeclared. PHASE-01 added
+`${wayland-protocols}/share/wayland-protocols` to WAYLAND_PROTOCOL_DIRS
+(user decision, notes.md § Execution) because the current flake shipped no
+wayland-protocols, so EN-2 was unmet. design.md § Code impact has no flake.nix
+row, and § Verification / plan.md § Notes describe wayland-protocols as reached
+through XDG_DATA_DIRS (a symlink farm), which is no longer the dev-shell path.
+"""
+disposition = "design-wrong"
+response = """
+The design is stale, not the code. The flake change was a user decision made
+to meet EN-2. Reconciliation Brief: register flake.nix as a design-target
+selector; add a flake.nix row to design.md § Code impact; say in § Verification
+that the tests read wayland-protocols through WAYLAND_PROTOCOL_DIRS.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The design is stale, not the code. The flake change was a user decision made
+to meet EN-2. Reconciliation Brief: register flake.nix as a design-target
+selector; add a flake.nix row to design.md § Code impact; say in § Verification
+that the tests read wayland-protocols through WAYLAND_PROTOCOL_DIRS.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "Expected only code paths in the delta; observed 5 undeclared doctrine records"
+detail = """
+Conformance undeclared: .doctrine/backlog/issue/002* (3 paths),
+.doctrine/slice/001/notes.md, .doctrine/slice/001/slice-001.toml. These are
+workflow records written during execution (ISS-002, execution notes, status).
+"""
+disposition = "aligned"
+response = """
+These are doctrine workflow records (a backlog item, slice notes, lifecycle
+status). They are written as part of executing any slice and are not code
+scope. Declaring `.doctrine/**` as a design target would weaken the signal.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+These are doctrine workflow records (a backlog item, slice notes, lifecycle
+status). They are written as part of executing any slice and are not code
+scope. Declaring `.doctrine/**` as a design target would weaken the signal.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Expected load order to follow the dependency list; observed cold-cache generate-op fails before deps load"
+detail = """
+design.md § Overview: "Load order and symbol visibility both follow, because
+both already come from that list." Observed (notes.md § Execution): after
+`just clean-bindings`, a fresh SBCL `asdf:load-system` of
+…/stable/river-window-management-v1 or …/stable/river-xkb-bindings-v1 fails in
+`perform generate-op` with `No package named "…PROTOCOL/WAYLAND"`.
+generate-op has no dependency on the :depends-on systems' load-op
+(vendor/asdf-generated-system/main.lisp). Pre-existing: window-management's
+dependency list is unchanged by SL-001. Load-op order does follow (warm cache:
+xkb alone loads window-management first). orrery's own path is unaffected
+because com.andrewsoutar.cl-wayland-client loads …/wayland first. Filed ISS-002.
+"""
+disposition = "follow-up"
+response = """
+Pre-existing defect in asdf-generated-system, which design.md § Overview puts
+out of this slice's boundary. Load-op order does follow from the list; only
+generate-op on a cold cache lacks its prerequisite. Owned by ISS-002, with a fix
+sketch. The workaround is recorded under Known limits in vendor/README.md, and
+orrery's own load path is unaffected.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Pre-existing defect in asdf-generated-system, which design.md § Overview puts
+out of this slice's boundary. Load-op order does follow from the list; only
+generate-op on a cold cache lacks its prerequisite. Owned by ISS-002, with a fix
+sketch. The workaround is recorded under Known limits in vendor/README.md, and
+orrery's own load path is unaffected.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected tests pinning index robustness; observed malformed-file and non-protocol-root branches untested"
+detail = """
+design.md § Index of definitions: only `<protocol>` roots count, and a
+malformed file signals naming the file. Both branches are implemented in
+`interface-index` (generator.lisp) but no test exercises them; § Verification
+did not list them. A regression (e.g. dropping the root-element check) would
+pass the suite while any stray XML in an XDG root breaks every protocol
+system's definition.
+"""
+disposition = "fix-now"
+response = """
+Added t/generator.lisp tests index-skips-non-protocol-xml and
+malformed-protocol-xml-signals-naming-file. They run against a temporary root,
+with WAYLAND_PROTOCOL_DIRS / XDG_DATA_HOME / XDG_DATA_DIRS narrowed to it.
+Mutation check: dropping the root-element test fails the first. The second
+passed with the handler-case wrapper removed, because cxml's parse-file error
+already names the file. The redundant wrapper is removed and the test pins the
+behaviour. 26/26 unit checks pass; lint 0.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added t/generator.lisp tests index-skips-non-protocol-xml and
+malformed-protocol-xml-signals-naming-file. They run against a temporary root,
+with WAYLAND_PROTOCOL_DIRS / XDG_DATA_HOME / XDG_DATA_DIRS narrowed to it.
+Mutation check: dropping the root-element test fails the first. The second
+passed with the handler-case wrapper removed, because cxml's parse-file error
+already names the file. The redundant wrapper is removed and the test pins the
+behaviour. 26/26 unit checks pass; lint 0.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected doctrine check gate to run; observed no just gate recipe"
+detail = """
+`doctrine check gate` (unconfigured ⇒ `just gate`) fails: "justfile does not
+contain recipe `gate`". PHASE-01 ran `just test`, `just lint`,
+`just integration` separately (all green). The execute/audit cadence gate is
+therefore unrunnable in this project.
+"""
+disposition = "follow-up"
+response = """
+Project tooling gap, not SL-001 scope: the justfile predates doctrine's gate
+convention. Captured as CHR-001. The gate's constituent commands were run and
+are green.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Project tooling gap, not SL-001 scope: the justfile predates doctrine's gate
+convention. Captured as CHR-001. The gate's constituent commands were run and
+are green.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

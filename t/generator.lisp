@@ -106,3 +106,48 @@
   ;; xdg_surface is defined in stable/xdg-shell and unstable/xdg-shell-v5.
   (is (equal "stable/xdg-shell/xdg-shell"
              (gethash "xdg_surface" (gen::interface-index)))))
+
+;;; Index robustness, against a temporary protocol root
+
+(defun call-with-protocol-root (files function)
+  "Call FUNCTION with the generator's search roots narrowed to a fresh
+directory holding FILES, an alist of subname → XML text."
+  (let* ((root (uiop:ensure-directory-pathname
+                (format nil "~Aorrery-protocols-~36R/"
+                        (uiop:native-namestring (uiop:temporary-directory))
+                        (random (expt 36 8) (make-random-state t)))))
+         (variables '("WAYLAND_PROTOCOL_DIRS" "XDG_DATA_HOME" "XDG_DATA_DIRS"))
+         (saved (mapcar #'uiop:getenv variables)))
+    (unwind-protect
+         (progn
+           (loop for (subname . text) in files
+                 for file = (uiop:subpathname root subname :type "xml")
+                 do (ensure-directories-exist file)
+                    (with-open-file (out file :direction :output)
+                      (write-string text out)))
+           (dolist (variable variables)
+             (setf (uiop:getenv variable) (uiop:native-namestring root)))
+           (funcall function))
+      (loop for variable in variables
+            for value in saved
+            do (setf (uiop:getenv variable) (or value "")))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
+(defmacro with-protocol-root ((&rest files) &body body)
+  `(call-with-protocol-root (list ,@files) (lambda () ,@body)))
+
+(defparameter *defining-protocol*
+  '("a/defining" . "<protocol name=\"defining\"><interface name=\"p_v1\" version=\"1\"/></protocol>"))
+
+(test index-skips-non-protocol-xml
+  (with-protocol-root (*defining-protocol*
+                       '("b/other" . "<schema><interface name=\"q_v1\" version=\"1\"/></schema>"))
+    (let ((index (gen::interface-index)))
+      (is (equal "a/defining" (gethash "p_v1" index)))
+      (is (null (gethash "q_v1" index))))))
+
+(test malformed-protocol-xml-signals-naming-file
+  (with-protocol-root (*defining-protocol* '("c/broken" . "<protocol"))
+    (let ((message (handler-case (progn (gen::interface-index) nil)
+                     (error (e) (princ-to-string e)))))
+      (is (search "c/broken.xml" message)))))

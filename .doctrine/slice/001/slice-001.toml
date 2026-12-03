@@ -1,7 +1,7 @@
 id = 1
 slug = "generator-cross-protocol-deps"
 title = "Generator: cross-protocol dependencies for extension protocols"
-status = "started"
+status = "reconcile"
 created = "2026-12-03"
 updated = "2026-12-03"
 tags = []
