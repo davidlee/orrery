@@ -4,8 +4,10 @@ A tag/task-based tiling window manager in Common Lisp, for the
 [river](https://codeberg.org/river/river) compositor. Like StumpWM, it runs
 alongside a REPL and is changed live.
 
-river (0.5+) keeps compositing and input. A separate window-manager client
-decides policy through the `river-window-management-v1` protocol. orrery is
+Lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine). All agents were hand-reared, and the code has been at least smelled by a human.
+
+River (0.5+) handles compositing and input. A separate window-manager client
+decides policy through the `river-window-management-v1` protocol. Orrery is
 that client: an SBCL process.
 
 ## Status
@@ -101,7 +103,7 @@ Related projects (most cloned to `~/.local/src`):
 
 - https://codeberg.org/river/river - the river compositor
 - https://github.com/stumpwm/stumpwm - influential X11 WM written in CL
-- https://github.com/stumpwm/mahogany - standalone CL WM, successor of StumpWM
+- https://github.com/stumpwm/mahogany - standalone CL WM, successor of StumpWM, pre-release
 - https://github.com/szos/SDB - StumpWM debugger
 - https://github.com/defaultxr/mtwm - POC connecting SBCL to river using cl-wayland-client
 - https://code.goryachev.org/ropotamo/ropotamo - Janet + river WM, homage to StumpWM
