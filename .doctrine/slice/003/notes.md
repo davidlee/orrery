@@ -209,6 +209,28 @@ Standing facts:
 - Workers: Sonnet (red), Opus (green), Opus (review), Sonnet (fix red), Sonnet (fix green). Test files
   unchanged by green workers (cmp against snapshots).
 
+## PHASE-06 verification (charter D, 2026-12-04)
+
+- Commit 8e5e04fc0e08. record-delta recorded; `verify-vt 3`: PHASE-06 VT-1, VT-2, VT-3 PASS (01–05 still PASS;
+  PHASE-07 VT-1 fails as expected: not built yet).
+- Host gates (VA-2): `just gate` 946/946, lint 0 warnings (layer check clean); `just integration` 120/120
+  (`default-keys` still presses Super+Tab, now `focus-last`). New tests run by name in the controls below.
+- VA-1 (read): `*root-keymap*` in src/commands/commands.lisp binds the design table's 17 keys in order;
+  unit test `default-keymap-binds-exactly-the-design-table` checks keys via `parse-key` and targets
+  (arrow keysyms `Left/Right/Up/Down` and `Ctrl` parse). Unit tests exist and pass for swap (incl. no
+  wrap), promote, cycle-layout (wrap, unlisted, nested container, root without focus), set-layout,
+  move-edge, all eight grow/shrink, `*resize-step*` (1/20, documented, read at call time), no-focus
+  (no seat and empty history), one `edit-tree` per change, overlay focus-next (EX-3, via `arrange`).
+  `jj diff` over src/river, src/session, src/wm, vendor, justfile, flake.nix: empty.
+- Negative controls (redefined in a loaded image, run by name, restored), each failing its target:
+  tree-order focus without wrap; focus by history instead of tree order; grow-right sign flipped;
+  grow-up naming :bottom; grow-right ignoring `*resize-step*`; cycle-layout not wrapping;
+  cycle-layout keeping an unlisted rule; overlay focus-next a no-op; `active-child` always first;
+  commands editing with no focus; cycle-layout always at the root; set-layout making two edits.
+- Workers: Sonnet (red), Sonnet (green). Test files unchanged by the green worker (cmp against
+  snapshots). Orchestrator refactor: `set-layout`/`cycle-layout` read the focus once, outside the
+  `edit-tree` function.
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -229,6 +251,9 @@ Standing facts:
 - PHASE-05 · cell slots internal (`cell-%`), `cell-tree`/`cell-plan` readers only · enforces EX-1's writer rule at the package boundary (review F-3) · decided
 - PHASE-05 · `(declare (notinline seat-focus-history))` in wm.lisp (seat.lisp loads after wm.lisp and may not change) · move → CHR-004 · deferred
 - PHASE-05 · stale "redefining the layout" wording in session.lisp `refresh` · out-of-bounds file → CHR-005 · deferred
+- PHASE-06 · phase-sheet decisions D1–D13 (focus = current seat's `seat-focus`; tree-order focus with no focus or a focus outside the tree does nothing; resize/swap/promote make no `edit-tree` call without a focus; `next-layout` pure helper; default keymap order) · design leaves these open; within scope · decided
+- PHASE-06 · overlay unit test stubs `river-window-v1-propose-dimensions` around `arrange` (proxy-less windows) · `arrange` sends :propose, so symbol windows signal; test-only, restored · decided
+- PHASE-06 · README still describes Super+Tab as `focus-previous` · docs belong to PHASE-08/EX-1 · deferred
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
