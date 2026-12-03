@@ -75,6 +75,29 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
   - **wtype drops the first key** of about one run in three against headless river (each run is a new virtual keyboard); `-s 100` lost none in 40. `press` now passes `-s 100`. Probe in notes only; the PHASE-06 Shift-path tests rely on press.
   - Exports trimmed to current users: seat, seat-bindings, reap-removed-seats, request-close stay internal until PHASE-04/05 use them.
 
+## Implementation run (PHASE-04 → 06 → 05, /super-orchestrator, 2026-12-03)
+
+Run plan: orchestration.md. Charters read this section instead of restating it.
+
+- **Preflight (seat):** host gates green at 4be4e10 — `just test` 293/293, `just integration` 12/12, `just lint` 0. pi read and write forms: `just test`/`just lint` exit 0 under dev-env.sh; wtype absent in sandbox (expected).
+- **Gates (host):** `direnv exec . just test`, `direnv exec . just integration`, `direnv exec . just lint`. `doctrine check gate` fails: no `gate` recipe (CHR-001); PHASE-05 EX-5 forbids changing the justfile.
+- **pi sandbox:** commands start with `source .doctrine/state/dev-env.sh`. pi runs `just test` and `just lint`, not `just integration` (headless river fails in the sandbox). Integration runs are the sub-orchestrator's (mem.fact.orrery.pi-sandbox-dev-env). pi has no python3, jj, direnv or wtype.
+- **VCS:** jj, colocated. `jj commit -m "<msg>" <paths…>`, always naming paths. Never `git stash`/`git checkout`. Never stage `.doctrine/state/`.
+- **Other writers:** another session shapes SL-003: `.doctrine/slice/003/`, `.doctrine/backlog/`, `.doctrine/doctrine.toml`. Leave them alone. `.doctrine/doctrine.toml` was already dirty at preflight.
+- **Phase boundary:** `in_progress` stamps HEAD; a foreign commit after the stamp falls in the range. One-commit phase: `doctrine slice record-delta 2 PHASE-NN --commit <sha> --force`, then `doctrine slice verify-vt 2`.
+- **Negative controls:** sleep > 1 s between mutation and test run (mem.fact.orrery.asdf-mtime-negative-controls).
+- **Lint** counts FiveAM test-body and deferred warnings (mem.fact.orrery.fiveam-load-time-compile-lint); 0 is trustworthy.
+- **wtype:** any new call passes `-s 100` (mem.fact.orrery.wtype-first-key-drop). Confirm each VT name with `fiveam:run!` by name (FiveAM names only failures).
+- **Exports:** only with a user. Pending: `seat`, `seat-bindings` (PHASE-04), `request-close` (PHASE-05). `reap-removed-seats` stays internal.
+- **Raiser acts:** do not verify/conclude any RV ledger unattended; leave open and report.
+- **User ruling (2026-12-03, at run start):** Claude spawns are welcome ("I have plenty of juice"). Lower the bar: Sonnet for contract-test authoring or byte-exact work when it improves adherence; Opus for per-phase review and any diagnosis. pi stays the default for bulk work. Each spawn still logs its reason.
+- **Halt:** PHASE-05 left `in_progress`, waiting only on VH-1 (user's manual check). No /audit.
+
+## Autonomy log
+
+| phase | what | why | tier |
+|---|---|---|---|
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-03 · PHASE-03 complete (see § PHASE-03 verification) · next /phase-plan PHASE-04 (orchestration via /super-orchestrator)
