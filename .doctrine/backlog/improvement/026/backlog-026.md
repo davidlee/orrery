@@ -13,3 +13,7 @@ From the SL-003 audit, RV-010 F-21 and F-22.
   lists run h/v and grid).
 - F-22: `CLAMP-TRANSFER` reads the special `*minimum-share*`, a hidden input
   to otherwise pure resize functions. Take `:minimum` defaulting to it.
+- Commitment-audit observation: `share-h` / `share-v` state their axis twice,
+  in code and in their traits; redefining the traits at the REPL changes edge
+  moves but not placement. Derive one from the other when adding axis
+  accessors.
