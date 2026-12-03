@@ -1,0 +1,164 @@
+id    = 6
+slug  = "reconciliation-review-of-sl-002"
+title = "reconciliation review of SL-002"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-002"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Session lifecycle: design says a keymap change with no WM running is set directly; after river ends the session, bind signals NOT-RUNNING and start refuses (ISS-004)"
+detail = """
+Expected (design § Changing keymaps from the REPL): "With no WM running the symbol is set directly. Keymaps survive stop and start." `start` works whenever orrery is not running.
+
+Observed (by reading src/session/session.lisp at 4e23d043, after the ISS-001 merge):
+- `run` closes the gate and disconnects when the loop ends, but only `stop` clears `*wm*`. After river sends `finished` or `unavailable`, `*wm*` still names the dead WM.
+- `update-keymap` checks `*wm*`, takes the running branch, and `call-in-wm` → `request-manage` signals NOT-RUNNING. So `bind`/`unbind` fail, and the keymap does not change, although nothing is running. (Before ISS-001 this was a use of a freed display; ISS-001 removed the crash.)
+- `start` signals "orrery is already running" until the user calls `stop`. NOT-RUNNING's report text says "start it again", which then fails.
+- `connect` leaks the display and the manager proxy if a later `bind-global` signals. SL-002 added the second `bind-global` (`river_xkb_bindings_v1`), which widens the exposure.
+- Residual races (inference, not reproduced): `update-keymap` reads `*wm*` once and `call-in-wm` reads it again; a `stop` between them now gives NOT-RUNNING (benign). A `bind` that overlaps `start` can write directly after the first manage sequence; river then sees the key only at the next manage.
+
+Source: ISS-004 (PHASE-04 Opus review), handed to this audit by user ruling 2026-12-04.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "Design calls a REPL setf of a keymap variable safe; a non-keymap value there aborts every manage sequence after the mailbox (IMP-011)"
+detail = """
+Expected (design § Changing keymaps from the REPL): "A REPL setf of one would still be safe, since symbol-value writes are atomic and keymaps are immutable." A bad value should not stop window management.
+
+Observed (src/wm/wm.lisp `manage`, src/wm/bindings.lisp `reconcile-bindings`): reconcile runs outside `run-contained`. If a keymap variable holds a non-keymap or is unbound, `symbol-value`/`keymap-keys` signals on every manage sequence. `reap-removed-seats`, `arrange` and `send-focus` then never run. The manage-start handler still sends manage_finish (unwind-protect), but the error reaches the debugger each time. Ways in: a REPL `setf`, or an `update-keymap` function that returns the wrong type. `update-keymap` does not check what it stores.
+
+Source: IMP-011 (PHASE-04 Opus review), handed to this audit by user ruling 2026-12-04.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "Binding creation in manage is a protocol error when river has already processed a stop (ISS-005)"
+detail = """
+Expected: ending the session through `stop` ends the WM thread cleanly (design § Seat lifecycle; ISS-001's gate contract).
+
+Observed (ISS-005, reproduced by the ISS-001 session during the merge): river's `stop` makes every seat inert. `get_xkb_binding` on an inert seat creates no resource (river XkbBindings.zig:57), so the `enable` that `reconcile-bindings` sends next is the protocol error "invalid object N". `wl-display-dispatch` signals in the WM thread. A stopped SBCL in non-interactive mode quits; at the REPL the WM thread enters the debugger. SL-002 introduced the get_xkb_binding + enable pair in `manage`. The ISS-001 gate orders other threads' sends against teardown, not against the WM thread's own writes.
+
+Exposure: a `stop` from the REPL that lands while a manage sequence creates bindings (a new seat, or a keymap change). The window is narrow. The tests avoid it (`start-settled` in t/shutdown.lisp).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "A NIL target is accepted: the key is grabbed from clients and does nothing"
+detail = """
+Expected (design § Keymaps, DEC-004): a target is a command or a keymap. `keymap-bind` rejects other targets with a type-error.
+
+Observed (src/model/keymap.lisp): `(check-type target (or symbol function))` accepts NIL. `keymap-keys` includes the key, so `reconcile-bindings` creates and enables a river binding object for it. `keymap-lookup` returns NIL, the same as "unbound", so `press-binding` returns NIL and the press does nothing. The key no longer reaches the focused window. `(bind "Super+x" nil)` and a `defkeymap` row `("Super+x" nil)` both do this silently. Raised at PHASE-02 (notes § PHASE-02 verification), carried to audit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "defkeymap's target rule (a symbol is taken literally, any other form is evaluated) is not in the design, and its docstring overstates the invalid-key guarantee"
+detail = """
+Expected: design § Changing keymaps from the REPL states how `defkeymap` treats each binding's TARGET. The docstring is accurate.
+
+Observed (src/session/keymaps.lisp): PHASE-04 decided (notes § Autonomy log, sheet D7) that a symbol TARGET is quoted and any other form is evaluated, so `(lambda () ...)` and `#'f` work. design.md only shows bare symbols in § Default commands and never states the rule. The docstring says an invalid key "leaves NAME as it was". For a new NAME the `defvar` has already run, so NAME is then bound to an empty keymap. PHASE-04 accepted that behaviour (notes § PHASE-04 verification, last nit), but the docstring still makes the stronger claim.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "nit"
+title = "target-kind reads symbol-value; design § Keymaps says 'global value' in one sentence and 'read through symbol-value' in another"
+detail = """
+Expected: one consistent statement.
+
+Observed: design § Keymaps (DEC-004) says "A symbol whose global value is a keymap is a keymap target". The same section later says a seat's keymap symbol is "read through symbol-value at each use". The code (`target-kind`, `press-binding`, `reconcile-bindings`, `update-keymap`) uses `symbol-value`, the current dynamic value. On the WM thread nothing rebinds keymap variables, so the two readings agree in practice. Only a caller that let-binds a keymap variable would see the difference. Carried from PHASE-02.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "Commands that need the WM thread are documented, not enforced; called directly from the REPL thread they send a manage-only request outside the gate"
+detail = """
+Expected (design § Default commands): "Each works from the REPL too, through call-in-wm, where it acts on the primary seat."
+
+Observed (src/commands/commands.lisp): `focus-previous` and `close-window` say in their docstrings to call them through `call-in-wm`. Nothing enforces this. A direct `(close-window)` from the REPL thread reads WM state without the mailbox (ADR-002), and sends `river_window_v1.close` from a non-WM thread outside a manage sequence and outside the ISS-001 gate. river rejects manage-only requests outside a manage sequence (protocol error, inference from the protocol XML). The design's wording matches the docstrings, so this is a usability gap, not drift. Tracked as IMP-017 (PHASE-05 review M1).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "A failing press command warns with an anonymous closure, not the key and target (IMP-012)"
+detail = """
+Expected (design § Contained mailbox work, DEC-009): "The warning names the failed item and the condition."
+
+Observed (this audit's integration log, failing-command-is-contained): `orrery: mailbox item #<FUNCTION (LAMBDA () :IN ORRERY.WM:PRESS-BINDING) {...}> failed: ...`. Technically the item is named, but a user cannot tell which key or command failed. Deferred at PHASE-06 to IMP-012.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "Multi-seat behaviour is unverified: two seats focusing one window (DEC-008), seat arrival and removal, adoption with no live seat"
+detail = """
+Expected (design § Verification, Known gaps): these are listed as known gaps, covered by unit tests on the pure parts only.
+
+Observed: as designed. Headless river offers one seat, which it never removes. A window adopted while no seat is live enters no focus history (notes § PHASE-05 Known verification gaps), and it is not in the design's known-gap list. Raised so that the gaps are dispositioned explicitly, not dropped.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
