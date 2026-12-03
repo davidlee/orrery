@@ -867,5 +867,288 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves IMP-020 (active-child presence cost) when it lands.'
 
+[[finding]]
+id = "F-34"
+status = "verified"
+severity = "nit"
+title = "TREE-MOVE-EDGE accepts a float delta (converted with RATIONAL); the design defines delta only as a fraction"
+detail = """
+Expected (design § Resize): delta is "a fraction of the container's extent".
+Observed: tree-move-edge converts a float delta with RATIONAL (autonomy log PHASE-02, flagged for audit). The NIL-window half of that entry is covered by F-7.
+Assessment: the design does not fix delta's type; converting keeps weight arithmetic exact and spares REPL callers. Within scope.
+"""
+disposition = "aligned"
+response = "Implementation choice inside the design's definition (delta's type is unspecified); exact arithmetic preserved. No change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Implementation choice inside the design's definition (delta's type is unspecified); exact arithmetic preserved. No change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-35"
+status = "verified"
+severity = "minor"
+title = "CURRENT-CELL takes &optional (wm *wm*); the design's signature is (current-cell wm)"
+detail = """
+Expected (design § Cell): (current-cell wm) → cell — "the only way code finds a cell".
+Observed: src/wm/cell.lisp:57-59 (current-cell &optional (wm *wm*)), like current-seat; commands.lisp and the REPL rely on the default (autonomy log PHASE-05, flagged for audit). F-4 moves *wm* back to wm.lisp; F-14 adds a WM-thread guard; neither removes the default.
+Assessment: deliberate and needed by commands; the design text is stale.
+"""
+disposition = "design-wrong"
+response = "Design § Cell signature is stale. Reconciliation brief (Per-slice): update to (current-cell &optional (wm *wm*)) and note the WM-thread guard from F-14."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Design § Cell signature is stale. Reconciliation brief (Per-slice): update to (current-cell &optional (wm *wm*)) and note the WM-thread guard from F-14."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
+[[finding]]
+id = "F-36"
+status = "verified"
+severity = "minor"
+title = "Integration helper IN-WM-SETTLED is not in the design's helper list"
+detail = """
+Expected (design § Test strategy, helpers; PHASE-07 EX-1): the listed helpers — passive size observer, rule redefinition, WM-error skipping — extending t/headless.lisp without duplicating it.
+Observed: t/headless.lisp adds IN-WM-SETTLED (passive wait for manage quiet, 0.25 s) used by t/arrangement.lisp:27 before the F-4 window. Rationale (autonomy log PHASE-07, flagged for audit): in-wm's own manage sequence runs arrange after the thunk, a race that could let the RV-007 F-4 control pass without refresh.
+Assessment: needed to keep the F-4 discrimination honest; the design's helper list should name it. Harness structure is F-19 (IMP-022).
+"""
+disposition = "design-wrong"
+response = "Design § Test strategy helper list is incomplete. Reconciliation brief (Per-slice): add IN-WM-SETTLED and the reason (in-wm's own arrange races the F-4 window)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Design § Test strategy helper list is incomplete. Reconciliation brief (Per-slice): add IN-WM-SETTLED and the reason (in-wm's own arrange races the F-4 window)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
+[[finding]]
+id = "F-37"
+status = "verified"
+severity = "minor"
+title = 'PHASE-07 EX-2 says the root is "cycled" to overlay and back; integration test 2 uses SET-LAYOUT'
+detail = """
+Expected: PHASE-07 EX-2 — "the root is cycled to overlay and back".
+Observed: t/arrangement.lisp test 2 switches with (set-layout 'overlay) / (set-layout 'master-stack) (autonomy log PHASE-07; plan review RV-009 F-5; flagged for audit).
+Assessment: the test's subject is overlay's sizing and hide/show survival, which set-layout exercises deterministically; CYCLE-LAYOUT's stepping and wrap are unit-tested (t/commands.lisp:88-90). The plan criterion is immutable and off the reconcile surface.
+"""
+disposition = "tolerated"
+response = "Rationale: the test's subject is overlay sizing and hide/show survival, exercised deterministically by set-layout; cycle-layout's stepping and wrap are unit-tested (t/commands.lisp:88-90). The plan criterion is immutable (EX ids append-only) and off the reconcile surface; the variance is recorded in notes (autonomy log PHASE-07) and here."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Rationale: the test's subject is overlay sizing and hide/show survival, exercised deterministically by set-layout; cycle-layout's stepping and wrap are unit-tested (t/commands.lisp:88-90). The plan criterion is immutable (EX ids append-only) and off the reconcile surface; the variance is recorded in notes (autonomy log PHASE-07) and here."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted: unit coverage of cycle-layout plus deterministic integration path."
+
+[[finding]]
+id = "F-38"
+status = "verified"
+severity = "minor"
+title = "Conformance: t/commands.lisp and t/tree-literal.lisp were added but are not design-target selectors"
+detail = """
+Expected: design § Code impact and the slice's design-target selectors name every file the slice changes.
+Observed: doctrine slice conformance 3 reports undeclared: A t/commands.lisp (command unit tests), A t/tree-literal.lisp (tree/plan literal notation and shared test macros). Both are under the scope-relevant t/** selector.
+Assessment: deliberate additions (autonomy log PHASE-02 moved helpers into t/tree-literal.lisp); the design's code-impact table and selector registry are incomplete.
+"""
+disposition = "design-wrong"
+response = "Selector registry and design § Code impact are incomplete. Reconciliation brief (Per-slice): doctrine slice selector add t/commands.lisp and t/tree-literal.lisp as design-target; mirror rows in § Code impact."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Selector registry and design § Code impact are incomplete. Reconciliation brief (Per-slice): doctrine slice selector add t/commands.lisp and t/tree-literal.lisp as design-target; mirror rows in § Code impact."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
+[[finding]]
+id = "F-39"
+status = "verified"
+severity = "minor"
+title = "Conformance: design-target t/focus-history.lisp and t/package.lisp were never changed"
+detail = """
+Expected: design § Code impact lists t/focus-history.lisp ("focus-last; tree-order focus") and t/package.lisp ("package uses").
+Observed: doctrine slice conformance 3 reports both undelivered. Tree-order focus tests landed in t/seat.lisp:97-125; no package change was needed.
+Assessment: nothing dropped; the design's table and selectors over-declared.
+"""
+disposition = "design-wrong"
+response = "Selector registry and design § Code impact over-declare. Reconciliation brief (Per-slice): doctrine slice selector rm t/focus-history.lisp and t/package.lisp; mirror § Code impact (tree-order focus tests live in t/seat.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Selector registry and design § Code impact over-declare. Reconciliation brief (Per-slice): doctrine slice selector rm t/focus-history.lisp and t/package.lisp; mirror § Code impact (tree-order focus tests live in t/seat.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
+[[finding]]
+id = "F-40"
+status = "verified"
+severity = "minor"
+title = "Design says a cell matrix changes only how CURRENT-CELL finds a cell; reap shows it changes more"
+detail = """
+Expected (design § Cell): "With ADR-005's matrix, current-cell changes how a cell is found and nothing else changes."
+Observed: reap edits only (current-cell wm) and destroys proxies globally (F-32, verified with a two-cell fixture). Cleaning up a window across every cell that holds it is a separate concern from choosing the cell commands act on.
+Assessment: the code seam is follow-up (F-32 → IMP-025); the design sentence understates the migration and should say so.
+"""
+disposition = "design-wrong"
+response = "Design § Cell understates the matrix migration. Reconciliation brief (Per-slice): reword to name per-window cleanup across cells as a separate concern, citing IMP-025."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Design § Cell understates the matrix migration. Reconciliation brief (Per-slice): reword to name per-window cleanup across cells as a separate concern, citing IMP-025."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
+[[finding]]
+id = "F-41"
+status = "answered"
+severity = "nit"
+title = "The edit-sequence property never generates TREE-SET-PARAM and starts only from flat trees"
+detail = """
+Expected (commitment C-91, design § Test strategy): "After any random sequence of edits, every window inserted and not removed appears exactly once in the tree."
+Observed: t/properties.lisp RANDOM-EDIT (~118-134) draws insert, remove, swap, promote, set-rule, set-weight, move-edge — never set-param; sequences start from flat roots (GEN-EDIT-ROOT :max-depth 0), so nesting is never exercised.
+Cost: low (set-param cannot change membership as written), but the property's breadth is narrower than its claim.
+Refactoring (S): add set-param to RANDOM-EDIT; let GEN-EDIT-ROOT generate nested roots.
+Source: commitment audit (C-91).
+"""
+disposition = "fix-now"
+response = "Fix now in SL-003 PHASE-09, theme 6 (test structure): widen RANDOM-EDIT and GEN-EDIT-ROOT."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix now in SL-003 PHASE-09, theme 6 (test structure): widen RANDOM-EDIT and GEN-EDIT-ROOT."
+
+[[finding]]
+id = "F-42"
+status = "verified"
+severity = "minor"
+title = "Containment catches ERROR only; a rule that exhausts the stack escapes to the WM thread's debugger"
+detail = """
+Expected (design: a failing rule "does not end the session"; commitments C-05, C-72): a bad live-redefined rule is contained.
+Observed: EVALUATE-OR-WARN (wm.lisp:122-127) and RUN-CONTAINED (src/model/mailbox.lisp:20) handle ERROR. Stack exhaustion from a runaway recursive rule is a STORAGE-CONDITION (a SERIOUS-CONDITION, not an ERROR) and reaches the debugger. The plan is already emptied first and skip-event is available, so state stays consistent; whether the session survives depends on the debugger setting (disabled under `just integration` and likely in a session).
+Assessment: matches the letter of the design ("on any error"), not its intent for the live rule API. Shared with pre-existing mailbox containment, so not this slice's code alone.
+Source: commitment audit observation (C-05 / C-72).
+"""
+disposition = "follow-up"
+response = "Follow-up: captured as RSK-003. Shared with pre-existing mailbox containment, so it spans more than this slice; the design's letter is met."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Follow-up: captured as RSK-003. Shared with pre-existing mailbox containment, so it spans more than this slice; the design's letter is met."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "RSK-003 exists with detail and link."
+
+[[finding]]
+id = "F-43"
+status = "verified"
+severity = "minor"
+title = "Governance text made stale by SL-003 awaits revision (ADR-004, CPT-002/003, DEC-008/011/017, IMP-007, REQ-009)"
+detail = """
+Expected: governance tells the truth about the implemented arrangement core.
+Observed: design § Governance lists text this design makes stale, deferred by user decision to reconciliation:
+- ADR-004, CPT-002, CPT-003: "node" → "container"; the rule's Lisp signature, the traits and the rounding rule; client-refused sizes are no longer unsettled (QUE-005 answered).
+- DEC-017: key resize is an edge move; cite CON-001.
+- DEC-011: the default keymap grows (17 bindings).
+- DEC-008: the active child reads the primary seat's history.
+- IMP-007: its open inputs are settled (and the item is delivered by SL-003).
+- REQ-009: criterion 3 met by *new-window-position*; criterion 1 met for a left master only.
+Commitment audit confirms the implementation matches the design on each (C-114 deferred to reconcile).
+"""
+disposition = "design-wrong"
+response = "Governance/spec text is stale by design decision. Reconciliation brief (Governance/spec REV) carries one entry per artefact."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance/spec text is stale by design decision. Reconciliation brief (Governance/spec REV) carries one entry per artefact."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry exists in review-010.md."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
