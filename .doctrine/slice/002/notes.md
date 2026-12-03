@@ -91,7 +91,7 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 - **Exports:** only with a user. Pending: `seat`, `seat-bindings` (PHASE-04), `request-close` (PHASE-05). `reap-removed-seats` stays internal.
 - **Raiser acts:** do not verify/conclude any RV ledger unattended; leave open and report.
 - **User ruling (2026-12-03, at run start):** Claude spawns are welcome ("I have plenty of juice"). Lower the bar: Sonnet for contract-test authoring or byte-exact work when it improves adherence; Opus for per-phase review and any diagnosis. pi stays the default for bulk work. Each spawn still logs its reason.
-- **User ruling update (2026-12-03):** Sonnet (capsule-worker, model sonnet) is the default worker for bulk phase work too, replacing pi: weekly Claude usage is at 10% and resets in a day, and Sonnet is currently cheaper than pi. pi is optional, for cheap probes. Opus for review and diagnosis.
+- **User ruling update (2026-12-03):** pick the best model for each job (pi, Sonnet or Opus) on fit and quality; cost is not a constraint this run (weekly Claude usage ~10%, resets in a day). Nothing wrong with pi. Log each choice's reason.
 - **Halt:** PHASE-05 left `in_progress`, waiting only on VH-1 (user's manual check). No /audit.
 
 ## Autonomy log
