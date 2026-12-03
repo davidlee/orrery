@@ -35,6 +35,7 @@ at a time, and states its reason in the spawn prompt.
 | PHASE-07 helpers and tests | Opus | SBCL threads, debugger hooks, CLOS methods on protocol generics, negative controls |
 | per-phase review (03, 05, 07) | Opus, fresh | the evaluator contract, the cutover and the integration discriminators carry the most risk |
 | diagnosis after two failed attempts | Opus | judgement |
+| any Sonnet task that is struggling | Opus | user direction, 2026-12-04: a Sonnet worker that misses its brief, needs a second re-brief, or hands back a loose result is replaced by Opus rather than retried |
 
 The sub-orchestrator itself is Opus. It reads every test a worker writes
 and runs the gates itself. It does not implement.
