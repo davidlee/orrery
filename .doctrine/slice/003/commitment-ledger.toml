@@ -2063,11 +2063,226 @@ proves = ["PHASE-08/EX-2"]
 criterion = "PHASE-08/VA-2"
 proves = ["PHASE-08/EX-3"]
 
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-3", "PHASE-09/EX-4", "PHASE-09/EX-6", "PHASE-09/EX-7", "PHASE-09/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-4"
+proves = ["PHASE-09/EX-4", "PHASE-09/EX-10"]
+
+[[proof]]
+criterion = "PHASE-09/VT-5"
+proves = ["PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VT-6"
+proves = ["PHASE-09/EX-9"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-5", "PHASE-09/EX-8", "PHASE-09/EX-9", "PHASE-09/EX-11"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-12"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-1"]
+
+[[proof]]
+criterion = "PHASE-10/VT-2"
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-6"]
+
+[[proof]]
+criterion = "PHASE-10/VT-3"
+proves = ["PHASE-10/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VT-4"
+proves = ["PHASE-10/EX-5", "PHASE-10/EX-8"]
+
+[[proof]]
+criterion = "PHASE-10/VT-5"
+proves = ["PHASE-10/EX-4"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-7", "PHASE-10/EX-8", "PHASE-10/EX-9"]
+
+[[proof]]
+criterion = "PHASE-10/VA-2"
+proves = ["PHASE-10/EX-10"]
+
+[[proof]]
+criterion = "PHASE-11/VT-1"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VT-2"
+proves = ["PHASE-11/EX-2", "PHASE-11/EX-6"]
+
+[[proof]]
+criterion = "PHASE-11/VT-3"
+proves = ["PHASE-11/EX-7"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3", "PHASE-11/EX-4", "PHASE-11/EX-5", "PHASE-11/EX-6", "PHASE-11/EX-7"]
+
+[[proof]]
+criterion = "PHASE-11/VA-2"
+proves = ["PHASE-11/EX-8"]
+
 [[variance]]
 commitment = "C-91"
 class = "realisation"
 change = "PHASE-04/EX-1 no longer gates the design's property-test library fallback on /consult: the implementer may add check-it or cl-quickcheck to flake.nix if for-all without shrinking proves costly, recording the reason in the slice notes. This resolves sec-8's fallback against sec-9's 'flake.nix unchanged' in favour of sec-8."
 basis = "user's turn, 2026-12-04: 'you're cleared to add the dependency if you deem it preferable'"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-13"
+class = "realisation"
+change = """The container and child constructors copy their list arguments, and their slots stay read-only (PHASE-09/EX-1, RV-010 F-2); a rule must be a symbol, checked at construction (PHASE-09/EX-3, F-30)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-37"
+class = "realisation"
+change = """rect slots stay rational and become read-only (PHASE-09/EX-1, F-2); the integer-ness of plan rects is checked where operations are built and in align (PHASE-09/EX-2, F-8)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-18"
+class = "realisation"
+change = """tree-remove is replaced by (tree-remove-windows tree windows), which removes a batch with one normalise (PHASE-09/EX-8, F-33)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-28"
+class = "realisation"
+change = """The edge-move handler lookup is named move-edge-handler and lives with tree-move-edge and all handlers in src/model/resize.lisp (PHASE-09/EX-5, EX-9; F-6, F-10)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-47"
+class = "realisation"
+change = """ignore-edge-move is renamed ignore-move-edge (verb-first, as every other move-edge name) (PHASE-09/EX-9, F-10)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-64"
+class = "realisation"
+change = """The plan's two writers are replan (arrange calls it, then sends) and cell-remove-windows, both in cell.lisp; arrange no longer writes the plan itself (PHASE-10/EX-2, F-3). current-cell moves to wm.lisp beside the wm class (PHASE-10/EX-3, F-4)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-65"
+class = "realisation"
+change = """*layouts* is renamed *rules* and cycle-layout cycle-rule: rule names the identifier, layout what a rule supplies (PHASE-10/EX-5, F-10)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-71"
+class = "realisation"
+change = """The pure insert-position is renamed policy-position and moves to L1 beside tree-insert; *new-window-position* stays in L2 (PHASE-09/EX-6, F-20)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-78"
+class = "realisation"
+change = """The layout commands are the rule commands (set-rule, cycle-rule). 'Each tree change is one edit-tree call' is checked by reading (PHASE-11/VA-1), not by call-count tests (PHASE-11/EX-3, F-18)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-80"
+class = "realisation"
+change = """(set-layout rule) is renamed (set-rule rule) (PHASE-10/EX-5, F-10)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-84"
+class = "intent"
+change = """'Each docstring says so; nothing enforces it' changes: commands.lisp's header states the WM-thread rule once (PHASE-10/EX-9, F-24), and current-cell and current-seat signal an error naming call-in-wm when called off the WM thread while its thread is set (PHASE-10/EX-6, F-14)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted"); refactoring-map theme 7 (*wm* thread guard)"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-89"
+class = "realisation"
+change = """The insert-position table test moves to t/tree.lisp as policy-position's (PHASE-09/EX-6)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-111"
+class = "realisation"
+change = """src/wm/seat.lisp and src/wm/bindings.lisp change in PHASE-09/PHASE-10 (F-4, F-11; F-9's rename at bindings.lisp's one call). The rest of the list stays unchanged."""
+basis = """user, 2026-12-04: 'accept the frozen file changes'"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-112"
+class = "realisation"
+change = """orrery.model's load order becomes lists, geometry, rule, tree, resize, builtin-rules, plan: list helpers and resize leave tree.lisp, and rules.lisp is renamed builtin-rules.lisp (PHASE-09/EX-5, EX-6, EX-12; F-6, F-20)."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-107"
+class = "realisation"
+change = """Code impact gains src/model/lists.lisp and src/model/resize.lisp, src/model/rules.lisp becomes builtin-rules.lisp, and t/lists.lisp and t/fixtures.lisp are added (PHASE-09, PHASE-11). design.md § Code impact follows at reconciliation."""
+basis = """user, 2026-12-04: accepted the RV-010 refactoring map ("accepted") and the names proposed for PHASE-09..11 ("happy with all that ... accepted")"""
 phase = "plan"
 retires = false
 successor = ""

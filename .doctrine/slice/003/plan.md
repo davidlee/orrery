@@ -23,6 +23,9 @@ flowchart LR
   P5 --> P6["PHASE-06<br/>commands,<br/>default keymap"]
   P6 --> P7["PHASE-07<br/>integration tests<br/>2–5 (RV-007 F-4)"]
   P7 --> P8["PHASE-08<br/>docs,<br/>human check"]
+  P8 --> P9["PHASE-09<br/>model values,<br/>tree cohesion, L1 names"]
+  P9 --> P10["PHASE-10<br/>WM ownership,<br/>rule commands, facade"]
+  P10 --> P11["PHASE-11<br/>test structure"]
 ```
 
 ## Sequencing & Rationale
@@ -60,6 +63,24 @@ flowchart LR
   VA-1).
 - **PHASE-08 is docs and the human check.** Docs describe the finished
   model; the human check needs every rule and command in place.
+- **PHASE-09..11 are the audit's refactor** (RV-010: 27 fix-now findings,
+  refactoring map accepted by the user, 2026-12-04). They split by layer, so
+  each phase has one surface and ends green:
+  - PHASE-09, L1: values become values (read-only slots, copied lists,
+    symbol-only rules, integer plans checked where they become requests),
+    `tree.lisp` loses its list helpers and resize code to `lists.lisp` and
+    `resize.lisp`, one copy-or-share helper, batch removal, and L1's renames.
+    The one change outside `src/model` is `binding-operations` at its caller
+    in `bindings.lisp`.
+  - PHASE-10, L2/L3: the applier witness (F-1, MAJOR) lands *first*, so the
+    WM refactors that follow run under a test that sees requests. Then one
+    plan writer (`replan`), `*wm*`/`current-cell` beside the wm class and
+    the focus lookups in `seat.lisp`, the rule commands, the thread guard,
+    and the facade.
+  - PHASE-11, tests only: fixtures and helper names settle last, against the
+    WM shape PHASE-10 leaves. Moving them earlier would rewrite them twice.
+  Order inside the findings: F-11 needs F-4 (both PHASE-10); F-33's
+  `find-container-of` needs F-10's L1 rename (both PHASE-09).
 
 Within each phase, TDD: unit tests red before code, integration tests red
 before wiring.
@@ -95,6 +116,27 @@ before wiring.
   stays deferred by user ruling, 2026-12-04.
 - **Facade.** The design names only what leaves the facade. Which rule and
   cell symbols enter it is a PHASE-05 realisation choice, recorded there.
+- **Names (user, 2026-12-04).** "Rule" names the identifier: `*rules*`,
+  `set-rule`, `cycle-rule`, `next-rule`. "Layout" names what a rule supplies,
+  in docs and the user-facing label, as "plan" names the placement map and
+  "operations" what is sent. Also agreed: `find-container-of`,
+  `update-container-of`, verb-first `move-edge` names, `binding-operations`,
+  `resize.lisp`, `builtin-rules.lisp`, `lists.lisp`, `policy-position`,
+  `resolve-position`, `replan`, `tree-remove-windows`, `t/fixtures.lisp`.
+- **Freeze lifted (user, 2026-12-04)** for `src/wm/seat.lisp` (F-4, F-11)
+  and `src/wm/bindings.lisp` (F-9's rename at its one caller); PHASE-05/VA-1
+  and PHASE-08/VA-1 read the earlier freeze and stand as history. Recorded
+  as a variance on C-111.
+- **Renames and the VT gate.** `doctrine slice verify-vt` checks every
+  phase's keywords. A rename or a moved test would turn an earlier VT to
+  FAIL, so the same change updates that VT's keywords (ids unchanged; edits
+  of content, not identity). Test files keep their names for the same
+  reason.
+- **Where the refactor's criteria come from.** PHASE-09..11's exit criteria
+  settle RV-010 findings, cited inline, not design commitments. Where they
+  change how a commitment is met, the commitment ledger records a
+  realisation variance; the design's text follows at reconciliation
+  (RV-010 brief, entries marked *after PHASE-09*).
 - **Research advisory.** `doctrine slice research 3` reports drift because
   the scope was amended and `design.md` added after the research stamp;
   neither changes a research finding the plan relies on.

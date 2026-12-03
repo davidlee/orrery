@@ -195,3 +195,98 @@ verification = [
   { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
   { id = "VH-1", text = "The user performs the human check of EX-2 and the result is recorded in the slice notes." },
 ]
+
+# PHASE-09..11: the refactor the SL-003 audit requires (RV-010, 27 fix-now
+# findings; refactoring map accepted by the user, 2026-12-04). Each exit
+# criterion cites the findings it settles. Names agreed with the user,
+# 2026-12-04: "rule" names the identifier, "layout" what a rule supplies (as
+# "plan" names the placement map and "operations" what is sent). The user
+# lifted the SL-003 freeze on src/wm/seat.lisp and src/wm/bindings.lisp for
+# these phases (2026-12-04).
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Model values, tree cohesion and L1 names"
+objective = "Make L1's published values values, give tree.lisp one subject, and settle L1's vocabulary (RV-010 themes 1, 4 and the L1 half of 5). Behaviour is unchanged except where a finding names a defect: mutable rects and children lists, non-symbol rules, and no-op edits returning new roots."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-08 complete; RV-010 fix-now dispositions and the refactoring map accepted by the user (2026-12-04); the names above agreed (2026-12-04). just test, just lint and just integration pass at the phase's starting revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "RV-010 F-2: rect, placement, container and child slots are read-only, so no (setf rect-x) or other slot writer exists; the container and child constructors copy their list arguments (children, params), so changing a caller's list never changes a tree. The red tests are the two reproductions in F-2 (a plan rect set to 1/2 reaching render; a replaced cons in a constructor-supplied children list changing the tree)." },
+  { id = "EX-2", text = "RV-010 F-8: arrange-operations and render-operations signal a type-error for a plan entry whose rect has a non-integer slot, and align requires an integer rect (its docstring says so). No new rect type: with EX-1, the plan is integer by construction and checked where it turns into requests." },
+  { id = "EX-3", text = "RV-010 F-30: the container constructor and tree-set-rule signal a type-error for a rule that is not a symbol, so (tree-set-rule tree nil #'share-h) fails at the edit, not at a later edge move." },
+  { id = "EX-4", text = "RV-010 F-5: one helper (replace-children, beside rebuild-container) decides copy-or-share at every rebuild site: update-container-of, normalise and edit-children. A tree-swap at either end, and every other edit that changes nothing, returns its input eq. A property in t/properties.lisp checks it: an edit whose result is equalp to its input returns its input." },
+  { id = "EX-5", text = "RV-010 F-6: src/model/resize.lisp holds *minimum-share*, clamp-transfer, trade-weight, the edge helpers, tree-move-edge and all three handlers (default-move-edge, master-stack-move-edge, ignore-move-edge); tree.lisp holds no resize code and builtin-rules.lisp no handler. src/model/rules.lisp is renamed builtin-rules.lisp; rule.lisp keeps its name. Test files keep their names." },
+  { id = "EX-6", text = "RV-010 F-20: src/model/lists.lisp holds neighbour, swap-members, same-members-p and params-with, with their unit tests in t/lists.lisp; has-area-p moves to geometry.lisp; the pure policy mapping moves from src/wm/cell.lisp to tree.lisp beside tree-insert as (policy-position policy focused), its table test moving to t/tree.lisp; *new-window-position* stays in cell.lisp." },
+  { id = "EX-7", text = "RV-010 F-23: tree-insert resolves its position once through (resolve-position tree position), which maps (:after absent) to :last, and dispatches on the result; it does not rebind POSITION." },
+  { id = "EX-8", text = "RV-010 F-33: (tree-remove-windows tree windows) replaces tree-remove, removing every listed window and normalising once; cell-remove-windows calls it once. Presence checks (tree-insert, active-child) use the non-allocating find-container-of, not tree-windows. Resolves IMP-020." },
+  { id = "EX-9", text = "RV-010 F-9, F-10 (L1): find-holder → find-container-of (nil when absent), update-holder → update-container-of, edge-move-handler → move-edge-handler, ignore-edge-move → ignore-move-edge, binding-plan → binding-operations (src/model/reconcile.lisp, src/wm/bindings.lisp under the lifted freeze, t/reconcile.lisp). plan.lisp's header defines the plan operation vocabulary once (:propose, :show, :hide, :position, :top, each a proper list headed by its kind) and no longer compares it with binding operations. 'Plan' names only the placement map, and 'tree', not 'layout tree', names the tree, in src/model and t." },
+  { id = "EX-10", text = "RV-010 F-41: the edit-sequence property draws tree-set-param among its edits and starts from nested roots as well as flat ones." },
+  { id = "EX-11", text = "Earlier VT mandates stay honest: in the same change as each rename or move, plan.toml's earlier VT keywords follow it (criterion ids unchanged): PHASE-02/VT-1 ignore-edge-move → ignore-move-edge; PHASE-05/VT-1 drops insert-position (now PHASE-09/VT-2's policy-position); PHASE-01/VT-2 drops neighbour (now PHASE-09/VT-3). doctrine slice verify-vt 3 reports every VT PASS." },
+  { id = "EX-12", text = "orrery.asd's model module loads lists, geometry, rule, tree, resize, builtin-rules, plan (then the rest unchanged); t/lists.lisp is a component of orrery/tests. Exports and the facade follow the renames; t/layers.lisp's facade list follows. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "rect slots have no writer; has-area-p", test_file = "t/geometry.lisp", keywords = ["has-area-p", "(setf rect-x)"], waived = false },
+  { id = "VT-2", expects = "constructors copy list arguments; a non-symbol rule is refused at construction and at tree-set-rule; swaps at either end return the input eq; tree-remove-windows removes a batch; policy-position table; (:after absent) inserts last", test_file = "t/tree.lisp", keywords = ["constructor-copies", "rule-must-be-a-symbol", "boundary-swap-returns-its-input", "tree-remove-windows", "policy-position"], waived = false },
+  { id = "VT-3", expects = "list helpers: neighbour with and without wrap, swap-members, same-members-p, params-with", test_file = "t/lists.lisp", keywords = ["neighbour", "swap-members", "same-members-p", "params-with"], waived = false },
+  { id = "VT-4", expects = "an edit that changes nothing returns its input; the edit-sequence property draws tree-set-param and nested roots", test_file = "t/properties.lisp", keywords = ["returns-its-input", "tree-set-param", "gen-edit-root"], waived = false },
+  { id = "VT-5", expects = "both operation functions refuse a plan entry with a non-integer rect; align refuses a non-integer rect", test_file = "t/plan.lisp", keywords = ["non-integer", "arrange-operations", "render-operations"], waived = false },
+  { id = "VT-6", expects = "binding-operations keeps binding-plan's behaviour under its new name", test_file = "t/reconcile.lisp", keywords = ["binding-operations"], waived = false },
+  { id = "VA-1", text = "grep under src/ and t/ finds none of find-holder, update-holder, edge-move-handler, ignore-edge-move, binding-plan, insert-position, a bare tree-remove, or 'layout tree'; tree.lisp holds no list helper or resize code; rules.lisp no longer exists; at the REPL, removing 32 windows from a 64-leaf tree with cell-remove-windows normalises once (F-33's measurement, repeated and recorded in the slice notes, not pinned by a test). doctrine slice verify-vt 3 reports every VT PASS." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-10"
+name      = "WM ownership, rule commands and the facade"
+objective = "Witness the L2 applier first, then give each src/wm concept one home and one writer, rename the layout commands to rule commands, guard WM-thread state, and make the facade fit for writing rules (RV-010 themes 2, 3, 7 and the L2/L3 half of 5)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-09 complete: L1 names, resize.lisp, lists.lisp and tree-remove-windows exist." },
+  { id = "EN-2", text = "The phase runs where just integration can run: it renames a default-keymap command and moves code the manage sequence runs." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "RV-010 F-1, landed before any other change in this phase: a unit test records the river requests arrange and render send for a hand-built WM whose output has a nonzero origin, with an overlay root whose focus changes between two renders. It asserts which proxy each request goes to (window proxy or node), propose_dimensions width and height, show and hide, set_position x and y, and place_top last for the focused window. Negative check: with send-operation's :show, :hide, :position or :top branch suppressed in turn, the test fails each time (recorded in the slice notes)." },
+  { id = "EX-2", text = "RV-010 F-3: (replan cell area history) in cell.lisp is the one function that stores an evaluated plan: the plan of the tree in area, or '() without an area or after warning, naming the condition, when evaluation fails. evaluate-or-warn takes a tree. arrange is replan followed by sending (arrange-operations plan). The cell-% accessors appear only in cell.lisp; its header names the plan's writers, replan and cell-remove-windows." },
+  { id = "EX-3", text = "RV-010 F-4: *wm* and current-cell live in wm.lisp beside the wm class; the seat lookups live in seat.lisp (lifted freeze). No forward-reference workaround remains in src/wm: no notinline declaration and no 'defined here because' placement. Resolves CHR-004." },
+  { id = "EX-4", text = "RV-010 F-11: focused-window (commands.lisp), primary-focus and primary-focus-history (wm.lisp) and the test helper primary-focus (t/headless.lisp) are gone; seat-focus accepts NIL; callers write (seat-focus (current-seat)) or (seat-focus (primary-seat wm)), so each names its seat." },
+  { id = "EX-5", text = "RV-010 F-10 (L2/L3), F-12: *layouts* → *rules*, set-layout → set-rule, cycle-layout → cycle-rule (Super+w), next-layout → next-rule; cycle-rule calls set-rule with next-rule's result. Docstrings and the README use rule for the identifier and layout for what a rule supplies." },
+  { id = "EX-6", text = "RV-010 F-14: current-cell and current-seat signal an error naming call-in-wm when called on another thread while the WM's thread is set; with the thread unset (unit tests, start-up) they do not check. README's REPL examples call through call-in-wm." },
+  { id = "EX-7", text = "RV-010 F-13: cell-p is gone; in src/packages.lisp each layer package's exports name the interface used by the layers above and the facade, and exports used only by tests sit in a section marked as test hooks." },
+  { id = "EX-8", text = "RV-010 F-15: the facade exports what a rule or :move-edge handler author reads and calls: child-item, child-weight, container-children, container-params, placement-rect, placement-visible-p, plan-placement, clamp-transfer and trade-weight. README's example rule reads weights with (mapcar #'orrery:child-weight children)." },
+  { id = "EX-9", text = "RV-010 F-24: commands.lisp's header states once that commands run on the WM thread (bind to a key, or call through call-in-wm); command docstrings do not repeat it, and define-resize-command builds no docstring tail with format." },
+  { id = "EX-10", text = "Earlier VT keywords follow the renames in the same change: PHASE-06/VT-2 and PHASE-06/VT-3 cycle-layout → cycle-rule and set-layout → set-rule. README.md and .doctrine/project-orientation.md follow; t/layers.lisp's facade list follows. just test, just lint (0 warnings, 0 layer violations) and just integration pass; doctrine slice verify-vt 3 reports every VT PASS." },
+]
+verification = [
+  { id = "VT-1", expects = "the request-recording applier test: proxy per request, argument order, show/hide, set_position with a nonzero origin, place_top last, across an overlay focus change", test_file = "t/cell.lisp", keywords = ["render-sends-each-operation", "river-node-v1-set-position", "river-window-v1-show", "river-node-v1-place-top"], waived = false },
+  { id = "VT-2", expects = "replan stores the plan, empties it without an area, and warns and empties it when the rule fails; off-thread current-cell and current-seat signal an error naming call-in-wm while unset-thread calls pass", test_file = "t/cell.lisp", keywords = ["replan", "off-thread", "call-in-wm"], waived = false },
+  { id = "VT-3", expects = "set-rule and cycle-rule (wrapping, from an unlisted rule, on the root without focus)", test_file = "t/commands.lisp", keywords = ["set-rule", "cycle-rule", "*rules*"], waived = false },
+  { id = "VT-4", expects = "the facade exports the rule-author readers and the renamed commands", test_file = "t/layers.lisp", keywords = ["child-weight", "placement-rect", "plan-placement", "trade-weight", "cycle-rule", "set-rule"], waived = false },
+  { id = "VT-5", expects = "seat-focus of NIL is NIL", test_file = "t/seat.lisp", keywords = ["(seat-focus nil)"], waived = false },
+  { id = "VA-1", text = "Read src/wm and src/commands against EX-2..EX-9: cell-% only in cell.lisp; *wm* and current-cell in wm.lisp; no notinline in src/wm; no focused-window or primary-focus; no repeated WM-thread docstring tail; packages.lisp's test-hook sections; README example rule. grep finds no *layouts*, set-layout, cycle-layout or next-layout under src/, t/ or README.md. The F-1 negative check is recorded in the slice notes." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Test structure"
+objective = "Put the test support in one place and make tests state behaviour once (RV-010 theme 6). Test files only, plus orrery.asd's test system; no src change."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-10 complete: the WM's shape the fixtures build is final for this slice." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "RV-010 F-16: t/fixtures.lisp, loaded first among the unit tests after the package, holds make-test-wm (&key tree seats focus area), sized-output, and one helper that runs a command with *wm* bound to a test WM; tree-after, focus-after and active-item-seen use it. wm-with-seats, wm-with-cell and wm-on-tree are gone, and no other test file calls (make-instance 'wm)." },
+  { id = "EX-2", text = "RV-010 F-17: the share-h and share-v placement, edge-move and trait tests are each stated once over an axis table, ((share-h :left :right :top :bottom) (share-v :top :bottom :left :right))." },
+  { id = "EX-3", text = "RV-010 F-18: the edit-tree call-count tests and the docstring-presence asserts are gone; the one-edit-per-command rule (PHASE-06/EX-2) is checked by reading instead (VA-1). The reap-ordering tests stay, as the only observation point." },
+  { id = "EX-4", text = "RV-010 F-25: with-session takes no mandatory display variable; t/arrangement.lisp reads the cell's tree and plan through two small helpers instead of (in-wm … (current-cell)) at each site; the injected keymap failure of test 5 is a named helper." },
+  { id = "EX-5", text = "RV-010 F-26: t/plan.lisp keeps one render test showing :position comes from align, and drops the centring cases t/geometry.lisp already covers." },
+  { id = "EX-6", text = "RV-010 F-27: test helper names discriminate: placements-of → rule-placements, placements-of-rect → whole-rect-placements, is-unchanged → is-edge-move-noop, and plan-of and plan-form get names that say which builds and which prints." },
+  { id = "EX-7", text = "RV-010 F-28: the default-keymap test no longer restates the 17 bindings: it checks that every bound command is fboundp and that each grow-* and shrink-* command is bound." },
+  { id = "EX-8", text = "just test, just lint (0 warnings, 0 layer violations) and just integration pass; doctrine slice verify-vt 3 reports every VT PASS." },
+]
+verification = [
+  { id = "VT-1", expects = "the shared WM fixtures", test_file = "t/fixtures.lisp", keywords = ["make-test-wm", "sized-output"], waived = false },
+  { id = "VT-2", expects = "share-h and share-v stated once over an axis table; discriminating helper names", test_file = "t/rules.lisp", keywords = ["rule-placements", "is-edge-move-noop", "share-v :top :bottom :left :right"], waived = false },
+  { id = "VT-3", expects = "the reduced default-keymap test", test_file = "t/commands.lisp", keywords = ["fboundp", "grow-left", "shrink-down"], waived = false },
+  { id = "VA-1", text = "Read the test tree against EX-1..EX-7: no (make-instance 'wm) outside t/fixtures.lisp; no edit-tree-calls or docstring assert; each removed test is listed in the slice notes with the remaining test that covers its behaviour. Read src/commands/commands.lisp: each command's tree change is one edit-tree call around one L1 edit (PHASE-06/EX-2, previously pinned by call counts)." },
+  { id = "VA-2", text = "Closing check for the refactor: each of RV-010's 27 fix-now findings is mapped in the slice notes to the PHASE-09..11 exit criteria that settle it and the evidence; the orchestrator re-runs just test, just lint and just integration and records the results." },
+]
