@@ -147,9 +147,11 @@ before wiring.
   change how a commitment is met, the commitment ledger records a
   realisation variance; the design's text follows at reconciliation
   (RV-010 brief, entries marked *after PHASE-09*).
-- **IMP-020 stays open.** PHASE-09 removes `active-child`'s allocation
-  (RV-010 F-33) but not its O(H × N) search, which IMP-020 asks for
-  (RV-012 F-7).
+- **IMP-020 folded in (user, 2026-12-04).** `active-child` becomes
+  O(H + N) per container with a rank table, same signature, checked by a
+  property against the previous definition (PHASE-09/EX-14). A one-pass
+  whole-tree variant was rejected: `evaluate` picks the active child before
+  recursing, so it would need a second `active-child` beside the public one.
 - **Plan review** of PHASE-09..11: RV-012 (commitments) and RV-013
   (sequencing), each by a fresh reviewer. Their findings revised the plan;
   dispositions are on each ledger.

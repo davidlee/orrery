@@ -2151,6 +2151,10 @@ proves = ["PHASE-09/EX-2"]
 criterion = "PHASE-10/VT-6"
 proves = ["PHASE-10/EX-11"]
 
+[[proof]]
+criterion = "PHASE-09/VT-8"
+proves = ["PHASE-09/EX-14"]
+
 [[variance]]
 commitment = "C-91"
 class = "realisation"
@@ -2381,6 +2385,15 @@ commitment = "C-111"
 class = "intent"
 change = """Supersedes the earlier C-111 row's class and attribution (RV-012 F-8): the commitment 'Unchanged: … src/wm/seat.lisp, src/wm/bindings.lisp' no longer holds. bindings.lisp changes in PHASE-09 (EX-9, binding-operations at its one call); seat.lisp changes in PHASE-10 (EX-3, EX-4, EX-6). The rest of the list stays unchanged."""
 basis = """user, 2026-12-04: 'accept the frozen file changes'"""
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-12"
+class = "realisation"
+change = """active-child is computed with a history-position table in O(H + N) per container instead of searching each child per history window; definition and signature unchanged (PHASE-09/EX-14, IMP-020)."""
+basis = """user, 2026-12-04: 'agree, option 1, fold it in'"""
 phase = "plan"
 retires = false
 successor = ""
