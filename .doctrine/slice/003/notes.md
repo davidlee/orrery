@@ -136,6 +136,27 @@ Standing facts:
 - Workers: Sonnet (red tests), Sonnet (green + helper move). Assertions unchanged after red
   (diffed against a snapshot: only the helper move and `is-form` → `is-tree`).
 
+## PHASE-03 verification (charter B, 2026-12-04)
+
+- Commit 36488f770ad3. record-delta recorded; `verify-vt 3`: PHASE-03 VT-1 PASS (PHASE-01/02 VTs still PASS).
+- Host gates: `just gate` 832/832, lint 0 warnings; `just integration` 120/120.
+- Suites `evaluation` and `operations` (t/plan.lisp), run by name in the controls below.
+- Negative controls (redefined in a loaded image, tests run by name, restored), each failing its
+  target tests: leaf step not hiding zero area; leaf step rounding sizes instead of far edges;
+  no result validation; `sendable-rect-p` always true; `active-child` always first; `active-child`
+  direct items only; `:top` regardless of visibility; propose zero area; rule function cached per
+  symbol; hidden not inherited by nested windows; rule called on an empty container; result
+  checked lazily while descending. The circular-result test was red (timed out at 2 s) before the fix.
+- Review (fresh Opus, read-only): F-1 blocker, the rule was called for an empty container (LOOP
+  evaluates every `for x in <form>` at loop start; `(master-stack ())` signalled) — fixed, pinned
+  by two tests. F-2 loop shadowing `rect`; F-3 circular result hung `length` (now `list-length`);
+  F-4 check-before-descending test could not fail (rewritten); F-5 rounding duplicated
+  (`round-rect` in geometry); F-6 `with-rule-functions` helper (restores a global rule); F-7
+  helper macros captured names (now functions); F-8 `plan-from-form` moved; F-9 naming — all
+  accepted and fixed. F-10 → IMP-020, F-11 → RSK-002 (deferred).
+- Workers: Sonnet (red), Sonnet (green), Opus (review), Sonnet (fix red), Sonnet (fix green).
+  Test files unchanged by green workers (cmp against snapshots).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -144,6 +165,10 @@ Standing facts:
 - PHASE-02 · `tree-move-edge` converts a float delta with `rational`, and a nil window returns the tree unchanged · mirrors tree-set-weight/param; keeps scope (flag for audit) · decided
 - PHASE-02 · edge-move "nothing" paths return the same container/tree (`eq`), and tests assert identity · consistent with PHASE-01 sharing; stricter than VT wording · decided
 - PHASE-02 · test helpers `with-rules` / `is-tree` moved to t/tree-literal.lisp (t/rules.lisp loads before t/tree.lisp) · removes a duplicate macro · decided
+- PHASE-03 · phase-sheet decisions D1–D14 (area is a rect; plan alist; invalid-placements with a `rule` reader; negative size not wrapped; `size-of` returns (values w h); :show before :position per window; helpers in t/tree-literal.lisp) · design leaves these open; within scope · decided
+- PHASE-03 · `round-rect` added to geometry.lisp (PHASE-01 file), shared by `leaf-placement` and `sendable-rect-p` · review F-5: one rounding by contract; adjacent refactor · decided
+- PHASE-03 · `with-rule-functions` test helper (t/tree-literal.lisp) restores a global rule's old definition · review F-6; PHASE-07's rule redefinition can reuse it · decided
+- PHASE-03 · review F-10 (active-child cost) → IMP-020; F-11 (float :ratio fails master-stack) → RSK-002 · out of phase scope · deferred
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
