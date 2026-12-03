@@ -16,7 +16,7 @@ ref   = "SL-002"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Session lifecycle: design says a keymap change with no WM running is set directly; after river ends the session, bind signals NOT-RUNNING and start refuses (ISS-004)"
 detail = """
@@ -31,14 +31,36 @@ Observed (by reading src/session/session.lisp at 4e23d043, after the ISS-001 mer
 
 Source: ISS-004 (PHASE-04 Opus review), handed to this audit by user ruling 2026-12-04.
 """
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: ISS-004 folds into SL-002. Fix in an appended PHASE-07 (TDD):
+- When `run` exits, orrery stops counting as running. `update-keymap` then sets the variable directly, and `start` can start again without a `stop` first.
+- `update-keymap` reads `*wm*` once and decides from what it read.
+- `connect` releases the display (and any bound proxies) if a later `bind-global` signals.
+Design amendment (reconcile, design.md § Changing keymaps from the REPL): define "running" precisely, and say what a keymap change does when river has ended the session. See the brief.
+Tolerated residue: a `bind` that overlaps `start` may reach river only at the next manage sequence. PHASE-07 decides whether its fix closes this too; if not, the phase records it.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: ISS-004 folds into SL-002. Fix in an appended PHASE-07 (TDD):
+- When `run` exits, orrery stops counting as running. `update-keymap` then sets the variable directly, and `start` can start again without a `stop` first.
+- `update-keymap` reads `*wm*` once and decides from what it read.
+- `connect` releases the display (and any bound proxies) if a later `bind-global` signals.
+Design amendment (reconcile, design.md § Changing keymaps from the REPL): define "running" precisely, and say what a keymap change does when river has ended the session. See the brief.
+Tolerated residue: a `bind` that overlaps `start` may reach river only at the next manage sequence. PHASE-07 decides whether its fix closes this too; if not, the phase records it.
+"""
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Design calls a REPL setf of a keymap variable safe; a non-keymap value there aborts every manage sequence after the mailbox (IMP-011)"
 detail = """
@@ -48,14 +70,26 @@ Observed (src/wm/wm.lisp `manage`, src/wm/bindings.lisp `reconcile-bindings`): r
 
 Source: IMP-011 (PHASE-04 Opus review), handed to this audit by user ruling 2026-12-04.
 """
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: IMP-011 folds into SL-002. PHASE-07: `update-keymap` checks that the value it stores is a keymap, so a bad update errors in the caller and stores nothing (TDD). Design amendment (brief): the "a REPL setf would still be safe" sentence is corrected to say it is safe only for a keymap value, and that `update-keymap` checks the type. Whether reconcile should also contain errors per seat is decided in PHASE-07's phase plan. A direct `setf` of a non-keymap stays the user's own error.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: IMP-011 folds into SL-002. PHASE-07: `update-keymap` checks that the value it stores is a keymap, so a bad update errors in the caller and stores nothing (TDD). Design amendment (brief): the "a REPL setf would still be safe" sentence is corrected to say it is safe only for a keymap value, and that `update-keymap` checks the type. Whether reconcile should also contain errors per seat is decided in PHASE-07's phase plan. A direct `setf` of a non-keymap stays the user's own error.
+"""
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Binding creation in manage is a protocol error when river has already processed a stop (ISS-005)"
 detail = """
@@ -65,14 +99,26 @@ Observed (ISS-005, reproduced by the ISS-001 session during the merge): river's 
 
 Exposure: a `stop` from the REPL that lands while a manage sequence creates bindings (a new seat, or a keymap change). The window is narrow. The tests avoid it (`start-settled` in t/shutdown.lisp).
 """
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: ISS-005 folds into SL-002 with ISS-004 (both are session teardown). PHASE-07 makes a `stop` that races binding creation end the WM thread cleanly. The candidate approaches are on ISS-005: send `stop` on the WM thread and skip that manage sequence's later protocol writes; or treat a dispatch error after a stop as a normal end. PHASE-07's phase plan chooses between them. Design amendment (brief): § Seat lifecycle / § The manage sequence states how stop interacts with reconcile.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling 2026-12-04: ISS-005 folds into SL-002 with ISS-004 (both are session teardown). PHASE-07 makes a `stop` that races binding creation end the WM thread cleanly. The candidate approaches are on ISS-005: send `stop` on the WM thread and skip that manage sequence's later protocol writes; or treat a dispatch error after a stop as a normal end. PHASE-07's phase plan chooses between them. Design amendment (brief): § Seat lifecycle / § The manage sequence states how stop interacts with reconcile.
+"""
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "A NIL target is accepted: the key is grabbed from clients and does nothing"
 detail = """
@@ -80,14 +126,26 @@ Expected (design § Keymaps, DEC-004): a target is a command or a keymap. `keyma
 
 Observed (src/model/keymap.lisp): `(check-type target (or symbol function))` accepts NIL. `keymap-keys` includes the key, so `reconcile-bindings` creates and enables a river binding object for it. `keymap-lookup` returns NIL, the same as "unbound", so `press-binding` returns NIL and the press does nothing. The key no longer reaches the focused window. `(bind "Super+x" nil)` and a `defkeymap` row `("Super+x" nil)` both do this silently. Raised at PHASE-02 (notes § PHASE-02 verification), carried to audit.
 """
+disposition = "fix-now"
+response = """
+PHASE-07: `keymap-bind` rejects NIL with a type-error. This applies to `bind` and to `defkeymap`, since both go through it. Unit test first (red). Design § Keymaps (brief): "A target is a non-NIL symbol or a function object."
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-07: `keymap-bind` rejects NIL with a type-error. This applies to `bind` and to `defkeymap`, since both go through it. Unit test first (red). Design § Keymaps (brief): "A target is a non-NIL symbol or a function object."
+"""
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "defkeymap's target rule (a symbol is taken literally, any other form is evaluated) is not in the design, and its docstring overstates the invalid-key guarantee"
 detail = """
@@ -95,14 +153,26 @@ Expected: design § Changing keymaps from the REPL states how `defkeymap` treats
 
 Observed (src/session/keymaps.lisp): PHASE-04 decided (notes § Autonomy log, sheet D7) that a symbol TARGET is quoted and any other form is evaluated, so `(lambda () ...)` and `#'f` work. design.md only shows bare symbols in § Default commands and never states the rule. The docstring says an invalid key "leaves NAME as it was". For a new NAME the `defvar` has already run, so NAME is then bound to an empty keymap. PHASE-04 accepted that behaviour (notes § PHASE-04 verification, last nit), but the docstring still makes the stronger claim.
 """
+disposition = "design-wrong"
+response = """
+The code is right; the design omits the rule. Reconcile edits design.md § Changing keymaps from the REPL to state the PHASE-04 rule: each binding is (KEY TARGET); KEY is evaluated; a symbol TARGET is taken literally; any other TARGET form is evaluated. It also states that for a new NAME, an invalid key leaves NAME bound to an empty keymap. PHASE-07 corrects the docstring to say the same: "leaves an existing NAME as it was".
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right; the design omits the rule. Reconcile edits design.md § Changing keymaps from the REPL to state the PHASE-04 rule: each binding is (KEY TARGET); KEY is evaluated; a symbol TARGET is taken literally; any other TARGET form is evaluated. It also states that for a new NAME, an invalid key leaves NAME bound to an empty keymap. PHASE-07 corrects the docstring to say the same: "leaves an existing NAME as it was".
+"""
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "target-kind reads symbol-value; design § Keymaps says 'global value' in one sentence and 'read through symbol-value' in another"
 detail = """
@@ -110,14 +180,26 @@ Expected: one consistent statement.
 
 Observed: design § Keymaps (DEC-004) says "A symbol whose global value is a keymap is a keymap target". The same section later says a seat's keymap symbol is "read through symbol-value at each use". The code (`target-kind`, `press-binding`, `reconcile-bindings`, `update-keymap`) uses `symbol-value`, the current dynamic value. On the WM thread nothing rebinds keymap variables, so the two readings agree in practice. Only a caller that let-binds a keymap variable would see the difference. Carried from PHASE-02.
 """
+disposition = "design-wrong"
+response = """
+Design wording only. Reconcile edits design.md § Keymaps (DEC-004) from "whose global value is a keymap" to "whose value (read through symbol-value) is a keymap", which matches the code and the section's later sentence. The `target-kind` docstring says "global value" too; PHASE-07 aligns it. No behaviour change.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design wording only. Reconcile edits design.md § Keymaps (DEC-004) from "whose global value is a keymap" to "whose value (read through symbol-value) is a keymap", which matches the code and the section's later sentence. The `target-kind` docstring says "global value" too; PHASE-07 aligns it. No behaviour change.
+"""
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Commands that need the WM thread are documented, not enforced; called directly from the REPL thread they send a manage-only request outside the gate"
 detail = """
@@ -125,14 +207,26 @@ Expected (design § Default commands): "Each works from the REPL too, through ca
 
 Observed (src/commands/commands.lisp): `focus-previous` and `close-window` say in their docstrings to call them through `call-in-wm`. Nothing enforces this. A direct `(close-window)` from the REPL thread reads WM state without the mailbox (ADR-002), and sends `river_window_v1.close` from a non-WM thread outside a manage sequence and outside the ISS-001 gate. river rejects manage-only requests outside a manage sequence (protocol error, inference from the protocol XML). The design's wording matches the docstrings, so this is a usability gap, not drift. Tracked as IMP-017 (PHASE-05 review M1).
 """
+disposition = "follow-up"
+response = """
+Matches the design's wording ("through call-in-wm"). Enforcing the WM-thread contract, or making the commands callable from any thread, is new behaviour, owned by IMP-017. PHASE-05's review deferred it there with the user's knowledge (notes § Autonomy log).
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Matches the design's wording ("through call-in-wm"). Enforcing the WM-thread contract, or making the commands callable from any thread, is new behaviour, owned by IMP-017. PHASE-05's review deferred it there with the user's knowledge (notes § Autonomy log).
+"""
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "A failing press command warns with an anonymous closure, not the key and target (IMP-012)"
 detail = """
@@ -140,14 +234,26 @@ Expected (design § Contained mailbox work, DEC-009): "The warning names the fai
 
 Observed (this audit's integration log, failing-command-is-contained): `orrery: mailbox item #<FUNCTION (LAMBDA () :IN ORRERY.WM:PRESS-BINDING) {...}> failed: ...`. Technically the item is named, but a user cannot tell which key or command failed. Deferred at PHASE-06 to IMP-012.
 """
+disposition = "follow-up"
+response = """
+Containment (DEC-009's real requirement) holds and is tested (failing-command-is-contained). A better message needs the work item to carry the key and target, which IMP-012 owns. IMP-012 already exists.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Containment (DEC-009's real requirement) holds and is tested (failing-command-is-contained). A better message needs the work item to carry the key and target, which IMP-012 owns. IMP-012 already exists.
+"""
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Multi-seat behaviour is unverified: two seats focusing one window (DEC-008), seat arrival and removal, adoption with no live seat"
 detail = """
@@ -155,10 +261,22 @@ Expected (design § Verification, Known gaps): these are listed as known gaps, c
 
 Observed: as designed. Headless river offers one seat, which it never removes. A window adopted while no seat is live enters no focus history (notes § PHASE-05 Known verification gaps), and it is not in the design's known-gap list. Raised so that the gaps are dispositioned explicitly, not dropped.
 """
+disposition = "tolerated"
+response = """
+Headless river offers one seat and never removes it (research E2), so multi-seat behaviour cannot be integration-tested here. The design lists this as a known gap (§ Verification). Pure parts are unit-tested (current-seat, forget-window, removed-seat press). DEC-008 stays unverified until a multi-seat river is available. A window adopted with no live seat enters no history. This is benign: the next seat starts empty and gains focus from commands, as the design says for non-primary seats. User agreed 2026-12-04.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Headless river offers one seat and never removes it (research E2), so multi-seat behaviour cannot be integration-tested here. The design lists this as a known gap (§ Verification). Pure parts are unit-tested (current-seat, forget-window, removed-seat press). DEC-008 stays unverified until a multi-seat river is available. A window adopted with no live seat enters no history. This is benign: the next seat starts empty and gains focus from commands, as the design says for non-primary seats. User agreed 2026-12-04.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
