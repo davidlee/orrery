@@ -66,5 +66,6 @@
   :pathname "t/"
   :components ((:file "headless")
                (:file "spike" :depends-on ("headless"))
-               (:file "bindings" :depends-on ("headless")))
+               (:file "bindings" :depends-on ("headless"))
+               (:file "cold-cache" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))
