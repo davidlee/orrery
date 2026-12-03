@@ -166,6 +166,171 @@ every window has reported the size its entry gives it."
   (is-eventually (plan-sizes-reported-p)
                  "windows never reported the planned sizes"))
 
+(defun plan-sizes (plan)
+  "The size PLAN gives each window: ((proxy width height) ...) in plan order."
+  (loop for (window . placed) in plan
+        for rect = (placement-rect placed)
+        collect (list (window-proxy window) (rect-width rect) (rect-height rect))))
+
+(defun sizes-under (tree area rule)
+  "The sizes TREE's windows get in AREA with RULE at its root, as PLAN-SIZES
+gives them. Pure: it reads nothing from the WM. It evaluates with an empty
+focus history and is meant for flat trees; overlay or nested trees can differ
+from what arrange computes."
+  (plan-sizes (evaluate (tree-set-rule tree nil rule) area '())))
+
+(defun wm-alive-p ()
+  "True while orrery is running and river has not finished with it. Reads a
+flag only: it asks for no manage sequence.
+
+A protocol error signals outside DISPATCH-WAYLAND-EVENT, with no SKIP-EVENT
+restart, so under `just integration` (debugger disabled) it ends the process.
+The process surviving is the real witness; in a REPL this flag alone would not
+show it."
+  (let ((wm *wm*))
+    (and wm (not (wm-finished-p wm)))))
+
+;;; A passive observer of river's events, for tests that must see what REFRESH
+;;; alone causes (RV-007 F-4). IN-WM sends manage_dirty, the same request as
+;;; REFRESH, so a test that polls through it re-arranges the windows itself.
+;;; The observer instead records, on the WM thread and after orrery's own
+;;; handler, each size river reports and each manage sequence that finishes.
+;;; The test thread reads the record under its lock, which asks river for
+;;; nothing. The methods stay defined but record only while an observer is
+;;; installed.
+
+(defstruct (observer (:constructor make-observer ()))
+  (lock (sb-thread:make-mutex :name "orrery test observer"))
+  (sizes (make-hash-table :test 'eq))   ; window proxy -> (width height), latest
+  (manage-count 0))                     ; manage sequences finished
+
+(defvar *observer* nil
+  "The installed observer, or NIL. Set globally, not bound: the WM thread
+reads it.")
+
+(defun call-observing (observer function)
+  "Call FUNCTION with OBSERVER's lock held and OBSERVER as its argument; do
+nothing when OBSERVER is NIL."
+  (when observer
+    (sb-thread:with-mutex ((observer-lock observer))
+      (funcall function observer))))
+
+(defmethod rwm:river-window-v1-dimensions :after ((proxy rwm:river-window-v1) width height)
+  (call-observing *observer*
+                  (lambda (observer)
+                    (setf (gethash proxy (observer-sizes observer)) (list width height)))))
+
+(defmethod rwm:river-window-manager-v1-manage-start :after
+    ((manager rwm:river-window-manager-v1))
+  ;; After orrery's method, which has sent manage_finish: the sequence is over.
+  ;; A sequence an error ended early (skip-event) is not counted.
+  (call-observing *observer* (lambda (observer) (incf (observer-manage-count observer)))))
+
+(defmacro with-observer (&body body)
+  "Run BODY with a fresh observer installed; uninstall it afterwards."
+  `(progn
+     (setf *observer* (make-observer))
+     (unwind-protect (progn ,@body)
+       (setf *observer* nil))))
+
+(defun observed (function)
+  "FUNCTION called on the installed observer, under its lock."
+  (call-observing (or *observer* (error "No observer is installed.")) function))
+
+(defun observed-sizes-p (expected)
+  "True when the latest size river reported for each (proxy width height) of
+EXPECTED is that width and height."
+  (observed (lambda (observer)
+              (every (lambda (entry)
+                       (equal (rest entry)
+                              (gethash (first entry) (observer-sizes observer))))
+                     expected))))
+
+(defun await-observed-sizes (expected)
+  "Wait passively until OBSERVED-SIZES-P holds for EXPECTED; true if it did."
+  (wait-for (lambda () (observed-sizes-p expected))))
+
+(defun observed-manage-count ()
+  "How many manage sequences have finished since the observer was installed."
+  (observed #'observer-manage-count))
+
+(defparameter *manage-quiet* 0.25
+  "Seconds without a finished manage sequence that count as the WM being quiet.")
+
+(defun await-manage-quiet (count &key (quiet *manage-quiet*))
+  "Wait passively until more than COUNT manage sequences have finished and
+then none for QUIET seconds; true if that happened before WAIT-FOR's timeout."
+  (let ((last -1))
+    (wait-for (lambda ()
+                (let ((now (observed-manage-count)))
+                  (prog1 (and (> now count) (= now last))
+                    (setf last now))))
+              :interval quiet)))
+
+(defun call-in-wm-settled (function)
+  "Call FUNCTION as CALL-IN-WM does, then wait passively until the WM is
+quiet, and return FUNCTION's values. Needs an observer.
+
+The last IN-WM before an F-4 step needs this. IN-WM returns once its thunk
+ran, but the same manage sequence then runs ARRANGE: a rule redefined at once
+could be used by that sequence, and a test would pass without REFRESH. Waiting
+for that sequence to finish is not quite enough either: when river started
+the sequence for its own reasons, the manage_dirty CALL-IN-WM sent asks for
+one more. So wait until a sequence after the thunk's count has finished and
+then none for a while."
+  (destructuring-bind (count . values)
+      (call-in-wm (lambda ()
+                    (cons (observed-manage-count)
+                          (multiple-value-list (funcall function)))))
+    (unless (await-manage-quiet count)
+      (error "The WM never went quiet after ~D manage sequences." count))
+    (values-list values)))
+
+(defmacro in-wm-settled (&body body)
+  "Run BODY on the WM thread as IN-WM does; return once the WM is quiet. See
+CALL-IN-WM-SETTLED."
+  `(call-in-wm-settled (lambda () ,@body)))
+
+;;; Skipping WM-thread errors. `just integration` runs SBCL with the debugger
+;;; disabled, so an error nothing handles on the WM thread ends the process.
+;;; While installed, this debugger hook takes every such error that arose in
+;;; an event handler, records it and invokes river.lisp's SKIP-EVENT restart,
+;;; as a user at the debugger would. It skips every error, not only an
+;;; expected one (RV-009 F-2), so a test asserts on what was recorded. Errors
+;;; with no SKIP-EVENT restart in reach go to the previous hook.
+
+(defvar *skipped-errors* nil
+  "While errors are being skipped: (lock . conditions), newest first.")
+
+(defun skipping-debugger-hook (previous)
+  "A debugger hook that skips and records an event handler's error, else
+calls PREVIOUS, if any."
+  (lambda (condition hook)
+    (let ((restart (find-restart 'orrery.river::skip-event condition))
+          (record *skipped-errors*))
+      (cond ((and restart record)
+             (sb-thread:with-mutex ((car record))
+               (push condition (cdr record)))
+             (invoke-restart restart))
+            (previous (funcall previous condition hook))))))
+
+(defmacro with-skipped-wm-errors (&body body)
+  "Run BODY skipping and recording every error in a WM-thread event handler.
+Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
+  (let ((previous (gensym "PREVIOUS")))
+    `(let ((,previous sb-ext:*invoke-debugger-hook*))
+       (setf *skipped-errors* (cons (sb-thread:make-mutex :name "orrery skipped errors") '())
+             sb-ext:*invoke-debugger-hook* (skipping-debugger-hook ,previous))
+       (unwind-protect (progn ,@body)
+         (setf sb-ext:*invoke-debugger-hook* ,previous
+               *skipped-errors* nil)))))
+
+(defun skipped-errors ()
+  "The conditions skipped so far, oldest first."
+  (let ((record (or *skipped-errors* (error "WM errors are not being skipped."))))
+    (sb-thread:with-mutex ((car record))
+      (reverse (cdr record)))))
+
 (defun wait-for-seat ()
   "Wait until the WM has a seat; fail the test if none arrives."
   (is-eventually (in-wm (current-seat)) "river announced no seat"))
