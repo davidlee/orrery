@@ -146,7 +146,7 @@ note = "Verified against design.md:185–220, 310–337, 659. Exact arithmetic r
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The size observer can make the refresh regression test pass with refresh disabled"
 detail = "Verification asks the test thread to redefine a rule, call refresh and wait for reported sizes to change, and points to the existing in-wm/wait-for helpers (design.md:631–640, 664–667, 729–730). The existing size observer reads through in-wm (t/spike.lisp:5–9, 20–23), which expands to call-in-wm (t/headless.lisp:96–98). Every off-thread call-in-wm calls request-manage, the same manage_dirty trigger as refresh (src/session/session.lisp:101–107, 143–158). Reusing that observer after redefining the rule can therefore produce the new sizes even with refresh stubbed out. Make the refresh witness wait for a passive dimensions observation, or use an equivalent observation that cannot request manage. Require a no-op refresh to fail the witness in the absence of other manage triggers. The same trap applies to the recovery leg."
@@ -174,6 +174,11 @@ Confirmed in source: in-wm expands to call-in-wm, and every off-thread call-in-w
 Design changes (section Verification): the helper goals now require a passive size observer, one that reads the sizes river reports without asking for a manage sequence, for example by recording each dimensions event. Integration test 3 and the recovery leg of test 4 use it, and expected sizes are computed before the step under test. The open item that assumed refresh causes a manage sequence is replaced by the fact, read from src/session/session.lisp.
 
 Control, for planning. Incorrect candidate the check must reject: refresh redefined to do nothing (it sends no manage_dirty). With that candidate, integration test 3 must fail by timing out on the size change, and the recovery leg of test 4 likewise. The criterion must assert: between the rule redefinition and the observed size change, the test performs no call-in-wm, no key press, no window spawn or close, so refresh is the only manage trigger; and the test is observed to fail once with refresh stubbed out. This establishes discrimination against a no-op refresh, not completeness. Needed of the host phase: it is the phase that writes the integration tests for live redefinition and can run the headless integration suite, which the pi worker sandbox cannot."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's reply 'verify F-4' (2026-12-04), after the PHASE-07 evidence was explained: tests 3 (live-redefinition) and 4 (close-with-failing-rule) observe sizes passively with no manage trigger between rule redefinition and observation; with refresh stubbed to a no-op both fail by timeout (~11 s), restored both pass. Evidence: SL-003 notes § PHASE-07 verification; commit 69ec2236."
 
 [[finding]]
 id = "F-5"
