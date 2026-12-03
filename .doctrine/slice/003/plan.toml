@@ -1,0 +1,193 @@
+# Implementation plan for SL-003 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-003"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = ["REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-014", "REQ-024"]
+dependencies = []
+
+# Array order is execution order. Ids are immutable; criteria ids are local to
+# their phase. Cross-phase references are phase-qualified (PHASE-03/EX-2).
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Geometry, rule form and the tree"
+objective = "Lay the pure L1 foundation: exact rational rects and their helpers, the rule form (placement, rule traits), and the immutable layout tree with its queries, edits and normalise (design § The tree and its edits, § Rules → Form, Exact arithmetic, Traits; § Evaluator and plan → Rects that can be sent; § Operations → align). Additive: the spike layout keeps working until PHASE-05."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run dr-01a23c23 rev 39). just test, just lint and just integration pass on the current tree." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/geometry.lisp: rect's x and y are rationals and its width and height non-negative rationals. split-weighted (start length weights) returns ((offset . size) ...) with offset_i = start + length × (sum of earlier weights) / (sum of all) and size_i = length × weight_i / (sum of all), exactly. align (rect width height) returns integer x and y: per axis, a window smaller than the rect is centred with a (floor difference 2) offset; a larger one, or one of size zero, sits at the rect's origin. sendable-rect-p is true when, after rounding, x, y, the width, the height and the two far edges each fit a signed 32-bit integer. split-evenly stays until PHASE-05 removes its last users." },
+  { id = "EX-2", text = "src/model/rule.lisp: the placement struct (rect, visible-p defaulting to t; constructor (placement rect &optional visible-p)); the rule-traits struct (axis nil, transparent-p nil, move-edge nil); (rule-traits symbol) reads the symbol's plist on each call and returns the defaults for a symbol with none; (setf rule-traits) stores them. No defrule macro." },
+  { id = "EX-3", text = "src/model/tree.lisp: read-only structs container (constructor (container rule &key params children)) and child (constructor (child item &optional (weight 1))); a leaf is any item that is not a container; a tree prints as data. Queries tree-windows (depth first, in order), tree-container-of (the root when the window is nil or absent) and (neighbour list item direction &key wrap) (:next/:previous, nil at an end without wrap). Windows are compared with eq." },
+  { id = "EX-4", text = "Edits tree-insert (adds the window with weight 1; :first, :last at the root; (:after other) into other's container, :last when other is absent), tree-remove, tree-swap (:next/:previous, no wrap, weights travel with the children), tree-promote (first child swaps with the second), tree-set-rule and tree-set-param (nil addresses the root; set-rule keeps params and children), tree-set-weight. Each returns a new tree sharing unchanged parts and ends in one normalise. An edit naming a window not in the tree, and an insert of a window already in it, return the tree unchanged. tree-set-weight and tree-set-param convert a float with rational; a weight that is not positive is an error. Removal leaves other weights untouched." },
+  { id = "EX-5", text = "normalise, bottom up: removes a child whose item is a container with no children; replaces a child whose item is a container with exactly one child and a transparent rule by that child's item, keeping the replaced child's weight; never removes or collapses the root. It is idempotent." },
+  { id = "EX-6", text = "Test helper: a tree literal, so a nested tree with weights reads at a glance in tests. Found or written here (design § Test helpers sets the goal only); its location is an implementation choice." },
+  { id = "EX-7", text = "orrery.asd loads model components geometry, rule, tree in that order (layout stays until PHASE-05); t/geometry.lisp, t/rules.lisp and t/tree.lisp are components of orrery/tests; new symbols are exported from orrery.model. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "split-weighted sums and exact chaining; align smaller/equal/larger/unknown per axis with an odd difference giving integers; sendable-rect-p at both ends of the 32-bit range for position, size and far edge", test_file = "t/geometry.lisp", keywords = ["split-weighted", "align", "sendable-rect-p"], waived = false },
+  { id = "VT-2", expects = "each edit including unknown window, duplicate insert, (:after absent), swap at the ends, promote on the first child, set-rule keeping params and weights, float weights becoming rationals, non-positive weight erroring; normalise on nested trees (prune, collapse keeping the place's weight, root kept, non-transparent single child kept, idempotent)", test_file = "t/tree.lisp", keywords = ["tree-insert", "tree-remove", "tree-swap", "tree-promote", "tree-set-rule", "tree-set-param", "tree-set-weight", "normalise", "tree-container-of", "neighbour"], waived = false },
+  { id = "VT-3", expects = "traits defaults for an untraited symbol; setf rule-traits is read back on the next call", test_file = "t/rules.lisp", keywords = ["rule-traits", "make-rule-traits"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Built-in rules and edge moves"
+objective = "Ship share-h, share-v, master-stack and overlay with their traits, and resizing by moving one edge: tree-move-edge, the default handler, clamp-transfer, trade-weight, master-stack-move-edge and ignore-edge-move (design § Rules → Built-in rules; § The tree and its edits → Resize: moving an edge)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete: the tree, its edits and rule traits exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/rules.lisp: rules are pure functions (rule children params rect active) → one placement per child, in order, computed in exact rationals without rounding. share-h and share-v are two symbols over one function of an axis, placing children side by side or top to bottom by weight with split-weighted. master-stack: :ratio defaulting to 1/2 is the master's share of the width; the first child is the master on the left, the rest stack on the right by weight as share-v; the master's own weight is ignored; one child gets the whole rect. overlay: every child gets the whole rect, only the active child is visible." },
+  { id = "EX-2", text = "Traits per the design's table: share-h :horizontal, share-v :vertical, master-stack :horizontal, each transparent; master-stack's move-edge is master-stack-move-edge. overlay has no axis, is not transparent, and its move-edge is ignore-edge-move, which returns the container unchanged." },
+  { id = "EX-3", text = "src/model/tree.lisp: *minimum-share* (default 1/20). clamp-transfer (grower giver delta): delta > 0 takes from the giver, (min delta (max 0 (- giver floor))); delta < 0 takes from the grower, (- (min (- delta) (max 0 (- grower floor)))). trade-weight (children grower giver delta) moves the weight clamp-transfer allows between two children and keeps their sum. tree-move-edge (tree window edge delta) finds the container holding window and calls (handler container child edge delta) from the rule's move-edge trait, or the default; an unknown window returns the tree unchanged; it ends in normalise." },
+  { id = "EX-4", text = "The default handler follows the axis table: :horizontal trades :left with the previous sibling and :right with the next; :vertical trades :top with the previous and :bottom with the next; any other edge, an edge with no neighbour, or no axis does nothing. delta is a fraction of the container's extent along the edge's direction of travel; positive grows the window." },
+  { id = "EX-5", text = "master-stack-move-edge per the design's table: the master's :right and a stack window's :left move the divider, whose sides are :ratio and 1 − :ratio, by clamp-transfer of those shares; a stack window's :top and :bottom trade weight with the stack window above or below, if any; the first stack window's :top and every other edge do nothing. With one child every edge does nothing and :ratio is unchanged. With :ratio below the floor, shrinking the master does nothing and growing it works." },
+  { id = "EX-6", text = "rules is an orrery.model component after tree; new symbols exported. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "each rule on one, two and several children; master-stack with one child and a non-default :ratio; overlay shows only the active child; default edge-move per axis and edge; master-stack-move-edge table; clamp-transfer stops at the floor in each direction and lets a side at or below it grow but never shrink; the same two boundaries on the master-stack divider with :ratio below the floor and above 1 − floor; one child: every edge does nothing and :ratio unchanged; ignore-edge-move; built-in traits per the table: axis, transparent-p (normalise collapses a one-child share-h, share-v or master-stack container and keeps a one-child overlay container), move-edge", test_file = "t/rules.lisp", keywords = ["share-h", "share-v", "master-stack", "overlay", "tree-move-edge", "master-stack-move-edge", "ignore-edge-move", "clamp-transfer", "*minimum-share*"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Evaluator, plan and operations"
+objective = "Derive the plan from a tree, an area and a focus history, and turn a plan into river requests as data (design § Evaluator and plan)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: the built-in rules exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/plan.lisp: (evaluate tree area history) returns ((window . placement) ...) in tree order with integer rects. Per container: no children contributes nothing; active := (active-child container history); the rule is called through its symbol on every evaluation; a child is visible when its placement is and the container is; a container child is evaluated in its placement's rect; a window child goes through the leaf step. plan-placement returns a window's placement or nil." },
+  { id = "EX-2", text = "evaluate signals invalid-placements, an error naming the rule, when a rule's result is not one placement per child or a placement's rect fails sendable-rect-p. A rule that computes a negative size fails inside the rule, through rect's type." },
+  { id = "EX-3", text = "leaf-placement (rect visible-p) rounds the four edges x, x + width, y, y + height with round and rebuilds the rect from them; a rounded width or height of zero makes the placement hidden. Every window in the tree has exactly one plan entry; an empty tree gives an empty plan; hidden windows keep their rects." },
+  { id = "EX-8", text = "Because tree-set-rule keeps params, children and weights, cycling master-stack → overlay → master-stack returns the same plan, including an adjusted :ratio and adjusted stack weights." },
+  { id = "EX-4", text = "active-child (container history): the child holding the first window in history found anywhere inside the container; otherwise the first child; nil for a container with no children." },
+  { id = "EX-5", text = "arrange-operations (plan) and render-operations (plan size-of focused) follow the applier contract: visible → (:propose w width height) and (:show w), (:position w x y); hidden with positive area → (:propose ...) and (:hide w); hidden with zero area → no proposal, (:hide w). :position is (align rect width height) with (funcall size-of w). (:top focused) comes last and only when focused has a visible plan entry. Every operation names a window in the plan; an empty plan gives no operations." },
+  { id = "EX-6", text = "Test helpers: a plan literal and comparison that reports the first differing window, with a short form for a rect and for hidden; an operations matcher that ignores order where order is not part of the contract (:top last is). Found or written here." },
+  { id = "EX-7", text = "plan is an orrery.model component after rules; t/plan.lisp is a component of orrery/tests; new symbols exported. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "evaluate on flat and nested trees; visibility passes down; hidden windows keep rects; zero-area leaf hidden; wrong placement count and a 2^31 width each signal invalid-placements naming the rule; a negative size signals; active-child history hit, nested hit, fallback, empty; a rule redefined through its symbol changes the plan; master-stack → overlay → master-stack with non-default :ratio and stack weights returns the same plan; both operation functions per row of the applier contract; :top only for a visible planned window; empty plan gives no operations", test_file = "t/plan.lisp", keywords = ["evaluate", "invalid-placements", "active-child", "leaf-placement", "arrange-operations", "render-operations", "overlay", "master-stack"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Property tests"
+objective = "Check the model's invariants over random trees, areas and edit sequences with FiveAM's for-all under a fixed random state (design § Verification → Property tests)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete: evaluate and every edit exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Test helpers: generators for a random nested tree, a random area and a random edit sequence, and one macro that fixes the random state. Found or written here; no shrinking. A property-test library (check-it or cl-quickcheck, design § Verification) is added only through /consult, since flake.nix is otherwise unchanged (design § Code impact)." },
+  { id = "EX-2", text = "t/properties.lisp checks: normalise is idempotent on random nested trees; after any random sequence of edits every window inserted and not removed appears exactly once in the tree; evaluate gives exactly one plan entry per tree window; under share-h and share-v the children's rects exactly partition the container's rect for random weights and areas; an edge move never changes the sum of the two traded weights and never takes a side from above the floor to below it." },
+  { id = "EX-3", text = "A defect a property finds in PHASE-01..03 code is fixed in this phase with a unit test that pins it. t/properties.lisp is a component of orrery/tests. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the five properties under a fixed random state", test_file = "t/properties.lisp", keywords = ["for-all", "normalise", "evaluate", "tree-move-edge", "share-h", "share-v"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration, confirms the property tests appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Cell and the WM cutover"
+objective = "The WM holds one cell owning the tree and its plan; reap and adopt become tree edits; arrange and render become thin operation appliers; the spike contract is retired (design § Cell, manage sequence and appliers; § Code impact)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete: evaluate and the operation functions exist. PHASE-04 complete, so the model the WM now depends on has passed its properties." },
+  { id = "EN-2", text = "The phase runs where just integration can run: the WM cutover is proven only against headless river. The pi worker sandbox cannot (design § Gates)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/cell.lisp: the cell struct (tree defaulting to (container (first *layouts*)), plan '()); (current-cell wm), the only way code finds a cell; (edit-tree cell function), the only writer of the tree; the plan has exactly two writers, arrange and cell-remove-windows; (cell-remove-windows cell windows) empties the stored plan and removes the windows from the tree; the pure (insert-position policy focused): :first and :last map to themselves, :after-focused to (:after focused) or :last when nothing is focused. *layouts* is documented and initially (master-stack share-h share-v overlay); *new-window-position* is documented and defaults to :after-focused." },
+  { id = "EX-2", text = "The window struct loses its rect slot and keeps width and height as observations. The wm class gains a cell slot. No code assumes the windows in wm-windows equal the windows in the tree." },
+  { id = "EX-3", text = "Reap, when any window is closed: first cell-remove-windows, then forget each window in every seat and destroy its proxies, so the stored plan names only windows whose proxies are live at every exit from the manage sequence. The plan is not emptied at the start of every manage sequence. Adopt inserts each new window at (insert-position *new-window-position* focused), focused being the primary seat's focus read before the new window takes it, then focuses it and sets it tiled." },
+  { id = "EX-4", text = "arrange: empties the stored plan; when there is an area, evaluates the tree with the primary seat's focus history (the empty list without a seat) and stores the plan; on any error it warns naming the condition and leaves the plan empty; then sends each of (arrange-operations plan). render sends (render-operations plan size-of focused) for the stored plan on every render sequence, size-of reading window-width and window-height and focused being the primary seat's focus. Both map operations to requests per the design's table (propose_dimensions, show, hide, set_position, place_top) and make no decisions. The failure is contained as mailbox work is (run-contained), so send-focus still runs, and the warning repeats on each manage sequence until the rule is fixed. wm-area stays the one function computing the area." },
+  { id = "EX-5", text = "Retired: src/model/layout.lisp (*layout*, the count-and-area master-stack), split-evenly, window-rect, t/layout.lisp and t/spike.lisp. src/packages.lisp exports follow; the facade drops *layout*, split-evenly and window-rect and exports the REPL surface for rules and the cell (realisation chosen here, design names only removals); t/layers.lisp's facade list follows. orrery.asd drops the layout component and the wm module gains cell; t/package.lisp follows." },
+  { id = "EX-6", text = "t/cell.lisp: the insert-position table, edit-tree, cell-remove-windows emptying the plan and removing the windows, and adopt as a tree edit as far as SL-002's wm-with-seats fixture allows without a proxy." },
+  { id = "EX-7", text = "Integration helpers in t/headless.lisp, extended not duplicated: wait until the sizes clients report equal the stored plan's; spawn N windows and wait for their adoption. t/arrangement.lisp (orrery/integration) holds integration test 1: the sizes clients report equal the plan's." },
+  { id = "EX-8", text = "just test, just lint (0 warnings, 0 layer violations) and just integration pass; the existing bindings, shutdown and cold-cache integration tests pass unchanged. The paths design § Code impact lists as unchanged are unchanged." },
+]
+verification = [
+  { id = "VT-1", expects = "insert-position table; edit-tree; cell-remove-windows empties the plan and removes windows; adopt as a tree edit", test_file = "t/cell.lisp", keywords = ["insert-position", "edit-tree", "cell-remove-windows", "cell-plan"], waived = false },
+  { id = "VT-2", expects = "integration test 1: reported sizes equal the stored plan's", test_file = "t/arrangement.lisp", keywords = ["arrangement", "cell-plan", "with-session"], waived = false },
+  { id = "VT-3", expects = "the facade export list follows the retirement", test_file = "t/layers.lisp", keywords = ["facade-exports-public-api", "current-cell"], waived = false },
+  { id = "VA-1", text = "Read src/wm/wm.lisp and src/wm/cell.lisp against EX-2..EX-4: reap empties the plan before the first proxy destroy; arrange and render contain no decision beyond mapping operations to requests. grep finds no *layout*, split-evenly or window-rect under src/ and t/. jj diff shows no change under src/river/river.lisp, src/session/, src/wm/seat.lisp, src/wm/bindings.lisp, vendor/, justfile or flake.nix." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Commands and the default keymap"
+objective = "Commands that exercise the tree, bound by default: tree-order focus, swap, promote, cycle layout, and resize by moving one named edge (design § Commands; DEC-017, CON-001)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete: the WM holds a cell and edit-tree exists." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/commands.lisp: focus-previous is renamed focus-last (Super+Tab). focus-next and focus-previous focus the next or previous of tree-windows, wrapping (Super+Right, Super+Left). swap-next and swap-previous call tree-swap without wrapping (Super+Shift+Right, Super+Shift+Left). promote calls tree-promote (Super+Shift+Return). cycle-layout sets the container's rule to the one after it in *layouts*, wrapping, or the first when it is not listed (Super+w). grow-left/right/up/down call (move-edge edge *resize-step*) (Super+Ctrl+arrow) and shrink-left/right/up/down call (move-edge edge (- *resize-step*)) (Super+Ctrl+Shift+arrow); up and down name :top and :bottom. spawn-terminal and close-window are unchanged." },
+  { id = "EX-2", text = "A command acts on the current seat's focused window in the current cell. With no focused window it does nothing, except cycle-layout and set-layout, which act on the root. Each tree change is one edit-tree call around one L1 edit. (set-layout rule) and (move-edge edge delta) are exported functions. *resize-step* is documented and defaults to 1/20. Each command's docstring says it runs on the WM thread." },
+  { id = "EX-3", text = "Under overlay, focus-next focuses the next child, which becomes the active child, so the plan evaluated later in the same manage sequence shows it (REQ-010)." },
+  { id = "EX-4", text = "Unit tests: in t/seat.lisp, focus-last replaces focus-previous and focus-next and focus-previous wrap in tree order; t/focus-history.lisp follows the rename. Each other command's edit, and the no-focus behaviour, is shown on a hand-built WM without a compositor (file chosen at implementation)." },
+  { id = "EX-5", text = "Package exports and the facade follow; t/layers.lisp's facade list follows. just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "focus-last replaces focus-previous; focus-next and focus-previous wrap in tree order", test_file = "t/seat.lisp", keywords = ["focus-last", "focus-next", "focus-previous"], waived = false },
+  { id = "VT-2", expects = "the facade exports the new commands", test_file = "t/layers.lisp", keywords = ["focus-last", "cycle-layout", "move-edge", "set-layout"], waived = false },
+  { id = "VA-1", text = "Read the default keymap in src/commands/commands.lisp against EX-1's key table, and read that the swap, promote, cycle-layout, set-layout and resize commands' unit tests exist and pass, including overlay focus-next (EX-3) and no-focus behaviour (EX-2)." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Arrangement integration tests"
+objective = "The four remaining headless integration tests, each covering what no unit test can, and the helpers they need: overlay and back, live redefinition, close with a failing rule, close with a failure before arrange (design § Verification → Integration tests, Test helpers)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 and PHASE-06 complete: the WM arranges through the cell, and set-layout and the renamed commands exist." },
+  { id = "EN-2", text = "Host constraint (RV-007 F-4): this phase writes the live-redefinition integration test and runs where just integration can run. The pi worker sandbox cannot; its work here is limited to drafting, with integration runs on the host." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Test helpers in t/headless.lisp, extended not duplicated: a passive size observer that reads the sizes river reports without asking for a manage sequence (no call-in-wm, no in-wm), for example by recording each dimensions event as it arrives; a way to redefine a rule for the extent of a test and restore it; a way to invoke skip-event on an error in the WM thread and record the condition." },
+  { id = "EX-2", text = "Integration test 2, overlay and back: with a non-default :ratio, the root is cycled to overlay and back. Under overlay every window reports the size of the whole area, which differs from each earlier size. Afterwards the reported sizes return to the earlier ones, and the connection survives hide and show." },
+  { id = "EX-3", text = "Integration test 3, live redefinition (REQ-001): the test thread redefines a rule function, calls refresh, and the reported sizes change, observed by the passive size observer, with the sizes to expect computed before the step under test. RV-007 F-4: between the rule redefinition and the observed size change the test performs no call-in-wm, no key press and no window spawn or close, so refresh is the only manage trigger." },
+  { id = "EX-4", text = "Integration test 4, close with a failing rule: from a published plan containing W, the root is given a rule that fails only when it sees one child fewer, and W is closed. In the WM: W is gone from the tree, the stored plan is empty, and the WM has not finished. The rule is redefined to work and refresh is called; the sizes settle, observed passively as in test 3 (RV-007 F-4 applies to this recovery leg). The rule fails in the same manage sequence that reaps W." },
+  { id = "EX-5", text = "Integration test 5, close with a failure before arrange: from a published plan containing W, the seat's keymap variable is set to a non-keymap so reconcile-bindings signals in every manage sequence, and the test skips each such error through skip-event. W is closed. The stored plan does not name W, the only errors skipped are the injected one, and the WM has not finished. The keymap is restored, refresh is called, and the sizes settle. Without the plan-emptying step in reap the test fails: the next render sequence sends to W's destroyed proxy." },
+  { id = "EX-6", text = "RV-007 F-4 control: with refresh redefined to do nothing (it sends no manage_dirty), integration test 3 fails by timing out on the size change, and the recovery leg of test 4 likewise. This is observed once, by running the tests against that stub, and recorded in the slice notes. It establishes discrimination against a no-op refresh, not completeness." },
+  { id = "EX-7", text = "just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "integration tests 2-5 in t/arrangement.lisp: overlay round trip, live redefinition observed passively, close with a failing rule, close with a failure before arrange", test_file = "t/arrangement.lisp", keywords = ["overlay", "refresh", "skip-event", "reconcile-bindings", "cell-plan"], waived = false },
+  { id = "VA-1", text = "RV-007 F-4: read tests 3 and 4 and confirm that between the rule redefinition and the observed size change there is no call-in-wm or in-wm, key press, or window spawn or close; run both with refresh stubbed to do nothing and record in the slice notes that each fails by timing out; restore refresh and record that both pass." },
+  { id = "VA-2", text = "Negative check for test 5: with the plan-emptying step removed from reap, test 5 fails (a request reaches W's destroyed proxy); restored, it passes. Recorded in the slice notes." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Docs and the human check"
+objective = "Bring the user-facing docs to the new model and record the human check that no test can make (design § Verification → Human check; § Code impact)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 complete: every automated check is green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "README.md's layout sections, REPL example and file map, and .doctrine/project-orientation.md's file map and live-editing wording, follow the new model: a rule is a function named by a symbol, the tree lives in the cell, and *layout* and split-evenly are gone." },
+  { id = "EX-2", text = "The human check, in a nested river session (just nested) with three terminals, is recorded in the slice notes: each rule looks right; each edge move moves the named edge; an oversized client is aligned and the focused window is on top. With foot's alpha colour option for translucent terminals: under overlay only the wallpaper shows through the one visible terminal, never another terminal's text; focus-next shows the next terminal; cycling back to master-stack shows all three again." },
+  { id = "EX-3", text = "just test, just lint (0 warnings, 0 layer violations) and just integration pass." },
+]
+verification = [
+  { id = "VA-1", text = "Read README.md and .doctrine/project-orientation.md against EX-1; grep finds no *layout*, split-evenly or window-rect in either." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+  { id = "VH-1", text = "The user performs the human check of EX-2 and the result is recorded in the slice notes." },
+]
