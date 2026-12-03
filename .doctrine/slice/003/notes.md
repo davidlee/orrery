@@ -314,7 +314,9 @@ Checks (EX-2):
 - [ ] Oversized client aligned: shrink a stack terminal until the size is not a multiple of foot's cell grid; the terminal sits aligned in its tile (no overlap into the neighbour), and the focused window draws on top.
 - [ ] Other keys: `Super+Shift+Right`/`Left` swap the focused terminal with its neighbour (no wrap); `Super+Shift+Return` promotes it to master; `Super+Tab` returns to the previously focused terminal.
 
-Result: _pending (user)_
+Result: **pass** (user, 2026-12-04). Every check passed. The user first
+reported `Super+Shift+Return` as spawning a terminal, then corrected that
+on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
