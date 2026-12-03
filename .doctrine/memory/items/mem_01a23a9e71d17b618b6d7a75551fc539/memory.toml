@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23a9e71d17b618b6d7a75551fc539"
+memory_key = "mem.fact.orrery.agent-shell-dev-env"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Agent shells here lack the current dev env; wrap commands in direnv exec ."
+summary = "The agent's Bash environment may come from a stale dev-tools build (empty WAYLAND_PROTOCOL_DIRS); run just/sbcl via 'direnv exec . …'"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = ["just", "sbcl"]
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f3b08a00017d7ba34cbf8de5f6b5454cb7751e54"
+ref_name = ""
+checkout_state_id = "62c19476100f11374744a8e36c0f1042aa43ab2ef80068ee33974c5bf196c632"
+base_commit = "54fc9d7d8664c7c60c22c17cbff36a6122079c2a"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-001"
+

@@ -1,7 +1,7 @@
 id = 1
 slug = "generator-cross-protocol-deps"
 title = "Generator: cross-protocol dependencies for extension protocols"
-status = "reconcile"
+status = "done"
 created = "2026-12-03"
 updated = "2026-12-03"
 tags = []
@@ -44,6 +44,10 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/generator.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "flake.nix"
 intent = "design-target"
 
 [[relation]]

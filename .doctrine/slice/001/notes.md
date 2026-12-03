@@ -6,21 +6,23 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · audit · 21953e15 + RV-002 working copy
+fresh-as-of: 2026-12-03 · done · 54fc9d7d + reconcile/close
 
 ### Produced
 - Scope, locked design, single-phase plan (PHASE-01): commit 132a586c.
 - PHASE-01 implementation: commit 21953e15 (VT-1..4 pass).
 - DEC-002: discover cross-protocol dependencies from protocol XML
 - RV-001: design review pass, 3 findings fixed
-- RV-002: reconciliation audit, 5 findings terminal; brief → /reconcile (F-1)
+- RV-002: reconciliation audit, 5 findings terminal; F-1 reconciled (selector + design.md)
 - Implementation gotcha: plan.md § Notes (symlink trap)
 
 ### Learned
 - mem.fact.cl-wayland-client.stale-generated-cache: generator edits don't regenerate cached bindings
 - mem.fact.lisp.nix-directory-truenames: `directory` leaves a Nix symlink-farm root
 - EVD-002: interface pointers resolve across protocols; enums and load order don't
-- notes § Execution: `uiop:subpathname` treats `**` literally; `cxml:parse` on a string reads octets
+- mem.fact.lisp.subpathname-wild-inferiors: `uiop:subpathname` treats `**` literally
+- mem.fact.orrery.agent-shell-dev-env: run just/sbcl via `direnv exec .`
+- Rejected as memory (too narrow): `cxml:parse` on a string reads octets; use `cxml:parse-rod`
 
 ### Open
 - ISS-002: cold-cache generate-op runs before dependencies load (pre-existing)

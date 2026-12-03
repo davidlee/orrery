@@ -202,7 +202,9 @@ New file `t/generator.lisp`, suite `generator` in `:unit`, loaded by
 `com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1`;
 `orrery` itself does not (key bindings are IMP-002). The generator package is
 reached through a local nickname, `gen`. Like the rest of the suite, the tests
-need the dev shell's `WAYLAND_PROTOCOL_DIRS`.
+need the dev shell's `WAYLAND_PROTOCOL_DIRS`, which also names the
+wayland-protocols tree (read for `xdg_surface`), so discovery does not depend
+on the XDG symlink farm.
 
 Pure functions, on an inline XML fixture (parsed with `cxml:parse` from a
 string):
@@ -253,6 +255,7 @@ Also:
 | `orrery.asd` | `orrery/tests` depends on the xkb-bindings system; add `generator` component |
 | `t/package.lisp` | local nickname `gen` for the generator package |
 | `t/generator.lisp` | new, tests above |
+| `flake.nix` | `WAYLAND_PROTOCOL_DIRS` gains `${wayland-protocols}/share/wayland-protocols`, so the dev shell provides the wayland-protocols tree directly (the flake previously shipped none). |
 
 Unchanged: `codegen.lisp`, `vendor/asdf-generated-system/`, `src/`.
 

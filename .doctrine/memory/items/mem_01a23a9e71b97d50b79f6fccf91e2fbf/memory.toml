@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23a9e71b97d50b79f6fccf91e2fbf"
+memory_key = "mem.fact.lisp.subpathname-wild-inferiors"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "uiop:subpathname does not expand ** as a wildcard"
+summary = 'Build recursive DIRECTORY patterns with make-pathname :wild-inferiors, not (uiop:subpathname root "**/*.xml")'
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["vendor/cl-wayland-client/generator.lisp"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f3b08a00017d7ba34cbf8de5f6b5454cb7751e54"
+ref_name = ""
+checkout_state_id = "72c3a26250a6bccb2f5a7f0e59b99a62b78b1a6e769078a3e8197dce65f777c9"
+base_commit = "54fc9d7d8664c7c60c22c17cbff36a6122079c2a"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-001"
+

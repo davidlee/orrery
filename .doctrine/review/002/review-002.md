@@ -75,3 +75,24 @@ would form an ASDF cycle (none known).
 
 ### Governance/spec (REV)
 - none.
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- Selector registry: `flake.nix` added as `design-target` on SL-001. Conformance
+  is now 7 conformant, 0 undelivered, 5 undeclared (the F-2 doctrine records)
+  (F-1).
+- design.md § Code impact: new `flake.nix` row (F-1).
+- design.md § Verification: `WAYLAND_PROTOCOL_DIRS` names the wayland-protocols
+  tree, so discovery does not depend on the XDG symlink farm (F-1).
+
+### REVs completed
+- none (the brief has no governance/spec items).
+
+### Withdrawn / tolerated / routed elsewhere
+- F-2: aligned (doctrine workflow records).
+- F-3: follow-up, ISS-002.
+- F-4: fix-now, landed in 54fc9d7d.
+- F-5: follow-up, CHR-001.
+
+Reconcile pass complete; handoff to /close.
