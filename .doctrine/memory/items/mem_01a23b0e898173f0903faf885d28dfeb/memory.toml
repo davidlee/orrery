@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23b0e898173f0903faf885d28dfeb"
+memory_key = "mem.fact.doctrine.design-apply-same-submission-refs"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "doctrine design apply: a node can't be referenced in the submission that creates it"
+summary = "parent/needs/cursor pointing at a node created in the same apply are refused (unknown node); dispose adopt takes only knowledge records"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine design apply"]
+tags = ["doctrine"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "e9bccd4186e701b50cfe33a07dcc8c2abf3b62c8"
+ref_name = ""
+checkout_state_id = "0b61759320a8c6c749826b3757bdada41f450b74c86b0950df7ef562a5bf294e"
+base_commit = "3a950978f3a27e3db8eb6f5e1aad5350e50b323c"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+

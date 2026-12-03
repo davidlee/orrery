@@ -1,0 +1,414 @@
+id    = 5
+slug  = "sl-002-plan-review-sequencing"
+title = "SL-002 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Plan review (sequencing) of SL-002 plan.toml phase order 01,02,03,04,06,05 and entry/exit dependencies; F-1..F-16 verified (two pi rounds, F-15 residual fixed)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-002"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "orrery/layers declared in a .lisp file but used as an ASDF dependency"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. PHASE-01/EX-4 vs EX-6; design § Code impact puts the system in orrery.asd."
+disposition = "fix-now"
+route = "review"
+response = "EX-4 now: orrery.asd declares system orrery/layers with component scripts/layers.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "EX-4 now: orrery.asd declares system orrery/layers with component scripts/layers.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "New test files not required to be ASDF components; tests could pass vacuously"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. orrery.asd lists components explicitly."
+disposition = "fix-now"
+route = "control"
+response = "Every phase closing EX names its new test files as components; every gate VA confirms the new test names appear in the run output."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Every phase closing EX names its new test files as components; every gate VA confirms the new test names appear in the run output."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "No criterion fixes layer export lists; quoted *root-keymap* would silently intern"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+route = "review"
+response = "Merged with RV-004 F-1: export rule in PHASE-01/EX-1 and every closing EX; facade-exports-public-api test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Merged with RV-004 F-1: export rule in PHASE-01/EX-1 and every closing EX; facade-exports-public-api test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "target-kind unbound-symbol case unspecified"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "PHASE-02/EX-4: an unbound symbol and a symbol naming no function yet are commands; VT-2 covers it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-4: an unbound symbol and a symbol naming no function yet are commands; VT-2 covers it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "keymaps survive stop and start has no proof"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Merged with RV-004 F-12."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Merged with RV-004 F-12."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/EX-1 omits core imports and PHASE-02 omits :use cffi"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "EX-1 keeps the core import into orrery.river; PHASE-02/EX-1 says orrery.foreign :uses cffi."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-1 keeps the core import into orrery.river; PHASE-02/EX-1 says orrery.foreign :uses cffi."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Window adopted while no seat is live never enters a history"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "tolerated"
+response = "Design consequence of primary-seat policy (DEC-008, revisit with IMP-003/IMP-004); recorded as a known gap in PHASE-05/EX-6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Design consequence of primary-seat policy (DEC-008, revisit with IMP-003/IMP-004); recorded as a known gap in PHASE-05/EX-6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "PHASE-04 too large"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Split: PHASE-04 keymaps reach river (reconcile, global, REPL API); new PHASE-06 presses run commands, before PHASE-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split: PHASE-04 keymaps reach river (reconcile, global, REPL API); new PHASE-06 presses run commands, before PHASE-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "call-in-wm-resignals-error cannot be red first"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "PHASE-03/EX-7 marks it a regression guard passing before and after."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-7 marks it a regression guard passing before and after."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Facade re-exports unchecked; test package masks it"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "facade-exports-public-api in t/layers.lisp, list extended in PHASE-04 and PHASE-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "facade-exports-public-api in t/layers.lisp, list extended in PHASE-04 and PHASE-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "PHASE-03 depends on a shell rebuild for wtype"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "PHASE-03/EN-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EN-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "Parallel candidates not recorded"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "plan.md records them and why the slice stays serial."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.md records them and why the slice stays serial."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/EX-4 defmethod rule forbids print-object (cl generic)"
+detail = "Reviewer: pi judgement, verification round. PHASE-02/EX-2 requires print-object on key."
+disposition = "fix-now"
+response = "EX-4 now: no defmethod under src/ is on a generic of a higher layer; cl and protocol generics allowed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-4 now: no defmethod under src/ is on a generic of a higher layer; cl and protocol generics allowed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "keymap-survives-restart rests on an untested restart assumption"
+detail = "Reviewer: pi judgement, verification round. research E1-E4 start orrery once; second WM connection after stop unverified."
+disposition = "fix-now"
+response = "PHASE-04/EX-5 states the assumption, verified at first red run, with fallback (fresh headless river, keymap variable kept) and a notes record."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-5 states the assumption, verified at first red run, with fallback (fresh headless river, keymap variable kept) and a notes record."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "binding-of defined in PHASE-04 but only used and proved in PHASE-06"
+detail = "Reviewer: pi judgement, verification round. "
+disposition = "fix-now"
+response = "Moved to PHASE-06/EX-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Moved to PHASE-06/EX-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reviewer found ledger C-41 still citing PHASE-04/EX-2; orchestrator fixed it to PHASE-06/EX-1 and re-checked; user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "nit"
+title = "Recording-command fixture in no criterion"
+detail = "Reviewer: pi judgement, verification round. "
+disposition = "fix-now"
+response = "Added to PHASE-03/EX-6 helpers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added to PHASE-03/EX-6 helpers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session c18acb80); user authorised recording 2026-12-03."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

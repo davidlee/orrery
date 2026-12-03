@@ -1,0 +1,18 @@
+Decided in SL-002 design (inq-focus-seat, option D; user assent 2026-12-03). Assumes per-seat focus (multi-seat) is wanted later; builds the parts whose change cost grows with code volume now, defers the policy.
+
+Mechanism (now):
+- Each seat record (DEC-007) holds an MRU focus history; its head is the seat's current focus. The global wm-focus is removed. A closed window drops out of every seat's history.
+- Commands find their seat via (current-seat): *seat*, bound by dispatch to the seat whose binding fired, else the primary seat (first live seat in wm-seats) when called from the REPL. Focus is read and written only through accessors.
+- manage sends focus for every seat that has one.
+
+Policy (now; revisit with IMP-003 / IMP-004):
+- A new window takes focus on the primary seat only.
+- When a focused window closes, each seat that held it falls back to the next window in its own history.
+
+Amended 2026-12-03 (user assent, same design run): single focus slot replaced by MRU history, prompted by the Super+Tab MRU-switcher example (IMP-006). Accessor-only access keeps the change local.
+
+Note for IMP-003 (2026-12-03): argen keeps focus order per (context, output) (docs/GLIVER-VS-ARGEN.md §5.2, §5.4, unverified against argen source). With contexts, MRU scope likely becomes (seat, context) so Super+Tab cycles within the current task; accessor-only access keeps that local.
+
+Unverified (verify at use): whether river accepts two seats focusing one window. Inference: integration tests (headless river + wtype) cover one seat only; multi-seat is covered by unit tests on pure parts.
+
+Rejected: single derived primary seat (A) - focus storage and the command calling convention both get dearer to change as commands accumulate; same window on every seat (B) - contradicts multi-seat; full per-seat policy (C) - policy questions are better answered with contexts/outputs use cases.

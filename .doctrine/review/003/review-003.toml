@@ -1,0 +1,140 @@
+id    = 3
+slug  = "design-review-of-sl-002"
+title = "design review of SL-002"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design review of SL-002 design.md sec-1..sec-7 by GPT (cross-checked by pi): F-1..F-3 raised, integrated, verified; F-1/F-2 routed review. Concluded on the user's instruction to lock (2026-12-03)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-002"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Queued press resolves its target in manage, not at press time (DEC-003)"
+detail = "Reviewer: GPT (via user). DEC-003 selects the target at press time. The draft queues only (seat, key) and resolves the target during manage. If a REPL rebind A->B is already in the mailbox when pressed arrives, the rebind runs first and that press invokes B. Prescription: capture the target in pressed, invoke it in manage if the seat is still live (a captured command symbol still follows REPL redefinition). Or amend DEC-003 and test the interleaving. Cites: design § Dispatch."
+disposition = "fix-now"
+response = """
+Confirmed: DEC-003 (record-003.md:6) selects at press time; design said the opposite. Fixed in prose, section Dispatch: L3 pressed calls L2 press-binding, which reads the seat's active keymap on the WM thread and queues a thunk over the captured target; run-target skips a seat removed since. Command symbols are still called by name, so REPL redefinition applies. Unit tests: press-runs-target-bound-at-press, press-of-unbound-key-is-nil, press-on-removed-seat-runs-nothing. DEC-003 unchanged. Route review: settled in prose; reviewer confirmed with an isolated SBCL check.
+"""
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: DEC-003 (record-003.md:6) selects at press time; design said the opposite. Fixed in § Dispatch: L3 pressed calls L2 press-binding, which reads the seat's active keymap on the WM thread and queues a thunk over the captured target; run-target skips a seat removed since. Command symbols are still called by name, so REPL redefinition applies. New unit tests: press-runs-target-bound-at-press (the reviewer's interleaving), press-of-unbound-key-is-nil, press-on-removed-seat-runs-nothing. DEC-003 unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in the revised SL-002 design against DEC-003. press-binding captures the target before posting and run-target checks seat removal. I ran the draft functions in SBCL with test doubles for queued rebind, late function redefinition, and removal before execution. The proposed regression tests cover target selection and seat removal."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Procedural, with user's explicit permission (2026-12-03): major findings need a route before the design lock; verified substance unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed: DEC-003 (record-003.md:6) selects at press time; design said the opposite. Fixed in prose, section Dispatch: L3 pressed calls L2 press-binding, which reads the seat's active keymap on the WM thread and queues a thunk over the captured target; run-target skips a seat removed since. Command symbols are still called by name, so REPL redefinition applies. Unit tests: press-runs-target-bound-at-press, press-of-unbound-key-is-nil, press-on-removed-seat-runs-nothing. DEC-003 unchanged. Route review: settled in prose; reviewer confirmed with an isolated SBCL check.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified with user's explicit permission after adding route review; substance as verified by GPT 2026-12-03."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Reload guidance: one-time package migration conflict; routine reload discards REPL keymap edits"
+detail = "Reviewer: GPT (via user), reproduced in SBCL: an existing orrery:start conflicts with the new orrery.session start symbol when the facade inherits it. Document a fresh image for the one-time upgrade. Separately, the recommended orrery reload re-evaluates defkeymap and discards REPL edits to the root keymap; reviewer suggests seeding the default map once with an explicit reset operation. Cites: § Layers and packages (facade), § Keys and keymaps (defkeymap), DEC-015."
+disposition = "fix-now"
+response = """
+Part 1 (migration) accepted: facade guidance in section Layers and packages says start a fresh image once after the split; README and project-orientation.md carry it (section Code impact). Part 2: user ruled 2026-12-03 to keep reset-on-reload (defkeymap as defparameter; the file is the source of truth; REPL binds dropped on reload, documented). Seed-once plus explicit reset rejected: a defaults edit would be silently ignored on reload. Route review: a commitment accepted by the user, settled in prose.
+"""
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Part 1 (migration) accepted: § Layers and packages facade guidance now says start a fresh image once after the split; README and project-orientation.md carry it (§ Code impact). Part 2 (reset vs seed-once): user ruled 2026-12-03 to keep reset-on-reload (defkeymap as defparameter; file is the source of truth; REPL binds dropped on reload, documented in facade docstring and § Keys and keymaps). Seed-once + explicit reset rejected: a defaults edit would be silently ignored on reload."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in the revised SL-002 design. The facade guidance calls for a fresh Lisp image for the package migration. The facade and keymap sections document the accepted reload behavior: evaluating defkeymap replaces the root map and drops live REPL edits. README and project-orientation changes are listed as implementation work."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Procedural, with user's explicit permission (2026-12-03): major findings need a route before the design lock; verified substance unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Part 1 (migration) accepted: facade guidance in section Layers and packages says start a fresh image once after the split; README and project-orientation.md carry it (section Code impact). Part 2: user ruled 2026-12-03 to keep reset-on-reload (defkeymap as defparameter; the file is the source of truth; REPL binds dropped on reload, documented). Seed-once plus explicit reset rejected: a defaults edit would be silently ignored on reload. Route review: a commitment accepted by the user, settled in prose.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified with user's explicit permission after adding route review; substance as verified by GPT 2026-12-03."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Focus integration test cannot detect a missing focus_window request"
+detail = "Reviewer: GPT (via user). seat-focus observes orrery's MRU state, which focus-previous changes; the test passes with the compositor focus request deleted. Prescription: a test client reports wl_keyboard.enter, or type an unbound key and assert which client receives it; that also establishes the focused-window precondition for the binding tests. Cites: § Verification (integration)."
+disposition = "fix-now"
+response = "Confirmed: seat-focus is orrery's MRU state, not river's focus. § Verification now observes focus client-side: each test window is foot running cat > FILE; typed unbound text lands in the focused window's file. Applied to bound-key-runs-command (also asserts a bound key does not reach the window, xkb-xml:88-91) and default-keys (Super+Tab and close fallback). The seat-focus observation sentence is removed. New assumption to verify in the first red run: cat in foot writes the line once Return is typed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: seat-focus is orrery's MRU state, not river's focus. § Verification now observes focus client-side: each test window is foot running cat > FILE; typed unbound text lands in the focused window's file. Applied to bound-key-runs-command (also asserts a bound key does not reach the window, xkb-xml:88-91) and default-keys (Super+Tab and close fallback). The seat-focus observation sentence is removed. New assumption to verify in the first red run: cat in foot writes the line once Return is typed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in the revised SL-002 design. Unbound text reaching a particular client's file now supplies an independent observable of compositor focus for the binding, Super+Tab, and close fallback tests. The first integration red run still has to establish the foot/cat input path and show that the focus assertion fails when the focus request is absent."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

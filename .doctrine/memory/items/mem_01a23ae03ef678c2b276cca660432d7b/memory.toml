@@ -1,0 +1,50 @@
+memory_uid = "mem_01a23ae03ef678c2b276cca660432d7b"
+memory_key = "mem.fact.river.xkb-binding-matching"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river matches xkb bindings on the base-level keysym first, then the translated keysym"
+summary = "Bind Super+Shift+q (base keysym), not Super+Shift+Q: the latter never fires. First match wins."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["river", "keybindings"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "e9bccd4186e701b50cfe33a07dcc8c2abf3b62c8"
+ref_name = ""
+checkout_state_id = "e51ae2229b34f2bd06cea6304f7acfd9adcb3bc82ab5959db36b8daac27583e1"
+base_commit = "3a950978f3a27e3db8eb6f5e1aad5350e50b323c"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "code"
+ref = "river-0.5.2 river/Seat.zig:1305-1352"
+
+[[source]]
+kind = "code"
+ref = "river-0.5.2 river/XkbBinding.zig:170-230"
+

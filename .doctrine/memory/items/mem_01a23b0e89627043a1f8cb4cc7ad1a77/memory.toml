@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23b0e89627043a1f8cb4cc7ad1a77"
+memory_key = "mem.fact.orrery.doctrine-reservation-fallback"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "doctrine id-allocating verbs need DOCTRINE_RESERVATION_FALLBACK=1 here"
+summary = "backlog/adr/policy/slice new fail on the broken origin URL unless DOCTRINE_RESERVATION_FALLBACK=1 is set"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine backlog new", "doctrine adr new", "doctrine policy new", "doctrine slice new"]
+tags = ["doctrine"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "e9bccd4186e701b50cfe33a07dcc8c2abf3b62c8"
+ref_name = ""
+checkout_state_id = "16a2a9aa27af7e4513213908b3211046497d23ac59853dc7d69c0a15d8793e2f"
+base_commit = "3a950978f3a27e3db8eb6f5e1aad5350e50b323c"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

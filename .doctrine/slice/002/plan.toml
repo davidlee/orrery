@@ -1,0 +1,159 @@
+# Implementation plan for SL-002 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+#
+# Array order is execution order: PHASE-06 runs before PHASE-05 (split from
+# PHASE-04 at plan review, RV-005 F-8).
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-002"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Layer packages and the layer check"
+objective = "Split src/ into one package per ADR-003 layer plus the orrery facade, with no behaviour change, and make just lint fail on upward layer references (design § Layers and packages)."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run dr-01a23ab9 rev 63); just test, just lint and just integration pass on the unsplit tree." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/packages.lisp defines orrery.foreign, orrery.model, orrery.wm, orrery.river, orrery.session, orrery.commands and the orrery facade. Each layer package :uses cl and every layer package below it; orrery.wm, orrery.river and orrery.session also :use the cl-wayland-client and protocol packages, and orrery.river keeps today's import of wayland-proxy and dispatch-wayland-event from cl-wayland-client/core; orrery.model does not use protocol packages. Each layer exports exactly the symbols higher layers, the facade or tests use; everything else stays internal (the mailbox API moves from the facade to orrery.model's exports). src/package.lisp is removed." },
+  { id = "EX-2", text = "Existing files moved as in design § Moving the existing code: geometry, layout, mailbox to src/model/; wm to src/wm/; river (with window-of, output-of) to src/river/; session to src/session/. Each directory is an ASDF module loaded in layer order, and each file's in-package names its directory's layer. No function body changes." },
+  { id = "EX-3", text = "The orrery facade :uses every layer package and exports the design's curated API as far as it exists: start, stop, refresh, call-in-wm, spawn, *wm*, *layout*, master-stack, rect and its readers, split-evenly, wm-windows, wm-area, window-rect, window-width, window-height. It has no code of its own. Its docstring says: reload orrery, never a protocol system; start a fresh Lisp image once after the split." },
+  { id = "EX-4", text = "orrery.asd declares system orrery/layers with component scripts/layers.lisp. That file defines package orrery/layers with *layers* (ORRERY.FOREIGN 0 … ORRERY.COMMANDS 5, ORRERY 6), package-violations (layers) for upward :use or imports, and source-violations (layers file-layer text) for single- and double-colon orrery.<name> references found by text scan. Packages absent from the table are ignored on either side." },
+  { id = "EX-5", text = "scripts/lint.lisp loads orrery/layers after compiling, runs both checks over the loaded packages and every file under src/<layer>/, and counts each violation like a warning." },
+  { id = "EX-6", text = "orrery/tests depends on orrery/layers and lists t/layers.lisp as a component; t/package.lisp :uses the facade and the layer packages." },
+  { id = "EX-7", text = "just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "layer checker unit tests on fixture packages and the real tree, plus a check that every name in the facade's curated list is an external symbol of orrery", test_file = "t/layers.lisp", keywords = ["upward-use-is-a-violation", "upward-import-is-a-violation", "downward-and-unknown-ignored", "qualified-upward-reference-found", "orrery-tree-is-clean", "facade-exports-public-api"], waived = false },
+  { id = "VT-2", expects = "the existing layout integration test still passes after the split (behaviour preserved)", test_file = "t/spike.lisp", keywords = ["layout-reaches-windows-and-reloads-live"], waived = false },
+  { id = "VA-1", text = "Negative control: add an orrery.session:call-in-wm reference to a file under src/model/; just lint fails naming it; remove it and just lint passes." },
+  { id = "VA-2", text = "Read src/packages.lisp, orrery.asd and t/package.lisp against EX-1 (uses, imports, exports, no src/package.lisp), EX-3 (facade has no code; docstring) and EX-6." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just integration and just lint, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Keys and keymaps"
+objective = "Parse and print keys through libxkbcommon and provide immutable keymaps, as pure L0/L1 code with unit tests (design § Keys and keymaps; DEC-003, DEC-004, DEC-012, DEC-013)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete: the layer packages and the layer check exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/foreign/xkb.lisp loads libxkbcommon (libxkbcommon.so.0, falling back to the default name) and defines keysym-from-name (case-sensitive, flags 0, NIL for NoSymbol), keysym-name and keysym-to-lower. orrery depends on cffi, and orrery.foreign :uses cffi." },
+  { id = "EX-2", text = "src/model/keys.lisp defines the read-only key struct (keysym, modifiers as river_seat_v1.modifiers bits), parse-key (string or key), key-string and print-object. Modifier names are case-insensitive (Shift 1; Ctrl/Control 4; Alt/Mod1 8; Mod3 32; Super/Mod4 64; Mod5 128); with Shift present an upper-case keysym is lowered. key-string orders modifiers Super, Ctrl, Alt, Shift, Mod3, Mod5. parse-key's docstring says to write shifted symbols as \"Super+exclam\" or \"Super+Shift+1\", and the + key as \"Super+plus\"." },
+  { id = "EX-3", text = "parse-key signals invalid-key naming the whole text, the offending token and the reason for an unknown keysym, an unknown modifier, an empty token, and a non-designator." },
+  { id = "EX-4", text = "src/model/keymap.lisp defines the immutable keymap and empty-keymap, keymap-bind (replaces a key's target; type-error unless the target is a symbol or function), keymap-unbind (no-op when unbound), keymap-lookup, keymap-keys and target-kind (:keymap for a symbol whose global value is a keymap; :command otherwise, including an unbound symbol and a symbol naming no function yet)." },
+  { id = "EX-5", text = "t/keys.lisp and t/keymap.lisp are components of orrery/tests; the new symbols are exported from their layer packages. just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "key parsing, aliases, Shift normalisation, invalid-key contents, printing round trip", test_file = "t/keys.lisp", keywords = ["parses-modifiers-and-keysym", "modifier-names-are-aliases", "keysym-aliases-are-one-key", "shift-letter-normalised", "invalid-key-reports-token", "key-string-round-trips", "parse-key-accepts-a-key"], waived = false },
+  { id = "VT-2", expects = "keymap values and target kinds, including an unbound symbol as a command", test_file = "t/keymap.lisp", keywords = ["bind-then-lookup", "bind-replaces-target", "unbind-removes-and-is-idempotent", "keymaps-are-values", "target-kinds"], waived = false },
+  { id = "VA-1", text = "Read parse-key's docstring against EX-2. Orchestrator re-runs just test, just integration and just lint, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Seats, focus history and contained mailbox"
+objective = "Track every seat with a per-seat MRU focus history, run mailbox work contained, and build the integration harness that observes keyboard focus from the client side (design § Seats, reconciliation and dispatch; § Focus; § Verification; DEC-007, DEC-008, DEC-009)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: keymaps exist, so seat records can default to *root-keymap*." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/focus-history.lisp defines history-raise (window first, no duplicates) and history-remove." },
+  { id = "EX-2", text = "src/model/mailbox.lisp defines run-contained: each thunk runs in order; an error is reported as a warning naming the item and the condition, and the rest still run. manage uses it instead of mapc. call-in-wm still re-signals its function's error in the caller, and dispatch-wayland-event :around keeps its skip-event restart." },
+  { id = "EX-3", text = "src/wm/seat.lisp defines the seat record (proxy, keymap defaulting to '*root-keymap*, an equalp bindings table, focus-history, removed-p), seat-focus, focus-window, previous-window, forget-window, *seat*, current-seat (*seat*, else the first seat not removed, else NIL), reap-removed-seats (destroys the seat proxy, drops the record), request-close, and *root-keymap* (initially empty)." },
+  { id = "EX-4", text = "The wm class has seats (arrival order) instead of seat and focus. adopt-new-windows focuses a new window on the primary seat only; reap-closed-windows calls forget-window; manage runs: contained mailbox, reap closed windows, adopt new windows, reap removed seats, arrange, send focus for every seat with a focus." },
+  { id = "EX-5", text = "The seat handler appends a seat record; river-seat-v1-removed only sets removed-p and clears the keymap, destroying nothing." },
+  { id = "EX-6", text = "flake.nix provides wtype, and after a dev-environment rebuild `direnv exec . wtype -h` runs. Test helpers: press (display key-string) via wtype (Super→logo, Ctrl→ctrl, Alt→alt, Shift→shift), spawn-recording-window (foot running cat > FILE), typed-text, a recording command fixture (a command that records *seat*'s proxy, read back through call-in-wm), a combined river+orrery session fixture and an in-wm macro. t/bindings.lisp is a component of orrery/integration." },
+  { id = "EX-7", text = "An integration test shows typed unbound text landing in the file of the most recently opened window (client-side focus; confirms the cat-in-foot assumption). A regression guard, call-in-wm-resignals-error, shows an error inside call-in-wm signalled in the caller with the WM still answering afterwards; it passes before and after the phase's changes." },
+  { id = "EX-8", text = "t/focus-history.lisp and t/seat.lisp are components of orrery/tests; the new symbols are exported from their layer packages. just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "MRU history operations", test_file = "t/focus-history.lisp", keywords = ["raise-moves-to-front", "raise-new-window", "remove-drops-window", "previous-is-second"], waived = false },
+  { id = "VT-2", expects = "L2 seat accessors on hand-built records, no requests sent", test_file = "t/seat.lisp", keywords = ["current-seat-prefers-bound-seat", "current-seat-skips-removed", "closed-window-falls-back-per-seat"], waived = false },
+  { id = "VT-3", expects = "a failing mailbox item is reported and later items still run", test_file = "t/mailbox.lisp", keywords = ["run-contained-continues-after-error"], waived = false },
+  { id = "VT-4", expects = "client-side focus check through the harness (session fixture, press, recording windows), and the call-in-wm regression guard", test_file = "t/bindings.lisp", keywords = ["spawn-recording-window", "typed-text", "call-in-wm-resignals-error"], waived = false },
+  { id = "VA-1", text = "Negative control (RV-003 F-3): with the per-seat focus_window send removed from manage, the client-side focus test fails; restored, it passes." },
+  { id = "VA-2", text = "Read against EX-3, EX-5 and EX-6: the seat handlers, reap-removed-seats and request-close (neither is driven by a test in this phase: headless river has one seat that is never removed, a DEC-016 known gap; request-close is exercised in PHASE-05), and the helpers' modifier mapping (exercised in PHASE-06)." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just integration and just lint, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Keymaps reach river: reconciliation and the REPL API"
+objective = "Reconcile each seat's binding objects with its active keymap, and give the REPL bind, unbind and defkeymap (design § Keys and keymaps; § Seats, reconciliation and dispatch; DEC-003, DEC-005, DEC-006, DEC-013)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete: seat records, contained mailbox, and the client-side focus harness work against headless river." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/reconcile.lisp defines binding-plan (live desired): (:destroy . key) operations, then (:create . key), keys compared with equalp." },
+  { id = "EX-2", text = "src/wm/bindings.lisp defines reconcile-bindings (the only code that creates, enables or destroys binding objects; a seat with no keymap reconciles to the empty keymap). manage runs reconcile after adopting new windows and before reaping removed seats." },
+  { id = "EX-3", text = "connect binds river_xkb_bindings_v1 into the wm's xkb-bindings slot; run destroys it before the window manager proxy. orrery depends on the river-xkb-bindings-v1 protocol system; orrery/tests drops its own dependency on it." },
+  { id = "EX-4", text = "src/session/keymaps.lisp defines update-keymap (call-in-wm when orrery runs, else a direct set), bind, unbind and defkeymap (defvar plus a whole-keymap replace). Keys are parsed in the caller before anything is posted. With orrery not running, bind sets the keymap directly, and keymaps survive stop and start. The facade exports bind, unbind, defkeymap, *root-keymap*, parse-key and invalid-key." },
+  { id = "EX-5", text = "Integration tests pass: bind-creates-binding-object (after bind the seat holds a live binding object for the key; after unbind it holds none; rebinding to another target keeps the same object), invalid-key-raises-in-caller, and keymap-survives-restart (bind, stop, start: the seat holds a binding object for the key again). Assumption, verified at its first red run: river accepts a second window manager connection after stop and announces its seats again; if not, the test restarts against a fresh headless river with the keymap variable kept, and the slice notes record it." },
+  { id = "EX-6", text = "t/reconcile.lisp and t/session.lisp are components of orrery/tests; the new symbols are exported from their layer packages. just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "reconcile plans", test_file = "t/reconcile.lisp", keywords = ["creates-missing", "destroys-stale", "unchanged-is-empty", "empty-desired-destroys-all", "destroys-before-creates"], waived = false },
+  { id = "VT-2", expects = "binding objects follow the keymap in headless river; invalid keys raise in the caller; keymaps survive restart", test_file = "t/bindings.lisp", keywords = ["bind-creates-binding-object", "invalid-key-raises-in-caller", "keymap-survives-restart"], waived = false },
+  { id = "VT-3", expects = "update-keymap with no WM running sets the keymap variable directly", test_file = "t/session.lisp", keywords = ["update-keymap-without-wm-sets-directly"], waived = false },
+  { id = "VT-4", expects = "the facade's curated list now includes the keymap API", test_file = "t/layers.lisp", keywords = ["facade-exports-public-api", "defkeymap"], waived = false },
+  { id = "VA-1", text = "Search src/: only update-keymap (via bind, unbind, defkeymap) writes a keymap variable; reconcile-bindings is the only caller of get-xkb-binding, enable and binding destroy; run destroys the bindings global before the window manager proxy." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just integration and just lint, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Presses run commands"
+objective = "Dispatch pressed events through the mailbox with the target captured at press time and *seat* bound (design § Dispatch; DEC-003, DEC-009, DEC-010; RV-003 F-1)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete: bind creates enabled binding objects in headless river." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/bindings.lisp defines binding-of (the seat and key of a binding object), press-binding (captures the target at press time; NIL when the key is unbound) and run-target (binds *seat*; skips a removed seat; a keymap target warns that modes are not supported)." },
+  { id = "EX-2", text = "river-xkb-binding-v1-pressed posts press-binding's work to the mailbox with no request-manage; released and stop_repeat keep the generated defaults." },
+  { id = "EX-3", text = "Integration tests pass: bound-key-runs-command (a bound key records once and its text does not reach the focused window's file; an unbound key records nothing), modifiers-must-match, rebind-takes-effect-at-once (the next press runs the new command; same binding object), unbind-stops-key, failing-command-is-contained; and shift-binding-fires: a recording command bound to Super+Shift+q fires from wtype (confirms the Shift-path assumption)." },
+  { id = "EX-4", text = "No defmethod under src/ is on a generic function of a higher layer (ADR-003 known gap); cl generics such as print-object and protocol generics are allowed." },
+  { id = "EX-5", text = "New symbols are exported from their layer packages. just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "press-time target capture (RV-003 F-1 interleaving), unbound key, removed seat", test_file = "t/seat.lisp", keywords = ["press-runs-target-bound-at-press", "press-of-unbound-key-is-nil", "press-on-removed-seat-runs-nothing"], waived = false },
+  { id = "VT-2", expects = "end-to-end presses against headless river with wtype", test_file = "t/bindings.lisp", keywords = ["bound-key-runs-command", "modifiers-must-match", "rebind-takes-effect-at-once", "unbind-stops-key", "failing-command-is-contained", "shift-binding-fires"], waived = false },
+  { id = "VA-1", text = "Review every defmethod under src/ against EX-4." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just integration and just lint, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Default commands, docs and closure checks"
+objective = "Ship the three default bindings, document layering and reload behaviour, run the manual check, and settle the test-helper review (design § Focus and default commands; § Verification; § Code impact; DEC-011, DEC-015, DEC-016)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 complete: keys pressed through wtype run bound commands, including a Super+Shift binding." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/commands.lisp defines spawn-terminal (spawn foot), focus-previous (focus the seat's previous window, if any) and close-window (request-close on the seat's focused window; nothing without focus), acting on (current-seat), and fills *root-keymap* with defkeymap: Super+Return, Super+Tab, Super+Shift+q, with a comment that Super+Tab is a placeholder IMP-006's MRU switcher takes over. The facade exports the commands; its docstring adds that a reload resets the root keymap and drops REPL bindings." },
+  { id = "EX-2", text = "Integration test default-keys passes: Super+Return adds a window; after Super+Tab typed text lands in the previous window's file; Super+Shift+q closes the focused window and typed text then lands in the fallback window's file." },
+  { id = "EX-3", text = "README.md (file map, design diagram, key bindings in the live-session walkthrough, reload guidance incl. the one-time fresh image) and .doctrine/project-orientation.md (Structure by layer; reload orrery not a protocol system; reload resets the root keymap; fresh image once) are updated." },
+  { id = "EX-4", text = "Test-helper review done (DEC-016): helpers refactored where it paid; leftovers filed to the backlog." },
+  { id = "EX-5", text = "vendor/ and justfile unchanged by the slice. just test, just integration and just lint (0 warnings, 0 layer violations) pass." },
+  { id = "EX-6", text = "The slice notes record the manual check (VH-1) and the known verification gaps: seat arrival and removal not testable headless, river's matching rule verified by source reading, L2 request ordering tested only through headless river, DEC-008's two seats focusing one window unverified, and a window adopted while no seat is live entering no focus history." },
+]
+verification = [
+  { id = "VT-1", expects = "default bindings end to end", test_file = "t/bindings.lisp", keywords = ["default-keys", "Super+Tab", "Super+Shift+q"], waived = false },
+  { id = "VT-2", expects = "the facade's curated list includes the default commands", test_file = "t/layers.lisp", keywords = ["facade-exports-public-api", "close-window"], waived = false },
+  { id = "VH-1", text = "Manual check in just nested with a physical keyboard: Super+Shift+q closes the focused window and Super+Tab switches between the two most recent windows; recorded in the slice notes." },
+  { id = "VA-1", text = "Docs read against design § Code impact rows for README.md and project-orientation.md, and the facade docstring against design § The facade; the placeholder comment present; backlog item ids for test-helper leftovers recorded in the slice notes." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just integration and just lint, checks vendor/ and justfile are unchanged, and records the results and the known gaps in the slice notes." },
+]

@@ -4,20 +4,61 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
+## Design triage (2026-12-03, run dr-01a23ab9, rev 11)
+
+- Constraining governance (user confirmed): ADR-001, ADR-002, REQ-001,
+  REQ-004 (criteria 1–2; 3 out of scope), POL-001 (zero warnings, authored
+  and made required this session), project conventions.
+- Open questions: the inquiry map (`doctrine design tree SL-002`). Blocking:
+  inq-identity, inq-edit-path, inq-seats, inq-dispatch, inq-layering
+  (user-raised: layers and allowed dependencies).
+- Risks: river protocol errors end the connection, so reconcile must order
+  destroy before create; ISS-003 reload clobbering breaks REQ-001 if a
+  protocol system is loaded by hand.
+- Assumptions: libxkbcommon loadable by soname at runtime (nativeLibs);
+  bindings global bound at connect, before any seat event (research Q4).
+- Shaping facts: pressed/released carry no arguments (proxy → entry map
+  needed); pressed is always followed by manage_start (research Q3).
+
+## Review passes (pi delegation log)
+
+| pass | who / profile | cost | outcome | pi got wrong |
+|---|---|---|---|---|
+| design premise re-grep | pi `read` (deepseek-flash) | $0.012, 9 req | all paths/symbols exist; one imprecise design sentence (wm.lisp also sends `river-seat-v1-focus-window`) | nothing found |
+| commitment extraction | pi `implement` | $0.083, 35 req | 105 rows (4 implicit); quotes verified verbatim by orchestrator | none found; python3 not on its PATH (used nix store path) |
+| ledger satisfaction (2 rounds + resync) | pi `implement` (one session) | $0.055 + $0.013 + $0.061 | full coverage, 108 rows, 30 proofs, 3 variances; orchestrator re-ran coverage check | first pass over-claimed proofs (VT-1 for EX-1, VH-1 for docstring) — caught by plan review |
+| plan review `commitments` (RV-004) | pi `judgement`, fresh | $0.059, 21 req | 17 findings: 15 fix-now, 2 tolerated | F-10 severity overstated (major→minor) |
+| plan review `sequencing` (RV-005) | pi `judgement`, fresh | $0.067, 18 req | 12 findings incl. 1 blocker (orrery/layers asd): 11 fix-now, 1 tolerated | none found |
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · design (not started) · 3305e823
+fresh-as-of: 2026-12-03 · /plan done (design locked rev 63; plan reviews RV-004/RV-005 verified + concluded; phases materialised; status ready) · next /phase-plan PHASE-01
 
 ### Produced
-- Scope: slice-002.md (commit ceeebcb2)
-- Research: research/research.md (gitignored; E1–E4 in research/raw/experiments.md)
+- Scope: slice-002.md (ceeebcb2; revised in design, uncommitted)
+- Research: research/research.md (gitignored; E1–E4 in research/raw/experiments.md; gliver survey research/raw/gliver-survey.md)
 - ISS-003: reloading a generated protocol system replaces orrery's handlers
+- Design inquiry (15/15 resolved): DEC-003..DEC-016
+- Governance: POL-001 (required), ADR-003 (accepted)
+- Backlog: IMP-006 (modes), IDE-001 (overlays)
+- docs/GLIVER-VS-ARGEN.md (pi-prepared comparison; stays in docs/ per user)
+- design.md (locked, run dr-01a23ab9 rev 63); RV-003 design review (conducted, F-1..F-3 verified)
+- plan.toml (6 phases; order 01,02,03,04,06,05), plan.md, commitment-ledger.toml (108 rows, 30 proofs, 3 variances)
+- RV-004 (plan review: commitments, F-1..F-21), RV-005 (plan review: sequencing, F-1..F-16): all verified, both concluded
 
 ### Learned
 - mem.fact.wayland.protocol-reload-clobbers-handlers (E4)
 - mem.fact.orrery.agent-shell-dev-env: run just/sbcl via `direnv exec .`
+- mem.fact.river.xkb-binding-matching (river source; bind base keysym + Shift)
+- mem.fact.orrery.doctrine-reservation-fallback
+- mem.fact.doctrine.design-apply-same-submission-refs
 - research.md § Experiments: wtype drives headless river's virtual keyboard into xkb bindings (Q1 settled)
 
 ### Open
-- slice-002.md Q2 (binding identity), Q4 (removed-seat binding objects); Q3 settled by protocol (research § Cross-thread findings)
-- Unsettled: must a removed seat's binding objects be destroyed? (research § Cited facts — river_seat_v1)
+- Further design review: none needed (2026-12-03). RV-003 (GPT, cross-checked by pi) verified F-1..F-3; residual risk is empirical, not design: first red integration run must confirm wtype Shift path, cat-in-foot line delivery, and that skipping the focus_window request makes the client-side focus test fail (F-3 negative control).
+- Next: /phase-plan PHASE-01, then /execute (pi workers via /pi-orchestrate)
+- Raiser acts (verify/conclude) by the orchestrator need the user's explicit permission (classifier block on RV-003; user granted for RV-004/RV-005 2026-12-03)
+- Plan assumptions to verify at first red run: cat-in-foot (PHASE-03), river accepts 2nd WM connection after stop (PHASE-04 keymap-survives-restart, fallback stated), wtype Shift path (PHASE-06 shift-binding-fires)
+- User ruling 2026-12-03 (RV-003 F-2): defkeymap resets on reload (defparameter semantics), not seed-once
+- DEC-008 unverified: river accepting two seats focusing one window
+- Test-helper review during the slice (DEC-016)

@@ -1,0 +1,544 @@
+id    = 4
+slug  = "sl-002-plan-review-commitments"
+title = "SL-002 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Plan review (commitments) of SL-002 plan.toml + commitment-ledger.toml against design.md rev 63; F-1..F-21 verified (two pi rounds); coverage check clean (37 exits, 30 proofs)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-002"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Layer packages have no export rule in any criterion"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. C-05 quote: A layer exports what higher layers and the facade need; everything else stays internal. PHASE-01/EX-1 fixes only :use; EX-3 only the facade. PHASE-04/EX-5 facade exports parse-key etc. depend on layer exports; t/mailbox.lisp uses make-mailbox unqualified."
+disposition = "fix-now"
+route = "review"
+response = "PHASE-01/EX-1 now states the export rule (each layer exports what higher layers, the facade or tests use; mailbox API moves to orrery.model). Every later phase closing EX requires new cross-layer symbols exported from their layer. Merged with RV-005 F-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-01/EX-1 now states the export rule (each layer exports what higher layers, the facade or tests use; mailbox API moves to orrery.model). Every later phase closing EX requires new cross-layer symbols exported from their layer. Merged with RV-005 F-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "ADR-003 defmethod known gap has no row or criterion"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. design § The layer check: Known gap (ADR-003): a defmethod in a lower layer on an unqualified higher-layer generic function name silently defines a new generic function. Review and the failing behaviour catch it. No plan criterion carries the review."
+disposition = "fix-now"
+route = "review"
+response = "New PHASE-06/EX-4 (every defmethod under src/ specialises a generic from its own layer, below, or a protocol package) with VA-1 review; ledger row C-107 ties ADR-003 to it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "New PHASE-06/EX-4 (every defmethod under src/ specialises a generic from its own layer, below, or a protocol package) with VA-1 review; ledger row C-107 ties ADR-003 to it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Governance bullets ADR-002, ADR-003/DEC-014, ISS-003 have no ledger rows"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. design § Governance bullets absent from the commitment ledger except inside C-03."
+disposition = "fix-now"
+response = "Ledger rows C-106..C-108 added and linked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Ledger rows C-106..C-108 added and linked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "PHASE-01/EX-3 calls its export list today's but today exports make-mailbox, post, take-all too"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. src/package.lisp:12-17 exports the mailbox API; design curated list omits it."
+disposition = "fix-now"
+route = "refresh"
+response = "Design list is right (curated API excludes the mailbox); EX-3 now says the design curated API as far as it exists, and EX-1 moves the mailbox API to orrery.model exports for tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Design list is right (curated API excludes the mailbox); EX-3 now says the design curated API as far as it exists, and EX-1 moves the mailbox API to orrery.model exports for tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "C-79 L2 request-ordering gap recorded nowhere"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. PHASE-05/EX-6 lists the two-seat gap (C-59) instead of L2 request ordering."
+disposition = "fix-now"
+response = "PHASE-05/EX-6 now lists all gaps incl. L2 request ordering; C-79 relinked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-6 now lists all gaps incl. L2 request ordering; C-79 relinked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "C-12 cites EX-2 but package.lisp removal is EX-1"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Relinked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Relinked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "C-82 omits PHASE-01/EX-3 for the docstring"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Relinked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Relinked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "C-48 reconcile-to-empty half cites only seat criteria"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Relinked to PHASE-04/EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Relinked to PHASE-04/EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "PHASE-01/VT-1 cannot prove EX-1 (checker only sees upward refs)"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. missing :use, model using protocol packages, leftover src/package.lisp pass VT-1."
+disposition = "fix-now"
+route = "control"
+response = "PHASE-01/VA-2 now reads packages.lisp against EX-1 uses, imports, exports and package.lisp removal; proof rows rebuilt so VT-1 proves only the checker exits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "PHASE-01/VA-2 now reads packages.lisp against EX-1 uses, imports, exports and package.lisp removal; proof rows rebuilt so VT-1 proves only the checker exits."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "PHASE-03/VT-4 keyword floor stands in for helper behaviour"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. modifier mapping, in-wm, session fixture, flake line unproved. Reviewer rated major; responder downgrades: the focus test exercises the fixture, press and recording windows."
+disposition = "fix-now"
+response = "VT-4 expects now names the harness it exercises; PHASE-03/EN-2 checks wtype in the rebuilt shell; VA-2 reads the modifier mapping, which PHASE-06 modifiers-must-match exercises."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "VT-4 expects now names the harness it exercises; PHASE-03/EN-2 checks wtype in the rebuilt shell; VA-2 reads the modifier mapping, which PHASE-06 modifiers-must-match exercises."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "reap-removed-seats and request-close exercised by nothing"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. PHASE-03/VT-2 cases do not touch them."
+disposition = "tolerated"
+route = "review"
+response = "Reaping needs a removed seat, which headless river cannot produce (DEC-016 known gap) and the generated destroy request cannot be faked (ADR-003). PHASE-03/VA-2 reads both; request-close is exercised by PHASE-05 default-keys."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = "Reaping needs a removed seat, which headless river cannot produce (DEC-016 known gap) and the generated destroy request cannot be faked (ADR-003). PHASE-03/VA-2 reads both; request-close is exercised by PHASE-05 default-keys."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "Keymaps survive stop/start and xkb global destroy order unproved"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. PHASE-04/VT-3 tests none of it."
+disposition = "fix-now"
+route = "demonstrate"
+response = "New integration test keymap-survives-restart (PHASE-04/EX-5, VT-2); destroy order read in PHASE-04/VA-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "New integration test keymap-survives-restart (PHASE-04/EX-5, VT-2); destroy order read in PHASE-04/VA-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "C-03 non-goals cited to criteria that do not claim them"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "tolerated"
+response = "Non-goals are met by absence; verdict weak stays honest. Nothing to build."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Non-goals are met by absence; verdict weak stays honest. Nothing to build."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "update-keymap test placed in the L1 keymap test file"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Moved to new t/session.lisp (PHASE-04/VT-3); variance recorded on the ledger."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Moved to new t/session.lisp (PHASE-04/VT-3); variance recorded on the ledger."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "C-36 marked proportionate with half its proof missing"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+route = "demonstrate"
+response = "Same fix as F-12; verdict re-assessed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Same fix as F-12; verdict re-assessed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = "VH-1 claims PHASE-05/EX-1 exports/docstring"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "Proof rows rebuilt: VH-1 proves behaviour only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Proof rows rebuilt: VH-1 proves behaviour only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "nit"
+title = "Super+Tab placeholder has no claimant"
+detail = "Reviewer: pi judgement (deepseek-flash), plan review. "
+disposition = "fix-now"
+response = "PHASE-05/EX-1 requires a placeholder comment naming IMP-006."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-1 requires a placeholder comment naming IMP-006."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "major"
+title = "PHASE-06/EX-4 forbids print-object and cl-wayland-client core methods"
+detail = "Reviewer: pi judgement, verification round. same defect as RV-005 F-13 seen from the commitments side."
+disposition = "fix-now"
+route = "review"
+response = "Same fix as RV-005 F-13."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Same fix as RV-005 F-13."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "minor"
+title = "PHASE-03/EN-2 performs the phase own work"
+detail = "Reviewer: pi judgement, verification round. "
+disposition = "fix-now"
+response = "EN-2 removed; EX-6 now requires wtype in flake.nix and that it runs after a dev-environment rebuild."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EN-2 removed; EX-6 now requires wtype in flake.nix and that it runs after a dev-environment rebuild."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "nit"
+title = "Shift-path check is a keyword, not a test"
+detail = "Reviewer: pi judgement, verification round. "
+disposition = "fix-now"
+response = "Named test shift-binding-fires in PHASE-06/EX-3 and VT-2 keywords."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Named test shift-binding-fires in PHASE-06/EX-3 and VT-2 keywords."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+[[finding]]
+id = "F-21"
+status = "verified"
+severity = "nit"
+title = "C-07 L3 row misses PHASE-06/EX-2"
+detail = "Reviewer: pi judgement, verification round. "
+disposition = "fix-now"
+response = "C-07 now cites PHASE-06/EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-07 now cites PHASE-06/EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi reviewer (session 6893454e); user authorised recording 2026-12-03."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

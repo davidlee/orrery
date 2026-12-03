@@ -24,20 +24,30 @@ requires live modification from the REPL without restart.
   through libxkbcommon by a few CFFI calls (`xkb_keysym_from_name`), not the
   cl-xkbcommon system (that needs a C toolchain). Modifier names map to the
   protocol's `river_seat_v1.modifiers` bitfield.
-- **Binding table.** A Lisp-side table of bindings (keysym, modifiers →
-  function), editable from the REPL. Editing it requests a manage sequence.
-- **Reconciliation.** In the manage sequence, orrery compares the table with
-  the live binding objects for each seat. It creates and enables new ones,
-  and destroys removed or changed ones.
-- **Per-seat.** Bindings apply to every seat river advertises. Seats that
-  appear later get the table; a removed seat's binding objects are destroyed.
-  This replaces the single `wm-seat` slot where needed.
-- **Dispatch.** `pressed` calls the bound function on the WM thread, inside
-  the existing error containment (a failing action is reported and skipped,
-  not fatal).
-- **Demonstrative actions.** A few bindings that show the path end to end,
-  for example spawning a terminal (`spawn` exists) and focusing the next
-  window. The exact set is decided at design.
+- **Keymaps.** Keymaps map a key (resolved keysym + modifier bits) to a
+  target: a named command or a named keymap (DEC-003, DEC-004). They are WM
+  state, edited from the REPL through `call-in-wm` (DEC-006). Keys are
+  written `"Super+Shift+q"` (DEC-012); invalid keys are reported in the
+  caller (DEC-013). Only the root keymap is ever active; modes are IMP-006
+  (DEC-005).
+- **Reconciliation.** One step in every manage sequence compares each
+  seat's active keymap with its live binding objects, as a pure plan, and
+  applies it (DEC-006).
+- **Per-seat.** orrery tracks every seat; a removed seat is reconciled to no
+  bindings and reaped (DEC-007). Each seat holds an MRU focus history; new
+  windows focus on the primary seat (DEC-008). Replaces `wm-seat` and
+  `wm-focus`.
+- **Dispatch.** `pressed` posts the target to the mailbox; it runs in the
+  following manage sequence with `*seat*` bound, and mailbox work runs
+  contained: a failure is reported and skipped (DEC-009). `released` and
+  `stop_repeat` are left to the generated defaults (DEC-010).
+- **Demonstrative actions.** Super+Return spawn-terminal, Super+Tab
+  focus-previous (MRU), Super+Shift+Q close-window (DEC-011).
+- **Layering.** Split `src/` into one package per ADR-003 layer plus an
+  `orrery` facade, and extend `scripts/lint.lisp` with the layer check
+  (DEC-014).
+- **Test quality.** Form a view on shared test helpers and fixtures, and
+  act on it in refactor steps; leftovers to the backlog (DEC-016).
 
 ## Non-Goals
 
@@ -47,24 +57,29 @@ requires live modification from the REPL without restart.
   the catalogue.
 - `river_xkb_bindings_seat_v1` (modifier watching, eating unbound keys) and
   `river_xkb_binding_v1.set_layout_override`.
-- Key chords and modes (sequences, submaps), key repeat handling beyond what
-  `stop_repeat` requires to be safe.
+- Key chords and modes (sequences, submaps; IMP-006), key repeat, and
+  WM-drawn overlays (IDE-001).
+- Fixing ISS-003; SL-002 avoids it (DEC-015).
 - An init file (REQ-002), external control (REQ-020), and multiple outputs
   (IMP-004).
 - ISS-002 (cold-cache generation order). orrery's load path is unaffected.
 
 ## Affected surface
 
-- `src/` — new binding module(s); `river.lisp` (seat events, binding
-  events); `wm.lisp` (manage sequence, seat state); `session.lisp` (bind the
-  `river_xkb_bindings_v1` global); `package.lisp` (exports).
+- `src/` — every file (layer packages, ADR-003); new binding, keys, keymap,
+  reconcile, focus-history, xkb and commands files.
 - `orrery.asd` — runtime dependency on
   `…protocol/stable/river-xkb-bindings-v1`; CFFI for libxkbcommon.
-- `t/` — unit tests for keysym/modifier parsing and table reconciliation;
-  integration test if key injection is possible.
-- `flake.nix` — only if the integration test needs a key-injection tool.
+- `scripts/layers.lisp` (new), `scripts/lint.lisp` — layer check.
+- `t/` — unit and integration tests (DEC-016); helper refactor.
+- `flake.nix` — add `wtype`.
+- `.doctrine/project-orientation.md`, `README.md` — layer structure and
+  REPL reload guidance (DEC-015).
 
 ## Risks, assumptions, open questions
+
+Q1–Q4 are settled: research (Q1), DEC-009 (Q3), DEC-003/DEC-004 (Q2),
+DEC-007 (Q4). The text below is kept as raised.
 
 - **Q1 (research first): can integration tests inject key presses?** The
   integration suite drives a headless river (`t/headless.lisp`). Bindings are
@@ -90,17 +105,11 @@ requires live modification from the REPL without restart.
 
 ## Verification / closure intent
 
-- Unit: keysym and modifier parsing, including unknown names (error naming
-  the name); table reconciliation as a pure function (old live set + table
-  → creates and destroys).
-- Integration (if Q1 allows): a bound key, pressed in headless river, calls
-  its function; rebinding from the REPL takes effect without restart;
-  unbinding stops it.
-- Otherwise, a recorded manual check in a nested river for the same three
-  behaviours.
-- `just test`, `just lint` (0 warnings), `just integration`.
-- REQ-004 criteria 1 and 2 are evidenced. Criterion 3 is explicitly left to
-  later slices.
+Per DEC-016: L1 unit tests; headless integration with `wtype` covering
+REQ-004 criteria 1–2 and REQ-001 criterion 2; one recorded manual check in a
+nested river with a physical keyboard; `just test`, `just lint` (0 warnings,
+POL-001, incl. the layer check), `just integration`. REQ-004 criterion 3 is
+left to later slices.
 
 ## Summary
 
@@ -111,6 +120,11 @@ actions. The action catalogue and the seat-level xkb features are out of
 scope.
 
 ## Follow-Ups
+
+- Command-definition form (a `defcommand` table: docstrings, listing, one
+  command set for keys, REPL and a future socket; REQ-020, QUE-002): decide
+  at the start of the action-catalogue slice, before the catalogue is
+  written. Input: docs/GLIVER-VS-ARGEN.md §8.
 
 - Action catalogue (focus, close, move, layout switching) for REQ-004
   criterion 3.

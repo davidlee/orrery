@@ -1,0 +1,1870 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "635e285b93c1"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "a1d24ff36cdb"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "ae313ddcbbdd"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "21e406c106ec"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "c474cc12695e"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "135b2ef4356e"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "5ceddc00bb6e"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+**Boundary.** orrery is a Wayland client of river. river owns input devices,
+the xkb keymap, key matching and repeat. orrery owns the keymaps, decides which
+binding objects should exist, and decides what a press does.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-04/EX-2", "PHASE-06/EX-1"]
+how = "02/EX-4 gives orrery.model the immutable keymap, 04/EX-2 gives orrery.wm reconcile-bindings (which binding objects exist) and 06/EX-1 gives press-binding and run-target (what a press does)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+libxkbcommon is
+used only to translate between keysym names and numbers. It holds no keyboard
+state.
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 wraps only xkb_keysym_from_name, get_name and to_lower as pure table lookups, so libxkbcommon holds no keyboard state."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+Out of scope (slice non-goals): modes and key chords (IMP-006),
+`river_xkb_bindings_seat_v1`, key repeat, the action catalogue (REQ-004
+criterion 3), and fixing ISS-003 (DEC-015).
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "06/EX-1 rejects a keymap target with a 'modes are not supported' warning instead of entering a mode, and 06/EX-2 keeps released and stop_repeat at the generated defaults, so no non-goal is built."
+verdict = "weak"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-2", heading = "Packages" }
+quote = '''
+One package per layer, defined together in `src/packages.lisp`, so the whole
+layering and every layer's exports are visible in one file.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 defines all six layer packages and the facade together in src/packages.lisp."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-2", heading = "Packages" }
+quote = '''
+Each layer package
+`:use`s the layer packages below it and `cl`. A layer exports what higher
+layers and the facade need; everything else stays internal.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "EX-1 fixes the :use chain (cl plus every layer below) and makes each layer export exactly what higher layers, the facade or tests use; EX-3 keeps the public surface to the facade's curated list."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-2", heading = "Packages" }
+quote = '''
+An arrow points from a package to the one that uses it. The generated
+protocol packages are not layers: L2, L3 and L4 `:use` them, because each
+sends requests or defines event methods. L0 and L1 do not.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 states that orrery.wm, orrery.river and orrery.session :use the cl-wayland-client and protocol packages (river keeps its core import) while orrery.model uses no protocol package."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-2", heading = "Packages" }
+quote = '''
+| Layer | Package | Directory | Files |
+|---|---|---|---|
+| L0 | `orrery.foreign` | `src/foreign/` | `xkb` (new) |
+| L1 | `orrery.model` | `src/model/` | `geometry`, `layout`, `mailbox`; new `keys`, `keymap`, `reconcile`, `focus-history` |
+| L2 | `orrery.wm` | `src/wm/` | `wm` (state, manage, render); new `seat`, `bindings` |
+| L3 | `orrery.river` | `src/river/` | `river` (handlers, incl. new seat and binding handlers) |
+| L4 | `orrery.session` | `src/session/` | `session`; new `keymaps` (`bind`, `unbind`, `defkeymap`) |
+| L5 | `orrery.commands` | `src/commands/` | `commands` (new) |
+| — | `orrery` | `src/packages.lisp` | facade |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-06/EX-1", "PHASE-05/EX-1", "PHASE-06/EX-2"]
+how = "every row of the table has its own criterion: xkb 02/EX-1, keys 02/EX-2, keymap 02/EX-4, focus-history 03/EX-1, seat 03/EX-3, river handlers 03/EX-5, reconcile 04/EX-1, bindings 04/EX-2 and 06/EX-1, session/keymaps 04/EX-4, commands 05/EX-1 and its default keys 06/EX-2, with the moves in 01/EX-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-2", heading = "Packages" }
+quote = '''
+Directories are ASDF modules, loaded in layer order. A file's layer is its
+directory, and its `in-package` names the same layer.
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 makes each directory an ASDF module loaded in layer order, and each file's in-package names that directory's layer."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-2", heading = "The facade" }
+quote = '''
+`orrery` is what the REPL and the docs name. It `:use`s every layer package and
+exports a curated public API: the session (`start`, `stop`, `refresh`,
+`call-in-wm`, `spawn`, `*wm*`), layouts (`*layout*`, `master-stack`, `rect` and
+its readers, `split-evenly`), keys (`bind`, `unbind`, `defkeymap`,
+`*root-keymap*`, `parse-key`, `invalid-key`), the default commands, and the
+read-only WM state the REPL inspects today (`wm-windows`, `wm-area`,
+`window-rect`, `window-width`, `window-height`). It has no code of its own.
+'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-4", "PHASE-05/EX-1"]
+how = "EX-3 has the facade :use every layer package, export the design's curated list and hold no code of its own; 04/EX-4 adds the key exports and 05/EX-1 the command exports."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-2", heading = "The facade" }
+quote = '''
+Its package docstring carries the reload guidance (DEC-015):
+
+- Pick up code changes by reloading `orrery`, never a protocol system.
+- A reload re-evaluates `defkeymap`, so the root keymap returns to its
+  defaults and keys bound at the REPL are dropped (§ Keys and keymaps).
+- Once, after the split lands: start a fresh Lisp image. An image that
+  loaded the old single `orrery` package holds symbols such as
+  `orrery::start` that conflict with the layer packages' symbols of the
+  same names when the new facade is defined. README and
+  `project-orientation.md` say the same.
+'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "EX-3 writes the reload/never-a-protocol-system/fresh-image docstring, 05/EX-1 adds the root keymap reset sentence, 05/EX-3 repeats it in README and project-orientation; PHASE-05/VA-1 reads the docstring and both docs against the design."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-2", heading = "The facade" }
+quote = '''
+Tests live in `orrery/tests`, which `:use`s the facade and the layer packages.
+ADR-003 exempts `t/` from the layer rule.
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 makes orrery/tests depend on orrery/layers and has t/package.lisp :use the facade and the layer packages; t/ stays outside the layer table."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-2", heading = "Moving the existing code" }
+quote = '''
+| Today (`src/`) | Becomes |
+|---|---|
+| `package.lisp` | `packages.lisp` (seven packages) |
+| `geometry.lisp`, `layout.lisp`, `mailbox.lisp` | `model/` |
+| `wm.lisp` | `wm/wm.lisp` |
+| `river.lisp` | `river/river.lisp`, including `window-of` and `output-of`, which only handlers use |
+| `session.lisp` | `session/session.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "EX-1 removes src/package.lisp in favour of src/packages.lisp and EX-2 moves geometry, layout, mailbox, wm, river (with window-of and output-of) and session to their layer directories as the table says."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-2", heading = "Moving the existing code" }
+quote = '''
+The split is therefore
+behaviour-preserving and can land on its own, with the current tests green,
+before any binding code.
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7"]
+how = "EX-2 forbids function body changes and EX-7 keeps test, integration and lint green, so the split lands on its own."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+A new
+`scripts/layers.lisp` closes the two holes ADR-003 names. It defines package
+`orrery/layers`, ASDF system `orrery/layers`, with pure functions over an
+explicit layer table, so tests can run it on fixture packages:
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 has orrery.asd declare system orrery/layers with component scripts/layers.lisp, which defines the package with pure functions over an explicit table."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+(defparameter *layers*
+  '(("ORRERY.FOREIGN" . 0) ("ORRERY.MODEL" . 1) ("ORRERY.WM" . 2)
+    ("ORRERY.RIVER" . 3) ("ORRERY.SESSION" . 4) ("ORRERY.COMMANDS" . 5)
+    ("ORRERY" . 6))
+  "Package name to layer. The facade sits above every layer.")
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 defines *layers* as ORRERY.FOREIGN 0 through ORRERY.COMMANDS 5 with ORRERY 6."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+(defun package-violations (layers)
+  "List (PACKAGE . SOURCE) for each layer package that uses, or imports a
+symbol from, a package in LAYERS with a higher layer.")
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 defines package-violations (layers) for upward :use and upward imports."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+(defun source-violations (layers file-layer text)
+  "List each `orrery.<name>:` or `orrery.<name>::` reference in TEXT whose
+package in LAYERS has a layer above FILE-LAYER.")
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 defines source-violations (layers file-layer text) for single- and double-colon orrery.<name> references found by text scan."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+- Packages not in the table (cl, protocol packages, tests) are ignored on
+  either side.
+- `source-violations` scans text, not forms, so reading a file cannot intern
+  anything. It matches single and double colons: an exported higher-layer
+  symbol named with one colon compiles silently too.
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 ignores packages absent from the table on either side and scans text (not forms) for both single- and double-colon references."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+`scripts/lint.lisp` loads `orrery/layers` after compiling, runs both checks
+  over the loaded packages and every file under `src/<layer>/`, and counts
+  each violation like a warning.
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 loads orrery/layers after compiling, runs both checks over the loaded packages and every file under src/<layer>/, and counts each violation like a warning."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-3", heading = "libxkbcommon (L0, `src/foreign/xkb.lisp`)" }
+quote = '''
+Three CFFI functions, loaded the way cl-wayland-client loads libwayland
+(`vendor/cl-wayland-client/core.lisp:15-18`). The flake already puts
+libxkbcommon on `LD_LIBRARY_PATH`; `orrery` gains a direct `cffi` dependency.
+
+```lisp
+(define-foreign-library libxkbcommon
+  (:linux (:or "libxkbcommon.so.0" (:default "libxkbcommon")))
+  (t (:default "libxkbcommon")))
+(use-foreign-library libxkbcommon)
+
+(defun keysym-from-name (name)
+  "The keysym NAME denotes, matched case-sensitively, or NIL.")
+(defun keysym-name (keysym)
+  "The canonical name of KEYSYM, e.g. \"Return\".")
+(defun keysym-to-lower (keysym)
+  "The lower-case keysym of KEYSYM; KEYSYM itself if it has none.")
+```
+
+They wrap `xkb_keysym_from_name` (flags 0; NoSymbol, 0, becomes NIL),
+`xkb_keysym_get_name` and `xkb_keysym_to_lower`. These are pure table lookups
+with no keyboard state, so any thread may call them (DEC-013).
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 loads libxkbcommon.so.0 with the default-name fallback, defines the three case-sensitive/flags-0 wrappers, and makes orrery.foreign :use cffi."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+(defstruct (key (:constructor make-key (keysym modifiers)))
+  (keysym 0 :type (unsigned-byte 32) :read-only t)
+  (modifiers 0 :type (unsigned-byte 32) :read-only t))  ; river_seat_v1.modifiers bits
+
+(define-condition invalid-key (error)
+  ((text :initarg :text) (token :initarg :token) (reason :initarg :reason)))
+
+(defun parse-key (designator) ...)  ; string or key -> key; signals invalid-key
+(defun key-string (key) ...)        ; key -> "Super+Shift+q"
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "EX-2 defines the read-only key struct with parse-key and key-string; EX-3 defines invalid-key and the four failures it names."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-03/EN-1"]
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+Keys compare with `equalp`. A key is its identity (DEC-003): two strings that
+resolve to the same keysym and bits are the same key.
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "the read-only key struct compares with equalp and the keymap tables compare keys with equalp, so two designators of one keysym and bit set are one key (VT-1 keysym-aliases-are-one-key)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+**Syntax (DEC-012).** Modifier names, then a keysym name, joined by `+`.
+Modifier names are case-insensitive; the keysym name is case-sensitive.
+
+| Modifier names | Bit (wm-xml:1801-1807) |
+|---|---|
+| `Shift` | 1 |
+| `Ctrl`, `Control` | 4 |
+| `Alt`, `Mod1` | 8 |
+| `Mod3` | 32 |
+| `Super`, `Mod4` | 64 |
+| `Mod5` | 128 |
+
+The bits are the protocol's own values, kept as a constant table in L1 so the
+model does not depend on the generated protocol package. The generated
+request takes the integer as is.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 fixes the case-insensitive modifier names with the protocol bit values and the fixed print order Super, Ctrl, Alt, Shift, Mod3, Mod5."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+**Parsing.** Split on `+`. Every token but the last must be a modifier name;
+the last must resolve through `keysym-from-name`. A repeated modifier is
+harmless.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 splits on +, requires a modifier name in every token but the last, and resolves the last through keysym-from-name, a repeated modifier being harmless."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+Then normalise: when Shift is among the modifiers, replace the
+keysym with `keysym-to-lower`, so `"Super+Shift+Q"` and `"Super+Shift+q"` are
+one key. river matches the base-level keysym with exact modifiers first, so
+`(Q, Super+Shift)` would never fire (mem.fact.river.xkb-binding-matching).
+Shifted symbols cannot be normalised without the layout. The docstring says to
+write `"Super+exclam"` or `"Super+Shift+1"`, and `"Super+plus"` for the `+`
+key.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 lowers an upper-case keysym when Shift is present, so Super+Shift+Q and Super+Shift+q are one key, and its parse-key docstring gives the Super+exclam, Super+Shift+1 and Super+plus advice (PHASE-02/VA-1 reads it)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+**Errors (DEC-013).** Each failure signals `invalid-key` naming the whole
+string, the offending token and the reason:
+
+| Input | Reports |
+|---|---|
+| `"Super+Retrun"` | unknown keysym `"Retrun"` |
+| `"Hyper+x"` | unknown modifier `"Hyper"` |
+| `""`, `"Super+"`, `"Super++x"` | empty token |
+| `42` | not a key designator |
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 signals invalid-key naming the whole text, the offending token and the reason for the unknown keysym, unknown modifier, empty token and non-designator rows."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keys (L1, `src/model/keys.lisp`)" }
+quote = '''
+**Printing.** `key-string` writes modifiers in a fixed order (Super, Ctrl,
+Alt, Shift, Mod3, Mod5), then the keysym name. A key prints as
+`#<KEY Super+Return>`. `(parse-key (key-string k))` is `equalp` to `k`.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "EX-2 has key-string write the fixed modifier order and print-object print a key as #<KEY ...>; VT-1 key-string-round-trips covers the round trip."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keymaps (L1, `src/model/keymap.lisp`)" }
+quote = '''
+A keymap is an immutable value. Changing one returns a new keymap and leaves
+the old one intact, so the WM thread can read a keymap with no lock.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 defines the immutable keymap whose operations return a new keymap, leaving an older one unchanged."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-03/EN-1"]
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keymaps (L1, `src/model/keymap.lisp`)" }
+quote = '''
+(defstruct (keymap (:constructor %make-keymap (entries)))
+  (entries '() :type list :read-only t))  ; alist key -> target, insertion order
+
+(defun empty-keymap ())
+(defun keymap-bind (keymap key target))   ; -> keymap; replaces KEY's target
+(defun keymap-unbind (keymap key))        ; -> keymap; no-op if unbound
+(defun keymap-lookup (keymap key))        ; -> target or NIL
+(defun keymap-keys (keymap))              ; -> list of keys
+(defun target-kind (target))              ; -> :keymap or :command
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 lists exactly empty-keymap, keymap-bind, keymap-unbind, keymap-lookup, keymap-keys and target-kind."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-03/EN-1"]
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keymaps (L1, `src/model/keymap.lisp`)" }
+quote = '''
+**Targets (DEC-004).** A target is a symbol or a function object. A symbol
+whose global value is a keymap is a keymap target; any other target is a
+command. A command symbol is called through its name each time it runs, so
+redefining the function at the REPL changes what the key does without
+rebinding. `keymap-bind` rejects any other target with a `type-error`.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 makes target-kind :keymap for a symbol whose global value is a keymap and :command otherwise (including an unbound symbol), and keymap-bind type-error on any other target."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-03/EN-1"]
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-3", heading = "Keymaps (L1, `src/model/keymap.lisp`)" }
+quote = '''
+Keymaps are named by special variables. The root keymap is
+`orrery.wm:*root-keymap*`, defined empty in L2 because seat records refer to
+it, and filled by `defkeymap` in L5. A seat's active keymap is a symbol (for
+now always `*root-keymap*`, DEC-005), read through `symbol-value` at each
+use.
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-2", "PHASE-05/EX-1"]
+how = "03/EX-3 defines an initially empty orrery.wm:*root-keymap* that seat records default to; 04/EX-2 reads the seat's keymap symbol through symbol-value at each use; 05/EX-1 fills it with defkeymap."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-03/EN-1"]
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+(defun bind (key target &key (keymap '*root-keymap*)) ...)
+(defun unbind (key &key (keymap '*root-keymap*)) ...)
+(defmacro defkeymap (name &body bindings) ...)  ; bindings: (key target)...
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 defines bind, unbind and defkeymap in src/session/keymaps.lisp with the :keymap keyword defaulting to *root-keymap* and the (key target) bindings form."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+All three parse their keys first, in the caller's thread, so an invalid key
+is an error at the REPL and nothing is posted (DEC-013). Then they call one
+function:
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 parses keys in the caller before anything is posted, and all three go through update-keymap."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+(defun update-keymap (name function)
+  "Set NAME's keymap to FUNCTION applied to it, on the WM thread when orrery
+is running, else directly."
+  (flet ((update () (setf (symbol-value name) (funcall function (symbol-value name)))))
+    (if *wm* (call-in-wm #'update) (update))))
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 defines update-keymap: call-in-wm when orrery runs, else a direct symbol-value set of NAME to FUNCTION applied to it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+- `bind` returns once the keymap has changed. River receives the binding
+  requests before `manage_finish` of the same manage sequence, because
+  reconciliation runs after the mailbox (DEC-006).
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "04/EX-2 runs reconcile in the same manage sequence after adopting windows, and 04/EX-4 returns bind once the keymap has changed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+- Called on the WM thread, from a command, `call-in-wm` runs the update
+  directly. The manage step after the command reconciles it.
+- With no WM running the symbol is set directly. Keymaps survive `stop` and
+  `start`, and reconciliation applies them when seats arrive.
+'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "EX-4 has bind set the keymap directly with no WM running and requires keymaps to survive stop and start, which EX-5's keymap-survives-restart proves; PHASE-04/VT-3 covers the direct set."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+- `defkeymap` expands to a `defvar` of NAME (initially empty) and an
+  `update-keymap` that replaces the whole keymap. Like `defparameter`,
+  re-evaluating it resets the keymap, so reloading `orrery` restores the
+  default root keymap and drops keys bound at the REPL. Its keys are parsed
+  when the form is evaluated, not compiled; parsing at compile time stays a
+  deferred option (DEC-013).
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 expands defkeymap to a defvar plus a whole-keymap replace, so re-evaluating resets it, and parses its keys on evaluation."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changing keymaps from the REPL (L4, `src/session/keymaps.lisp`)" }
+quote = '''
+Only these three functions and the WM thread write keymap variables. A REPL
+`setf` of one would still be safe, since symbol-value writes are atomic and
+keymaps are immutable, but `update-keymap` is the documented path.
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 routes bind, unbind and defkeymap through update-keymap as the documented writer, which PHASE-04/VA-1 confirms by searching src/ for any other writer."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (L2)" }
+quote = '''
+(defstruct (seat (:constructor make-seat (proxy)))   ; src/wm/seat.lisp
+  proxy                                  ; river-seat-v1
+  (keymap '*root-keymap*)                ; active keymap symbol; NIL once removed
+  (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
+  (focus-history '() :type list)         ; MRU windows, see Focus
+  (removed-p nil))
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 defines the seat record with proxy, keymap defaulting to *root-keymap*, an equalp bindings table, focus-history and removed-p."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (L2)" }
+quote = '''
+The `wm` class loses `seat` and `focus` and gains:
+
+- `seats`: seat records in arrival order. The first live one is the *primary
+  seat* (DEC-008).
+- `xkb-bindings`: the `river_xkb_bindings_v1` global proxy.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-3"]
+how = "03/EX-4 drops the seat and focus slots for seats in arrival order; 04/EX-3 adds the xkb-bindings slot bound in connect."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (L2)" }
+quote = '''
+`binding-of (wm proxy)` returns the seat and key a binding object belongs to.
+It is DEC-003's reverse map, computed by searching the seats' `bindings` tables. There are few seats and few keys,
+so a second, reverse table is not worth keeping in step.
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "06/EX-1 defines binding-of as the reverse map computed by searching the seats' bindings tables, with no second table."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-4", heading = "The manage sequence" }
+quote = '''
+```mermaid
+flowchart LR
+  A[run mailbox,<br/>contained] --> B[reap closed<br/>windows] --> C[adopt new<br/>windows] --> D["**reconcile<br/>bindings**"] --> E["**reap removed<br/>seats**"] --> F[arrange] --> G["**send focus<br/>per seat**"]
+```
+
+Bold steps are new. Order matters in three places:
+
+- Reconcile runs after the mailbox, so a `bind` from the REPL, or a command
+  that changed a keymap, reaches river in the same sequence (DEC-006).
+- Reap removed seats runs after reconcile, so a removed seat's binding
+  objects are destroyed before its seat proxy (DEC-007).
+- Send focus runs last, so a command's focus change and the fallback after
+  a closed window are both sent in the same sequence.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-2"]
+how = "03/EX-4 fixes the manage order (contained mailbox, reap closed, adopt, reap removed seats, arrange, send focus last); 04/EX-2 inserts reconcile after adopting and before reaping removed seats, so it follows the mailbox."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reconciliation (DEC-003, DEC-006)" }
+quote = '''
+(defun binding-plan (live desired)
+  "Operations that turn the LIVE keys into the DESIRED keys: a list of
+(:destroy . key) then (:create . key). Keys compare with EQUALP.")
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 defines binding-plan returning (:destroy . key) operations then (:create . key), keys compared with equalp."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-06/EN-1"]
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reconciliation (DEC-003, DEC-006)" }
+quote = '''
+(defun reconcile-bindings (wm)
+  (dolist (seat (wm-seats wm))
+    (let ((keymap (if (seat-keymap seat) (symbol-value (seat-keymap seat)) (empty-keymap))))
+      (loop for (op . key) in (binding-plan (hash-table-keys (seat-bindings seat))
+                                            (keymap-keys keymap))
+            do (ecase op
+                 (:destroy (river-xkb-binding-v1-destroy (gethash key (seat-bindings seat)))
+                           (remhash key (seat-bindings seat)))
+                 (:create (let ((binding (river-xkb-bindings-v1-get-xkb-binding
+                                          (wm-xkb-bindings wm) (seat-proxy seat)
+                                          (make-instance 'river-xkb-binding-v1)
+                                          (key-keysym key) (key-modifiers key))))
+                            (river-xkb-binding-v1-enable binding)
+                            (setf (gethash key (seat-bindings seat)) binding))))))))
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 defines reconcile-bindings applying the plan per seat with get_xkb_binding, enable and destroy, and the empty-keymap fallback for a seat with no keymap."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-06/EN-1"]
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reconciliation (DEC-003, DEC-006)" }
+quote = '''
+- Only this step creates, enables or destroys binding objects.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 makes reconcile-bindings the only code that creates, enables or destroys binding objects."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reconciliation (DEC-003, DEC-006)" }
+quote = '''
+- A changed target on an unchanged key produces an empty plan and no
+  protocol traffic. The press handler looks the target up at press time.
+- It runs every manage sequence, for every seat. An unchanged keymap gives
+  an empty plan, so no dirty flag is needed.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-06/EX-1"]
+how = "04/EX-1's unchanged-is-empty plan covers a changed target producing no operations, 04/EX-2 runs it every sequence with no dirty flag, and 06/EX-1's press-binding looks the target up at press time."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-4", heading = "Reconciliation (DEC-003, DEC-006)" }
+quote = '''
+- Destroys come before creates. No key appears in both, so this guards
+  nothing today; it keeps the order safe for IMP-006, where a mode switch
+  may reuse keys.
+- `disable` is not used. It becomes useful when IMP-006 switches modes.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "EX-1 emits every (:destroy . key) before any (:create . key); EX-2's applier only destroys, gets and enables, never disables."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-4", heading = "Seat lifecycle (DEC-007)" }
+quote = '''
+```mermaid
+stateDiagram-v2
+  [*] --> Live: seat event (record appended, keymap root)
+  Live --> Live: manage — reconcile to active keymap
+  Live --> Removed: removed event (removed-p, keymap NIL)
+  Removed --> [*]: manage — reconcile to empty, then reap (destroy seat proxy, drop record)
+```
+
+The `river-window-manager-v1-seat` handler appends a seat record. The
+`river-seat-v1-removed` handler only sets `removed-p` and clears the keymap;
+river always follows removal with `manage_start`. Then reconcile destroys
+every binding object, and `reap-removed-seats` destroys the seat proxy and
+drops the record, as `reap-closed-windows` does for windows. Binding-object
+`destroy` has no manage-sequence restriction (river-xkb-bindings-v1.xml:102-107),
+and after `removed` river honours only `destroy` (wm-xml:1586-1594).
+'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-3", "PHASE-04/EX-2"]
+how = "03/EX-5 has the seat handler append a record and the removed handler only set removed-p and clear the keymap; 04/EX-2 reconciles a keymap-less seat to the empty keymap; 03/EX-3 has reap-removed-seats destroy the seat proxy and drop the record."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-4", heading = "Seat lifecycle (DEC-007)" }
+quote = '''
+The bindings global is bound in `connect`, before the first manage sequence,
+so seats never arrive before it (research Q4). `run` destroys it on exit,
+before the window manager proxy.
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "EX-3 binds river_xkb_bindings_v1 into the wm's xkb-bindings slot in connect and has run destroy it before the window manager proxy."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-4", heading = "Dispatch (DEC-003, DEC-009, DEC-010)" }
+quote = '''
+;; L3, src/river/river.lisp
+(defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
+  (let ((work (press-binding *wm* proxy)))
+    (when work (post (wm-mailbox *wm*) work))))
+
+;; L2, src/wm/bindings.lisp
+(defun press-binding (wm proxy)
+  "Work for a press of PROXY: a thunk that runs the target its key has now in
+its seat's active keymap, or NIL when the key has none."
+  (multiple-value-bind (seat key) (binding-of wm proxy)
+    (let ((target (and seat (seat-keymap seat)
+                       (keymap-lookup (symbol-value (seat-keymap seat)) key))))
+      (when target
+        (lambda () (run-target seat key target))))))
+
+(defun run-target (seat key target)
+  "Run TARGET for a press of KEY on SEAT, with *SEAT* bound, unless SEAT has
+been removed since."
+  (unless (seat-removed-p seat)
+    (ecase (target-kind target)
+      (:command (let ((*seat* seat)) (funcall target)))
+      (:keymap (warn "orrery: ~A is bound to keymap ~S; modes are not supported yet."
+                     (key-string key) target)))))
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "06/EX-2 defines river-xkb-binding-v1-pressed posting press-binding's work; 06/EX-1 defines press-binding and run-target as quoted."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-05/EN-1"]
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-4", heading = "Dispatch (DEC-003, DEC-009, DEC-010)" }
+quote = '''
+- The target is selected when river reports the press (DEC-003). The
+  handler runs on the WM thread, so it reads the keymap safely. A rebind
+  already queued in the mailbox when the press arrives does not change what
+  that press runs. A command symbol is still called by name, so redefining
+  its function at the REPL takes effect.
+- The handler does no window management. It queues work; river always sends
+  `manage_start` after `pressed` (xkb-xml:153-155), so no `request-manage`.
+- A seat removed between press and run runs nothing.
+- Commands run inside a manage sequence. They may send manage-only requests
+  (`close`, `focus_window`) and change any WM state. Reconcile, arrange and
+  send focus then see the change.
+- `released` and `stop_repeat` keep the generated no-op methods (DEC-010).
+- `*seat*` is a special variable in L2, NIL outside a press (see Focus).
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "06/EX-1 captures the target at press time, binds *seat*, skips a removed seat and warns on a keymap target; 06/EX-2 posts with no request-manage and keeps released/stop_repeat at the generated defaults; 03/EX-3 defines *seat* as NIL outside a press."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-05/EN-1"]
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-4", heading = "Contained mailbox work (DEC-009)" }
+quote = '''
+`manage` today runs `(mapc #'funcall (take-all mailbox))`. One error skips
+every later closure and enters the debugger, and with it any `call-in-wm`
+caller blocks until its timeout (QUE-001). It becomes:
+
+```lisp
+;; L1, src/model/mailbox.lisp
+(defun run-contained (thunks)
+  "Call each of THUNKS in order. An error in one is reported as a warning and
+the rest still run.")
+```
+
+The warning names the failed item and the condition. It goes to the WM
+thread's `*error-output*`, which is the REPL's output in a SLY session.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines run-contained (thunks in order, a failure warned with the item and condition, the rest still run) and has manage use it instead of mapc."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-4", heading = "Contained mailbox work (DEC-009)" }
+quote = '''
+`call-in-wm` items already catch their own errors and re-signal them in the
+caller, so they behave as before. `dispatch-wayland-event :around` and its
+`skip-event` restart remain for errors in event handlers.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-7"]
+how = "EX-2 keeps call-in-wm re-signalling its function's error in the caller and leaves dispatch-wayland-event :around its skip-event restart; EX-7 adds the call-in-wm-resignals-error regression guard."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+Focus becomes per seat. Each seat holds a most-recently-used (MRU) list of
+windows; its head is that seat's focus. The global `wm-focus` slot goes.
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "03/EX-3 gives each seat a focus-history; 03/EX-4 replaces the wm's seat and focus slots with seats, so the global wm-focus slot goes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+The list operations are pure, in L1 (`src/model/focus-history.lisp`):
+
+```lisp
+(defun history-raise (history window))   ; -> WINDOW first, no duplicates
+(defun history-remove (history window))  ; -> HISTORY without WINDOW
+```
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines history-raise (window first, no duplicates) and history-remove in orrery.model."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+L2 reads and writes focus only through accessors (`src/wm/seat.lisp`), so a
+later change of scope (for example per (seat, context) under IMP-003) stays
+local:
+
+```lisp
+(defun seat-focus (seat))              ; head of the history, or NIL
+(defun focus-window (seat window))     ; raise WINDOW in SEAT's history
+(defun previous-window (seat))         ; second entry, or NIL
+(defun forget-window (wm window))      ; drop WINDOW from every seat's history
+(defvar *seat* nil)                    ; bound by run-target
+(defun current-seat (&optional (wm *wm*))
+  "*SEAT* when a binding is running, else the primary seat: the first seat
+in WM that is not removed, or NIL.")
+```
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 defines seat-focus, focus-window, previous-window, forget-window, *seat* and current-seat with the *seat*-else-first-not-removed fallback."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+- `adopt-new-windows` focuses a new window on the primary seat only.
+- `reap-closed-windows` calls `forget-window` for each closed window.
+  A seat that had it in focus falls back to the next window in its own
+  history. Today focus falls back to the last window in the list; the MRU
+  fallback replaces that.
+- Send focus, at the end of manage, sends `focus_window` for every seat that
+  has a focus.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 focuses a new window on the primary seat only, calls forget-window from reap-closed-windows, and sends focus for every seat with a focus last."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+Every adopted window enters the primary seat's history, so while that seat
+lives, its history holds every live window. Other seats start empty and gain
+focus only from commands.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-05/EX-6"]
+how = "EX-4's adopt path focuses every adopted window on the primary seat, so that seat's history holds every live window while it lives; 05/EX-6 records the converse gap of a window adopted while no seat is live."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+**Unverified (DEC-008):** whether river accepts two seats focusing one
+window. Headless river offers one seat, so multi-seat behaviour is covered by
+unit tests on the pure parts only.
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-05/EX-6"]
+how = "multi-seat behaviour stays on the pure unit tests that 03/EX-1 and 03/EX-3 provide, and 05/EX-6 requires the slice notes to record that DEC-008's two-seats-focusing-one-window stays unverified."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-5", heading = "Default commands (L5, `src/commands/commands.lisp`; DEC-011)" }
+quote = '''
+Commands are functions of no arguments that act on `(current-seat)`. Each
+works from the REPL too, through `call-in-wm`, where it acts on the primary
+seat.
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-1"]
+how = "05/EX-1 defines the commands as no-argument functions acting on (current-seat), which 03/EX-3 makes *seat* or else the primary seat, so they also work from the REPL."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-5", heading = "Default commands (L5, `src/commands/commands.lisp`; DEC-011)" }
+quote = '''
+| Key | Command | Behaviour | What it proves |
+|---|---|---|---|
+| Super+Return | `spawn-terminal` | `(spawn "foot")` | dispatch of a command that touches no WM state |
+| Super+Tab | `focus-previous` | `(focus-window seat (previous-window seat))` when there is one | `*seat*`, the MRU history, a manage-only request from a press |
+| Super+Shift+q | `close-window` | asks the focused window to close; nothing without focus | a manage-only request, then the closed → reap → fallback path |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 defines spawn-terminal (spawn foot), focus-previous (the seat's previous window, if any) and close-window (request-close on the focused window, nothing without focus)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-5", heading = "Default commands (L5, `src/commands/commands.lisp`; DEC-011)" }
+quote = '''
+`close-window` calls an L2 wrapper, `request-close (window)`, which sends
+`river_window_v1.close`. A client may ignore or delay the request; the window
+leaves orrery's state only when river sends `closed`.
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-1"]
+how = "03/EX-3 defines request-close sending river_window_v1.close; 05/EX-1 has close-window use it, so the window leaves orrery's state only on river's closed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-5", heading = "Default commands (L5, `src/commands/commands.lisp`; DEC-011)" }
+quote = '''
+```lisp
+(defkeymap *root-keymap*
+  ("Super+Return" spawn-terminal)
+  ("Super+Tab" focus-previous)
+  ("Super+Shift+q" close-window))
+```
+
+Super+Tab is a placeholder: IMP-006's MRU switcher takes the key over.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 fills *root-keymap* with defkeymap for Super+Return, Super+Tab and Super+Shift+q, with the comment that Super+Tab is IMP-006's placeholder."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+Three levels (DEC-016): unit tests on the pure parts (`just test`),
+integration tests against headless river with real foot windows and `wtype`
+key presses (`just integration`), and one recorded manual check. `just lint`
+(POL-001, with the layer check) closes every phase.
+'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-6", "PHASE-06/EX-5", "PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "every phase closes on just test, just integration and just lint with the layer check, and 05/EX-6 puts the recorded manual check (VH-1) and the known gaps into the slice notes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/keys.lisp`, `keys` | `parses-modifiers-and-keysym` | `"Super+Return"` ⇒ keysym `#xff0d`, bits 64 |
+| | `modifier-names-are-aliases` | `Super`/`Mod4`, `Alt`/`Mod1`, `Ctrl`/`Control`, any case ⇒ same bits |
+| | `keysym-aliases-are-one-key` | `"Prior"` and `"Page_Up"` (both `#xff55`) ⇒ `equalp` keys |
+| | `shift-letter-normalised` | `"Super+Shift+Q"` `equalp` `"Super+Shift+q"`; `"Super+Q"` unchanged |
+| | `invalid-key-reports-token` | each row of the error table signals `invalid-key` with that token and reason |
+| | `key-string-round-trips` | `(parse-key (key-string k))` `equalp` `k`; modifier order fixed |
+| | `parse-key-accepts-a-key` | a key passes through unchanged |
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "VT-1's t/keys.lisp asserts these rows; 02/EX-2 and 02/EX-3 define the behaviour and 02/EX-5 makes the file a component."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/keymap.lisp`, `keymap` | `bind-then-lookup` | bound target returned; unbound key ⇒ NIL |
+| | `bind-replaces-target` | binding a key again replaces its target; one entry |
+| | `unbind-removes-and-is-idempotent` | |
+| | `keymaps-are-values` | an old keymap is unchanged after `keymap-bind` |
+| | `target-kinds` | symbol naming a keymap ⇒ `:keymap`; function name or object ⇒ `:command`; other ⇒ `type-error` from `keymap-bind` |
+'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "VT-2's t/keymap.lisp asserts these rows against the keymap API of EX-4, and EX-5 makes the file a component."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/reconcile.lisp`, `reconcile` | `creates-missing` | live ∅, desired {a, b} ⇒ create a, b |
+| | `destroys-stale` | live {a, b}, desired {a} ⇒ destroy b |
+| | `unchanged-is-empty` | live = desired ⇒ no operations (covers a changed target) |
+| | `empty-desired-destroys-all` | a removed seat's plan |
+| | `destroys-before-creates` | |
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-6"]
+how = "VT-1's t/reconcile.lisp asserts these plan cases against binding-plan, and 04/EX-6 makes the file a component."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/focus-history.lisp`, `focus-history` | `raise-moves-to-front`, `raise-new-window`, `remove-drops-window`, `previous-is-second` | |
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-8"]
+how = "VT-1's t/focus-history.lisp asserts these four history tests, and 03/EX-8 makes the file a component."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/seat.lisp`, `seat` | `current-seat-prefers-bound-seat`, `current-seat-skips-removed`, `closed-window-falls-back-per-seat` | L2 accessors (`current-seat`, `forget-window`) on hand-built records; they send no requests |
+| | `press-runs-target-bound-at-press` | `press-binding` with the key bound to A; rebind to B; the thunk runs A (DEC-003) |
+| | `press-of-unbound-key-is-nil`, `press-on-removed-seat-runs-nothing` | |
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-8", "PHASE-06/EX-1"]
+how = "VT-2's t/seat.lisp asserts the accessor tests on hand-built records and 06/VT-1 the press-binding tests; 03/EX-8 makes the file a component."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/mailbox.lisp`, `mailbox` | `run-contained-continues-after-error` | three thunks, the second fails: first and third run, one warning |
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "VT-3's t/mailbox.lisp has three thunks with the second failing: first and third run, one warning."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+| `t/layers.lisp`, `layers` | `upward-use-is-a-violation` | fixture packages and a fixture table |
+| | `upward-import-is-a-violation` | |
+| | `downward-and-unknown-ignored` | |
+| | `qualified-upward-reference-found` | `orrery.session:bind` and `::` in L2 text; not in L5 text |
+| | `orrery-tree-is-clean` | both checks over the real packages and `src/` |
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "VT-1's t/layers.lisp covers the checker functions of EX-4 and orrery-tree-is-clean, which runs both of EX-5's checks over the real packages and src/."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-6", heading = "Unit tests (`orrery/tests`, suite `:unit`)" }
+quote = '''
+The unit suite needs libxkbcommon, which the dev shell provides. Seat tests
+that call L2 functions on records never send requests.
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "02/EX-5's just test runs the unit suite in the dev shell that provides libxkbcommon, and VT-2's seat tests use hand-built records."
+verdict = "weak"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-6", heading = "Integration tests (`orrery/integration`, `t/bindings.lisp`)" }
+quote = '''
+Keys are typed with `wtype` against the headless river's display. Commands are
+observed through a test-only recording command that appends `*seat*`'s proxy
+to a list, read back through `call-in-wm`.
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-06/EX-3"]
+how = "03/EX-6 provides the wtype press helper and the combined river+orrery session fixture; 06/EX-3's tests observe commands through the test-only recording command read back with call-in-wm."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-6", heading = "Integration tests (`orrery/integration`, `t/bindings.lisp`)" }
+quote = '''
+Keyboard focus is observed from the client side, not from orrery's state.
+Each test window is a foot running `cat > FILE`, with its own file. Typing an
+unbound key and Return puts the text in the file of the window river gave
+focus to. This also establishes the focused-window precondition of
+REQ-004 criterion 1, and shows that a bound key does not reach the window
+(xkb-xml:88-91).
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-7"]
+how = "03/EX-6 adds spawn-recording-window (foot running cat > FILE with its own file) and typed-text; 03/EX-7 shows typed text landing in the most recent window's file."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-6", heading = "Integration tests (`orrery/integration`, `t/bindings.lisp`)" }
+quote = '''
+| Test | Checks | Covers |
+|---|---|---|
+| `bound-key-runs-command` | with a recording window focused (its file receives typed text), a bound key records once and its text does not reach the file; an unbound key records nothing | REQ-004 c1 |
+| `modifiers-must-match` | `Super+x` bound: `x` records nothing, `Super+x` records | REQ-004 c1 |
+| `rebind-takes-effect-at-once` | rebinding a key to another command: the next press runs it, and the seat's binding object is the same proxy | REQ-004 c2, REQ-001 c2, DEC-003 |
+| `unbind-stops-key` | after `unbind`, a press records nothing | REQ-004 c2 |
+| `invalid-key-raises-in-caller` | `(bind "Super+Retrun" …)` signals `invalid-key`; a following `call-in-wm` answers | DEC-013 |
+| `failing-command-is-contained` | a key bound to a command that errors; the next press of another key records | DEC-009 |
+| `default-keys` | Super+Return adds a window; after Super+Tab, typed text lands in the previous window's file; Super+Shift+q closes the focused window, and typed text then lands in the fallback window's file | DEC-011, DEC-008 |
+'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-06/EX-3", "PHASE-05/EX-2"]
+how = "the table's tests now sit in three phases: 04/EX-5 takes bind-creates-binding-object, keymap-survives-restart and invalid-key-raises-in-caller, 06/EX-3 the press tests and the Super+Shift+q recording command, 05/EX-2 default-keys; see the C-75 variance."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-6", heading = "Integration tests (`orrery/integration`, `t/bindings.lisp`)" }
+quote = '''
+Closing is observed as river's `closed`, through the window count.
+'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2's default-keys test observes the close through river's closed by the window count and then reads the fallback window's file."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-6", heading = "Integration tests (`orrery/integration`, `t/bindings.lisp`)" }
+quote = '''
+**Assumptions (verify in the first integration red run):**
+
+- `wtype -M shift -k q` reaches the `(q, Super+Shift)` binding through
+  river's base-level pass. wtype uploads a one-level keymap, so river's base
+  keysym for that key is `q`.
+- `cat` in foot writes a typed line to its file once Return is typed
+  (terminal line mode), so a test can wait for the file's contents.
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-06/EX-3"]
+how = "both assumptions get their red run: 03/EX-7 confirms cat-in-foot line delivery and 06/EX-3's Super+Shift+q recording command from wtype confirms the Shift path."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-6", heading = "Manual check (recorded in the slice notes)" }
+quote = '''
+In `just nested` with a physical keyboard: Super+Shift+q closes the focused
+window and Super+Tab switches between the two most recent windows. This
+covers the real Shift path, which wtype's one-level keymap cannot.
+'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 requires the slice notes to record the manual check in just nested with a physical keyboard, which VH-1 performs."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-6", heading = "Known gaps" }
+quote = '''
+- Seat arrival and removal cannot be driven headless: river has one seat,
+  which outlives the virtual keyboard (research E2). Unit tests only.
+- river's matching rule is verified by source reading
+  (mem.fact.river.xkb-binding-matching).
+- L2 request ordering is tested only through headless river (ADR-003).
+'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 requires the slice notes to record all the gaps: seat arrival and removal not testable headless, river's matching rule from source reading, L2 request ordering only through headless river, and the two-seat and no-live-seat cases."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-6", heading = "Test helpers (DEC-016)" }
+quote = '''
+The slice reviews the test suite as it goes and acts in refactor steps;
+leftovers go to the backlog. Starting candidates, seen in the current tests:
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "EX-4 records the DEC-016 review as done: helpers refactored where it paid, leftovers filed to the backlog."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-6", heading = "Test helpers (DEC-016)" }
+quote = '''
+- `with-headless-river` and `with-orrery` always nest; one
+  `with-session (display)` fixture.
+- `(call-in-wm (lambda () …))` recurs; an `in-wm` macro.
+- `press (display key-string)`: turns `"Super+Shift+q"` into `wtype -M logo
+  -M shift -k q -m shift -m logo` against DISPLAY. Modifier names map
+  Super→logo, Ctrl→ctrl, Alt→alt, Shift→shift.
+- A recording-command fixture shared by the binding tests.
+- `spawn-recording-window` and `typed-text (window-file)` for the
+  client-side focus check.
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-06/EX-3", "PHASE-05/EX-4"]
+how = "03/EX-6 builds press, spawn-recording-window, typed-text, the combined session fixture and the in-wm macro; 06/EX-3 uses the recording command 03/EX-6 builds; 05/EX-4 reviews the helpers."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/package.lisp` | removed; replaced by `src/packages.lisp` (six layer packages and the `orrery` facade, with its reload docstring) |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "EX-1 removes src/package.lisp for src/packages.lisp and EX-3 puts the reload docstring on the facade."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/geometry.lisp`, `src/layout.lisp` | moved to `src/model/`, package `orrery.model`; no change |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 moves geometry and layout to src/model/ as orrery.model with no function body changes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/mailbox.lisp` | moved to `src/model/`; add `run-contained` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-2"]
+how = "01/EX-2 moves mailbox to src/model/; 03/EX-2 adds run-contained."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/wm.lisp` | moved to `src/wm/wm.lisp`. `wm` drops `seat` and `focus`, gains `seats` and `xkb-bindings`. `manage` gains contained mailbox, reconcile, seat reaping and per-seat focus; `reap-closed-windows` and `adopt-new-windows` use the focus accessors |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-3"]
+how = "01/EX-2 moves wm.lisp; 03/EX-4 drops seat and focus for seats, adds the contained mailbox, seat reaping and per-seat focus, and uses the focus accessors in reap-closed-windows and adopt-new-windows; 04/EX-3 adds the xkb-bindings slot."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/river.lisp` | moved to `src/river/river.lisp`. Seat handler records every seat; `removed` marks the seat instead of destroying it; new `river-xkb-binding-v1-pressed` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-5", "PHASE-06/EX-2"]
+how = "01/EX-2 moves river.lisp; 03/EX-5 makes the seat handler record every seat and removed only mark it; 06/EX-2 adds river-xkb-binding-v1-pressed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `src/session.lisp` | moved to `src/session/session.lisp`. `connect` binds `river_xkb_bindings_v1`; `run` destroys it on exit |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-04/EX-3"]
+how = "01/EX-2 moves session.lisp; 04/EX-3 binds the river_xkb_bindings_v1 proxy in connect and destroys it on exit in run."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | `orrery` depends on `cffi` and `…protocol/stable/river-xkb-bindings-v1`, components become layer modules. New system `orrery/layers`. `orrery/tests` depends on `orrery/layers`, drops its own xkb-bindings dependency, adds the new test files. `orrery/integration` adds `bindings` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-6", "PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-8", "PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "01/EX-2 turns the components into layer modules; 01/EX-4 adds the orrery/layers system; 02/EX-1 adds cffi; 04/EX-3 adds the protocol dependency and drops the tests' one; 01/EX-6, 02/EX-5, 03/EX-6, 03/EX-8 and 04/EX-6 add the test files as components of orrery/tests and orrery/integration."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `scripts/layers.lisp` | new: `orrery/layers` package and checks |
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 creates scripts/layers.lisp under the orrery/layers system with both checks."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `scripts/lint.lisp` | load `orrery/layers` after compiling; count violations with warnings |
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5 has scripts/lint.lisp load orrery/layers after compiling and count each violation like a warning."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-02/EN-1"]
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `t/package.lisp` | use the layer packages as well as the facade |
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 makes t/package.lisp :use the facade and the layer packages."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `t/keys.lisp`, `t/keymap.lisp`, `t/reconcile.lisp`, `t/focus-history.lisp`, `t/seat.lisp`, `t/layers.lisp` | new unit tests |
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-06/EX-1"]
+how = "each new unit test file proves the criterion it tests through its verification row: t/layers VT-1 for 01/EX-4, t/keys VT-1 for 02/EX-2, t/keymap VT-2 for 02/EX-4, t/focus-history VT-1 for 03/EX-1, t/seat VT-2 and 06/VT-1 for 03/EX-3 and 06/EX-1, t/reconcile VT-1 for 04/EX-1, t/session VT-3 for 04/EX-4."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `t/mailbox.lisp` | add `run-contained-continues-after-error` |
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 adds run-contained to the mailbox; VT-3 is its run-contained-continues-after-error test row."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `t/bindings.lisp` | new integration tests |
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-5", "PHASE-06/EX-3", "PHASE-05/EX-2"]
+how = "03/EX-6 makes t/bindings.lisp a component of orrery/integration, and its tests are required by 04/EX-5, 06/EX-3 and 05/EX-2."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `t/headless.lisp`, `t/spike.lisp` | test-helper refactor (`press`, session fixture, `in-wm`) |
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-05/EX-4"]
+how = "03/EX-6 adds the shared session fixture, the in-wm macro and the press helper; 05/EX-4 records the refactor and the backlog leftovers."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `flake.nix` | add `wtype` to the tools |
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 has flake.nix provide wtype and checks it runs after a dev-environment rebuild."
+verdict = "proportionate"
+note = ""
+gated_by = ["PHASE-04/EN-1"]
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `README.md` | file map and design diagram follow the layer directories; key bindings in the live-session walkthrough; reload guidance, incl. the one-time fresh image after the split |
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 updates README.md with the file map, design diagram, key bindings in the walkthrough and reload guidance incl. the one-time fresh image."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+| `.doctrine/project-orientation.md` | Structure follows the layers; REPL guidance: reload `orrery`, never a protocol system (DEC-015); a reload resets the root keymap; fresh image once after the split |
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 updates .doctrine/project-orientation.md: structure by layer, reload orrery never a protocol system, reload resets the root keymap, fresh image once."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+Unchanged: `vendor/`, `justfile`.
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 requires vendor/ and justfile unchanged by the slice."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-7", heading = "Governance" }
+quote = '''
+- ADR-001: the xkb-bindings protocol stays a generated system; nothing
+  generated is checked in.
+'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-5"]
+how = "04/EX-3 depends on the generated river-xkb-bindings-v1 protocol system instead of checked-in code, and 05/EX-5 leaves vendor/ unchanged."
+verdict = "weak"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-7", heading = "Governance" }
+quote = '''
+- POL-001: `just lint` stays at zero warnings and now includes the layer
+  check.
+'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-05/EX-5"]
+how = "EX-7 requires just lint at 0 warnings and 0 layer violations with the layer check in place, and every later phase's closing criterion repeats it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "implicit"
+source = { section = "sec-7", heading = "Code impact" }
+quote = '''
+The package split carries no behaviour change, so it can land first with the
+current tests green (§ Layers and packages).
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7"]
+how = "EX-2 keeps function bodies unchanged and EX-7 keeps the current tests green, so the split can land first."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "implicit"
+source = { section = "sec-2", heading = "The layer check" }
+quote = '''
+The compiler already catches most upward references. In a lower package an
+unqualified higher-layer name is a fresh symbol, SBCL warns of an undefined
+function or variable, and `just lint` fails under POL-001.'''
+
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+how = "EX-5 counts each layer violation like a warning, so POL-001's zero-warning lint fails on the references the compiler misses; EX-7 runs it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "implicit"
+source = { section = "sec-6", heading = "Verification" }
+quote = '''
+integration tests against headless river with real foot windows and `wtype`
+key presses (`just integration`)'''
+
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-06/EX-3"]
+how = "03/EX-6 supplies wtype presses and the river+orrery fixture with real foot windows; 03/EX-7, 04/EX-5 and 06/EX-3 are the headless integration tests that use them."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "implicit"
+source = { section = "sec-5", heading = "Focus history (DEC-008)" }
+quote = '''
+The global `wm-focus` slot goes.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 gives the wm class seats instead of seat and focus, so the global focus slot goes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-7", heading = "Governance" }
+quote = '''
+- ADR-002: keymap changes and binding objects stay on the WM thread; the
+  REPL reaches them through `call-in-wm`.
+'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-06/EX-2"]
+how = "04/EX-4 puts every keymap change on the WM thread through update-keymap's call-in-wm, and 06/EX-2 dispatches presses as mailbox work on the WM thread; the REPL only ever goes through the session layer."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-7", heading = "Governance" }
+quote = '''
+- ADR-003 / DEC-014: layer packages and the layer check.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-06/EX-4"]
+how = "EX-1 defines the layer packages, 01/EX-4 and EX-5 build and wire the layer check, and 06/EX-4 closes ADR-003's defmethod gap by forbidding any defmethod on a generic function of a higher layer (cl and protocol generics allowed)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-7", heading = "Governance" }
+quote = '''
+- ISS-003 stays open; DEC-015 avoids it.
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 carries the reload guidance in README and project-orientation, which is how the slice keeps DEC-015's avoidance of ISS-003 visible instead of touching the bug."
+verdict = "weak"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-6", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-01/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-01/EX-3", "PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-01/EX-3", "PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+
+[[variance]]
+commitment = "C-75"
+class = "realisation"
+change = "the integration tests named in the design table are split across three phases: PHASE-04/EX-5 takes bind-creates-binding-object and keymap-survives-restart (new tests, not in the table) plus invalid-key-raises-in-caller, PHASE-06/EX-3 takes the press tests and the Super+Shift+q recording command, PHASE-05/EX-2 takes default-keys"
+basis = "RV-005 F-8; RV-004 F-12"
+phase = "plan"
+retires = false
+
+[[variance]]
+commitment = "C-66"
+class = "realisation"
+change = "update-keymap-without-wm-sets-directly is added, and lives in the new file t/session.lisp rather than in t/keymap.lisp, because the no-WM path belongs to the L4 session API the design's table does not enumerate"
+basis = "RV-004 F-14"
+phase = "plan"
+retires = false
+
+[[variance]]
+commitment = "C-71"
+class = "realisation"
+change = "t/layers.lisp gains facade-exports-public-api, checking every name in the facade's curated list is an external symbol of orrery, so the facade's export surface is tested directly instead of read"
+basis = "RV-005 F-10"
+phase = "plan"
+retires = false
