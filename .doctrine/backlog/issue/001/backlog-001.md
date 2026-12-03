@@ -18,7 +18,7 @@ threading model; both are implementation bugs.
 Test against headless river (`t/headless.lisp`): refresh racing stop; a
 call-in-wm that times out does not run later.
 
-## Fix (2026-12-03, branch `iss-001-session-gate`, worktree `../orrery-iss-001`)
+## Fix (2026-12-03, branch `iss-001-session-gate`, worktree `.worktrees/iss-001`)
 
 Not yet merged. Both bugs reproduced red first: the race test crashed SBCL
 with an unhandled memory fault; the timed-out closure ran a second later.

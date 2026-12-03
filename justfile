@@ -1,6 +1,8 @@
-# ASDF finds orrery.asd and vendor/*.asd under this tree. No trailing colon:
-# the Nix sbcl wrapper prepends its registry and already inherits the default.
-export CL_SOURCE_REGISTRY := justfile_directory() + "//"
+# ASDF finds orrery.asd at the root and vendor/*.asd below vendor/, nothing
+# else: a recursive scan of the root would also see worktrees in .worktrees/
+# (CHR-002). No trailing colon: the Nix sbcl wrapper prepends its registry
+# and already inherits the default.
+export CL_SOURCE_REGISTRY := justfile_directory() + "/:" + justfile_directory() + "/vendor//"
 
 sbcl := "sbcl --noinform --non-interactive --eval '(require :asdf)'"
 

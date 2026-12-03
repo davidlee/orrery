@@ -94,3 +94,6 @@
 /.claude/skills/worktree
 /.pi/agents/dispatch-worker.md
 # <<< doctrine managed
+
+# Worktrees live in the repo (CHR-002); justfile and .envrc keep ASDF out.
+/.worktrees/
