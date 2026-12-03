@@ -318,6 +318,47 @@ Result: **pass** (user, 2026-12-04). Every check passed. The user first
 reported `Super+Shift+Return` as spawning a terminal, then corrected that
 on review: it promotes, as specified. Nothing is open from VH-1.
 
+## PHASE-09 verification (2026-12-04)
+
+- Step A (EX-5, EX-6, EX-9, EX-11, EX-12), behaviour-preserving moves and
+  renames: checkpoint commit afcbc69b. `just gate` 962/962, lint 0;
+  `just integration` 151/151. FiveAM exports `gen-tree`, so the property
+  generator became `gen-tree-literal` (not `gen-tree`).
+- Step B (EX-1..EX-4, EX-7, EX-8, EX-10, EX-14), each from a red test.
+  EX-1..EX-3 by the orchestrator (18 red failures, then green). EX-4's red
+  tests by the orchestrator (14 failures); EX-4 green, EX-7, EX-8, EX-10 and
+  EX-14 by an Opus subagent. The subagent showed red for EX-8 by renaming the
+  new defun (14 failures). It showed EX-14's property can fail with `<`
+  flipped to `>` (8 failures), and that the property passes against the old
+  definition.
+- Choices within scope. The rule slot is `:type symbol`; tree-set-rule also
+  calls check-type, so an absent window still refuses a non-symbol rule. The
+  container's BOA constructor copies its lists via `&aux`. params-with
+  returns PARAMS itself when KEY already holds an EQL VALUE; tree-set-param
+  relies on that. The plan's integer check is `sendable-rect` in plan.lisp,
+  used by both operation builders. Tests pass ill-typed values through
+  variables, so SBCL raises no compile-time type warning (POL-001).
+- VA-1 grep: src/ and t/ have none of find-holder, update-holder,
+  edge-move-handler, ignore-edge-move, binding-plan, insert-position,
+  child-holds-p, tree-contains-p, bare tree-remove, or "layout tree".
+  src/model/rules.lisp no longer exists. tree.lisp has no list helper and no
+  resize code.
+- VA-1 measurement (F-33). A share-h root holds 8 share-v containers of 8
+  windows each (64 leaves). `cell-remove-windows` removed the 32 even
+  windows, with `orrery.model::normalise` wrapped by `sb-int:encapsulate` to
+  count calls. Result: 32 windows left, **normalise called 1 time** (it was
+  32 before the refactor, RV-010 F-33).
+- VA-2 (host): `just gate` 1011/1011, lint 0 warnings; `just integration`
+  151/151. `verify-vt 3`: PHASE-01..07 and PHASE-09 VT-1, 2, 4, 5, 7, 8 PASS.
+  VT-3 (t/lists.lisp) and VT-6 (t/reconcile.lisp) showed UNATTRIBUTABLE
+  until the phase was completed and its delta recorded; after that, every
+  PHASE-09 VT passes. This explains the handover's VT-6 oddity: it was not a
+  gate bug. Commits: afcbc69b (step A), f19f882c (step B).
+- README file map follows the moves (lists.lisp, resize.lisp,
+  builtin-rules.lisp, binding-operations). README and the facade doc string
+  say the readers return shared lists. The rest of the README vocabulary is
+  PHASE-10/EX-5.
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
