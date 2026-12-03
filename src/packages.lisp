@@ -14,7 +14,7 @@
   (:use #:cl #:orrery.foreign)
   (:export
    ;; geometry
-   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
+   #:rect #:rect-x #:rect-y #:rect-width #:rect-height
    #:split-weighted #:align #:sendable-rect-p
    ;; rule form
    #:placement #:placement-p #:placement-rect #:placement-visible-p
@@ -34,8 +34,6 @@
    ;; evaluator and plan
    #:invalid-placements #:invalid-placements-rule #:active-child #:evaluate
    #:leaf-placement #:plan-placement #:arrange-operations #:render-operations
-   ;; layout (the spike, until PHASE-05)
-   #:*layout* #:spike-master-stack
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
@@ -66,8 +64,12 @@ mailbox and gate locks."))
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings
+   ;; the cell: one tree and its latest plan
+   #:cell #:cell-p #:make-cell #:cell-tree #:cell-plan #:current-cell
+   #:edit-tree #:cell-remove-windows #:insert-position #:*layouts*
+   #:*new-window-position* #:adopt-window #:arrange
    ;; windows
-   #:make-window #:window-proxy #:window-rect #:window-width #:window-height
+   #:make-window #:window-proxy #:window-width #:window-height
    #:window-closed-p
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
@@ -134,12 +136,17 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm*
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
-   ;; layouts
-   #:*layout* #:master-stack
-   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
+   ;; rules
+   #:share-h #:share-v #:master-stack #:overlay #:placement
+   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
+   #:rule-traits #:make-rule-traits
+   ;; the cell
+   #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*layouts*
+   #:*new-window-position*
+   ;; tree edits, for EDIT-TREE at the REPL
+   #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests
-   #:wm-windows #:wm-area
-   #:window-rect #:window-width #:window-height
+   #:wm-windows #:wm-area #:window-width #:window-height
    ;; default commands
    #:spawn-terminal #:focus-previous #:close-window)
   (:documentation

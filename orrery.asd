@@ -21,7 +21,6 @@
                              (:file "tree")
                              (:file "rules")
                              (:file "plan")
-                             (:file "layout")
                              (:file "mailbox")
                              (:file "gate")
                              (:file "keys")
@@ -30,7 +29,8 @@
                              (:file "reconcile")))
                (:module "wm"
                 :serial t
-                :components ((:file "wm")
+                :components ((:file "cell")
+                             (:file "wm")
                              (:file "seat")
                              (:file "bindings")))
                (:module "river"
@@ -62,13 +62,13 @@
                (:file "tree")
                (:file "plan")
                (:file "properties")
-               (:file "layout")
                (:file "mailbox")
                (:file "gate")
                (:file "keys")
                (:file "keymap")
                (:file "focus-history")
                (:file "seat")
+               (:file "cell")
                (:file "reconcile")
                (:file "session")
                (:file "generator"))
@@ -79,7 +79,7 @@
   :depends-on ("orrery/tests")
   :pathname "t/"
   :components ((:file "headless")
-               (:file "spike" :depends-on ("headless"))
+               (:file "arrangement" :depends-on ("headless"))
                (:file "bindings" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless")))

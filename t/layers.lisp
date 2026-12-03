@@ -195,19 +195,31 @@ reference in a higher layer's file, and files directly under src/, are not."
         "src/ should have no upward layer references, got ~S" violations)))
 
 (defparameter *facade-exports*
-  '(start stop refresh call-in-wm spawn *wm* *layout* master-stack
-    rect rect-x rect-y rect-width rect-height split-evenly
-    wm-windows wm-area window-rect window-width window-height
+  '(start stop refresh call-in-wm spawn *wm*
     bind unbind defkeymap *root-keymap* parse-key invalid-key
-    spawn-terminal focus-previous close-window)
+    spawn-terminal focus-previous close-window
+    share-h share-v master-stack overlay placement
+    rect rect-x rect-y rect-width rect-height
+    split-weighted rule-traits make-rule-traits
+    current-cell cell-tree cell-plan edit-tree *layouts* *new-window-position*
+    container child tree-windows tree-set-rule tree-set-param
+    wm-windows wm-area window-width window-height)
   "The curated facade API: every name is an external symbol of ORRERY.")
 
+(defun external-symbol-names (package)
+  "The names of PACKAGE's external symbols, sorted."
+  (let ((names '()))
+    (do-external-symbols (symbol package)
+      (push (symbol-name symbol) names))
+    (sort names #'string<)))
+
 (test facade-exports-public-api
-  "Each name in the curated API is an external symbol of the ORRERY facade."
-  (dolist (name *facade-exports*)
-    (multiple-value-bind (symbol status) (find-symbol (string name) "ORRERY")
-      (is (not (null symbol))
-          "~S names no symbol accessible in package ORRERY" name)
-      (is (eq :external status)
-          "~S should be exported from ORRERY, but its status is ~S"
-          name status))))
+  "The external symbols of ORRERY are exactly the curated API."
+  (let* ((expected (sort (mapcar #'string *facade-exports*) #'string<))
+         (actual (external-symbol-names "ORRERY")))
+    (is (null (set-difference expected actual :test #'string=))
+        "missing from ORRERY's exports: ~S"
+        (set-difference expected actual :test #'string=))
+    (is (null (set-difference actual expected :test #'string=))
+        "unexpected ORRERY exports: ~S"
+        (set-difference actual expected :test #'string=))))

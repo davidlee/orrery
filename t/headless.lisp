@@ -134,6 +134,38 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
   "How many windows the WM manages."
   (in-wm (length (wm-windows *wm*))))
 
+(defun tree-window-count ()
+  "How many windows the current cell's tree holds."
+  (in-wm (length (tree-windows (cell-tree (current-cell *wm*))))))
+
+(defun spawn-windows (count)
+  "Spawn COUNT foot windows and wait until the current cell's tree holds that
+many more; fail the test run if they do not all arrive."
+  (let ((target (+ (tree-window-count) count)))
+    (loop repeat count do (spawn "foot"))
+    (unless (wait-for (lambda () (>= (tree-window-count) target)))
+      (error "Expected ~D window~:P in the tree, found ~D."
+             target (tree-window-count)))))
+
+(defun plan-sizes-reported-p ()
+  "True when the stored plan is not empty, every entry has a positive area, and
+every window has reported the size its entry gives it."
+  (in-wm (let ((plan (cell-plan (current-cell *wm*))))
+           (and plan
+                (every (lambda (entry)
+                         (let ((rect (placement-rect (cdr entry)))
+                               (window (car entry)))
+                           (and (plusp (rect-width rect))
+                                (plusp (rect-height rect))
+                                (= (rect-width rect) (window-width window))
+                                (= (rect-height rect) (window-height window)))))
+                       plan)))))
+
+(defun await-plan-sizes ()
+  "Wait until the windows' reported sizes equal the stored plan's."
+  (is-eventually (plan-sizes-reported-p)
+                 "windows never reported the planned sizes"))
+
 (defun wait-for-seat ()
   "Wait until the WM has a seat; fail the test if none arrives."
   (is-eventually (in-wm (current-seat)) "river announced no seat"))

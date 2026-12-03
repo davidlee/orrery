@@ -10,16 +10,6 @@ width or height is a type error, so a rule that computes one fails at once."
   (width 0 :type (rational 0))
   (height 0 :type (rational 0)))
 
-(defun split-evenly (start length count)
-  "Divide the span [START, START+LENGTH) into COUNT adjacent (offset . size)
-pieces. The last piece takes the remainder."
-  (let ((size (floor length count)))
-    (loop for i below count
-          for offset = (+ start (* i size))
-          collect (cons offset (if (= i (1- count))
-                                   (- (+ start length) offset)
-                                   size)))))
-
 (defun split-weighted (start length weights)
   "Divide the span [START, START+LENGTH) into adjacent (offset . size) pieces
 sized in proportion to WEIGHTS, positive rationals. Exact: no rounding, so the
