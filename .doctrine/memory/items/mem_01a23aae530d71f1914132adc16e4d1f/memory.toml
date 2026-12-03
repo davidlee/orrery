@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23aae530d71f1914132adc16e4d1f"
+memory_key = "mem.fact.wayland.protocol-reload-clobbers-handlers"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Loading a generated protocol system again replaces orrery's event handlers"
+summary = "A repeat asdf:load-system of a cl-wayland-client protocol system reloads it and its default event methods overwrite orrery's handlers; reload orrery instead (ISS-003)"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src/river.lisp", "orrery.asd"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f27d03cc290976adaaa71504d91a3d8569f7b11d"
+ref_name = ""
+checkout_state_id = "f336c56ef1649cb71680a277b36073d501cb420c2f04b03c55d54b868dbc7cd2"
+base_commit = "ceeebcb20ed0e570d741a43f262212acde740213"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-002"
+
