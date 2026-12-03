@@ -1,0 +1,3 @@
+- `sb-thread:wait-on-semaphore` takes `:timeout` of type `(or null (float (0.0)) (rational (0)))`: strictly positive. `0` signals TYPE-ERROR.
+- Seen in ISS-001 (2026-12-03): a sliced deadline loop clamped the last slice with `(max 0 …)`; the TYPE-ERROR escaped `call-in-wm` before it abandoned the request, so the "timed-out" closure ran later anyway. A loose `(signals error …)` test hid the cause.
+- How to apply: in a deadline loop, test `(plusp left)` before waiting; assert the specific condition in tests, not `error`.

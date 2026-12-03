@@ -98,6 +98,7 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 
 | phase | what | why | tier |
 |---|---|---|---|
+| PHASE-04 | worker choice per task on fit (Sonnet capsule-workers for test authoring and implementation; Opus for review; pi for cheap probes) | user ruling 2026-12-03 relayed by seat: pick the best model for the job, cost no constraint; Sonnet chosen for adherence (each prior phase had a defective pi test) | decided |
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

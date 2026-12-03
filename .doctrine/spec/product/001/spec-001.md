@@ -50,7 +50,7 @@ Later (not required for v1; candidates for revision of this spec):
 - Tabbed and stacked containers: one window shown, with a title bar per
   window in a row (tabbed) or a list (stacked). A container with a single
   tab stays visibly a container. Needs title bars drawn by the WM (the
-  overlays above). See §8 OQ-9.
+  overlays above). Wanted soon after v1 (§8 OQ-9).
 - Pinned windows: a window shown in every context. See §8 OQ-10.
 - Pointer resize of tiled windows (DEC-017 defers it; v1 resizes by key).
 - Empty containers that persist without a window.
@@ -257,6 +257,7 @@ waited for.
 - **OQ-9: Are tabbed containers needed before daily use?** The author uses
   tabbed containers in umbriel today. If they are part of the daily
   workflow gate (§5), they and the WM-drawn title bars they need move from
-  "Later" into scope.
+  "Later" into scope. **Resolved 2026-12-03 (author):** not before v1;
+  wanted soon after. They stay in "Later".
 - **OQ-10: Pinned windows and scratchpads.** A pinned window shows in every
   context; so does a global scratchpad (OQ-4). One mechanism or two?

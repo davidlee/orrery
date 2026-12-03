@@ -17,3 +17,33 @@ threading model; both are implementation bugs.
 
 Test against headless river (`t/headless.lisp`): refresh racing stop; a
 call-in-wm that times out does not run later.
+
+## Fix (2026-12-03, branch `iss-001-session-gate`, worktree `../orrery-iss-001`)
+
+Not yet merged. Both bugs reproduced red first: the race test crashed SBCL
+with an unhandled memory fault; the timed-out closure ran a second later.
+
+- `src/model/gate.lisp` (new, L1): a lock plus an open flag.
+  `through-gate` runs a send while open; `close-gate` waits for anyone
+  inside, then shuts it. The WM thread closes the WM's gate in `run`'s
+  cleanup, before destroying the manager and disconnecting the display.
+- `src/session/session.lisp`: every send from another thread goes through
+  `send` (gate + flush). `refresh`, `call-in-wm`, `spawn` signal
+  `not-running` when `*wm*` is NIL or the gate is closed. `stop` sends only
+  through the gate, and always joins the WM thread.
+- `call-in-wm`: each request is claimed by CAS, `:pending` → `:running`
+  (WM thread) or `:abandoned` (caller). A caller that times out abandons
+  it and gets `no-answer`; the closure never runs. If the WM stops while a
+  caller waits, it gets `not-running` at once, not after its timeout.
+
+Tests: `t/gate.lisp` (unit: open, closed, close waits for a sender);
+`t/shutdown.lisp` (headless: refuse before start / after stop / after river
+finishes; timed-out call never runs; pending call fails promptly on stop;
+`refresh` racing `stop` ×10). `just test` 299/299, `just integration`
+35/35, `just lint` 0 warnings.
+
+Merge note: main's uncommitted SL-002 work adds an xkb-bindings destroy to
+`run`'s cleanup; keep `close-gate` first in that cleanup.
+
+Not fixed: the vendored `wl_display_flush` binding signals an error when
+the socket buffer is full (EAGAIN), seen only under a busy `refresh` loop.

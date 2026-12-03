@@ -101,8 +101,10 @@ rules, and part of REQ-008 and REQ-014.
   command mechanism come from it. Designing before it lands risks
   designing against code that moves.
 - **QUE-005 (client-refused sizes).** Today `window-width` and
-  `window-height` record what the client took. Design must say whether the
-  plan carries the confirmed size, or defer it explicitly.
+  `window-height` record what the client took. Answered 2026-12-03: the
+  plan holds cells only; `render` aligns a mismatched window in its cell
+  (centred if smaller, top-left if larger). Min-size-aware `share` is
+  deferred (IMP-010). Design adopts this.
 - **Hide and show.** `overlay` needs river's requests for hiding a window.
   Research must confirm the request names, and that they are legal in a
   manage sequence.

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23ba6ffa17ab1aa4d6df84d859cbf"
+memory_key = "mem.fact.orrery.sbcl-semaphore-zero-timeout"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "SBCL wait-on-semaphore rejects :timeout 0"
+summary = "sb-thread:wait-on-semaphore signals TYPE-ERROR for :timeout 0; a deadline loop must stop before passing a non-positive remainder"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src/session/session.lisp"]
+globs = []
+commands = []
+tags = ["sbcl", "threads"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "bf71c31e00dc1dee66f17949d45042b98f6e4c06"
+ref_name = ""
+checkout_state_id = "56312912c6d771c6e586cb0a6c0bc62732631675019c45edb862b14a9fd012c9"
+base_commit = "4f3446bf907f37b6fd876aa67ebb9f53e5854e77"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
