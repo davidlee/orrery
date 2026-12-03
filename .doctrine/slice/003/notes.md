@@ -359,6 +359,50 @@ on review: it promotes, as specified. Nothing is open from VH-1.
   say the readers return shared lists. The rest of the README vocabulary is
   PHASE-10/EX-5.
 
+## PHASE-10 verification (2026-12-04)
+
+- EX-1 landed alone first, with no src change: e70e3f68 adds
+  `render-sends-each-operation` (t/cell.lisp). Its setup is an overlay root
+  over three windows on an 800x600 output at origin (100, 50). It runs
+  arrange and render, moves the focus, then runs arrange and render again,
+  and compares the whole list of recorded requests each time. It records the
+  five rwm requests by rebinding them with with-rule-functions.
+- F-1 negative check. A REPL script swaps `orrery.wm::send-operation` in the
+  loaded image for a wrapper that drops one operation kind, runs the test,
+  and restores the original. Result: unsuppressed PASS; with :show, :hide,
+  :position or :top suppressed, FAIL each time.
+- The rest of the phase is in b0a12e49. Each EX started from a red test: replan
+  4 red (undefined function); `no-seat-has-no-focus` red; the rule renames 12
+  red; the thread guard 3 red; the facade exports red ("missing from ORRERY's
+  exports").
+- Choices within scope:
+  - current-seat checks the thread only when `*seat*` is unbound. `*seat*` is
+    bound only during a press, which runs on the WM thread.
+  - The guard's message is "orrery: WM state read off the WM thread; use
+    call-in-wm."
+  - The cell defstruct has `(:predicate nil)`.
+  - Fixtures: `make-test-wm (&key tree seats focus area)`. SEATS defaults to
+    one seat; pass `'()` for none. FOCUS is a list of windows. AREA is
+    (x y width height).
+  - `sized-output (width height &key x y)`.
+  - The command helper is `run-command (wm command &rest arguments)`. It has
+    no user yet; PHASE-11 migrates the old tests onto it.
+- VA-1 (read and grep): cell-% appears only in cell.lisp; *wm* and
+  current-cell are in wm.lisp; src/wm has no notinline; seat-%focus-history
+  appears only in seat.lisp; no focused-window or primary-focus remains;
+  commands.lisp's header states the WM-thread rule once; packages.lisp has
+  test-hook sections; the README example rule uses `orrery:child-weight`.
+  src/, t/, README and orientation contain none of *layouts*, set-layout,
+  cycle-layout or next-layout.
+- VA-2 (host): `just gate` 1023/1023, lint 0; `just integration` 151/151.
+  Integration passes with the thread guard on, so it found no off-thread
+  reads. `verify-vt 3`: every VT of PHASE-01..10 passes.
+- Follow-up candidate: `not-running` and `no-answer` are conditions a REPL
+  user meets, yet the facade does not export them.
+- PHASE-06/VT-2 and VT-3 `expects` prose still says cycle-layout/set-layout.
+  Only the keywords were in EX-10's mandate, so the prose is left for
+  reconcile.
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
