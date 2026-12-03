@@ -56,6 +56,94 @@ without it keeps the defaults (an opaque rule)."
                collect `(setf (rule-traits ,var) (make-rule-traits ,@initargs)))
      ,@body))
 
+(defun call-with-rule-functions (definitions thunk)
+  "Call THUNK with each (SYMBOL . FUNCTION) of DEFINITIONS installed as the
+global function of its symbol, then restore the old definition (or leave the
+symbol unbound if it had none)."
+  (let ((saved (loop for (symbol) in definitions
+                     collect (cons symbol (and (fboundp symbol)
+                                               (fdefinition symbol))))))
+    (unwind-protect
+         (progn (loop for (symbol . function) in definitions
+                      do (setf (fdefinition symbol) function))
+                (funcall thunk))
+      (loop for (symbol . old) in saved
+            do (if old
+                   (setf (fdefinition symbol) old)
+                   (fmakunbound symbol))))))
+
+(defmacro with-rule-functions (bindings &body body)
+  "For the extent of BODY, give each symbol a rule function: BINDINGS are
+(SYMBOL-FORM FUNCTION-FORM). Works on WITH-RULES symbols and on global rules,
+which get their old definition back."
+  `(call-with-rule-functions
+    (list ,@(loop for (symbol function) in bindings
+                  collect `(cons ,symbol ,function)))
+    (lambda () ,@body)))
+
 (defmacro is-tree (expected-form actual-tree)
   "Check that ACTUAL-TREE reads as EXPECTED-FORM, so a failure prints data."
   `(is (equal ,expected-form (tree-form ,actual-tree))))
+
+;;; Rects, plans and operations as data
+
+(defparameter *tile* (rect 10 20 120 60)
+  "The rect the rule and plan tests lay out: an offset origin catches a rule
+that forgets x or y.")
+
+(defun placement-form (placement)
+  "PLACEMENT as data: (x y width height), plus :hidden when not visible."
+  (let ((rect (placement-rect placement)))
+    (append (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect))
+            (unless (placement-visible-p placement) '(:hidden)))))
+
+(defun plan-form (plan)
+  "PLAN as data: ((window x y width height [:hidden]) ...), in plan order."
+  (loop for (window . placement) in plan
+        collect (cons window (placement-form placement))))
+
+(defun plan-from-form (form)
+  "A plan from the literal ((window x y width height [:hidden]) ...): the
+inverse of PLAN-FORM, so operations tests need no evaluation."
+  (loop for (window x y width height hidden) in form
+        collect (cons window (placement (rect x y width height) (null hidden)))))
+
+(defun plan-difference (expected-form actual-form)
+  "NIL when the two plan forms are equal, else (WINDOW EXPECTED-ENTRY
+ACTUAL-ENTRY) for the first position where they differ; an entry is NIL where
+one plan is shorter."
+  (let ((expected-rest expected-form)
+        (actual-rest actual-form))
+    (loop while (or expected-rest actual-rest)
+          do (let ((expected (pop expected-rest))
+                   (actual (pop actual-rest)))
+               (unless (equal expected actual)
+                 (return (list (car (or expected actual)) expected actual)))))))
+
+(defun is-plan (expected-form actual-plan)
+  "Check that ACTUAL-PLAN reads as EXPECTED-FORM, reporting the first window
+whose entry differs."
+  (let ((difference (plan-difference expected-form (plan-form actual-plan))))
+    (is (null difference) "plan differs at ~S: expected ~S, got ~S"
+        (first difference) (second difference) (third difference))))
+
+(defun multiset-remove (items from)
+  "FROM without one occurrence (by EQUAL) of each of ITEMS."
+  (let ((rest (copy-list from)))
+    (dolist (item items rest)
+      (setf rest (remove item rest :test #'equal :count 1)))))
+
+(defun is-operations (expected actual)
+  "Check that ACTUAL holds the same operations as EXPECTED in any order, except
+that a (:top w) must be last and the same on both sides."
+  (let ((missing (multiset-remove actual expected))
+        (extra (multiset-remove expected actual))
+        (expected-top (find :top expected :key #'first))
+        (actual-top (find :top actual :key #'first)))
+    (is (and (null missing) (null extra)) "operations missing ~S, extra ~S"
+        missing extra)
+    (is (equal expected-top actual-top)
+        "the :top operation differs: expected ~S, got ~S"
+        expected-top actual-top)
+    (is (or (null actual-top) (eq :top (first (car (last actual)))))
+        ":top is not last in ~S" actual)))

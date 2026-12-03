@@ -31,6 +31,9 @@
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:master-stack-move-edge
    #:ignore-edge-move
+   ;; evaluator and plan
+   #:invalid-placements #:invalid-placements-rule #:active-child #:evaluate
+   #:leaf-placement #:plan-placement #:arrange-operations #:render-operations
    ;; layout (the spike, until PHASE-05)
    #:*layout* #:spike-master-stack
    ;; mailbox

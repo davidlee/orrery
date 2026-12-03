@@ -44,19 +44,9 @@
 ;;;; The built-in rules and edge moves. See design § Rules → Built-in rules
 ;;;; and § The tree and its edits → Resize: moving an edge.
 ;;;;
-;;;; WITH-RULES and IS-TREE come from t/tree-literal.lisp. An untraited rule
+;;;; WITH-RULES, IS-TREE, *TILE* and PLACEMENT-FORM come from t/tree-literal.lisp. An untraited rule
 ;;;; here is a bare MAKE-SYMBOL.
 ;;;; Built-in traits are only ever read, never set.
-
-(defparameter *tile* (rect 10 20 120 60)
-  "The rect the rule tests lay out: an offset origin catches a rule that
-forgets x or y.")
-
-(defun placement-form (placement)
-  "PLACEMENT as data: (x y width height), plus :hidden when not visible."
-  (let ((rect (placement-rect placement)))
-    (append (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect))
-            (unless (placement-visible-p placement) '(:hidden)))))
 
 (defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
   "The placements, as data, that RULE gives the children written as

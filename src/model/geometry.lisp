@@ -45,12 +45,22 @@ centred on each axis where it is smaller than RECT, else at RECT's origin."
   (values (+ (rect-x rect) (centred-offset (rect-width rect) width))
           (+ (rect-y rect) (centred-offset (rect-height rect) height))))
 
-(defun sendable-rect-p (rect)
-  "True when RECT, rounded as the leaf step rounds it, can be sent to river:
-its position, size and far edges each fit a signed 32-bit integer."
+(defun round-rect (rect)
+  "RECT with integer slots, rounded edge by edge (CL ROUND: halves to even) so
+neighbouring rects stay an exact partition. The one rounding both the leaf step
+and sendable-rect-p use."
   (let ((x0 (round (rect-x rect)))
         (y0 (round (rect-y rect)))
         (x1 (round (+ (rect-x rect) (rect-width rect))))
         (y1 (round (+ (rect-y rect) (rect-height rect)))))
+    (rect x0 y0 (- x1 x0) (- y1 y0))))
+
+(defun sendable-rect-p (rect)
+  "True when RECT, rounded by round-rect, can be sent to river: its position,
+size and far edges each fit a signed 32-bit integer."
+  (let ((rounded (round-rect rect)))
     (every (lambda (n) (typep n '(signed-byte 32)))
-           (list x0 y0 x1 y1 (- x1 x0) (- y1 y0)))))
+           (list (rect-x rounded) (rect-y rounded)
+                 (+ (rect-x rounded) (rect-width rounded))
+                 (+ (rect-y rounded) (rect-height rounded))
+                 (rect-width rounded) (rect-height rounded)))))
