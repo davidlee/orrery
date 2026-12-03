@@ -145,7 +145,7 @@ PHASE-07: `keymap-bind` rejects NIL with a type-error. This applies to `bind` an
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "defkeymap's target rule (a symbol is taken literally, any other form is evaluated) is not in the design, and its docstring overstates the invalid-key guarantee"
 detail = """
@@ -170,9 +170,14 @@ response = """
 The code is right; the design omits the rule. Reconcile edits design.md § Changing keymaps from the REPL to state the PHASE-04 rule: each binding is (KEY TARGET); KEY is evaluated; a symbol TARGET is taken literally; any other TARGET form is evaluated. It also states that for a new NAME, an invalid key leaves NAME bound to an empty keymap. PHASE-07 corrects the docstring to say the same: "leaves an existing NAME as it was".
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User approved raiser verification 2026-12-04 ('proceed'). The brief entry or backlog owner exists."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "target-kind reads symbol-value; design § Keymaps says 'global value' in one sentence and 'read through symbol-value' in another"
 detail = """
@@ -197,9 +202,14 @@ response = """
 Design wording only. Reconcile edits design.md § Keymaps (DEC-004) from "whose global value is a keymap" to "whose value (read through symbol-value) is a keymap", which matches the code and the section's later sentence. The `target-kind` docstring says "global value" too; PHASE-07 aligns it. No behaviour change.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User approved raiser verification 2026-12-04 ('proceed'). The brief entry or backlog owner exists."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Commands that need the WM thread are documented, not enforced; called directly from the REPL thread they send a manage-only request outside the gate"
 detail = """
@@ -224,9 +234,14 @@ response = """
 Matches the design's wording ("through call-in-wm"). Enforcing the WM-thread contract, or making the commands callable from any thread, is new behaviour, owned by IMP-017. PHASE-05's review deferred it there with the user's knowledge (notes § Autonomy log).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User approved raiser verification 2026-12-04 ('proceed'). The brief entry or backlog owner exists."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A failing press command warns with an anonymous closure, not the key and target (IMP-012)"
 detail = """
@@ -251,9 +266,14 @@ response = """
 Containment (DEC-009's real requirement) holds and is tested (failing-command-is-contained). A better message needs the work item to carry the key and target, which IMP-012 owns. IMP-012 already exists.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User approved raiser verification 2026-12-04 ('proceed'). The brief entry or backlog owner exists."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Multi-seat behaviour is unverified: two seats focusing one window (DEC-008), seat arrival and removal, adoption with no live seat"
 detail = """
@@ -277,6 +297,11 @@ disposition = "tolerated"
 response = """
 Headless river offers one seat and never removes it (research E2), so multi-seat behaviour cannot be integration-tested here. The design lists this as a known gap (§ Verification). Pure parts are unit-tested (current-seat, forget-window, removed-seat press). DEC-008 stays unverified until a multi-seat river is available. A window adopted with no live seat enters no history. This is benign: the next seat starts empty and gains focus from commands, as the design says for non-primary seats. User agreed 2026-12-04.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User approved raiser verification 2026-12-04 ('proceed'). The brief entry or backlog owner exists."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
