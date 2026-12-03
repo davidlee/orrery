@@ -10,7 +10,7 @@ created = "2026-12-03"
 updated = "2026-12-03"
 
 [scope]
-paths = ["src/package.lisp"]
+paths = ["src/packages.lisp"]
 globs = []
 commands = []
 tags = ["wayland", "lisp"]

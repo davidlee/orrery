@@ -9,7 +9,7 @@ created = "2026-12-03"
 updated = "2026-12-03"
 
 [scope]
-paths = ["src/river.lisp", "orrery.asd"]
+paths = ["src/river/river.lisp", "orrery.asd"]
 globs = []
 commands = []
 tags = []

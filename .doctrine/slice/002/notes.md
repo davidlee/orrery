@@ -29,12 +29,27 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 | ledger satisfaction (2 rounds + resync) | pi `implement` (one session) | $0.055 + $0.013 + $0.061 | full coverage, 108 rows, 30 proofs, 3 variances; orchestrator re-ran coverage check | first pass over-claimed proofs (VT-1 for EX-1, VH-1 for docstring) — caught by plan review |
 | plan review `commitments` (RV-004) | pi `judgement`, fresh | $0.059, 21 req | 17 findings: 15 fix-now, 2 tolerated | F-10 severity overstated (major→minor) |
 | plan review `sequencing` (RV-005) | pi `judgement`, fresh | $0.067, 18 req | 12 findings incl. 1 blocker (orrery/layers asd): 11 fix-now, 1 tolerated | none found |
+| plan re-verify (RV-004 F-18..21, RV-005 F-13..16) | pi `judgement`, continued sessions | $0.007 + $0.009 | 7 VERIFY, 1 REOPEN (RV-005 F-15: ledger C-41 still cited PHASE-04/EX-2); orchestrator fixed C-41 + 2 stale `how` texts | none found |
+| sandbox probes (PHASE-01) | pi `read`/`implement` | ~$0.004 | sandbox lacks direnv and the wayland protocol store paths → `.doctrine/state/dev-env.sh` + copied XMLs; unit+lint run, integration cannot (headless river fails) | n/a |
+| PHASE-01 T1 package split | pi `implement` | $0.025, 21 req | pure move verified (bodies identical), exports each justified by a user | omitted `orrery.foreign` from every layer's :use (EX-1); fixed by orchestrator |
+| PHASE-01 T2 layer tests (red) | pi `implement`, fresh | $0.034, 20 req | 6 VT-1 tests + fixture macro; red with NIL stubs | **inverted fixture layers** in upward-use/upward-import (layer 1 using layer 0, i.e. downward) — red for the wrong reason; caught by T3 worker, fixed by orchestrator. Also orrery-tree-is-clean passed vacuously vs a NIL stub → orchestrator added tree-violations-finds-planted-reference |
+| PHASE-01 T3 checker + lint (green) | pi `implement`, fresh (separate from T2) | $0.029, 19 req | all green; VA-1 control passed | `sources-of` counted inherited re-exports as imports (contra its docstring); orchestrator switched to present-symbols. Brief bug (mine): told it `git diff src/` would be empty with T1 uncommitted — cancelled and corrected before any edit |
+
+## PHASE-01 verification (VA-3, 2026-12-03, orchestrator)
+
+- `just test`: 79 checks, 0 failures; VT-1 names present: upward-use-is-a-violation, upward-import-is-a-violation, downward-and-unknown-ignored, qualified-upward-reference-found, orrery-tree-is-clean, facade-exports-public-api (+ tree-violations-finds-planted-reference).
+- `just integration`: 4 checks, 0 failures; VT-2 layout-reaches-windows-and-reloads-live passes after the split.
+- `just lint`: 0 warnings, 0 layer violations.
+- VA-1: appended `(orrery.session:call-in-wm …)` to src/model/geometry.lisp → lint exit 1, `layer: …/src/model/geometry.lisp: orrery.session:call-in-wm`; restored → 0. An upward `:use` in packages.lisp is caught earlier by the reader (package not yet defined), as design § The layer check expects.
+- VA-2: packages.lisp, orrery.asd, t/package.lisp read against EX-1/EX-3/EX-6: conform (after adding orrery.foreign uses). The facade docstring's defkeymap bullet waits for PHASE-04 (no keymaps yet).
+- Facade docstring: fresh image once after the split (DEC-015). Memory path scopes repointed to new file locations.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · /plan done (design locked rev 63; plan reviews RV-004/RV-005 verified + concluded; phases materialised; status ready) · next /phase-plan PHASE-01
+fresh-as-of: 2026-12-03 · PHASE-01 complete (layer packages + layer check; uncommitted) · next /phase-plan PHASE-02
 
 ### Produced
+- PHASE-01: src/packages.lisp (7 packages), src/<layer>/ moves, scripts/layers.lisp (orrery/layers), lint layer check, t/layers.lisp
 - Scope: slice-002.md (ceeebcb2; revised in design, uncommitted)
 - Research: research/research.md (gitignored; E1–E4 in research/raw/experiments.md; gliver survey research/raw/gliver-survey.md)
 - ISS-003: reloading a generated protocol system replaces orrery's handlers
@@ -47,6 +62,7 @@ fresh-as-of: 2026-12-03 · /plan done (design locked rev 63; plan reviews RV-004
 - RV-004 (plan review: commitments, F-1..F-21), RV-005 (plan review: sequencing, F-1..F-16): all verified, both concluded
 
 ### Learned
+- mem.fact.orrery.pi-sandbox-dev-env: pi sandbox needs .doctrine/state/dev-env.sh; integration is orchestrator-only
 - mem.fact.wayland.protocol-reload-clobbers-handlers (E4)
 - mem.fact.orrery.agent-shell-dev-env: run just/sbcl via `direnv exec .`
 - mem.fact.river.xkb-binding-matching (river source; bind base keysym + Shift)
@@ -56,7 +72,7 @@ fresh-as-of: 2026-12-03 · /plan done (design locked rev 63; plan reviews RV-004
 
 ### Open
 - Further design review: none needed (2026-12-03). RV-003 (GPT, cross-checked by pi) verified F-1..F-3; residual risk is empirical, not design: first red integration run must confirm wtype Shift path, cat-in-foot line delivery, and that skipping the focus_window request makes the client-side focus test fail (F-3 negative control).
-- Next: /phase-plan PHASE-01, then /execute (pi workers via /pi-orchestrate)
+- Next: commit PHASE-01 (needed before `slice verify-vt` attributes VT-1/VT-2), then /phase-plan PHASE-02 (pi workers via /pi-orchestrate)
 - Raiser acts (verify/conclude) by the orchestrator need the user's explicit permission (classifier block on RV-003; user granted for RV-004/RV-005 2026-12-03)
 - Plan assumptions to verify at first red run: cat-in-foot (PHASE-03), river accepts 2nd WM connection after stop (PHASE-04 keymap-survives-restart, fallback stated), wtype Shift path (PHASE-06 shift-binding-fires)
 - User ruling 2026-12-03 (RV-003 F-2): defkeymap resets on reload (defparameter semantics), not seed-once

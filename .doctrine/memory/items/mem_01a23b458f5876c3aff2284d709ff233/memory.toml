@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23b458f5876c3aff2284d709ff233"
+memory_key = "mem.fact.orrery.pi-sandbox-dev-env"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "pi workers' sandbox lacks the dev env: source .doctrine/state/dev-env.sh; integration cannot run there"
+summary = "quotient pi workers have no direnv and no wayland protocol store paths; source .doctrine/state/dev-env.sh for just test/lint; just integration fails in the sandbox, so the orchestrator runs it"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = ["just test", "just integration"]
+tags = ["pi", "quotient", "dev-env"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b20985484c09756fff8758c1f44b40078b0becb4"
+ref_name = ""
+checkout_state_id = "87fd6196dc451989d5baf238424232ee2ce620b6c55d19f7badb2bfc15f1cd55"
+base_commit = "152b50ee7c628b649d9bae95547e93c2ec41fa9e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-002"
+

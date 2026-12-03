@@ -10,7 +10,7 @@ created = "2026-12-03"
 updated = "2026-12-03"
 
 [scope]
-paths = ["src/wm.lisp"]
+paths = ["src/wm/wm.lisp"]
 globs = ["t/**"]
 commands = []
 tags = ["river", "foot"]
