@@ -77,11 +77,11 @@
 ;;; so CLOSE-WINDOW has nothing to send; hand-built windows have no proxy, so a
 ;;; request would signal.
 
-(test focus-previous-with-one-window-changes-nothing
+(test focus-last-with-one-window-changes-nothing
   (let ((seat (make-seat :seat-a)))
     (focus-window seat 'w1)
     (let ((*seat* seat))
-      (is (null (focus-previous))))
+      (is (null (focus-last))))
     (is (equal '(w1) (seat-focus-history seat)))))
 
 (test close-window-without-focus-sends-nothing
@@ -91,8 +91,58 @@
 (test commands-without-a-seat-return-nil
   (let ((*wm* (wm-with-seats)))
     (is (null (current-seat)))
-    (is (null (focus-previous)))
+    (is (null (focus-last)))
     (is (null (close-window)))))
+
+;;; Tree-order focus: FOCUS-NEXT and FOCUS-PREVIOUS walk TREE-WINDOWS of the
+;;; current cell's tree, wrapping, whatever the focus history says.
+
+(defun focus-after (command form &rest focused)
+  "The focus of a seat after COMMAND runs on a WM whose cell holds the tree
+FORM, once the seat has focused each of FOCUSED in order. The WM is built by
+hand (WM-WITH-CELL loads later)."
+  (let ((seat (make-seat :seat-a))
+        (wm (make-instance 'wm :cell (make-cell :tree (tree-of form)))))
+    (setf (wm-seats wm) (list seat))
+    (dolist (window focused)
+      (focus-window seat window))
+    (let ((*wm* wm))
+      (funcall command))
+    (seat-focus seat)))
+
+(test focus-next-and-previous-follow-tree-order-not-history
+  ;; history reads (c a), then (a c): the MRU window is never the tree neighbour
+  (is (eq 'b (focus-after #'focus-next '(share-h () a b c d) 'c 'a)))
+  (is (eq 'b (focus-after #'focus-previous '(share-h () a b c d) 'a 'c))
+      "expected c's tree predecessor b, not the MRU window a"))
+
+(test focus-next-and-previous-wrap-at-both-ends
+  (is (eq 'a (focus-after #'focus-next '(share-h () a b c) 'c)))
+  (is (eq 'c (focus-after #'focus-previous '(share-h () a b c) 'a))))
+
+(test focus-next-and-previous-walk-nested-trees-depth-first
+  (let ((form '(master-stack () a (share-v () b c) d)))
+    (is (eq 'b (focus-after #'focus-next form 'a)))
+    (is (eq 'c (focus-after #'focus-next form 'b)))
+    (is (eq 'd (focus-after #'focus-next form 'c)))
+    (is (eq 'a (focus-after #'focus-next form 'd)))
+    (is (eq 'c (focus-after #'focus-previous form 'd)))
+    (is (eq 'b (focus-after #'focus-previous form 'c)))
+    (is (eq 'a (focus-after #'focus-previous form 'b)))
+    (is (eq 'd (focus-after #'focus-previous form 'a)))))
+
+(test focus-next-and-previous-with-no-usable-focus-change-nothing
+  ;; no focus: nothing to move from
+  (is (null (focus-after #'focus-next '(share-h () a b))))
+  (is (null (focus-after #'focus-previous '(share-h () a b))))
+  ;; a focus that is not in the tree: no neighbour
+  (is (eq 'z (focus-after #'focus-next '(share-h () a b) 'z)))
+  (is (eq 'z (focus-after #'focus-previous '(share-h () a b) 'z))))
+
+(test tree-order-focus-without-a-seat-changes-nothing
+  (let ((*wm* (wm-with-seats)))
+    (finishes (focus-next))
+    (finishes (focus-previous))))
 
 ;;; Presses: PRESS-BINDING turns a river press into work for the mailbox. The
 ;;; keymap is *TEST-KEYMAP*, bound per test, never *ROOT-KEYMAP*. Commands are

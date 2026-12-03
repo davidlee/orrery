@@ -120,7 +120,15 @@ mailbox and gate locks."))
         #:orrery.wm
         #:orrery.river
         #:orrery.session)
-  (:export #:spawn-terminal #:focus-previous #:close-window)
+  (:export
+   #:spawn-terminal #:close-window
+   ;; focus
+   #:focus-last #:focus-next #:focus-previous
+   ;; tree edits
+   #:swap-next #:swap-previous #:promote #:cycle-layout #:set-layout
+   ;; resizing
+   #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
+   #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery
@@ -148,7 +156,10 @@ mailbox and gate locks."))
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; default commands
-   #:spawn-terminal #:focus-previous #:close-window)
+   #:spawn-terminal #:close-window #:focus-last #:focus-next #:focus-previous
+   #:swap-next #:swap-previous #:promote #:cycle-layout #:set-layout
+   #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
+   #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation
    "The REPL API: the facade over the layer packages, with no code of its own.
 

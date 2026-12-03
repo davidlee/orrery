@@ -197,7 +197,10 @@ reference in a higher layer's file, and files directly under src/, are not."
 (defparameter *facade-exports*
   '(start stop refresh call-in-wm spawn *wm*
     bind unbind defkeymap *root-keymap* parse-key invalid-key
-    spawn-terminal focus-previous close-window
+    spawn-terminal close-window focus-last focus-next focus-previous
+    swap-next swap-previous promote cycle-layout set-layout
+    *resize-step* move-edge grow-left grow-right grow-up grow-down
+    shrink-left shrink-right shrink-up shrink-down
     share-h share-v master-stack overlay placement
     rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits

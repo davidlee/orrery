@@ -69,6 +69,7 @@
                (:file "focus-history")
                (:file "seat")
                (:file "cell")
+               (:file "commands")
                (:file "reconcile")
                (:file "session")
                (:file "generator"))
