@@ -352,7 +352,7 @@ on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · PHASE-01..08 completed; ready for /audit · 9ab7b4ba
+fresh-as-of: 2026-12-04 · audit open on RV-010 (dispositioned, not concluded); PHASE-09+ to be planned · f07dea16
 
 ### Produced
 
@@ -363,6 +363,8 @@ fresh-as-of: 2026-12-04 · PHASE-01..08 completed; ready for /audit · 9ab7b4ba
   04 bf10ac02, 05 fafde529, 06 8e5e04fc, 07 69ec2236, 08 20f217ae (docs)
 - Backlog raised in the run: IMP-020, CHR-004, CHR-005; RSK-002 (closed obsolete)
 - RV-007 F-4 verified by the raiser (5da4478d); VH-1 passed (9ab7b4ba)
+- Audit: RV-010 (43 findings; Synthesis + Reconciliation Brief); RV-011 (Codex, merged into RV-010, withdrawn)
+- Audit follow-ups: IMP-021..IMP-026, RSK-003
 
 ### Learned
 
@@ -380,12 +382,15 @@ fresh-as-of: 2026-12-04 · PHASE-01..08 completed; ready for /audit · 9ab7b4ba
   ASDF mtime races (§ PHASE-0N verification).
 - Any `in-wm`/`call-in-wm` requests a manage sequence, so it can mask a
   broken trigger; observe passively (`in-wm-settled`, PHASE-07).
+- Audit (RV-010): the slice's weak spots are ownership (plan writers, load
+  order, mutable published values) and an untested L2 render applier, not
+  layering; blind multi-lens review + execution-based fact-checking refuted
+  nothing.
 
 ### Open
 
-- `/audit SL-003` (next)
-- Deferred backlog: IMP-020, CHR-004, CHR-005 (frozen path)
-- Audit flags in § Autonomy log ("flag for audit")
-- QUE-006; RSK-001
-- Governance wording deferred to reconciliation: design § Code impact →
-  Governance
+- PHASE-09+ (refactor) for RV-010's 27 fix-now findings: `/plan` (next), then
+  verify those findings, conclude RV-010, `/reconcile` per its brief
+- PHASE-09+ closes CHR-004 (RV-010 F-4) and IMP-020 (F-33); CHR-005 deferred (frozen path)
+- QUE-006; RSK-001; RSK-003
+- Governance wording: RV-010 Reconciliation Brief (F-43)
