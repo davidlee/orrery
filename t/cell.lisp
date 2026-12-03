@@ -230,3 +230,61 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
   (let ((wm (wm-with-cell (make-cell :tree (tree-of '(master-stack () a b)))
                           (make-seat :seat))))
     (finishes (render wm))))
+
+;;; The appliers: the river requests arrange and render send
+
+(defun requests-sent (thunk)
+  "Call THUNK with the five river requests SEND-OPERATION makes recording
+instead of sending; return the requests, oldest first, each as
+(REQUEST TARGET . ARGUMENTS)."
+  (let ((sent '()))
+    (flet ((recorder (request)
+             (lambda (target &rest arguments)
+               (push (list* request target arguments) sent))))
+      (with-rule-functions
+          (('rwm:river-window-v1-propose-dimensions
+            (recorder :propose-dimensions))
+           ('rwm:river-window-v1-show (recorder :show))
+           ('rwm:river-window-v1-hide (recorder :hide))
+           ('rwm:river-node-v1-set-position (recorder :set-position))
+           ('rwm:river-node-v1-place-top (recorder :place-top)))
+        (funcall thunk)))
+    (nreverse sent)))
+
+(defun sized-window (proxy node width height)
+  "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
+  (let ((window (make-window proxy node)))
+    (setf (window-width window) width
+          (window-height window) height)
+    window))
+
+(test render-sends-each-operation
+  ;; An 800x600 output at (100 50). W2 is smaller on both axes, so render
+  ;; centres it: (100 + 200, 50 + 150).
+  (let* ((w1 (sized-window :w1 :w1-node 800 600))
+         (w2 (sized-window :w2 :w2-node 400 300))
+         (w3 (sized-window :w3 :w3-node 800 300))
+         (seat (make-seat :seat))
+         (wm (wm-with-cell (make-cell :tree (tree-of (list 'overlay nil
+                                                           w1 w2 w3)))
+                           seat))
+         (output (sized-output 800 600))
+         (proposals '((:propose-dimensions :w1 800 600)
+                      (:propose-dimensions :w2 800 600)
+                      (:propose-dimensions :w3 800 600))))
+    (setf (output-x output) 100
+          (output-y output) 50)
+    (push output (wm-outputs wm))
+    (focus-window seat w1)
+    (is (equal (append proposals
+                       '((:show :w1) (:set-position :w1-node 100 50)
+                         (:hide :w2) (:hide :w3)
+                         (:place-top :w1-node)))
+               (requests-sent (lambda () (arrange wm) (render wm)))))
+    (focus-window seat w2)
+    (is (equal (append proposals
+                       '((:hide :w1)
+                         (:show :w2) (:set-position :w2-node 300 200)
+                         (:hide :w3)
+                         (:place-top :w2-node)))
+               (requests-sent (lambda () (arrange wm) (render wm)))))))
