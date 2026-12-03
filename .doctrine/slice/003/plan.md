@@ -72,9 +72,23 @@ before wiring.
   (PHASE-01), plan literal and operations matcher (PHASE-03), generators
   (PHASE-04), the size-settle and spawn helpers (PHASE-05), the passive
   observer, rule-redefinition and skip helpers (PHASE-07).
+- **The spike's `master-stack`.** The spike's two-argument `master-stack`
+  lives in `orrery.model`, where the new rule of the same name goes.
+  PHASE-02 renames the spike function `spike-master-stack` first (RV-009
+  F-1), so the spike keeps working until PHASE-05 retires it.
 - **Integration host.** The pi worker sandbox cannot run `just integration`.
-  PHASE-05 and PHASE-07 carry that as an entry criterion; every phase's
-  orchestrator VA runs it on the host.
+  PHASE-05, PHASE-06 and PHASE-07 carry that as an entry criterion; every
+  phase's orchestrator VA runs it on the host.
+- **Plan review** (RV-008 commitments, RV-009 sequencing). Two findings are
+  tolerated:
+  - The integration proof of live redefinition is absent from PHASE-05 to
+    PHASE-07. A unit test in PHASE-03 covers redefinition through a rule's
+    symbol (RV-009 F-5).
+  - PHASE-05 is not split. Its workers can run integration, and the cell
+    is small; the risk lies in the cutover itself (RV-009 F-6).
+- **Property-test library.** The user cleared adding `check-it` or
+  `cl-quickcheck` if `for-all` proves costly (2026-12-04). It is the one
+  permitted change to `flake.nix` (variance on C-91).
 - **Out of the phases.** Governance edits the design makes stale (ADR-004,
   CPT-002, CPT-003, DEC-008, DEC-011, DEC-017, IMP-007, REQ-009 wording) are
   deferred to reconciliation by user decision. RSK-001 (zero-area focus)

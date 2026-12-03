@@ -8,9 +8,182 @@ title = "Plan review of SL-003: commitments"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Arrange failure semantics (C-72, C-73) have no failing-path verification before or in PHASE-07"
+detail = "Design sec-6 Arrange: on any error 'warn, naming the condition; the plan stays empty'; 'A failure is contained as a warning ... so send-focus still runs. The warning repeats on each manage sequence until the rule is fixed.' Ledger C-72/C-73 are satisfied only by PHASE-05/EX-4, whose only proofs are PHASE-05/VT-2 (keywords arrangement, cell-plan, with-session: all would appear in the happy-path test 1) and PHASE-05/VA-1 (a read). PHASE-07/EX-4 observes only 'W gone from tree, plan empty, WM not finished'; nothing observes the warning, that it names the condition, that send-focus still ran, or that it repeats. Verdict 'proportionate' should be 'weak'. Fix: add a unit test (hand-built WM, wm-with-seats, rule that signals; capture the warning via handler-bind) as a PHASE-05 VT with a real keyword (e.g. the warning condition or arrange), cite it in C-72/C-73, and replace the with-session keyword floor in PHASE-05/VT-2 with something only the behaviour produces."
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-6 adds a unit test on a hand-built WM whose root rule fails: arrange warns naming the condition, leaves the stored plan empty, sends nothing, and warns again on a second call. PHASE-05/VT-1 keywords add arrange and warning. send-focus still running after a contained failure is read in PHASE-05/VA-1 (manage order) and exercised by PHASE-07 test 4 (WM not finished)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-6 adds a unit test on a hand-built WM whose root rule fails: arrange warns naming the condition, leaves the stored plan empty, sends nothing, and warns again on a second call. PHASE-05/VT-1 keywords add arrange and warning. send-focus still running after a contained failure is read in PHASE-05/VA-1 (manage order) and exercised by PHASE-07 test 4 (WM not finished)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Command behaviours (PHASE-06/EX-1..EX-3, C-04/C-78/C-79/C-82) are proven only by an agent reading, not by a VT"
+detail = "Design sec-7 commits swap-next/previous (no wrap), promote, cycle-layout (wrap; first if unlisted), set-layout, eight grow/shrink commands with sign and up/down edge mapping, no-focus no-op except layout commands acting on the root, and overlay focus-next showing the next child (REQ-010). PHASE-06/VT-1 (t/seat.lisp; keywords focus-last/focus-next/focus-previous) proves only EX-1 focus rename/wrap and EX-4; VT-2 is an export-list check. EX-4 leaves the file for the other commands 'chosen at implementation', and PHASE-06/VA-1 merely checks that such tests 'exist and pass'. A VA reading cannot catch e.g. grow/shrink sign inverted or cycle-layout not wrapping. Default keys (EX-1 table) likewise have no test. Fix: add a VT naming a test_file (e.g. t/commands.lisp) with keywords per command (swap-next, promote, cycle-layout, set-layout, grow-left, shrink-left, *resize-step*) and map it to EX-1..EX-3 in the proof rows; consider a keymap-table assertion for the default keys."
+disposition = "fix-now"
+response = "Accepted. PHASE-06/EX-4 names t/commands.lisp (orrery/tests component); new PHASE-06/VT-3 with per-command keywords (swap-next, swap-previous, promote, cycle-layout, set-layout, grow-left, shrink-down, move-edge, *resize-step*, overlay) and expects covering wrap, unlisted rule, signs, no-focus, overlay focus-next."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-06/EX-4 names t/commands.lisp (orrery/tests component); new PHASE-06/VT-3 with per-command keywords (swap-next, swap-previous, promote, cycle-layout, set-layout, grow-left, shrink-down, move-edge, *resize-step*, overlay) and expects covering wrap, unlisted rule, signs, no-focus, overlay focus-next."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Partition property drops 'rounded' (C-54, PHASE-04/EX-2)"
+detail = "Design sec-5 Properties: 'Under share-h and share-v, the children's rounded rects exactly partition the container's rounded rect.' PHASE-04/EX-2: 'the children's rects exactly partition the container's rect'. PHASE-03/EX-3 does not state the property at all, yet C-54 lists it under 03/EX-3. A property over exact rationals would pass without exercising the leaf rounding, which is the commitment (sec-4: 'the partition is exact with no remainder rule'). Fix: say 'rounded rects (plan placements) partition the rounded container rect' in PHASE-04/EX-2, and in the generator require non-integer-ratio weights so rounding matters."
+disposition = "fix-now"
+response = "Accepted. PHASE-03/EX-3 states the rounded partition under share-h and share-v; PHASE-04/EX-2 now checks the rounded rects in the plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-03/EX-3 states the rounded partition under share-h and share-v; PHASE-04/EX-2 now checks the rounded rects in the plan."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Edge-move linearity and 'no other child moves' have no criterion (C-29)"
+detail = "Design sec-3 Resize: 'The step is linear: the same number of pixels on every press' and 'Moving it shifts weight from one to the other and keeps their sum, so no other child moves.' PHASE-02/EX-3/EX-4 state delta as a fraction of the container's extent and that trade-weight keeps the sum, but not that delta converts to weight so pixels per press are constant (weights are relative; converting a share delta into weight needs the total), nor that other children's weights are unchanged. PHASE-04/EX-2's property only checks the sum of the two traded weights, which a handler that also altered a third child would satisfy. Fix: add to PHASE-02/EX-4 'a grow of delta changes the window's tile by delta x extent in rational arithmetic, repeated presses give equal steps, and weights of all other children are unchanged'; extend the PHASE-04 property to 'all other weights unchanged'; add keywords."
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-3 states that an edge move changes only the two traded weights and is linear; PHASE-02/VT-1 expects an unchanged weight for every other child; PHASE-04/EX-2's property adds 'never changes another child's weight'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-02/EX-3 states that an edge move changes only the two traded weights and is linear; PHASE-02/VT-1 expects an unchanged weight for every other child; PHASE-04/EX-2's property adds 'never changes another child's weight'."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Adopt-order consequence untested (C-71)"
+detail = "Design sec-6 Adopt: 'focused is the primary seat's focus, read before the new window takes it. Several windows adopted in one sequence therefore land one after another.' PHASE-05/EX-3 repeats the first sentence; EX-6/VT-1 test the insert-position table and 'adopt as a tree edit as far as wm-with-seats allows'. No criterion requires a test of several windows adopted in one sequence ending in arrival order (A after F, B after A), which is the consequence that distinguishes reading focus per window from once per sequence. Fix: add it to PHASE-05/EX-6 and add an adopt keyword to VT-1 (currently keywords insert-position, edit-tree, cell-remove-windows, cell-plan: none would exist only if adopt were tested)."
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-3 requires adopt's tree edit to be reachable without a proxy; PHASE-05/EX-6 and VT-1 show several windows adopted in one sequence landing one after another."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/EX-3 requires adopt's tree edit to be reachable without a proxy; PHASE-05/EX-6 and VT-1 show several windows adopted in one sequence landing one after another."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Cell exclusivity claims (C-64, C-11) are proven by a unit test that cannot show them; C-64 note is stale"
+detail = "PHASE-05/EX-1 states 'current-cell, the only way code finds a cell; edit-tree, the only writer of the tree; the plan has exactly two writers, arrange and cell-remove-windows' (design sec-6). These are exclusivity claims over the source; PHASE-05/VT-1 (t/cell.lisp) can only show those functions work, and PHASE-05/VA-1 proves EX-2..EX-5 but not EX-1. The C-64 note says 'no criterion states the plan has exactly these two writers', which is wrong: EX-1 does. Fix: add EX-1 to VA-1 with a grep for setf of cell-tree/cell-plan outside edit-tree, arrange and cell-remove-windows (and for direct slot access bypassing current-cell); correct the C-64 note."
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VA-1 now reads current-cell as the only finder, edit-tree as the only tree writer, arrange and cell-remove-windows as the only plan writers. The stale C-64 note is refreshed with the ledger."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-05/VA-1 now reads current-cell as the only finder, edit-tree as the only tree writer, arrange and cell-remove-windows as the only plan writers. The stale C-64 note is refreshed with the ledger."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Unchanged-paths check runs only at PHASE-05 (C-111)"
+detail = "Design sec-9: 'Unchanged: src/river/river.lisp, src/session/, src/wm/seat.lisp, src/wm/bindings.lisp, vendor/, justfile, flake.nix.' The jj diff check is PHASE-05/EX-8 and VA-1 only. PHASE-06 (focus commands over seat), PHASE-07 (headless helpers; skip-event handling near src/river) and PHASE-04's optional property-library fallback (flake.nix, via /consult) can touch those paths afterwards. Fix: repeat the check in PHASE-08 (or the final gate) as a VA over the whole slice diff."
+disposition = "fix-now"
+response = "Accepted. PHASE-08/VA-1 checks the unchanged paths over the whole slice diff, with flake.nix excepted only for a property-test library PHASE-04 may add (user clearance)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-08/VA-1 checks the unchanged paths over the whole slice diff, with flake.nix excepted only for a property-test library PHASE-04 may add (user clearance)."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "RV-007 F-4 assertion is stated for test 3 only; recovery leg of test 4 cites it by reference (C-117)"
+detail = "RV-007 F-4 control: 'The criterion must assert: between the rule redefinition and the observed size change, the test performs no call-in-wm, no key press, no window spawn or close ... the recovery leg of test 4 likewise.' PHASE-07/EX-3 transcribes the assertion faithfully. PHASE-07/EX-4 says only '(RV-007 F-4 applies to this recovery leg)', and PHASE-07/VT-1 keywords (overlay, refresh, skip-event, reconcile-bindings, cell-plan) cannot detect a call-in-wm in either test; only VA-1 (a read) does. Fix: restate the full no-call-in-wm/no-key/no-spawn-or-close clause in EX-4 for the recovery leg; add a passive-observer keyword (e.g. the observer helper's name) to VT-1. Control EX-6 and the host constraint (EN-2) are faithful."
+disposition = "fix-now"
+response = "Accepted. PHASE-07/EX-4 restates the RV-007 F-4 assertion in full for test 4's recovery leg (passive observation, expected sizes computed first, no call-in-wm, key press, spawn or close). VA-1 remains the read that detects a call-in-wm; keywords cannot."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-07/EX-4 restates the RV-007 F-4 assertion in full for test 4's recovery leg (passive observation, expected sizes computed first, no call-in-wm, key press, spawn or close). VA-1 remains the read that detects a call-in-wm; keywords cannot."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "neighbour :wrap behaviour unstated in PHASE-01/EX-3 (C-17)"
+detail = "Design sec-3 gives '(neighbour list item direction &key wrap)'; PHASE-01/EX-3 says only ':next/:previous, nil at an end without wrap'. What wrap t returns (first/last element) is never stated, yet focus-next/focus-previous wrapping in PHASE-06 depends on it. Add 'with :wrap t returns the first/last item at an end' to EX-3 and VT-2."
+disposition = "fix-now"
+response = "Accepted. PHASE-01/EX-3: at an end, nil without wrap; with wrap the first item after the last or the last before the first."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-01/EX-3: at an end, nil without wrap; with wrap the first item after the last or the last before the first."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

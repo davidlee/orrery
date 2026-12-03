@@ -8,9 +8,222 @@ title = "Plan review of SL-003: sequencing"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "PHASE-02 master-stack rule collides with the spike's master-stack; PHASE-02 cannot end green"
+detail = """
+PHASE-02/EX-1 defines the rule `master-stack` (children params rect active) in package orrery.model (src/model/rules.lisp). The spike's `master-stack` (count area) already lives in orrery.model: src/model/layout.lisp:11, exported at src/packages.lisp:19 and :119, named by `*layout*` (layout.lisp:7), called by `arrange` through `(funcall *layout* (length windows) area)` (src/wm/wm.lisp:100), unit-tested with two arguments in t/layout.lisp:8-24, and used by t/spike.lisp:40. PHASE-01's objective and plan.md § Sequencing say layout.lisp stays "until PHASE-05" and the spike "keeps working".
+
+Both defuns name the same symbol, so whichever file loads last wins:
+- rules.lisp after layout.lisp: t/layout.lisp's 2-argument calls draw an SBCL full WARNING ("called with two arguments, but wants exactly four") under `just lint` (POL-001); `just test` fails (t/layout.lisp); the WM's `arrange` calls a 4-argument function with 2 and signals on every manage sequence, outside any handler, so `just integration` fails (under --non-interactive the process exits).
+- the other order: t/rules.lisp's 4-argument calls draw the same warning, and the PHASE-02 VT-1 tests call the wrong function.
+Lint does not hide it: scripts/lint.lisp excludes only sb-kernel:redefinition-warning, not the arity warning. t/layout.lisp also names a FiveAM suite `master-stack` (t/layout.lisp:3).
+
+PHASE-02 (and therefore PHASE-03, PHASE-04) cannot end green as written. In ledger terms this is a missed correctness `needs` that points forward: the master-stack rule commitment needs the spike master-stack retirement (PHASE-05/EX-5). The ledger records no `needs` at all, so the cross-check could not catch it.
+
+Suggested fix (pick one, record in plan.toml):
+(a) PHASE-02 gains an exit criterion: rename the spike function (e.g. `spike-master-stack`, internal, not exported), point `*layout*`'s default, t/layout.lisp and t/spike.lisp at it, and drop `master-stack` from the spike's use; PHASE-05/EX-5 then retires `spike-master-stack` with the rest. The facade keeps exporting `master-stack`, which becomes the rule.
+(b) Or have PHASE-02 define the rule under a temporary name and rename in PHASE-05 (worse: touches L1 twice).
+Either way add a `needs` edge (master-stack rule commitment -> spike retirement or rename) to commitment-ledger.toml so plan order and rationale agree.
+"""
+disposition = "fix-now"
+response = "Confirmed at src/model/layout.lisp:11 and src/packages.lisp:19. New PHASE-02/EX-7: the spike function is renamed spike-master-stack (exported until PHASE-05), *layout* defaults to it, t/layout.lisp and t/spike.lisp follow, before the rule is defined. PHASE-02/VA-2 checks the spike tests pass and lint has no arity warning. PHASE-05/EX-5 retires spike-master-stack. The ledger gains the needs edge."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed at src/model/layout.lisp:11 and src/packages.lisp:19. New PHASE-02/EX-7: the spike function is renamed spike-master-stack (exported until PHASE-05), *layout* defaults to it, t/layout.lisp and t/spike.lisp follow, before the rule is defined. PHASE-02/VA-2 checks the spike tests pass and lint has no arity warning. PHASE-05/EX-5 retires spike-master-stack. The ledger gains the needs edge."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-07/EX-1 skip-event helper: unstated debugger-exit, export and skip-all constraints"
+detail = """
+PHASE-07/EX-1 asks for "a way to invoke skip-event on an error in the WM thread and record the condition". This is feasible without a production hook, but the plan leaves three sharp edges unstated, each of which can make test 5 or its negative check (VA-2) abort the whole integration run instead of failing:
+
+1. No handler exists on the WM thread today. src/session/session.lisp:69-79 (`run`) dispatches with no handler-bind; the only restart is `skip-event` from the `dispatch-wayland-event :around` method (src/river/river.lisp:6-12). `just integration` runs SBCL with --non-interactive (justfile:7), i.e. the debugger disabled, so an unhandled error on the WM thread (reconcile-bindings at src/wm/bindings.lisp:13-17 with a non-keymap, or render sending to a destroyed proxy) runs sb-ext:*invoke-debugger-hook* and exits the process: every later integration test is lost and no FiveAM report is printed.
+2. The realisable mechanisms are test-side: an :around method on com.andrewsoutar.cl-wayland-client/core:dispatch-wayland-event (a generic function, vendor/cl-wayland-client/core.lisp:27) specialised on river-window-manager-v1 (more specific than orrery's (wayland-proxy t t), so outermost, so a handler-bind there finds the inner skip-event restart), removed after the test; or a temporary global sb-ext:*invoke-debugger-hook* (not CL *debugger-hook*, which SBCL consults after it). Either must be installed before the keymap is broken and removed in an unwind-protect.
+3. `skip-event` is internal to orrery.river (src/packages.lisp:78 `(:export)`), so the test must write orrery.river::skip-event or the plan must export it (src/packages.lisp is in scope per design § Code impact).
+4. For VA-2 to fail rather than crash, the helper must skip and record every WM-thread error during the test, not only the injected one: with reap's plan-emptying removed, render sends to W's destroyed proxy, whose pointer slot destroy-proxy made unbound (vendor/cl-wayland-client/core.lisp:68-75), signalling an unbound-slot error on the render_start dispatch. Recorded, it fails "the only errors skipped are the injected one"; unhandled, it kills the run.
+
+The passive size observer is likewise feasible test-side (an :after method on river-window-v1-dimensions, recording to a lock-protected table; river.lisp:50-53 stays unchanged), so no production hook is missing.
+
+Suggested fix: extend PHASE-07/EX-1 to name the mechanism (test-side :around on dispatch-wayland-event, or *invoke-debugger-hook*), require that it skip and record every WM-thread error for the extent of the test and be removed in unwind-protect, and either export skip-event from orrery.river (add to EX-1, and to t/layers.lisp if it enters the facade) or state that the test uses the internal name.
+"""
+disposition = "fix-now"
+response = "Accepted. PHASE-07/EX-1 states both helpers are test-side, that the skip helper skips and records every WM-thread error (debugger disabled under just integration), and that skip-event is exported or named with a double colon."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-07/EX-1 states both helpers are test-side, that the skip helper skips and records every WM-thread error (debugger disabled under just integration), and that skip-event is exported or named with a double colon."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-05/VT-1 claims EX-3 (reap order) but t/cell.lisp cannot reach reap"
+detail = """
+Proof row PHASE-05/VT-1 (commitment-ledger.toml, [[proof]] criterion = "PHASE-05/VT-1") claims to prove PHASE-05/EX-3 (reap: cell-remove-windows before any proxy destroy; adopt at insert-position). Its test_file t/cell.lisp cannot reach reap: `reap-closed-windows` sends river-node-v1-destroy and river-window-v1-destroy on each closed window (src/wm/wm.lisp:79-80), and SL-002's fixture `wm-with-seats` (t/seat.lisp:8-12) builds windows without proxies; PHASE-05/EX-6 itself says "as far as ... allows without a proxy". Adopt likewise sends river-window-v1-set-tiled (wm.lisp:93). So in PHASE-05 the ordering invariant (the stored plan names only live proxies) rests on VA-1 (reading) alone; the first test that can fail on it is PHASE-07 test 5 with VA-2.
+
+Suggested fix: either (a) drop PHASE-05/EX-3 from VT-1's `proves` and say in the proof table that EX-3 is proved by PHASE-05/VA-1 now and PHASE-07/VT-1 + VA-2 later (verdict note in the ledger), or (b) make the reap decision testable without proxies: e.g. reap takes the proxy-destroying step as a function (or reap's ordering is split into a pure step list), so t/cell.lisp can assert cell-remove-windows runs before the first destroy. (a) is the smaller change and matches the user's preference for skinny integration tests only where needed; (b) is a design-level realisation choice and should go through /consult.
+"""
+disposition = "fix-now"
+response = "Accepted. The ledger's proof rows no longer claim PHASE-05/VT-1 proves EX-3's reap order; PHASE-05/VA-1 reads it, noting PHASE-07 tests 4 and 5 exercise it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The ledger's proof rows no longer claim PHASE-05/VT-1 proves EX-3's reap order; PHASE-05/VA-1 reads it, noting PHASE-07 tests 4 and 5 exercise it."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Weak VT keywords present without the behaviour (05/VT-2, 05/VT-3, 06/VT-1, 07/VT-1)"
+detail = """
+Several VT keywords would be present in the test file without the behaviour they claim to evidence:
+- PHASE-05/VT-2 (t/arrangement.lisp): "arrangement" is the suite name and "with-session" appears in every integration test (t/headless.lisp:92); only "cell-plan" is specific, and it is also present in any test that merely reads the plan.
+- PHASE-07/VT-1 (t/arrangement.lisp): "cell-plan" is already in the file from PHASE-05 test 1, and "refresh"/"overlay" may be; only "skip-event" and "reconcile-bindings" discriminate the new tests. Nothing discriminates test 2 (overlay round trip) or test 3 (passive observer) from PHASE-05's content.
+- PHASE-06/VT-1 (t/seat.lisp): "focus-previous" is already in t/seat.lisp:80-96 today.
+- PHASE-05/VT-3 (t/layers.lisp): "facade-exports-public-api" exists today (t/layers.lisp:205); the retirement EX-5 claims cannot be evidenced by a present keyword at all (it is VA-1's grep).
+
+Suggested fix: key the VTs on names introduced by the phase, e.g. the new test names or helper names (PHASE-05/VT-2: the test 1 name and the size-settle helper; PHASE-07/VT-1: the passive observer helper, the rule-redefinition helper, and test names for 2-5; PHASE-06/VT-1: "focus-last", "focus-next" and a tree-order wrap test name); drop pre-existing names, and let VA-1's grep carry the retirement.
+"""
+disposition = "fix-now"
+response = "Accepted. 05/VT-2 keyword sizes-reach-clients; 06/VT-1 keywords focus-last, focus-next (focus-previous already present); 07/VT-1 keywords are the four test names (overlay-and-back, live-redefinition, close-with-failing-rule, close-before-arrange) plus skip-event, refresh. 05/VT-3's current-cell is absent from t/layers.lisp until the facade list changes, so it stays."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. 05/VT-2 keyword sizes-reach-clients; 06/VT-1 keywords focus-last, focus-next (focus-previous already present); 07/VT-1 keywords are the four test names (overlay-and-back, live-redefinition, close-with-failing-rule, close-before-arrange) plus skip-event, refresh. 05/VT-3's current-cell is absent from t/layers.lisp until the facade list changes, so it stays."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "REQ-001 integration gap PHASE-05..07; PHASE-07 needlessly gated on PHASE-06 (parallel candidates)"
+detail = """
+Two ordering observations, both about dependencies the plan overstates.
+
+1. REQ-001 integration gap. PHASE-05/EX-5 retires t/spike.lisp, today the only integration evidence that redefining a function at the REPL changes the live arrangement (t/spike.lisp:42-55, EVD-001). Its replacement, integration test 3, lands in PHASE-07. Test 3 needs only the passive observer, a rule-redefinition helper, `refresh` and `cell-plan` — none from PHASE-06. So for two phases (PHASE-05, PHASE-06) hot reload is unproven end to end, across the riskiest cutover.
+
+2. PHASE-07/EN-1 requires PHASE-06 ("set-layout and the renamed commands exist"), but tests 2 and 4 can set the root's rule and param with (in-wm (edit-tree (current-cell *wm*) (lambda (tree) (tree-set-rule tree nil 'overlay)))) using PHASE-05's edit-tree and PHASE-01's tree-set-rule/tree-set-param; no test uses a renamed command. PHASE-06 touches src/commands, src/packages.lisp, t/seat.lisp, t/layers.lisp; PHASE-07 touches t/headless.lisp, t/arrangement.lisp (plus possibly a skip-event export). They are near file-disjoint parallel candidates after PHASE-05. Likewise PHASE-08/EX-1 (docs) depends on PHASE-06's surface, not PHASE-07's tests.
+
+Suggested fix: either move integration test 3 and the passive observer plus rule-redefinition helpers into PHASE-05 (closing the gap; PHASE-07/EX-6's no-op-refresh control can follow it), or at minimum relax PHASE-07/EN-1 to "PHASE-05 complete" and record PHASE-06 || PHASE-07 (and PHASE-08/EX-1 after PHASE-06) as parallel candidates in plan.md § Sequencing. Host directives decide whether to parallelise; the plan should name the candidates.
+"""
+disposition = "tolerated"
+response = "The REQ-001 integration gap lasts only from PHASE-05 to PHASE-07 within one unattended run; PHASE-03's unit test covers redefinition through a rule's symbol. PHASE-07 keeps its PHASE-06 gate: the plan runs serially, and test 2 uses set-layout. Recorded in plan.md Notes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The REQ-001 integration gap lasts only from PHASE-05 to PHASE-07 within one unattended run; PHASE-03's unit test covers redefinition through a rule's symbol. PHASE-07 keeps its PHASE-06 gate: the plan runs serially, and test 2 uses set-layout. Recorded in plan.md Notes."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-05 oversized and wholly host-bound; split off the additive cell phase"
+detail = """
+PHASE-05 is the largest phase and wholly host-bound (EN-2): cell.lisp, the wm slot, reap/adopt rewrite, arrange/render as appliers, retiring layout.lisp/split-evenly/window-rect/t/layout.lisp/t/spike.lisp, package and facade exports, t/cell.lisp, two integration helpers and integration test 1. Because the pi sandbox cannot run `just integration`, none of it can go to a pi worker even though a large part is additive and unit-testable.
+
+The additive part — src/wm/cell.lisp (cell struct, current-cell, edit-tree, cell-remove-windows, insert-position, *layouts*, *new-window-position*), the wm `cell` slot with a default, and t/cell.lisp's insert-position/edit-tree/cell-remove-windows tests — changes no runtime path (arrange and render still use *layout*), so it ends green with `just integration` unchanged and could be done in the sandbox with the orchestrator's host re-run.
+
+Suggested fix: split PHASE-05 into an additive "cell" phase (EX-1, the cell slot of EX-2, the pure parts of EX-6 and VT-1) and the host-bound cutover (EX-2 rect removal, EX-3, EX-4, EX-5, EX-7, EX-8). New phase ids append; existing ids stay. Optional: if the orchestrator is the host and will do PHASE-05 itself, keep it whole and say so in plan.md.
+"""
+disposition = "tolerated"
+response = "Not split. The phases run on Sonnet/Opus workers in the main worktree, which can run just integration, so the phase is not host-bound for them. The cell is small; the risk is the cutover itself, which a split would not reduce. Recorded in plan.md Notes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Not split. The phases run on Sonnet/Opus workers in the main worktree, which can run just integration, so the phase is not host-bound for them. The cell is small; the risk is the cutover itself, which a split would not reduce. Recorded in plan.md Notes."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "nit"
+title = "PHASE-04 generator name gen-tree would silently clobber fiveam:gen-tree"
+detail = """
+PHASE-04/EX-1 calls for "generators for a random nested tree, a random area and a random edit sequence". The natural name for the first, `gen-tree`, is an external symbol of FIVEAM, and orrery/tests :uses fiveam (t/package.lisp:2). A (defun gen-tree ...) in t/properties.lisp would silently redefine fiveam:gen-tree for the image: SBCL reports it only as a redefinition warning, which scripts/lint.lisp excludes (lint.lisp:25-27), so lint stays green. (Checked: of the planned names, only FOR-ALL and GEN-TREE are exported by FIVEAM; none collide with the wayland or cffi packages.)
+
+Suggested fix: add to PHASE-04/EX-1 that generator names must not shadow FiveAM exports (e.g. gen-layout-tree), or reuse fiveam:gen-tree where it fits.
+"""
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-1: generator names must not collide with FiveAM's exports (gen-tree)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-1: generator names must not collide with FiveAM's exports (gen-tree)."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "PHASE-06 lacks a host criterion though it changes runtime keymap; C-106 gated_by incomplete"
+detail = """
+Only PHASE-05 and PHASE-07 carry a host entry criterion, yet every phase's exit criteria include "just integration pass" (PHASE-01/EX-7, 02/EX-6, 03/EX-7, 04/EX-3, 06/EX-5, 08/EX-3). plan.md § Notes says the orchestrator VA runs it on the host, which is adequate for the pure phases. PHASE-06 is different: it changes runtime behaviour every integration session exercises (the default keymap grows from 3 to ~19 bindings, reconciled at every session start; focus-previous changes meaning), so a sandbox worker cannot know the phase ends green.
+
+Suggested fix: give PHASE-06 the same host criterion as PHASE-05/EN-2, or state in PHASE-06 that its "just integration pass" is confirmed only by the orchestrator's VA-2 on the host. In the ledger, C-106 (the gates) could then list every relying phase's host criterion in gated_by, not only PHASE-05/EN-2 and PHASE-07/EN-2.
+"""
+disposition = "fix-now"
+response = "Accepted. PHASE-06/EN-2: runs where just integration can run. The ledger refresh completes C-106's gated_by."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-06/EN-2: runs where just integration can run. The ledger refresh completes C-106's gated_by."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

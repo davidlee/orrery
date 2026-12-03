@@ -271,7 +271,7 @@ quote = '''
 | `(neighbour list item direction &key wrap)` | the item after (`:next`) or before (`:previous`) `item`, or `nil` |
 '''
 satisfied_by = ["PHASE-01/EX-3"]
-how = "EX-3 defines tree-windows, tree-container-of and (neighbour list item direction &key wrap)."
+how = "EX-3 defines tree-windows, tree-container-of and (neighbour list item direction &key wrap), including what wrap returns at either end."
 verdict = "proportionate"
 note = ""
 
@@ -459,7 +459,7 @@ quote = '''
   the other and keeps their sum, so no other child moves.
 '''
 satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-04/EX-2"]
-how = "02/EX-4 defines delta's direction; 02/EX-3 trade-weight keeps the sum; 04/EX-2 checks the sum over random moves."
+how = "02/EX-3 states an edge move changes only the two traded weights and is linear; 02/EX-4 defines delta's direction; 04/EX-2 checks the sum and that no other weight changes."
 verdict = "proportionate"
 note = ""
 
@@ -669,6 +669,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
 how = "02/EX-1 placements and 02/EX-2 traits follow the table; PHASE-02/VT-1 checks axis, transparent-p (normalise collapse) and move-edge per built-in."
+needs = ["C-27", "C-118"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -703,6 +705,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-02/EX-1"]
 how = "EX-1: :ratio default 1/2, master left, stack by weight as share-v, master weight ignored, one child gets the whole rect."
+needs = ["C-118"]
 verdict = "proportionate"
 note = ""
 
@@ -748,6 +751,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "EX-5 restates the table, the divider shares and clamp, the one-child case and the first stack window's :top."
+needs = ["C-118"]
 verdict = "proportionate"
 note = ""
 
@@ -787,8 +791,10 @@ quote = '''
 weights, cycling `master-stack → overlay → master-stack` returns the same
 plan, including an adjusted `:ratio` and adjusted stack weights.
 '''
-satisfied_by = ["PHASE-01/EX-4", "PHASE-03/EX-8"]
-how = "03/EX-8 states the round trip, resting on 01/EX-4 (set-rule keeps params and children); PHASE-03/VT-1 tests it."
+satisfied_by = ["PHASE-03/EX-8"]
+how = "03/EX-8 states the round trip; its premise, set-rule keeping params, children and weights, is C-26 (PHASE-01/EX-4), recorded as a need; PHASE-03/VT-1 tests it."
+needs = ["C-26", "C-43", "C-47"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -896,7 +902,9 @@ quote = '''
   has the full rect, ready to be shown.
 '''
 satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-2"]
-how = "03/EX-3 states one entry per window, empty plan, hidden rects kept; 04/EX-2 checks entries and partition by property."
+how = "03/EX-3 states one entry per window, the empty plan, kept rects and the rounded partition; 04/EX-2 checks entries and the rounded partition by property."
+needs = ["C-42"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1056,9 +1064,9 @@ quote = '''
   changes how a cell is found and nothing else changes.
 '''
 satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4"]
-how = "EX-1 edit-tree is the tree's only writer; EX-4 arrange and EX-3 reap write the plan; EX-2 adds wm's cell slot."
+how = "05/EX-1 states current-cell, edit-tree and the plan's two writers as exclusive, and PHASE-05/VA-1 reads that in the source; EX-2 adds wm's cell slot; EX-3 and EX-4 are the plan's writers."
 verdict = "proportionate"
-note = "Content: no criterion states the plan has exactly these two writers."
+note = ""
 
 [[commitment]]
 id = "C-65"
@@ -1131,7 +1139,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-3"]
 how = "EX-3: first cell-remove-windows, then forget and destroy."
 verdict = "proportionate"
-note = ""
+note = "Proved by PHASE-05/VA-1 (reading): t/cell.lisp cannot reach reap's proxy destruction (RV-009 F-3). PHASE-07 integration tests 4 and 5 (EX-4, EX-5) exercise the order."
 
 [[commitment]]
 id = "C-69"
@@ -1150,7 +1158,7 @@ render sequence, and `render` finds an empty plan and sends nothing.
 satisfied_by = ["PHASE-05/EX-3", "PHASE-07/EX-5"]
 how = "05/EX-3 states the invariant; 07/EX-5 exercises a failure after reap."
 verdict = "proportionate"
-note = ""
+note = "PHASE-07 integration tests 4 and 5 exercise the invariant; PHASE-07/VA-2 shows test 5 fails without it."
 
 [[commitment]]
 id = "C-70"
@@ -1182,8 +1190,10 @@ function `(insert-position policy focused)`:
 it. Several windows adopted in one sequence therefore land one after
 another.
 '''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
-how = "EX-1 defines insert-position's table; EX-3 reads focus before the new window takes it."
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "EX-1 defines insert-position; EX-3 reads focus before the new window takes it; EX-6 shows by unit test that several windows adopted in one sequence land one after another."
+needs = ["C-22"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1204,8 +1214,10 @@ send each of (arrange-operations plan)
   previous plan may no longer match the tree, and `render` would go on
   sending it.
 '''
-satisfied_by = ["PHASE-05/EX-4"]
-how = "EX-4: empty, evaluate when there is an area, warn naming the condition, send arrange-operations."
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-6"]
+how = "EX-4 states arrange; EX-6's unit test shows a failing rule warns naming the condition, leaves the plan empty and sends nothing."
+needs = ["C-49", "C-52"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1218,8 +1230,8 @@ quote = '''
   (`run-contained`), so `send-focus` still runs. The warning repeats on
   each manage sequence until the rule is fixed.
 '''
-satisfied_by = ["PHASE-05/EX-4"]
-how = "EX-4 contains the error as run-contained does, so send-focus still runs, and the warning repeats each manage sequence."
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-6"]
+how = "EX-4 states containment, send-focus still running and the repeat; EX-6 shows the repeat by unit test; PHASE-05/VA-1 reads that send-focus still runs."
 verdict = "proportionate"
 note = ""
 
@@ -1270,6 +1282,8 @@ to requests:
 '''
 satisfied_by = ["PHASE-05/EX-4"]
 how = "EX-4 maps operations to the five requests and makes no decisions."
+needs = ["C-58"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1326,8 +1340,10 @@ quote = '''
 
 `spawn-terminal` and `close-window` are unchanged.
 '''
-satisfied_by = ["PHASE-06/EX-1"]
-how = "EX-1 restates every row and key, and leaves spawn-terminal and close-window unchanged."
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "EX-1 restates every row and key, and leaves spawn-terminal and close-window unchanged; EX-4's t/commands.lisp tests each command's edit."
+needs = ["C-24", "C-25", "C-28", "C-63", "C-65"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1371,6 +1387,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-06/EX-3"]
 how = "EX-3 restates monocle cycling."
+needs = ["C-47", "C-55"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1498,9 +1516,11 @@ No shrinking: trees are small and print as data. If that proves costly,
 add `check-it` or `cl-quickcheck` to the flake.
 '''
 satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
-how = "EX-1 provides generators and a fixed-state macro without shrinking, and admits the check-it/cl-quickcheck fallback only through /consult; EX-2 states the five properties."
+how = "EX-1 provides generators (not named like FiveAM's exports) and a fixed-state macro without shrinking, and permits check-it or cl-quickcheck in flake.nix with a recorded reason; EX-2 states the five properties."
+needs = ["C-27", "C-29", "C-49"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
-note = "Design tension sec-8 fallback vs sec-9 'flake.nix unchanged' is resolved by gating the fallback on /consult."
+note = "sec-8's fallback vs sec-9's 'flake.nix unchanged' is resolved in favour of sec-8 by user clearance; see the C-91 variance."
 
 [[commitment]]
 id = "C-92"
@@ -1532,6 +1552,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-07/EX-2"]
 how = "EX-2 restates test 2."
+needs = ["C-48"]
 gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1549,7 +1570,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-07/EX-3"]
 how = "EX-3 restates test 3 with the passive observer."
-gated_by = ["PHASE-07/EN-2"]
+needs = ["C-36"]
+gated_by = ["PHASE-07/EN-1", "PHASE-07/EN-2"]
 verdict = "proportionate"
 note = ""
 
@@ -1569,7 +1591,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-07/EX-4"]
 how = "EX-4 restates test 4 with the passive recovery leg."
-gated_by = ["PHASE-07/EN-2"]
+needs = ["C-68", "C-72"]
+gated_by = ["PHASE-07/EN-1", "PHASE-07/EN-2"]
 verdict = "proportionate"
 note = ""
 
@@ -1588,6 +1611,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-07/EX-5"]
 how = "EX-5 restates test 5."
+needs = ["C-68", "C-69"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1725,7 +1750,7 @@ quote = '''
   on an error in the WM thread and record the condition.
 '''
 satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-5"]
-how = "EX-1 adds skip-event invocation and recording; EX-5 uses it."
+how = "EX-1 adds a test-side helper that skips and records every WM-thread error for the test's extent; EX-5 uses it."
 verdict = "proportionate"
 note = ""
 
@@ -1740,7 +1765,7 @@ and `just integration`. The pi workers' sandbox cannot run integration
 '''
 satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-3", "PHASE-05/EX-8", "PHASE-06/EX-5", "PHASE-07/EX-7", "PHASE-08/EX-3"]
 how = "Every phase ends on just test, just lint (0 warnings, layer check) and just integration; each gate exit has a re-run proof (PHASE-08/VA-2 for the last)."
-gated_by = ["PHASE-05/EN-2", "PHASE-07/EN-2"]
+gated_by = ["PHASE-05/EN-2", "PHASE-06/EN-2", "PHASE-07/EN-2"]
 verdict = "proportionate"
 note = ""
 
@@ -1759,7 +1784,7 @@ quote = '''
 | `src/wm/wm.lisp` | `window` loses `rect`; `wm` gains `cell`; reap and adopt edit the tree; `arrange` and `render` become operation appliers |
 | `src/commands/commands.lisp` | `focus-previous` renamed `focus-last`; new commands, `set-layout`, `move-edge`, `*resize-step*`; default keymap |
 '''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-06/EX-1", "PHASE-06/EX-2"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-02/EX-7"]
 how = "Each src row's change is claimed by the phase that builds that file."
 verdict = "proportionate"
 note = ""
@@ -1814,10 +1839,10 @@ quote = '''
 Unchanged: `src/river/river.lisp`, `src/session/`, `src/wm/seat.lisp`,
 `src/wm/bindings.lisp`, `vendor/`, `justfile`, `flake.nix`.
 '''
-satisfied_by = ["PHASE-05/EX-8"]
-how = "05/EX-8 keeps the existing integration tests passing unchanged; PHASE-05/VA-1 checks jj diff shows no change under the listed paths."
+satisfied_by = ["PHASE-05/EX-8", "PHASE-08/EX-3"]
+how = "05/EX-8 keeps the existing integration tests passing unchanged; PHASE-05/VA-1 and PHASE-08/VA-1 (whole slice) check that jj diff shows no change under the listed paths."
 verdict = "proportionate"
-note = "Residual wording: the unchanged-paths check lives in PHASE-05/VA-1; no exit criterion states it, so VA-1 is recorded as proving EX-8."
+note = "Residual wording: no exit criterion states the unchanged paths; PHASE-05/VA-1 is recorded as proving PHASE-05/EX-8, and PHASE-08/VA-1's whole-slice check proves no exit. flake.nix may change for a property-test library (C-91 variance)."
 
 [[commitment]]
 id = "C-112"
@@ -1909,10 +1934,22 @@ Design changes (section Verification): the helper goals now require a passive si
 
 Control, for planning. Incorrect candidate the check must reject: refresh redefined to do nothing (it sends no manage_dirty). With that candidate, integration test 3 must fail by timing out on the size change, and the recovery leg of test 4 likewise. The criterion must assert: between the rule redefinition and the observed size change, the test performs no call-in-wm, no key press, no window spawn or close, so refresh is the only manage trigger; and the test is observed to fail once with refresh stubbed out. This establishes discrimination against a no-op refresh, not completeness. Needed of the host phase: it is the phase that writes the integration tests for live redefinition and can run the headless integration suite, which the pi worker sandbox cannot.'''
 satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-6"]
-how = "07/EX-3 and EX-4 assert refresh is the only manage trigger; EX-6 records the no-op-refresh control failing; placed on PHASE-07, the host phase that writes these tests and runs integration (EN-2)."
+how = "07/EX-3 and EX-4 each state that refresh is the only manage trigger, observed passively; EX-6 records the no-op-refresh control failing; VT-1 keys on the new test names; placed on PHASE-07, the host phase (EN-2)."
 gated_by = ["PHASE-07/EN-2"]
 verdict = "proportionate"
 note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/model/layout.lisp` | removed (`*layout*`, the count-and-area `master-stack`) |
+'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-05/EX-5"]
+how = "02/EX-7 renames the spike's master-stack to spike-master-stack so the rule can take the name (RV-009 F-1); 05/EX-5 retires layout.lisp with *layout* and spike-master-stack."
+verdict = "proportionate"
+note = "Staging: the name master-stack passes to the rule in PHASE-02; the end state is the design's."
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
@@ -1939,6 +1976,10 @@ criterion = "PHASE-02/VA-1"
 proves = ["PHASE-02/EX-6"]
 
 [[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
 criterion = "PHASE-03/VT-1"
 proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-8"]
 
@@ -1956,7 +1997,7 @@ proves = ["PHASE-04/EX-3"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
-proves = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-6"]
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-6"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
@@ -1968,7 +2009,7 @@ proves = ["PHASE-05/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VA-1"
-proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-8"]
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-8"]
 
 [[proof]]
 criterion = "PHASE-05/VA-2"
@@ -1981,6 +2022,10 @@ proves = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
 [[proof]]
 criterion = "PHASE-06/VT-2"
 proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
@@ -2008,7 +2053,7 @@ proves = ["PHASE-07/EX-7"]
 
 [[proof]]
 criterion = "PHASE-08/VA-1"
-proves = ["PHASE-08/EX-1"]
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
 
 [[proof]]
 criterion = "PHASE-08/VH-1"
@@ -2017,3 +2062,12 @@ proves = ["PHASE-08/EX-2"]
 [[proof]]
 criterion = "PHASE-08/VA-2"
 proves = ["PHASE-08/EX-3"]
+
+[[variance]]
+commitment = "C-91"
+class = "realisation"
+change = "PHASE-04/EX-1 no longer gates the design's property-test library fallback on /consult: the implementer may add check-it or cl-quickcheck to flake.nix if for-all without shrinking proves costly, recording the reason in the slice notes. This resolves sec-8's fallback against sec-9's 'flake.nix unchanged' in favour of sec-8."
+basis = "user's turn, 2026-12-04: 'you're cleared to add the dependency if you deem it preferable'"
+phase = "plan"
+retires = false
+successor = ""
