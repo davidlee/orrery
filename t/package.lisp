@@ -3,6 +3,7 @@
         #:orrery.foreign #:orrery.model #:orrery.wm #:orrery.river
         #:orrery.session #:orrery.commands)
   (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator)
+                    (#:rwm #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
                     (#:xkb-bindings
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1))
   (:export #:run-suite))

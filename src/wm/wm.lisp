@@ -26,6 +26,9 @@
    (manager :initarg :manager :accessor wm-manager)
    (thread :accessor wm-thread)
    (mailbox :initform (make-mailbox) :reader wm-mailbox)
+   (gate :initform (make-gate) :reader wm-gate
+         :documentation "Other threads send requests through it; it closes
+before the WM thread destroys the proxies and the display.")
    (finished-p :initform nil :accessor wm-finished-p)
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows

@@ -19,6 +19,7 @@
                 :components ((:file "geometry")
                              (:file "layout")
                              (:file "mailbox")
+                             (:file "gate")
                              (:file "keys")
                              (:file "keymap")
                              (:file "focus-history")
@@ -53,6 +54,7 @@
                (:file "layers")
                (:file "layout")
                (:file "mailbox")
+               (:file "gate")
                (:file "keys")
                (:file "keymap")
                (:file "focus-history")
@@ -68,5 +70,6 @@
   :pathname "t/"
   :components ((:file "headless")
                (:file "spike" :depends-on ("headless"))
-               (:file "bindings" :depends-on ("headless")))
+               (:file "bindings" :depends-on ("headless"))
+               (:file "shutdown" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

@@ -19,6 +19,8 @@
    #:*layout* #:master-stack
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
+   ;; gate
+   #:make-gate #:through-gate #:close-gate #:gate-open-p
    ;; keys
    #:key #:make-key #:key-p #:key-keysym #:key-modifiers #:parse-key
    #:key-string #:invalid-key #:invalid-key-text #:invalid-key-token
@@ -30,7 +32,8 @@
    #:history-raise #:history-remove
    ;; reconciliation
    #:binding-plan)
-  (:documentation "L1: pure data and functions. No protocol, no threads but the mailbox lock."))
+  (:documentation "L1: pure data and functions. No protocol, no threads but the
+mailbox and gate locks."))
 
 (defpackage #:orrery.wm
   (:use #:cl
@@ -42,7 +45,8 @@
   (:export
    ;; the WM and its state, for the layers above, the REPL and the tests
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
-   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seats #:wm-outputs #:wm-xkb-bindings
+   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
+   #:wm-xkb-bindings
    ;; windows
    #:make-window #:window-proxy #:window-rect #:window-width #:window-height
    #:window-closed-p
@@ -82,7 +86,7 @@
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn
+   #:start #:stop #:refresh #:call-in-wm #:spawn #:not-running #:no-answer
    #:update-keymap #:bind #:unbind #:defkeymap)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
