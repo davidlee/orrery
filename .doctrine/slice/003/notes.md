@@ -352,7 +352,7 @@ on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · implementation run, PHASE-08 in_progress (VH-1 pending) · 20f217ae
+fresh-as-of: 2026-12-04 · PHASE-01..08 completed; ready for /audit · 9ab7b4ba
 
 ### Produced
 
@@ -362,6 +362,7 @@ fresh-as-of: 2026-12-04 · implementation run, PHASE-08 in_progress (VH-1 pendin
 - Implementation commits: PHASE-01 6cf23d0a, 02 5d9fdf74, 03 36488f77,
   04 bf10ac02, 05 fafde529, 06 8e5e04fc, 07 69ec2236, 08 20f217ae (docs)
 - Backlog raised in the run: IMP-020, CHR-004, CHR-005; RSK-002 (closed obsolete)
+- RV-007 F-4 verified by the raiser (5da4478d); VH-1 passed (9ab7b4ba)
 
 ### Learned
 
@@ -374,14 +375,15 @@ fresh-as-of: 2026-12-04 · implementation run, PHASE-08 in_progress (VH-1 pendin
   `design apply` refuses once the file differs from its watermark.
 - User conduct: one design question per turn; pure-function tests, thin
   end-to-end tests (both in agent memory).
+- Negative controls run best as loaded-image `(setf fdefinition)` swaps,
+  tests run by name, restored in `unwind-protect`: no source edits, no
+  ASDF mtime races (§ PHASE-0N verification).
+- Any `in-wm`/`call-in-wm` requests a manage sequence, so it can mask a
+  broken trigger; observe passively (`in-wm-settled`, PHASE-07).
 
 ### Open
 
-- RV-007 F-4 (`control`): transcribed onto PHASE-07 (EN-2, EX-3, EX-4,
-  EX-6, VA-1) and ledger row C-117; awaits the raiser's verify
-  (`doctrine review show RV-007 -f F-4`)
-- VH-1 (EX-2): the user's; checklist in § PHASE-08 human check. Then
-  PHASE-08 → completed, then `/audit SL-003`
+- `/audit SL-003` (next)
 - Deferred backlog: IMP-020, CHR-004, CHR-005 (frozen path)
 - Audit flags in § Autonomy log ("flag for audit")
 - QUE-006; RSK-001
