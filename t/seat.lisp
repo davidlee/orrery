@@ -28,6 +28,10 @@
     ;; ... and *seat* is NIL outside a press again
     (is (null *seat*))))
 
+(test no-seat-has-no-focus
+  (is (null (seat-focus nil)))
+  (is (null (seat-focus-history nil))))
+
 (test current-seat-skips-removed
   (let* ((a (make-seat :seat-a))
          (b (make-seat :seat-b)))

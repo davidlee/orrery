@@ -83,48 +83,48 @@ changes nothing may still rebuild the tree."
   (is (equal '(master-stack () b a c)
              (form-after '(master-stack () a b c) 'a #'promote))))
 
-;;; cycle-layout, set-layout
+;;; cycle-rule, set-rule
 
-(test cycle-layout-steps-through-the-layouts-and-wraps
-  (is (equal '(share-h () a b) (form-after '(master-stack () a b) 'a #'cycle-layout)))
-  (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-layout)))
-  (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-layout)))
-  (is (equal '(master-stack () a b) (form-after '(overlay () a b) 'a #'cycle-layout))))
+(test cycle-rule-steps-through-the-rules-and-wraps
+  (is (equal '(share-h () a b) (form-after '(master-stack () a b) 'a #'cycle-rule)))
+  (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
+  (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))
+  (is (equal '(master-stack () a b) (form-after '(overlay () a b) 'a #'cycle-rule))))
 
-(test cycle-layout-from-an-unlisted-rule-goes-to-the-first
+(test cycle-rule-from-an-unlisted-rule-goes-to-the-first
   (with-rules ((unlisted))
     (is (eq 'master-stack
-            (first (form-after (list unlisted nil 'a 'b) 'a #'cycle-layout)))))
-  ;; the list it steps through is *layouts*
-  (let ((*layouts* '(share-v overlay)))
-    (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-layout)))
-    (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-layout)))))
+            (first (form-after (list unlisted nil 'a 'b) 'a #'cycle-rule)))))
+  ;; the list it steps through is *rules*
+  (let ((*rules* '(share-v overlay)))
+    (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
+    (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))))
 
-(test cycle-layout-acts-on-the-container-holding-the-focus
+(test cycle-rule-acts-on-the-container-holding-the-focus
   (is (equal '(master-stack () a (overlay () b c))
-             (form-after '(master-stack () a (share-v () b c)) 'b #'cycle-layout)))
+             (form-after '(master-stack () a (share-v () b c)) 'b #'cycle-rule)))
   (is (equal '(share-h () a (share-v () b c))
-             (form-after '(master-stack () a (share-v () b c)) 'a #'cycle-layout))))
+             (form-after '(master-stack () a (share-v () b c)) 'a #'cycle-rule))))
 
-(test cycle-layout-without-focus-acts-on-the-root
+(test cycle-rule-without-focus-acts-on-the-root
   (dolist (focus '(nil :no-seat))
     (is (equal '(share-h () a (share-v () b c))
                (form-after '(master-stack () a (share-v () b c)) focus
-                           #'cycle-layout)))))
+                           #'cycle-rule)))))
 
-(test set-layout-acts-on-the-container-holding-the-focus
+(test set-rule-acts-on-the-container-holding-the-focus
   (is (equal '(master-stack () a (overlay () b c))
              (form-after '(master-stack () a (share-v () b c)) 'c
-                         (lambda () (set-layout 'overlay)))))
+                         (lambda () (set-rule 'overlay)))))
   (is (equal '(overlay () a (share-v () b c))
              (form-after '(master-stack () a (share-v () b c)) 'a
-                         (lambda () (set-layout 'overlay))))))
+                         (lambda () (set-rule 'overlay))))))
 
-(test set-layout-without-focus-acts-on-the-root
+(test set-rule-without-focus-acts-on-the-root
   (dolist (focus '(nil :no-seat))
     (is (equal '(overlay () a (share-v () b c))
                (form-after '(master-stack () a (share-v () b c)) focus
-                           (lambda () (set-layout 'overlay)))))))
+                           (lambda () (set-rule 'overlay)))))))
 
 ;;; move-edge, grow-*, shrink-*
 
@@ -186,19 +186,19 @@ different tree.")
         (is-command-noop *three-across* focus command)))))
 
 (test tree-commands-edit-the-tree-once
-  (dolist (command (list #'swap-next #'swap-previous #'promote #'cycle-layout
-                         (lambda () (set-layout 'overlay))
+  (dolist (command (list #'swap-next #'swap-previous #'promote #'cycle-rule
+                         (lambda () (set-rule 'overlay))
                          (lambda () (move-edge :right 1/20))
                          #'grow-left #'shrink-down))
     (is (= 1 (edit-tree-calls *three-across* 'b command))
         "~S should call edit-tree once" command)))
 
-(test only-the-layout-commands-edit-the-tree-without-a-focus
+(test only-the-rule-commands-edit-the-tree-without-a-focus
   (dolist (command (list #'swap-next #'promote #'grow-right
                          (lambda () (move-edge :right 1/20))))
     (is (= 0 (edit-tree-calls *three-across* nil command))
         "~S should not call edit-tree" command))
-  (dolist (command (list #'cycle-layout (lambda () (set-layout 'overlay))))
+  (dolist (command (list #'cycle-rule (lambda () (set-rule 'overlay))))
     (is (= 1 (edit-tree-calls *three-across* nil command)))))
 
 ;;; overlay: focusing the next child makes it the active one (REQ-010)
@@ -235,7 +235,7 @@ different tree.")
     ("Super+Shift+Right" swap-next)
     ("Super+Shift+Left" swap-previous)
     ("Super+Shift+Return" promote)
-    ("Super+w" cycle-layout)
+    ("Super+w" cycle-rule)
     ("Super+Ctrl+Left" grow-left)
     ("Super+Ctrl+Right" grow-right)
     ("Super+Ctrl+Up" grow-up)

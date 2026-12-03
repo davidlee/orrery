@@ -57,10 +57,10 @@ connection through the hides and shows."
         (is (= 3 (length before)))
         (is (null (intersection before whole :test #'equal))
             "some window already had the whole area: ~S" before)
-        (in-wm (set-layout 'overlay))
+        (in-wm (set-rule 'overlay))
         (is-true (await-observed-sizes whole)
                  "under overlay the windows never reported the whole area ~S" whole)
-        (in-wm (set-layout 'master-stack))
+        (in-wm (set-rule 'master-stack))
         (is-true (await-observed-sizes before)
                  "back under master-stack the windows never reported ~S" before)
         (is-true (wm-alive-p) "river ended the session")))))
@@ -75,7 +75,7 @@ that changes them (RV-007 F-4)."
       (with-rules ((rule))
         (with-rule-functions ((rule #'share-h))
           (spawn-windows 2)
-          (in-wm (set-layout rule))
+          (in-wm (set-rule rule))
           (await-plan-sizes)
           (check-redefinition-applies rule 'share-v))))))
 
@@ -98,7 +98,7 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
           (spawn-windows 3)
           ;; The root takes the rule once all three windows are in the tree,
           ;; so it first sees two children in the sequence that reaps W.
-          (in-wm (set-layout rule))
+          (in-wm (set-rule rule))
           (await-plan-sizes)
           (let ((w (in-wm (first (tree-windows (cell-tree (current-cell)))))))
             (is-true (in-wm (plan-placement (cell-plan (current-cell)) w))

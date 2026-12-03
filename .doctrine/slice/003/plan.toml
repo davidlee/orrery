@@ -148,8 +148,8 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "focus-last replaces focus-previous; focus-next and focus-previous wrap in tree order", test_file = "t/seat.lisp", keywords = ["focus-last", "focus-next"], waived = false },
-  { id = "VT-3", expects = "each command's tree edit on a hand-built WM: swap without wrap, promote, cycle-layout wrapping and from an unlisted rule, set-layout, grow and shrink signs per edge, no-focus behaviour (layout commands act on the root), overlay focus-next changing the active child", test_file = "t/commands.lisp", keywords = ["swap-next", "swap-previous", "promote", "cycle-layout", "set-layout", "grow-left", "shrink-down", "move-edge", "*resize-step*", "overlay"], waived = false },
-  { id = "VT-2", expects = "the facade exports the new commands", test_file = "t/layers.lisp", keywords = ["focus-last", "cycle-layout", "move-edge", "set-layout"], waived = false },
+  { id = "VT-3", expects = "each command's tree edit on a hand-built WM: swap without wrap, promote, cycle-layout wrapping and from an unlisted rule, set-layout, grow and shrink signs per edge, no-focus behaviour (layout commands act on the root), overlay focus-next changing the active child", test_file = "t/commands.lisp", keywords = ["swap-next", "swap-previous", "promote", "cycle-rule", "set-rule", "grow-left", "shrink-down", "move-edge", "*resize-step*", "overlay"], waived = false },
+  { id = "VT-2", expects = "the facade exports the new commands", test_file = "t/layers.lisp", keywords = ["focus-last", "cycle-rule", "move-edge", "set-rule"], waived = false },
   { id = "VA-1", text = "Read the default keymap in src/commands/commands.lisp against EX-1's key table, and read that the swap, promote, cycle-layout, set-layout and resize commands' unit tests exist and pass, including overlay focus-next (EX-3) and no-focus behaviour (EX-2)." },
   { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration, confirms the phase's new test names appear in the test output, and records the results in the slice notes." },
 ]

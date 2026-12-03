@@ -57,6 +57,7 @@
   :pathname "t/"
   :serial t
   :components ((:file "package")
+               (:file "fixtures")
                (:file "layers")
                (:file "tree-literal")
                (:file "lists")

@@ -23,7 +23,8 @@
   ((display :initarg :display :reader wm-display)
    (display-name :initarg :display-name :reader wm-display-name)
    (manager :initarg :manager :accessor wm-manager)
-   (thread :accessor wm-thread)
+   (thread :initform nil :accessor wm-thread
+           :documentation "The WM thread, once the session has started it.")
    (mailbox :initform (make-mailbox) :reader wm-mailbox)
    (gate :initform (make-gate) :reader wm-gate
          :documentation "Other threads send requests through it; it closes
@@ -42,6 +43,22 @@ reported closed, in arrival order. Where each one goes is the cell's business.")
 is the primary seat.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
                  :documentation "The river_xkb_bindings_v1 global proxy.")))
+
+(defvar *wm* nil
+  "The running WM, or NIL.")
+
+(defun check-wm-thread (wm)
+  "Signal an error when called on a thread other than WM's, once WM has one:
+its state belongs to that thread, which other threads reach through
+call-in-wm."
+  (let ((thread (wm-thread wm)))
+    (unless (or (null thread) (eq thread sb-thread:*current-thread*))
+      (error "orrery: WM state read off the WM thread; use call-in-wm."))))
+
+(defun current-cell (&optional (wm *wm*))
+  "The cell of WM: the only way code finds a cell. On the WM thread only."
+  (check-wm-thread wm)
+  (wm-cell wm))
 
 (defun wm-area (wm)
   "The area to lay windows out in: the first output river has sized."
@@ -86,24 +103,12 @@ plan with it), then destroy its proxies and forget it in every seat."
         (forget-window wm window))
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
-(defun primary-focus (wm)
-  "The window the primary seat of WM has in focus, or NIL."
-  (first (primary-focus-history wm)))
-
-(defun primary-focus-history (wm)
-  "The focus history of the primary seat of WM, most recent first; '() without
-a seat."
-  ;; The seat struct is defined later, in seat.lisp.
-  (declare (notinline seat-focus-history))
-  (let ((seat (primary-seat wm)))
-    (and seat (seat-focus-history seat))))
-
 (defun adopt-window (wm window)
   "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POSITION* puts
 it relative to the primary seat's focus, then give that seat the focus on it.
 Sends nothing and leaves the window struct alone."
-  (let ((position (policy-position *new-window-position* (primary-focus wm)))
-        (seat (primary-seat wm)))
+  (let* ((seat (primary-seat wm))
+         (position (policy-position *new-window-position* (seat-focus seat))))
     (edit-tree (current-cell wm)
                (lambda (tree) (tree-insert tree window position)))
     (when seat (focus-window seat window))))
@@ -122,23 +127,11 @@ it."
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
 
-(defun evaluate-or-warn (cell area history)
-  "The plan of CELL's tree in AREA, or '() after warning when evaluation fails."
-  (handler-case (evaluate (cell-tree cell) area history)
-    (error (condition)
-      (warn "orrery: arrange failed: ~A" condition)
-      '())))
-
 (defun arrange (wm)
-  "Re-evaluate the current cell's plan in WM's area and propose each window's
-size. Without an area, or when evaluation fails, the plan is empty."
-  (let ((cell (current-cell wm))
-        (area (wm-area wm)))
-    (setf (cell-%plan cell) '())
-    (when area
-      (setf (cell-%plan cell)
-            (evaluate-or-warn cell area (primary-focus-history wm))))
-    (mapc #'send-operation (arrange-operations (cell-plan cell)))))
+  "Replan the current cell in WM's area and propose each window's size."
+  (mapc #'send-operation
+        (arrange-operations (replan (current-cell wm) (wm-area wm)
+                                    (seat-focus-history (primary-seat wm))))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
@@ -162,4 +155,4 @@ size. Without an area, or when evaluation fails, the plan is empty."
   "Put the current cell's plan on screen."
   (mapc #'send-operation
         (render-operations (cell-plan (current-cell wm)) #'window-size
-                           (primary-focus wm))))
+                           (seat-focus (primary-seat wm)))))

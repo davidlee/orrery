@@ -1,7 +1,8 @@
 ;;;; Package definitions: one package per layer, plus the facade.
 ;;;;
 ;;;; A layer package :uses cl and every layer below it, and exports what the
-;;;; layers above it, the facade or the tests name. Everything else stays
+;;;; layers above it and the facade name. Names only the tests use sit at the
+;;;; end of an export list, under "test hooks". Everything else stays
 ;;;; internal. See design § Layers and packages.
 
 (defpackage #:orrery.foreign
@@ -14,43 +15,48 @@
   (:use #:cl #:orrery.foreign)
   (:export
    ;; geometry
-   #:rect #:rect-x #:rect-y #:rect-width #:rect-height
-   #:has-area-p #:split-weighted #:align #:sendable-rect-p
+   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    ;; rule form
-   #:placement #:placement-p #:placement-rect #:placement-visible-p
-   #:rule-traits #:make-rule-traits #:rule-traits-p #:rule-traits-axis
-   #:rule-traits-transparent-p #:rule-traits-move-edge
+   #:placement #:placement-rect #:placement-visible-p
+   #:rule-traits #:make-rule-traits
    ;; lists
-   #:neighbour #:swap-members #:same-members-p #:params-with
+   #:neighbour
    ;; tree
-   #:container #:container-p #:container-rule #:container-params
-   #:container-children #:child #:child-p #:child-item #:child-weight
-   #:tree-windows #:tree-container-of #:policy-position #:resolve-position
+   #:container #:container-rule #:container-params #:container-children
+   #:child #:child-item #:child-weight
+   #:tree-windows #:tree-container-of #:policy-position
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
-   #:tree-set-rule #:tree-set-param #:tree-set-weight #:normalise
+   #:tree-set-rule #:tree-set-param
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay
    ;; resize
-   #:*minimum-share* #:clamp-transfer #:trade-weight #:tree-move-edge
-   #:master-stack-move-edge #:ignore-move-edge
+   #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; evaluator and plan
-   #:invalid-placements #:invalid-placements-rule #:active-child #:evaluate
-   #:leaf-placement #:plan-placement #:arrange-operations #:render-operations
+   #:evaluate #:plan-placement #:arrange-operations #:render-operations
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
    ;; keys
-   #:key #:make-key #:key-p #:key-keysym #:key-modifiers #:parse-key
-   #:key-string #:invalid-key #:invalid-key-text #:invalid-key-token
-   #:invalid-key-reason
+   #:key #:key-keysym #:key-modifiers #:parse-key #:key-string #:invalid-key
    ;; keymaps
-   #:keymap #:keymap-p #:empty-keymap #:keymap-bind #:keymap-unbind
+   #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-keys #:target-kind
    ;; focus history
    #:history-raise #:history-remove
    ;; reconciliation
-   #:binding-operations)
+   #:binding-operations
+   ;; test hooks: used only by the tests
+   #:has-area-p #:align #:sendable-rect-p
+   #:placement-p #:rule-traits-p #:rule-traits-axis
+   #:rule-traits-transparent-p #:rule-traits-move-edge
+   #:swap-members #:same-members-p #:params-with
+   #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
+   #:*minimum-share* #:master-stack-move-edge #:ignore-move-edge
+   #:invalid-placements #:invalid-placements-rule #:active-child
+   #:leaf-placement
+   #:make-key #:key-p #:invalid-key-text #:invalid-key-token
+   #:invalid-key-reason #:keymap-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
@@ -62,21 +68,20 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:export
-   ;; the WM and its state, for the layers above, the REPL and the tests
+   ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings
    ;; the cell: one tree and its latest plan
-   #:cell #:cell-p #:make-cell #:cell-tree #:cell-plan #:current-cell
-   #:edit-tree #:cell-remove-windows #:*layouts*
-   #:*new-window-position* #:adopt-window #:arrange
+   #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   #:*new-window-position*
    ;; windows
    #:make-window #:window-proxy #:window-width #:window-height
    #:window-closed-p
    ;; seats and their focus
-   #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
-   #:seat-removed-p #:seat-bindings #:seat-focus #:focus-window #:previous-window
-   #:forget-window #:request-close #:*seat* #:current-seat #:*root-keymap*
+   #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
+   #:seat-focus #:focus-window #:previous-window #:request-close
+   #:*root-keymap*
    ;; binding presses
    #:press-binding
    ;; outputs
@@ -85,7 +90,10 @@ mailbox and gate locks."))
    ;; the manage and render steps
    #:manage #:render
    ;; ending the session, from a manage sequence
-   #:end-session)
+   #:end-session
+   ;; test hooks: used only by the tests
+   #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
+   #:seat-focus-history #:seat-bindings #:forget-window #:*seat*)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river
@@ -111,8 +119,10 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn #:not-running #:no-answer
-   #:update-keymap #:bind #:unbind #:defkeymap)
+   #:start #:stop #:refresh #:call-in-wm #:spawn
+   #:bind #:unbind #:defkeymap
+   ;; test hooks: used only by the tests
+   #:not-running #:no-answer #:update-keymap)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
 (defpackage #:orrery.commands
@@ -127,7 +137,7 @@ mailbox and gate locks."))
    ;; focus
    #:focus-last #:focus-next #:focus-previous
    ;; tree edits
-   #:swap-next #:swap-previous #:promote #:cycle-layout #:set-layout
+   #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
@@ -150,8 +160,12 @@ mailbox and gate locks."))
    #:share-h #:share-v #:master-stack #:overlay #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits
+   ;; reading a rule's children and a plan, and moving edges
+   #:child-item #:child-weight #:container-rule #:container-children
+   #:container-params #:placement-rect #:placement-visible-p #:plan-placement
+   #:clamp-transfer #:trade-weight
    ;; the cell
-   #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*layouts*
+   #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    #:*new-window-position*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
@@ -159,7 +173,7 @@ mailbox and gate locks."))
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; default commands
    #:spawn-terminal #:close-window #:focus-last #:focus-next #:focus-previous
-   #:swap-next #:swap-previous #:promote #:cycle-layout #:set-layout
+   #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation

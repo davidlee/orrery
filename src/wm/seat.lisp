@@ -9,7 +9,7 @@
   proxy                                       ; river-seat-v1
   (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
   (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
-  (focus-history '() :type list)              ; MRU windows, most recent first
+  (%focus-history '() :type list)             ; read with SEAT-FOCUS-HISTORY
   (removed-p nil))
 
 (defvar *root-keymap* (empty-keymap)
@@ -18,14 +18,18 @@
 (defvar *seat* nil
   "The seat the running binding is for, or NIL outside a press.")
 
+(defun seat-focus-history (seat)
+  "The windows SEAT has focused, most recent first; '() when SEAT is NIL."
+  (and seat (seat-%focus-history seat)))
+
 (defun seat-focus (seat)
-  "The window SEAT has in focus, or NIL."
-  (car (seat-focus-history seat)))
+  "The window SEAT has in focus, or NIL, as when SEAT is NIL."
+  (first (seat-focus-history seat)))
 
 (defun focus-window (seat window)
   "Give SEAT the focus on WINDOW. Returns WINDOW."
-  (setf (seat-focus-history seat)
-        (history-raise (seat-focus-history seat) window))
+  (setf (seat-%focus-history seat)
+        (history-raise (seat-%focus-history seat) window))
   window)
 
 (defun previous-window (seat)
@@ -36,8 +40,8 @@
   "Drop WINDOW from every seat in WM, removed seats included. A seat that had
 it in focus falls back to the next window in its own history."
   (dolist (seat (wm-seats wm))
-    (setf (seat-focus-history seat)
-          (history-remove (seat-focus-history seat) window))))
+    (setf (seat-%focus-history seat)
+          (history-remove (seat-%focus-history seat) window))))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."
@@ -45,8 +49,10 @@ it in focus falls back to the next window in its own history."
 
 (defun current-seat (&optional (wm *wm*))
   "*SEAT* when a binding is running, else the primary seat: the first seat
-in WM that is not removed, or NIL."
-  (or *seat* (primary-seat wm)))
+in WM that is not removed, or NIL. On the WM thread only."
+  (or *seat*
+      (progn (check-wm-thread wm)
+             (primary-seat wm))))
 
 (defun reap-removed-seats (wm)
   "Destroy the proxy of each seat river has removed and drop its record. The

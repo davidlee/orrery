@@ -271,7 +271,7 @@ Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
         (press-and-await-focus-change display "Super+Return")
         (is-eventually (= 3 (window-count))
                        "Super+Return left ~D windows, expected 3" (window-count))
-        (setf shell-window (primary-focus))
+        (setf shell-window (in-wm (seat-focus (current-seat))))
         ;; Super+Tab: the previous window is B
         (press-and-await-focus-change display "Super+Tab")
         (type-line display "p")
@@ -280,7 +280,7 @@ Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
             "Super+Tab sent text to the older window: ~S" (typed-text file-a))
         ;; Super+Tab again: back to the shell window C
         (press-and-await-focus-change display "Super+Tab")
-        (is (eq shell-window (primary-focus))
+        (is (eq shell-window (in-wm (seat-focus (current-seat))))
             "the second Super+Tab did not return to the shell window")
         ;; Super+Shift+q closes C; focus falls back to B
         (press display "Super+Shift+q")

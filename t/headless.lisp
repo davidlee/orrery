@@ -339,17 +339,14 @@ Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
   "The proxy of the primary seat."
   (in-wm (seat-proxy (current-seat))))
 
-(defun primary-focus ()
-  "The window the primary seat holds focus on, or NIL."
-  (in-wm (let ((seat (current-seat))) (and seat (seat-focus seat)))))
-
 (defun press-and-await-focus-change (display key-string)
   "Press KEY-STRING, then wait until the primary seat's focus is another
 window, so text typed next goes to it. River applies the focus after orrery
 decides it."
-  (let ((before (primary-focus)))
+  (let ((before (in-wm (seat-focus (current-seat)))))
     (press display key-string)
-    (is-eventually (let ((now (primary-focus))) (and now (not (eq now before))))
+    (is-eventually (let ((now (in-wm (seat-focus (current-seat)))))
+                     (and now (not (eq now before))))
                    "~A never moved the focus from ~S" key-string before)))
 
 ;;; Binding objects: the river-xkb-binding-v1 proxies a seat holds per key.

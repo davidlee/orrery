@@ -198,13 +198,16 @@ reference in a higher layer's file, and files directly under src/, are not."
   '(start stop refresh call-in-wm spawn *wm*
     bind unbind defkeymap *root-keymap* parse-key invalid-key
     spawn-terminal close-window focus-last focus-next focus-previous
-    swap-next swap-previous promote cycle-layout set-layout
+    swap-next swap-previous promote cycle-rule set-rule
     *resize-step* move-edge grow-left grow-right grow-up grow-down
     shrink-left shrink-right shrink-up shrink-down
     share-h share-v master-stack overlay placement
     rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits
-    current-cell cell-tree cell-plan edit-tree *layouts* *new-window-position*
+    child-item child-weight container-rule container-children container-params
+    placement-rect placement-visible-p plan-placement
+    clamp-transfer trade-weight
+    current-cell cell-tree cell-plan edit-tree *rules* *new-window-position*
     container child tree-windows tree-set-rule tree-set-param
     wm-windows wm-area window-width window-height)
   "The curated facade API: every name is an external symbol of ORRERY.")

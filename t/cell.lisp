@@ -12,13 +12,6 @@
     (setf (wm-seats wm) seats)
     wm))
 
-(defun sized-output (width height)
-  "An output with no proxy that river has sized WIDTH by HEIGHT."
-  (let ((output (make-output nil)))
-    (setf (output-width output) width
-          (output-height output) height)
-    output))
-
 (defun stale-plan ()
   "A non-empty plan, of the sort a failed or skipped arrange must discard."
   (list (cons 'a (placement (rect 0 0 10 10)))))
@@ -41,9 +34,9 @@
   (let ((cell (make-cell)))
     (is-tree '(master-stack ()) (cell-tree cell))
     (is (null (cell-plan cell))))
-  (is (equal '(master-stack share-h share-v overlay) *layouts*))
+  (is (equal '(master-stack share-h share-v overlay) *rules*))
   (is (eq :after-focused *new-window-position*))
-  (is (stringp (documentation '*layouts* 'variable)))
+  (is (stringp (documentation '*rules* 'variable)))
   (is (stringp (documentation '*new-window-position* 'variable))))
 
 ;;; edit-tree
@@ -94,6 +87,38 @@
       (is (eq cell (current-cell))))
     (is (not (eq cell (current-cell (wm-with-seats)))))))
 
+;;; The WM thread guard: CURRENT-CELL and CURRENT-SEAT
+
+(defun error-text (function &rest arguments)
+  "The text of the error calling FUNCTION on ARGUMENTS signals, or NIL."
+  (handler-case (progn (apply function arguments) nil)
+    (error (condition) (princ-to-string condition))))
+
+(defun wm-on-another-thread ()
+  "A test WM whose thread is another thread, already finished."
+  (let ((wm (make-test-wm))
+        (thread (sb-thread:make-thread (lambda ()))))
+    (sb-thread:join-thread thread)
+    (setf (wm-thread wm) thread)
+    wm))
+
+(test current-cell-and-current-seat-off-thread-name-call-in-wm
+  (let ((wm (wm-on-another-thread)))
+    (dolist (reader (list #'current-cell #'current-seat))
+      (let ((text (error-text reader wm)))
+        (is (and text (search "call-in-wm" text))
+            "~S off the WM thread signalled ~S" reader text)))))
+
+(test current-cell-and-current-seat-pass-on-the-wm-thread-or-without-one
+  (let ((wm (make-test-wm)))
+    (is (null (wm-thread wm)))
+    (let ((cell (current-cell wm))
+          (seat (current-seat wm)))
+      (is (eq seat (first (wm-seats wm))))
+      (setf (wm-thread wm) sb-thread:*current-thread*)
+      (is (eq cell (current-cell wm)))
+      (is (eq seat (current-seat wm))))))
+
 ;;; adopt-window
 
 (defun adopt-into (form &key seat-focus (policy :after-focused) windows)
@@ -128,63 +153,70 @@ there. Return the tree form, and the seat's focus (NIL without a seat)."
              (adopt-into '(master-stack () a b) :seat-focus 'a :policy :last
                                                 :windows '(x)))))
 
-;;; arrange
+;;; replan
 
-(defun arranged-with (rule-function &key area-p)
-  "Arrange a one-rule tree over (a b) in a WM holding a stale plan, whose rule
-is RULE-FUNCTION; the WM has a sized output when AREA-P. Return the warnings of
-two arranges in a row, and the cell."
+(defparameter *replan-area* (rect 0 0 800 600)
+  "The area the replan tests evaluate in.")
+
+(defun replanned-with (rule-function &key (area *replan-area*))
+  "Replan, twice, a cell holding a stale plan and a one-rule tree over (a b)
+whose rule is RULE-FUNCTION, in AREA. Return the warnings of each replan, and
+the cell."
   (with-rules ((root))
-    (let* ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
-                            :plan (stale-plan)))
-           (wm (wm-with-cell cell)))
-      (when area-p
-        (push (sized-output 800 600) (wm-outputs wm)))
+    (let ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
+                           :plan (stale-plan))))
       (with-rule-functions ((root rule-function))
-        (let ((first (warnings-from (lambda () (arrange wm)))))
-          (values first
-                  (warnings-from (lambda () (arrange wm)))
-                  cell))))))
+        (flet ((replan-warnings ()
+                 (warnings-from (lambda () (replan cell area '())))))
+          (let ((first (replan-warnings)))
+            (values first (replan-warnings) cell)))))))
 
-(test arrange-with-a-failing-rule-warns-and-leaves-an-empty-plan
+(test replan-stores-and-returns-the-plan-of-the-tree-in-the-area
+  (let* ((cell (make-cell :tree (tree-of '(share-h () a b))
+                          :plan (stale-plan)))
+         (plan (replan cell (rect 0 0 100 50) '())))
+    (is (eq plan (cell-plan cell)))
+    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-form plan)))))
+
+(test replan-with-a-failing-rule-warns-and-empties-the-plan
   (multiple-value-bind (first second cell)
-      (arranged-with (lambda (children params rect active)
-                       (declare (ignore children params rect active))
-                       (error "orrery-test-rule-boom"))
-                     :area-p t)
+      (replanned-with (lambda (children params rect active)
+                        (declare (ignore children params rect active))
+                        (error "orrery-test-rule-boom")))
     (is (= 1 (length first)) "expected one warning, got ~S" first)
     (is (search "orrery-test-rule-boom" (first first))
         "the warning does not name the condition: ~S" first)
-    (is (= 1 (length second)) "a second arrange should warn again, got ~S" second)
+    (is (= 1 (length second))
+        "a second replan should warn again, got ~S" second)
     (is (null (cell-plan cell)))))
 
-(test arrange-without-an-area-empties-the-plan-and-calls-no-rule
+(test replan-without-an-area-empties-the-plan-and-calls-no-rule
   (let ((calls 0))
     (multiple-value-bind (first second cell)
-        (arranged-with (lambda (children params rect active)
-                         (declare (ignore children params rect active))
-                         (incf calls)
-                         '())
-                       :area-p nil)
+        (replanned-with (lambda (children params rect active)
+                          (declare (ignore children params rect active))
+                          (incf calls)
+                          '())
+                        :area nil)
       (is (null first) "warned without an area: ~S" first)
       (is (null second) "warned without an area: ~S" second)
       (is (null (cell-plan cell)))
       (is (zerop calls) "the rule ran ~D time~:P without an area" calls))))
 
-;;; arrange: failure and focus
-
-(test arrange-empties-the-plan-when-a-non-error-condition-escapes-a-rule
+(test replan-empties-the-plan-when-a-non-error-condition-escapes-a-rule
   (with-rules ((root))
-    (let* ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
-                            :plan (stale-plan)))
-           (wm (wm-with-cell cell)))
-      (push (sized-output 800 600) (wm-outputs wm))
+    (let ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
+                           :plan (stale-plan))))
       (with-rule-functions ((root (lambda (children params rect active)
-                                    (declare (ignore children params rect active))
+                                    (declare (ignore children params rect
+                                                     active))
                                     (error 'orrery-test-grave))))
-        (handler-case (arrange wm)
+        (handler-case (replan cell *replan-area* '())
           (serious-condition () nil)))
-      (is (null (cell-plan cell)) "the stale plan survived an escaping condition"))))
+      (is (null (cell-plan cell))
+          "the stale plan survived an escaping condition"))))
+
+;;; arrange: the focus a rule sees
 
 (defun active-item-seen (&rest focused)
   "The item of the active child a rule is given when arranging (rule () a b) in
@@ -264,24 +296,18 @@ instead of sending; return the requests, oldest first, each as
   (let* ((w1 (sized-window :w1 :w1-node 800 600))
          (w2 (sized-window :w2 :w2-node 400 300))
          (w3 (sized-window :w3 :w3-node 800 300))
-         (seat (make-seat :seat))
-         (wm (wm-with-cell (make-cell :tree (tree-of (list 'overlay nil
-                                                           w1 w2 w3)))
-                           seat))
-         (output (sized-output 800 600))
+         (wm (make-test-wm :tree (list 'overlay nil w1 w2 w3)
+                           :focus (list w1)
+                           :area '(100 50 800 600)))
          (proposals '((:propose-dimensions :w1 800 600)
                       (:propose-dimensions :w2 800 600)
                       (:propose-dimensions :w3 800 600))))
-    (setf (output-x output) 100
-          (output-y output) 50)
-    (push output (wm-outputs wm))
-    (focus-window seat w1)
     (is (equal (append proposals
                        '((:show :w1) (:set-position :w1-node 100 50)
                          (:hide :w2) (:hide :w3)
                          (:place-top :w1-node)))
                (requests-sent (lambda () (arrange wm) (render wm)))))
-    (focus-window seat w2)
+    (focus-window (first (wm-seats wm)) w2)
     (is (equal (append proposals
                        '((:hide :w1)
                          (:show :w2) (:set-position :w2-node 300 200)
