@@ -12,18 +12,20 @@ scriptable control.
 
 ## Guiding Principles
 
-- Live-editable by default: reach behaviour through symbols (`*layout*`
-  names a function), so a REPL `defun` applies on the next `refresh`.
-- Pure functions for policy (layouts take `(count area)` and return rects);
-  protocol code stays thin.
+- Live-editable by default: reach behaviour through symbols (a
+  container's rule in the layout tree names a function), so a REPL `defun`
+  applies on the next `refresh`.
+- Pure functions for policy (a rule takes `(children params rect active)`
+  and returns placements); protocol code stays thin.
 - One thread owns WM state; everything else posts to it (ADR-002).
 - A bug should pause the WM in the debugger, never kill it or stall river.
 
 ## Architecture
 
 The WM thread blocks in `wl_display_dispatch`. river's `manage_start` runs
-queued closures, then layout and focus, then `manage_finish`; `render_start`
-sets node positions. Other threads post closures and send `manage_dirty`.
+queued closures, then layout (each cell's tree evaluated into a plan) and
+focus, then `manage_finish`; `render_start` sets node positions. Other
+threads post closures and send `manage_dirty`.
 Key bindings are binding objects per seat, reconciled with the seat's keymap
 each manage step; a press runs its command on the WM thread.
 Bindings are generated at build time from river's protocol XML by a vendored,
@@ -35,11 +37,11 @@ file map.
 - `src/`: one directory and package per layer (ADR-003); a layer uses only
   the layers below it, and `just lint` enforces it. `src/packages.lisp`
   defines them all and the `orrery` facade.
-  - `foreign/` L0 libxkbcommon; `model/` L1 pure data (geometry, layout,
-    mailbox, keys, keymaps, focus history, binding plans); `wm/` L2 state,
-    seats, bindings, manage/render; `river/` L3 event adapters; `session/`
-    L4 thread, REPL entry points, keymap editing; `commands/` L5 commands
-    and the default keymap
+  - `foreign/` L0 libxkbcommon; `model/` L1 pure data (geometry, rules, layout
+    tree, plan, mailbox, keys, keymaps, focus history, binding plans); `wm/`
+    L2 state, cells (a layout tree each), seats, bindings, manage/render;
+    `river/` L3 event adapters; `session/` L4 thread, REPL entry points,
+    keymap editing; `commands/` L5 commands and the default keymap
 - `t/`: unit tests (no compositor) and integration tests (headless river)
 - `vendor/`: cl-wayland-client and asdf-generated-system; patches listed in
   `vendor/README.md`

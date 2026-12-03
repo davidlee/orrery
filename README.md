@@ -15,7 +15,9 @@ that client: an SBCL process.
 The spike is done (EVD-001): bindings generated from river's protocol XML, a
 WM thread the REPL changes live, and one master-stack layout on one output,
 with focus on the newest window. Key bindings (SL-002) are added and changed
-from the REPL; three default commands are bound when orrery loads.
+from the REPL; default commands are bound when orrery loads. Layout (SL-003)
+is a tree of containers per cell; each container's rule is a function named
+by a symbol.
 
 Work and decisions are tracked with doctrine:
 
@@ -46,20 +48,37 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:spawn "foot")
 (orrery:spawn "foot")
 
-;; Default keys: Super+Return spawns foot, Super+Tab focuses the previous
-;; window, Super+Shift+q closes the focused window. focus-previous and
-;; close-window run on the WM thread: bind them to a key, or from the REPL call
+;; Default keys (Super+...):
+;;   Return spawns foot; Shift+q closes the focused window
+;;   Tab focuses the last-focused window (most recently used)
+;;   Right / Left focus the next / previous window in tree order, wrapping
+;;   Shift+Right / Shift+Left swap the focused window with its next / previous
+;;     sibling; Shift+Return promotes it to first place
+;;   w cycles the focused container's rule through orrery:*layouts*
+;;   Ctrl+arrow grows the focused window's edge (left, right, up, down);
+;;     Ctrl+Shift+arrow shrinks it, by orrery:*resize-step* of the container
+;; Commands run on the WM thread: bind them to a key, or from the REPL call
 ;; (orrery:call-in-wm #'orrery:close-window).
 ;; Bind your own at the REPL; a target is a function name or a function.
 (orrery:bind "Super+b" (lambda () (orrery:spawn "foot")))
 (orrery:unbind "Super+b")
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
 
-;; Point *layout* at a symbol; any later DEFUN of it applies on refresh.
-(defun my-layout (count area)
-  (loop for (y . height) in (orrery:split-evenly (orrery:rect-y area) (orrery:rect-height area) count)
-        collect (orrery:rect (orrery:rect-x area) y (orrery:rect-width area) height)))
-(setf orrery:*layout* 'my-layout)
+;; A rule is a function named by a symbol:
+;; (children params rect active) -> one placement per child, in order.
+;; Here the first window gets twice the height of each other window.
+;; Any later DEFUN of the symbol applies on refresh.
+(defun my-rule (children params rect active)
+  (declare (ignore params active))
+  (let ((weights (cons 2 (make-list (1- (length children)) :initial-element 1))))
+    (loop for (y . height) in (orrery:split-weighted (orrery:rect-y rect)
+                                                     (orrery:rect-height rect)
+                                                     weights)
+          collect (orrery:placement
+                   (orrery:rect (orrery:rect-x rect) y
+                                (orrery:rect-width rect) height)))))
+;; Set the rule of the focused window's container (the root if none is focused).
+(orrery:call-in-wm (lambda () (orrery:set-layout 'my-rule)))
 (orrery:refresh)
 
 (orrery:call-in-wm (lambda () (orrery:wm-windows orrery:*wm*)))  ; inspect state
@@ -89,14 +108,14 @@ code of its own.
  orrery.session    L4  WM thread, runtime API, keymap editing
  orrery.river      L3  protocol events → WM state
  orrery.wm         L2  WM state, seats, manage and render steps
- orrery.model      L1  pure data: geometry, layout, keys, keymaps
+ orrery.model      L1  pure data: geometry, rules, layout tree, keys, keymaps
  orrery.foreign    L0  libxkbcommon
 ```
 
 ```
  REPL thread (SLY)                     WM thread ("orrery")
  ─────────────────                     ─────────────────────────────────
- (defun my-layout ...)                 loop: wl_display_dispatch
+ (defun my-rule ...)                   loop: wl_display_dispatch
  (orrery:refresh) / call-in-wm           manage_start → run mailbox,
    ├─ mailbox ← closure                    reap closed, adopt new,
    └─ manage_dirty + flush ──river──►      lay out, focus → manage_finish
@@ -120,27 +139,44 @@ code of its own.
 - A failing event handler offers a `skip-event` restart, and
   `manage_finish`/`render_finish` are always sent. A bug pauses the WM in
   the debugger instead of killing it or stalling river.
-- A layout is a pure function `(count area) → rects`. It is unit-tested
-  without a compositor.
+- Each cell (ADR-005) holds a layout tree. A container has a rule (a symbol),
+  a plist of params, and weighted children, each a window or a container. A
+  rule is a pure function `(children params rect active) → placements`, one
+  per child, in exact rationals; the plan step evaluates the tree into
+  integer rects. Rules are unit-tested without a compositor. Built-in rules:
+  `share-h`, `share-v` (children by weight), `master-stack` (param `:ratio`,
+  default 1/2) and `overlay` (all children full size, only the active one
+  shown). Because the tree names a rule by symbol, redefining the function
+  and calling `(refresh)` re-lays out live.
+- `*layouts*` lists the rules `cycle-layout` steps through (the first is a
+  new cell's root rule); `*new-window-position*` is `:after-focused`
+  (default), `:first` or `:last`; `*resize-step*` (default 1/20) is the share
+  of its container that a grow or shrink command moves an edge by.
+  `set-layout` and `edit-tree` change the tree from the REPL; run them with
+  `call-in-wm`.
 
 | File | Role |
 |---|---|
 | `src/packages.lisp` | one package per layer, plus the `orrery` facade |
 | `src/foreign/xkb.lisp` | libxkbcommon keysym lookups |
-| `src/model/geometry.lisp` | `rect`, `split-evenly` |
-| `src/model/layout.lisp` | `*layout*`, `master-stack` |
+| `src/model/geometry.lisp` | `rect` (exact rationals), `split-weighted`, `align`, `sendable-rect-p` |
+| `src/model/rule.lisp` | `placement`, `rule-traits` |
+| `src/model/tree.lisp` | `container`, `child`, tree queries and edits, edge moves |
+| `src/model/rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, and their traits |
+| `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
 | `src/model/mailbox.lisp` | the only state shared between threads |
 | `src/model/keys.lisp` | `parse-key` and the key type |
 | `src/model/keymap.lisp` | immutable keymaps |
 | `src/model/focus-history.lisp` | per-seat most-recently-used focus lists |
 | `src/model/reconcile.lisp` | `binding-plan`: what to create and destroy |
+| `src/wm/cell.lisp` | the cell (layout tree and plan), `edit-tree`, `*layouts*`, `*new-window-position*` |
 | `src/wm/wm.lisp` | WM state; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `src/wm/bindings.lisp` | reconciles binding objects; runs presses |
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `focus-previous`, `close-window`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, focus (`focus-last`, `focus-next`, `focus-previous`), `swap-*`, `promote`, `cycle-layout`, `set-layout`, `move-edge`, `grow-*`/`shrink-*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References
