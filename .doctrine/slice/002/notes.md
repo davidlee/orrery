@@ -166,6 +166,23 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 - F-1..F-9 raised and disposed. User rulings 2026-12-04: ISS-004, IMP-011 and ISS-005 fold into SL-002; fix-now work lands as an appended PHASE-07; F-5/F-6 design-wrong, F-7/F-8 follow-up, F-9 tolerated.
 - Next: /plan appends PHASE-07 (brief § Code) → /phase-plan → /execute → raiser verifies F-1..F-4 → conclude RV-006 → /reconcile (design.md edits in the brief).
 
+## PHASE-07 verification (VA-1, VA-2, 2026-12-04, audit fix-now)
+
+- Worker: Opus general-purpose (diagnosis-heavy threading change); orchestrator reviewed the diff and re-ran gates. Commit f2f16100.
+- Gates (host, final tree): `just test` 378/378, `just integration` 120/120 (two consecutive runs), `just lint` 0 warnings / 0 layer violations. verify-vt: PHASE-07 VT-2, VT-3 PASS; VT-1 UNATTRIBUTABLE until the phase delta is recorded.
+- Red evidence (worker, integration reds run one at a time; two abort the image):
+  - nil-target-rejected, update-keymap-refuses-non-keymap: no TYPE-ERROR.
+  - bind-after-river-ends-sets-directly: "orrery still counts as running".
+  - start-after-river-ends: "already running".
+  - stop-with-new-binding-ends-cleanly: image quit, but not via "invalid object". The old `stop` on the WM thread cleared `*wm*`, so the next river event hit NO-APPLICABLE-METHOD on NIL.
+  - update-keymap-refuses-non-keymap-while-running: 42 stored, then reconcile signalled on the WM thread; image quit (IMP-011 reproduced).
+- VA-2 negative controls (restored, diffed against backups):
+  - no check-type → VT-2 red.
+  - manage continues after stopping-p → "wl_display#1: error 0: invalid object 8" (ISS-005 reproduced).
+  - no CAS in run → bind-after-river-ends-sets-directly red; `bind` itself still succeeds through the NOT-RUNNING fallback.
+- VA-1 (orchestrator read): connect destroys the manager if bound and disconnects on failure. stop sends nothing from the caller's thread (call-in-wm → end-session); manage skips every post-mailbox step once stopping-p. Orchestrator added a stopping-p guard in end-session, so two concurrent stops send `stop` once (worker's inference; not tested).
+- Residuals: stop's worst case is now two timeouts (call-in-wm, then join). river events already in flight at stop (e.g. `window` → `get_node`) are unverified (ISS-005). t/shutdown.lisp gained `end-by-river` and `await-wm-thread-end`; senders-refuse-after-river-finishes uses `end-by-river`, assertions unchanged, its stale comment fixed.
+
 ## Autonomy log
 
 | phase | what | why | tier |
@@ -182,11 +199,13 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 | PHASE-05 | bind-creates-binding-object starts from an empty root keymap | its empty-keymap assumption broke when defaults landed; count-before-bind races the first reconcile | decided |
 | PHASE-05 | DEC-016 helper refactor (helpers to t/headless.lisp, is-eventually, *test-keymap* deduped); leftovers → IMP-013..016 | refactor where it paid; assertions unchanged (Opus review confirmed) | decided |
 | PHASE-05 | review M1: WM-thread contract documented; any-thread helper → IMP-017 | the design already says "through call-in-wm"; enforcing it is a design change | deferred |
+| PHASE-07 | F-3 approach: stop via the WM thread (end-session + stopping-p), not "dispatch error after stop = normal end" | the rejected option hides real protocol bugs | decided |
+| PHASE-07 | F-1: run clears *wm* by CAS at its last step; update-keymap falls back to a direct write on NOT-RUNNING | one path, no double read; handlers read *wm* so only the WM thread's last step may clear it | decided |
 | PHASE-05 | review m1–m3, n1, n3 fixed (NIL-seat guard, unit tests, default-keys identity) | close gaps; docstrings promised "if it has one" | decided |
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · audit RV-006 open, F-1..F-9 disposed · next /plan PHASE-07 (fix-now)
+fresh-as-of: 2026-12-04 · PHASE-07 done (f2f16100) · next: verify RV-006 F-1..F-4, conclude, /reconcile
 
 ### Produced
 - PHASE-06: binding-of, press-binding, run-target (src/wm/bindings.lisp), river-xkb-binding-v1-pressed (src/river/river.lisp), press-binding export; t/seat.lisp press tests (VT-1 + 2), t/bindings.lisp press tests (VT-2) + helpers (record-other, record-context, fail-command, with-recordings, bind-and-wait, await-recorded, await-marks, await-text); IMP-012
