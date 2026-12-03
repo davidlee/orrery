@@ -26,8 +26,13 @@
    #:tree-windows #:tree-container-of #:neighbour
    #:tree-insert #:tree-remove #:tree-swap #:tree-promote #:tree-set-rule
    #:tree-set-param #:tree-set-weight #:normalise
-   ;; layout
-   #:*layout* #:master-stack
+   ;; edge moves
+   #:*minimum-share* #:clamp-transfer #:trade-weight #:tree-move-edge
+   ;; built-in rules
+   #:share-h #:share-v #:master-stack #:overlay #:master-stack-move-edge
+   #:ignore-edge-move
+   ;; layout (the spike, until PHASE-05)
+   #:*layout* #:spike-master-stack
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate

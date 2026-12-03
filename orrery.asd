@@ -19,6 +19,7 @@
                 :components ((:file "geometry")
                              (:file "rule")
                              (:file "tree")
+                             (:file "rules")
                              (:file "layout")
                              (:file "mailbox")
                              (:file "gate")

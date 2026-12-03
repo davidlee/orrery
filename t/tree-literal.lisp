@@ -44,3 +44,18 @@
 (defun tree-form (tree)
   "The literal for TREE: the inverse of TREE-OF."
   (item-form tree))
+
+(defmacro with-rules (bindings &body body)
+  "Bind each variable in BINDINGS to a fresh uninterned rule symbol. A binding
+is (VAR . TRAIT-INITARGS); with initargs the symbol gets those rule traits,
+without it keeps the defaults (an opaque rule)."
+  `(let ,(loop for (var) in bindings
+               collect `(,var (make-symbol ,(string var))))
+     ,@(loop for (var . initargs) in bindings
+             when initargs
+               collect `(setf (rule-traits ,var) (make-rule-traits ,@initargs)))
+     ,@body))
+
+(defmacro is-tree (expected-form actual-tree)
+  "Check that ACTUAL-TREE reads as EXPECTED-FORM, so a failure prints data."
+  `(is (equal ,expected-form (tree-form ,actual-tree))))

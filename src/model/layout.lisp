@@ -4,11 +4,11 @@
 ;;; in stacking order. It must be pure: the WM calls it on every manage
 ;;; sequence, so redefining it from the REPL takes effect on the next refresh.
 
-(defvar *layout* 'master-stack
+(defvar *layout* 'spike-master-stack
   "The current layout: a function designator. Name a symbol, not a function
 object, so that redefining the function changes the running layout.")
 
-(defun master-stack (count area)
+(defun spike-master-stack (count area)
   "The first window fills the left half; the rest share the right half."
   (case count
     (0 '())

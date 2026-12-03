@@ -182,6 +182,10 @@ WINDOW is nil. Params and children are kept."
   (edit-container tree window
                   (lambda (container) (rebuild-container container :rule rule))))
 
+(defun params-with (params key value)
+  "The plist PARAMS with KEY set to VALUE, replacing any earlier KEY."
+  (list* key value (alexandria:remove-from-plist params key)))
+
 (defun tree-set-param (tree window key value)
   "TREE with param KEY set to VALUE on the container holding WINDOW, the root
 when WINDOW is nil. A float VALUE becomes a rational."
@@ -190,9 +194,8 @@ when WINDOW is nil. A float VALUE becomes a rational."
                     (lambda (container)
                       (rebuild-container
                        container
-                       :params (list* key value
-                                      (alexandria:remove-from-plist
-                                       (container-params container) key)))))))
+                       :params (params-with (container-params container)
+                                            key value))))))
 
 (defun tree-set-weight (tree window weight)
   "TREE with the weight of WINDOW's child set to WEIGHT, a positive real (a
@@ -239,3 +242,93 @@ nothing changed."
 collapsed into their child, bottom up. The root is never removed or collapsed.
 Idempotent; shares every subtree it does not change."
   (normalise-container tree))
+
+;;; Resize: moving an edge
+
+(defvar *minimum-share* 1/20
+  "The smallest share of its container's extent that an edge move may leave a
+side. A side already at or below it may grow, never shrink.")
+
+(defun clamp-transfer (grower giver delta)
+  "The part of DELTA, a share of the extent, that moving an edge may apply
+between two sides whose shares are GROWER and GIVER. A positive DELTA takes
+from the giver, a negative one from the grower; neither goes below
+*MINIMUM-SHARE*, and a side already at or below it gives nothing."
+  (flet ((spare (share) (max 0 (- share *minimum-share*))))
+    (cond ((plusp delta) (min delta (spare giver)))
+          ((minusp delta) (- (min (- delta) (spare grower))))
+          (t 0))))
+
+(defun child-plus-weight (child amount)
+  "CHILD with AMOUNT added to its weight."
+  (child (child-item child) (+ (child-weight child) amount)))
+
+(defun trade-weight (children grower giver delta)
+  "CHILDREN with weight moved from GIVER to GROWER, both members of CHILDREN,
+so that GROWER's share of the list grows by what CLAMP-TRANSFER allows of
+DELTA. Their sum is kept and every other child is the same object. CHILDREN
+itself when nothing moves."
+  (let* ((total (reduce #'+ children :key #'child-weight))
+         (applied (clamp-transfer (/ (child-weight grower) total)
+                                  (/ (child-weight giver) total)
+                                  delta))
+         (moved (* applied total)))
+    (if (zerop applied)
+        children
+        (mapcar (lambda (child)
+                  (cond ((eq child grower) (child-plus-weight child moved))
+                        ((eq child giver) (child-plus-weight child (- moved)))
+                        (t child)))
+                children))))
+
+(defun edge-direction (axis edge)
+  "Which sibling shares EDGE on AXIS: :previous, :next, or nil when the edge
+lies across the axis or AXIS is nil."
+  (ecase edge
+    (:left (and (eq axis :horizontal) :previous))
+    (:right (and (eq axis :horizontal) :next))
+    (:top (and (eq axis :vertical) :previous))
+    (:bottom (and (eq axis :vertical) :next))))
+
+(defun trade-edge (children child axis edge delta)
+  "CHILDREN with CHILD's EDGE moved by DELTA on AXIS: weight traded with the
+sibling that shares the edge. CHILDREN itself when the edge has no sibling."
+  (let* ((direction (edge-direction axis edge))
+         (giver (and direction (neighbour children child direction))))
+    (if giver
+        (trade-weight children child giver delta)
+        children)))
+
+(defun replace-children (container children)
+  "CONTAINER with CHILDREN; CONTAINER itself when they are its own."
+  (if (same-members-p children (container-children container))
+      container
+      (rebuild-container container :children children)))
+
+(defun default-move-edge (container child edge delta)
+  "The edge-move handler of a rule without its own: trade weight along the
+rule's axis, as the design's axis table says."
+  (let ((axis (rule-traits-axis (rule-traits (container-rule container)))))
+    (replace-children container
+                      (trade-edge (container-children container) child axis edge
+                                  delta))))
+
+(defun edge-move-handler (container)
+  "The edge-move handler of CONTAINER's rule."
+  (or (rule-traits-move-edge (rule-traits (container-rule container)))
+      'default-move-edge))
+
+(defun tree-move-edge (tree window edge delta)
+  "TREE with EDGE (:left, :right, :top or :bottom) of WINDOW's tile moved by
+DELTA, a fraction of the container's extent: positive grows the window. The
+rule's edge-move handler decides what that changes. Unchanged when WINDOW is nil
+or absent, or the move does nothing."
+  (if window
+      (let ((delta (rational delta)))
+        (edit-container
+         tree window
+         (lambda (container)
+           (funcall (edge-move-handler container) container
+                    (find-child (container-children container) window)
+                    edge delta))))
+      tree))

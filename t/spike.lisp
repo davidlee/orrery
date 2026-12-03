@@ -37,8 +37,8 @@
       (is-true area "river reported no output area")
       (spawn "foot")
       (spawn "foot")
-      (is-true (settles-to 'master-stack 2 area)
-               "windows never took master-stack sizes: ~S" (window-sizes))
+      (is-true (settles-to 'spike-master-stack 2 area)
+               "windows never took spike-master-stack sizes: ~S" (window-sizes))
       ;; Hot reload: point *layout* at a symbol, then redefine the function
       ;; it names, as a DEFUN at the REPL would.
       (let ((old-layout *layout*))
