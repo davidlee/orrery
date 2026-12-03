@@ -81,3 +81,32 @@ must be rebuilt before its integration tests can pass (PHASE-03 EX-6). Run
   negative control is carried as PHASE-03 VA-1 anyway.
 - DEC-008's two-seats-one-window question stays unverified. Headless river
   has one seat (DEC-016 known gap).
+
+## PHASE-07 (appended by the audit, 2026-12-04)
+
+RV-006 found that the design did not cover the session's edges. The user
+ruled (2026-12-04) that ISS-004, IMP-011 and ISS-005 fold into SL-002 rather
+than wait for their own slices. PHASE-07 carries the fix-now findings F-1..F-4,
+plus the two docstrings behind F-5 and F-6. The design prose follows at
+/reconcile (RV-006 § Reconciliation Brief), so this phase changes code to
+match intent the brief already states.
+
+**F-3 approach (chosen at plan time, ISS-005's first option).** river makes
+seats inert when it processes `stop`, so a `get_xkb_binding` sent after it
+creates nothing, and the next request on that id is a protocol error. Only
+the WM thread knows whether it is about to create objects. So orrery's
+`stop` posts the request to the mailbox. The WM thread sends `stop` inside
+a manage sequence, marks the WM as stopping, and that sequence sends no
+further object-creating requests. The rejected option was treating a
+dispatch error after a stop as a normal end, because it would also hide real
+protocol bugs. Residual (unverified, as on ISS-005): river events already
+in flight when the stop is sent, such as a `window` event whose handler sends
+`get_node`.
+
+**F-1 approach.** "Running" means the WM thread is still dispatching. The
+phase plan chooses the mechanism: either `run` gives up the session when it
+exits, or callers test the session's gate. Either way, `update-keymap` reads
+the state once.
+
+One phase, because the items share `src/session/` and the shutdown tests.
+Commitment-ledger variances: C-30, C-36, C-38.

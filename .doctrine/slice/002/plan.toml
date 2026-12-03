@@ -157,3 +157,28 @@ verification = [
   { id = "VA-1", text = "Docs read against design § Code impact rows for README.md and project-orientation.md, and the facade docstring against design § The facade; the placeholder comment present; backlog item ids for test-helper leftovers recorded in the slice notes." },
   { id = "VA-2", text = "Orchestrator re-runs just test, just integration and just lint, checks vendor/ and justfile are unchanged, and records the results and the known gaps in the slice notes." },
 ]
+
+# PHASE-07 is appended by the audit (RV-006): fix-now work, user ruling 2026-12-04.
+[[phase]]
+id        = "PHASE-07"
+name      = "Session edges: river-ended sessions, stop ordering, keymap type checks"
+objective = "Fix RV-006's fix-now findings. A keymap change works after river ends the session (F-1, ISS-004). update-keymap stores only keymaps (F-2, IMP-011). A stop that races binding creation ends the WM thread cleanly (F-3, ISS-005). keymap-bind rejects a NIL target (F-4). Two docstrings follow the design (F-5, F-6)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01..06 complete; RV-006 F-1..F-4 disposed fix-now; the main line carries the ISS-001 and ISS-002 merges, and just test, just integration and just lint pass on it." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "After river ends the session on its own (the WM thread has stopped dispatching), orrery is not running. bind and unbind set the keymap variable directly and return, start begins a new session without a stop first, and refresh and call-in-wm signal NOT-RUNNING. update-keymap decides running or not once, from one read of the session state. (RV-006 F-1)" },
+  { id = "EX-2", text = "connect releases the display connection, and any proxy it bound, when a later bind-global signals. (RV-006 F-1)" },
+  { id = "EX-3", text = "update-keymap stores only a keymap. When FUNCTION returns anything else, the caller gets a type-error and the variable is unchanged, with orrery running or not. (RV-006 F-2)" },
+  { id = "EX-4", text = "Ending the session from orrery reaches river only from the WM thread, inside a manage sequence. stop posts the request instead of sending from the caller's thread, and once the request is sent, that manage sequence sends no further protocol requests that create objects (get_xkb_binding and the rest of reconcile, arrange, focus). A session ended in the same manage sequence as a keymap change that adds a key ends with the WM thread exiting normally, with no protocol error. stop still returns once the WM thread has ended, or after its timeout. (RV-006 F-3, ISS-005)" },
+  { id = "EX-5", text = "keymap-bind signals a type-error for a NIL target, so bind and defkeymap reject it and change nothing. (RV-006 F-4)" },
+  { id = "EX-6", text = "defkeymap's docstring says an invalid key leaves an existing NAME as it was. target-kind's docstring says a symbol whose value is a keymap, not its global value. (RV-006 F-5, F-6)" },
+  { id = "EX-7", text = "just test, just integration and just lint (0 warnings, 0 layer violations) pass. The existing t/shutdown.lisp and t/session.lisp tests pass unchanged, or any change is justified in the slice notes." },
+]
+verification = [
+  { id = "VT-1", expects = "after river ends the session: bind sets directly, start works without stop, refresh signals not-running; a stop in the same manage sequence as a new binding ends cleanly", test_file = "t/shutdown.lisp", keywords = ["bind-after-river-ends-sets-directly", "start-after-river-ends", "stop-with-new-binding-ends-cleanly"], waived = false },
+  { id = "VT-2", expects = "update-keymap refuses a non-keymap with no WM running; the variable is unchanged", test_file = "t/session.lisp", keywords = ["update-keymap-refuses-non-keymap"], waived = false },
+  { id = "VT-3", expects = "keymap-bind rejects a NIL target", test_file = "t/keymap.lisp", keywords = ["nil-target-rejected"], waived = false },
+  { id = "VA-1", text = "Read connect against EX-2 (cleanup on a failed bind-global), and stop and manage against EX-4: no thread other than the WM thread sends stop, and nothing after the stop in that manage sequence creates an object." },
+  { id = "VA-2", text = "Negative controls (sleep >1 s around each, then restore): remove the type check in update-keymap → VT-2 red; let manage continue after the stop → stop-with-new-binding-ends-cleanly red; keep a dead session as running → bind-after-river-ends-sets-directly red. Record the results in the slice notes." },
+]

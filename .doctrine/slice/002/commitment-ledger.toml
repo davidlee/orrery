@@ -1868,3 +1868,27 @@ change = "t/layers.lisp gains facade-exports-public-api, checking every name in 
 basis = "RV-005 F-10"
 phase = "plan"
 retires = false
+
+[[variance]]
+commitment = "C-30"
+class = "intent"
+change = "a NIL target is rejected: a target is a non-NIL symbol or a function object (NIL bound a key that did nothing and hid it from clients)"
+basis = "RV-006 F-4"
+phase = "PHASE-07"
+retires = false
+
+[[variance]]
+commitment = "C-36"
+class = "intent"
+change = "'no WM running' now includes a session river has ended: the WM thread has stopped dispatching, so bind sets the variable directly and start works without stop"
+basis = "RV-006 F-1 (ISS-004); user ruling 2026-12-04"
+phase = "PHASE-07"
+retires = false
+
+[[variance]]
+commitment = "C-38"
+class = "intent"
+change = "update-keymap checks the value it stores is a keymap; a REPL setf is safe only for a keymap value, since anything else stops reconciliation"
+basis = "RV-006 F-2 (IMP-011); user ruling 2026-12-04"
+phase = "PHASE-07"
+retires = false
