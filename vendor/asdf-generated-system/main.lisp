@@ -24,6 +24,11 @@
 
 (defclass generated-system (system generated-component) ())
 
+;;; orrery: generation needs the packages of the systems it depends on (the
+;;; generated file's package uses them), so load those systems first.
+(defmethod component-depends-on ((o generate-op) (s generated-system))
+  `((load-op ,@(component-sideway-dependencies s)) ,@(call-next-method)))
+
 (defgeneric generated-system-dependencies (system subname)
   (:method-combination append))
 

@@ -29,16 +29,17 @@ Each change is marked with an `orrery:` comment in the source.
    rejects `*` as a `FUNCTION` argument type.
 4. `com.andrewsoutar.cl-wayland-client.generator.asd`: map the package
    `CXML-DOM` to the system `cxml/dom`, which is where current cxml ships it.
+5. `asdf-generated-system/main.lisp`: `generate-op` on a generated system
+   depends on `load-op` of the systems it depends on, because the generated
+   package uses theirs. Before this, an extension protocol loaded alone on
+   a cold cache failed with "No package named …/WAYLAND" (ISS-002;
+   `t/cold-cache.lisp`).
 
 ## Known limits
 
 - ASDF does not regenerate cached bindings when the generator changes: the
   XML is `generate-op`'s only input. Run `just clean-bindings` after editing
   `cl-wayland-client/`.
-- On a cold cache, generating an extension protocol needs its dependencies'
-  packages to exist already: `generate-op` does not depend on their
-  `load-op`. Load `com.andrewsoutar.cl-wayland-client` first (orrery does,
-  through its own dependencies), which loads `wayland`.
 - Two protocols that reference each other would form an ASDF dependency
   cycle. No known protocol does.
 - Every generated event function has a default no-op method on the exact
