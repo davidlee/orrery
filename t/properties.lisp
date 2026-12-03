@@ -1,0 +1,347 @@
+;;;; Property tests: the model's invariants over random trees, areas and edit
+;;;; sequences. See design § Verification → Property tests.
+;;;;
+;;;; FiveAM's FOR-ALL, no shrinking. Generators build DATA (tree literals, edit
+;;;; lists, rects), so a failing trial prints its counterexample as it would
+;;;; read in a unit test. Every property runs under WITH-FIXED-RANDOM-STATE:
+;;;; the same seed gives the same trials.
+
+(in-package #:orrery/tests)
+
+(def-suite* properties :in :unit)
+
+;;; The one random state
+
+(defvar *property-seed* 20260101
+  "The seed every property starts from.")
+
+(defvar *property-trials* 300
+  "How many random trials each FOR-ALL runs. The trees are small, so it is cheap.")
+
+(defmacro with-fixed-random-state (&body body)
+  "Run BODY, the FOR-ALLs of one property, with *RANDOM-STATE* seeded from
+*PROPERTY-SEED* and *PROPERTY-TRIALS* trials each."
+  `(let ((*random-state* (sb-ext:seed-random-state *property-seed*))
+         (*num-trials* *property-trials*))
+     ,@body))
+
+;;; Random choices (all draw from *RANDOM-STATE*)
+
+(defun random-between (low high)
+  "A random integer from LOW to HIGH, both included."
+  (+ low (random (1+ (- high low)))))
+
+(defun chance-p (n)
+  "True with probability 1/N."
+  (zerop (random n)))
+
+(defun random-weight ()
+  "A positive rational weight, from 1/3 to 5."
+  (/ (random-between 1 5) (random-between 1 3)))
+
+(defun random-delta ()
+  "An edge-move delta in [-1, 1], in steps of 1/100 or 1/10."
+  (* (random-between -10 10) (alexandria:random-elt '(1/100 1/10))))
+
+;;; Generators: thunks, as FOR-ALL wants them
+
+(defparameter *built-in-rules* '(share-h share-v master-stack overlay))
+
+(defparameter *window-pool* '(0 1 2 3 4 5)
+  "The windows edit sequences draw from. Few, so removes and re-inserts of the
+same window happen.")
+
+(defun random-params (rule)
+  "Params for RULE that respect the floor: a :ratio for master-stack."
+  (if (eq rule 'master-stack)
+      (list :ratio (/ (random-between 1 19) 20))
+      '()))
+
+(defun gen-layout-tree (&key (rules *built-in-rules*) (max-depth 3)
+                          (max-children 4) (allow-empty t))
+  "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
+nested to MAX-DEPTH, up to MAX-CHILDREN children each, random positive weights,
+windows the distinct integers 0, 1, ... in order. With ALLOW-EMPTY, containers
+may have no children, so normalise has work; without it every container has
+at least one."
+  (lambda ()
+    (let ((next-window 0))
+      (labels ((container-form (depth)
+                 (let ((rule (alexandria:random-elt rules)))
+                   (list* rule (random-params rule)
+                          (loop repeat (random-between (if allow-empty 0 1)
+                                                       max-children)
+                                collect (child-form depth)))))
+               (child-form (depth)
+                 (let ((item (if (and (plusp depth) (chance-p 2))
+                                 (container-form (1- depth))
+                                 (prog1 next-window (incf next-window))))
+                       (weight (random-weight)))
+                   (if (= weight 1) item (list item weight)))))
+        (container-form max-depth)))))
+
+(defun random-coordinate (low high)
+  "A random rational from LOW to HIGH: an integer or a multiple of 1/8."
+  (let ((whole (random-between low high)))
+    (if (chance-p 2) whole (+ whole (/ (random-between 0 7) 8)))))
+
+(defun random-extent ()
+  "A positive rational: often small, so that leaves round to nothing."
+  (let ((whole (if (chance-p 3) (random-between 1 12) (random-between 1 2000))))
+    (if (chance-p 2) whole (+ whole (/ (random-between 0 7) 8)))))
+
+(defun gen-area ()
+  "A generator of rects: integer or eighth-fraction slots, sizes from 1 up."
+  (lambda ()
+    (rect (random-coordinate -1000 1000) (random-coordinate -1000 1000)
+          (random-extent) (random-extent))))
+
+(defun gen-history ()
+  "A generator of focus histories: a few windows of the pool of tree windows
+0..15, most recent first, in random order."
+  (lambda ()
+    (let ((windows (alexandria:shuffle (alexandria:iota 16))))
+      (subseq windows 0 (random-between 0 8)))))
+
+(defun random-position ()
+  "An insert position: :first, :last or after a pool window."
+  (alexandria:random-elt
+   (list :first :last (list :after (alexandria:random-elt *window-pool*)))))
+
+(defun random-edit ()
+  "One edit as data, naming pool windows (nil for the root where allowed)."
+  (let ((window (alexandria:random-elt *window-pool*)))
+    (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
+                                    :swap :promote :set-rule :set-weight
+                                    :move-edge))
+      (:insert (list :insert window (random-position)))
+      (:remove (list :remove window))
+      (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
+      (:promote (list :promote window))
+      (:set-rule (list :set-rule (alexandria:random-elt (cons nil *window-pool*))
+                       (alexandria:random-elt *built-in-rules*)))
+      (:set-weight (list :set-weight window (random-weight)))
+      (:move-edge (list :move-edge window
+                        (alexandria:random-elt '(:left :right :top :bottom))
+                        (random-delta))))))
+
+(defun gen-edit-sequence ()
+  "A generator of lists of up to 30 edits as data."
+  (lambda ()
+    (loop repeat (random-between 0 30) collect (random-edit))))
+
+(defun gen-edit-root ()
+  "A generator of root literals for edit sequences: a flat tree, windows from
+the pool."
+  (gen-layout-tree :max-depth 0 :allow-empty nil))
+
+(defun random-edge (rule)
+  "An edge to move under RULE: usually one the rule can act on, sometimes any."
+  (alexandria:random-elt
+   (if (chance-p 4)
+       '(:left :right :top :bottom)
+       (ecase rule
+         (share-h '(:left :right))
+         (share-v '(:top :bottom))
+         (master-stack '(:left :right :top :bottom))))))
+
+(defun gen-edge-move ()
+  "A generator of (FORM WINDOW EDGE DELTA): a flat share-h, share-v or
+master-stack root of 1 to 5 children and an edge move of one of its windows."
+  (let ((trees (gen-layout-tree :rules '(share-h share-v master-stack)
+                                :max-depth 0 :max-children 5 :allow-empty nil)))
+    (lambda ()
+      (let ((form (funcall trees)))
+        (list form
+              (random-between 0 (1- (length (cddr form))))
+              (random-edge (first form))
+              (random-delta))))))
+
+;;; Edits as data
+
+(defun apply-edit (tree edit)
+  "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
+of the tree function of that kind."
+  (destructuring-bind (kind . arguments) edit
+    (apply (ecase kind
+             (:insert 'tree-insert) (:remove 'tree-remove) (:swap 'tree-swap)
+             (:promote 'tree-promote) (:set-rule 'tree-set-rule)
+             (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
+           tree arguments)))
+
+(defun windows-after (windows edit)
+  "The set of windows that should be in the tree after EDIT, given those in it
+before: only an insert adds one and only a remove drops one."
+  (case (first edit)
+    (:insert (adjoin (second edit) windows))
+    (:remove (remove (second edit) windows))
+    (t windows)))
+
+(defun edit-sequence-defect (root-form edits)
+  "NIL, or (EDIT TREE-FORM EXPECTED) for the first of EDITS after which the
+windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
+  (loop with tree = (tree-of root-form)
+        with expected = (tree-windows tree)
+        for edit in edits
+        do (setf tree (apply-edit tree edit)
+                 expected (windows-after expected edit))
+        unless (equal (sort (copy-list (tree-windows tree)) #'<)
+                      (sort (copy-list expected) #'<))
+          return (list edit (tree-form tree) expected)))
+
+;;; Properties
+
+(test normalise-is-idempotent-on-random-trees
+  (with-fixed-random-state
+    (for-all ((form (gen-layout-tree :rules (cons 'opaque-rule *built-in-rules*))))
+      (let* ((tree (tree-of form))
+             (once (normalise tree)))
+        (is-tree (tree-form once) (normalise once))
+        (is (equal (tree-windows tree) (tree-windows once)))))))
+
+(test edits-leave-each-window-in-the-tree-once
+  (with-fixed-random-state
+    (for-all ((edits (gen-edit-sequence)))
+      (let ((defect (edit-sequence-defect '(master-stack ()) edits)))
+        (is (null defect) "from an empty root, the edit ~S left ~S; expected windows ~S"
+            (first defect) (second defect) (third defect))))
+    (for-all ((root (gen-edit-root))
+              (edits (gen-edit-sequence)))
+      (let ((defect (edit-sequence-defect root edits)))
+        (is (null defect) "the edit ~S left ~S; expected windows ~S"
+            (first defect) (second defect) (third defect))))))
+
+(test evaluation-has-one-plan-entry-per-window
+  (with-fixed-random-state
+    (for-all ((form (gen-layout-tree))
+              (area (gen-area))
+              (history (gen-history)))
+      (let ((tree (tree-of form)))
+        (is (equal (tree-windows tree)
+                   (mapcar #'car (evaluate tree area history))))))))
+
+;;; Share rules partition their container exactly
+
+(defun tile-rect (item plan)
+  "The rounded rect an ITEM got: a window's own, a container's bounding box of
+its windows."
+  (if (container-p item)
+      (let ((rects (mapcar (lambda (window)
+                             (placement-rect (plan-placement plan window)))
+                           (tree-windows item))))
+        (let ((x0 (reduce #'min rects :key #'rect-x))
+              (y0 (reduce #'min rects :key #'rect-y))
+              (x1 (reduce #'max rects :key (lambda (r) (+ (rect-x r) (rect-width r)))))
+              (y1 (reduce #'max rects :key (lambda (r) (+ (rect-y r) (rect-height r))))))
+          (rect x0 y0 (- x1 x0) (- y1 y0))))
+      (placement-rect (plan-placement plan item))))
+
+(defun partition-defect (container outer plan)
+  "NIL when, in PLAN, the children of CONTAINER (a share-h or share-v tree
+whose every container has windows) exactly partition OUTER along the axis, each
+spanning OUTER across it, and so do those of every container below. Else a
+description of the first child that does not fit."
+  (multiple-value-bind (start size cross-start cross-size)
+      (ecase (rule-traits-axis (rule-traits (container-rule container)))
+        (:horizontal (values #'rect-x #'rect-width #'rect-y #'rect-height))
+        (:vertical (values #'rect-y #'rect-height #'rect-x #'rect-width)))
+    (or (loop with position = (funcall start outer)
+              for child in (container-children container)
+              for tile = (tile-rect (child-item child) plan)
+              unless (and (= (funcall start tile) position)
+                          (= (funcall cross-start tile) (funcall cross-start outer))
+                          (= (funcall cross-size tile) (funcall cross-size outer)))
+                return (list :tile tile :expected-start position :in outer)
+              do (incf position (funcall size tile))
+              finally (unless (= position (+ (funcall start outer)
+                                             (funcall size outer)))
+                        (return (list :ends-at position :in outer))))
+        (some (lambda (child)
+                (let ((item (child-item child)))
+                  (and (container-p item)
+                       (partition-defect item (tile-rect item plan) plan))))
+              (container-children container)))))
+
+(defun rect-area (rect)
+  (* (rect-width rect) (rect-height rect)))
+
+(defun rounded (area)
+  "AREA with each of its four edges rounded to an integer: the oracle for what
+the evaluator's leaf step does to a tile."
+  (let ((x0 (round (rect-x area)))
+        (y0 (round (rect-y area)))
+        (x1 (round (+ (rect-x area) (rect-width area))))
+        (y1 (round (+ (rect-y area) (rect-height area)))))
+    (rect x0 y0 (- x1 x0) (- y1 y0))))
+
+(test share-rules-partition-the-area-exactly
+  (with-fixed-random-state
+    (for-all ((form (gen-layout-tree :rules '(share-h share-v)
+                                     :max-depth 0 :allow-empty nil))
+              (area (gen-area)))
+      (let* ((outer (rounded area))
+             (plan (evaluate (tree-of form) area '())))
+        (is (null (partition-defect (tree-of form) outer plan))
+            "the children of ~S in ~S do not partition: ~S"
+            form area (partition-defect (tree-of form) outer plan))))
+    (for-all ((form (gen-layout-tree :rules '(share-h share-v) :allow-empty nil))
+              (area (gen-area)))
+      (let* ((outer (rounded area))
+             (plan (evaluate (tree-of form) area '())))
+        (is (null (partition-defect (tree-of form) outer plan))
+            "the tree ~S in ~S does not partition: ~S"
+            form area (partition-defect (tree-of form) outer plan))
+        (is (= (rect-area outer) (reduce #'+ plan :key (lambda (entry)
+                                                         (rect-area (placement-rect (cdr entry))))))
+            "the leaf areas of ~S in ~S do not sum to the area" form area)))))
+
+;;; Edge moves keep the sum, move no other child and respect the floor
+
+(defun shares (weights)
+  "WEIGHTS as fractions of their total."
+  (let ((total (reduce #'+ weights)))
+    (mapcar (lambda (weight) (/ weight total)) weights)))
+
+(defun below-floor-p (before after)
+  "True when a share in BEFORE above *minimum-share* is below it in AFTER."
+  (loop for old in before for new in after
+        thereis (and (> old *minimum-share*) (< new *minimum-share*))))
+
+(defun root-weights (tree)
+  (mapcar #'child-weight (container-children tree)))
+
+(defun sharing-weights (tree)
+  "The weights of the root's children that share its extent: all of them, the
+stack but not the master under master-stack."
+  (let ((weights (root-weights tree)))
+    (if (eq (container-rule tree) 'master-stack) (rest weights) weights)))
+
+(defun root-ratio-shares (tree)
+  "The divider's two shares, master and stack, of a master-stack ROOT."
+  (let ((ratio (getf (container-params tree) :ratio 1/2)))
+    (list ratio (- 1 ratio))))
+
+(defun edge-move-defect (form window edge delta)
+  "NIL, or what is wrong with moving EDGE of WINDOW by DELTA in the tree FORM:
+the weights' sum changed, more than two children changed, or a side that was
+above the floor ended below it."
+  (let* ((before (tree-of form))
+         (after (tree-move-edge before window edge delta))
+         (old (root-weights before))
+         (new (root-weights after)))
+    (cond ((/= (reduce #'+ old) (reduce #'+ new)) (list :sum-changed new))
+          ((> (count nil (mapcar #'= old new)) 2) (list :more-than-two-moved new))
+          ((below-floor-p (shares (sharing-weights before))
+                          (shares (sharing-weights after)))
+           (list :below-floor (tree-form after)))
+          ((and (eq (container-rule before) 'master-stack)
+                (below-floor-p (root-ratio-shares before)
+                               (root-ratio-shares after)))
+           (list :divider-below-floor (tree-form after))))))
+
+(test edge-moves-keep-the-sum-and-the-floor
+  (with-fixed-random-state
+    (for-all (((form window edge delta) (gen-edge-move)))
+      (let ((defect (edge-move-defect form window edge delta)))
+        (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
+            edge window delta form defect)))))

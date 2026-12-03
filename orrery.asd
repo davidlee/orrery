@@ -61,6 +61,7 @@
                (:file "rules")
                (:file "tree")
                (:file "plan")
+               (:file "properties")
                (:file "layout")
                (:file "mailbox")
                (:file "gate")
