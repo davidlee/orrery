@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23cd7-8b9b-7fd2-9f02-203959a8fbc5"
+recorded_at = "2026-12-03T16:58:08.667735313Z"
+kind = "friction"
+summary = "SBCL LOOP evaluates every 'for x in <form>' list form at loop start, before any end test"
+detail = "SL-003 PHASE-03: evaluate-container called a rule for an empty container because 'for placed in (rule-placements ...)' ran before 'for child in children' ended the loop; master-stack with no children then signalled invalid-placements. Found by a fresh Opus review, not by the tests (share-h accepts empty input). Guard producers with an explicit emptiness check or a 'with' clause behind a when."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
