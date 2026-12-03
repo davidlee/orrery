@@ -5,16 +5,10 @@
 
 (def-suite* seat :in :unit)
 
-(defun wm-with-seats (&rest seats)
-  "A WM holding SEATS, built by hand: (make-instance 'wm) needs no initargs."
-  (let ((wm (make-instance 'wm)))
-    (setf (wm-seats wm) seats)
-    wm))
-
 (test current-seat-prefers-bound-seat
   (let* ((a (make-seat :seat-a))
          (b (make-seat :seat-b))
-         (wm (wm-with-seats a b)))
+         (wm (make-test-wm :seats (list a b))))
     ;; both seats are live (EX-3): not removed, and defaulting to the root keymap
     (is (not (seat-removed-p a)))
     (is (not (seat-removed-p b)))
@@ -37,22 +31,22 @@
          (b (make-seat :seat-b)))
     ;; the first seat removed: the next live one is primary
     (setf (seat-removed-p a) t)
-    (is (eq b (current-seat (wm-with-seats a b))))
+    (is (eq b (current-seat (make-test-wm :seats (list a b)))))
     ;; both removed: no primary seat
     (setf (seat-removed-p b) t)
-    (is (null (current-seat (wm-with-seats a b))))
+    (is (null (current-seat (make-test-wm :seats (list a b)))))
     ;; no seats at all: no primary seat
-    (is (null (current-seat (wm-with-seats))))
+    (is (null (current-seat (make-test-wm :seats '()))))
     ;; a removed seat is skipped wherever it sits in arrival order
     (let ((c (make-seat :seat-c))
           (d (make-seat :seat-d)))
       (setf (seat-removed-p d) t)
-      (is (eq c (current-seat (wm-with-seats a c d)))))))
+      (is (eq c (current-seat (make-test-wm :seats (list a c d))))))))
 
 (test closed-window-falls-back-per-seat
   (let* ((a (make-seat :seat-a))
          (b (make-seat :seat-b))
-         (wm (wm-with-seats a b)))
+         (wm (make-test-wm :seats (list a b))))
     ;; seat A's history reads (w1 w2 w3): focus w3, then w2, then w1
     (focus-window a 'w3)
     (focus-window a 'w2)
@@ -93,26 +87,20 @@
     (is (null (close-window)))))
 
 (test commands-without-a-seat-return-nil
-  (let ((*wm* (wm-with-seats)))
-    (is (null (current-seat)))
-    (is (null (focus-last)))
-    (is (null (close-window)))))
+  (let ((wm (make-test-wm :seats '())))
+    (is (null (current-seat wm)))
+    (is (null (run-command wm #'focus-last)))
+    (is (null (run-command wm #'close-window)))))
 
 ;;; Tree-order focus: FOCUS-NEXT and FOCUS-PREVIOUS walk TREE-WINDOWS of the
 ;;; current cell's tree, wrapping, whatever the focus history says.
 
 (defun focus-after (command form &rest focused)
   "The focus of a seat after COMMAND runs on a WM whose cell holds the tree
-FORM, once the seat has focused each of FOCUSED in order. The WM is built by
-hand (WM-WITH-CELL loads later)."
-  (let ((seat (make-seat :seat-a))
-        (wm (make-instance 'wm :cell (make-cell :tree (tree-of form)))))
-    (setf (wm-seats wm) (list seat))
-    (dolist (window focused)
-      (focus-window seat window))
-    (let ((*wm* wm))
-      (funcall command))
-    (seat-focus seat)))
+FORM, once the seat has focused each of FOCUSED in order."
+  (let ((wm (make-test-wm :tree form :focus focused)))
+    (run-command wm command)
+    (seat-focus (first (wm-seats wm)))))
 
 (test focus-next-and-previous-follow-tree-order-not-history
   ;; history reads (c a), then (a c): the MRU window is never the tree neighbour
@@ -144,9 +132,9 @@ hand (WM-WITH-CELL loads later)."
   (is (eq 'z (focus-after #'focus-previous '(share-h () a b) 'z))))
 
 (test tree-order-focus-without-a-seat-changes-nothing
-  (let ((*wm* (wm-with-seats)))
-    (finishes (focus-next))
-    (finishes (focus-previous))))
+  (let ((wm (make-test-wm :seats '())))
+    (finishes (run-command wm #'focus-next))
+    (finishes (run-command wm #'focus-previous))))
 
 ;;; Presses: PRESS-BINDING turns a river press into work for the mailbox. The
 ;;; keymap is *TEST-KEYMAP*, bound per test, never *ROOT-KEYMAP*. Commands are
@@ -195,7 +183,7 @@ hand (WM-WITH-CELL loads later)."
          (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
          (proxy (fresh-binding-proxy))
          (seat (seat-holding "Super+x" proxy))
-         (wm (wm-with-seats seat))
+         (wm (make-test-wm :seats (list seat)))
          (work (press-binding wm proxy)))
     (is (functionp work) "a bound key gave no work: ~S" work)
     (rebind-test-keymap "Super+x" (recorder :b log))
@@ -210,7 +198,7 @@ hand (WM-WITH-CELL loads later)."
          (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
          (held (fresh-binding-proxy))
          (seat (seat-holding "Super+x" held))
-         (wm (wm-with-seats seat)))
+         (wm (make-test-wm :seats (list seat))))
     (is (null (press-binding wm (fresh-binding-proxy)))
         "a proxy no seat holds gave work")
     (setf *test-keymap* (test-keymap))
@@ -223,7 +211,7 @@ hand (WM-WITH-CELL loads later)."
          (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
          (proxy (fresh-binding-proxy))
          (seat (seat-holding "Super+x" proxy))
-         (wm (wm-with-seats seat))
+         (wm (make-test-wm :seats (list seat)))
          (work (press-binding wm proxy)))
     (is (functionp work) "a live seat gave no work: ~S" work)
     ;; the removed handler's state: marked removed, no keymap
@@ -241,7 +229,7 @@ hand (WM-WITH-CELL loads later)."
          (*test-keymap* (test-keymap "Super+m" '*test-submap*))
          (proxy (fresh-binding-proxy))
          (seat (seat-holding "Super+m" proxy))
-         (work (press-binding (wm-with-seats seat) proxy))
+         (work (press-binding (make-test-wm :seats (list seat)) proxy))
          (warnings '()))
     (is (functionp work) "a keymap-bound key gave no work: ~S" work)
     (handler-bind ((warning (lambda (condition)
@@ -257,7 +245,7 @@ hand (WM-WITH-CELL loads later)."
          (*test-keymap* (test-keymap "Super+x" (recorder :a log)))
          (proxy (fresh-binding-proxy))
          (seat (seat-holding "Super+x" proxy))
-         (wm (wm-with-seats seat))
+         (wm (make-test-wm :seats (list seat)))
          (stranger (fresh-binding-proxy)))
     (let ((*wm* wm))
       (xkb-bindings:river-xkb-binding-v1-pressed proxy))

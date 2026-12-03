@@ -13,13 +13,14 @@
           (output-height output) height)
     output))
 
-(defun make-test-wm (&key tree (seats (list (make-seat :seat))) focus area)
+(defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area)
   "A WM built by hand. TREE is a tree literal for its cell (a new cell's tree
-without one); SEATS its seats, by default one; FOCUS the windows the first
-seat focuses, in order; AREA (x y width height) an output river has sized."
+without one) and PLAN the cell's stored plan; SEATS its seats, by default one;
+FOCUS the windows the first seat focuses, in order; AREA (x y width height) an
+output river has sized."
   (let ((wm (make-instance 'wm :cell (if tree
-                                         (make-cell :tree (tree-of tree))
-                                         (make-cell)))))
+                                         (make-cell :tree (tree-of tree) :plan plan)
+                                         (make-cell :plan plan)))))
     (setf (wm-seats wm) seats)
     (dolist (window focus)
       (focus-window (first seats) window))

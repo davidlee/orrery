@@ -48,7 +48,32 @@
 ;;;; here is a bare MAKE-SYMBOL.
 ;;;; Built-in traits are only ever read, never set.
 
-(defun placements-of (rule child-forms &key params (rect *tile*) (active 0))
+(defparameter *share-axes*
+  '((share-h :left :right :top :bottom)
+    (share-v :top :bottom :left :right))
+  "Each share rule, the edges before and after a window along its axis, and
+the two edges across it.")
+
+(defun edge-axis (edge)
+  "The axis along which EDGE moves."
+  (ecase edge
+    ((:left :right) :horizontal)
+    ((:top :bottom) :vertical)))
+
+(defun split-forms (axis rect &rest cuts)
+  "Placement forms that split RECT along AXIS at CUTS, fractions of its extent
+from 0 to 1, each spanning RECT across AXIS."
+  (let ((x (rect-x rect)) (y (rect-y rect))
+        (width (rect-width rect)) (height (rect-height rect)))
+    (loop for (from to) on cuts
+          while to
+          collect (ecase axis
+                    (:horizontal
+                     (list (+ x (* from width)) y (* (- to from) width) height))
+                    (:vertical
+                     (list x (+ y (* from height)) width (* (- to from) height)))))))
+
+(defun rule-placements (rule child-forms &key params (rect *tile*) (active 0))
   "The placements, as data, that RULE gives the children written as
 CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
   (let ((children (container-children (tree-of (list* 'host nil child-forms)))))
@@ -59,7 +84,7 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
   "The literal of the tree FORM after moving WINDOW's EDGE by DELTA."
   (tree-form (tree-move-edge (tree-of form) window edge delta)))
 
-(defmacro is-unchanged (form window edge delta)
+(defmacro is-edge-move-noop (form window edge delta)
   "Check that moving WINDOW's EDGE of the tree FORM returns the tree itself."
   `(let* ((tree (tree-of ,form))
           (moved (tree-move-edge tree ,window ,edge ,delta)))
@@ -74,105 +99,92 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
 
 (def-suite* built-in-rules :in :unit)
 
-;;; share-h
+;;; share-h and share-v: the same split along their own axes. Expected
+;;; placements are fractions of the rect along the axis, e.g. weights 1 2 3
+;;; cut it at 1/6 and 1/2.
 
-(test share-h-one-child-gets-the-whole-rect
-  (is (equal '((10 20 120 60)) (placements-of 'share-h '(a)))))
+(test share-rules-one-child-gets-the-whole-rect
+  (loop for (rule) in *share-axes*
+        do (is (equal '((10 20 120 60)) (rule-placements rule '(a))) "~S" rule)))
 
-(test share-h-two-children-split-the-width-evenly
-  (is (equal '((10 20 60 60) (70 20 60 60))
-             (placements-of 'share-h '(a b)))))
+(test share-rules-split-their-axis-evenly
+  (loop for (rule before) in *share-axes*
+        for axis = (edge-axis before)
+        do (is (equal (split-forms axis *tile* 0 1/2 1) (rule-placements rule '(a b))))
+           (is (equal (split-forms axis *tile* 0 1/3 2/3 1)
+                      (rule-placements rule '(a b c))))))
 
-(test share-h-several-children-split-the-width-by-weight
-  ;; weights 1 2 3 of 6: widths 20 40 60 at x 10, 30, 70
-  (is (equal '((10 20 20 60) (30 20 40 60) (70 20 60 60))
-             (placements-of 'share-h '(a (b 2) (c 3))))))
+(test share-rules-split-their-axis-by-weight
+  (loop for (rule before) in *share-axes*
+        for axis = (edge-axis before)
+        do (is (equal (split-forms axis *tile* 0 1/4 1)
+                      (rule-placements rule '(a (b 3)))))
+           (is (equal (split-forms axis *tile* 0 1/6 1/2 1)
+                      (rule-placements rule '(a (b 2) (c 3)))))))
 
-(test share-h-keeps-non-integer-sizes-exact
-  ;; weights 1 2 of 3 on width 100: 100/3 and 200/3; second starts 10 + 100/3
-  (is (equal '((10 20 100/3 60) (130/3 20 200/3 60))
-             (placements-of 'share-h '(a (b 2)) :rect (rect 10 20 100 60)))))
-
-;;; share-v
-
-(test share-v-one-child-gets-the-whole-rect
-  (is (equal '((10 20 120 60)) (placements-of 'share-v '(a)))))
-
-(test share-v-several-children-split-the-height-evenly
-  ;; heights 20 at y 20, 40, 60
-  (is (equal '((10 20 120 20) (10 40 120 20) (10 60 120 20))
-             (placements-of 'share-v '(a b c)))))
-
-(test share-v-two-children-split-the-height-by-weight
-  ;; weights 1 3 of 4: heights 15 and 45; second at y 20 + 15
-  (is (equal '((10 20 120 15) (10 35 120 45))
-             (placements-of 'share-v '(a (b 3))))))
-
-(test share-v-keeps-non-integer-sizes-exact
-  ;; weights 1 2 of 3 on height 50: 50/3 and 100/3; second at y 20 + 50/3
-  (is (equal '((10 20 120 50/3) (10 110/3 120 100/3))
-             (placements-of 'share-v '(a (b 2)) :rect (rect 10 20 120 50)))))
+(test share-rules-keep-non-integer-sizes-exact
+  ;; weights 1 2 of 3 on 100 wide by 50 high: 100/3 and 50/3 along the axis
+  (let ((rect (rect 10 20 100 50)))
+    (loop for (rule before) in *share-axes*
+          for axis = (edge-axis before)
+          do (is (equal (split-forms axis rect 0 1/3 1)
+                        (rule-placements rule '(a (b 2)) :rect rect))))))
 
 ;;; master-stack
 
 (test master-stack-one-child-gets-the-whole-rect
-  (is (equal '((10 20 120 60)) (placements-of 'master-stack '(m)))))
+  (is (equal '((10 20 120 60)) (rule-placements 'master-stack '(m)))))
 
 (test master-stack-one-child-ignores-a-non-default-ratio
   (is (equal '((10 20 120 60))
-             (placements-of 'master-stack '(m) :params '(:ratio 1/3)))))
+             (rule-placements 'master-stack '(m) :params '(:ratio 1/3)))))
 
 (test master-stack-two-children-split-the-width-at-the-default-ratio
   ;; ratio 1/2: master 60 wide, stack from x 70, 60 wide
   (is (equal '((10 20 60 60) (70 20 60 60))
-             (placements-of 'master-stack '(m a)))))
+             (rule-placements 'master-stack '(m a)))))
 
 (test master-stack-stack-children-share-the-height-by-weight
   ;; stack weights 1 3 of 4 on height 60: 15 and 45
   (is (equal '((10 20 60 60) (70 20 60 15) (70 35 60 45))
-             (placements-of 'master-stack '(m a (b 3))))))
+             (rule-placements 'master-stack '(m a (b 3))))))
 
 (test master-stack-uses-the-ratio-param
   ;; ratio 1/3: master 40 wide, stack from x 50, 80 wide, heights 30
   (is (equal '((10 20 40 60) (50 20 80 30) (50 50 80 30))
-             (placements-of 'master-stack '(m a b) :params '(:ratio 1/3)))))
+             (rule-placements 'master-stack '(m a b) :params '(:ratio 1/3)))))
 
 (test master-stack-keeps-a-non-integer-ratio-exact
   ;; ratio 2/7: master 120 * 2/7 = 240/7; stack from x 10 + 240/7 = 310/7,
   ;; 120 * 5/7 = 600/7 wide
   (is (equal '((10 20 240/7 60) (310/7 20 600/7 60))
-             (placements-of 'master-stack '(m a) :params '(:ratio 2/7)))))
+             (rule-placements 'master-stack '(m a) :params '(:ratio 2/7)))))
 
 (test master-stack-ignores-the-master-weight
-  (is (equal (placements-of 'master-stack '(m a (b 3)))
-             (placements-of 'master-stack '((m 7) a (b 3))))))
+  (is (equal (rule-placements 'master-stack '(m a (b 3)))
+             (rule-placements 'master-stack '((m 7) a (b 3))))))
 
 ;;; overlay
 
 (test overlay-one-child-gets-the-whole-rect-and-is-visible
-  (is (equal '((10 20 120 60)) (placements-of 'overlay '(a)))))
+  (is (equal '((10 20 120 60)) (rule-placements 'overlay '(a)))))
 
 (test overlay-two-children-show-only-the-active-one
   (is (equal '((10 20 120 60 :hidden) (10 20 120 60))
-             (placements-of 'overlay '(a b) :active 1))))
+             (rule-placements 'overlay '(a b) :active 1))))
 
 (test overlay-several-children-all-get-the-whole-rect
   (is (equal '((10 20 120 60) (10 20 120 60 :hidden) (10 20 120 60 :hidden))
-             (placements-of 'overlay '(a (b 2) (c 5)) :active 0))))
+             (rule-placements 'overlay '(a (b 2) (c 5)) :active 0))))
 
 ;;; traits
 
-(test share-h-traits-are-horizontal-and-transparent-with-the-default-move
-  (let ((traits (rule-traits 'share-h)))
-    (is (eq :horizontal (rule-traits-axis traits)))
-    (is-true (rule-traits-transparent-p traits))
-    (is (null (rule-traits-move-edge traits)))))
-
-(test share-v-traits-are-vertical-and-transparent-with-the-default-move
-  (let ((traits (rule-traits 'share-v)))
-    (is (eq :vertical (rule-traits-axis traits)))
-    (is-true (rule-traits-transparent-p traits))
-    (is (null (rule-traits-move-edge traits)))))
+(test share-rules-traits-are-their-axis-and-transparent-with-the-default-move
+  (loop for (rule before) in *share-axes*
+        for traits = (rule-traits rule)
+        do (is (eq (edge-axis before) (rule-traits-axis traits)) "~S" rule)
+           (is-true (rule-traits-transparent-p traits) "~S" rule)
+           (is (null (rule-traits-move-edge traits)) "~S" rule)))
 
 (test master-stack-traits-are-horizontal-and-transparent-with-its-own-move
   (let ((traits (rule-traits 'master-stack)))
@@ -186,11 +198,9 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
     (is-false (rule-traits-transparent-p traits))
     (is (eq 'ignore-move-edge (rule-traits-move-edge traits)))))
 
-(test normalise-collapses-a-one-child-share-h
-  (is-tree '(outer () x a) (normalise (tree-of '(outer () x (share-h () a))))))
-
-(test normalise-collapses-a-one-child-share-v
-  (is-tree '(outer () x a) (normalise (tree-of '(outer () x (share-v () a))))))
+(test normalise-collapses-a-one-child-share-rule
+  (loop for (rule) in *share-axes*
+        do (is-tree '(outer () x a) (normalise (tree-of `(outer () x (,rule () a)))))))
 
 (test normalise-collapses-a-one-child-master-stack
   (is-tree '(outer () x a)
@@ -288,79 +298,58 @@ indices into them."
     (is (eq children (trade-weight children b a 1/10)))
     (is (eq children (trade-weight children a b -1/10)))))
 
-;;; default handler: share-h
+;;; default handler: share-h and share-v, along their axes
 
-(test share-h-right-edge-grows-the-window-into-the-next-sibling
+(test share-rules-after-edge-grows-the-window-into-the-next-sibling
   ;; shares 1/3: 1/10 of the extent is 3/10
-  (is (equal '(share-h () a (b 13/10) (c 7/10))
-             (move-edge-form '(share-h () a b c) 'b :right 1/10))))
+  (loop for (rule nil after) in *share-axes*
+        do (is (equal `(,rule () a (b 13/10) (c 7/10))
+                      (move-edge-form `(,rule () a b c) 'b after 1/10)))))
 
-(test share-h-left-edge-grows-the-window-into-the-previous-sibling
-  (is (equal '(share-h () (a 7/10) (b 13/10) c)
-             (move-edge-form '(share-h () a b c) 'b :left 1/10))))
+(test share-rules-before-edge-grows-the-window-into-the-previous-sibling
+  (loop for (rule before) in *share-axes*
+        do (is (equal `(,rule () (a 7/10) (b 13/10) c)
+                      (move-edge-form `(,rule () a b c) 'b before 1/10)))))
 
-(test share-h-negative-delta-on-the-right-edge-shrinks-the-window
-  (is (equal '(share-h () a (b 7/10) (c 13/10))
-             (move-edge-form '(share-h () a b c) 'b :right -1/10))))
+(test share-rules-negative-delta-on-the-after-edge-shrinks-the-window
+  (loop for (rule nil after) in *share-axes*
+        do (is (equal `(,rule () a (b 7/10) (c 13/10))
+                      (move-edge-form `(,rule () a b c) 'b after -1/10)))))
 
-(test share-h-negative-delta-on-the-left-edge-shrinks-the-window
-  (is (equal '(share-h () (a 13/10) (b 7/10) c)
-             (move-edge-form '(share-h () a b c) 'b :left -1/10))))
+(test share-rules-negative-delta-on-the-before-edge-shrinks-the-window
+  (loop for (rule before) in *share-axes*
+        do (is (equal `(,rule () (a 13/10) (b 7/10) c)
+                      (move-edge-form `(,rule () a b c) 'b before -1/10)))))
 
-(test share-h-edges-across-the-axis-do-nothing
-  (dolist (edge '(:top :bottom))
-    (is-unchanged '(share-h () a b c) 'b edge 1/10)
-    (is-unchanged '(share-h () a b c) 'b edge -1/10)))
+(test share-rules-edges-across-the-axis-do-nothing
+  (loop for (rule nil nil . across) in *share-axes*
+        do (dolist (edge across)
+             (is-edge-move-noop `(,rule () a b c) 'b edge 1/10)
+             (is-edge-move-noop `(,rule () a b c) 'b edge -1/10))))
 
-(test share-h-edges-at-the-ends-of-the-container-do-nothing
-  (dolist (delta '(1/10 -1/10))
-    (is-unchanged '(share-h () a b c) 'a :left delta)
-    (is-unchanged '(share-h () a b c) 'c :right delta)))
+(test share-rules-edges-at-the-ends-of-the-container-do-nothing
+  (loop for (rule before after) in *share-axes*
+        do (dolist (delta '(1/10 -1/10))
+             (is-edge-move-noop `(,rule () a b c) 'a before delta)
+             (is-edge-move-noop `(,rule () a b c) 'c after delta))))
 
-(test share-h-end-windows-move-their-inner-edges
-  (is (equal '(share-h () (a 13/10) (b 7/10) c)
-             (move-edge-form '(share-h () a b c) 'a :right 1/10)))
-  (is (equal '(share-h () a (b 7/10) (c 13/10))
-             (move-edge-form '(share-h () a b c) 'c :left 1/10))))
-
-;;; default handler: share-v
-
-(test share-v-bottom-edge-grows-the-window-into-the-next-sibling
-  (is (equal '(share-v () a (b 13/10) (c 7/10))
-             (move-edge-form '(share-v () a b c) 'b :bottom 1/10))))
-
-(test share-v-top-edge-grows-the-window-into-the-previous-sibling
-  (is (equal '(share-v () (a 7/10) (b 13/10) c)
-             (move-edge-form '(share-v () a b c) 'b :top 1/10))))
-
-(test share-v-negative-delta-on-the-bottom-edge-shrinks-the-window
-  (is (equal '(share-v () a (b 7/10) (c 13/10))
-             (move-edge-form '(share-v () a b c) 'b :bottom -1/10))))
-
-(test share-v-negative-delta-on-the-top-edge-shrinks-the-window
-  (is (equal '(share-v () (a 13/10) (b 7/10) c)
-             (move-edge-form '(share-v () a b c) 'b :top -1/10))))
-
-(test share-v-edges-across-the-axis-do-nothing
-  (dolist (edge '(:left :right))
-    (is-unchanged '(share-v () a b c) 'b edge 1/10)
-    (is-unchanged '(share-v () a b c) 'b edge -1/10)))
-
-(test share-v-edges-at-the-ends-of-the-container-do-nothing
-  (dolist (delta '(1/10 -1/10))
-    (is-unchanged '(share-v () a b c) 'a :top delta)
-    (is-unchanged '(share-v () a b c) 'c :bottom delta)))
+(test share-rules-end-windows-move-their-inner-edges
+  (loop for (rule before after) in *share-axes*
+        do (is (equal `(,rule () (a 13/10) (b 7/10) c)
+                      (move-edge-form `(,rule () a b c) 'a after 1/10)))
+           (is (equal `(,rule () a (b 7/10) (c 13/10))
+                      (move-edge-form `(,rule () a b c) 'c before 1/10)))))
 
 ;;; default handler: no axis, generally
 
 (test a-rule-with-no-axis-does-nothing-for-every-edge
   (let ((rule (make-symbol "NO-AXIS")))
     (dolist (edge '(:left :right :top :bottom))
-      (is-unchanged (list rule () 'a 'b 'c) 'b edge 1/10))))
+      (is-edge-move-noop (list rule () 'a 'b 'c) 'b edge 1/10))))
 
 (test edge-move-of-an-unknown-window-changes-nothing
-  (is-unchanged '(share-h () a b c) 'absent :right 1/10)
-  (is-unchanged '(share-h () a b c) nil :right 1/10))
+  (is-edge-move-noop '(share-h () a b c) 'absent :right 1/10)
+  (is-edge-move-noop '(share-h () a b c) nil :right 1/10))
 
 (test edge-move-changes-only-the-two-traded-weights
   (is (equal '(1 27/10 23/10 1)
@@ -422,8 +411,8 @@ indices into them."
              (move-edge-form '(master-stack (:ratio 3/5) m a) 'a :left -1))))
 
 (test master-stack-ratio-below-the-floor-cannot-shrink-the-master
-  (is-unchanged '(master-stack (:ratio 1/100) m a) 'm :right -1/10)
-  (is-unchanged '(master-stack (:ratio 1/100) m a) 'a :left 1/10))
+  (is-edge-move-noop '(master-stack (:ratio 1/100) m a) 'm :right -1/10)
+  (is-edge-move-noop '(master-stack (:ratio 1/100) m a) 'a :left 1/10))
 
 (test master-stack-ratio-below-the-floor-can-grow-the-master
   (is (equal '(master-stack (:ratio 11/100) m a)
@@ -437,8 +426,8 @@ indices into them."
              (move-edge-form '(master-stack (:ratio 1/100) m a) 'm :right 1))))
 
 (test master-stack-ratio-above-the-floor-complement-cannot-grow-the-master
-  (is-unchanged '(master-stack (:ratio 99/100) m a) 'm :right 1/10)
-  (is-unchanged '(master-stack (:ratio 99/100) m a) 'a :left -1/10))
+  (is-edge-move-noop '(master-stack (:ratio 99/100) m a) 'm :right 1/10)
+  (is-edge-move-noop '(master-stack (:ratio 99/100) m a) 'a :left -1/10))
 
 (test master-stack-ratio-above-the-floor-complement-can-shrink-the-master
   (is (equal '(master-stack (:ratio 89/100) m a)
@@ -464,12 +453,12 @@ indices into them."
              (move-edge-form '(master-stack () m a b c) 'b :top -1/10))))
 
 (test master-stack-first-stack-window-top-edge-does-nothing
-  (is-unchanged '(master-stack () m a b) 'a :top 1/10)
-  (is-unchanged '(master-stack () m a b) 'a :top -1/10))
+  (is-edge-move-noop '(master-stack () m a b) 'a :top 1/10)
+  (is-edge-move-noop '(master-stack () m a b) 'a :top -1/10))
 
 (test master-stack-last-stack-window-bottom-edge-does-nothing
-  (is-unchanged '(master-stack () m a b) 'b :bottom 1/10)
-  (is-unchanged '(master-stack () m a b) 'b :bottom -1/10))
+  (is-edge-move-noop '(master-stack () m a b) 'b :bottom 1/10)
+  (is-edge-move-noop '(master-stack () m a b) 'b :bottom -1/10))
 
 (test master-stack-stack-vertical-edges-leave-the-ratio-and-master-alone
   (is (equal '(master-stack (:ratio 1/3) (m 3) a (b 13/10) (c 7/10))
@@ -477,19 +466,19 @@ indices into them."
 
 (test master-stack-master-has-no-left-top-or-bottom-edge-move
   (dolist (edge '(:left :top :bottom))
-    (is-unchanged '(master-stack () m a b) 'm edge 1/10)
-    (is-unchanged '(master-stack () m a b) 'm edge -1/10)))
+    (is-edge-move-noop '(master-stack () m a b) 'm edge 1/10)
+    (is-edge-move-noop '(master-stack () m a b) 'm edge -1/10)))
 
 (test master-stack-stack-windows-have-no-right-edge-move
   (dolist (window '(a b))
-    (is-unchanged '(master-stack () m a b) window :right 1/10)
-    (is-unchanged '(master-stack () m a b) window :right -1/10)))
+    (is-edge-move-noop '(master-stack () m a b) window :right 1/10)
+    (is-edge-move-noop '(master-stack () m a b) window :right -1/10)))
 
 (test master-stack-one-child-every-edge-does-nothing
   (dolist (edge '(:left :right :top :bottom))
     (dolist (delta '(1/10 -1/10))
-      (is-unchanged '(master-stack () m) 'm edge delta)
-      (is-unchanged '(master-stack (:ratio 3/5) m) 'm edge delta))))
+      (is-edge-move-noop '(master-stack () m) 'm edge delta)
+      (is-edge-move-noop '(master-stack (:ratio 3/5) m) 'm edge delta))))
 
 (test master-stack-one-child-adds-no-ratio-key
   (is (equal '(master-stack () m)
@@ -506,5 +495,5 @@ indices into them."
 
 (test overlay-edge-moves-leave-the-tree-unchanged
   (dolist (edge '(:left :right :top :bottom))
-    (is-unchanged '(overlay () a b) 'a edge 1/10)
-    (is-unchanged '(overlay () a b) 'b edge -1/10)))
+    (is-edge-move-noop '(overlay () a b) 'a edge 1/10)
+    (is-edge-move-noop '(overlay () a b) 'b edge -1/10)))

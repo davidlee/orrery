@@ -89,9 +89,13 @@ manages, and a fresh temporary *SESSION-DIRECTORY*, deleted afterwards."
           (uiop:delete-directory-tree *session-directory*
                                       :validate t :if-does-not-exist :ignore))))))
 
-(defmacro with-session ((display) &body body)
-  "Run BODY with DISPLAY bound as CALL-WITH-SESSION describes."
-  `(call-with-session (lambda (,display) ,@body)))
+(defmacro with-session ((&optional display) &body body)
+  "Run BODY as CALL-WITH-SESSION describes, with DISPLAY, when given, bound to
+the display name."
+  (let ((variable (or display (gensym "DISPLAY"))))
+    `(call-with-session (lambda (,variable)
+                          ,@(unless display `((declare (ignore ,variable))))
+                          ,@body))))
 
 (defmacro in-wm (&body body)
   "Run BODY on the WM thread, inside a manage sequence."
@@ -134,9 +138,17 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
   "How many windows the WM manages."
   (in-wm (length (wm-windows *wm*))))
 
+(defun current-tree ()
+  "The current cell's tree, read on the WM thread."
+  (in-wm (cell-tree (current-cell))))
+
+(defun current-plan ()
+  "The current cell's stored plan, read on the WM thread."
+  (in-wm (cell-plan (current-cell))))
+
 (defun tree-window-count ()
   "How many windows the current cell's tree holds."
-  (in-wm (length (tree-windows (cell-tree (current-cell *wm*))))))
+  (length (tree-windows (current-tree))))
 
 (defun spawn-windows (count)
   "Spawn COUNT foot windows and wait until the current cell's tree holds that
@@ -150,7 +162,7 @@ many more; fail the test run if they do not all arrive."
 (defun plan-sizes-reported-p ()
   "True when the stored plan is not empty, every entry has a positive area, and
 every window has reported the size its entry gives it."
-  (in-wm (let ((plan (cell-plan (current-cell *wm*))))
+  (in-wm (let ((plan (current-plan)))
            (and plan
                 (every (lambda (entry)
                          (let ((rect (placement-rect (cdr entry)))

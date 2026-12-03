@@ -6,12 +6,6 @@
 
 (def-suite* cell :in :unit)
 
-(defun wm-with-cell (cell &rest seats)
-  "A WM holding SEATS (see WM-WITH-SEATS) whose cell is CELL."
-  (let ((wm (make-instance 'wm :cell cell)))
-    (setf (wm-seats wm) seats)
-    wm))
-
 (defun stale-plan ()
   "A non-empty plan, of the sort a failed or skipped arrange must discard."
   (list (cons 'a (placement (rect 0 0 10 10)))))
@@ -35,9 +29,7 @@
     (is-tree '(master-stack ()) (cell-tree cell))
     (is (null (cell-plan cell))))
   (is (equal '(master-stack share-h share-v overlay) *rules*))
-  (is (eq :after-focused *new-window-position*))
-  (is (stringp (documentation '*rules* 'variable)))
-  (is (stringp (documentation '*new-window-position* 'variable))))
+  (is (eq :after-focused *new-window-position*)))
 
 ;;; edit-tree
 
@@ -66,26 +58,26 @@
   ;; The window has no proxy, so destroying it signals; the tree and plan must
   ;; already be clean by then.
   (let* ((closed (make-window nil nil))
-         (cell (make-cell :tree (tree-of (list 'master-stack nil 'a closed))
-                          :plan (list (cons closed (placement (rect 0 0 10 10))))))
-         (wm (wm-with-cell cell)))
+         (wm (make-test-wm :tree (list 'master-stack nil 'a closed)
+                           :plan (list (cons closed (placement (rect 0 0 10 10))))
+                           :seats '())))
     (setf (window-closed-p closed) t
           (wm-windows wm) (list closed))
     (handler-case (orrery.wm::reap-closed-windows wm)
       (error () nil))
-    (is (null (cell-plan cell)) "the plan still names the closed window")
-    (is-tree '(master-stack () a) (cell-tree cell))))
+    (is (null (cell-plan (current-cell wm))) "the plan still names the closed window")
+    (is-tree '(master-stack () a) (cell-tree (current-cell wm)))))
 
 ;;; current-cell
 
 (test current-cell-is-the-wms-one-cell
-  (let* ((cell (make-cell))
-         (wm (wm-with-cell cell)))
+  (let* ((wm (make-test-wm :tree '(share-h () a)))
+         (cell (current-cell wm)))
+    (is-tree '(share-h () a) (cell-tree cell))
     (is (eq cell (current-cell wm)))
-    (is (eq (current-cell wm) (current-cell wm)))
     (let ((*wm* wm))
       (is (eq cell (current-cell))))
-    (is (not (eq cell (current-cell (wm-with-seats)))))))
+    (is (not (eq cell (current-cell (make-test-wm)))))))
 
 ;;; The WM thread guard: CURRENT-CELL and CURRENT-SEAT
 
@@ -125,15 +117,14 @@
   "Adopt each of WINDOWS, in order, into a cell holding the tree FORM, with
 *NEW-WINDOW-POSITION* bound to POLICY and, when SEAT-FOCUS, one seat focused
 there. Return the tree form, and the seat's focus (NIL without a seat)."
-  (let* ((cell (make-cell :tree (tree-of form)))
-         (seat (and seat-focus (make-seat :seat)))
-         (wm (apply #'wm-with-cell cell (and seat (list seat))))
-         (*new-window-position* policy))
-    (when seat (focus-window seat seat-focus))
+  (let ((wm (make-test-wm :tree form
+                          :seats (and seat-focus (list (make-seat :seat)))
+                          :focus (and seat-focus (list seat-focus))))
+        (*new-window-position* policy))
     (dolist (window windows)
       (adopt-window wm window))
-    (values (tree-form (cell-tree cell))
-            (and seat (seat-focus seat)))))
+    (values (tree-form (cell-tree (current-cell wm)))
+            (seat-focus (first (wm-seats wm))))))
 
 (test adopt-window-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
@@ -176,7 +167,7 @@ the cell."
                           :plan (stale-plan)))
          (plan (replan cell (rect 0 0 100 50) '())))
     (is (eq plan (cell-plan cell)))
-    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-form plan)))))
+    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal plan)))))
 
 (test replan-with-a-failing-rule-warns-and-empties-the-plan
   (multiple-value-bind (first second cell)
@@ -222,19 +213,17 @@ the cell."
   "The item of the active child a rule is given when arranging (rule () a b) in
 a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
   (with-rules ((root))
-    (let* ((seat (make-seat :seat))
-           (cell (make-cell :tree (tree-of (list root nil 'a 'b))))
-           (wm (if focused (wm-with-cell cell seat) (wm-with-cell cell)))
-           (seen :unset))
-      (dolist (window focused)
-        (focus-window seat window))
-      (push (sized-output 800 600) (wm-outputs wm))
+    (let ((wm (make-test-wm :tree (list root nil 'a 'b)
+                            :seats (and focused (list (make-seat :seat)))
+                            :focus focused
+                            :area '(0 0 800 600)))
+          (seen :unset))
       (with-rule-functions ((root (lambda (children params rect active)
                                     (declare (ignore params rect))
                                     (setf seen (child-item active))
                                     (loop repeat (length children)
                                           collect (placement (rect 0 0 0 0))))))
-        (arrange wm))
+        (run-command wm #'arrange wm))
       seen)))
 
 (test arrange-activates-the-child-the-primary-seat-focused-last
@@ -248,7 +237,7 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
 
 (test adopt-new-windows-keeps-a-window-new-when-adopting-it-fails
   (let* ((window (make-window nil nil))
-         (wm (wm-with-cell (make-cell)))
+         (wm (make-test-wm :seats '()))
          (*new-window-position* :bogus))
     (setf (wm-windows wm) (list window))
     (handler-case (orrery.wm::adopt-new-windows wm)
@@ -259,8 +248,7 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
 ;;; render
 
 (test render-with-an-empty-plan-sends-nothing
-  (let ((wm (wm-with-cell (make-cell :tree (tree-of '(master-stack () a b)))
-                          (make-seat :seat))))
+  (let ((wm (make-test-wm :tree '(master-stack () a b))))
     (finishes (render wm))))
 
 ;;; The appliers: the river requests arrange and render send

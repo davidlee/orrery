@@ -86,8 +86,7 @@ finishing with it."
         (is (null *wm*))))))
 
 (test timed-out-call-does-not-run-later
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (let* ((ran nil)
            (busy (sb-thread:make-semaphore))
            (blocker (sb-thread:make-thread

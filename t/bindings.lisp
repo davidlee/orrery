@@ -29,8 +29,7 @@
             (typed-text older) (typed-text newest))))))
 
 (test call-in-wm-resignals-error
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (let ((condition (handler-case
                          (progn (call-in-wm (lambda () (error "boom"))) nil)
                        (error (condition) condition))))
@@ -41,8 +40,7 @@
           "the WM did not answer call-in-wm after the error"))))
 
 (test recording-command-records-seat
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (let ((proxy (wait-for (lambda () (in-wm (let ((seat (current-seat)))
                                                (and seat (seat-proxy seat))))))))
       (is-true proxy "river announced no seat")
@@ -57,8 +55,7 @@
   (with-saved-root-keymap
     ;; no default bindings, so after the unbind the seat should hold none
     (setf *root-keymap* (empty-keymap))
-    (with-session (display)
-      (declare (ignore display))
+    (with-session ()
       (wait-for-seat)
       (bind-and-wait "Super+x" 'record-seat)
       (let ((remembered (seat-binding "Super+x")))
@@ -75,8 +72,7 @@
 
 (test invalid-key-raises-in-caller
   (with-saved-root-keymap
-    (with-session (display)
-      (declare (ignore display))
+    (with-session ()
       (let ((before (in-wm (symbol-value '*root-keymap*))))
         (signals invalid-key (bind "Super+Retrun" 'record-seat))
         (is (eq before (in-wm (symbol-value '*root-keymap*)))
@@ -106,8 +102,7 @@
 the WM thread, and a bind made on the WM thread itself (as a command would)
 takes effect without waiting on the mailbox."
   (with-saved-root-keymap
-    (with-session (display)
-      (declare (ignore display))
+    (with-session ()
       (wait-for-seat)
       (let ((seen nil))
         (update-keymap '*root-keymap*
@@ -122,8 +117,7 @@ takes effect without waiting on the mailbox."
 
 (test update-keymap-refuses-non-keymap-while-running
   (with-saved-root-keymap
-    (with-session (display)
-      (declare (ignore display))
+    (with-session ()
       (let ((before (symbol-value '*root-keymap*)))
         (signals type-error (update-keymap '*root-keymap* (constantly 42)))
         (is (eq before (in-wm (symbol-value '*root-keymap*)))

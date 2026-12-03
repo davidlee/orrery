@@ -97,14 +97,14 @@ that forgets x or y.")
     (append (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect))
             (unless (placement-visible-p placement) '(:hidden)))))
 
-(defun plan-form (plan)
-  "PLAN as data: ((window x y width height [:hidden]) ...), in plan order."
+(defun plan-literal (plan)
+  "PLAN as a literal: ((window x y width height [:hidden]) ...), in plan order."
   (loop for (window . placement) in plan
         collect (cons window (placement-form placement))))
 
-(defun plan-from-form (form)
+(defun plan-from-literal (form)
   "A plan from the literal ((window x y width height [:hidden]) ...): the
-inverse of PLAN-FORM, so operations tests need no evaluation."
+inverse of PLAN-LITERAL, so operations tests need no evaluation."
   (loop for (window x y width height hidden) in form
         collect (cons window (placement (rect x y width height) (null hidden)))))
 
@@ -123,7 +123,7 @@ one plan is shorter."
 (defun is-plan (expected-form actual-plan)
   "Check that ACTUAL-PLAN reads as EXPECTED-FORM, reporting the first window
 whose entry differs."
-  (let ((difference (plan-difference expected-form (plan-form actual-plan))))
+  (let ((difference (plan-difference expected-form (plan-literal actual-plan))))
     (is (null difference) "plan differs at ~S: expected ~S, got ~S"
         (first difference) (second difference) (third difference))))
 

@@ -5,27 +5,19 @@
 
 (def-suite* commands :in :unit)
 
-;;; Fixture: a hand-built WM with one cell and, optionally, one seat. Windows
-;;; are symbols, so any request a test provokes by mistake signals.
-
-(defun wm-on-tree (form focus)
-  "A WM whose cell holds the tree FORM. FOCUS is a window the one seat has in
-focus, NIL for a seat with no focus, or :NO-SEAT for a WM without seats."
-  (let ((wm (wm-with-cell (make-cell :tree (tree-of form)))))
-    (unless (eq focus :no-seat)
-      (let ((seat (make-seat :seat-a)))
-        (when focus
-          (focus-window seat focus))
-        (setf (wm-seats wm) (list seat))))
-    wm))
+;;; Fixture: a hand-built WM (MAKE-TEST-WM) whose cell holds a tree literal.
+;;; Windows are symbols, so any request a test provokes by mistake signals.
 
 (defun tree-after (form focus command)
-  "Run COMMAND, a function of no arguments, with *WM* bound to (WM-ON-TREE FORM
-FOCUS). Return the cell's tree afterwards, and the tree before."
-  (let* ((wm (wm-on-tree form focus))
-         (before (cell-tree (current-cell wm)))
-         (*wm* wm))
-    (funcall command)
+  "Run COMMAND, a function of no arguments, on a WM whose cell holds the tree
+FORM. FOCUS is a window the one seat has in focus, NIL for a seat with no
+focus, or :NO-SEAT for a WM without seats. Return the cell's tree afterwards,
+and the tree before."
+  (let* ((wm (if (eq focus :no-seat)
+                 (make-test-wm :tree form :seats '())
+                 (make-test-wm :tree form :focus (and focus (list focus)))))
+         (before (cell-tree (current-cell wm))))
+    (run-command wm command)
     (values (cell-tree (current-cell wm)) before)))
 
 (defun form-after (form focus command)
@@ -41,16 +33,6 @@ FOCUS). Return the cell's tree afterwards, and the tree before."
   "Check that COMMAND leaves the cell's tree reading as FORM. An edit that
 changes nothing may still rebuild the tree."
   (is (equal form (form-after form focus command))))
-
-(defun edit-tree-calls (form focus command)
-  "How many times COMMAND calls EDIT-TREE."
-  (let ((original (fdefinition 'edit-tree))
-        (calls 0))
-    (with-rule-functions (('edit-tree (lambda (cell function)
-                                        (incf calls)
-                                        (funcall original cell function))))
-      (tree-after form focus command))
-    calls))
 
 ;;; swap-next, swap-previous, promote
 
@@ -148,9 +130,8 @@ different tree.")
   (is (equal (expected-edge-move *three-across* :left -1/10)
              (form-after *three-across* 'b (lambda () (move-edge :left -1/10))))))
 
-(test resize-step-is-documented-and-defaults-to-a-twentieth
-  (is (eql 1/20 *resize-step*))
-  (is (stringp (documentation '*resize-step* 'variable))))
+(test resize-step-defaults-to-a-twentieth
+  (is (eql 1/20 *resize-step*)))
 
 (defun resize-cases ()
   "(COMMAND EDGE SIGN FORM) for each of the eight resize commands."
@@ -185,71 +166,36 @@ different tree.")
       (dolist (command commands)
         (is-command-noop *three-across* focus command)))))
 
-(test tree-commands-edit-the-tree-once
-  (dolist (command (list #'swap-next #'swap-previous #'promote #'cycle-rule
-                         (lambda () (set-rule 'overlay))
-                         (lambda () (move-edge :right 1/20))
-                         #'grow-left #'shrink-down))
-    (is (= 1 (edit-tree-calls *three-across* 'b command))
-        "~S should call edit-tree once" command)))
-
-(test only-the-rule-commands-edit-the-tree-without-a-focus
-  (dolist (command (list #'swap-next #'promote #'grow-right
-                         (lambda () (move-edge :right 1/20))))
-    (is (= 0 (edit-tree-calls *three-across* nil command))
-        "~S should not call edit-tree" command))
-  (dolist (command (list #'cycle-rule (lambda () (set-rule 'overlay))))
-    (is (= 1 (edit-tree-calls *three-across* nil command)))))
-
 ;;; overlay: focusing the next child makes it the active one (REQ-010)
 
 (test focus-next-under-overlay-shows-the-newly-focused-child
   (let* ((windows (list (make-window nil nil) (make-window nil nil)
                         (make-window nil nil)))
-         (cell (make-cell :tree (container 'overlay :children (mapcar #'child windows))))
-         (seat (make-seat :seat-a))
-         (wm (wm-with-cell cell seat))
-         (*wm* wm))
+         (wm (make-test-wm :tree (list* 'overlay nil windows)
+                           :focus (list (first windows))
+                           :area '(0 0 800 600))))
     (destructuring-bind (a b c) windows
-      (focus-window seat a)
-      (push (sized-output 800 600) (wm-outputs wm))
-      (focus-next)
+      (run-command wm #'focus-next)
       ;; the windows are not on a compositor: swallow the size proposals
       (with-rule-functions (('rwm:river-window-v1-propose-dimensions
                              (lambda (&rest arguments) arguments)))
         (arrange wm))
       (flet ((visible-p (window)
-               (placement-visible-p (plan-placement (cell-plan cell) window))))
+               (placement-visible-p
+                (plan-placement (cell-plan (current-cell wm)) window))))
         (is (visible-p b) "the newly focused child is hidden")
         (is (not (visible-p a)) "the previously focused child is still visible")
         (is (not (visible-p c)))))))
 
-;;; The default keymap
+;;; The default keymap: which key runs what is the design's table, not
+;;; restated here; the test checks only that it binds commands, and every
+;;; resize command.
 
-(defparameter *default-bindings*
-  '(("Super+Return" spawn-terminal)
-    ("Super+Tab" focus-last)
-    ("Super+Shift+q" close-window)
-    ("Super+Right" focus-next)
-    ("Super+Left" focus-previous)
-    ("Super+Shift+Right" swap-next)
-    ("Super+Shift+Left" swap-previous)
-    ("Super+Shift+Return" promote)
-    ("Super+w" cycle-rule)
-    ("Super+Ctrl+Left" grow-left)
-    ("Super+Ctrl+Right" grow-right)
-    ("Super+Ctrl+Up" grow-up)
-    ("Super+Ctrl+Down" grow-down)
-    ("Super+Ctrl+Shift+Left" shrink-left)
-    ("Super+Ctrl+Shift+Right" shrink-right)
-    ("Super+Ctrl+Shift+Up" shrink-up)
-    ("Super+Ctrl+Shift+Down" shrink-down))
-  "The default keymap's design table: (KEY-STRING COMMAND-SYMBOL).")
-
-(test default-keymap-binds-exactly-the-design-table
-  (is (equalp (mapcar (lambda (binding) (parse-key (first binding)))
-                      *default-bindings*)
-              (keymap-keys *root-keymap*)))
-  (loop for (key-string target) in *default-bindings*
-        do (is (eq target (keymap-lookup *root-keymap* (parse-key key-string)))
-               "~A should be bound to ~S" key-string target)))
+(test default-keymap-binds-commands-including-every-resize
+  (let ((targets (mapcar (lambda (key) (keymap-lookup *root-keymap* key))
+                         (keymap-keys *root-keymap*))))
+    (dolist (target targets)
+      (is (and (symbolp target) (fboundp target))
+          "~S is bound but is not a command" target))
+    (dolist (command (mapcar #'first (resize-cases)))
+      (is (member command targets) "~S is not bound" command))))

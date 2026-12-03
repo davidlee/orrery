@@ -6,14 +6,13 @@
 (def-suite* arrangement :in :integration)
 
 (test sizes-reach-clients
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (is-true (wait-for (lambda () (in-wm (wm-area *wm*)))) "river reported no area")
     (spawn-windows 3)
     (await-plan-sizes)
     (multiple-value-bind (plan-windows tree-windows)
-        (in-wm (values (mapcar #'car (cell-plan (current-cell *wm*)))
-                       (tree-windows (cell-tree (current-cell *wm*)))))
+        (in-wm (values (mapcar #'car (current-plan))
+                       (tree-windows (current-tree))))
       (is (= 3 (length plan-windows)))
       (is (null (set-exclusive-or plan-windows tree-windows))
           "the plan names ~S, the tree holds ~S" plan-windows tree-windows))))
@@ -24,7 +23,7 @@ check that the windows report the sizes NEW-RULE gives them. Needs an
 observer. The sizes are computed first, from what the WM held once quiet;
 then nothing but REFRESH can start a manage sequence (RV-007 F-4)."
   (multiple-value-bind (tree area)
-      (in-wm-settled (values (cell-tree (current-cell)) (wm-area *wm*)))
+      (in-wm-settled (values (current-tree) (wm-area *wm*)))
     (let ((expected (sizes-under tree area new-rule))
           (manage-count (observed-manage-count)))
       (is-false (observed-sizes-p expected) "the windows already report ~S" expected)
@@ -44,13 +43,12 @@ then nothing but REFRESH can start a manage sequence (RV-007 F-4)."
   "Under overlay every window, hidden ones too, takes the whole area; back
 under master-stack each takes its earlier size, and river kept the
 connection through the hides and shows."
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (with-observer
       (spawn-windows 3)
       (in-wm (edit-tree (current-cell) (lambda (tree) (tree-set-param tree nil :ratio 1/3))))
       (await-plan-sizes)
-      (let* ((before (in-wm (plan-sizes (cell-plan (current-cell)))))
+      (let* ((before (in-wm (plan-sizes (current-plan))))
              (area (in-wm (wm-area *wm*)))
              (whole (loop for (proxy) in before
                           collect (list proxy (rect-width area) (rect-height area)))))
@@ -69,8 +67,7 @@ connection through the hides and shows."
   "REQ-001: redefine a rule function, call REFRESH, and the sizes clients
 report change. REFRESH is the only thing that can start the manage sequence
 that changes them (RV-007 F-4)."
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (with-observer
       (with-rules ((rule))
         (with-rule-functions ((rule #'share-h))
@@ -90,8 +87,7 @@ that changes them (RV-007 F-4)."
   "Closing W leaves a rule that fails in the manage sequence that reaps W. W
 leaves the tree, the stored plan is empty and the WM keeps running; once the
 rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
-  (with-session (display)
-    (declare (ignore display))
+  (with-session ()
     (with-observer
       (with-rules ((rule))
         (with-rule-functions ((rule (failing-on-children 2)))
@@ -100,16 +96,24 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
           ;; so it first sees two children in the sequence that reaps W.
           (in-wm (set-rule rule))
           (await-plan-sizes)
-          (let ((w (in-wm (first (tree-windows (cell-tree (current-cell)))))))
-            (is-true (in-wm (plan-placement (cell-plan (current-cell)) w))
+          (let ((w (first (tree-windows (current-tree)))))
+            (is-true (plan-placement (current-plan) w)
                      "the published plan does not name W")
             (in-wm (request-close w))
-            (is-eventually (in-wm (not (member w (tree-windows (cell-tree (current-cell))))))
+            (is-eventually (not (member w (tree-windows (current-tree))))
                            "W never left the tree")
             ;; Reap empties the plan and a working rule would refill it.
-            (is (null (in-wm (cell-plan (current-cell)))) "the stored plan is not empty")
+            (is (null (current-plan)) "the stored plan is not empty")
             (is-true (wm-alive-p) "river ended the session")
             (check-redefinition-applies rule 'share-h)))))))
+
+(defun inject-keymap-failure (not-a-keymap)
+  "Make every manage sequence fail before ARRANGE: set *ROOT-KEYMAP* on the WM
+thread to NOT-A-KEYMAP, which RECONCILE-BINDINGS refuses with a type error.
+It is set directly, as UPDATE-KEYMAP would refuse it. Return a function of no
+arguments that puts the keymap back."
+  (let ((keymap (in-wm (shiftf (symbol-value '*root-keymap*) not-a-keymap))))
+    (lambda () (in-wm (setf (symbol-value '*root-keymap*) keymap)))))
 
 (defun injected-error-p (condition datum)
   "True when CONDITION is the type error a keymap variable holding DATUM, not
@@ -128,24 +132,23 @@ skipped through river.lisp's skip-event restart (WITH-SKIPPED-WM-ERRORS)."
         (flet ((only-injected-errors-p ()
                  (every (lambda (condition) (injected-error-p condition not-a-keymap))
                         (skipped-errors))))
-          (with-session (display)
-            (declare (ignore display))
+          (with-session ()
             (spawn-windows 2)
             (await-plan-sizes)
-            (let ((w (in-wm (first (tree-windows (cell-tree (current-cell))))))
-                  (keymap (symbol-value '*root-keymap*)))
-              (is-true (in-wm (plan-placement (cell-plan (current-cell)) w))
+            (let ((w (first (tree-windows (current-tree)))))
+              (is-true (plan-placement (current-plan) w)
                        "the published plan does not name W")
-              ;; Set the variable directly: UPDATE-KEYMAP would refuse a non-keymap.
-              (in-wm (setf (symbol-value '*root-keymap*) not-a-keymap))
-              (in-wm (request-close w))
-              (is-eventually (in-wm (not (member w (wm-windows *wm*)))) "W was never reaped")
-              (is (null (in-wm (plan-placement (cell-plan (current-cell)) w)))
-                  "the stored plan still names W")
-              (is (plusp (length (skipped-errors))) "the injected error was never skipped")
-              (is-true (only-injected-errors-p) "other errors were skipped: ~S" (skipped-errors))
-              (is-true (wm-alive-p) "river ended the session")
-              (in-wm (setf (symbol-value '*root-keymap*) keymap))
+              (let ((restore-keymap (inject-keymap-failure not-a-keymap)))
+                (in-wm (request-close w))
+                (is-eventually (in-wm (not (member w (wm-windows *wm*))))
+                               "W was never reaped")
+                (is (null (plan-placement (current-plan) w))
+                    "the stored plan still names W")
+                (is (plusp (length (skipped-errors))) "the injected error was never skipped")
+                (is-true (only-injected-errors-p) "other errors were skipped: ~S"
+                         (skipped-errors))
+                (is-true (wm-alive-p) "river ended the session")
+                (funcall restore-keymap))
               (refresh)
               (await-plan-sizes)
               (is-true (only-injected-errors-p) "other errors were skipped: ~S" (skipped-errors))
