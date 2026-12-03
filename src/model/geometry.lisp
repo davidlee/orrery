@@ -4,11 +4,17 @@
   "An axis-aligned rectangle in the compositor's logical coordinates.
 
 Rules work in exact rationals; the leaf step rounds to integers. A negative
-width or height is a type error, so a rule that computes one fails at once."
-  (x 0 :type rational)
-  (y 0 :type rational)
-  (width 0 :type (rational 0))
-  (height 0 :type (rational 0)))
+width or height is a type error, so a rule that computes one fails at once. A
+rect is a value: its slots have no writers."
+  (x 0 :type rational :read-only t)
+  (y 0 :type rational :read-only t)
+  (width 0 :type (rational 0) :read-only t)
+  (height 0 :type (rational 0) :read-only t))
+
+(defun integer-rect-p (rect)
+  "True when every slot of RECT is an integer, as in a plan."
+  (every #'integerp (list (rect-x rect) (rect-y rect)
+                          (rect-width rect) (rect-height rect))))
 
 (defun has-area-p (rect)
   "True when RECT has a positive width and height."
@@ -34,8 +40,10 @@ Zero when SIZE is unknown (0) or does not fit."
         (floor spare 2))))
 
 (defun align (rect width height)
-  "The integer (values x y) at which a WIDTH by HEIGHT window sits in RECT:
-centred on each axis where it is smaller than RECT, else at RECT's origin."
+  "The integer (values x y) at which a WIDTH by HEIGHT window sits in RECT, an
+integer rect (a type error otherwise): centred on each axis where it is smaller
+than RECT, else at RECT's origin."
+  (check-type rect (satisfies integer-rect-p))
   (values (+ (rect-x rect) (centred-offset (rect-width rect) width))
           (+ (rect-y rect) (centred-offset (rect-height rect) height))))
 

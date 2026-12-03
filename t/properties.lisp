@@ -108,18 +108,27 @@ at least one."
   (alexandria:random-elt
    (list :first :last (list :after (alexandria:random-elt *window-pool*)))))
 
+(defun random-windows ()
+  "One to three pool windows, possibly repeated."
+  (loop repeat (random-between 1 3)
+        collect (alexandria:random-elt *window-pool*)))
+
 (defun random-edit ()
   "One edit as data, naming pool windows (nil for the root where allowed)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
-                                    :swap :promote :set-rule :set-weight
-                                    :move-edge))
+                                    :swap :promote :set-rule :set-param
+                                    :set-weight :move-edge))
       (:insert (list :insert window (random-position)))
-      (:remove (list :remove window))
+      (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
       (:promote (list :promote window))
       (:set-rule (list :set-rule (alexandria:random-elt (cons nil *window-pool*))
                        (alexandria:random-elt *built-in-rules*)))
+      (:set-param (list :set-param
+                        (alexandria:random-elt (cons nil *window-pool*))
+                        (alexandria:random-elt '(:ratio :k))
+                        (alexandria:random-elt '(1/4 1/2 3/4))))
       (:set-weight (list :set-weight window (random-weight)))
       (:move-edge (list :move-edge window
                         (alexandria:random-elt '(:left :right :top :bottom))
@@ -134,6 +143,11 @@ at least one."
   "A generator of root literals for edit sequences: a flat tree, windows from
 the pool."
   (gen-tree-literal :max-depth 0 :allow-empty nil))
+
+(defun gen-nested-edit-root ()
+  "A generator of nested root literals for edit sequences: containers to depth
+2, none empty; the low windows are pool windows."
+  (gen-tree-literal :max-depth 2 :allow-empty nil))
 
 (defun random-edge (rule)
   "An edge to move under RULE: usually one the rule can act on, sometimes any."
@@ -164,17 +178,19 @@ master-stack root of 1 to 5 children and an edge move of one of its windows."
 of the tree function of that kind."
   (destructuring-bind (kind . arguments) edit
     (apply (ecase kind
-             (:insert 'tree-insert) (:remove 'tree-remove) (:swap 'tree-swap)
+             (:insert 'tree-insert) (:remove 'tree-remove-windows)
+             (:swap 'tree-swap)
              (:promote 'tree-promote) (:set-rule 'tree-set-rule)
+             (:set-param 'tree-set-param)
              (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
            tree arguments)))
 
 (defun windows-after (windows edit)
   "The set of windows that should be in the tree after EDIT, given those in it
-before: only an insert adds one and only a remove drops one."
+before: only an insert adds one and only a remove drops those it lists."
   (case (first edit)
     (:insert (adjoin (second edit) windows))
-    (:remove (remove (second edit) windows))
+    (:remove (set-difference windows (second edit)))
     (t windows)))
 
 (defun edit-sequence-defect (root-form edits)
@@ -206,11 +222,12 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
       (let ((defect (edit-sequence-defect '(master-stack ()) edits)))
         (is (null defect) "from an empty root, the edit ~S left ~S; expected windows ~S"
             (first defect) (second defect) (third defect))))
-    (for-all ((root (gen-edit-root))
-              (edits (gen-edit-sequence)))
-      (let ((defect (edit-sequence-defect root edits)))
-        (is (null defect) "the edit ~S left ~S; expected windows ~S"
-            (first defect) (second defect) (third defect))))))
+    (dolist (roots (list (gen-edit-root) (gen-nested-edit-root)))
+      (for-all ((root roots)
+                (edits (gen-edit-sequence)))
+        (let ((defect (edit-sequence-defect root edits)))
+          (is (null defect) "the edit ~S left ~S; expected windows ~S"
+              (first defect) (second defect) (third defect)))))))
 
 (test evaluation-has-one-plan-entry-per-window
   (with-fixed-random-state
@@ -220,6 +237,61 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
       (let ((tree (tree-of form)))
         (is (equal (tree-windows tree)
                    (mapcar #'car (evaluate tree area history))))))))
+
+;;; An edit that changes nothing returns its input
+
+(defun unchanged-but-new-defect (root-form edits)
+  "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
+ROOT-FORM, whose result prints as its input yet is not its input."
+  (loop with tree = (tree-of root-form)
+        for edit in edits
+        for result = (apply-edit tree edit)
+        when (and (not (eq result tree))
+                  (equal (tree-form result) (tree-form tree)))
+          return (list edit (tree-form tree))
+        do (setf tree result)))
+
+(test an-edit-that-changes-nothing-returns-its-input
+  (with-fixed-random-state
+    (for-all ((root (gen-tree-literal :max-depth 2))
+              (edits (gen-edit-sequence)))
+      (let ((defect (unchanged-but-new-defect root edits)))
+        (is (null defect)
+            "the edit ~S of ~S changed nothing but returned a new tree"
+            (first defect) (second defect))))))
+
+;;; active-child agrees with its reference definition
+
+(defun reference-active-child (container history)
+  "The previous ACTIVE-CHILD, kept as the reference: the child of CONTAINER
+holding the first window of HISTORY found inside it, else the first child."
+  (flet ((holds-p (child window)
+           (let ((item (child-item child)))
+             (if (container-p item)
+                 (member window (tree-windows item) :test #'eq)
+                 (eq item window)))))
+    (let ((children (container-children container)))
+      (or (some (lambda (window)
+                  (find-if (lambda (child) (holds-p child window)) children))
+                history)
+          (first children)))))
+
+(defun tree-containers (tree)
+  "TREE and every container below it, depth first."
+  (cons tree (mapcan (lambda (child)
+                       (let ((item (child-item child)))
+                         (and (container-p item) (tree-containers item))))
+                     (container-children tree))))
+
+(test active-child-agrees-with-reference
+  (with-fixed-random-state
+    (for-all ((form (gen-tree-literal))
+              (history (gen-history)))
+      (dolist (container (tree-containers (tree-of form)))
+        (is (eq (reference-active-child container history)
+                (active-child container history))
+            "active-child of ~S with history ~S differs from the reference"
+            (tree-form container) history)))))
 
 ;;; Share rules partition their container exactly
 

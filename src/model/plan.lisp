@@ -38,22 +38,44 @@ of CHILDREN."
 
 ;;; Active child
 
-(defun child-holds-p (child window)
-  "True when CHILD's item is WINDOW or a container holding it at any depth."
-  (let ((item (child-item child)))
-    (if (container-p item)
-        (tree-contains-p item window)
-        (eq item window))))
+(defun history-positions (history)
+  "A table from each window of HISTORY to its first position in it; nil when
+HISTORY is empty."
+  (when history
+    (let ((positions (make-hash-table :test #'eq)))
+      (loop for window in history
+            for position from 0
+            unless (nth-value 1 (gethash window positions))
+              do (setf (gethash window positions) position))
+      positions)))
+
+(defun most-recent-child (children positions)
+  "The child of CHILDREN holding, at any depth, the window with the smallest
+position in POSITIONS, and that position; nil when none holds one."
+  (let ((best nil)
+        (best-position nil))
+    (dolist (child children (values best best-position))
+      (let ((position (held-position (child-item child) positions)))
+        (when (and position
+                   (or (null best-position) (< position best-position)))
+          (setf best child
+                best-position position))))))
+
+(defun held-position (item positions)
+  "The smallest position in POSITIONS of ITEM, a window, or of any window
+ITEM, a container, holds at any depth; nil when there is none."
+  (if (container-p item)
+      (nth-value 1 (most-recent-child (container-children item) positions))
+      (values (gethash item positions))))
 
 (defun active-child (container history)
   "The child of CONTAINER the focus history points at: the one holding the
 first window of HISTORY (most recent first) found inside CONTAINER, else the
-first child; nil when CONTAINER is empty."
-  (let ((children (container-children container)))
-    (or (some (lambda (window)
-                (find-if (lambda (child) (child-holds-p child window))
-                         children))
-              history)
+first child; nil when CONTAINER is empty. Visits each window of HISTORY and of
+CONTAINER once."
+  (let ((children (container-children container))
+        (positions (history-positions history)))
+    (or (and positions (most-recent-child children positions))
         (first children))))
 
 ;;; Leaf step
@@ -104,18 +126,26 @@ child. Signals invalid-placements when a rule's result cannot be used."
 
 ;;; Operations
 
+(defun sendable-rect (placed)
+  "The rect of the plan entry PLACED, which must be an integer rect: a type
+error otherwise. A plan is integer by construction; this checks it where it
+turns into requests."
+  (let ((rect (placement-rect placed)))
+    (check-type rect (satisfies integer-rect-p))
+    rect))
+
 (defun arrange-operations (plan)
   "Operations proposing each window's size: (:propose window width height) in
 plan order, for every entry with area, visible or not."
   (loop for (window . placed) in plan
-        for rect = (placement-rect placed)
+        for rect = (sendable-rect placed)
         when (has-area-p rect)
           collect (list :propose window (rect-width rect) (rect-height rect))))
 
 (defun window-render-operations (window placed size-of)
   "The operations that show WINDOW at PLACED, or hide it. SIZE-OF maps a window
 to the (values width height) it reported."
-  (let ((rect (placement-rect placed)))
+  (let ((rect (sendable-rect placed)))
     (if (placement-visible-p placed)
         (multiple-value-bind (width height) (funcall size-of window)
           (multiple-value-bind (x y) (align rect width height)

@@ -148,6 +148,10 @@ code of its own.
   default 1/2) and `overlay` (all children full size, only the active one
   shown). Because the tree names a rule by symbol, redefining the function
   and calling `(refresh)` re-lays out live.
+- The tree, its rects and the plan are values. `container` copies the lists
+  it is given; `container-children`, `container-params` and `cell-plan`
+  return the stored lists, shared with the cell: read them, never modify
+  them. Change the tree only through `edit-tree`.
 - `*layouts*` lists the rules `cycle-layout` steps through (the first is a
   new cell's root rule); `*new-window-position*` is `:after-focused`
   (default), `:first` or `:last`; `*resize-step*` (default 1/20) is the share

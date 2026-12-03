@@ -56,3 +56,11 @@
     (is (eql 3/4 (getf params :ratio)))
     (is (eq :left (getf params :side)))
     (is (= 4 (length params)))))
+
+(test params-with-the-current-value-returns-its-input
+  (let ((params (list :side :left :ratio 1/2)))
+    (is (eq params (params-with params :ratio 1/2)))
+    (is (not (eq params (params-with params :ratio 3/4))))
+    ;; a key present with nil differs from an absent key
+    (is (not (eq params (params-with params :absent nil))))))
+

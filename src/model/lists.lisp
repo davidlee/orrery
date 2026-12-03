@@ -23,5 +23,9 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
   (and (= (length a) (length b)) (every #'eq a b)))
 
 (defun params-with (params key value)
-  "The plist PARAMS with KEY set to VALUE, replacing any earlier KEY."
-  (list* key value (alexandria:remove-from-plist params key)))
+  "The plist PARAMS with KEY set to VALUE, replacing any earlier KEY. PARAMS
+itself when KEY already holds a value EQL to VALUE."
+  (let ((tail (nth-value 2 (get-properties params (list key)))))
+    (if (and tail (eql (second tail) value))
+        params
+        (list* key value (alexandria:remove-from-plist params key)))))

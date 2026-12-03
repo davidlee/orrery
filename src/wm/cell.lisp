@@ -33,7 +33,8 @@ and CELL-PLAN; the writers are named in the header."
   (cell-%tree cell))
 
 (defun cell-plan (cell)
-  "The plan last evaluated from CELL's tree."
+  "The plan last evaluated from CELL's tree: the stored list, shared with the
+cell, never to be modified."
   (cell-%plan cell))
 
 (defun edit-tree (cell function)
@@ -45,7 +46,7 @@ new tree. The only writer of the tree."
   "Drop the stale plan of CELL and remove WINDOWS from its tree. Windows not in
 the tree are ignored."
   (setf (cell-%plan cell) '())
-  (edit-tree cell (lambda (tree) (reduce #'tree-remove windows :initial-value tree))))
+  (edit-tree cell (lambda (tree) (tree-remove-windows tree windows))))
 
 (defun current-cell (&optional (wm *wm*))
   "The cell of WM: the only way code finds a cell."

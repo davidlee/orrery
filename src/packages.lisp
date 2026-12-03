@@ -25,9 +25,9 @@
    ;; tree
    #:container #:container-p #:container-rule #:container-params
    #:container-children #:child #:child-p #:child-item #:child-weight
-   #:tree-windows #:tree-container-of #:policy-position
-   #:tree-insert #:tree-remove #:tree-swap #:tree-promote #:tree-set-rule
-   #:tree-set-param #:tree-set-weight #:normalise
+   #:tree-windows #:tree-container-of #:policy-position #:resolve-position
+   #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
+   #:tree-set-rule #:tree-set-param #:tree-set-weight #:normalise
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay
    ;; resize
@@ -164,6 +164,11 @@ mailbox and gate locks."))
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation
    "The REPL API: the facade over the layer packages, with no code of its own.
+
+The tree, its rects and the plan are values. The readers (cell-tree,
+cell-plan, container-children, container-params) return stored structure
+shared with the cell: read it, never modify it; change the tree only through
+edit-tree.
 
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.

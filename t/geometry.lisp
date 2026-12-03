@@ -8,6 +8,14 @@
 (defparameter *int32-max* (1- (expt 2 31)))
 (defparameter *int32-min* (- (expt 2 31)))
 
+;;; the rect type
+
+(test rect-slots-have-no-writer
+  ;; a rect is a value: no (setf rect-x) and the like
+  (dolist (writer '((setf rect-x) (setf rect-y)
+                    (setf rect-width) (setf rect-height)))
+    (is-false (fboundp writer) "~S exists" writer)))
+
 ;;; has-area-p
 
 (test has-area-p-needs-a-positive-width-and-height
@@ -66,6 +74,10 @@
 (test align-zero-size-window-sits-at-the-origin
   ;; an unknown size (0) is not centred
   (is (equal '(3 4) (multiple-value-list (align (rect 3 4 10 10) 0 0)))))
+
+(test align-refuses-a-non-integer-rect
+  (signals type-error (align (rect 1/2 0 10 10) 4 4))
+  (signals type-error (align (rect 0 0 10 21/2) 4 4)))
 
 (test align-decides-each-axis-separately
   ;; narrower than the rect, taller than it: centred in x, at the top in y

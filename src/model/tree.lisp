@@ -4,13 +4,26 @@
 ;;;;
 ;;;; A tree is a container of children; a child holds an item, a container or
 ;;;; a window (any other object), and its weight. Every edit returns a new tree
-;;;; that shares what it did not change. See design § The tree and its edits.
+;;;; that shares what it did not change, or its input when it changes nothing.
+;;;; See design § The tree and its edits.
 
-(defstruct (container (:constructor container (rule &key params children)))
-  "A node: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist)."
-  (rule nil :read-only t)
-  (params nil :read-only t)
-  (children nil :read-only t))
+(defstruct (container
+            (:constructor container
+                (rule &key ((:params params-argument))
+                        ((:children children-argument))
+                 &aux (params (copy-list params-argument))
+                      (children (copy-list children-argument)))))
+  "A node: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). The
+constructor copies the lists it is given; the readers return the stored lists,
+which are shared with the tree and must not be modified."
+  (rule nil :type symbol :read-only t)
+  (params nil :type list :read-only t)
+  (children nil :type list :read-only t))
+
+(setf (documentation 'container-params 'function)
+      "The params of CONTAINER: shared with the tree, never to be modified."
+      (documentation 'container-children 'function)
+      "The children of CONTAINER: shared with the tree, never to be modified.")
 
 (defstruct (child (:constructor child (item &optional (weight 1))))
   "A membership: ITEM (a container or a window) with a positive rational WEIGHT.
@@ -78,11 +91,9 @@ when WINDOW is nil or absent."
 that container is rebuilt; CONTAINER itself when WINDOW is absent."
   (if (find-child (container-children container) window)
       (funcall fn container)
-      (let* ((old (container-children container))
-             (new (mapcar (lambda (child) (update-child child window fn)) old)))
-        (if (same-members-p new old)
-            container
-            (rebuild-container container :children new)))))
+      (replace-children container
+                        (mapcar (lambda (child) (update-child child window fn))
+                                (container-children container)))))
 
 (defun update-child (child window fn)
   "CHILD with FN applied inside its item, if the item is a container."
@@ -102,15 +113,10 @@ holding WINDOW; to the root when WINDOW is nil. Unchanged when WINDOW is absent.
   "Like EDIT-CONTAINER, with FN taking and returning the children list."
   (edit-container tree window
                   (lambda (container)
-                    (rebuild-container
-                     container
-                     :children (funcall fn (container-children container))))))
+                    (replace-children
+                     container (funcall fn (container-children container))))))
 
 ;;; Edits
-
-(defun tree-contains-p (tree window)
-  "True when WINDOW is in TREE."
-  (member window (tree-windows tree) :test #'eq))
 
 (defun insert-after (children new window)
   "CHILDREN with NEW placed directly after the child holding WINDOW."
@@ -126,31 +132,44 @@ FOCUSED), or :last when nothing is focused."
     ((:first :last) policy)
     (:after-focused (if focused (list :after focused) :last))))
 
+(defun resolve-position (tree position)
+  "POSITION as tree-insert places by it in TREE: (:after OTHER) becomes :last
+when OTHER is not in TREE; any other POSITION is itself."
+  (if (and (consp position) (not (find-container-of tree (second position))))
+      :last
+      position))
+
 (defun tree-insert (tree window position)
   "TREE with WINDOW added, weight 1, at POSITION: :first or :last in the root,
 or (:after other) in the container holding OTHER (:last if OTHER is absent).
 Unchanged when WINDOW is already in TREE."
   (let ((new (child window))
-        (position (if (and (consp position)
-                           (not (tree-contains-p tree (second position))))
-                      :last
-                      position)))
-    (cond ((tree-contains-p tree window) tree)
-          ((eq position :first)
+        (resolved (resolve-position tree position)))
+    (cond ((find-container-of tree window) tree)
+          ((eq resolved :first)
            (edit-children tree nil (lambda (children) (cons new children))))
-          ((eq position :last)
-           (edit-children tree nil (lambda (children) (append children (list new)))))
-          ((and (consp position) (eq (first position) :after))
-           (edit-children tree (second position)
+          ((eq resolved :last)
+           (edit-children tree nil
+                          (lambda (children) (append children (list new)))))
+          ((and (consp resolved) (eq (first resolved) :after))
+           (edit-children tree (second resolved)
                           (lambda (children)
-                            (insert-after children new (second position)))))
+                            (insert-after children new (second resolved)))))
           (t (error "Unknown insert position ~S." position)))))
 
-(defun tree-remove (tree window)
-  "TREE without WINDOW."
-  (edit-children tree window
-                 (lambda (children)
-                   (remove window children :key #'child-item :test #'eq))))
+(defun remove-window (tree window)
+  "TREE without WINDOW, not normalised; TREE itself when WINDOW is absent."
+  (update-container-of tree window
+                       (lambda (container)
+                         (replace-children
+                          container
+                          (remove window (container-children container)
+                                  :key #'child-item :test #'eq)))))
+
+(defun tree-remove-windows (tree windows)
+  "TREE without any of WINDOWS, normalised once. Windows not in TREE are
+ignored."
+  (normalise (reduce #'remove-window windows :initial-value tree)))
 
 (defun tree-swap (tree window direction)
   "TREE with WINDOW exchanged with its :next or :previous sibling, each keeping
@@ -172,31 +191,41 @@ swaps with the second instead, so promoting twice toggles the top two."
                            (t (cons child (remove child children))))))))
 
 (defun tree-set-rule (tree window rule)
-  "TREE with RULE as the rule of the container holding WINDOW, the root when
-WINDOW is nil. Params and children are kept."
+  "TREE with RULE, a symbol (a type error otherwise), as the rule of the
+container holding WINDOW, the root when WINDOW is nil. Params and children are
+kept; TREE itself when RULE is already that container's rule."
+  (check-type rule symbol)
   (edit-container tree window
-                  (lambda (container) (rebuild-container container :rule rule))))
+                  (lambda (container)
+                    (if (eq rule (container-rule container))
+                        container
+                        (rebuild-container container :rule rule)))))
 
 (defun tree-set-param (tree window key value)
   "TREE with param KEY set to VALUE on the container holding WINDOW, the root
-when WINDOW is nil. A float VALUE becomes a rational."
+when WINDOW is nil. A float VALUE becomes a rational. TREE itself when KEY
+already holds VALUE."
   (let ((value (if (floatp value) (rational value) value)))
     (edit-container tree window
                     (lambda (container)
-                      (rebuild-container
-                       container
-                       :params (params-with (container-params container)
-                                            key value))))))
+                      (let* ((old (container-params container))
+                             (new (params-with old key value)))
+                        (if (eq new old)
+                            container
+                            (rebuild-container container :params new)))))))
 
 (defun tree-set-weight (tree window weight)
   "TREE with the weight of WINDOW's child set to WEIGHT, a positive real (a
-float becomes a rational). A weight that is not positive is a type error."
+float becomes a rational). A weight that is not positive is a type error. TREE
+itself when the weight is already WEIGHT."
   (let ((weight (rational weight)))
     (check-type weight (rational (0)))
     (edit-children tree window
                    (lambda (children)
-                     (substitute (child window weight)
-                                 (find-child children window) children)))))
+                     (let ((old (find-child children window)))
+                       (if (or (null old) (eql weight (child-weight old)))
+                           children
+                           (substitute (child window weight) old children)))))))
 
 ;;; Normalise
 
@@ -222,11 +251,9 @@ nothing changed."
 (defun normalise-container (container)
   "CONTAINER with its children normalised, bottom up. CONTAINER itself when
 nothing changed."
-  (let* ((old (container-children container))
-         (new (remove nil (mapcar #'normalise-child old))))
-    (if (same-members-p new old)
-        container
-        (rebuild-container container :children new))))
+  (replace-children container
+                    (remove nil (mapcar #'normalise-child
+                                        (container-children container)))))
 
 (defun normalise (tree)
   "TREE with empty containers removed and transparent one-child containers

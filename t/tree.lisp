@@ -49,6 +49,22 @@
   (is-false (container-p (child 'a)))
   (is-true (container-p (container 'outer))))
 
+(test container-constructor-copies-its-lists
+  (let* ((children (list (child 'a) (child 'b)))
+         (params (list :ratio 1/2))
+         (tree (container 'outer :params params :children children)))
+    ;; changing the caller's lists never changes the tree
+    (setf (first children) (child 'z)
+          (second params) 3/4)
+    (is-tree '(outer (:ratio 1/2) a b) tree)))
+
+(test a-rule-must-be-a-symbol
+  (let ((tree (tree-of '(outer () a (inner () b)))))
+    (dolist (rule (list #'identity "outer"))
+      (signals type-error (container rule))
+      (dolist (window '(nil a b absent))
+        (signals type-error (tree-set-rule tree window rule))))))
+
 ;;; queries
 
 (test tree-windows-lists-depth-first-in-order
@@ -101,6 +117,14 @@
   (is-tree '(outer () a (inner () b) x)
            (tree-insert (tree-of '(outer () a (inner () b))) 'x '(:after absent))))
 
+(test resolve-position-sends-an-absent-after-window-last
+  (let ((tree (tree-of '(outer () a (inner () b)))))
+    (is (eq :first (resolve-position tree :first)))
+    (is (eq :last (resolve-position tree :last)))
+    (is (equal '(:after a) (resolve-position tree '(:after a))))
+    (is (equal '(:after b) (resolve-position tree '(:after b))))
+    (is (eq :last (resolve-position tree '(:after absent))))))
+
 (test tree-insert-of-a-window-already-present-is-unchanged
   (let ((tree (tree-of '(outer () a (inner () b c)))))
     (dolist (position (list :first :last '(:after a)))
@@ -111,31 +135,44 @@
     (is-tree '(outer () (a 2) x (b 3)) result)
     (is (eql 1 (child-weight (second (container-children result)))))))
 
-;;; tree-remove
+;;; tree-remove-windows
 
-(test tree-remove-drops-the-window-and-leaves-other-weights
+(test tree-remove-windows-removes-a-batch
+  (with-rules ((op) (tr :transparent-p t))
+    ;; windows in different containers and an absent one, in one call
+    (is-tree `(,op () a (,op () d))
+             (tree-remove-windows
+              (tree-of `(,op () a b (,tr () c e) (,op () d f)))
+              '(b c absent e f)))
+    (let ((tree (tree-of `(,op () a (,tr () b c)))))
+      (is (eq tree (tree-remove-windows tree '())))
+      (is (eq tree (tree-remove-windows tree '(absent)))))))
+
+(test tree-remove-windows-drops-the-window-and-leaves-other-weights
   (is-tree '(outer () (a 2) (c 5))
-           (tree-remove (tree-of '(outer () (a 2) (b 3) (c 5))) 'b))
+           (tree-remove-windows (tree-of '(outer () (a 2) (b 3) (c 5))) '(b)))
   (is-tree '(outer () a (inner () (b 3)))
-           (tree-remove (tree-of '(outer () a (inner () (b 3) (c 2)))) 'c)))
+           (tree-remove-windows (tree-of '(outer () a (inner () (b 3) (c 2))))
+                                '(c))))
 
-(test tree-remove-prunes-a-container-left-empty
+(test tree-remove-windows-prunes-a-container-left-empty
   (with-rules ((op) (tr :transparent-p t))
     (is-tree `(,op () a c)
-             (tree-remove (tree-of `(,op () a (,tr () b) c)) 'b))
+             (tree-remove-windows (tree-of `(,op () a (,tr () b) c)) '(b)))
     (is-tree `(,op () a c)
-             (tree-remove (tree-of `(,op () a (,op () b) c)) 'b))))
+             (tree-remove-windows (tree-of `(,op () a (,op () b) c)) '(b)))))
 
-(test tree-remove-collapses-a-transparent-container-left-with-one-child
+(test tree-remove-windows-collapses-a-transparent-container-left-with-one-child
   (with-rules ((op) (tr :transparent-p t))
     ;; the survivor takes the container's place and weight
     (is-tree `(,op () a (b 3))
-             (tree-remove (tree-of `(,op () a ((,tr () b c) 3))) 'c))))
+             (tree-remove-windows (tree-of `(,op () a ((,tr () b c) 3)))
+                                  '(c)))))
 
-(test tree-remove-keeps-an-opaque-container-left-with-one-child
+(test tree-remove-windows-keeps-an-opaque-container-left-with-one-child
   (with-rules ((op))
     (is-tree `(,op () a (,op () b))
-             (tree-remove (tree-of `(,op () a (,op () b c))) 'c))))
+             (tree-remove-windows (tree-of `(,op () a (,op () b c))) '(c)))))
 
 ;;; tree-swap
 
@@ -164,6 +201,12 @@
 (test tree-swap-moves-a-container-sibling-whole
   (is-tree '(outer () (inner () b c) a)
            (tree-swap (tree-of '(outer () a (inner () b c))) 'a :next)))
+
+(test a-boundary-swap-returns-its-input
+  (dolist (form '((outer () a b c) (outer () x (inner () a b c))))
+    (let ((tree (tree-of form)))
+      (is (eq tree (tree-swap tree 'c :next)))
+      (is (eq tree (tree-swap tree 'a :previous))))))
 
 ;;; tree-promote
 
@@ -208,6 +251,11 @@
 (test tree-set-rule-works-on-an-empty-root
   (is-tree '(stack ()) (tree-set-rule (tree-of '(outer ())) nil 'stack)))
 
+(test tree-set-rule-to-the-current-rule-returns-its-input
+  (let ((tree (tree-of '(outer () a (inner () b)))))
+    (is (eq tree (tree-set-rule tree nil 'outer)))
+    (is (eq tree (tree-set-rule tree 'b 'inner)))))
+
 ;;; tree-set-param
 
 (test tree-set-param-sets-a-param-on-the-root-for-nil
@@ -234,6 +282,12 @@
     ;; replaced, not shadowed: one entry per key
     (is (= 4 (length params)))))
 
+(test tree-set-param-to-the-current-value-returns-its-input
+  (let ((tree (tree-of '(outer (:side :left :ratio 1/2) a (inner (:k 1) b)))))
+    (is (eq tree (tree-set-param tree nil :ratio 1/2)))
+    (is (eq tree (tree-set-param tree nil :ratio 0.5)))
+    (is (eq tree (tree-set-param tree 'b :k 1)))))
+
 ;;; tree-set-weight
 
 (test tree-set-weight-sets-the-child-weight
@@ -252,11 +306,17 @@
     (signals error (tree-set-weight tree 'a -1))
     (signals error (tree-set-weight tree 'a -0.5))))
 
+(test tree-set-weight-to-the-current-weight-returns-its-input
+  (let ((tree (tree-of '(outer () (a 2) (inner () b)))))
+    (is (eq tree (tree-set-weight tree 'a 2)))
+    (is (eq tree (tree-set-weight tree 'a 2.0)))
+    (is (eq tree (tree-set-weight tree 'b 1)))))
+
 ;;; unknown window
 
 (test every-edit-naming-an-unknown-window-is-unchanged
   (let ((form '(outer (:k 1) (a 2) (inner () b c))))
-    (dolist (edit (list (lambda (tree) (tree-remove tree 'absent))
+    (dolist (edit (list (lambda (tree) (tree-remove-windows tree '(absent)))
                         (lambda (tree) (tree-swap tree 'absent :next))
                         (lambda (tree) (tree-swap tree 'absent :previous))
                         (lambda (tree) (tree-promote tree 'absent))
@@ -320,7 +380,7 @@
          (left (child-item (second (container-children tree))))
          (right (child-item (third (container-children tree)))))
     ;; removing a root window rebuilds only the root
-    (let ((children (container-children (tree-remove tree 'a))))
+    (let ((children (container-children (tree-remove-windows tree '(a)))))
       (is (eq left (child-item (first children))))
       (is (eq right (child-item (second children)))))
     ;; swapping inside `left` leaves `right` alone

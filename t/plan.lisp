@@ -434,3 +434,14 @@ has reported no size: 0 by 0."
     ;; focused, but not in the plan
     (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
                    (render-operations plan sizes 'z))))
+
+(test operations-refuse-a-non-integer-plan-rect
+  ;; a plan is integer by construction (the leaf step rounds); one that is
+  ;; not is refused where it turns into requests, visible or hidden
+  (dolist (form '(((a 1/2 0 100 50))
+                  ((a 0 0 201/2 50))
+                  ((a 0 0 100 50) (b 0 0 100 101/2 :hidden))))
+    (let ((plan (plan-from-form form)))
+      (signals type-error (arrange-operations plan))
+      (signals type-error (render-operations plan (sizes-of) nil)))))
+
