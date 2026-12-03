@@ -176,6 +176,39 @@ Standing facts:
   independent copy of `round-rect`, kept as an oracle on purpose.
 - Workers: Sonnet (property tests). No review step for this phase (pattern: 03, 05, 07).
 
+## PHASE-05 verification (charter C, 2026-12-04)
+
+- Commit fafde529da20. record-delta recorded; `verify-vt 3`: PHASE-05 VT-1, VT-2, VT-3 PASS (01–04 still PASS).
+- Host gates (VA-2): `just gate` 820/820, lint 0 warnings (layer check clean); `just integration` 120/120,
+  output shows suite ARRANGEMENT / test SIZES-REACH-CLIENTS; bindings, shutdown and cold-cache unchanged
+  and green. Unit count fell from 839 because the spike suite left and `facade-exports-public-api` now
+  makes two set-equality checks instead of two per name.
+- New unit tests (suite `cell`, 16) and `facade-exports-public-api` run by name: all pass.
+- VA-1 (read): `current-cell` is the only reader of the wm's cell slot (`wm-cell` appears only in its
+  definition); cell accessors are internal (`cell-%`); `(setf cell-%tree)` only in `edit-tree`,
+  `(setf cell-%plan)` only in `cell-remove-windows` and `arrange`. Reap calls `cell-remove-windows`
+  before the first `river-node-v1-destroy`. `arrange` contains `error` in `evaluate-or-warn` and returns
+  normally, so `send-focus` runs. `arrange`/`render` only map operations (`send-operation`). grep finds
+  no `*layout*`, `split-evenly`, `window-rect`, `spike-master-stack` under src/ or t/. `jj diff` over
+  src/river, src/session, seat.lisp, bindings.lisp, vendor, justfile, flake.nix: empty.
+- Negative controls (redefined in a loaded image, run by name, restored), each failing its target:
+  arrange without error containment; arrange keeping the old plan without an area; arrange storing
+  without emptying first (non-error condition); adopt reading focus after focusing; `insert-position`
+  ignoring focus; `cell-remove-windows` keeping the plan; adopt clearing new-p before adopting; reap
+  destroying before removing (unit test `reap-empties-the-plan-before-it-destroys-any-proxy`). Scratch
+  probe: real reap shows an empty plan at both destroys; with `cell-remove-windows` a no-op, the plan
+  still names the window.
+- Review (fresh Opus, read-only): no blocker. F-1 plan not emptied before evaluation (a non-`error`
+  condition kept a stale plan); F-2 facade test now exact set equality, retired-name list dropped
+  (also satisfies VA-1's grep); F-3 writer exclusivity enforced with internal `cell-%` accessors;
+  F-4 reap-order and focus-history unit tests; F-5 adopt clears new-p only after success; F-6
+  `primary-focus` derives from `primary-focus-history`; F-7 comment on `*wm*` placement; F-8 `:initarg
+  :cell`; F-9 one `in-wm` read, `loop repeat`; F-12 `evaluate-or-warn`, Appliers block — all accepted
+  and fixed. F-6 move to seat.lisp → CHR-004; F-11 stale `refresh` docstring → CHR-005 (deferred,
+  out-of-bounds files). F-10 (test helper `primary-focus` duplicates the name) left: existing tests.
+- Workers: Sonnet (red), Opus (green), Opus (review), Sonnet (fix red), Sonnet (fix green). Test files
+  unchanged by green workers (cmp against snapshots).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -190,6 +223,12 @@ Standing facts:
 - PHASE-03 · review F-10 (active-child cost) → IMP-020; F-11 (float :ratio fails master-stack) → RSK-002 · out of phase scope · deferred
 - PHASE-04 · generators and `with-fixed-random-state` live in t/properties.lisp (seed `*property-seed*`, 300 trials via `*property-trials*`); FiveAM `for-all` kept, no library added · suite costs 0.015 s · decided
 - PHASE-04 · RSK-002 closed obsolete: `tree-set-param` already rationalises a float value · PHASE-03 review F-11's premise was wrong · decided
+- PHASE-05 · facade REPL surface (EX-5): rules (`share-h share-v master-stack overlay placement rect` + accessors, `split-weighted rule-traits make-rule-traits`), the cell (`current-cell cell-tree cell-plan edit-tree *layouts* *new-window-position*`), tree edits (`container child tree-windows tree-set-rule tree-set-param`), read-only state (`wm-windows wm-area window-width window-height`); facade test asserts the exact set · design names only removals · decided
+- PHASE-05 · `current-cell` takes `&optional (wm *wm*)`, like `current-seat`; `*wm*` defvar moved to cell.lisp (loads first) · REPL and PHASE-06 commands read `*wm*`; contract unchanged (flag for audit) · decided
+- PHASE-05 · `adopt-window` (tree edit + focus, no requests) split from `adopt-new-windows` (EX-3 reachability); new-p cleared only after adoption succeeds · review F-5 · decided
+- PHASE-05 · cell slots internal (`cell-%`), `cell-tree`/`cell-plan` readers only · enforces EX-1's writer rule at the package boundary (review F-3) · decided
+- PHASE-05 · `(declare (notinline seat-focus-history))` in wm.lisp (seat.lisp loads after wm.lisp and may not change) · move → CHR-004 · deferred
+- PHASE-05 · stale "redefining the layout" wording in session.lisp `refresh` · out-of-bounds file → CHR-005 · deferred
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
