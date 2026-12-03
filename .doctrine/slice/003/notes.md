@@ -65,6 +65,53 @@ subagents, are concluded with every finding verified. RV-009 F-5 and F-6
 were tolerated, with reasons in `plan.md`. The user cleared adding a
 property-test library if `for-all` proves costly (variance on C-91).
 
+## Implementation run (2026-12-04, /super-orchestrator seat)
+
+Working plan: `orchestration.md` (charters A–F, worker table, per-phase
+pattern, risks, tripwires). Charters point here instead of restating.
+
+Preflight:
+- Plan: design locked (dr-01a23c23 rev 39); phase sheets 01–08 materialised.
+- quotient probe: skipped. Workers are Anthropic only (user direction):
+  `capsule-worker` with a `model` override, Sonnet or Opus per
+  orchestration.md; a struggling Sonnet worker is replaced by Opus.
+- Background tasks: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset, so spawns
+  run in the background and notify. Spawn depth: unset (OK).
+- Permission mode: no `defaultMode` in any settings file; the launch mode is
+  not visible from here. If it is `default`, child prompts stall the run.
+- Baseline (host, 2026-12-04): `direnv exec . just gate` green, lint 0
+  warnings (~2 s); `direnv exec . just integration` 120/120 (~9 s).
+- Working copy at start: only `AGENTS.md` modified (the user's).
+
+Standing facts:
+- **Gates (host):** always wrap in `direnv exec .` (agent shells lack the
+  dev env): `just gate` (unit + lint), `just integration`.
+- **VCS:** jj, colocated. `jj commit -m "<msg>" <paths…>`, naming paths.
+  Never `git stash` / `git checkout`. Never stage `.doctrine/state/`.
+- **Other writers:** the user owns `AGENTS.md`; never touch or commit it.
+- **Phase boundary:** flipping a phase `in_progress` stamps HEAD. For a
+  one-commit phase: `doctrine slice record-delta 3 PHASE-NN --commit <sha>
+  --force`, then `doctrine slice verify-vt 3`.
+- **Id-allocating verbs** (`backlog new`, …) need
+  `DOCTRINE_RESERVATION_FALLBACK=1`.
+- **ASDF mtime:** wait > 1 s between editing a source and testing it,
+  especially for negative controls.
+- **Lint** counts FiveAM test-body and deferred warnings; 0 is trustworthy.
+- **Test names:** FiveAM prints names only on failure; confirm a VT's tests
+  ran by running them by name (`fiveam:run!`).
+- **RV-007 F-4:** raiser acts are the user's; leave F-4 `answered`.
+- **VH-1** (PHASE-08 human check) is the user's; leave PHASE-08
+  `in_progress`.
+- **Property-test library:** `check-it` or `cl-quickcheck` in `flake.nix` is
+  cleared if FiveAM `for-all` proves costly (log "decided"). Any other new
+  dependency escalates.
+- **Deferred, do not touch:** RSK-001; governance text (ADR-004, CPT-002,
+  CPT-003, DEC-008, DEC-011, DEC-017, IMP-007, REQ-009) waits for
+  reconciliation.
+
+## Autonomy log
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked · b89a6947
