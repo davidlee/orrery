@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.river)
 
 ;;; Adapters from river protocol events to WM state. Keep them thin: each
 ;;; records what river said, or runs one step from wm.lisp.

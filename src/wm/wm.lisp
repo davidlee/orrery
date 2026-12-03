@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.wm)
 
 ;;; WM state and the two protocol steps that act on it. Everything here runs
 ;;; on the WM thread; other threads reach it only through the mailbox.

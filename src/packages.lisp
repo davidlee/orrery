@@ -1,0 +1,102 @@
+;;;; Package definitions: one package per layer, plus the facade.
+;;;;
+;;;; A layer package :uses cl and every layer below it, and exports what the
+;;;; layers above it, the facade or the tests name. Everything else stays
+;;;; internal. See design § Layers and packages.
+
+(defpackage #:orrery.foreign
+  (:use #:cl)
+  (:documentation "L0: foreign libraries. Holds no code yet."))
+
+(defpackage #:orrery.model
+  (:use #:cl #:orrery.foreign)
+  (:export
+   ;; geometry
+   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
+   ;; layout
+   #:*layout* #:master-stack
+   ;; mailbox
+   #:make-mailbox #:post #:take-all)
+  (:documentation "L1: pure data and functions. No protocol, no threads but the mailbox lock."))
+
+(defpackage #:orrery.wm
+  (:use #:cl
+        #:orrery.foreign
+        #:orrery.model
+        #:com.andrewsoutar.cl-wayland-client
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+  (:export
+   ;; the WM and its state, for the layers above, the REPL and the tests
+   #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
+   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seat #:wm-outputs
+   ;; windows
+   #:make-window #:window-proxy #:window-rect #:window-width #:window-height
+   #:window-closed-p
+   ;; outputs
+   #:make-output #:output-proxy #:output-x #:output-y #:output-width
+   #:output-height
+   ;; the manage and render steps
+   #:manage #:render)
+  (:documentation "L2: WM state and the manage and render steps."))
+
+(defpackage #:orrery.river
+  (:use #:cl
+        #:orrery.foreign
+        #:orrery.model
+        #:orrery.wm
+        #:com.andrewsoutar.cl-wayland-client
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+  (:import-from #:com.andrewsoutar.cl-wayland-client/core
+                #:wayland-proxy #:dispatch-wayland-event)
+  (:export)
+  (:documentation "L3: thin adapters from river protocol events to WM state."))
+
+(defpackage #:orrery.session
+  (:use #:cl
+        #:orrery.foreign
+        #:orrery.model
+        #:orrery.wm
+        #:orrery.river
+        #:com.andrewsoutar.cl-wayland-client
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
+  (:export
+   #:start #:stop #:refresh #:call-in-wm #:spawn)
+  (:documentation "L4: the WM thread and the runtime API other threads use."))
+
+(defpackage #:orrery.commands
+  (:use #:cl
+        #:orrery.foreign
+        #:orrery.model
+        #:orrery.wm
+        #:orrery.river
+        #:orrery.session)
+  (:export)
+  (:documentation "L5: commands and the default keymap. Holds no code yet."))
+
+(defpackage #:orrery
+  (:use #:cl
+        #:orrery.foreign
+        #:orrery.model
+        #:orrery.wm
+        #:orrery.river
+        #:orrery.session
+        #:orrery.commands)
+  (:export
+   ;; session
+   #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm*
+   ;; layouts
+   #:*layout* #:master-stack
+   #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
+   ;; read-only WM state, for the REPL and tests
+   #:wm-windows #:wm-area
+   #:window-rect #:window-width #:window-height)
+  (:documentation
+   "The REPL API: the facade over the layer packages, with no code of its own.
+
+Pick up code changes by reloading orrery, never a protocol system: reloading
+the protocol would regenerate bindings the running WM holds proxies for.
+
+Start a fresh Lisp image once, after this split lands: an image that loaded
+the old single orrery package holds symbols such as orrery::start that
+conflict with the layer packages' symbols of the same names when the new
+facade is defined."))

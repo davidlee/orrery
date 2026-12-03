@@ -85,12 +85,13 @@ Run `just nested`, then in a SLY REPL started from this directory:
 
 | File | Role |
 |---|---|
-| `src/geometry.lisp` | `rect`, `split-evenly` |
-| `src/layout.lisp` | `*layout*`, `master-stack` |
-| `src/mailbox.lisp` | the only state shared between threads |
-| `src/wm.lisp` | WM state; the manage and render steps |
-| `src/river.lisp` | thin adapters from protocol events to `wm.lisp` |
-| `src/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
+| `src/packages.lisp` | one package per layer, plus the `orrery` facade |
+| `src/model/geometry.lisp` | `rect`, `split-evenly` |
+| `src/model/layout.lisp` | `*layout*`, `master-stack` |
+| `src/model/mailbox.lisp` | the only state shared between threads |
+| `src/wm/wm.lisp` | WM state; the manage and render steps |
+| `src/river/river.lisp` | thin adapters from protocol events to `wm/wm.lisp` |
+| `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

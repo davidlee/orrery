@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.model)
 
 ;;; The one piece of state shared between threads: other threads post work,
 ;;; the WM thread takes it at the start of each manage sequence.

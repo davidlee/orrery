@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.model)
 
 (defstruct (rect (:constructor rect (x y width height)))
   "An axis-aligned rectangle in the compositor's logical coordinates."

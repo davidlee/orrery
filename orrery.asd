@@ -8,23 +8,34 @@
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1")
   :pathname "src/"
   :serial t
-  :components ((:file "package")
-               (:file "geometry")
-               (:file "layout")
-               (:file "mailbox")
-               (:file "wm")
-               (:file "river")
-               (:file "session"))
+  :components ((:file "packages")
+               (:module "model"
+                :serial t
+                :components ((:file "geometry")
+                             (:file "layout")
+                             (:file "mailbox")))
+               (:module "wm"
+                :components ((:file "wm")))
+               (:module "river"
+                :components ((:file "river")))
+               (:module "session"
+                :components ((:file "session"))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
+
+(defsystem "orrery/layers"
+  :description "The layer check: upward package references and qualified names."
+  :pathname "scripts/"
+  :components ((:file "layers")))
 
 (defsystem "orrery/tests"
   :description "Unit tests: no compositor needed."
-  :depends-on ("orrery" "fiveam"
+  :depends-on ("orrery" "orrery/layers" "fiveam"
                "com.andrewsoutar.cl-wayland-client.generator"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
   :pathname "t/"
   :serial t
   :components ((:file "package")
+               (:file "layers")
                (:file "layout")
                (:file "mailbox")
                (:file "generator"))

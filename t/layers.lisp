@@ -1,0 +1,211 @@
+;;;; Tests for the layer check: upward package references, upward qualified
+;;;; names in source text, the real tree, and the facade's exported API.
+
+(in-package #:orrery/tests)
+
+(def-suite* layers :in :unit)
+
+;;; Fixture packages. A fixture is named "<PREFIX>.<SHORT>", with a prefix
+;;; fresh per test so that a second run in the same image cannot collide.
+;;; A spec's LAYER NIL keeps the package out of the layer table, so a test can
+;;; show that unlisted packages are ignored; USE and IMPORT entries name either
+;;; fixtures (by short name) or real packages (as strings).
+
+(defvar *fixture-counter* 0)
+
+(defvar *fixture-prefix* "ORRERY-FIXTURE")
+
+(defun fresh-fixture-prefix ()
+  (format nil "ORRERY-FIXTURE-~D" (incf *fixture-counter*)))
+
+(defun fixture-name (short)
+  "The full package name of the fixture named SHORT."
+  (format nil "~A.~A" *fixture-prefix* short))
+
+(defun fixture-package (short)
+  "The fixture package named SHORT, or a real package when SHORT is a string."
+  (let ((name (if (stringp short) short (fixture-name short))))
+    (or (find-package name)
+        (error "No package ~A; is it missing from the fixture list?" name))))
+
+(defun use-designator (short)
+  "The :use designator for a fixture USE entry."
+  (if (stringp short) short (fixture-name short)))
+
+(defun make-fixtures (specs)
+  "Create the packages in SPECS, in order, and return what was created.
+Each spec is (SHORT LAYER &KEY USE IMPORT); an IMPORT entry is (FROM . SYMBOL)."
+  (let ((created '()))
+    (handler-case
+        (progn
+          (dolist (spec specs)
+            (destructuring-bind (short layer &key use import) spec
+              (declare (ignore layer))
+              (let ((package (make-package (fixture-name short)
+                                           :use (mapcar #'use-designator
+                                                        (cons "CL" use)))))
+                (push package created)
+                (dolist (entry import)
+                  (import (intern (cdr entry) (fixture-package (car entry)))
+                          package)))))
+          (nreverse created))
+      (error (condition)
+        (dolist (package created)
+          (delete-package package))
+        (error condition)))))
+
+(defun fixture-layers (specs)
+  "The layer table for SPECS: (NAME . LAYER), skipping specs with no layer."
+  (loop for (short layer) in specs
+        when layer
+          collect (cons (fixture-name short) layer)))
+
+(defmacro with-fixtures (layers (&rest specs) &body body)
+  "Create the fixture packages in SPECS, bind LAYERS to their layer table, run
+BODY, then delete the packages. See make-fixtures for the spec syntax."
+  (let ((packages (gensym "PACKAGES")))
+    `(let* ((*fixture-prefix* (fresh-fixture-prefix))
+            (,packages '())
+            (,layers (fixture-layers ',specs)))
+       (unwind-protect
+            (progn
+              (setf ,packages (make-fixtures ',specs))
+              ,@body)
+         ;; Newest first: a package cannot be deleted while another uses it.
+         (dolist (package (reverse ,packages))
+           (delete-package package))))))
+
+(defun same-name-p (left right)
+  "True when LEFT and RIGHT are both strings naming the same package."
+  (and (stringp left) (stringp right) (string-equal left right)))
+
+;;; The package side of the check.
+
+(test upward-use-is-a-violation
+  "A package that :uses a higher-layer package is one violation: (USER . USED)."
+  (with-fixtures layers ((high 1)
+                         (low 0 :use (high)))
+    (let ((violations (orrery/layers:package-violations layers)))
+      (is (= 1 (length violations))
+          "expected exactly one violation, got ~S" violations)
+      (is (same-name-p (caar violations) (fixture-name 'low))
+          "the offender should be the package doing the using, got ~S"
+          (car violations))
+      (is (same-name-p (cdar violations) (fixture-name 'high))
+          "the source should be the package used, got ~S" (car violations)))))
+
+(test upward-import-is-a-violation
+  "Importing a symbol from a higher-layer package is a violation too, even
+when the importing package does not :use the source."
+  (with-fixtures layers ((high 1)
+                         (low 0 :import ((high . "INNER"))))
+    (let ((violations (orrery/layers:package-violations layers)))
+      (is (= 1 (length violations))
+          "expected exactly one violation, got ~S" violations)
+      (is (same-name-p (caar violations) (fixture-name 'low))
+          "the offender should be the package doing the importing, got ~S"
+          (car violations))
+      (is (same-name-p (cdar violations) (fixture-name 'high))
+          "the source should be the package imported from, got ~S"
+          (car violations)))))
+
+(test downward-and-unknown-ignored
+  "Uses and imports that point down a layer, or at packages outside the table,
+are not violations."
+  (with-fixtures layers ((base 0)
+                         (stranger nil)
+                         (mid 1 :use (base stranger "CL")
+                              :import ((base . "INNER")
+                                       (stranger . "OUTSIDE"))))
+    (let ((violations (orrery/layers:package-violations layers)))
+      (is (null violations)
+          "downward and out-of-table references are not violations, got ~S"
+          violations))))
+
+;;; The text side of the check, over the real layer table.
+
+(defun source-violations (file-layer text)
+  (orrery/layers:source-violations orrery/layers:*layers* file-layer text))
+
+(test qualified-upward-reference-found
+  "An orrery.<name>: or orrery.<name>:: reference to a higher layer is a
+violation, reported as written; same-layer, lower-layer and non-boundary
+tokens are not."
+  (is (equal '("orrery.session:call-in-wm" "orrery.wm::manage"
+               "ORRERY.COMMANDS:run-command" "orrery:start")
+             (source-violations
+              1
+              (format nil "(orrery.session:call-in-wm w) (orrery.wm::manage wm) ~
+                           ORRERY.COMMANDS:run-command orrery:start")))
+      "single and double colon, an uppercase token and the bare facade token")
+  (is (null (source-violations
+             1
+             (format nil "(orrery.model:rect 0 0 1 1) (orrery.foreign:nothing) ~
+                          (orrery/tests:helper) (my-orrery.wm:steal) (cl:mapc)")))
+      "same layer, lower layer, a slash package and a non-boundary token")
+  (is (null (source-violations 4 "orrery.session:start orrery.river:dispatch"))
+      "same layer and lower layer from the session layer")
+  (is (null (source-violations 6 "orrery.session:start"))
+      "nothing is above the facade"))
+
+;;; The tree walk, over a planted tree and over the real one.
+
+(defun call-with-planted-tree (files function)
+  "Write FILES, a list of (RELATIVE-PATH . TEXT), under a fresh temporary
+directory, call FUNCTION with that directory, then delete it."
+  (let ((root (uiop:merge-pathnames*
+               (format nil "orrery-layers-~D-~D/"
+                       (get-universal-time) (random most-positive-fixnum))
+               (uiop:temporary-directory))))
+    (unwind-protect
+         (progn
+           (loop for (path . text) in files
+                 for file = (uiop:merge-pathnames* path root)
+                 do (ensure-directories-exist file)
+                    (with-open-file (out file :direction :output)
+                      (write-string text out)))
+           (funcall function root))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
+(test tree-violations-finds-planted-reference
+  "A file under src/<layer>/ naming a higher layer is reported; a lower-layer
+reference in a higher layer's file, and files directly under src/, are not."
+  (call-with-planted-tree
+   '(("model/bad.lisp" . "(orrery.session:call-in-wm (lambda ()))")
+     ("session/fine.lisp" . "(orrery.model:rect 0 0 1 1)")
+     ("packages.lisp" . "(orrery.commands::anything)"))
+   (lambda (root)
+     (let ((violations (orrery/layers:tree-violations
+                        orrery/layers:*layers* root)))
+       (is (= 1 (length violations))
+           "expected only the planted model/ reference, got ~S" violations)
+       (is (search "orrery.session:call-in-wm" (first violations))
+           "the report should name the reference, got ~S" violations)
+       (is (search "bad.lisp" (first violations))
+           "the report should name the file, got ~S" violations)))))
+
+;;; The real tree and the facade's API.
+
+(test orrery-tree-is-clean
+  "orrery's own source has no upward layer reference."
+  (let ((violations (orrery/layers:tree-violations
+                     orrery/layers:*layers*
+                     (asdf:system-relative-pathname "orrery" "src/"))))
+    (is (null violations)
+        "src/ should have no upward layer references, got ~S" violations)))
+
+(defparameter *facade-exports*
+  '(start stop refresh call-in-wm spawn *wm* *layout* master-stack
+    rect rect-x rect-y rect-width rect-height split-evenly
+    wm-windows wm-area window-rect window-width window-height)
+  "The curated facade API: every name is an external symbol of ORRERY.")
+
+(test facade-exports-public-api
+  "Each name in the curated API is an external symbol of the ORRERY facade."
+  (dolist (name *facade-exports*)
+    (multiple-value-bind (symbol status) (find-symbol (string name) "ORRERY")
+      (is (not (null symbol))
+          "~S names no symbol accessible in package ORRERY" name)
+      (is (eq :external status)
+          "~S should be exported from ORRERY, but its status is ~S"
+          name status))))

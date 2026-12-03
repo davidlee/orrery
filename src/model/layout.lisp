@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.model)
 
 ;;; A layout is a function (COUNT AREA) -> list of COUNT rects, one per window
 ;;; in stacking order. It must be pure: the WM calls it on every manage

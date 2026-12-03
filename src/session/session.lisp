@@ -1,4 +1,4 @@
-(in-package #:orrery)
+(in-package #:orrery.session)
 
 ;;; Starting and stopping the WM thread, and reaching it from other threads.
 ;;;
