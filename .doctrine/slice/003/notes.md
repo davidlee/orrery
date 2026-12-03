@@ -122,10 +122,28 @@ Standing facts:
 - `rect` negative-size test passes by the struct's type check (pin for PHASE-03/EX-2).
 - Workers: Sonnet (red tests), Sonnet (green). Test files untouched after the red step (mtimes).
 
+## PHASE-02 verification (charter A, 2026-12-04)
+
+- Commit 5d9fdf745781. record-delta recorded; `verify-vt 3`: PHASE-02 VT-1 PASS (PHASE-01 VT-1..3 still PASS).
+- Host gates: `just gate` 727/727, lint 0 warnings; `just integration` 120/120.
+- VA-2 (RV-009 F-1): `t/layout.lisp` (suite now `spike-master-stack`) and the spike integration test
+  pass against `spike-master-stack`; `just lint | grep -i master-stack` is empty (no arity warning).
+- Negative controls (redefined in a loaded image, tests run by name, restored): `clamp-transfer`
+  ignoring the floor fails the clamp and both divider-floor tests; a stack trade that counts the
+  master fails the stack-trade and first-stack-window tests; `edge-direction` ignoring the axis
+  fails both across-the-axis tests; `overlay` showing every child fails the active-only test;
+  `master-stack` deriving the ratio from the master's weight fails the ignored-weight test.
+- Workers: Sonnet (red tests), Sonnet (green + helper move). Assertions unchanged after red
+  (diffed against a snapshot: only the helper move and `is-form` → `is-tree`).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
 - PHASE-01 · phase-sheet decisions D1–D14 (rect types; sendable-rect-p rounds edges like the leaf step; align returns (values x y); promote of an only child is a no-op; edits address the holder at any depth) · design leaves these open; within scope · decided
+- PHASE-02 · EX-7 rename (spike `master-stack` → `spike-master-stack`, `*layout*`, t/layout.lisp suite renamed `spike-master-stack`, t/spike.lisp) done by the orchestrator as pre-wiring · frees the symbol before workers start; mechanical · decided
+- PHASE-02 · `tree-move-edge` converts a float delta with `rational`, and a nil window returns the tree unchanged · mirrors tree-set-weight/param; keeps scope (flag for audit) · decided
+- PHASE-02 · edge-move "nothing" paths return the same container/tree (`eq`), and tests assert identity · consistent with PHASE-01 sharing; stricter than VT wording · decided
+- PHASE-02 · test helpers `with-rules` / `is-tree` moved to t/tree-literal.lisp (t/rules.lisp loads before t/tree.lisp) · removes a duplicate macro · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
