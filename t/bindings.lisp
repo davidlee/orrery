@@ -120,6 +120,17 @@ takes effect without waiting on the mailbox."
       (is-eventually (binding-object-p (seat-binding "Super+z"))
                      "no binding object after a bind on the WM thread"))))
 
+(test update-keymap-refuses-non-keymap-while-running
+  (with-saved-root-keymap
+    (with-session (display)
+      (declare (ignore display))
+      (let ((before (symbol-value '*root-keymap*)))
+        (signals type-error (update-keymap '*root-keymap* (constantly 42)))
+        (is (eq before (in-wm (symbol-value '*root-keymap*)))
+            "a non-keymap replaced the root keymap")
+        (is (eq :alive (in-wm :alive))
+            "the WM did not answer after the refused update")))))
+
 ;;; Presses: a bound key runs its command on the WM thread with *seat* bound.
 ;;; "Records nothing" is only asserted after a later positive event (a sentinel
 ;;; press that records, or text that reaches a window's file), never a sleep.

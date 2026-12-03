@@ -18,26 +18,72 @@
 
 (defun start-settled (display)
   "Start orrery on DISPLAY and return its WM once the first manage sequence
-has created the seat's bindings. A test that stops river from inside a manage
-sequence needs this: river leaves a binding created after the stop uncreated,
-and enabling it is a protocol error (ISS-005)."
+has created the seat's bindings. A test that sends the stop request itself,
+as END-BY-RIVER does, needs this: MANAGE then goes on to create bindings, river
+leaves a binding created after the stop uncreated, and enabling it is a
+protocol error (ISS-005)."
   (prog1 (start :display display)
     (wait-for-seat)))
 
+(defun await-wm-thread-end (wm)
+  "Wait until WM's thread has ended; fail the test if it does not."
+  (is (wait-for (lambda () (not (sb-thread:thread-alive-p (wm-thread wm)))))
+      "the WM thread is still alive"))
+
+(defun end-by-river (wm)
+  "End WM's session as river would on its own, and wait for the WM thread to
+end. The stop request bypasses END-SESSION, so orrery sees only river
+finishing with it."
+  (in-wm (rwm:river-window-manager-v1-stop (wm-manager wm)))
+  (await-wm-thread-end wm))
+
 (test senders-refuse-after-river-finishes
-  ;; river ends the session on its own: *WM* stays set, but its proxies are
-  ;; destroyed and its display disconnected. Sending then would use freed
-  ;; memory.
+  ;; river ends the session on its own: the WM thread destroys its proxies
+  ;; and disconnects its display. Sending then would use freed memory.
   (with-headless-river (display)
     (let ((wm (start-settled display)))
       (unwind-protect
            (progn
-             (in-wm (rwm:river-window-manager-v1-stop (wm-manager wm)))
-             (is (wait-for (lambda () (not (sb-thread:thread-alive-p (wm-thread wm))))))
+             (end-by-river wm)
              (signals not-running (refresh))
              (signals not-running (call-in-wm (lambda () t))))
         (stop))
       (is (null *wm*)))))
+
+(test bind-after-river-ends-sets-directly
+  ;; ISS-004: once river has ended the session, orrery is not running, so a
+  ;; keymap change sets the variable directly.
+  (with-saved-root-keymap
+    (with-headless-river (display)
+      (let ((wm (start-settled display)))
+        (unwind-protect
+             (progn
+               (end-by-river wm)
+               (is (null *wm*) "orrery still counts as running: ~S" *wm*)
+               (bind "Super+F11" 'spawn-terminal)
+               (is (eq 'spawn-terminal
+                       (keymap-lookup *root-keymap* (parse-key "Super+F11")))))
+          (stop))))))
+
+(test start-after-river-ends
+  (with-headless-river (display)
+    (let ((wm (start-settled display)))
+      (end-by-river wm)
+      (unwind-protect
+           (is (typep (start :display display) 'wm))
+        (stop))
+      (is (null *wm*)))))
+
+(test stop-with-new-binding-ends-cleanly
+  ;; ISS-005: a stop in the same manage sequence as a new binding. Creating
+  ;; the binding after the stop would be a protocol error.
+  (with-saved-root-keymap
+    (with-headless-river (display)
+      (let ((wm (start-settled display)))
+        (in-wm (bind "Super+F12" 'spawn-terminal)
+               (stop))
+        (await-wm-thread-end wm)
+        (is (null *wm*))))))
 
 (test timed-out-call-does-not-run-later
   (with-session (display)

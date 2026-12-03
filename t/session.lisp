@@ -24,6 +24,13 @@
           "the global value of *test-keymap* was not updated, keys: ~S"
           (keymap-keys (symbol-value '*test-keymap*))))))
 
+(test update-keymap-refuses-non-keymap
+  (with-fresh-test-keymap
+    (let ((before (symbol-value '*test-keymap*)))
+      (signals type-error (update-keymap '*test-keymap* (constantly 42)))
+      (is (eq before (symbol-value '*test-keymap*))
+          "a non-keymap replaced the keymap: ~S" (symbol-value '*test-keymap*)))))
+
 (test bind-and-unbind-without-wm
   (with-fresh-test-keymap
     (let ((key (parse-key "Super+x")))

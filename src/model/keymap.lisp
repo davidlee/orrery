@@ -27,10 +27,10 @@
   "A keymap like KEYMAP but with KEY bound to TARGET.
 
 KEY's target is replaced in place when KEY is bound already; a new key is
-appended. KEYMAP itself is unchanged. TARGET must be a symbol or a function
-(a symbol whose global value is a keymap is a keymap target, any other target
+appended. KEYMAP itself is unchanged. TARGET must be a non-NIL symbol or a
+function (a symbol whose value is a keymap is a keymap target, any other target
 is a command; DEC-004)."
-  (check-type target (or symbol function))
+  (check-type target (and (or symbol function) (not null)))
   (let* ((entries (keymap-entries keymap))
          (bound (assoc key entries :test #'equalp)))
     (%make-keymap
@@ -48,7 +48,7 @@ is a command; DEC-004)."
         keymap)))
 
 (defun target-kind (target)
-  "What TARGET is: :keymap for a symbol whose global value is a keymap, else :command."
+  "What TARGET is: :keymap for a symbol whose value is a keymap, else :command."
   (if (and (symbolp target)
            (boundp target)
            (keymap-p (symbol-value target)))

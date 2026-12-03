@@ -30,6 +30,8 @@
          :documentation "Other threads send requests through it; it closes
 before the WM thread destroys the proxies and the display.")
    (finished-p :initform nil :accessor wm-finished-p)
+   (stopping-p :initform nil :accessor wm-stopping-p
+               :documentation "True once END-SESSION has asked river to stop.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "In arrival order: the first is the master.")
@@ -51,14 +53,24 @@ is the primary seat.")
 
 ;;; Manage sequence: window management state.
 
+(defun end-session (wm)
+  "Ask river to end window management. Call it only in a manage sequence:
+MANAGE then sends nothing more in that sequence, since river leaves objects
+created after the stop uncreated, and using them is a protocol error (ISS-005).
+A second call, say from two concurrent STOPs, sends nothing."
+  (unless (wm-stopping-p wm)
+    (river-window-manager-v1-stop (wm-manager wm))
+    (setf (wm-stopping-p wm) t)))
+
 (defun manage (wm)
   (run-contained (take-all (wm-mailbox wm)))
-  (reap-closed-windows wm)
-  (adopt-new-windows wm)
-  (reconcile-bindings wm)
-  (reap-removed-seats wm)
-  (arrange wm)
-  (send-focus wm))
+  (unless (wm-stopping-p wm)
+    (reap-closed-windows wm)
+    (adopt-new-windows wm)
+    (reconcile-bindings wm)
+    (reap-removed-seats wm)
+    (arrange wm)
+    (send-focus wm)))
 
 (defun reap-closed-windows (wm)
   (let ((closed (remove-if-not #'window-closed-p (wm-windows wm))))

@@ -96,3 +96,7 @@
       (keymap-bind (empty-keymap) (parse-key "Super+a") 42))
     (signals type-error
       (keymap-bind (empty-keymap) (parse-key "Super+a") (list 'identity)))))
+
+(test nil-target-rejected
+  ;; NIL is a symbol, but names no command and no keymap.
+  (signals type-error (keymap-bind (empty-keymap) (parse-key "Super+a") nil)))

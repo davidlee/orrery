@@ -60,7 +60,9 @@ mailbox and gate locks."))
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
    #:output-height
    ;; the manage and render steps
-   #:manage #:render)
+   #:manage #:render
+   ;; ending the session, from a manage sequence
+   #:end-session)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river

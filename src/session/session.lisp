@@ -37,31 +37,46 @@ version advertised, capped at the version of the protocol XML."
     (wl-registry-bind registry name (make-instance class :version version))))
 
 (defun connect (display-name)
-  "Connect to DISPLAY-NAME and bind window management. Return a WM."
-  (let* ((display (wl-display-connect display-name))
-         (registry (wl-display-get-registry display (make-instance 'registry))))
-    (wl-display-roundtrip display)
-    (make-instance 'wm
-                   :display display
-                   :display-name display-name
-                   :manager (bind-global registry "river_window_manager_v1"
-                                         'river-window-manager-v1)
-                   :xkb-bindings (bind-global registry "river_xkb_bindings_v1"
-                                              'river-xkb-bindings-v1))))
+  "Connect to DISPLAY-NAME and bind window management. Return a WM. If a
+global cannot be bound, release the manager, if bound, and the connection."
+  (let ((display (wl-display-connect display-name))
+        (manager nil)
+        (connected nil))
+    (unwind-protect
+         (let ((registry (wl-display-get-registry display (make-instance 'registry))))
+           (wl-display-roundtrip display)
+           (setf manager (bind-global registry "river_window_manager_v1"
+                                      'river-window-manager-v1))
+           (prog1 (make-instance 'wm
+                                 :display display
+                                 :display-name display-name
+                                 :manager manager
+                                 :xkb-bindings (bind-global registry "river_xkb_bindings_v1"
+                                                            'river-xkb-bindings-v1))
+             (setf connected t)))
+      (unless connected
+        (when manager (river-window-manager-v1-destroy manager))
+        (wl-display-disconnect display)))))
 
 ;;; Other threads send to river through the WM's gate. The WM thread closes it
 ;;; when it stops dispatching, before it destroys the proxies and disconnects
 ;;; the display, so no send can use them after they are freed.
+;;;
+;;; orrery is running while *WM* is set: from start until the WM thread has
+;;; stopped dispatching and torn down. The river handlers read *WM*, so only
+;;; the WM thread's last step, or a stop that has joined it, clears it.
 
 (defun run (wm)
-  "The WM thread: dispatch events until river finishes with us."
+  "The WM thread: dispatch events until river finishes with us, then release
+the connection, and clear *WM* unless another WM has taken its place."
   (unwind-protect
        (loop until (wm-finished-p wm)
              do (wl-display-dispatch (wm-display wm)))
     (close-gate (wm-gate wm))
     (river-xkb-bindings-v1-destroy (wm-xkb-bindings wm))
     (river-window-manager-v1-destroy (wm-manager wm))
-    (wl-display-disconnect (wm-display wm))))
+    (wl-display-disconnect (wm-display wm))
+    (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY")))
   "Manage the river session on Wayland DISPLAY from a new thread."
@@ -92,16 +107,19 @@ if the WM has stopped dispatching."
   (request-manage (running-wm)))
 
 (defun stop (&key (timeout 5))
-  "Ask river to end window management, and wait for the WM thread."
+  "Ask river to end window management, from the WM thread in a manage
+sequence, and wait up to TIMEOUT seconds for the WM thread to end. Called on
+the WM thread itself, as a command would, return without waiting: the thread
+ends once the current manage sequence is over."
   (let ((wm *wm*))
     (when wm
-      (unwind-protect
-           (progn
-             ;; If river already finished with us, there is nothing to send,
-             ;; but the WM thread may still be tearing down.
-             (send wm (lambda () (river-window-manager-v1-stop (wm-manager wm))))
-             (sb-thread:join-thread (wm-thread wm) :default nil :timeout timeout))
-        (setf *wm* nil)))))
+      ;; If river already finished with us, nothing is sent, but the WM
+      ;; thread may still be tearing down.
+      (handler-case (call-in-wm (lambda () (end-session wm)) :timeout timeout)
+        ((or not-running no-answer) () nil))
+      (unless (eq sb-thread:*current-thread* (wm-thread wm))
+        (sb-thread:join-thread (wm-thread wm) :default nil :timeout timeout)
+        (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))))
 
 (defun await (semaphore gate timeout)
   "Wait up to TIMEOUT seconds for SEMAPHORE while GATE is open. Return true

@@ -7,9 +7,16 @@
 
 (defun update-keymap (name function)
   "Set NAME's keymap to FUNCTION applied to it, on the WM thread when orrery
-is running, else directly."
-  (flet ((update () (setf (symbol-value name) (funcall function (symbol-value name)))))
-    (if *wm* (call-in-wm #'update) (update))))
+is running, else directly. FUNCTION must return a keymap: anything else
+signals a TYPE-ERROR and leaves NAME as it was."
+  (flet ((update ()
+           (let ((new (funcall function (symbol-value name))))
+             (check-type new keymap)
+             (setf (symbol-value name) new))))
+    ;; NOT-RUNNING means the WM thread will never run UPDATE, so it is safe
+    ;; to run here.
+    (handler-case (call-in-wm #'update)
+      (not-running () (update)))))
 
 (defun bind (key target &key (keymap '*root-keymap*))
   "Bind KEY to TARGET in the keymap variable KEYMAP. Return the new keymap.
@@ -32,7 +39,8 @@ Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
 literally, or any other form, which is evaluated, such as (lambda () ...) or
 #'function. Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys
 bound at the REPL. All keys are parsed when the form is evaluated, before
-anything changes: an invalid key signals INVALID-KEY and leaves NAME as it was."
+anything changes: an invalid key signals INVALID-KEY and leaves an existing
+NAME as it was."
   (let ((keymap (gensym "KEYMAP")))
     `(progn
        (defvar ,name (empty-keymap))
