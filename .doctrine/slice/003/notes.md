@@ -352,7 +352,7 @@ on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · audit open on RV-010 (dispositioned, not concluded); PHASE-09+ to be planned · f07dea16
+fresh-as-of: 2026-12-04 · status ready; PHASE-09..11 planned, plan reviews RV-012/RV-013 concluded; RV-010 open (27 fix-now await PHASE-09..11) · 9250ac03
 
 ### Produced
 
@@ -365,6 +365,11 @@ fresh-as-of: 2026-12-04 · audit open on RV-010 (dispositioned, not concluded); 
 - RV-007 F-4 verified by the raiser (5da4478d); VH-1 passed (9ab7b4ba)
 - Audit: RV-010 (43 findings; Synthesis + Reconciliation Brief); RV-011 (Codex, merged into RV-010, withdrawn)
 - Audit follow-ups: IMP-021..IMP-026, RSK-003
+- Plan PHASE-09..11 (a915a35f, revised 82ad4771, IMP-020 folded 67f04bc5);
+  commitment-ledger variances for the refactor; plan reviews RV-012
+  (commitments) and RV-013 (sequencing), 18 findings, concluded (9250ac03)
+- Notes on DEC-008 and IMP-003: `seat-focus-history` is the seam for
+  context/output-scoped focus history
 
 ### Learned
 
@@ -386,11 +391,19 @@ fresh-as-of: 2026-12-04 · audit open on RV-010 (dispositioned, not concluded); 
   order, mutable published values) and an untested L2 render applier, not
   layering; blind multi-lens review + execution-based fact-checking refuted
   nothing.
+- `doctrine slice verify-vt` gates every phase's keywords (raw substrings,
+  comments included): a rename or a moved test turns an earlier VT to FAIL
+  unless the same change updates that VT's keywords (ids unchanged).
+- SBCL: a call to a defstruct accessor compiled before its defstruct warns
+  ("could not be inlined") even inside one compilation unit, failing
+  POL-001's lint; a forward call to a plain defun does not. Hence private
+  `seat-%focus-history` + public `seat-focus-history` function.
 
 ### Open
 
-- PHASE-09+ (refactor) for RV-010's 27 fix-now findings: `/plan` (next), then
-  verify those findings, conclude RV-010, `/reconcile` per its brief
-- PHASE-09+ closes CHR-004 (RV-010 F-4) and IMP-020 (F-33); CHR-005 deferred (frozen path)
+- PHASE-09..11 to execute (next: `/phase-plan` PHASE-09); then verify RV-010's
+  27 fix-now findings, conclude RV-010, `/reconcile` per its brief
+- PHASE-10 closes CHR-004 (RV-010 F-4); PHASE-09/EX-14 closes IMP-020;
+  CHR-005 deferred (src/session/ stays frozen)
 - QUE-006; RSK-001; RSK-003
 - Governance wording: RV-010 Reconciliation Brief (F-43)
