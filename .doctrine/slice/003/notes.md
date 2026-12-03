@@ -47,9 +47,19 @@ Backlog raised in this design: CHR-003 (glossary), IMP-018
 (tree-cycle-weight), IMP-019 (keymap targets with arguments), RSK-001.
 Knowledge: CON-001 (pointer actions also available by key).
 
+## Design review pass (RV-007, 2026-12-04)
+
+Codex raised six findings; all are answered, and five are verified. No
+further pass is planned: the user judged the design ready to lock after
+the verification. A further pass would probe the repairs themselves:
+whether any path other than reap destroys a window proxy while a plan is
+stored, and whether `sendable-rect-p` covers every number an operation
+sends. F-4 is routed `control`: `/plan` must give a phase the criterion on
+the RV-007 ledger (test 3 fails with `refresh` stubbed out).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design reviewing (run rev 34) · b89a6947
+fresh-as-of: 2026-12-04 · design locked · b89a6947
 
 ### Produced
 
@@ -71,9 +81,8 @@ fresh-as-of: 2026-12-04 · design reviewing (run rev 34) · b89a6947
 
 ### Open
 
-- RV-007: F-1..F-6 answered (raiser to verify; F-4 is routed `control`,
-  its criterion is on the ledger for `/plan`)
-- User acts still to record: section-reviewed, review-disposed, design-accepted
+- RV-007 F-4 (`control`): transcribe its criterion onto a phase at `/plan`;
+  the raiser verifies after `slice phases`
 - QUE-006; RSK-001
 - Governance wording deferred to reconciliation: design § Code impact →
   Governance

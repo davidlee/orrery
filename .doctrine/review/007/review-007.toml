@@ -24,7 +24,7 @@ ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "A failure before arrange can leave render targeting reaped proxies"
 detail = "The draft reaps and destroys W before adoption and binding reconciliation, but clears the stored plan only on entry to arrange (design.md:474–516). Start with a published plan containing W, then close W in a sequence where reconcile-bindings signals, for example after a direct REPL assignment of a non-keymap to an active keymap variable. Current manage does not contain that call (src/wm/wm.lisp:65–83, src/wm/bindings.lisp:9–17). RV-006 F-2's proposed update-keymap validation still leaves direct assignments outside that guard. The manage callback sends manage_finish on unwind (src/river/river.lisp:23–30), and river can then request render (pinned XML:55–67). If dispatch continues, the old plan still names W, whose proxy pointer is now unbound (vendor/cl-wayland-client/core.lisp:69–76). Checking membership in the stored plan is therefore insufficient. Invalidate the plan before any window proxy can be destroyed, or document an equivalent render liveness guard that covers all exits. Add a witness that injects failure after reaping and before arrange, alongside the existing failed-evaluation witness."
@@ -53,9 +53,14 @@ Repair, design section Cell, manage sequence and appliers: reap now calls cell-r
 
 Witnesses, design section Verification: unit test in t/cell.lisp (cell-remove-windows empties the plan and removes the windows); new integration test 5 (a non-keymap in the keymap variable makes reconcile-bindings signal, the test skips the error as a user would, W is closed, the stored plan must not name W and no other error may be skipped). Slice verification intent updated."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against SL-003 design revision 34 (design.md:517–542, 661, 704–712). Replay a published plan naming W, reap W, then signal in reconcile-bindings before arrange. Reap clears the plan before touching the proxies, so the render after manage_finish yields no requests. The draft keeps the failed-rule case and adds the separate pre-arrange failure witness. These are design and witness obligations, with runtime execution still pending."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A valid-looking rule result can produce geometry the Wayland arguments cannot carry"
 detail = "The rule contract takes exact rational rectangles and checks placement count (design.md:225–249, 344–361). A live rule can meet those requirements with a positive width of 2147483648. That rounds unchanged, gets published, and reaches propose_dimensions outside the evaluation handler (design.md:404–422, 501–509). The generated binding takes signed 32-bit arguments (vendor/cl-wayland-client/codegen.lisp:115–118, 165–174; core.lisp:86–89), and river exposes invalid_dimensions for out-of-bounds proposals (pinned XML:337–341, 444–474). Ordinary odd size differences also need an explicit pixel tie rule: centering a 99 px client in a 100 px tile gives an offset of 1/2 absent integer quantization, but set_position takes signed integers (XML:1317–1333). Specify finite wire ranges and integer alignment. Validate a candidate plan before publishing or emitting a batch, so invalid rule geometry takes the documented warn-and-empty path. Cover an oversized rule result and an odd alignment difference."
@@ -94,9 +99,14 @@ Tests added: t/geometry.lisp (odd difference; sendable-rect-p at both ends of th
 
 Not adopted: requiring a child rect to lie inside its container rect. It would also bound the range, but it is a stronger rule contract than the evidence asks for."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against design.md:362–395, 453–459, 657–660. A rule returning width 2147483648 fails inside evaluate before publication. Negative dimensions are excluded by the rect type. With a 100 px tile and a 99 px client, floor of half the difference is integer zero. The aligned origin lies between the checked near and far edges. The unit-test requirements cover wire boundaries, the oversized rule result and odd alignment."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Master-stack's divider clamp can reverse a shrink and move an absent edge"
 detail = "The general edge contract says a side already below the floor may grow or stay and an edge with no neighbour does nothing (design.md:175–207). But master-stack unconditionally clamps the new :ratio to [1/20, 19/20] and lists the master's right edge as a divider (design.md:302–319). The documented tree-set-param admits a rational :ratio of 1/100 (design.md:110–112, 133–134). With that ratio, shrink-right at delta -1/20 jumps the master from 1/100 to 1/20 and shrinks the stack. The same table mutates a latent ratio with one child, when there is no stack and the master fills the whole rect. Preserve the no-neighbour no-op and clamp the requested transfer against the donor's available extent, including either side starting below the floor. Exercise both boundaries explicitly in the rule-specific tests."
@@ -128,6 +138,11 @@ Repair:
 - Design section Rules: the master-stack divider is an edge between two sides with shares ratio and 1 minus ratio, moved through clamp-transfer. The unconditional clamp is removed. With one child every edge does nothing and ratio is unchanged.
 
 Tests added to t/rules.lisp: clamp-transfer in each direction; the divider with a ratio below the floor and with one above 1 minus the floor (shrink does nothing, grow works); one child leaves ratio unchanged. The existing property test (a move never takes a side from above the floor to below it) covers the divider through the same function."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against design.md:185–220, 310–337, 659. Exact arithmetic replay: shrinking a master at ratio 1/100 returns 1/100; growing at the default step returns 6/100. The mirrored stack case at ratio 99/100 behaves symmetrically. A single child leaves the stored ratio unchanged. The rule-specific test requirements cover both donor orientations and the missing divider."
 
 [[finding]]
 id = "F-4"
@@ -162,7 +177,7 @@ Control, for planning. Incorrect candidate the check must reject: refresh redefi
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Shipped resize and layout commands can reach the deferred zero-area focus case"
 detail = "The applier says no command can produce a zero-area window (design.md:427–430), but master-stack redistributes weights within the stack and rule changes retain those weights (design.md:156–159, 185–211, 292–327). Exact replay using default settings: start share-h with equal A/B/C. Shrink A's right and C's left edges until their weights are each 1/20 of the total and B has 9/10. Promote B, cycle to master-stack and shrink A's bottom edge to the stack floor. A is now 1/20 of the A+C subtotal, or 1/200 of the root total. Return to share-h on an 80 px logical width. A's edges are 72 and 72.4, both rounding to 72. Resize, promote and cycle are shipped commands (design.md:557–565), and river's output contract permits positive dimensions of this size (pinned XML:1482–1499). Correct the reachability claim in the draft and RSK-001 and revisit whether the existing deferral covers this case. A numerical replay confirms the geometry. Live compositor focus remains untested."
@@ -189,9 +204,14 @@ Claim corrected in the design (section Evaluator and plan, Operations) and in RS
 
 Deferral revisited with the user on the corrected reach. User ruling 2026-12-04: "yes it still stands. I have one 4k monitor." RSK-001 stays open and deferred; its fix point remains the moment focus first reads the plan (DEC-018). No mechanism change in SL-003."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the original command sequence under the revised clamp: A/B/C reach weights 1/200, 9/10, 19/200 after the stack move. At width 80 the boundaries of A both round to 72. The command reach is now explicit in design.md:466–472 and RSK-001, which records the user's renewed deferral. This verifies the corrected reach and recorded ruling."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The overlay witnesses can pass when hide and show are never dispatched"
 detail = "Overlay assigns the whole rect to every window and the render contract puts the visible focused window on top (design.md:282–287, 410–426). The integration check asserts restored sizes and a live connection, while the human check asks whether an ordinary three-terminal overlay looks like one window (design.md:628–630, 642–649). If the L2 dispatcher drops both hide and show, positive-area hidden children still get size proposals, and an opaque full-size active terminal can cover them. Cycling focus raises another terminal and looks correct in that scenario. Require a distinct intermediate overlay size in the integration check, then make the human visibility check discriminating, for example with an active window that leaves part of an inactive one exposed if hide is removed. Confirm that an inactive window reappears when shown. A request-level dispatch observation is another way to catch dropped mappings without widening the headless suite."
@@ -221,6 +241,11 @@ Repair, design section Verification:
 - The human check for overlay uses terminals with a translucent background. A terminal that was not hidden shows through the visible one. The check also confirms that focus-next shows the next terminal and that cycling back to master-stack shows all three again.
 
 Not adopted: a request-level dispatch observation. It needs a recording seam in the L2 applier for one mapping table. The operation lists are unit-tested, and the user set visibility as a human check during inquiry (inq-verify)."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the proposed witnesses in design.md:686–690, 714–727. Distinct intermediate overlay sizes exercise size proposals to inactive entries. The human witness now removes the opaque-window confound: another terminal's text remains visible through a translucent active terminal if hide is dropped, and advancing focus or returning to master-stack exposes a missing show. The packaged foot documentation confirms background translucency via alpha. The human exercise remains to run."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
