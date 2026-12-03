@@ -1,0 +1,47 @@
+# Implementation plan for SL-001 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-001"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Discover cross-protocol dependencies"
+objective = """Implement design.md § Discovery mechanism in vendor/cl-wayland-client/generator.lisp, add `just clean-bindings`, and prove with t/generator.lisp that river-xkb-bindings-v1 depends on, loads after, and :uses river-window-management-v1."""
+entrance_criteria = [
+  { id = "EN-1", text = "SL-001 design locked (design run stage locked); slice status ready." },
+  { id = "EN-2", text = "Dev shell active: WAYLAND_PROTOCOL_DIRS names river-0.5.2 river-protocols and XDG_DATA_DIRS reaches wayland-protocols." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`just clean-bindings` exists and deletes the translated vendor/cl-wayland-client/generated/ cache directory." },
+  { id = "EX-2", text = "Red observed before the generator change: after `just clean-bindings`, xkb-bindings-use-window-management and xkb-sees-seat-enum-marshaller fail on the unmodified generator (negative control, notes.md § Design review)." },
+  { id = "EX-3", text = "generator.lisp has protocol-search-roots, find-protocol-xml, parse-protocol, referenced-interfaces, interface-index, protocol-dependencies and the replaced generated-system-dependencies method; protocol-dirs-xml-pathname is gone; each change carries an `orrery:` comment." },
+  { id = "EX-4", text = "A shared interface name resolves to the stable protocol: xdg_surface maps to stable/xdg-shell/xdg-shell (RV-001 F-1: within-root ascending subname order, first definer wins)." },
+  { id = "EX-5", text = "All t/generator.lisp tests listed in design.md § Verification pass; `just test` and `just integration` pass; `just lint` reports 0 warnings." },
+  { id = "EX-6", text = "After `just clean-bindings`, loading river-xkb-bindings-v1 prints no warnings from its generated file." },
+  { id = "EX-7", text = "vendor/README.md: Local changes entry for discovery + shared search roots (folding in entry 1); Known limits drops the cross-protocol bullet and notes `just clean-bindings` after generator changes." },
+]
+verification = [
+  { id = "VT-1", expects = "pure: references exclude own interfaces, include enum prefixes; dependencies map through an index, add wayland, drop self; unknown reference signals an error naming it", test_file = "t/generator.lisp", keywords = ["references-exclude-own-interfaces", "references-include-enum-interfaces", "dependencies-map-through-index", "unknown-reference-signals-error"], waived = false },
+  { id = "VT-2", expects = "discovery against dev-shell XML: xkb-bindings -> window-management; layer-shell -> window-management; libinput-config and xkb-config -> input-management; window-management -> wayland only; xdg_surface -> stable xdg-shell", test_file = "t/generator.lisp", keywords = ["xkb-bindings-depends-on-window-management", "river-cross-references-discovered", "window-management-depends-only-on-wayland", "shared-interface-name-resolves-to-stable"], waived = false },
+  { id = "VT-3", expects = "loaded bindings: xkb package uses the window-management package; RIVER-SEAT-V1-MARSHAL-MODIFIERS reachable from xkb, fbound, homed in window-management", test_file = "t/generator.lisp", keywords = ["xkb-bindings-use-window-management", "xkb-sees-seat-enum-marshaller"], waived = false },
+  { id = "VT-4", expects = "the justfile defines the cache-clearing task", test_file = "justfile", keywords = ["clean-bindings:", "delete-directory-tree"], waived = false },
+  { id = "VA-1", text = "Agent observes the red run (EX-2) and the fresh-generation warning check (EX-6) and records both in notes.md." },
+  { id = "VA-2", text = "Agent checks vendor/README.md and orrery: comments against EX-3/EX-7." },
+]
+specs        = []
+requirements = []

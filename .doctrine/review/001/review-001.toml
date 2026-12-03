@@ -1,0 +1,98 @@
+id    = 1
+slug  = "design-review-of-sl-001"
+title = "design review of SL-001"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Agent hostile pass over design sec-1..5: discovery determinism (found duplicate interface names across wayland-protocols files), slice/design verification alignment, failure blast radius of the all-files scan. 3 findings, all fixed and verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-001"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "interface-index is order-dependent when one name is defined in two files of a root"
+detail = "Verified by grep over the dev shell's wayland-protocols: 13 interface names are defined in two files of the same root (xdg_surface, xdg_popup: stable/xdg-shell vs unstable/xdg-shell-unstable-v5; zwp_tablet_*_v2: stable/tablet vs unstable/tablet; zwp_linux_dmabuf_*: stable vs unstable linux-dmabuf). sec-2 says 'first root wins' but does not order files within a root, so a protocol referencing xdg_surface would depend on whichever file directory listing returns first. Not hit by river protocols today, but discovery is meant to be generic (DEC-002)."
+disposition = "fix-now"
+route = "probe"
+response = "sec-2: files within a root are taken in ascending subname order (stable/ < staging/ < unstable/), first definer wins; sec-4 adds shared-interface-name-resolves-to-stable (xdg_surface -> stable/xdg-shell/xdg-shell)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "sec-2: files within a root are taken in ascending subname order (stable/ < staging/ < unstable/), first definer wins; sec-4 adds shared-interface-name-resolves-to-stable (xdg_surface -> stable/xdg-shell/xdg-shell)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked materialised design.md / slice-001.md contain the fix"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Slice verification intent still names the pre-design check"
+detail = "slice-001.md Verification says a test checks an xkb request function accepts a river-seat-v1 proxy. Design sec-4 instead tests package :use, the cross-protocol enum marshaller, and discovered dependency lists (the request pointer path already worked in research E1). Slice scope must match the design (review.scope)."
+disposition = "fix-now"
+response = "slice-001.md Scope and Verification rewritten to match design sec-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "slice-001.md Scope and Verification rewritten to match design sec-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked materialised design.md / slice-001.md contain the fix"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A non-protocol or malformed XML in a search root breaks every protocol build"
+detail = "interface-index parses every *.xml under every root and sec-2 says parse failures signal. An unrelated or broken XML in, e.g., an XDG wayland/ dir would then fail generation of all protocols, including ones it has nothing to do with. Previously only the looked-up file was parsed."
+disposition = "fix-now"
+response = "sec-2: non-<protocol> documents are skipped. Malformed XML still signals, naming the file: a broken file in a protocol directory is an environment fault to surface, not hide."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-2: non-<protocol> documents are skipped. Malformed XML still signals, naming the file: a broken file in a protocol directory is an environment fault to surface, not hide."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked materialised design.md / slice-001.md contain the fix"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

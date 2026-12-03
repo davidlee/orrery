@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 2
+slug = "discover-protocol-deps"
+title = "Discover cross-protocol dependencies from protocol XML"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A generated protocol system depends only on the core wayland protocol. Four of six river protocols (xkb-bindings, layer-shell, libinput-config, xkb-config) reference interfaces or enums another extension defines; without the dependency the load fails (unbound interface var) and cross-protocol enum marshallers are undefined (SL-001 research E1/E2)."
+choice = "generated-system-dependencies derives a protocol's extension dependencies from its XML: interface names referenced by interface= attributes and enum= dotted prefixes, not defined in the file, mapped to the protocol that defines them by scanning the protocol search roots."
+alternatives = ["a hand-maintained table or eql-specialised method per protocol in generator.lisp"]
+rationale = "Generic across every cross-referencing protocol with no per-protocol upkeep; a missing table entry fails only as compile-time style warnings. Scanning all 64 available XMLs costs ~56 ms."
+consequences = ["The dependency list feeds both ASDF :depends-on and the generated package :use, so load order and symbol visibility come from one source", "Protocol XML is scanned at system-definition time", "Cyclic references between two protocols would make an ASDF circular dependency"]
+decided_by = "user ('agreed, inq-1 discover')"
+decided_on = "2026-12-03"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-001"
