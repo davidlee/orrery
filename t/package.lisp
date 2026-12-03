@@ -2,7 +2,8 @@
   (:use #:cl #:fiveam #:orrery
         #:orrery.foreign #:orrery.model #:orrery.wm #:orrery.river
         #:orrery.session #:orrery.commands)
-  (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator))
+  (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator)
+                    (#:rwm #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 

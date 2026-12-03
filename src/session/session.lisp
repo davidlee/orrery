@@ -8,6 +8,17 @@
 ;;; which wakes the WM thread to run the closure inside a manage sequence,
 ;;; the only place the protocol allows window management changes.
 
+(define-condition not-running (error)
+  ()
+  (:report "orrery is not running: start it, or start it again after river ended the session."))
+
+(define-condition no-answer (error)
+  ((timeout :initarg :timeout :reader no-answer-timeout))
+  (:report (lambda (condition stream)
+             (format stream "The WM thread did not start the call within ~A seconds; ~
+                             it was abandoned and will not run."
+                     (no-answer-timeout condition)))))
+
 (defclass registry (wl-registry)
   ((globals :initform '() :accessor registry-globals))
   (:documentation "Records the globals the compositor advertises."))
@@ -36,11 +47,16 @@ version advertised, capped at the version of the protocol XML."
                    :manager (bind-global registry "river_window_manager_v1"
                                          'river-window-manager-v1))))
 
+;;; Other threads send to river through the WM's gate. The WM thread closes it
+;;; when it stops dispatching, before it destroys the proxies and disconnects
+;;; the display, so no send can use them after they are freed.
+
 (defun run (wm)
   "The WM thread: dispatch events until river finishes with us."
   (unwind-protect
        (loop until (wm-finished-p wm)
              do (wl-display-dispatch (wm-display wm)))
+    (close-gate (wm-gate wm))
     (river-window-manager-v1-destroy (wm-manager wm))
     (wl-display-disconnect (wm-display wm))))
 
@@ -53,41 +69,79 @@ version advertised, capped at the version of the protocol XML."
           (wm-thread wm) (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
     wm))
 
+(defun running-wm ()
+  (or *wm* (error 'not-running)))
+
+(defun send (wm request)
+  "Call REQUEST, which sends to river, and flush. Return NIL, sending nothing,
+if the WM has stopped dispatching."
+  (through-gate (wm-gate wm)
+                (lambda ()
+                  (funcall request)
+                  (wl-display-flush (wm-display wm)))))
+
 (defun request-manage (wm)
-  (river-window-manager-v1-manage-dirty (wm-manager wm))
-  (wl-display-flush (wm-display wm)))
+  (unless (send wm (lambda () (river-window-manager-v1-manage-dirty (wm-manager wm))))
+    (error 'not-running)))
 
 (defun refresh ()
   "Lay windows out again, for example after redefining the layout."
-  (request-manage *wm*))
+  (request-manage (running-wm)))
 
 (defun stop (&key (timeout 5))
   "Ask river to end window management, and wait for the WM thread."
   (let ((wm *wm*))
     (when wm
       (unwind-protect
-           (when (sb-thread:thread-alive-p (wm-thread wm))
-             (river-window-manager-v1-stop (wm-manager wm))
-             (wl-display-flush (wm-display wm))
+           (progn
+             ;; If river already finished with us, there is nothing to send,
+             ;; but the WM thread may still be tearing down.
+             (send wm (lambda () (river-window-manager-v1-stop (wm-manager wm))))
              (sb-thread:join-thread (wm-thread wm) :default nil :timeout timeout))
         (setf *wm* nil)))))
 
+(defun await (semaphore gate timeout)
+  "Wait up to TIMEOUT seconds for SEMAPHORE while GATE is open. Return true
+if SEMAPHORE was signalled."
+  (loop with deadline = (+ (get-internal-real-time)
+                           (* timeout internal-time-units-per-second))
+        for left = (/ (- deadline (get-internal-real-time))
+                      internal-time-units-per-second)
+        ;; SBCL refuses a timeout of zero.
+        while (plusp left)
+        thereis (sb-thread:wait-on-semaphore semaphore :timeout (min 0.1 left))
+        while (gate-open-p gate)))
+
 (defun call-in-wm (function &key (timeout 5))
   "Call FUNCTION on the WM thread during the next manage sequence and return
-its values. An error FUNCTION signals is signalled again in the caller."
-  (let ((wm *wm*))
+its values. An error FUNCTION signals is signalled again in the caller.
+
+If the WM thread has not started FUNCTION within TIMEOUT seconds, or stops
+first, FUNCTION is abandoned: it never runs, and the caller gets an error."
+  (let ((wm (running-wm)))
     (if (eq sb-thread:*current-thread* (wm-thread wm))
         (funcall function)
-        (let ((done (sb-thread:make-semaphore :name "orrery call"))
-              (outcome nil))
-          (post (wm-mailbox wm)
-                (lambda ()
-                  (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
-                                  (error (condition) (cons :error condition))))
-                  (sb-thread:signal-semaphore done)))
-          (request-manage wm)
-          (unless (sb-thread:wait-on-semaphore done :timeout timeout)
-            (error "The WM thread did not answer within ~D seconds." timeout))
+        (let* ((done (sb-thread:make-semaphore :name "orrery call"))
+               (outcome nil)
+               ;; :pending, then :running (the WM thread) or :abandoned (the
+               ;; caller), whichever claims it first.
+               (state (list :pending)))
+          (flet ((claim (to)
+                   (eq :pending (sb-ext:compare-and-swap (car state) :pending to))))
+            (post (wm-mailbox wm)
+                  (lambda ()
+                    (when (claim :running)
+                      (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
+                                      (error (condition) (cons :error condition))))
+                      (sb-thread:signal-semaphore done))))
+            (request-manage wm)
+            (unless (await done (wm-gate wm) timeout)
+              (cond ((claim :abandoned)
+                     (if (gate-open-p (wm-gate wm))
+                         (error 'no-answer :timeout timeout)
+                         (error 'not-running)))
+                    ;; Already running: its answer is coming.
+                    (t (sb-thread:wait-on-semaphore done)))))
           (destructuring-bind (kind . payload) outcome
             (ecase kind
               (:values (values-list payload))
@@ -96,4 +150,5 @@ its values. An error FUNCTION signals is signalled again in the caller."
 (defun spawn (command)
   "Run the shell COMMAND as a client of the managed river session."
   (uiop:launch-program
-   (list "env" (format nil "WAYLAND_DISPLAY=~A" (wm-display-name *wm*)) "sh" "-c" command)))
+   (list "env" (format nil "WAYLAND_DISPLAY=~A" (wm-display-name (running-wm)))
+         "sh" "-c" command)))
