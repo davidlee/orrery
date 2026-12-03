@@ -157,6 +157,25 @@ Standing facts:
 - Workers: Sonnet (red), Sonnet (green), Opus (review), Sonnet (fix red), Sonnet (fix green).
   Test files unchanged by green workers (cmp against snapshots).
 
+## PHASE-04 verification (charter B, 2026-12-04)
+
+- Commit bf10ac026101. record-delta recorded; `verify-vt 3`: PHASE-04 VT-1 PASS (01–03 still PASS).
+- Host gates: `just gate` 839/839, lint 0 warnings (`just test` ~1.0 s); `just integration` 120/120.
+- Suite `properties` run by name: 7 checks (one per `for-all`, 300 trials each), 0.015 s. FiveAM
+  `for-all` is cheap here: no property-test library added, flake.nix unchanged.
+- Interesting cases generated (worker's scratch counts, seed 20260101): normalise changes 123/300
+  trees; edit sequences re-insert a removed window in 66/300 (empty root) and 120/300 (flat root);
+  206 zero-area leaves in the evaluate property; 49 clamped and 17 divider moves of 300 edge moves.
+- Negative controls (redefined in a loaded image, run by name, restored), each failing its
+  property: normalise deciding collapse before normalising the child; `tree-remove` as identity;
+  `tree-insert` duplicating a present window; `evaluate` dropping hidden entries; leaf step rounding
+  sizes; `trade-weight` leaking half the transfer to a third child; `clamp-transfer` ignoring the floor.
+- No PHASE-01..03 defect found (EX-3 needed no fix).
+- Known limits: idempotence cannot catch a `normalise` that does nothing (EX-2 asks only for
+  idempotence; PHASE-01 unit tests pin the collapse rules). The partition oracle (`rounded`) is an
+  independent copy of `round-rect`, kept as an oracle on purpose.
+- Workers: Sonnet (property tests). No review step for this phase (pattern: 03, 05, 07).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -169,6 +188,8 @@ Standing facts:
 - PHASE-03 · `round-rect` added to geometry.lisp (PHASE-01 file), shared by `leaf-placement` and `sendable-rect-p` · review F-5: one rounding by contract; adjacent refactor · decided
 - PHASE-03 · `with-rule-functions` test helper (t/tree-literal.lisp) restores a global rule's old definition · review F-6; PHASE-07's rule redefinition can reuse it · decided
 - PHASE-03 · review F-10 (active-child cost) → IMP-020; F-11 (float :ratio fails master-stack) → RSK-002 · out of phase scope · deferred
+- PHASE-04 · generators and `with-fixed-random-state` live in t/properties.lisp (seed `*property-seed*`, 300 trials via `*property-trials*`); FiveAM `for-all` kept, no library added · suite costs 0.015 s · decided
+- PHASE-04 · RSK-002 closed obsolete: `tree-set-param` already rationalises a float value · PHASE-03 review F-11's premise was wrong · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

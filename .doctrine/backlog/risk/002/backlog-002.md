@@ -10,3 +10,7 @@ REPL via `tree-set-param`) signals a type-error inside the rule; `arrange`
 contains it, but every arrangement fails until the param is fixed. Option:
 rationalise numeric params in `tree-set-param`, as `tree-move-edge` does for
 deltas. Belongs with the commands (SL-003 PHASE-06) or later.
+
+Checked by the PHASE-03 orchestrator: `tree-set-param` already converts a float
+value with `rational` (src/model/tree.lisp), so the edit path is covered. Only a
+tree built by hand with a float param would hit it. Closed obsolete.
