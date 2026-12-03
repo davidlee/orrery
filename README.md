@@ -10,14 +10,17 @@ that client: an SBCL process.
 
 ## Status
 
-A spike that proves the risky parts:
+The spike is done (EVD-001): bindings generated from river's protocol XML, a
+WM thread the REPL changes live, and one master-stack layout on one output,
+with focus on the newest window. No key bindings yet.
 
-- Bindings are generated from river's own protocol XML.
-- The WM runs on its own thread, and the REPL changes it live.
-- Real windows take the sizes the layout gives them.
+Work and decisions are tracked with doctrine:
 
-What the WM does today: one output, one master-stack layout, and focus on
-the newest window. No key bindings yet.
+```sh
+doctrine backlog list     # what's left
+doctrine adr list         # architectural decisions
+doctrine knowledge list   # decisions, evidence, open questions
+```
 
 ## Development
 
@@ -87,13 +90,6 @@ Run `just nested`, then in a SLY REPL started from this directory:
 | `src/river.lisp` | thin adapters from protocol events to `wm.lisp` |
 | `src/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
-
-## Next
-
-- Key bindings (`river-xkb-bindings-v1`). This first needs the vendored
-  generator to support cross-protocol dependencies; see `vendor/README.md`.
-- Tags or contexts, after argen.
-- Multiple outputs.
 
 ## References
 

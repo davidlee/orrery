@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 17
+slug = "scratchpads"
+title = "Scratchpads"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A named scratchpad toggles a window over the current context: shown if hidden, hidden if shown, and spawned from its command if it does not exist."
+tags = []
+acceptance_criteria = [
+  "Toggling a scratchpad whose window is absent spawns its command and shows the window when it appears.",
+  "Toggling again hides it without closing it.",
+  "The scratchpad window is shown in whichever context is current.",
+]

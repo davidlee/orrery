@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 23
+slug = "responsiveness"
+title = "Key actions respond promptly"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A key-bound action's result is visible promptly under normal desktop load."
+tags = []
+acceptance_criteria = [
+  "Context switch and focus move complete within 50 ms (p95) of the key press, measured against a headless river in integration tests.",
+]

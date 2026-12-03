@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 1
+slug = "live-modification"
+title = "Live modification from an attached REPL"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A developer can attach a Lisp REPL to the running WM and change its behaviour (layouts, bindings, actions, configuration) so that the change takes effect without restarting the WM, river, or any client."
+tags = []
+acceptance_criteria = [
+  "Redefining a layout at the REPL re-lays out existing windows on the next refresh, with no restart.",
+  "Rebinding a key at the REPL changes what that key does immediately.",
+  "No client window closes or loses state as a result of a live edit.",
+]

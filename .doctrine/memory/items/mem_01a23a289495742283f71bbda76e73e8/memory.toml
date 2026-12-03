@@ -1,0 +1,47 @@
+memory_uid = "mem_01a23a289495742283f71bbda76e73e8"
+memory_key = "mem.fact.wayland.symbols-in-core-package"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "cl-wayland-client: wayland-proxy and dispatch-wayland-event live in the /core package"
+summary = "The public com.andrewsoutar.cl-wayland-client package doesn't re-export them; import from com.andrewsoutar.cl-wayland-client/core."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src/package.lisp"]
+globs = []
+commands = []
+tags = ["wayland", "lisp"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "5a1c42ed0df1459c9b5e0dd7bb861cb585f24a67"
+ref_name = ""
+checkout_state_id = "ea34a2bbdf2dab3119087feef76f4c0ce65b691e2761d74020de25871bd29d53"
+base_commit = "fd7a70dcc33f4ad9855ea3fbf8eecb12051fbab5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "mem.fact.wayland.generated-default-methods-replaced"
+

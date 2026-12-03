@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 10
+slug = "monocle-layout"
+title = "Monocle layout"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A monocle layout shows one window at full area; focus cycling moves between windows."
+tags = []
+acceptance_criteria = [
+  "Exactly one tiled window is visible per output; cycling focus changes which.",
+]

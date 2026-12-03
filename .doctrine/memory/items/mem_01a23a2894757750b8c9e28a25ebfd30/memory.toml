@@ -1,0 +1,43 @@
+memory_uid = "mem_01a23a2894757750b8c9e28a25ebfd30"
+memory_key = "mem.fact.wayland.generated-default-methods-replaced"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "cl-wayland-client: event handlers replace the generated default method"
+summary = "Each generated event generic has a default no-op :method on the exact proxy class; defmethod on that class replaces it, and proxies the compositor creates are always base-class instances."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = ["src/**", "vendor/cl-wayland-client/**"]
+commands = []
+tags = ["wayland", "lisp"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "5a1c42ed0df1459c9b5e0dd7bb861cb585f24a67"
+ref_name = ""
+checkout_state_id = "95c357629ee6264ece0e184f9ec13dbab745608540587bd4618a011e62a3e553"
+base_commit = "fd7a70dcc33f4ad9855ea3fbf8eecb12051fbab5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

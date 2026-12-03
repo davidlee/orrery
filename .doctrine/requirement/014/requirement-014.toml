@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 14
+slug = "focus-and-order"
+title = "Focus and window order actions"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The user can move focus between windows, move a window within the order, close the focused window, and choose the layout per output."
+tags = []
+acceptance_criteria = [
+  "Focus moves to the next/previous window and by direction where the layout defines one.",
+  "A window can be swapped with its neighbour or promoted to master.",
+  "Close asks the client to close; the client may decline.",
+]

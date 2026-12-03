@@ -1,0 +1,47 @@
+memory_uid = "mem_01a23a28945871c3b0a24246b40e1503"
+memory_key = "mem.pattern.testing.headless-river"
+schema_version = 1
+lifespan = "procedural"
+memory_type = "pattern"
+status = "active"
+title = "Integration tests: run river headless with its socket written by the init command"
+summary = "WLR_BACKENDS=headless WLR_RENDERER=pixman river -no-xwayland -c 'printf %s $WAYLAND_DISPLAY > FILE'; river stays up after init exits."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["t/headless.lisp"]
+globs = ["t/**"]
+commands = ["just integration"]
+tags = ["river", "testing"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "5a1c42ed0df1459c9b5e0dd7bb861cb585f24a67"
+ref_name = ""
+checkout_state_id = "92734742f84e57298bc95ac578206d725a7e843ba2762d76df3dacd7107c12c3"
+base_commit = "fd7a70dcc33f4ad9855ea3fbf8eecb12051fbab5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "mem.fact.river.foot-needs-set-tiled"
+

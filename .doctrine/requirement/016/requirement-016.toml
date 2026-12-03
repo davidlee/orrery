@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 16
+slug = "floating"
+title = "Floating windows with pointer move and resize"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A window can be toggled between tiled and floating. Floating windows sit above tiled ones and can be moved and resized with the pointer while a modifier is held."
+tags = []
+acceptance_criteria = [
+  "Toggling float keeps the window in the same context.",
+  "Modifier plus drag moves a floating window; modifier plus secondary drag resizes it.",
+  "Dialogs and windows with a parent float by default.",
+]

@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 2
+slug = "init-file"
+title = "Lisp init file at startup"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "At startup orrery loads a user init file written in Lisp from the XDG config directory; the init file uses the same interface as REPL edits."
+tags = []
+acceptance_criteria = [
+  "With $XDG_CONFIG_HOME/orrery/init.lisp present, its definitions are in effect after startup (falling back to ~/.config when XDG_CONFIG_HOME is unset).",
+  "If the init file signals an error, orrery still starts with defaults, and the error is reported to the user.",
+  "With no init file, orrery starts with usable defaults (at least: spawn a terminal, switch contexts, close a window, quit).",
+]

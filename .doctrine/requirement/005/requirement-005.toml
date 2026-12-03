@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 5
+slug = "spawn"
+title = "Spawn programs"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "An action runs a shell command as a client of the managed session."
+tags = []
+acceptance_criteria = [
+  "A spawned program connects to the managed river session and appears as a window.",
+]

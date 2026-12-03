@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 3
+slug = "session-wm"
+title = "Run as the session window manager"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "orrery can be started from river's init as the session's window manager, and a REPL can attach to that running session."
+tags = []
+acceptance_criteria = [
+  "river -c <orrery start command> yields a managed session with no REPL open beforehand.",
+  "A REPL (Emacs/SLY) can attach to the running session WM and make live edits per the live-modification requirement.",
+  "If orrery exits, river reports no window manager rather than hanging silently.",
+]

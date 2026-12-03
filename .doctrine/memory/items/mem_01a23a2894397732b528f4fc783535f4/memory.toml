@@ -1,0 +1,43 @@
+memory_uid = "mem_01a23a2894397732b528f4fc783535f4"
+memory_key = "mem.fact.river.foot-needs-set-tiled"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "foot fills a proposed size exactly only when marked tiled"
+summary = "Without river_window_v1.set_tiled, foot snaps proposed dimensions to its cell grid; tiling WMs must set_tiled all edges."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src/wm.lisp"]
+globs = ["t/**"]
+commands = []
+tags = ["river", "foot"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "5a1c42ed0df1459c9b5e0dd7bb861cb585f24a67"
+ref_name = ""
+checkout_state_id = "c764b9aef2cdc64fe4fcc65a4cf9f23adc8bcf45dcc1e4f17f5c965562f09fe5"
+base_commit = "fd7a70dcc33f4ad9855ea3fbf8eecb12051fbab5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

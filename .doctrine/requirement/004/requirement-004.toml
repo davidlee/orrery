@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 4
+slug = "key-bindings"
+title = "Key bindings"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The user can bind key combinations (keysym plus modifiers) to WM actions or arbitrary Lisp functions, per seat, and change bindings at runtime."
+tags = []
+acceptance_criteria = [
+  "A bound key triggers its action while any window is focused.",
+  "Unbinding or rebinding takes effect without restart.",
+  "Every action listed in this spec is reachable from a key binding.",
+]

@@ -1,0 +1,19 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 18
+slug = "outputs"
+title = "Multiple outputs and hot-plug"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Each output is laid out independently; outputs can be added and removed while running without losing windows."
+tags = []
+acceptance_criteria = [
+  "Removing an output moves its windows to remaining outputs in the same context.",
+  "Adding an output gives it an (initially empty) window list in each context.",
+]

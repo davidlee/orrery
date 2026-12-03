@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 22
+slug = "frame-perfect"
+title = "Layout changes apply atomically"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A layout change (switch, new window, close, resize) appears in one step: no frame shows a partially applied arrangement."
+tags = []
+acceptance_criteria = [
+  "Visual inspection while switching contexts and opening windows shows no intermediate overlapping or gapped frames.",
+]

@@ -1,0 +1,41 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 1
+slug = "spike-live-layout"
+title = "Spike: layout reaches real windows and live redefinition re-lays them out"
+record_kind = "evidence"
+status = "captured"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+datum = "At commit fd7a70dc, 'just integration' drives orrery against a headless river (wlroots headless backend, pixman renderer) with two real foot windows on a 1280x720 output. Windows reported 640x720 each under master-stack; after repointing *layout* and redefining the named function twice (columns, then rows) plus refresh, they reported 1280x360. Passed 3 of 3 consecutive runs."
+provenance = "experiment"
+confidence = "high"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "verifies live layout redefinition"
+target = "ADR-001"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "verifies the cross-thread refresh path"
+target = "ADR-002"
+
+[[relation]]
+label = "supports"
+target = "DEC-001"

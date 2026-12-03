@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 1
+slug = "vendor-cl-wayland-client"
+title = "Vendor and patch cl-wayland-client rather than depend on upstream"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "orrery needs Wayland client bindings for SBCL. cl-wayland-client (andrewsoutar) generates them from protocol XML, but is unmaintained since 2022, not in Quicklisp or nixpkgs, does not build on SBCL 2.6, and lacks wl_display_flush/roundtrip."
+choice = "Copy cl-wayland-client and asdf-generated-system into vendor/ at pinned upstream revisions; orrery owns and patches them. Each patch is marked 'orrery:' in source and listed in vendor/README.md."
+alternatives = ["depend on upstream via a Nix derivation", "fork upstream as a separate repository", "write bindings from scratch"]
+rationale = "The library is small (~800 lines) and needs changes on both sides of the connection; vendoring keeps those changes reviewable in the same tree, and the generator reads the XML from the flake's river so bindings always match the dev compositor."
+consequences = ["orrery maintains the code", "upstream fixes must be merged by hand", "cross-protocol dependencies must be added to the generator before river-xkb-bindings"]
+decided_by = "user, approving the spike plan"
+decided_on = "2026-12-03"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "how the Lisp client gets Wayland bindings"
+target = "ADR-001"
+
+[[relation]]
+label = "shapes"
+target = "IMP-001"

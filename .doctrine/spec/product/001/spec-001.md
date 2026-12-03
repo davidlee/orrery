@@ -1,0 +1,221 @@
+# PRD-001: orrery: a live-editable tiling window manager for river
+
+## 1. Intent
+
+orrery is the window manager for one person's daily Wayland desktop on the
+river compositor. It must be good enough to replace the current WM (umbriel)
+day to day, and its behaviour must be changeable while it runs.
+
+Two problems drive it:
+
+- **Workspace hunting.** Over a day, tasks accumulate across numbered
+  workspaces, and finding the way back to one becomes a memory test. Shared
+  tools (mail, chat, password manager) force switching away from the task.
+  orrery groups windows into *named task contexts* (after argen), and lets a
+  window belong to several contexts.
+- **Slow iteration on the WM itself.** Tuning a layout or binding in a
+  conventional WM means editing config and reloading or restarting. orrery
+  is written so that a REPL attached to the running WM can redefine any
+  behaviour and see the result immediately (ADR-001).
+
+Desired end state: a session in which tasks are found by name, the common
+arrangements (master-stack, scrolling, monocle, columns, grid, floating,
+scratchpads) are a key press away, and the user can reshape any of it from
+Emacs without losing a window.
+
+## 2. Scope
+
+In scope (this spec's requirements):
+
+- Window placement, focus, visibility and ordering for a river session.
+- Named contexts, attaching windows to several contexts, per-output layouts.
+- The layouts: master-stack (side or centre), monocle, columns, grid 2x2,
+  scrolling; floating windows; fullscreen; scratchpads.
+- Key bindings, pointer move/resize of floating windows, spawning programs.
+- Configuration by a Lisp init file and live edits from a REPL.
+- Multiple outputs, hot-plug, and space reserved by panels.
+- A way for external programs to list state and invoke actions.
+
+Later (not required for v1; candidates for revision of this spec):
+
+- Window rules (match app id/title to place windows on arrival).
+- Overlays: on-screen labels and indicators (stack position, capture
+  indicator, context name).
+- Tags, or viewing several contexts at once (see §8).
+- Binding modes (separate keymaps), animations, an overview.
+
+Out of scope:
+
+- Compositing, rendering, input device configuration, session locking and
+  layer-shell surfaces themselves: river owns these.
+- Compositors other than river; Lisp implementations other than SBCL.
+- Desktop shell features (bar, notifications, launcher): provided by other
+  programs such as noctalia.
+- A declarative configuration language: configuration is Lisp.
+
+Boundary assumptions:
+
+- One user, one machine, one river session at a time.
+- river's window-management protocol is the only channel to the compositor;
+  orrery does not require changes to river.
+
+## 3. Principles
+
+- **Live by default.** Any behaviour a user would want to tune is reachable
+  from the REPL and takes effect without restarting the WM, river or clients.
+  A feature that can only change by restart needs a recorded reason.
+- **Configuration is code.** The init file and the REPL use the same
+  interface. There is no second configuration language to keep in step.
+- **Find work by name.** Contexts are named and switched by name; position
+  and number are never the only way to reach a task.
+- **Failure pauses; it never destroys.** A bug in user code or in orrery may
+  stop an action, but must not close windows or end the session.
+- **Policy is pure.** Arrangement decisions are functions of state, testable
+  without a compositor; protocol handling stays thin.
+
+## 4. Requirements
+
+The functional and quality requirements this capability must satisfy are
+recorded as requirement entities and appear under the synthesized
+Requirements section below. This section carries only the constraints and
+invariants that bound every valid implementation.
+
+Constraints:
+
+- The WM must work with an unmodified river (0.5 or later) through river's
+  published protocols.
+- The implementation language is Common Lisp on SBCL (ADR-001).
+- Window-management changes must happen only where river's protocol allows
+  them; live edits must respect that rather than bypass it (ADR-002).
+- The WM must run without network access or services beyond the Wayland
+  session.
+
+Invariants:
+
+- Every window river reports is reachable by the user (in some context, as a
+  scratchpad, or by an explicit "show orphaned windows" action) until the
+  client closes it.
+- orrery never closes a client window except through an explicit close
+  action by the user.
+- Exactly one context is current at any time while the WM runs.
+- A live edit never requires restarting river or relaunching clients.
+
+## 5. Success Measures
+
+Outcome:
+
+- The author uses orrery as the session WM, in place of umbriel, for two
+  consecutive weeks of normal work without switching back.
+
+Acceptance gates for v1:
+
+- Every functional and quality requirement in this spec is verified as
+  described in §7.
+- The author's daily workflows have a working equivalent: switch tasks by
+  name, scrolling and centred master-stack layouts, scratchpads for signal,
+  spotify, 1Password and an editor, floating dialogs, and a panel (noctalia)
+  that is never overlapped.
+- No session-ending failure (WM exit, river left without a WM, lost windows)
+  during the two-week period. Paused-in-debugger incidents are counted and
+  each one is understood.
+
+Signals:
+
+- The edit-to-effect loop (change a layout or binding in Emacs, see it on
+  screen) takes seconds, not a restart.
+- Context count stays manageable: stale contexts are renamed or closed
+  rather than accumulating (qualitative; reviewed after the two weeks).
+
+## 6. Behaviour
+
+**Startup.** river runs orrery from its init. orrery loads the init file if
+present; an error in it is reported and defaults apply. A first context
+exists, and each output is laid out within the area panels leave free.
+
+**New window.** A new window joins the current context on the focused output,
+takes its place in that output's layout (master or end of order, as
+configured), and receives focus. Dialogs and windows with a parent float.
+
+**Context switch.** The user switches by name, or back to the previous
+context. Every output shows that context's windows with its remembered order
+and layout; other windows are hidden. Windows attached to several contexts
+appear in each.
+
+**Attach / detach.** Attaching pulls a window from another context into the
+current one and focuses it; it stays in its original context. Detaching
+removes it from the current context. A window detached from its last context
+remains reachable (invariant) and is reported to the user.
+
+**Closing a context.** Client windows are never closed by this. What happens
+to windows that belong only to the closed context is an open question (§8).
+
+**Scratchpad toggle.** If the named scratchpad's window is visible, it hides;
+if hidden, it shows over the current context; if absent, its command is
+spawned and the window is shown when it appears.
+
+**Floating and pointer.** Toggling float lifts a window above the tiled
+layer at its last floating geometry. Modifier plus drag moves it; modifier
+plus secondary drag resizes it.
+
+**Fullscreen.** A client's request, or the user, makes a window fill its
+output; exiting restores the previous placement.
+
+**Outputs.** A new output gets an empty window list in each context. A
+removed output's windows move to remaining outputs in the same context.
+
+**Live edit.** From an attached REPL, the user redefines a layout, a binding
+or an action; the next arrangement or key press uses the new definition. A
+live edit that signals an error leaves the previous behaviour in place.
+
+**Failure.** An error in a handler or action skips that step and reports it.
+With a debugger attached, the WM pauses for the developer; river waits; a
+restart resumes the WM. Failure modes that would leave river without a WM
+make river report it rather than hang.
+
+**External control.** A script lists contexts and windows and invokes
+actions; a picker built on that can switch context by fuzzy name.
+
+## 7. Verification
+
+- **Pure policy by unit test.** Each layout and other arrangement policy is
+  tested without a compositor, against the geometry it must produce
+  (REQ-024).
+- **Protocol behaviour by integration test.** Requirements that involve
+  river are tested against a headless river with real clients (foot), as the
+  spike does (EVD-001): windows report the sizes and positions the WM
+  assigned, contexts show and hide the right windows, live redefinitions
+  change the arrangement. Responsiveness (REQ-023) is measured in these
+  tests.
+- **Invariants by property-style tests.** Sequences of random actions
+  (open, close, attach, detach, switch, close context, output removal)
+  against headless river check that no window becomes unreachable, none is
+  closed without a close action, and exactly one context is current.
+- **Error containment by fault injection.** Actions and handlers that signal
+  errors are run with no debugger attached; the WM must keep managing
+  windows (REQ-021).
+- **By hand where tests can't see.** Frame-perfect transitions (REQ-022),
+  pointer move/resize feel, panel interaction with noctalia, and the
+  two-week daily-use gate are verified by the author and recorded as
+  evidence (EVD records).
+
+## 8. Open Questions
+
+- **OQ-1: Tags or multi-context views later?** Contexts show one at a time.
+  Is there a need to view several contexts together (tag-style unions), or
+  does attaching cover it? Decide after daily use; affects whether contexts
+  need a "peek" or a full tag model.
+- **OQ-2: Closing a context with windows only in it.** Move them to the
+  previous context, to an "unsorted" context, or refuse to close? Blocks
+  the contexts slice (IMP-003).
+- **OQ-3: Context persistence.** Should context names (and window
+  membership by app id) survive a restart, as umbriel's named workspaces do?
+  Affects startup behaviour and the init file interface.
+- **OQ-4: Scratchpad scope.** Is a scratchpad global (one window across
+  contexts) or per context? umbriel's are global; affects the scratchpad
+  requirement's acceptance.
+- **OQ-5: Grid with more than four windows.** Extra windows overflow how:
+  a fifth cell row, a stack, or hidden behind a reachable indicator?
+- **OQ-6: External control form.** QUE-002 (eval socket vs command protocol
+  and CLI) settles the form of the external-control requirement (REQ-020).
+- **OQ-7: Attaching to the session WM.** QUE-001 (embedded REPL server,
+  crash survival) settles how the session-WM requirement (REQ-003) is met.

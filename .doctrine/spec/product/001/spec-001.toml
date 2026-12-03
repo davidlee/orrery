@@ -1,0 +1,26 @@
+schema = "doctrine.spec.product"
+version = 1
+
+id = 1
+slug = "orrery"
+title = "orrery: a live-editable tiling window manager for river"
+status = "draft"
+kind = "product"
+product_level = "domain"
+category = "window-manager"
+tags = ["river", "wayland", "common-lisp", "tiling"]
+responsibilities = [
+  "Decide window placement, focus and visibility for a river session.",
+  "Group windows into named task contexts that span all outputs.",
+  "Provide tiling, monocle, scrolling and floating arrangements.",
+  "Let the user change any behaviour live from a REPL or a Lisp init file.",
+  "Keep the session usable when user code or the WM itself fails.",
+]
+
+# product_level — closed product ladder: domain | capability | feature. `feature` is
+#   the floor and may parent another feature — decomposition without a new altitude.
+#   Add as:
+#   product_level = "capability"
+# parent — single decomposition parent (PRD-NNN, product→product); the tree must
+#   stay acyclic. Add as:
+#   parent = "PRD-001"

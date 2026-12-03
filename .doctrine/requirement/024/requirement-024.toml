@@ -1,0 +1,19 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 24
+slug = "testable-policy"
+title = "Policy is testable without a compositor"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Layouts and other pure policy can be exercised and tested without running a compositor; protocol behaviour is tested against a headless river."
+tags = []
+acceptance_criteria = [
+  "Every layout has unit tests that need no compositor.",
+  "Each functional requirement that involves river has at least one integration test against a headless river, or a recorded reason why it is verified by hand.",
+]

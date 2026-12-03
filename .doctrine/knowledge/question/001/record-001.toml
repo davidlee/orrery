@@ -1,0 +1,47 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 1
+slug = "embedded-slynk"
+title = "Should orrery embed a slynk server when it is the session WM, and how does it survive a crash?"
+record_kind = "question"
+status = "open"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "When orrery is the session's real window manager, should it start an embedded slynk server for Emacs to attach to, and how does the session survive orrery crashing or hanging in the debugger?"
+why_matters = "Live reload is the reason for choosing Lisp (ADR-001), but the spike only runs orrery inside an existing REPL against a nested river. Daily use needs a startup path, a REPL connection, and recovery when the WM thread stops in the debugger."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "startup and REPL attachment for the live-reload premise"
+target = "ADR-001"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "session stalls while the WM thread is in the debugger"
+target = "ADR-002"
+
+[[relation]]
+label = "shapes"
+target = "IMP-005"
+
+[[relation]]
+label = "shapes"
+target = "REQ-003"

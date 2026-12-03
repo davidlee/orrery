@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 6
+slug = "contexts"
+title = "Named contexts"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Windows are grouped into named contexts. The user can create, switch to (by name), switch back to the previous, rename, and close contexts. Exactly one context is current; it spans all outputs."
+tags = []
+acceptance_criteria = [
+  "Creating a context with a name and switching to it shows only that context's windows on every output.",
+  "Switch-to-previous returns to the context current before the last switch.",
+  "Renaming changes the name used for switching; windows are unaffected.",
+  "Closing a context never closes a client window (see invariants).",
+]

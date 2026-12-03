@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 7
+slug = "attach-windows"
+title = "Attach windows to several contexts"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A window can be attached to more than one context, appearing in each, and detached from the current context."
+tags = []
+acceptance_criteria = [
+  "Attaching a window from another context makes it visible and focused in the current context while it stays in its original context.",
+  "Detaching removes it from the current context only.",
+  "A window attached to no context remains reachable (see invariants).",
+]

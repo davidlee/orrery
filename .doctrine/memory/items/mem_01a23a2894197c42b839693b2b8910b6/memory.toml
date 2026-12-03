@@ -1,0 +1,43 @@
+memory_uid = "mem_01a23a2894197c42b839693b2b8910b6"
+memory_key = "mem.fact.lisp.cl-source-registry-no-trailing-colon"
+schema_version = 1
+lifespan = "procedural"
+memory_type = "fact"
+status = "active"
+title = "Nix sbcl: CL_SOURCE_REGISTRY must not end in a colon"
+summary = "The Nix sbcl.withPackages wrapper prepends its registry; a trailing ':' adds a second inherit and ASDF errors."
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["justfile", ".envrc"]
+globs = ["*.asd"]
+commands = ["just", "sbcl"]
+tags = ["asdf", "nix"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "5a1c42ed0df1459c9b5e0dd7bb861cb585f24a67"
+ref_name = ""
+checkout_state_id = "a3803966756b4b4209adbd51ffd5f66c37b8313bde883b07fd0394aff606579b"
+base_commit = "fd7a70dcc33f4ad9855ea3fbf8eecb12051fbab5"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

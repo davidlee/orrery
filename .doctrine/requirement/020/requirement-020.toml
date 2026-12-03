@@ -1,0 +1,19 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 20
+slug = "external-control"
+title = "Control and query from external programs"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "External programs (shell scripts, pickers such as rofi) can list contexts and windows and invoke actions, so a fuzzy context switcher can be built outside orrery."
+tags = []
+acceptance_criteria = [
+  "A script can print the context names and switch to one chosen by the user.",
+  "The form of this interface is settled by QUE-002 before implementation.",
+]

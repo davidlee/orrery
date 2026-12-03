@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 15
+slug = "fullscreen"
+title = "Fullscreen"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Windows can be made fullscreen by the user or at the client's request, and returned to their previous placement."
+tags = []
+acceptance_criteria = [
+  "A client's fullscreen request is honoured; exiting restores its tiled or floating placement.",
+]
