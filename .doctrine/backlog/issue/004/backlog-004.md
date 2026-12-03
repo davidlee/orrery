@@ -29,3 +29,10 @@ A `running-p` predicate (`*wm*` set and its thread alive), read once and
 passed on; clear `*wm*` (or mark it dead) when `run` exits; `connect` under
 `unwind-protect`. Touches design § Changing keymaps from the REPL (update-keymap
 "as written"), so it needs a design amendment.
+
+## Handoff (2026-12-04)
+
+User ruling: fold into SL-002's audit/reconcile (RV-006), owned by the
+SL-002 session, rather than fix separately. Since the ISS-001 merge
+(`utlpkzkq`), a closed gate makes `request-manage` signal `not-running`,
+which removes ISS-004's crash; the rest of ISS-004 stands. See also ISS-005.

@@ -17,3 +17,10 @@ REPL `setf` "safe", which holds only for well-typed values.
 
 `(check-type new keymap)` inside `update-keymap`'s update, so the caller gets
 the error; and/or contain errors per seat in reconcile.
+
+## Handoff (2026-12-04)
+
+User ruling: fold into SL-002's audit/reconcile (RV-006), owned by the
+SL-002 session, rather than fix separately. Since the ISS-001 merge
+(`utlpkzkq`), a closed gate makes `request-manage` signal `not-running`,
+which removes ISS-004's crash; the rest of ISS-004 stands. See also ISS-005.
