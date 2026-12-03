@@ -38,3 +38,40 @@ fresh-as-of: 2026-12-03 · ready · 132a586c
   Both are cheap to settle during execution, where the red run observes
   them. A separate adversarial design pass is not needed for a single-file
   vendored patch with no open questions. The user may still ask for one.
+
+## Execution (PHASE-01, 2026-12-03)
+
+- **EN-2 gap, fixed in `flake.nix`.** The current flake shipped no
+  wayland-protocols. Research had used a stale zig-era `orrery-dev-tools`
+  build (`3jddlxj2…`), which this session's launch environment still points
+  at. User chose: add `${wayland-protocols}/share/wayland-protocols` to
+  `WAYLAND_PROTOCOL_DIRS`. Run commands via `direnv exec .` (the session's own
+  environment has an empty `WAYLAND_PROTOCOL_DIRS`).
+- **Red (EX-2, VA-1).** With the cache cleared and the generator unmodified,
+  `just test` showed *test failures*, not the E2 unbound-variable error:
+  `xkb-bindings-use-window-management` 1 fail and
+  `xkb-sees-seat-enum-marshaller` 2 fails (the symbol is unbound and homed in
+  the xkb package). ASDF loaded window-management first. The negative control
+  holds.
+- **Green.** 23/23 unit checks pass. `just integration` passes 4/4.
+  `just lint` reports 0 warnings.
+- **EX-6 (VA-1).** After `just clean-bindings`, loading `orrery` then
+  xkb-bindings compiles the generated xkb file with no warnings or notes.
+  With a warm cache, loading xkb-bindings *alone* now succeeds and loads
+  window-management first (E2's failure is gone).
+- **Design-review probe: sysdef re-entrancy.** `interface-index` and parsing
+  run inside `sysdef-generated-system-search` without trouble. An error
+  there (seen while the code was incomplete: an empty index) surfaces as an
+  unhandled error during system search. The message names the protocol and
+  the interface, as designed.
+- **Found, pre-existing: ISS-002.** On a cold cache, `generate-op` for any
+  extension protocol runs before its dependencies' packages exist. It fails
+  unless `com.andrewsoutar.cl-wayland-client` is loaded first. The fix is in
+  `asdf-generated-system`, which is outside this slice's boundary. Recorded
+  under Known limits in `vendor/README.md`.
+- Implementation notes: `uiop:subpathname` does not parse `**` as a wildcard.
+  `interface-index` builds its wildcard with `make-pathname :wild-inferiors`.
+  `cxml:parse` on a string reads octets; the test fixtures use
+  `cxml:parse-rod`.
+- ISS-002 id was allocated locally (`DOCTRINE_RESERVATION_FALLBACK=1`): the
+  `origin` URL `git+ssh:git@github.com/…` cannot be resolved.

@@ -19,12 +19,15 @@
 
 (defsystem "orrery/tests"
   :description "Unit tests: no compositor needed."
-  :depends-on ("orrery" "fiveam")
+  :depends-on ("orrery" "fiveam"
+               "com.andrewsoutar.cl-wayland-client.generator"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
   :pathname "t/"
   :serial t
   :components ((:file "package")
                (:file "layout")
-               (:file "mailbox"))
+               (:file "mailbox")
+               (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
 (defsystem "orrery/integration"

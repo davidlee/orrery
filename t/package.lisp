@@ -1,5 +1,6 @@
 (defpackage #:orrery/tests
   (:use #:cl #:fiveam #:orrery)
+  (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 

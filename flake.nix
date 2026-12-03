@@ -46,11 +46,13 @@
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
     projectEnv = pkgs: {
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
-      # Where vendor/cl-wayland-client finds protocol XML (wayland.xml and
-      # stable/river-*.xml), so bindings match the river in this shell.
+      # Where vendor/cl-wayland-client finds protocol XML (wayland.xml,
+      # stable/river-*.xml, the wayland-protocols tree), so bindings match the
+      # river in this shell. Named here, not left to XDG_DATA_DIRS.
       WAYLAND_PROTOCOL_DIRS = pkgs.lib.concatStringsSep ":" [
         "${pkgs.wayland-scanner.out}/share/wayland"
         "${pkgs.river}/share/river-protocols"
+        "${pkgs.wayland-protocols}/share/wayland-protocols"
       ];
     };
   in {

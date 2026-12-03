@@ -16,8 +16,14 @@ The generated Lisp goes to the ASDF output cache, not this tree.
 
 Each change is marked with an `orrery:` comment in the source.
 
-1. `generator.lisp`: look for protocol XML in `$WAYLAND_PROTOCOL_DIRS` first
-   (set by the flake), before the upstream `$XDG_DATA_DIRS` search.
+1. `generator.lisp`: find protocol XML through one list of search roots:
+   `$WAYLAND_PROTOCOL_DIRS` first (set by the flake), then each XDG data
+   directory's `wayland-protocols/` and `wayland/`. A protocol's generated
+   system depends on, and its package uses, every protocol that defines an
+   interface it references (`interface=`, or the prefix of a dotted `enum=`),
+   found by indexing the XML under those roots. A name defined twice resolves
+   to the first root, then the first file in ascending subname order
+   (`stable/` before `unstable/`). Upstream depended on `wayland` only.
 2. `protocol.lisp`: add `wl-display-flush` and `wl-display-roundtrip`.
 3. `codegen.lisp`: declare enum arguments as type `t`, not `*`. SBCL 2.6
    rejects `*` as a `FUNCTION` argument type.
@@ -26,10 +32,15 @@ Each change is marked with an `orrery:` comment in the source.
 
 ## Known limits
 
-- An extension protocol's generated system depends only on the core
-  `wayland` protocol. A protocol that names another extension's interfaces
-  (river-xkb-bindings names `river_seat_v1`) needs that dependency added to
-  `generated-system-dependencies` in `generator.lisp`.
+- ASDF does not regenerate cached bindings when the generator changes: the
+  XML is `generate-op`'s only input. Run `just clean-bindings` after editing
+  `cl-wayland-client/`.
+- On a cold cache, generating an extension protocol needs its dependencies'
+  packages to exist already: `generate-op` does not depend on their
+  `load-op`. Load `com.andrewsoutar.cl-wayland-client` first (orrery does,
+  through its own dependencies), which loads `wayland`.
+- Two protocols that reference each other would form an ASDF dependency
+  cycle. No known protocol does.
 - Every generated event function has a default no-op method on the exact
   proxy class. orrery's handlers replace those defaults instead of adding
   methods beside them. Subclassing proxies doesn't help for objects the

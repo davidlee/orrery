@@ -19,3 +19,8 @@ lint:
 # Nested river in a window on the current desktop, for REPL sessions.
 nested:
     river -no-xwayland -c 'echo "orrery: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; exec sleep infinity'
+
+# Delete cached generated bindings. ASDF does not regenerate them when the
+# generator changes, so run this after editing vendor/cl-wayland-client.
+clean-bindings:
+    {{sbcl}} --eval '(uiop:delete-directory-tree (asdf:apply-output-translations (asdf:system-relative-pathname "com.andrewsoutar.cl-wayland-client.protocol" "generated/")) :validate t :if-does-not-exist :ignore)'

@@ -2,8 +2,7 @@
   (:nicknames #:com.andrewsoutar.cl-wayland-client.generator/generator)
   (:use #:cl #:alexandria #:asdf #:com.andrewsoutar.asdf-generated-system)
   (:use #:com.andrewsoutar.cl-wayland-client/utils #:com.andrewsoutar.cl-wayland-client/codegen)
-  (:import-from #:uiop #:ensure-package #:define-package #:subpathname #:with-staging-pathname
-                #:xdg-data-pathname)
+  (:import-from #:uiop #:ensure-package #:define-package #:subpathname #:with-staging-pathname)
   (:import-from #:cxml-dom)
   (:export #:protocol-system))
 (cl:in-package #:com.andrewsoutar.cl-wayland-client.generator/generator)
@@ -11,6 +10,10 @@
 (defun get-attribute (element name)
   (when-let ((attr (dom:get-attribute-node element name)))
     (dom:value attr)))
+
+;;; orrery: one parser for code generation and dependency discovery.
+(defun parse-protocol (pathname)
+  (cxml:parse-file pathname (cxml-dom:make-dom-builder)))
 
 (defun generate-from-xml (xml-file package-name use-list)
   (macrolet ((maybe-pop-node (node-list &rest tags &environment env)
@@ -70,7 +73,7 @@
                              :enum (get-attribute arg "enum")
                              :interface (get-attribute arg "interface")
                              :allow-null-p (equal (get-attribute arg "allow-null") "true")))))))
-      (let* ((root (dom:document-element (cxml:parse-file xml-file (cxml-dom:make-dom-builder))))
+      (let* ((root (dom:document-element (parse-protocol xml-file)))
              (interfaces (child-elems root))
              (copyright (text-contents (maybe-pop-node interfaces "copyright")))
              (description (text-contents (maybe-pop-node interfaces "description")))
@@ -133,29 +136,109 @@
 
 (defclass protocol-system (generated-system) ())
 
-;;; orrery: search $WAYLAND_PROTOCOL_DIRS first, so the XML can come from the
-;;; packages a Nix shell names (wayland.xml, river's own protocols).
-(defun protocol-dirs-xml-pathname (subname)
-  (some (lambda (dir) (probe-file (subpathname dir subname :type "xml")))
-        (uiop:getenv-absolute-directories "WAYLAND_PROTOCOL_DIRS")))
+;;; orrery: discover the protocols a protocol depends on from its XML, so an
+;;; extension that names another extension's interfaces loads after it and
+;;; :uses its package (which is where that interface's enum marshallers live).
+
+(defun referenced-interfaces (document)
+  "Names of interfaces DOCUMENT's arguments reference — interface= values and
+the interface part of dotted enum= values — that DOCUMENT does not define.
+Deduplicated, in document order."
+  (let* ((interfaces (dom:get-elements-by-tag-name (dom:document-element document) "interface"))
+         (defined (map 'list (rcurry #'get-attribute "name") interfaces))
+         (referenced
+           (loop for interface across interfaces
+                 for interface-name = (get-attribute interface "name")
+                 nconc (loop for arg across (dom:get-elements-by-tag-name interface "arg")
+                             for reference = (get-attribute arg "interface")
+                             for enum = (get-attribute arg "enum")
+                             when reference collect reference
+                             ;; parse-dotted, as codegen names the marshaller:
+                             ;; an undotted enum resolves to its own interface.
+                             when enum collect (nth-value 0 (parse-dotted enum interface-name))))))
+    (remove-duplicates (remove-if (rcurry #'member defined :test #'equal) referenced)
+                       :test #'equal :from-end t)))
+
+(defun protocol-dependencies (subname document index)
+  "Subnames of the protocols SUBNAME's DOCUMENT depends on: \"wayland\" plus
+the definer of each referenced interface, deduplicated, without SUBNAME.
+Signals an error naming any referenced interface INDEX does not know."
+  (flet ((definer (interface)
+           (or (gethash interface index)
+               (error "Protocol ~S references interface ~S, which no protocol ~
+                       in the search roots defines."
+                      subname interface))))
+    (remove subname
+            (remove-duplicates (cons "wayland" (mapcar #'definer (referenced-interfaces document)))
+                               :test #'equal :from-end t)
+            :test #'equal)))
+
+;;; orrery: one list of protocol directories, in lookup order, shared by
+;;; FIND-PROTOCOL-XML and INTERFACE-INDEX so the two agree on which file
+;;; defines a protocol. $WAYLAND_PROTOCOL_DIRS comes first, so the XML can come
+;;; from the packages a Nix shell names (wayland.xml, river's own protocols).
+(defun protocol-search-roots ()
+  "Directories holding protocol XML, in lookup order: each
+$WAYLAND_PROTOCOL_DIRS entry, then each XDG data directory's
+wayland-protocols/ and wayland/."
+  (append (uiop:getenv-absolute-directories "WAYLAND_PROTOCOL_DIRS")
+          (loop for dir in (cons (uiop:xdg-data-home) (uiop:xdg-data-dirs))
+                collect (subpathname dir "wayland-protocols/")
+                collect (subpathname dir "wayland/"))))
+
+(defun find-protocol-xml (subname)
+  (some (lambda (root) (probe-file (subpathname root subname :type "xml")))
+        (protocol-search-roots)))
 
 (defun wayland-xml-name (subname)
-  (let ((subname-directory (if (string= subname "wayland")
-                               "wayland/"
-                               "wayland-protocols/")))
-    (list
-     (or (protocol-dirs-xml-pathname subname)
-         (xdg-data-pathname
-          (subpathname subname-directory subname :type "xml"))
-         (error "Unable to locate protocol definition for ~S.~%~
-                 Are you sure you installed the relevant Wayland protocol ~
-                 definition file?~%~
-                 (If you installed it to a nonstandard location, make sure ~
-                 that the location is in your $XDG_DATA_DIRS.)"
-                subname)))))
+  (list
+   (or (find-protocol-xml subname)
+       (error "Unable to locate protocol definition for ~S.~%~
+               Are you sure you installed the relevant Wayland protocol ~
+               definition file?~%~
+               (If you installed it to a nonstandard location, make sure ~
+               that the location is in your $XDG_DATA_DIRS.)"
+              subname))))
 
+(defun root-protocol-files (root)
+  "Alist of subname → pathname for the XML files under ROOT, in ascending
+subname order."
+  ;; Unresolved paths: a Nix symlink farm's truenames lie outside ROOT, which
+  ;; would break the subname taken relative to it.
+  (sort (mapcar (lambda (file)
+                  (cons (namestring (uiop:enough-pathname (make-pathname :type nil :defaults file) root))
+                        file))
+                (directory (merge-pathnames (make-pathname :directory '(:relative :wild-inferiors)
+                                                           :name :wild :type "xml")
+                                            root)
+                           :resolve-symlinks nil))
+        #'string< :key #'car))
+
+(defun interface-index ()
+  "Hash table, interface name → subname of the protocol that defines it, over
+the protocol XML under PROTOCOL-SEARCH-ROOTS."
+  ;; The first file to define a name wins: roots in lookup order, as
+  ;; FIND-PROTOCOL-XML sees them, then files in ascending subname order.
+  ;; wayland-protocols defines some names twice in one root (xdg_surface in
+  ;; stable/xdg-shell and unstable/xdg-shell); directory order is unspecified,
+  ;; and ascending order puts stable/ before staging/ before unstable/.
+  (let ((index (make-hash-table :test 'equal)))
+    (dolist (root (protocol-search-roots) index)
+      (loop for (subname . file) in (root-protocol-files root)
+            for protocol = (dom:document-element
+                            (handler-case (parse-protocol file)
+                              (error (e) (error "Unable to parse protocol XML ~A:~%~A" file e))))
+            when (string= (dom:tag-name protocol) "protocol")
+              do (loop for interface across (dom:get-elements-by-tag-name protocol "interface")
+                       do (ensure-gethash (get-attribute interface "name") index subname))))))
+
+;;; orrery: depend on every protocol whose interfaces this one references.
 (defmethod generated-system-dependencies append ((s protocol-system) subname)
-  (unless (equal subname "wayland") (list (concatenate 'string (component-name s) "/wayland"))))
+  (unless (equal subname "wayland")
+    (mapcar (lambda (dep) (concatenate 'string (component-name s) "/" dep))
+            (protocol-dependencies subname
+                                   (parse-protocol (first (wayland-xml-name subname)))
+                                   (interface-index)))))
 
 (defmethod input-files ((o generate-op) (c generated-system))
   (multiple-value-bind (primary primary-name subname) (find-primary-system c)
