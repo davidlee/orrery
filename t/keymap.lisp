@@ -4,9 +4,6 @@
 
 (def-suite* keymap :in :unit)
 
-(defvar *test-keymap* nil
-  "A keymap target: a special whose global value target-kinds sets to a keymap.")
-
 (test bind-then-lookup
   (let* ((km (empty-keymap))
          (key (parse-key "Super+Return"))

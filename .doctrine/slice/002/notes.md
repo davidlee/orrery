@@ -46,6 +46,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 | PHASE-06 T1 contract tests (red) | Claude Sonnet capsule-worker, fresh (reason: contract-test adherence, negative-control intent) | 51k tokens, 14 tool calls | t/seat.lisp (VT-1 + keymap-target warning + handler-posts), t/bindings.lisp (VT-2 + helpers); red for the right reasons | none found; one test (unbind-stops-key) could pass on a dropped key, caught by review |
 | PHASE-06 T2 implementation (green) | Claude Sonnet capsule-worker, fresh (separate from T1) | 25k tokens, 6 tool calls | bindings.lisp, river.lisp, packages.lisp as design § Dispatch; green first pass, no test edits | none found |
 | PHASE-06 review | Claude Opus, read-only, frozen diff (reason: per-phase review, concurrency and press-time capture) | 89k tokens, 9 tool calls | 0 blocker, 0 major, 2 minor, 3 nit; adjudicated in § PHASE-06 verification | none found wrong |
+| PHASE-05 T1 contract tests (red) | Sonnet capsule-worker, fresh (seat-driven) | ~53k tok | default-keys (VT-1) + facade list (VT-2); red for the right reason | none found by seat read |
+| PHASE-05 T3 docs | Sonnet capsule-worker, parallel with T1 | ~37k tok | README + project-orientation per design § Code impact | none; seat verified every named path/symbol exists |
+| PHASE-05 T2 implementation | Sonnet capsule-worker, fresh (separate from T1) | ~28k tok | commands.lisp, exports, facade docstring; default-keys green 4/4 | stopped correctly on bind-creates-binding-object (asserted an empty root keymap, invalid once defaults exist) |
+| PHASE-05 T4 test fix + DEC-016 helper review | Opus capsule-worker | ~94k tok | fix: start from (empty-keymap) (count-before-bind would race the first reconcile); helpers consolidated in t/headless.lisp, is-eventually, *test-keymap* deduplicated; leftovers → IMP-013..016 | none found |
+| PHASE-05 review | Opus general-purpose, read-only | ~95k tok | 0 blocker, 1 major, 3 minor, 5 nits; helper refactor weakened no test | n/a |
+| PHASE-05 review fixes | Sonnet capsule-worker | ~35k tok | NIL-seat guards + 3 unit tests; default-keys pins the shell window's identity; threading docstrings + README line | two new "nothing" tests were green before the fix (behaviour already held); only the NIL-seat test was red |
 
 ## PHASE-01 verification (VA-3, 2026-12-03, orchestrator)
 
@@ -103,6 +109,34 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 - Review (Opus) adjudication: 0 blocker, 0 major. Minor 1 (unbind-stops-key passed if wtype dropped the post-unbind press) fixed: the test now binds plain x and waits for its text to reach a recording window after unbind. Minor 2 (a failing press command's warning prints an anonymous closure, not key and target) → IMP-012. Nits accepted: target-kind decided at run time (a symbol target is called by name, design § Dispatch); *marks* reset only on entry; repeated same-object check (EX-3 asks for it).
 - Stale-fasl flake, 2nd sighting: in a batched control run, the run after restoring bindings.lisp still loaded the previous mutation (two unrelated tests red). Clean re-run 356/356; that control alone reddened only its own test. Recorded as friction.
 
+## PHASE-05 verification (VA-1, VA-2, 2026-12-03, seat-driven; VH-1 pending)
+
+- `just test` 368/368, `just integration` 80/80, `just lint` 0 warnings / 0 layer violations (host, final tree).
+- Run by name via `fiveam:run!` → T: default-keys (VT-1), facade-exports-public-api (VT-2); extra: commands-without-a-seat-return-nil, focus-previous-with-one-window-changes-nothing, close-window-without-focus-sends-nothing.
+- Negative controls (2 s sleep around each; restored, re-run green):
+  - close-window without the NIL-seat guard → commands-without-a-seat-return-nil red (TYPE-ERROR on NIL).
+  - close-window dropped from the facade exports → facade-exports-public-api red.
+  - Super+Tab line removed from the default keymap → default-keys red (3 checks), nothing else.
+  - close-window not sending request-close → default-keys red (3 checks), nothing else.
+- VA-1: README and project-orientation read against design § Code impact rows (file map, layer diagram, key bindings in walkthrough, reload `orrery` not a protocol system, root keymap reset, fresh image once); every named path/symbol exists. Facade docstring states the reload reset. Super+Tab placeholder comment present in src/commands/commands.lisp. Test-helper leftovers: IMP-013, IMP-014, IMP-015, IMP-016.
+- VA-2 / EX-5: vendor/ and justfile unchanged by the slice. The justfile changed in this range only through the other session's chores (CHR-001 `gate` recipe 8d89f0c2; CHR-002 ASDF registry 0f5b4f29).
+- Review (Opus): M1 threading contract unstated → documented (docstrings + README: call through `call-in-wm`); any-thread helper deferred to IMP-017. m1 NIL seat → guarded + tested. m2 "nothing" branches → tested. m3 default-keys identity → pinned. n1, n3 fixed; n2 matches design; n4, n5 accepted.
+
+### Known verification gaps (EX-6)
+- Seat arrival and removal are not testable headless: headless river has one seat that is never removed (DEC-016).
+- River's binding-matching rule is verified by reading river's source, not by test (mem.fact.river.xkb-binding-matching); the Shift path is confirmed empirically (PHASE-06).
+- L2 request ordering (destroy before create, bindings global before the WM proxy) is tested only through headless river.
+- DEC-008 (two seats focusing one window) is unverified.
+- A window adopted while no seat is live enters no focus history.
+- The commands' WM-thread contract is documented, not enforced (IMP-017).
+
+### VH-1 — manual check (user, pending)
+In `just nested` with a physical keyboard:
+1. Super+Return twice: two foot windows open.
+2. Super+Tab: focus moves to the previous window; Super+Tab again: back. Type in each to confirm.
+3. Super+Shift+q: the focused window closes; focus falls back to the other (type to confirm).
+4. Record the result here (date, pass/fail, anything odd). Then flip PHASE-05 to completed and run record-delta / verify-vt.
+
 ## Implementation run (PHASE-04 → 06 → 05, /super-orchestrator, 2026-12-03)
 
 Run plan: orchestration.md. Charters read this section instead of restating it.
@@ -134,6 +168,11 @@ Run plan: orchestration.md. Charters read this section instead of restating it.
 | PHASE-06 | Sonnet test author, separate Sonnet implementer, Opus review | user ruling: best model per task; Sonnet for adherence on contracts and exact transcription | decided |
 | PHASE-06 | review minor 1: unbind-stops-key rewritten to prove the press arrived (text reaches the window) | sentinel-only version passed if wtype dropped the key; no contract change | decided |
 | PHASE-06 | review minor 2 → IMP-012 (failure warning names a closure, not key and target) | message format beyond EX scope; containment holds | deferred |
+| PHASE-05 | seat drives PHASE-05 directly (no charter C) | user ruling 2026-12-03: mostly user interaction, no point in a middleman | decided |
+| PHASE-05 | bind-creates-binding-object starts from an empty root keymap | its empty-keymap assumption broke when defaults landed; count-before-bind races the first reconcile | decided |
+| PHASE-05 | DEC-016 helper refactor (helpers to t/headless.lisp, is-eventually, *test-keymap* deduped); leftovers → IMP-013..016 | refactor where it paid; assertions unchanged (Opus review confirmed) | decided |
+| PHASE-05 | review M1: WM-thread contract documented; any-thread helper → IMP-017 | the design already says "through call-in-wm"; enforcing it is a design change | deferred |
+| PHASE-05 | review m1–m3, n1, n3 fixed (NIL-seat guard, unit tests, default-keys identity) | close gaps; docstrings promised "if it has one" | decided |
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
@@ -175,8 +214,8 @@ fresh-as-of: 2026-12-03 · PHASE-06 complete (see § PHASE-06 verification) · n
 
 ### Open
 - Further design review: none needed (2026-12-03). Empirical assumptions all confirmed (cat-in-foot and F-3 PHASE-03, 2nd WM connection PHASE-04, Shift path PHASE-06).
-- Next: PHASE-05, driven by /super-orchestrator (handover via /sketch-orchestration). PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
-- PHASE-05 must export request-close; reap-removed-seats, reconcile-bindings and seat stay internal (PHASE-04 exported seat-bindings, wm-xkb-bindings, binding-plan, update-keymap)
+- Next: VH-1 (user manual check, checklist in § PHASE-05 verification), then flip PHASE-05 completed, then /audit SL-002. PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
+- Exports settled: request-close exported (PHASE-05); reap-removed-seats, reconcile-bindings and seat stay internal
 - Stale-fasl flake after a restore: seen in PHASE-04 and PHASE-06 (§ PHASE-06 verification, last bullet); run one clean just test after each restore
 - send-focus lives in seat.lisp: calling a seat struct accessor from wm.lisp (compiled first) warns that it could not be inlined
 - Audit candidates (PHASE-02): NIL target accepted by keymap-bind; target-kind uses symbol-value not the global value
@@ -184,4 +223,4 @@ fresh-as-of: 2026-12-03 · PHASE-06 complete (see § PHASE-06 verification) · n
 - User ruling 2026-12-03 (RV-003 F-2): defkeymap resets on reload (defparameter semantics), not seed-once
 - IMP-012 (PHASE-06 review): a failing press command warns with an anonymous closure; PHASE-05 commands will hit it
 - DEC-008 unverified: river accepting two seats focusing one window
-- Test-helper review during the slice (DEC-016)
+- Test-helper review done (PHASE-05); leftovers IMP-013..016. Commands thread contract: IMP-017

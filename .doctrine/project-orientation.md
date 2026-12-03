@@ -24,14 +24,22 @@ scriptable control.
 The WM thread blocks in `wl_display_dispatch`. river's `manage_start` runs
 queued closures, then layout and focus, then `manage_finish`; `render_start`
 sets node positions. Other threads post closures and send `manage_dirty`.
+Key bindings are binding objects per seat, reconciled with the seat's keymap
+each manage step; a press runs its command on the WM thread.
 Bindings are generated at build time from river's protocol XML by a vendored,
 patched cl-wayland-client (DEC-001). See README § Design for the diagram and
 file map.
 
 ## Structure
 
-- `src/`: orrery (`wm.lisp` state + manage/render; `river.lisp` event
-  adapters; `session.lisp` thread and REPL entry points)
+- `src/`: one directory and package per layer (ADR-003); a layer uses only
+  the layers below it, and `just lint` enforces it. `src/packages.lisp`
+  defines them all and the `orrery` facade.
+  - `foreign/` L0 libxkbcommon; `model/` L1 pure data (geometry, layout,
+    mailbox, keys, keymaps, focus history, binding plans); `wm/` L2 state,
+    seats, bindings, manage/render; `river/` L3 event adapters; `session/`
+    L4 thread, REPL entry points, keymap editing; `commands/` L5 commands
+    and the default keymap
 - `t/`: unit tests (no compositor) and integration tests (headless river)
 - `vendor/`: cl-wayland-client and asdf-generated-system; patches listed in
   `vendor/README.md`
@@ -59,6 +67,13 @@ All tools come from `flake.nix` (direnv/dev-envs, or `nix develop`).
 REPL: SLY started from the checkout (direnv supplies `CL_SOURCE_REGISTRY`),
 then `(asdf:load-system "orrery")` and `(orrery:start :display ...)`. See
 README § Live session.
+
+Reload `orrery` (`(asdf:load-system "orrery")`), never a protocol system:
+the running WM holds proxies for the generated bindings. A reload
+re-evaluates `defkeymap`, so the root keymap returns to its defaults and
+keys bound at the REPL are dropped. Once, after the layer split, start a
+fresh Lisp image; one that loaded the old single `orrery` package has
+symbols that conflict with the layer packages'.
 
 ## Further Reading
 

@@ -2,7 +2,9 @@
   (:use #:cl #:fiveam #:orrery
         #:orrery.foreign #:orrery.model #:orrery.wm #:orrery.river
         #:orrery.session #:orrery.commands)
-  (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator))
+  (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator)
+                    (#:xkb-bindings
+                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 
@@ -13,3 +15,7 @@
   "Run SUITE; signal an error when any check fails, so scripts exit non-zero."
   (unless (run! suite)
     (error "Test suite ~S failed." suite)))
+
+(defvar *test-keymap* (empty-keymap)
+  "A keymap variable for unit tests, so they never touch *ROOT-KEYMAP*. Tests
+set or bind it before use.")

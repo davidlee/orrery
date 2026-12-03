@@ -33,7 +33,9 @@
                (:module "session"
                 :serial t
                 :components ((:file "session")
-                             (:file "keymaps"))))
+                             (:file "keymaps")))
+               (:module "commands"
+                :components ((:file "commands"))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"

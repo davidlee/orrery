@@ -198,7 +198,8 @@ reference in a higher layer's file, and files directly under src/, are not."
   '(start stop refresh call-in-wm spawn *wm* *layout* master-stack
     rect rect-x rect-y rect-width rect-height split-evenly
     wm-windows wm-area window-rect window-width window-height
-    bind unbind defkeymap *root-keymap* parse-key invalid-key)
+    bind unbind defkeymap *root-keymap* parse-key invalid-key
+    spawn-terminal focus-previous close-window)
   "The curated facade API: every name is an external symbol of ORRERY.")
 
 (test facade-exports-public-api

@@ -49,7 +49,7 @@
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
    #:seat-removed-p #:seat-bindings #:seat-focus #:focus-window #:previous-window
-   #:forget-window #:*seat* #:current-seat #:*root-keymap*
+   #:forget-window #:request-close #:*seat* #:current-seat #:*root-keymap*
    ;; binding presses
    #:press-binding
    ;; outputs
@@ -93,8 +93,8 @@
         #:orrery.wm
         #:orrery.river
         #:orrery.session)
-  (:export)
-  (:documentation "L5: commands and the default keymap. Holds no code yet."))
+  (:export #:spawn-terminal #:focus-previous #:close-window)
+  (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery
   (:use #:cl
@@ -114,12 +114,16 @@
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area
-   #:window-rect #:window-width #:window-height)
+   #:window-rect #:window-width #:window-height
+   ;; default commands
+   #:spawn-terminal #:focus-previous #:close-window)
   (:documentation
    "The REPL API: the facade over the layer packages, with no code of its own.
 
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.
+Reloading orrery resets the root keymap to its defaults and drops any
+bindings made from the REPL.
 
 Start a fresh Lisp image once, after this split lands: an image that loaded
 the old single orrery package holds symbols such as orrery::start that

@@ -73,11 +73,31 @@
     (is (equal '(w2 w3) (seat-focus-history a)))
     (is (equal '(w3) (seat-focus-history b)))))
 
-;;; Presses: PRESS-BINDING turns a river press into work for the mailbox. The
-;;; keymap is a test-local variable, never *ROOT-KEYMAP*. Commands are closures
-;;; that record into a LOG, a vector of (name . *seat*).
+;;; Commands on the current seat. A seat with no focus has no window to close,
+;;; so CLOSE-WINDOW has nothing to send; hand-built windows have no proxy, so a
+;;; request would signal.
 
-(defvar *test-keymap* nil "A keymap variable for press tests; bound per test.")
+(test focus-previous-with-one-window-changes-nothing
+  (let ((seat (make-seat :seat-a)))
+    (focus-window seat 'w1)
+    (let ((*seat* seat))
+      (is (null (focus-previous))))
+    (is (equal '(w1) (seat-focus-history seat)))))
+
+(test close-window-without-focus-sends-nothing
+  (let ((*seat* (make-seat :seat-a)))
+    (is (null (close-window)))))
+
+(test commands-without-a-seat-return-nil
+  (let ((*wm* (wm-with-seats)))
+    (is (null (current-seat)))
+    (is (null (focus-previous)))
+    (is (null (close-window)))))
+
+;;; Presses: PRESS-BINDING turns a river press into work for the mailbox. The
+;;; keymap is *TEST-KEYMAP*, bound per test, never *ROOT-KEYMAP*. Commands are
+;;; closures that record into a LOG, a vector of (name . *seat*).
+
 (defvar *test-submap* nil "A second keymap variable, bound as a target (a mode).")
 
 (defun test-keymap (&rest key-target-pairs)
@@ -93,8 +113,7 @@
 
 (defun fresh-binding-proxy ()
   "A river-xkb-binding-v1 object that is connected to nothing."
-  (make-instance
-   'com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1))
+  (make-instance 'xkb-bindings:river-xkb-binding-v1))
 
 (defun seat-holding (key-string proxy)
   "A live seat on *TEST-KEYMAP* whose binding table holds PROXY for KEY-STRING."
@@ -187,8 +206,7 @@
          (wm (wm-with-seats seat))
          (stranger (fresh-binding-proxy)))
     (let ((*wm* wm))
-      (com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1-pressed
-       proxy))
+      (xkb-bindings:river-xkb-binding-v1-pressed proxy))
     (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
     (let ((items (take-all (wm-mailbox wm))))
       (is (= 1 (length items)) "expected one posted item, got ~S" items)
@@ -198,6 +216,5 @@
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
     (let ((*wm* wm))
-      (com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1:river-xkb-binding-v1-pressed
-       stranger))
+      (xkb-bindings:river-xkb-binding-v1-pressed stranger))
     (is (null (take-all (wm-mailbox wm))) "an unbound proxy posted work")))

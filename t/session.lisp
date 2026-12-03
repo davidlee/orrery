@@ -5,9 +5,6 @@
 
 (def-suite* session :in :unit)
 
-(defvar *test-keymap* (empty-keymap)
-  "A keymap variable of our own, so these tests never touch *ROOT-KEYMAP*.")
-
 (defun lookup (keymap string)
   "The target KEYMAP gives the key spelled STRING, or NIL."
   (keymap-lookup keymap (parse-key string)))

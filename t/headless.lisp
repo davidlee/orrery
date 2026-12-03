@@ -1,7 +1,7 @@
 (in-package #:orrery/tests)
 
-;;; A headless river to drive orrery against: no window on the desktop, and
-;;; its own Wayland socket, which the init command writes to a file.
+;;; Integration helpers: a headless river to drive orrery against, keys typed
+;;; with wtype, and what the tests observe of the result.
 
 (defun wait-for (thunk &key (timeout 10) (interval 0.05))
   "Call THUNK until it returns true or TIMEOUT seconds pass. Return its value."
@@ -11,6 +11,14 @@
         until (or value (> (get-internal-real-time) deadline))
         do (sleep interval)
         finally (return value)))
+
+(defmacro is-eventually (form &rest reason-args)
+  "Check that FORM becomes true before WAIT-FOR times out. REASON-ARGS are
+IS-TRUE's."
+  `(is-true (wait-for (lambda () ,form)) ,@reason-args))
+
+;;; A headless river: no window on the desktop, and its own Wayland socket,
+;;; which the init command writes to a file.
 
 (defun launch-headless-river (socket-file log-file)
   (uiop:launch-program
@@ -120,6 +128,56 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
                             (wtype-arguments key-string))
                     :output :string :error-output :string))
 
+;;; The WM's windows and its primary seat, read on the WM thread.
+
+(defun window-count ()
+  "How many windows the WM manages."
+  (in-wm (length (wm-windows *wm*))))
+
+(defun wait-for-seat ()
+  "Wait until the WM has a seat; fail the test if none arrives."
+  (is-eventually (in-wm (current-seat)) "river announced no seat"))
+
+(defun current-seat-proxy ()
+  "The proxy of the primary seat."
+  (in-wm (seat-proxy (current-seat))))
+
+(defun primary-focus ()
+  "The window the primary seat holds focus on, or NIL."
+  (in-wm (let ((seat (current-seat))) (and seat (seat-focus seat)))))
+
+(defun press-and-await-focus-change (display key-string)
+  "Press KEY-STRING, then wait until the primary seat's focus is another
+window, so text typed next goes to it. River applies the focus after orrery
+decides it."
+  (let ((before (primary-focus)))
+    (press display key-string)
+    (is-eventually (let ((now (primary-focus))) (and now (not (eq now before))))
+                   "~A never moved the focus from ~S" key-string before)))
+
+;;; Binding objects: the river-xkb-binding-v1 proxies a seat holds per key.
+
+(defun seat-binding (key-string)
+  "The river-xkb-binding-v1 the current seat holds for KEY-STRING, or NIL."
+  (in-wm (let ((seat (current-seat)))
+           (and seat (gethash (parse-key key-string) (seat-bindings seat))))))
+
+(defun seat-binding-count ()
+  "How many binding objects the current seat holds, or NIL without a seat."
+  (in-wm (let ((seat (current-seat)))
+           (and seat (hash-table-count (seat-bindings seat))))))
+
+(defun binding-object-p (object)
+  "True when OBJECT is a river-xkb-binding-v1 proxy."
+  (typep object 'xkb-bindings:river-xkb-binding-v1))
+
+(defun bind-and-wait (key-string command)
+  "Bind KEY-STRING to COMMAND and wait until the seat holds its binding object."
+  (bind key-string command)
+  (is-eventually (binding-object-p (seat-binding key-string))
+                 "no binding object for ~A after bind, got ~S"
+                 key-string (seat-binding key-string)))
+
 ;;; Recording windows: a foot running cat, with a file of its own, so a test
 ;;; can see from the client side which window river gave the keyboard to.
 
@@ -130,13 +188,13 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
   "Spawn a foot running cat > FILE, and return FILE, which gets typed text."
   (let ((file (merge-pathnames (format nil "window-~D.txt" (incf *recording-windows*))
                                *session-directory*))
-        (before (in-wm (length (wm-windows *wm*)))))
+        (before (window-count)))
     (spawn (format nil "foot sh -c ~A"
                    (uiop:escape-shell-token
                     (format nil "cat > ~A"
                             (uiop:escape-shell-token
                              (uiop:native-namestring file))))))
-    (unless (wait-for (lambda () (> (in-wm (length (wm-windows *wm*))) before)))
+    (unless (wait-for (lambda () (> (window-count) before)))
       (error "No recording window appeared: the WM still reports ~D window~:P."
              before))
     file))
@@ -150,21 +208,55 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
   (press display key)
   (press display "Return"))
 
-;;; The recording command: a test command that notes which seat it ran for,
-;;; so a binding test can see a press reach orrery.
+(defun await-text (file text)
+  "Wait until FILE contains TEXT; fail the test if it never does."
+  (is-eventually (search text (typed-text file))
+                 "~S never reached the file, which holds ~S" text (typed-text file)))
+
+;;; Recording commands: test commands that note each run, so a binding test
+;;; can see a press reach orrery. RECORD-SEAT notes into one list; the others
+;;; note into MARKS. Both are WM thread only.
 
 (defvar *recorded-seats* '()
-  "Proxies of the seats RECORD-SEAT ran for, newest first. WM thread only.")
+  "Proxies of the seats RECORD-SEAT ran for, newest first.")
+
+(defvar *marks* '()
+  "What RECORD-OTHER and RECORD-CONTEXT noted, newest first.")
 
 (defun record-seat ()
   "A command for tests: record the proxy of the seat it runs for."
   (push (seat-proxy *seat*) *recorded-seats*))
 
+(defun record-other ()
+  "A command for tests, other than RECORD-SEAT: note that it ran."
+  (push :other *marks*))
+
+(defun record-context ()
+  "A command for tests: note the thread it ran on and the proxy of *SEAT*."
+  (push (list :context sb-thread:*current-thread* (and *seat* (seat-proxy *seat*)))
+        *marks*))
+
+(defun fail-command ()
+  "A command for tests that signals an error."
+  (error "orrery test: this command always fails"))
+
 (defun recorded-seats ()
   "The seat proxies RECORD-SEAT has recorded, oldest first."
   (in-wm (reverse *recorded-seats*)))
 
-(defmacro with-recording (&body body)
-  "Run BODY with no recordings yet. Use inside WITH-SESSION."
-  `(progn (in-wm (setf *recorded-seats* '()))
+(defun marks ()
+  "What RECORD-OTHER and RECORD-CONTEXT noted, oldest first."
+  (in-wm (reverse *marks*)))
+
+(defmacro with-recordings (&body body)
+  "Run BODY with nothing recorded by any recording command. Inside WITH-SESSION."
+  `(progn (in-wm (setf *recorded-seats* '() *marks* '()))
           ,@body))
+
+(defun await-recorded (count)
+  "Wait until RECORD-SEAT has recorded COUNT times; true if it did."
+  (wait-for (lambda () (= count (length (recorded-seats))))))
+
+(defun await-marks (count)
+  "Wait until the other recording commands have noted COUNT times."
+  (wait-for (lambda () (= count (length (marks))))))
