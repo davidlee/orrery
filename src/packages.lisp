@@ -15,6 +15,17 @@
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-evenly
+   #:split-weighted #:align #:sendable-rect-p
+   ;; rule form
+   #:placement #:placement-p #:placement-rect #:placement-visible-p
+   #:rule-traits #:make-rule-traits #:rule-traits-p #:rule-traits-axis
+   #:rule-traits-transparent-p #:rule-traits-move-edge
+   ;; tree
+   #:container #:container-p #:container-rule #:container-params
+   #:container-children #:child #:child-p #:child-item #:child-weight
+   #:tree-windows #:tree-container-of #:neighbour
+   #:tree-insert #:tree-remove #:tree-swap #:tree-promote #:tree-set-rule
+   #:tree-set-param #:tree-set-weight #:normalise
    ;; layout
    #:*layout* #:master-stack
    ;; mailbox

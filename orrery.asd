@@ -17,6 +17,8 @@
                (:module "model"
                 :serial t
                 :components ((:file "geometry")
+                             (:file "rule")
+                             (:file "tree")
                              (:file "layout")
                              (:file "mailbox")
                              (:file "gate")
@@ -52,6 +54,10 @@
   :serial t
   :components ((:file "package")
                (:file "layers")
+               (:file "tree-literal")
+               (:file "geometry")
+               (:file "rules")
+               (:file "tree")
                (:file "layout")
                (:file "mailbox")
                (:file "gate")
