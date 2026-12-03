@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23bb10e827ee2a6e12c1e80ef8fa9"
+memory_key = "mem.fact.orrery.jj-in-git-worktree"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "jj inside a git worktree acts on the main workspace"
+summary = "A git worktree under .worktrees/ has no .jj; jj walks up and operates on the main workspace. Commit there with git (jj imports), or use jj workspace add"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = [".worktrees"]
+globs = []
+commands = []
+tags = ["jj", "worktree"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "03c43abec86481e905a247b6f79b7517ce610ea3"
+ref_name = ""
+checkout_state_id = "6c70d9297f2ecc73bbf5b7220bd345a73cb78f70b0c02562414b83a9ef210828"
+base_commit = "95eea752a6e8c12889535c21db9b1f3b8faaad58"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

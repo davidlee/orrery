@@ -1,0 +1,3 @@
+- The repo is jj colocated with git. A `git worktree add .worktrees/<name>` checkout has a `.git` file but no `.jj`, so jj run inside it finds the main repo's `.jj` and reports `default (current): ../..`: every jj command there acts on the MAIN workspace (it also snapshots main's working copy).
+- Seen 2026-12-03 (ISS-001/ISS-002 branches). Git commits made in the worktree are imported by jj as bookmarks; nothing was lost.
+- How to apply: in a git worktree, commit with git; commit `.doctrine` changes with jj from the main tree. Or create worktrees with `jj workspace add .worktrees/<name>` so jj works in place (untested here; CHR-002 chose `.worktrees/`, which is gitignored).
