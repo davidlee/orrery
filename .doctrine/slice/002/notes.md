@@ -109,7 +109,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 - Review (Opus) adjudication: 0 blocker, 0 major. Minor 1 (unbind-stops-key passed if wtype dropped the post-unbind press) fixed: the test now binds plain x and waits for its text to reach a recording window after unbind. Minor 2 (a failing press command's warning prints an anonymous closure, not key and target) → IMP-012. Nits accepted: target-kind decided at run time (a symbol target is called by name, design § Dispatch); *marks* reset only on entry; repeated same-object check (EX-3 asks for it).
 - Stale-fasl flake, 2nd sighting: in a batched control run, the run after restoring bindings.lisp still loaded the previous mutation (two unrelated tests red). Clean re-run 356/356; that control alone reddened only its own test. Recorded as friction.
 
-## PHASE-05 verification (VA-1, VA-2, 2026-12-03, seat-driven; VH-1 pending)
+## PHASE-05 verification (VA-1, VA-2, VH-1, 2026-12-03, seat-driven)
 
 - `just test` 368/368, `just integration` 80/80, `just lint` 0 warnings / 0 layer violations (host, final tree).
 - Run by name via `fiveam:run!` → T: default-keys (VT-1), facade-exports-public-api (VT-2); extra: commands-without-a-seat-return-nil, focus-previous-with-one-window-changes-nothing, close-window-without-focus-sends-nothing.
@@ -130,7 +130,10 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 - A window adopted while no seat is live enters no focus history.
 - The commands' WM-thread contract is documented, not enforced (IMP-017).
 
-### VH-1 — manual check (user, pending)
+### VH-1 — manual check (user, PASS 2026-12-03)
+Result (user, `just nested`, physical keyboard): two foot windows up; Super+Shift+q and Super+Tab work. First attempt: Super+Return did nothing because the REPL image predated the change (`*root-keymap*` empty); a fresh image fixed it, as the reload guidance says.
+
+Checklist used:
 In `just nested` with a physical keyboard:
 1. Super+Return twice: two foot windows open.
 2. Super+Tab: focus moves to the previous window; Super+Tab again: back. Type in each to confirm.
@@ -214,7 +217,7 @@ fresh-as-of: 2026-12-03 · PHASE-06 complete (see § PHASE-06 verification) · n
 
 ### Open
 - Further design review: none needed (2026-12-03). Empirical assumptions all confirmed (cat-in-foot and F-3 PHASE-03, 2nd WM connection PHASE-04, Shift path PHASE-06).
-- Next: VH-1 (user manual check, checklist in § PHASE-05 verification), then flip PHASE-05 completed, then /audit SL-002. PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
+- Next: /audit SL-002 (all phases complete; VH-1 passed 2026-12-03). PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
 - Exports settled: request-close exported (PHASE-05); reap-removed-seats, reconcile-bindings and seat stay internal
 - Stale-fasl flake after a restore: seen in PHASE-04 and PHASE-06 (§ PHASE-06 verification, last bullet); run one clean just test after each restore
 - send-focus lives in seat.lisp: calling a seat struct accessor from wm.lisp (compiled first) warns that it could not be inlined
