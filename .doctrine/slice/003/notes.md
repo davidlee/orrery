@@ -109,8 +109,23 @@ Standing facts:
   CPT-003, DEC-008, DEC-011, DEC-017, IMP-007, REQ-009) waits for
   reconciliation.
 
+## PHASE-01 verification (charter A, 2026-12-04)
+
+- Commit 6cf23d0aed1b. record-delta recorded; `verify-vt 3`: PHASE-01 VT-1, VT-2, VT-3 PASS.
+- Host gates: `just gate` 563/563, lint 0 warnings; `just integration` 120/120 (spike unchanged).
+- New tests (suites `geometry`, `rule-form`, `tree`) run by name in the negative controls below.
+- Negative controls (function redefined in a loaded image, tests run by name, then restored):
+  `collapsible-p` → nil fails the two collapse tests; `sendable-rect-p` without far edges fails
+  the far-edge test; `centred-offset` centring a zero size fails the zero-size align test;
+  `rule-traits` ignoring the plist fails the read-back test; a flooring `split-weighted` fails
+  both exactness tests; `normalise-container` always rebuilding fails the structural-sharing test.
+- `rect` negative-size test passes by the struct's type check (pin for PHASE-03/EX-2).
+- Workers: Sonnet (red tests), Sonnet (green). Test files untouched after the red step (mtimes).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
+- PHASE-01 · phase-sheet decisions D1–D14 (rect types; sendable-rect-p rounds edges like the leaf step; align returns (values x y); promote of an only child is a no-op; edits address the holder at any depth) · design leaves these open; within scope · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
