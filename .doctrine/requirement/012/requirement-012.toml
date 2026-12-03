@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A grid layout arranges up to four windows in a two-by-two grid."
+description = "A grid layout arranges up to four of a container's children in a two-by-two grid."
 tags = []
 acceptance_criteria = [
   "One to four windows fill the area as a 2x2 grid (fewer windows take the spare cells).",

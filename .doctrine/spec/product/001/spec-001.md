@@ -28,13 +28,17 @@ Emacs without losing a window.
 In scope (this spec's requirements):
 
 - Window placement, focus, visibility and ordering for a river session.
-- Named contexts, attaching windows to several contexts, per-output layouts.
-- The layouts: master-stack (side or centre), monocle, columns, grid 2x2,
-  scrolling; floating windows; fullscreen; scratchpads.
+- Named contexts, attaching windows to several contexts, per-output
+  arrangements.
+- Arrangement as a tree of containers per context and output, built by
+  layouts or by hand. Container layouts: master-stack (side or centre),
+  monocle, columns, grid 2x2, scrolling. Floating windows; fullscreen;
+  scratchpads.
 - Key bindings, pointer move/resize of floating windows, spawning programs.
 - Configuration by a Lisp init file and live edits from a REPL.
 - Multiple outputs, hot-plug, and space reserved by panels.
-- A way for external programs to list state and invoke actions.
+- A way for external programs to list state, invoke actions and follow
+  state changes (bars, usage metrics).
 
 Later (not required for v1; candidates for revision of this spec):
 
@@ -43,6 +47,13 @@ Later (not required for v1; candidates for revision of this spec):
   indicator, context name).
 - Tags, or viewing several contexts at once (see §8).
 - Binding modes (separate keymaps), animations, an overview.
+- Tabbed and stacked containers: one window shown, with a title bar per
+  window in a row (tabbed) or a list (stacked). A container with a single
+  tab stays visibly a container. Needs title bars drawn by the WM (the
+  overlays above). See §8 OQ-9.
+- Pinned windows: a window shown in every context. See §8 OQ-10.
+- Pointer resize of tiled windows (DEC-017 defers it; v1 resizes by key).
+- Empty containers that persist without a window.
 
 Out of scope:
 
@@ -50,7 +61,8 @@ Out of scope:
   layer-shell surfaces themselves: river owns these.
 - Compositors other than river; Lisp implementations other than SBCL.
 - Desktop shell features (bar, notifications, launcher): provided by other
-  programs such as noctalia.
+  programs such as noctalia or waybar. orrery reserves their space and
+  supplies them state; it does not draw them.
 - A declarative configuration language: configuration is Lisp.
 
 Boundary assumptions:
@@ -72,6 +84,9 @@ Boundary assumptions:
   stop an action, but must not close windows or end the session.
 - **Policy is pure.** Arrangement decisions are functions of state, testable
   without a compositor; protocol handling stays thin.
+- **Arrangement is kept.** How the user grouped and ordered windows is
+  state. Changing a layout, switching context or losing an output never
+  discards it; only an explicit action by the user changes it.
 
 ## 4. Requirements
 
@@ -98,6 +113,8 @@ Invariants:
 - orrery never closes a client window except through an explicit close
   action by the user.
 - Exactly one context is current at any time while the WM runs.
+- Changing a container's layout never changes which windows it holds, nor
+  their order.
 - A live edit never requires restarting river or relaunching clients.
 
 ## 5. Success Measures
@@ -114,7 +131,9 @@ Acceptance gates for v1:
 - The author's daily workflows have a working equivalent: switch tasks by
   name, scrolling and centred master-stack layouts, scratchpads for signal,
   spotify, 1Password and an editor, floating dialogs, and a panel (noctalia)
-  that is never overlapped.
+  that is never overlapped and shows the current context.
+- Usage metrics and event histograms are collected from the state-change
+  feed, as they are from umbriel's IPC today.
 - No session-ending failure (WM exit, river left without a WM, lost windows)
   during the two-week period. Paused-in-debugger incidents are counted and
   each one is understood.
@@ -133,12 +152,17 @@ present; an error in it is reported and defaults apply. A first context
 exists, and each output is laid out within the area panels leave free.
 
 **New window.** A new window joins the current context on the focused output,
-takes its place in that output's layout (master or end of order, as
-configured), and receives focus. Dialogs and windows with a parent float.
+enters the focused container at the place its layout defines (master or end
+of order, as configured), and receives focus. Dialogs and windows with a
+parent float.
+
+**Layout change.** Changing a container's layout rearranges its windows.
+Their order and grouping are kept, so changing back restores the previous
+arrangement.
 
 **Context switch.** The user switches by name, or back to the previous
-context. Every output shows that context's windows with its remembered order
-and layout; other windows are hidden. Windows attached to several contexts
+context. Every output shows that context's windows in its remembered
+arrangement; other windows are hidden. Windows attached to several contexts
 appear in each.
 
 **Attach / detach.** Attaching pulls a window from another context into the
@@ -161,7 +185,8 @@ plus secondary drag resizes it.
 output; exiting restores the previous placement.
 
 **Outputs.** A new output gets an empty window list in each context. A
-removed output's windows move to remaining outputs in the same context.
+removed output's windows move to remaining outputs in the same context,
+keeping their grouping.
 
 **Live edit.** From an attached REPL, the user redefines a layout, a binding
 or an action; the next arrangement or key press uses the new definition. A
@@ -173,7 +198,10 @@ restart resumes the WM. Failure modes that would leave river without a WM
 make river report it rather than hang.
 
 **External control.** A script lists contexts and windows and invokes
-actions; a picker built on that can switch context by fuzzy name.
+actions; a picker built on that can switch context by fuzzy name. A program
+that subscribes to the state-change feed is told of each change as it
+happens; a subscriber that stops reading is dropped or skipped, never
+waited for.
 
 ## 7. Verification
 
@@ -189,7 +217,11 @@ actions; a picker built on that can switch context by fuzzy name.
 - **Invariants by property-style tests.** Sequences of random actions
   (open, close, attach, detach, switch, close context, output removal)
   against headless river check that no window becomes unreachable, none is
-  closed without a close action, and exactly one context is current.
+  closed without a close action, exactly one context is current, and every
+  window appears exactly once in each arrangement it belongs to.
+- **State-change feed by integration test.** A test subscriber records the
+  feed while scripted actions run, and the recorded events match the
+  actions (REQ-026).
 - **Error containment by fault injection.** Actions and handlers that signal
   errors are run with no debugger attached; the WM must keep managing
   windows (REQ-021).
@@ -219,3 +251,12 @@ actions; a picker built on that can switch context by fuzzy name.
   and CLI) settles the form of the external-control requirement (REQ-020).
 - **OQ-7: Attaching to the session WM.** QUE-001 (embedded REPL server,
   crash survival) settles how the session-WM requirement (REQ-003) is met.
+- **OQ-8: State-change feed vocabulary.** Which events, with which fields,
+  and in what form (lines, JSON, s-expressions)? The author's umbriel
+  metrics scripts are the reference consumer. Shares its form with QUE-002.
+- **OQ-9: Are tabbed containers needed before daily use?** The author uses
+  tabbed containers in umbriel today. If they are part of the daily
+  workflow gate (§5), they and the WM-drawn title bars they need move from
+  "Later" into scope.
+- **OQ-10: Pinned windows and scratchpads.** A pinned window shows in every
+  context; so does a global scratchpad (OQ-4). One mechanism or two?

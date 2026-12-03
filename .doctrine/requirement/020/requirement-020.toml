@@ -15,5 +15,5 @@ description = "External programs (shell scripts, pickers such as rofi) can list 
 tags = []
 acceptance_criteria = [
   "A script can print the context names and switch to one chosen by the user.",
-  "The form of this interface is settled by QUE-002 before implementation.",
+  "The form of this interface is settled by QUE-002 before implementation; it shares that form with the state-change feed.",
 ]

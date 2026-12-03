@@ -11,8 +11,9 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A monocle layout shows one window at full area; focus cycling moves between windows."
+description = "A monocle layout shows one of a container's children at the container's full area; focus cycling moves between them."
 tags = []
 acceptance_criteria = [
-  "Exactly one tiled window is visible per output; cycling focus changes which.",
+  "Exactly one of the container's children is visible; cycling focus changes which.",
+  "Applied to an output's top container, exactly one tiled window is visible on that output.",
 ]

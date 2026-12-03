@@ -17,4 +17,5 @@ acceptance_criteria = [
   "Toggling float keeps the window in the same context.",
   "Modifier plus drag moves a floating window; modifier plus secondary drag resizes it.",
   "Dialogs and windows with a parent float by default.",
+  "A floating window keeps one remembered position and size, wherever it is shown.",
 ]

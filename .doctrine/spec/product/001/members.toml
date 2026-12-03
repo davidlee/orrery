@@ -117,6 +117,16 @@ order = 23
 requirement = "REQ-024"
 label = "NF-004"
 order = 24
+
+[[member]]
+requirement = "REQ-025"
+label = "FR-021"
+order = 25
+
+[[member]]
+requirement = "REQ-026"
+label = "FR-022"
+order = 26
 # Members — the requirements this spec is woven from.
 # Seeded empty; `spec req add` appends rows edit-preservingly:
 #   [[member]]

@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 25
+slug = "nested-containers"
+title = "Nested containers"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "The user can group windows into a container inside another container, and move windows between containers, so that arrangements can be built by hand as well as by a layout."
+tags = []
+acceptance_criteria = [
+  "A window can be split so that the next window opens beside or below it, in a new container holding both.",
+  "A window can be moved into a neighbouring container, and out of its container to the level above.",
+  "A container left empty disappears; no hidden, single-window container remains unless it is visibly one (for example a tabbed container with one tab).",
+  "Every window appears exactly once in its output's arrangement.",
+]

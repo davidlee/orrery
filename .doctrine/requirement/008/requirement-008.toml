@@ -3,7 +3,7 @@ version = 1
 
 id = 8
 slug = "per-output-layout"
-title = "Per-output window order and layout within a context"
+title = "Per-output arrangement within a context"
 status = "pending"
 kind = "functional"
 
@@ -11,9 +11,10 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "Within a context, each output has its own ordered list of windows and its own layout selection and parameters."
+description = "Within a context, each output has its own arrangement: a tree of containers that hold windows, or other containers, in order. Each container has its own layout and parameters."
 tags = []
 acceptance_criteria = [
-  "Changing the layout on one output leaves other outputs' layouts unchanged.",
-  "Switching away from a context and back restores each output's window order and layout.",
+  "Changing a container's layout on one output leaves other outputs unchanged.",
+  "Changing a container's layout keeps its windows, their order and their grouping; changing back restores the previous arrangement.",
+  "Switching away from a context and back restores each output's arrangement.",
 ]

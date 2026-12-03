@@ -11,8 +11,8 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A columns layout arranges windows side by side in columns of adjustable width."
+description = "A columns layout arranges a container's children side by side in columns of adjustable width."
 tags = []
 acceptance_criteria = [
-  "Each window gets a column; adjusting a column's width resizes its neighbours to keep the area filled.",
+  "Each child gets a column; adjusting a column's width resizes its neighbours to keep the area filled.",
 ]

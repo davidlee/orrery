@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 26
+slug = "state-feed"
+title = "State-change feed for external programs"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "External programs can subscribe to a feed of WM state changes, so that a bar can show current state and a script can collect usage metrics and event histograms without polling."
+tags = []
+acceptance_criteria = [
+  "A subscriber is told when a window opens, closes or gains focus, when the current context changes, and when a container's layout changes.",
+  "A bar (noctalia or waybar) can show the current context name from the feed.",
+  "A script can record a timestamped history of events sufficient to compute time per context and event counts.",
+  "A slow or stalled subscriber does not delay window management.",
+]

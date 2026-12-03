@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A scrolling layout places windows in columns of adjustable width on a horizontal strip that may exceed the output; the focused column is kept visible."
+description = "A scrolling layout places a container's children in columns of adjustable width on a horizontal strip that may exceed the output; the focused column is kept visible."
 tags = []
 acceptance_criteria = [
   "Columns beyond the output edge are off-screen but reachable by focus movement.",

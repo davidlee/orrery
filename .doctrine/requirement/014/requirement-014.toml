@@ -11,10 +11,12 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "The user can move focus between windows, move a window within the order, close the focused window, and choose the layout per output."
+description = "The user can move focus between windows, move a window within and between containers, close the focused window, and choose each container's layout."
 tags = []
 acceptance_criteria = [
-  "Focus moves to the next/previous window and by direction where the layout defines one.",
+  "Focus moves to the next/previous window.",
+  "Focus moves by direction (left, right, up, down) to the nearest visible window in that direction, in any layout.",
+  "A window moves by direction where its container's layout has that direction, and to the next/previous position otherwise.",
   "A window can be swapped with its neighbour or promoted to master.",
   "Close asks the client to close; the client may decline.",
 ]

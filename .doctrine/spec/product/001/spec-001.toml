@@ -12,7 +12,8 @@ tags = ["river", "wayland", "common-lisp", "tiling"]
 responsibilities = [
   "Decide window placement, focus and visibility for a river session.",
   "Group windows into named task contexts that span all outputs.",
-  "Provide tiling, monocle, scrolling and floating arrangements.",
+  "Arrange windows in a tree of containers with tiling, monocle, scrolling and floating layouts.",
+  "Publish state to external programs: queries, actions and a feed of changes.",
   "Let the user change any behaviour live from a REPL or a Lisp init file.",
   "Keep the session usable when user code or the WM itself fails.",
 ]

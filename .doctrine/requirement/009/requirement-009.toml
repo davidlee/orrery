@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "A master-stack layout places a master area on one side or in the centre, with the remaining width given to one stack (side) or two stacks (centre). The master width is adjustable; new windows may become the master."
+description = "A master-stack layout places a container's first child in a master area on one side or in the centre, with the remaining width given to one stack (side) or two stacks (centre). The master width is adjustable; new windows may become the master."
 tags = []
 acceptance_criteria = [
   "Master position can be left, right, or centre; centre splits the remaining width between two stacks.",
