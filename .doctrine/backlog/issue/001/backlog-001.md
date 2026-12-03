@@ -47,3 +47,14 @@ Merge note: main's uncommitted SL-002 work adds an xkb-bindings destroy to
 
 Not fixed: the vendored `wl_display_flush` binding signals an error when
 the socket buffer is full (EAGAIN), seen only under a busy `refresh` loop.
+
+## Merged (2026-12-03)
+
+Merged onto the working line after SL-002 PHASE-04..06 (`utlpkzkq`).
+`run` cleanup: `close-gate` first, then the xkb-bindings, manager and
+display. PHASE-04's REPL senders (`update-keymap`/`bind`/`unbind`) go
+through `call-in-wm`, so they inherit the gate. The merge exposed ISS-005:
+a `stop` before `reconcile-bindings` in the same manage sequence is a
+river protocol error; the shutdown tests now wait for the seat first
+(`start-settled`). After both merges: `just gate` 374/374 + lint 0,
+`just integration` 106/106.

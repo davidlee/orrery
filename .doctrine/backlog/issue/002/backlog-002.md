@@ -50,3 +50,9 @@ Test: `t/cold-cache.lisp` (integration suite). A child SBCL redirects only
 reused) and loads `…/stable/river-window-management-v1` alone. Negative
 control: red with the fix removed (same "No package named …/WAYLAND"),
 green with it. `just gate` 339/339 + lint 0; `just integration` 29/29.
+
+## Merged (2026-12-03)
+
+Merged onto the working line (`xryksoyl`), after ISS-001; only conflict was
+the integration file list in `orrery.asd`. `just gate` 374/374 + lint 0,
+`just integration` 106/106.
