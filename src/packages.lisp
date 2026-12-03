@@ -5,8 +5,10 @@
 ;;;; internal. See design § Layers and packages.
 
 (defpackage #:orrery.foreign
-  (:use #:cl)
-  (:documentation "L0: foreign libraries. Holds no code yet."))
+  (:use #:cl #:cffi)
+  (:export #:keysym-from-name #:keysym-name #:keysym-to-lower)
+  (:documentation
+   "L0: foreign libraries: libxkbcommon keysym lookups."))
 
 (defpackage #:orrery.model
   (:use #:cl #:orrery.foreign)
@@ -16,7 +18,14 @@
    ;; layout
    #:*layout* #:master-stack
    ;; mailbox
-   #:make-mailbox #:post #:take-all)
+   #:make-mailbox #:post #:take-all
+   ;; keys
+   #:key #:make-key #:key-p #:key-keysym #:key-modifiers #:parse-key
+   #:key-string #:invalid-key #:invalid-key-text #:invalid-key-token
+   #:invalid-key-reason
+   ;; keymaps
+   #:keymap #:keymap-p #:empty-keymap #:keymap-bind #:keymap-unbind
+   #:keymap-lookup #:keymap-keys #:target-kind)
   (:documentation "L1: pure data and functions. No protocol, no threads but the mailbox lock."))
 
 (defpackage #:orrery.wm

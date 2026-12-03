@@ -4,16 +4,22 @@
   :description "A tiling window manager for the river compositor."
   :license "MIT"
   :depends-on ("alexandria"
+               "cffi"
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1")
   :pathname "src/"
   :serial t
   :components ((:file "packages")
+               (:module "foreign"
+                :serial t
+                :components ((:file "xkb")))
                (:module "model"
                 :serial t
                 :components ((:file "geometry")
                              (:file "layout")
-                             (:file "mailbox")))
+                             (:file "mailbox")
+                             (:file "keys")
+                             (:file "keymap")))
                (:module "wm"
                 :components ((:file "wm")))
                (:module "river"
@@ -38,6 +44,8 @@
                (:file "layers")
                (:file "layout")
                (:file "mailbox")
+               (:file "keys")
+               (:file "keymap")
                (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
