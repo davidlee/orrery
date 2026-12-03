@@ -1,0 +1,74 @@
+(in-package #:orrery.wm)
+
+;;; Seats: river keyboards, their keymaps and their focus histories. Focus is
+;;; per seat, each an MRU list of windows (DEC-008). See design § Seats,
+;;; reconciliation and dispatch and § Focus.
+
+(defstruct (seat (:constructor make-seat (proxy)))
+  "A river seat and what orrery knows about it."
+  proxy                                       ; river-seat-v1
+  (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
+  (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
+  (focus-history '() :type list)              ; MRU windows, most recent first
+  (removed-p nil))
+
+(defvar *root-keymap* (empty-keymap)
+  "The keymap every seat uses until modes land (DEC-005). defkeymap fills it.")
+
+(defvar *seat* nil
+  "The seat the running binding is for, or NIL outside a press.")
+
+(defun seat-focus (seat)
+  "The window SEAT has in focus, or NIL."
+  (car (seat-focus-history seat)))
+
+(defun focus-window (seat window)
+  "Give SEAT the focus on WINDOW. Returns WINDOW."
+  (setf (seat-focus-history seat)
+        (history-raise (seat-focus-history seat) window))
+  window)
+
+(defun previous-window (seat)
+  "The window SEAT had in focus before its focus, or NIL."
+  (second (seat-focus-history seat)))
+
+(defun forget-window (wm window)
+  "Drop WINDOW from every seat in WM, removed seats included. A seat that had
+it in focus falls back to the next window in its own history."
+  (dolist (seat (wm-seats wm))
+    (setf (seat-focus-history seat)
+          (history-remove (seat-focus-history seat) window))))
+
+(defun primary-seat (wm)
+  "The first seat in WM that river has not removed, or NIL."
+  (find-if-not #'seat-removed-p (wm-seats wm)))
+
+(defun current-seat (&optional (wm *wm*))
+  "*SEAT* when a binding is running, else the primary seat: the first seat
+in WM that is not removed, or NIL."
+  (or *seat* (primary-seat wm)))
+
+(defun reap-removed-seats (wm)
+  "Destroy the proxy of each seat river has removed and drop its record. The
+bindings go first, when the keymap is reconciled, so the seat proxy is last
+(DEC-007)."
+  (let ((live '()))
+    (dolist (seat (wm-seats wm))
+      (if (seat-removed-p seat)
+          (river-seat-v1-destroy (seat-proxy seat))
+          (push seat live)))
+    (setf (wm-seats wm) (nreverse live))))
+
+(defun send-focus (wm)
+  "Tell river the focus of every seat that has one. The manage sequence runs
+this last, so a command's focus change and the fallback after a closed window
+are both sent (DEC-008)."
+  (dolist (seat (wm-seats wm))
+    (let ((focus (seat-focus seat)))
+      (when focus
+        (river-seat-v1-focus-window (seat-proxy seat) (window-proxy focus))))))
+
+(defun request-close (window)
+  "Ask river to close WINDOW. A client may ignore or delay the request; the
+window leaves orrery's state only when river reports it closed."
+  (river-window-v1-close (window-proxy window)))

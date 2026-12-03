@@ -18,14 +18,16 @@
    ;; layout
    #:*layout* #:master-stack
    ;; mailbox
-   #:make-mailbox #:post #:take-all
+   #:make-mailbox #:post #:take-all #:run-contained
    ;; keys
    #:key #:make-key #:key-p #:key-keysym #:key-modifiers #:parse-key
    #:key-string #:invalid-key #:invalid-key-text #:invalid-key-token
    #:invalid-key-reason
    ;; keymaps
    #:keymap #:keymap-p #:empty-keymap #:keymap-bind #:keymap-unbind
-   #:keymap-lookup #:keymap-keys #:target-kind)
+   #:keymap-lookup #:keymap-keys #:target-kind
+   ;; focus history
+   #:history-raise #:history-remove)
   (:documentation "L1: pure data and functions. No protocol, no threads but the mailbox lock."))
 
 (defpackage #:orrery.wm
@@ -37,16 +39,20 @@
   (:export
    ;; the WM and its state, for the layers above, the REPL and the tests
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
-   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seat #:wm-outputs
+   #:wm-display-name #:wm-manager #:wm-mailbox #:wm-seats #:wm-outputs
    ;; windows
    #:make-window #:window-proxy #:window-rect #:window-width #:window-height
    #:window-closed-p
+   ;; seats and their focus
+   #:make-seat #:seat-proxy #:seat-keymap #:seat-focus-history
+   #:seat-removed-p #:seat-focus #:focus-window #:previous-window
+   #:forget-window #:*seat* #:current-seat #:*root-keymap*
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
    #:output-height
    ;; the manage and render steps
    #:manage #:render)
-  (:documentation "L2: WM state and the manage and render steps."))
+  (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river
   (:use #:cl

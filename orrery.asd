@@ -19,9 +19,12 @@
                              (:file "layout")
                              (:file "mailbox")
                              (:file "keys")
-                             (:file "keymap")))
+                             (:file "keymap")
+                             (:file "focus-history")))
                (:module "wm"
-                :components ((:file "wm")))
+                :serial t
+                :components ((:file "wm")
+                             (:file "seat")))
                (:module "river"
                 :components ((:file "river")))
                (:module "session"
@@ -46,6 +49,8 @@
                (:file "mailbox")
                (:file "keys")
                (:file "keymap")
+               (:file "focus-history")
+               (:file "seat")
                (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
@@ -54,5 +59,6 @@
   :depends-on ("orrery/tests")
   :pathname "t/"
   :components ((:file "headless")
-               (:file "spike" :depends-on ("headless")))
+               (:file "spike" :depends-on ("headless"))
+               (:file "bindings" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

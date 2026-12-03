@@ -1,0 +1,3 @@
+- ASDF compares source and fasl file-write-date (one-second resolution). A source edited in the same second as the last compile is not recompiled.
+- Seen in SL-002 PHASE-02: a mutation looked green, and the restored source looked red, because the fasls were stale.
+- How to apply: when you mutate a source for a negative control and then restore it, sleep 1.1 s before each edit (or touch the file after the sleep), then run just test.

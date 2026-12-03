@@ -1,0 +1,6 @@
+- Observed in SL-002 PHASE-03: `just lint` printed "caught 1 WARNING / 21 STYLE-WARNING conditions" from red tests and still reported `lint: 0 warnings`. A `(declare ...)` spliced into a `progn` by a test macro also passed lint, then failed at run time as COMPILED-PROGRAM-ERROR.
+- Cause 1: FiveAM's `test` compiles each body with `compile` when the test file's fasl loads. `*compile-file-truename*` is NIL then; only `*load-truename*` is set.
+- Cause 2: ASDF wraps the whole operation in one `with-compilation-unit`, so undefined-function and undefined-variable warnings are reported once, at the end, with neither truename set.
+- Fix (scripts/lint.lisp `warning-source`): attribute a warning to the compile file, else the load file (unless it is the lint script itself), else `:deferred`; skip `/vendor/` files and `sb-kernel:redefinition-warning`. Deferred warnings always count.
+- The same whole-plan compilation unit means a forward reference from one orrery file to a function defined in a later file does not warn.
+- How to apply: when lint seems green but the compile log shows "caught … WARNING", suspect warning attribution before trusting it.

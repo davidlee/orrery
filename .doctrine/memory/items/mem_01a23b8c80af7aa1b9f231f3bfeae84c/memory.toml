@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23b8c80af7aa1b9f231f3bfeae84c"
+memory_key = "mem.fact.orrery.wtype-first-key-drop"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "wtype drops the first key against headless river unless it sleeps first (-s 100)"
+summary = "Each wtype run is a new virtual keyboard; without -s 100, about a third of first keys never reach the client"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["t/headless.lisp"]
+globs = []
+commands = ["just integration"]
+tags = ["wtype", "integration", "flaky"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "159317f57ef0f57ebd53683e10ad029ea2be8cc4"
+ref_name = ""
+checkout_state_id = "d6cc5b0ebfcd7cad21cf39ffeed6fea0b929160a6b5e3116717b62de030d3991"
+base_commit = "cf8753efe84fbbf59a9cb590f088c04a72e1ca16"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

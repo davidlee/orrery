@@ -46,3 +46,114 @@
      (start :display ,display)
      (unwind-protect (progn ,@body)
        (stop))))
+
+;;; A session: the two fixtures above, plus a temporary directory of our own
+;;; for the files the test windows record what is typed into them.
+
+(defvar *session-directory* nil
+  "The temporary directory of the innermost WITH-SESSION body.")
+
+(defun fresh-session-directory ()
+  "A new, empty temporary directory, named uniquely for the moment."
+  (ensure-directories-exist
+   (merge-pathnames (format nil "orrery-session-~D-~D/"
+                            (get-universal-time) (random 1000000))
+                    (uiop:temporary-directory))))
+
+(defun call-with-session (function)
+  "Call FUNCTION with the display name of a fresh headless river that orrery
+manages, and a fresh temporary *SESSION-DIRECTORY*, deleted afterwards."
+  (with-headless-river (display)
+    (with-orrery (display)
+      (let ((*session-directory* (fresh-session-directory)))
+        (unwind-protect (funcall function display)
+          (uiop:delete-directory-tree *session-directory*
+                                      :validate t :if-does-not-exist :ignore))))))
+
+(defmacro with-session ((display) &body body)
+  "Run BODY with DISPLAY bound as CALL-WITH-SESSION describes."
+  `(call-with-session (lambda (,display) ,@body)))
+
+(defmacro in-wm (&body body)
+  "Run BODY on the WM thread, inside a manage sequence."
+  `(call-in-wm (lambda () ,@body)))
+
+;;; Typing keys: wtype uploads a one-level keymap and injects the events.
+
+(defparameter *wtype-modifier-names*
+  '(("Super" . "logo") ("Ctrl" . "ctrl") ("Alt" . "alt") ("Shift" . "shift"))
+  "orrery's modifier names, and the names wtype takes for them.")
+
+(defun wtype-arguments (key-string)
+  "The wtype arguments for KEY-STRING, after the program name itself."
+  (let* ((tokens (uiop:split-string key-string :separator "+"))
+         (modifiers (mapcar (lambda (name)
+                              (or (cdr (assoc name *wtype-modifier-names*
+                                              :test #'string=))
+                                  (error "wtype has no modifier ~S (in ~S)."
+                                         name key-string)))
+                            (butlast tokens))))
+    (append (loop for modifier in modifiers collect "-M" collect modifier)
+            (list "-k" (car (last tokens)))
+            (loop for modifier in (reverse modifiers)
+                  collect "-m" collect modifier))))
+
+(defun press (display key-string)
+  "Type KEY-STRING, such as \"Super+Shift+q\", into DISPLAY with wtype.
+
+Each wtype run is a new virtual keyboard, and river drops about one first key
+in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
+40 runs."
+  (uiop:run-program (append (list "env" (format nil "WAYLAND_DISPLAY=~A" display)
+                                  "wtype" "-s" "100")
+                            (wtype-arguments key-string))
+                    :output :string :error-output :string))
+
+;;; Recording windows: a foot running cat, with a file of its own, so a test
+;;; can see from the client side which window river gave the keyboard to.
+
+(defvar *recording-windows* 0
+  "How many recording windows this image has made, for unique file names.")
+
+(defun spawn-recording-window ()
+  "Spawn a foot running cat > FILE, and return FILE, which gets typed text."
+  (let ((file (merge-pathnames (format nil "window-~D.txt" (incf *recording-windows*))
+                               *session-directory*))
+        (before (in-wm (length (wm-windows *wm*)))))
+    (spawn (format nil "foot sh -c ~A"
+                   (uiop:escape-shell-token
+                    (format nil "cat > ~A"
+                            (uiop:escape-shell-token
+                             (uiop:native-namestring file))))))
+    (unless (wait-for (lambda () (> (in-wm (length (wm-windows *wm*))) before)))
+      (error "No recording window appeared: the WM still reports ~D window~:P."
+             before))
+    file))
+
+(defun typed-text (file)
+  "What has been typed into FILE so far, or \"\" when there is no file yet."
+  (if (probe-file file) (uiop:read-file-string file) ""))
+
+(defun type-line (display key)
+  "Press KEY, then Return, so a recording window writes the line to its file."
+  (press display key)
+  (press display "Return"))
+
+;;; The recording command: a test command that notes which seat it ran for,
+;;; so a binding test can see a press reach orrery.
+
+(defvar *recorded-seats* '()
+  "Proxies of the seats RECORD-SEAT ran for, newest first. WM thread only.")
+
+(defun record-seat ()
+  "A command for tests: record the proxy of the seat it runs for."
+  (push (seat-proxy *seat*) *recorded-seats*))
+
+(defun recorded-seats ()
+  "The seat proxies RECORD-SEAT has recorded, oldest first."
+  (in-wm (reverse *recorded-seats*)))
+
+(defmacro with-recording (&body body)
+  "Run BODY with no recordings yet. Use inside WITH-SESSION."
+  `(progn (in-wm (setf *recorded-seats* '()))
+          ,@body))

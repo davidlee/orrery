@@ -37,6 +37,9 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 | PHASE-02 T0 libxkbcommon probe | pi `read` | $0.0005, 2 req | cffi loads libxkbcommon.so.0 under dev-env.sh in the sandbox | none |
 | PHASE-02 T1 contract tests (red) | pi `implement`, fresh | $0.028, 14 req | 14 tests (VT-1/VT-2 names + keysym-lookups, key-prints-readably-tagged); red on undefined functions; 6 ambiguities listed, none blocking | `(= #xff0d (keysym-from-name "return"))` errors on the correct NIL — test could never pass; `target-kinds` let-bound the keymap special (tests dynamic, not global, value). Both fixed by orchestrator |
 | PHASE-02 T2 implementation (green) | pi `implement`, fresh (separate from T1) | $0.035, 20 req | xkb.lisp, keys.lisp, keymap.lisp, asd, packages; all green first pass; no test edits; open choices listed (report wording, keysym-name NIL on invalid, unbind returns same keymap) | none found |
+| PHASE-03 T1 contract unit tests (red) | pi `implement`, fresh | $0.023, 11 req | 8 tests (VT-1..VT-3) red on undefined functions; ambiguities listed | `closed-window-falls-back-per-seat` asserted `(null (history-remove '(w2 w3) 'w1))` — could never pass; removed by orchestrator |
+| PHASE-03 T3 integration harness | pi `implement`, fresh, parallel with T1 | $0.044, 33 req | with-session, in-wm, press/wtype-arguments, spawn-recording-window, typed-text; t/bindings.lisp; spike refactor | `with-session` spliced BODY into a `progn`, so `(declare (ignore display))` was a compile error at run time; lint did not catch it (see below). Orchestrator rewrote it as call-with-session + lambda |
+| PHASE-03 T2 implementation (green) | pi `implement`, fresh (separate from T1) | $0.033, 25 req | focus-history, run-contained, seat.lisp, wm/river/packages/asd; green first pass, no test edits; moved send-focus into seat.lisp (struct accessor inlining warning when called from wm.lisp) | kept `set-difference` in reap-closed-windows (order not kept; the order picks the master); exported 4 symbols with no user yet. Both fixed by orchestrator |
 
 ## PHASE-01 verification (VA-3, 2026-12-03, orchestrator)
 
@@ -56,11 +59,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 - parse-key docstring read against EX-2: Super+exclam, Super+Shift+1, Super+plus present.
 - Open for audit: a NIL target passes keymap-bind's (or symbol function) check, and keymap-lookup cannot tell it from unbound (design-level). target-kind reads symbol-value (dynamic), the design says "global value" — same for REPL use; the test sets the global value.
 
+## PHASE-03 verification (VA-1..VA-3, 2026-12-03, orchestrator)
+
+- `just test`: 293 checks, 0 failures. Each VT-1..VT-3 name run by name via `fiveam:run!` → T: raise-moves-to-front, raise-new-window, remove-drops-window, previous-is-second, current-seat-prefers-bound-seat, current-seat-skips-removed, closed-window-falls-back-per-seat, run-contained-continues-after-error.
+- `just integration`: 12 checks, 0 failures (5 consecutive green runs after the wtype fix). VT-4: unbound-text-reaches-newest-window, call-in-wm-resignals-error, plus recording-command-records-seat (exercises the recording fixture).
+- `just lint`: 0 warnings, 0 layer violations — after fixing lint itself (below).
+- Pre-phase run (src unchanged, new tests in place): integration 10/10 green, so call-in-wm-resignals-error passes before and after (EX-7); the focus test also passed on the old single-seat code.
+- VA-1: `send-focus` removed from manage → unbound-text-reaches-newest-window red ("Older: \"\" Newest: \"\""); restored → green.
+- Unit negative controls: forget-window over the first seat only → closed-window-falls-back-per-seat red; run-contained as `ignore-errors` over mapc → run-contained-continues-after-error red. Restored → green.
+- VA-2 (read): seat handler appends a record; removed handler sets removed-p, clears keymap, destroys nothing; reap-removed-seats destroys the proxy and drops the record; request-close sends river_window_v1.close; wtype-arguments maps Super→logo, Ctrl→ctrl, Alt→alt, Shift→shift, releases reversed. Conform to EX-3, EX-5, EX-6.
+- EX-6: `direnv exec . wtype -h` runs (wtype in dev-tools px4xvcpm…); `.doctrine/state/dev-env.sh` XDG_DATA_DIRS repointed; lib paths unchanged.
+- C-77 assumption confirmed: cat in foot writes a typed line on Return.
+- Findings:
+  - **Lint gap (PHASE-01 defect, fixed):** FiveAM compiles test bodies at load time and ASDF defers undefined-name warnings to the end of the plan, so neither had `*compile-file-truename*` and lint counted 0 of 22 warnings. scripts/lint.lisp now attributes to the compile file, else the load file, else :deferred (mem.fact.orrery.fiveam-load-time-compile-lint).
+  - **wtype drops the first key** of about one run in three against headless river (each run is a new virtual keyboard); `-s 100` lost none in 40. `press` now passes `-s 100`. Probe in notes only; the PHASE-06 Shift-path tests rely on press.
+  - Exports trimmed to current users: seat, seat-bindings, reap-removed-seats, request-close stay internal until PHASE-04/05 use them.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · PHASE-02 complete · next /phase-plan PHASE-03
+fresh-as-of: 2026-12-03 · PHASE-03 complete (see § PHASE-03 verification) · next /phase-plan PHASE-04 (orchestration via /super-orchestrator)
 
 ### Produced
+- PHASE-03: src/model/focus-history.lisp, run-contained (src/model/mailbox.lisp), src/wm/seat.lisp, seats in src/wm/wm.lisp + src/river/river.lisp; t/focus-history.lisp, t/seat.lisp, t/bindings.lisp; harness in t/headless.lisp (with-session, in-wm, press, spawn-recording-window, typed-text, type-line, recording command); wtype in flake.nix; lint fix in scripts/lint.lisp
 - PHASE-02: src/foreign/xkb.lisp, src/model/keys.lisp, src/model/keymap.lisp, t/keys.lisp, t/keymap.lisp
 - PHASE-01: src/packages.lisp (7 packages), src/<layer>/ moves, scripts/layers.lisp (orrery/layers), lint layer check, t/layers.lisp
 - Scope: slice-002.md (ceeebcb2; revised in design, uncommitted)
@@ -75,6 +95,10 @@ fresh-as-of: 2026-12-03 · PHASE-02 complete · next /phase-plan PHASE-03
 - RV-004 (plan review: commitments, F-1..F-21), RV-005 (plan review: sequencing, F-1..F-16): all verified, both concluded
 
 ### Learned
+- mem.fact.orrery.fiveam-load-time-compile-lint: lint missed test-body and deferred warnings until PHASE-03 (fixed)
+- mem.fact.orrery.wtype-first-key-drop: press passes -s 100
+- cat-in-foot assumption (C-77) confirmed; VA-1 confirmed client-side focus test needs the focus_window send
+- mem.fact.orrery.asdf-mtime-negative-controls: sleep >1 s between mutation and just test (PHASE-02)
 - mem.fact.orrery.pi-sandbox-dev-env: pi sandbox needs .doctrine/state/dev-env.sh; integration is orchestrator-only
 - mem.fact.wayland.protocol-reload-clobbers-handlers (E4)
 - mem.fact.orrery.agent-shell-dev-env: run just/sbcl via `direnv exec .`
@@ -84,11 +108,13 @@ fresh-as-of: 2026-12-03 · PHASE-02 complete · next /phase-plan PHASE-03
 - research.md § Experiments: wtype drives headless river's virtual keyboard into xkb bindings (Q1 settled)
 
 ### Open
-- Further design review: none needed (2026-12-03). RV-003 (GPT, cross-checked by pi) verified F-1..F-3; residual risk is empirical, not design: first red integration run must confirm wtype Shift path, cat-in-foot line delivery, and that skipping the focus_window request makes the client-side focus test fail (F-3 negative control).
-- Next: /phase-plan PHASE-03 (seats, focus history, contained mailbox; integration harness), then /execute via /pi-orchestrate. PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
+- Further design review: none needed (2026-12-03). Residual empirical risk: wtype Shift path (PHASE-06). cat-in-foot and the F-3 control were confirmed in PHASE-03.
+- Next: /phase-plan PHASE-04, driven by /super-orchestrator (handover via /sketch-orchestration). PHASE-01 VT-2 reads UNATTRIBUTABLE by design (unchanged regression test)
+- PHASE-04/05 must export what they start to use: seat, seat-bindings (04), request-close (05); reap-removed-seats stays internal
+- send-focus lives in seat.lisp: calling a seat struct accessor from wm.lisp (compiled first) warns that it could not be inlined
 - Audit candidates (PHASE-02): NIL target accepted by keymap-bind; target-kind uses symbol-value not the global value
 - Raiser acts (verify/conclude) by the orchestrator need the user's explicit permission (classifier block on RV-003; user granted for RV-004/RV-005 2026-12-03)
-- Plan assumptions to verify at first red run: cat-in-foot (PHASE-03), river accepts 2nd WM connection after stop (PHASE-04 keymap-survives-restart, fallback stated), wtype Shift path (PHASE-06 shift-binding-fires)
+- Plan assumptions to verify at first red run: river accepts 2nd WM connection after stop (PHASE-04 keymap-survives-restart, fallback stated), wtype Shift path (PHASE-06 shift-binding-fires)
 - User ruling 2026-12-03 (RV-003 F-2): defkeymap resets on reload (defparameter semantics), not seed-once
 - DEC-008 unverified: river accepting two seats focusing one window
 - Test-helper review during the slice (DEC-016)

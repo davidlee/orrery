@@ -9,6 +9,25 @@
     (is (equal '(1 2) (take-all box)))
     (is (null (take-all box)))))
 
+(test run-contained-continues-after-error
+  ;; An error in one item is reported as a warning and the rest still run
+  ;; (DEC-009): the WM thread must not lose the later work.
+  (let ((ran '())
+        (warnings '()))
+    (flet ((record (item) (push item ran)))
+      (handler-bind ((warning (lambda (condition)
+                                (push condition warnings)
+                                (muffle-warning condition))))
+        (run-contained
+         (list (lambda () (record :one))
+               (lambda () (error "boom"))
+               (lambda () (record :three))))))
+    ;; the earlier and later items ran, in order; the failing one did not stop them
+    (is (equal '(:one :three) (reverse ran)))
+    ;; exactly one warning, and it names the condition
+    (is (= 1 (length warnings)))
+    (is (search "boom" (princ-to-string (first warnings))))))
+
 (test concurrent-posts-are-not-lost
   (let ((box (make-mailbox)))
     (mapc #'sb-thread:join-thread

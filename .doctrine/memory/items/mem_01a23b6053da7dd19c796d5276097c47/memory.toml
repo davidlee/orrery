@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23b6053da7dd19c796d5276097c47"
+memory_key = "mem.fact.orrery.asdf-mtime-negative-controls"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "ASDF skips recompiling a source edited in the same second as its fasl"
+summary = "Negative-control runs must wait more than 1 s between edit and just test, or ASDF reuses the stale fasl"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["src", "t"]
+globs = []
+commands = ["just test"]
+tags = ["negative-control"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "38bc29ea9103ddc63c40eb88064eda91ffc37a8c"
+tree = "a3fd84e79834e5af28d697c4aca910c140a36fe9"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "38bc29ea9103ddc63c40eb88064eda91ffc37a8c"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-002"
+

@@ -27,11 +27,12 @@
    (thread :accessor wm-thread)
    (mailbox :initform (make-mailbox) :reader wm-mailbox)
    (finished-p :initform nil :accessor wm-finished-p)
-   (seat :initform nil :accessor wm-seat)
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "In arrival order: the first is the master.")
-   (focus :initform nil :accessor wm-focus)))
+   (seats :initform '() :accessor wm-seats
+          :documentation "Seat records in arrival order: the first live one
+is the primary seat.")))
 
 (defvar *wm* nil
   "The running WM, or NIL.")
@@ -46,31 +47,32 @@
 ;;; Manage sequence: window management state.
 
 (defun manage (wm)
-  (mapc #'funcall (take-all (wm-mailbox wm)))
+  (run-contained (take-all (wm-mailbox wm)))
   (reap-closed-windows wm)
   (adopt-new-windows wm)
+  (reap-removed-seats wm)
   (arrange wm)
-  (when (and (wm-seat wm) (wm-focus wm))
-    (river-seat-v1-focus-window (wm-seat wm) (window-proxy (wm-focus wm)))))
+  (send-focus wm))
 
 (defun reap-closed-windows (wm)
   (let ((closed (remove-if-not #'window-closed-p (wm-windows wm))))
     (when closed
       (dolist (window closed)
         (river-node-v1-destroy (window-node window))
-        (river-window-v1-destroy (window-proxy window)))
-      (setf (wm-windows wm) (set-difference (wm-windows wm) closed))
-      (when (member (wm-focus wm) closed)
-        (setf (wm-focus wm) (car (last (wm-windows wm))))))))
+        (river-window-v1-destroy (window-proxy window))
+        ;; Each seat falls back to the next window in its own history.
+        (forget-window wm window))
+      (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
 (defun adopt-new-windows (wm)
-  (dolist (window (wm-windows wm))
-    (when (window-new-p window)
-      (setf (window-new-p window) nil
-            (wm-focus wm) window)
-      ;; Tiled windows fill the size proposed, rather than snapping to
-      ;; their own increments (a terminal's cell grid, say).
-      (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right)))))
+  (let ((seat (primary-seat wm)))
+    (dolist (window (wm-windows wm))
+      (when (window-new-p window)
+        (setf (window-new-p window) nil)
+        (when seat (focus-window seat window))
+        ;; Tiled windows fill the size proposed, rather than snapping to
+        ;; their own increments (a terminal's cell grid, say).
+        (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))))))
 
 (defun arrange (wm)
   (let ((area (wm-area wm))

@@ -37,8 +37,7 @@
   (setf (wm-outputs *wm*) (append (wm-outputs *wm*) (list (make-output proxy)))))
 
 (defmethod river-window-manager-v1-seat ((manager river-window-manager-v1) proxy)
-  (unless (wm-seat *wm*)
-    (setf (wm-seat *wm*) proxy)))
+  (setf (wm-seats *wm*) (append (wm-seats *wm*) (list (make-seat proxy)))))
 
 ;;; river_window_v1
 
@@ -74,7 +73,14 @@
 
 ;;; river_seat_v1
 
+(defun seat-of (proxy)
+  (find proxy (wm-seats *wm*) :key #'seat-proxy))
+
 (defmethod river-seat-v1-removed ((proxy river-seat-v1))
-  (when (eq proxy (wm-seat *wm*))
-    (setf (wm-seat *wm*) nil))
-  (river-seat-v1-destroy proxy))
+  ;; Mark the seat and destroy nothing: reconcile destroys its bindings and
+  ;; reap-removed-seats its proxy, the only request river honours on a removed
+  ;; seat (DEC-007).
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (setf (seat-removed-p seat) t
+            (seat-keymap seat) nil))))

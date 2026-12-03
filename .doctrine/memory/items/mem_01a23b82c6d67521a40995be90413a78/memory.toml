@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23b82c6d67521a40995be90413a78"
+memory_key = "mem.fact.orrery.fiveam-load-time-compile-lint"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "FiveAM test bodies compile at load time; lint must count load-time and deferred warnings"
+summary = "FiveAM's `test` compiles its body with `compile` while the fasl loads, so warnings there have no *compile-file-truename*; undefined names surface only at the end of ASDF's compilation unit"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["scripts/lint.lisp", "t"]
+globs = []
+commands = ["just lint"]
+tags = ["lint", "fiveam", "asdf"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "159317f57ef0f57ebd53683e10ad029ea2be8cc4"
+ref_name = ""
+checkout_state_id = "20c70ac4bd0767494771503d63b7c4e07d40d004893b237238ee848eb5431238"
+base_commit = "cf8753efe84fbbf59a9cb590f088c04a72e1ca16"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

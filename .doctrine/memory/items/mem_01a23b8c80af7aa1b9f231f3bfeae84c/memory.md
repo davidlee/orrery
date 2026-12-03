@@ -1,0 +1,4 @@
+- Observed in SL-002 PHASE-03: `wtype -k b -k Return` repeated 20 times into a foot running `cat > FILE` on headless river delivered 11–14 of 20 keys; `-d 30` alone did not help. With `-s 100` (sleep 100 ms before the first key) 20/20 arrived, in two trials.
+- Symptom: a typed line lands as a bare newline, or the text appears to go to the wrong window. This looks like a focus race, but it is not one.
+- Each wtype run creates a new virtual keyboard and uploads its own keymap. The first key sometimes arrives before that keyboard is usable. The mechanism is inferred, not traced in the river source.
+- How to apply: the `press` helper in t/headless.lisp passes `-s 100`. Any new wtype call in the tests must do the same. Not yet shown for river-side xkb binding matching (PHASE-06): if a binding test is flaky, check this first.

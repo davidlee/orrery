@@ -16,3 +16,11 @@
   "Remove and return every posted item, oldest first."
   (sb-thread:with-mutex ((mailbox-lock mailbox))
     (nreverse (shiftf (mailbox-items mailbox) '()))))
+
+(defun run-contained (thunks)
+  "Call each of THUNKS in order. An error in one is reported as a warning and
+the rest still run."
+  (dolist (thunk thunks)
+    (handler-case (funcall thunk)
+      (error (condition)
+        (warn "orrery: mailbox item ~S failed: ~A" thunk condition)))))

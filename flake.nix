@@ -41,6 +41,7 @@
         just
         river # nested compositor for development; share/river-protocols
         foot # a terminal to spawn inside the nested river
+        wtype # types keys into headless river in the integration tests
       ]);
 
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
