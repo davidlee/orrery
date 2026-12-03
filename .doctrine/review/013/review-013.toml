@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Second pass: read the dispositions of F-1..F-8 and the revised PHASE-09..11 in plan.toml (EN-2, EX-1..14 of PHASE-09; EX-1..11 and VT-5/6 of PHASE-10; EX-1, EX-9 of PHASE-11). Reproduced in SBCL that the F-1 resolution (a NIL-accepting defun over a private struct slot, called forward from wm.lisp) compiles with 0 warnings. Checked the revised model load order against rules.lisp references, and ran verify-vt 3 (PHASE-01..07 all PASS). New PHASE-09/EX-14 (O(H+N) active-child, VT-8) keeps active-child's signature and is local to plan.lisp and t/properties.lisp; it sits in EX-13's second step and does not depend on PHASE-10. No sequencing problem."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-10 EX-3 with EX-4 leaves arrange needing a forward struct accessor; no-notinline cannot hold under POL-001 as written"
 detail = """
@@ -36,9 +42,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-3: the history slot becomes private (%focus-history) and seat-focus-history becomes a NIL-accepting defun in seat.lisp. I reproduced the pattern in SBCL in one compilation unit: a.lisp calls seat-focus-history; b.lisp defines the defstruct with %focus-history and then the defun. Result: 0 warnings. The live tree already makes forward defun calls from wm.lisp to seat.lisp (primary-seat, focus-window) and lint is clean. EX-4 reads seat-focus through it; VT-5 and VA-1 cover it."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10 EX-6 guard reads an unbound slot: the wm thread slot has no initform"
 detail = """
@@ -58,9 +69,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-10/EX-6 — thread slot :initform nil; one guard in wm.lisp used by current-cell and current-seat."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-6: thread slot gets :initform nil; one guard in wm.lisp (loads before seat.lisp) serves current-cell and current-seat; nil means no check. Session.lisp unchanged."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09 load order: resize.lisp before builtin-rules.lisp makes master-stack-move-edge depend forward on master-ratio; evaluate-or-warn's home is unstated"
 detail = """
@@ -80,9 +96,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: model order lists, geometry, rule, tree, builtin-rules, resize, plan (PHASE-09/EX-12); evaluate-or-warn to cell.lisp (PHASE-10/EX-2)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-12 order lists, geometry, rule, tree, builtin-rules, resize, plan. builtin-rules refers to its handlers only as quoted symbols in traits (rules.lisp:106-114), and its rule bodies need only split-weighted, rect and placement. resize's master-stack-move-edge calls master-ratio backward. PHASE-10/EX-2 moves evaluate-or-warn to cell.lisp beside replan."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Fixtures (F-16) land after PHASE-10 writes the most new WM tests; moving them earlier avoids rewriting those tests twice"
 detail = """
@@ -102,9 +123,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: fixtures are PHASE-10/EX-11 (after EX-1) with VT-6; PHASE-11/EX-1 migrates existing tests."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-11 (after EX-1) adds t/fixtures.lisp and VT-6; PHASE-11/EX-1 migrates existing tests. Caution for the implementer: fixtures.lisp loads before t/tree-literal.lisp, so make-test-wm may call tree-of only at run time (a forward function call is fine) and must not use tree-literal's macros (with-rules, with-rule-functions)."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09 changes manage-sequence code but lacks PHASE-10's integration-host entry criterion"
 detail = """
@@ -124,9 +150,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-09/EN-2 integration host."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EN-2 adds the integration-host entry criterion naming reap, adopt, binding reconciliation and tree edits."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09 is two phases: behaviour-preserving moves/renames and defect fixes; one TDD pass carries 12 exit criteria over ~15 files"
 detail = """
@@ -146,9 +177,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: one phase, ordered — PHASE-09/EX-13 puts moves and renames first, green and committed, then the defect fixes; PHASE-09/VA-2 records the checkpoint. Not split, so phase ids stay as authored."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-13 orders moves/renames (EX-5,6,9,11,12) first, green and committed, then the red-test-led fixes (EX-1..4,7,8,10,14); VA-2 records the checkpoint commit. Ordering inside one phase meets the concern."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "VT keyword upkeep misses PHASE-05/VT-2 cell-plan under PHASE-11/EX-4 and PHASE-01/VT-2 tree-remove under PHASE-09/EX-8"
 detail = """
@@ -168,9 +204,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-09/EX-11 adds tree-remove -> tree-remove-windows; PHASE-11/EX-9 covers cell-plan."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-11 adds PHASE-01/VT-2 tree-remove -> tree-remove-windows; PHASE-11/EX-9 makes PHASE-05/VT-2 cell-plan and PHASE-07/VT-1 skip-event follow EX-4. verify-vt 3 currently shows all 13 PHASE-01..07 VTs PASS."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-10 EX-1 should name the request-recording seam that already exists in t/"
 detail = """
@@ -189,6 +230,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-10/EX-1 names with-rule-functions and forbids a src seam."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-1 names with-rule-functions (t/tree-literal.lisp, precedent t/commands.lisp:218) and forbids a src seam."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

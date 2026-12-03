@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-read all 10 responses; checked revised plan.toml PHASE-09..11 (incl. new EX-13/EX-14, PHASE-10/EX-11, PHASE-11/EX-9), plan.md sequencing/notes, appended commitment-ledger variances (C-09..C-111, C-12) and proof rows for new VT/EX; ran verify-vt 3 (earlier phases all PASS; new VTs fail as expected pre-implementation)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-10 EX-3 and EX-4 contradict on primary-focus-history: arrange's history read has no home without a notinline"
 detail = """
@@ -45,9 +51,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan per user decision (2026-12-04, reply '1. yes'): PHASE-10/EX-3 makes the seat's history slot private (seat-%focus-history, used only in seat.lisp) and seat-focus-history a plain function accepting NIL; arrange calls (seat-focus-history (primary-seat wm)), a warning-free forward call to a function. EX-4 keeps primary-focus-history's removal; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. Also the seam for context/output-scoped history (DEC-008, IMP-003)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-3 now names the history read: private seat-%focus-history in seat.lisp, seat-focus-history a NIL-accepting function, arrange calls (seat-focus-history (primary-seat wm)); EX-4 consistent; VT-5 adds (seat-focus-history nil); VA-1 greps the private accessor. User decision."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09/EX-1 drops F-2's third leg: readers still hand out the live children, params and plan lists, now widened on the facade"
 detail = """
@@ -70,9 +81,14 @@ role = "responder"
 disposition = "tolerated"
 response = "User decision (2026-12-04, reply '2. agreed, a)'): readers keep returning the stored lists; PHASE-09/EX-1 requires their docstrings, the facade notes and README to say the lists are shared and must not be modified. No copying readers. Recorded in plan.md Names."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-1 now states readers return shared lists by documented convention (docstrings, facade notes, README); user decision 2026-12-04. Objective/EX-1 no longer overclaim."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10/EX-8 omits container-rule, so a :move-edge handler still cannot rebuild its container through the facade (F-15)"
 detail = """
@@ -95,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-10/EX-8 and VT-4 add container-rule."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-8 and VT-4 include container-rule."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09/EX-4 names three rebuild sites, but its equalp property also needs set-rule, set-weight and set-param no-ops"
 detail = """
@@ -124,9 +145,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-09/EX-4 names set-rule, set-param, set-weight with the current value, and the property uses the tree literal's printed form, not equalp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-4 names set-rule/set-param/set-weight with current value (tree.lisp:183,185-187,207-209) and uses the tree literal's printed form instead of equalp."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-11 has no VT-keyword follow-up: F-25's helpers can remove cell-plan and skip-event from t/arrangement.lisp"
 detail = """
@@ -149,9 +175,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-11/EX-9 keeps PHASE-05/VT-2 (cell-plan) and PHASE-07/VT-1 (skip-event) keywords in step."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-11/EX-9 keeps PHASE-05/VT-2 cell-plan and PHASE-07/VT-1 skip-event keywords in step; proved by PHASE-11/VA-2 (verify-vt)."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-10/EX-2 replan omits C-72's empty-first and where evaluate-or-warn lives"
 detail = """
@@ -174,9 +205,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-10/EX-2 — replan empties first (C-72; the non-error-condition test stays as a replan test); evaluate-or-warn moves to cell.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10/EX-2: replan empties first (C-72), the non-error-condition test stays as a replan test, evaluate-or-warn moves to cell.lisp."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-09/EX-8 'Resolves IMP-020' overstated: active-child stays O(H x N)"
 detail = """
@@ -199,9 +235,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in plan: PHASE-09/EX-8 no longer claims IMP-020; plan.md notes IMP-020 stays open (allocation removed, O(H x N) search remains)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Superseded: PHASE-09/EX-8 no longer claims IMP-020; new EX-14 gives O(H + N) active-child with a reference-agreement property (VT-8, proof row present) and a C-12 realisation variance; the overstatement is gone."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Variance rows missing for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108; C-111 misclassed and misattributed"
 detail = """
@@ -234,9 +275,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed in commitment ledger: realisation variances appended for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108; C-111 re-recorded as intent with corrected phase attribution (append-only; supersedes the earlier row)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Ledger appends realisation variances for C-09, C-17, C-41, C-63, C-67, C-79, C-87, C-89, C-108 and an intent row for C-111 with corrected attribution, superseding the earlier row."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-09 scope: plan.md understates its src/wm changes; VA-1's 'layout tree' grep exceeds EX-9's scope"
 detail = """
@@ -261,9 +307,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed: plan.md lists PHASE-09's src/wm and packages.lisp touches; EX-9 widens 'layout tree' to src/ and t/ (README in PHASE-10/EX-5)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "plan.md PHASE-09 bullet lists bindings.lisp, cell.lisp, wm.lisp, packages.lisp; EX-9 widens 'layout tree' to src/ and t/, matching VA-1; README in PHASE-10/EX-5."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "VT teeth and ambiguity: align refusal, gen-edit-root, README call-in-wm, table-text keyword, F-1 render sequence"
 detail = """
@@ -290,6 +341,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed: PHASE-09/VT-7 (align refusal, t/geometry.lisp); VT-4 keyword nested-edit-root; PHASE-10/VA-1 reads README's call-in-wm examples; PHASE-11/VT-2 keys on *share-axes*; PHASE-10/EX-1 spells the sequence arrange, render, focus change, arrange, render."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/VT-7 (align refusal, t/geometry.lisp), VT-4 keyword nested-edit-root, PHASE-10/VA-1 reads README call-in-wm, PHASE-11/VT-2 keys on *share-axes*, PHASE-10/EX-1 spells arrange, render, focus change, arrange, render."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
