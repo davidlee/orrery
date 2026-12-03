@@ -811,9 +811,8 @@ reconciliation, not now:
 
 ### Open items carried into planning
 
-- SL-002 is at reconciliation (RV-006 is concluded). If reconciliation
-  moves `src/wm/` or the command conventions, re-check § Cell and
-  § Commands.
+- SL-002 closed on 2026-12-04 without changing `src/` after this design
+  read it, so § Cell and § Commands stand.
 - How much of adopt can be unit-tested without a river proxy depends on
   SL-002's fixtures. Reap's proxy destruction is covered by integration
   tests 4 and 5.

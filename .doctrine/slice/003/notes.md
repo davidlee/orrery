@@ -49,11 +49,11 @@ Knowledge: CON-001 (pointer actions also available by key).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design reviewing (run rev 33) · b89a6947
+fresh-as-of: 2026-12-04 · design reviewing (run rev 34) · b89a6947
 
 ### Produced
 
-- design.md (9 sections; revised for RV-007 and adopted at run rev 33); RV-007 (design review)
+- design.md (9 sections; revised for RV-007 and adopted at run rev 34); RV-007 (design review)
 - CON-001; QUE-006; CHR-003; IMP-018; IMP-019; RSK-001
 - slice-003.md scope amended; research baseline restamped
 
@@ -75,7 +75,5 @@ fresh-as-of: 2026-12-04 · design reviewing (run rev 33) · b89a6947
   its criterion is on the ledger for `/plan`); F-5 awaits the user on RSK-001
 - User acts still to record: section-reviewed, review-disposed, design-accepted
 - QUE-006; RSK-001
-- SL-002 at reconcile: re-check design § Cell and § Commands if it moves
-  `src/wm/` or the command conventions
 - Governance wording deferred to reconciliation: design § Code impact →
   Governance
