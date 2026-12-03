@@ -9,12 +9,19 @@ decides" (protocol XML, `propose_dimensions`). `send-focus`
 history without reading the plan, so such a window can hold focus and
 receive typing while hidden.
 
-Reach: not from SL-003's commands (edge moves floor at 1/20 of the
-container). Only from `tree-set-weight` with an extreme ratio, or a
-`share` with more children than pixels.
+Reach (corrected 2026-12-04, RV-007 F-5): SL-003's commands can produce it.
+The edge-move floor is 1/20 of the extent the current rule divides, and
+weights are kept across rule changes. A window at the stack floor under
+`master-stack` can be 1/200 of the width under `share-h`. Replay: `share-h`
+with A, B, C; shrink A and C to the floor; promote B; cycle to
+`master-stack`; shrink A's bottom edge to the floor; cycle back to
+`share-h`. On an 80 px wide output A is 0.4 px and rounds to zero. More
+rounds reach it on a wider output. Also from `tree-set-weight` with an
+extreme ratio, or a `share` with more children than pixels.
 
 Accepted for SL-003 by the user (2026-12-04): deferred unless testing
-shows something untoward.
+shows something untoward. That acceptance was given on the earlier claim
+that no command could reach the state.
 
 Fixes, smallest first:
 

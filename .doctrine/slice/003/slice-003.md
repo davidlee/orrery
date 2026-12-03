@@ -49,7 +49,9 @@ uses.
   `overlay`, each named by a symbol so a redefinition at the REPL takes
   effect on the next manage sequence (REQ-001). Each declares its metadata:
   axis, single-child transparency, optional edge-move handler.
-- **Evaluator and plan.** One pure function from (tree, area) to the plan.
+- **Evaluator and plan.** One pure function from (tree, area, focus
+  history) to the plan. A rule result that cannot be sent to river is an
+  evaluation failure.
   Rounding happens once, here. `share` children exactly partition the
   parent.
 - **Cell.** The WM holds one cell that owns the tree. Code is written
@@ -130,9 +132,12 @@ rules, and part of REQ-008 and REQ-014.
   visibility and stacking: river reports sizes only, so no integration
   test can observe them.
 - Headless integration (foot clients), kept thin: windows report the
-  plan's sizes; switching the root to `overlay` shows one window and hides the
-  rest; switching back restores the arrangement; a rule redefined from the
-  test thread changes the arrangement.
+  plan's sizes; switching the root to `overlay` and back restores the
+  arrangement; a rule redefined from the test thread changes the
+  arrangement; a close in a manage sequence that then fails leaves no
+  plan naming the closed window.
+- A human check that `overlay` shows one window and hides the rest: river
+  does not report visibility.
 - `just` test and lint gates green with zero warnings (POL-001).
 
 ## Summary

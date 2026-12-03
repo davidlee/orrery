@@ -49,11 +49,11 @@ Knowledge: CON-001 (pointer actions also available by key).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design reviewing (run rev 32) · c474c054
+fresh-as-of: 2026-12-04 · design reviewing (run rev 33) · b89a6947
 
 ### Produced
 
-- design.md (9 sections, materialised at run rev 29); RV-007 (design review)
+- design.md (9 sections; revised for RV-007 and adopted at run rev 33); RV-007 (design review)
 - CON-001; QUE-006; CHR-003; IMP-018; IMP-019; RSK-001
 - slice-003.md scope amended; research baseline restamped
 
@@ -63,12 +63,17 @@ fresh-as-of: 2026-12-04 · design reviewing (run rev 32) · c474c054
   (`{"provenance":"agent-proposed"}`); declare inquiry nodes first and add
   `needs` in a second apply; resolve with a `cp-` checkpoint that `disposes`
   the inquiry.
+- Revising a materialised design: edit `design.md`, then
+  `doctrine design adopt SL-003 --dry-run --diff` and `adopt --expect <fp>`.
+  `design apply` refuses once the file differs from its watermark.
 - User conduct: one design question per turn; pure-function tests, thin
   end-to-end tests (both in agent memory).
 
 ### Open
 
-- RV-007: 7 findings to disposition (1 blocker, 3 major, 2 minor at handover)
+- RV-007: F-1..F-4, F-6 answered (raiser to verify; F-4 is routed `control`,
+  its criterion is on the ledger for `/plan`); F-5 awaits the user on RSK-001
+- User acts still to record: section-reviewed, review-disposed, design-accepted
 - QUE-006; RSK-001
 - SL-002 at reconcile: re-check design § Cell and § Commands if it moves
   `src/wm/` or the command conventions

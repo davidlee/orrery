@@ -190,8 +190,17 @@ edge-move handler, or the default:
   the other and keeps their sum, so no other child moves.
 - **Floor.** `*minimum-share*` (L1, default 1/20) is the smallest share of
   the container's extent a move may leave. The transfer is clamped so the
-  shrinking side stops at the floor. A side already below it may grow or
-  stay; it is never made smaller.
+  shrinking side stops at the floor. A side already at or below it may
+  grow or stay; a move that would shrink it does nothing.
+
+One function defines the floor, and every handler goes through it:
+
+```lisp
+(clamp-transfer grower giver delta) → the delta actually applied
+;; grower, giver: the two sides' shares of the extent
+;; delta > 0 takes from the giver:  (min delta (max 0 (- giver floor)))
+;; delta < 0 takes from the grower: (- (min (- delta) (max 0 (- grower floor))))
+```
 
 **Default handler**, from the rule's axis trait:
 
@@ -208,7 +217,7 @@ has this edge"; the handler signature does not change.
 
 The shared helper is `(trade-weight children grower giver delta)`. It
 works over the list of children that share the extent, so `master-stack`
-reuses it for its stack.
+reuses it for its stack. It moves the weight that `clamp-transfer` allows.
 
 A later pointer drag (deferred by DEC-017) calls the same edit with a
 delta taken from the motion. QUE-006 holds the deferred question of a
@@ -308,15 +317,24 @@ because a trait belongs to a symbol and the axis is a trait.
 
 | child | edge | effect |
 |---|---|---|
-| master | `:right` | `:ratio` += delta |
-| stack window | `:left` | `:ratio` −= delta |
+| master | `:right` | move the divider: the master takes from the stack |
+| stack window | `:left` | move the divider: the stack takes from the master |
 | stack window | `:top` | trade weight with the stack window above, if any |
 | stack window | `:bottom` | trade weight with the stack window below, if any |
 | any | other | nothing |
 
-  `:ratio` is clamped to `*minimum-share*` … 1 − `*minimum-share*`. The
-  first stack window's `:top` has no neighbour: the master is beside it,
-  not above.
+  The divider is an edge like any other. Its two sides are the master,
+  with share `:ratio`, and the stack, with share 1 − `:ratio`. The new
+  ratio is the old one plus or minus `(clamp-transfer …)` of those two
+  shares, so the floor of § Resize holds here too. Example: with `:ratio`
+  1/100, set at the REPL, shrinking the master does nothing and growing
+  it works.
+
+  With one child there is no stack and so no divider: every edge does
+  nothing, and `:ratio` is not changed. The first stack window's `:top`
+  has no neighbour: the master is beside it, not above.
+- A `:ratio` outside 0 … 1 gives a negative width. The evaluation then
+  fails as any invalid rule result does (§ Evaluator and plan).
 
 **`overlay`.** `ignore-edge-move` returns the container unchanged, so
 weights are not edited while they cannot be seen. Hidden children keep
@@ -345,11 +363,28 @@ For a container with tile `rect` and inherited visibility `visible-p`:
 
 1. No children: contribute nothing.
 2. `active := (active-child container history)`.
-3. Call the rule through its symbol. If it does not return one placement
-   per child, signal `invalid-placements`, an error naming the rule.
+3. Call the rule through its symbol. Signal `invalid-placements`, an
+   error naming the rule, if the result is not one placement per child,
+   or if a placement's rect cannot be sent (below).
 4. For each child and its placement: the child is visible if the placement
    is and `visible-p` is. A container child is evaluated in the
    placement's rect. A window child goes through the leaf step.
+
+**Rects that can be sent.** river's requests carry signed 32-bit integers
+(`propose_dimensions`, `set_position`), and a size out of bounds is the
+protocol error `invalid_dimensions`, which ends the session. A rule is
+live code and may return anything, so the evaluator checks every
+placement before the plan exists:
+
+- `rect`'s width and height are non-negative by type, so a rule that
+  computes a negative size fails inside the rule.
+- `(sendable-rect-p rect)`, in `src/model/geometry.lisp`: after rounding,
+  `x`, `y`, the width, the height and the two far edges each fit a signed
+  32-bit integer. Step 3 signals when it is false.
+
+Both failures happen inside `evaluate`, so `arrange` handles them like any
+rule failure (§ Cell, manage sequence and appliers). Every operation made
+from a plan can therefore be sent.
 
 **Leaf step**, `(leaf-placement rect visible-p)`, the one place geometry is
 finalised:
@@ -420,6 +455,8 @@ The applier contract, complete:
   its rect is centred; a larger one sits at the rect's origin and overlaps
   its neighbour (QUE-005). A window that has reported no size yet (zero)
   sits at the rect's origin. `align` is in `src/model/geometry.lisp`.
+  It returns integers: the centring offset is `(floor difference 2)`, so
+  an odd difference puts the spare pixel on the right or at the bottom.
 - **`(:top focused)`** comes last, and only when `focused` has a visible
   entry in the plan. Overlap from an oversized client makes stacking
   visible, and river's order is undefined until the WM places a node; this
@@ -427,7 +464,12 @@ The applier contract, complete:
 - **Every operation names a window in the plan.** An empty plan gives no
   operations from either function, `:top` included.
 - A zero-area window can still hold keyboard focus. That is RSK-001,
-  deferred; no command in this slice can produce the state.
+  deferred. The resize floor keeps ordinary use away from the state but
+  does not exclude it. Weights are shared by rules that divide different
+  extents: a window at the floor of the stack under `master-stack` is at
+  1/20 of the stack, which can be 1/200 of the width under `share-h`.
+  Alternating resizes under the two rules shrink a share further each
+  round, until it rounds to zero pixels.
 
 <!-- doctrine:section sec-6 -->
 ## Cell, manage sequence and appliers
@@ -448,7 +490,8 @@ L2. Decisions: `inq-cell`, `inq-applier`.
 ```
 
 - The cell is a mutable holder of two immutable values. `edit-tree` is the
-  only writer of the tree; `arrange` is the only writer of the plan.
+  only writer of the tree. The plan has two writers: `arrange` stores it,
+  and `cell-remove-windows` (reap) empties it.
 - `wm` gains one slot, `cell`. With ADR-005's matrix, `current-cell`
   changes how a cell is found and nothing else changes.
 - `*layouts*` (L2, documented): the rules `cycle-layout` steps through,
@@ -475,7 +518,7 @@ what the client took, an observation (QUE-005).
 
 ```
 manage:  run mailbox work, contained        (commands edit the tree here)
-         reap closed windows                tree-remove; forget in every seat
+         reap closed windows                empty plan; tree-remove; forget in every seat
          adopt new windows                  tree-insert; focus; set tiled
          reconcile bindings
          reap removed seats
@@ -483,8 +526,23 @@ manage:  run mailbox work, contained        (commands edit the tree here)
          send focus
 ```
 
-**Reap** removes each closed window from the tree before its proxies are
-destroyed, and from every seat's history as now.
+**Reap**, when any window is closed, runs in this order:
+
+1. `(cell-remove-windows cell closed)`: empty the stored plan, and remove
+   each closed window from the tree.
+2. Forget each in every seat's history, and destroy its proxies, as now.
+
+The plan is emptied before the first proxy is destroyed, so that this
+invariant holds at every exit from the manage sequence: **the stored plan
+names only windows whose proxies are live.** `render` sends requests to
+every window the plan names, and a request to a destroyed proxy is an
+error. The steps after reap can fail before `arrange` runs. Example: a
+keymap variable set to a non-keymap at the REPL makes
+`reconcile-bindings` signal. `manage_finish` is still sent, river starts a
+render sequence, and `render` finds an empty plan and sends nothing.
+
+The plan is not emptied at the start of every manage sequence, because a
+command may read the last plan (directional focus, DEC-018, will).
 
 **Adopt** inserts each new window at the position given by the pure
 function `(insert-position policy focused)`:
@@ -508,16 +566,16 @@ when there is an area:
 send each of (arrange-operations plan)
 ```
 
-- The plan is emptied first, so a failed evaluation can never leave a plan
-  that names a window reaped earlier in the same sequence. The invariant:
-  **the stored plan only names windows in the tree it was evaluated
-  from.**
+- The plan is emptied first, so a failed evaluation leaves no plan. The
+  previous plan may no longer match the tree, and `render` would go on
+  sending it.
 - A failure is contained as a warning, as mailbox work is
   (`run-contained`), so `send-focus` still runs. The warning repeats on
   each manage sequence until the rule is fixed.
 - After a failure the screen stays as river last had it: nothing is
   resized, moved, shown or hidden. A new window appears unplaced. Fixing
-  the rule and calling `refresh` recovers.
+  the rule and calling `refresh` recovers. `refresh` sends `manage_dirty`,
+  and river answers with a manage sequence.
 - `wm-area` stays the one function that computes the usable area: today
   the first sized output's whole rect. Reserved space for a bar (REQ-019)
   later subtracts there; the tree, rules and plan are not involved.
@@ -596,11 +654,11 @@ no unit test can show (user direction, `inq-verify`).
 
 | file | covers |
 |---|---|
-| `t/geometry.lisp` | `split-weighted` (sizes sum to the length; offsets chain exactly), `align` (smaller, equal, larger, unknown size, per axis) |
+| `t/geometry.lisp` | `split-weighted` (sizes sum to the length; offsets chain exactly), `align` (smaller, equal, larger, unknown size, per axis; an odd difference gives integers, spare pixel right or bottom); `sendable-rect-p` at both ends of the 32-bit range, for position, size and far edge |
 | `t/tree.lisp` | each edit, including: unknown window, duplicate insert, `(:after absent)`, swap at the ends, promote on the first child, set-rule keeps params and weights, float weights become rationals, non-positive weight is an error; `normalise` on nested trees (prune, collapse keeps the place's weight, root kept, non-transparent single child kept) |
-| `t/rules.lisp` | each rule on one, two and several children; `master-stack` with one child and with a non-default `:ratio`; `overlay` shows only the active child; traits defaults for an untraited symbol; default edge-move per axis and edge; `master-stack-move-edge` table; the floor (stops at it; a side below it may grow, is never shrunk); `ignore-edge-move` |
-| `t/plan.lisp` | `evaluate` on flat and nested trees; visibility passes down; hidden windows keep rects; zero-area leaf is hidden; wrong placement count signals `invalid-placements` naming the rule; `active-child` (history hit, nested hit, fallback, empty); a rule redefined through its symbol changes the plan; a round trip `master-stack → overlay → master-stack` with a non-default `:ratio` and stack weights returns the same plan; `arrange-operations` and `render-operations` per row of the applier contract; `:top` only for a visible planned window; an empty plan gives no operations |
-| `t/cell.lisp` | `insert-position` table; `edit-tree`; reap and adopt as tree edits where SL-002's WM fixture (`wm-with-seats`) allows without a proxy |
+| `t/rules.lisp` | each rule on one, two and several children; `master-stack` with one child and with a non-default `:ratio`; `overlay` shows only the active child; traits defaults for an untraited symbol; default edge-move per axis and edge; `master-stack-move-edge` table; `clamp-transfer` (stops at the floor in each direction; a side at or below it may grow, is never shrunk); the same two boundaries on the `master-stack` divider, with a `:ratio` below the floor and one above 1 − floor; one child: every edge does nothing and `:ratio` is unchanged; `ignore-edge-move` |
+| `t/plan.lisp` | `evaluate` on flat and nested trees; visibility passes down; hidden windows keep rects; zero-area leaf is hidden; wrong placement count signals `invalid-placements` naming the rule, and so does a rule returning a width of 2³¹; a rule computing a negative size signals; `active-child` (history hit, nested hit, fallback, empty); a rule redefined through its symbol changes the plan; a round trip `master-stack → overlay → master-stack` with a non-default `:ratio` and stack weights returns the same plan; `arrange-operations` and `render-operations` per row of the applier contract; `:top` only for a visible planned window; an empty plan gives no operations |
+| `t/cell.lisp` | `insert-position` table; `edit-tree`; `cell-remove-windows` empties the plan and removes the windows from the tree; adopt as a tree edit where SL-002's WM fixture (`wm-with-seats`) allows without a proxy |
 | `t/seat.lisp` | `focus-last` replaces `focus-previous`; `focus-next` and `focus-previous` wrap in tree order |
 
 **Property tests**, FiveAM's `for-all` under a fixed random state
@@ -626,27 +684,47 @@ give:
 1. **Sizes reach clients.** The sizes clients report equal the plan's.
    Only river can show a proposal was sent and taken.
 2. **`overlay` and back.** Cycle the root to `overlay` and back with a
-   non-default `:ratio`: reported sizes return to the earlier ones, and the
-   connection survives `hide` and `show`.
+   non-default `:ratio`. Under `overlay` every window reports the size of
+   the whole area, which differs from each earlier size: hidden windows
+   are proposed sizes too. Afterwards the reported sizes return to the
+   earlier ones, and the connection survives `hide` and `show`.
 3. **Live redefinition** (REQ-001, replacing the spike's EVD-001 test).
    The test thread redefines a rule function, calls `refresh`, and the
-   reported sizes change.
+   reported sizes change. Between the redefinition and the changed sizes,
+   `refresh` is the only thing the test does that can cause a manage
+   sequence (see the passive observer below).
 4. **Close with a failing rule.** Start with a published plan that
    contains a window W. Give the root a rule that fails only when it sees
    one child fewer. Close W. Then, in the WM: W is gone from the tree, the
    stored plan is empty, and the WM has not finished. Redefine the rule to
-   work, call `refresh`, and the sizes settle. The rule must fail in the
-   same manage sequence that reaps W; a rule that failed earlier would
-   pass on connection survival alone.
+   work, call `refresh`, and the sizes settle; this last leg is observed
+   passively, as in test 3. The rule must fail in the same manage
+   sequence that reaps W; a rule that failed earlier would pass on
+   connection survival alone.
+5. **Close with a failure before `arrange`.** Start with a published plan
+   that contains W. Set the seat's keymap variable to a non-keymap, so
+   `reconcile-bindings` signals in every manage sequence, and have the
+   test skip each such error as a user at the debugger would (the
+   `skip-event` restart). Close W. Then: the stored plan does not name W,
+   the only errors skipped are the injected one, and the WM has not
+   finished. Restore the keymap, call `refresh`, and the sizes settle.
+   Without the emptying in reap, the next render sequence sends to W's
+   destroyed proxy.
 
 ### Human check (recorded in the slice notes)
 
 No test can observe that river drew a window where it was told, or hid
 it: the protocol reports sizes only. In a nested river session
 (`just nested`), with three terminals: each rule looks right; each edge
-move moves the named edge; `overlay` shows one window and `focus-next`
-changes which; an oversized client (a terminal's cell grid is enough) is
-aligned and the focused window is on top.
+move moves the named edge; an oversized client (a terminal's cell grid is
+enough) is aligned and the focused window is on top.
+
+`overlay` needs a check that fails when `hide` or `show` is not sent. An
+opaque window on top covers the others whether they are hidden or not.
+So use terminals with a translucent background (foot's `alpha` colour
+option): under `overlay` only the wallpaper shows through the one visible
+terminal, never another terminal's text; `focus-next` shows the next
+terminal; cycling back to `master-stack` shows all three again.
 
 ### Test helpers
 
@@ -665,6 +743,15 @@ details are settled during implementation (user direction).
   spawn N windows and wait for adoption; redefine a rule for the extent of
   a test and restore it. `t/headless.lisp` already has `with-session`,
   `in-wm` and `wait-for`; extend, do not duplicate.
+- **A passive size observer.** `in-wm` is `call-in-wm`, which sends
+  `manage_dirty`: the same request as `refresh`. A test that polls sizes
+  through `in-wm` re-arranges the windows itself, and would pass with
+  `refresh` removed. Tests 3 and 4 therefore need an observer that reads
+  the sizes river reports without asking for a manage sequence, for
+  example one that records each `dimensions` event as it arrives. The
+  sizes to expect are computed before the step under test.
+- **Skipping WM-thread errors**, for test 5: a way to invoke `skip-event`
+  on an error in the WM thread and record the condition.
 
 ### Gates
 
@@ -677,13 +764,13 @@ and `just integration`. The pi workers' sandbox cannot run integration
 
 | Path | Change |
 |---|---|
-| `src/model/geometry.lisp` | `rect` slots become `rational`; `split-evenly` replaced by `split-weighted`; add `align` |
+| `src/model/geometry.lisp` | `rect` slots become `rational`; `split-evenly` replaced by `split-weighted`; add `align`, `sendable-rect-p` |
 | `src/model/layout.lisp` | removed (`*layout*`, the count-and-area `master-stack`) |
 | `src/model/rule.lisp` | new: `placement`, `rule-traits` and its accessor |
-| `src/model/tree.lisp` | new: `container`, `child`, queries, edits, `normalise`, `tree-move-edge`, default edge-move, `trade-weight`, `*minimum-share*` |
+| `src/model/tree.lisp` | new: `container`, `child`, queries, edits, `normalise`, `tree-move-edge`, default edge-move, `clamp-transfer`, `trade-weight`, `*minimum-share*` |
 | `src/model/rules.lisp` | new: `share-h`, `share-v`, `master-stack`, `overlay`, `master-stack-move-edge`, `ignore-edge-move`, their traits |
 | `src/model/plan.lisp` | new: `active-child`, `evaluate`, `leaf-placement`, `plan-placement`, `invalid-placements`, `arrange-operations`, `render-operations` |
-| `src/wm/cell.lisp` | new: `cell`, `current-cell`, `edit-tree`, `insert-position`, `*layouts*`, `*new-window-position*` |
+| `src/wm/cell.lisp` | new: `cell`, `current-cell`, `edit-tree`, `cell-remove-windows`, `insert-position`, `*layouts*`, `*new-window-position*` |
 | `src/wm/wm.lisp` | `window` loses `rect`; `wm` gains `cell`; reap and adopt edit the tree; `arrange` and `render` become operation appliers |
 | `src/commands/commands.lisp` | `focus-previous` renamed `focus-last`; new commands, `set-layout`, `move-edge`, `*resize-step*`; default keymap |
 | `src/packages.lisp` | exports follow; `*layout*`, `split-evenly`, `window-rect` leave the facade |
@@ -724,13 +811,12 @@ reconciliation, not now:
 
 ### Open items carried into planning
 
-- SL-002 is in audit (RV-006). If the audit moves `src/wm/` or the command
-  conventions, re-check § Cell and § Commands.
-- `refresh` (`src/session/session.lisp`) is assumed to cause a manage
-  sequence that re-arranges; confirm in the first integration test.
-- How much of reap and adopt can be unit-tested without a river proxy
-  depends on SL-002's fixtures; what cannot is covered by integration
-  test 4.
+- SL-002 is at reconciliation (RV-006 is concluded). If reconciliation
+  moves `src/wm/` or the command conventions, re-check § Cell and
+  § Commands.
+- How much of adopt can be unit-tested without a river proxy depends on
+  SL-002's fixtures. Reap's proxy destruction is covered by integration
+  tests 4 and 5.
 - Follow-ups raised here: CHR-003 (glossary), IMP-018 (cycle weight),
   IMP-019 (keymap targets with arguments), RSK-001 (zero-area focus),
   QUE-006 (symmetric resize).

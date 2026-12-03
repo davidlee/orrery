@@ -8,9 +8,201 @@ title = "design review of SL-003"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the SL-003 design draft at design-run revision 32, SHA-256 5b932612c1c8e412e28b1d13e4d393fb1963c04be7531e648fcdad4a28afd7d9. Traced manage and render through proxy reaping, binding reconciliation, rule evaluation and Wayland argument marshalling. Replayed edge-transfer counterexamples with exact arithmetic and traced the proposed integration witnesses through the existing headless harness. This pass reviewed the design and its proposed verification. It did not run the compositor or change the design.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "A failure before arrange can leave render targeting reaped proxies"
+detail = "The draft reaps and destroys W before adoption and binding reconciliation, but clears the stored plan only on entry to arrange (design.md:474–516). Start with a published plan containing W, then close W in a sequence where reconcile-bindings signals, for example after a direct REPL assignment of a non-keymap to an active keymap variable. Current manage does not contain that call (src/wm/wm.lisp:65–83, src/wm/bindings.lisp:9–17). RV-006 F-2's proposed update-keymap validation still leaves direct assignments outside that guard. The manage callback sends manage_finish on unwind (src/river/river.lisp:23–30), and river can then request render (pinned XML:55–67). If dispatch continues, the old plan still names W, whose proxy pointer is now unbound (vendor/cl-wayland-client/core.lisp:69–76). Checking membership in the stored plan is therefore insufficient. Invalidate the plan before any window proxy can be destroyed, or document an equivalent render liveness guard that covers all exits. Add a witness that injects failure after reaping and before arrange, alongside the existing failed-evaluation witness."
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed against src/wm/wm.lisp (manage order), src/wm/bindings.lisp (reconcile reads symbol-value outside any handler) and src/river/river.lisp (manage_finish sent on unwind). Dispatch continues only if the error is skipped (the skip-event restart); the design must hold in that case.
+
+Repair, design section Cell, manage sequence and appliers: reap now calls cell-remove-windows first, which empties the stored plan and removes the closed windows from the tree, and only then forgets them in the seats and destroys proxies. The invariant is restated as: the stored plan names only windows whose proxies are live, at every exit from the manage sequence. The plan has two writers: arrange stores it, reap empties it. Emptying at the start of every manage sequence was rejected, because commands may read the last plan (directional focus, DEC-018). The render liveness guard was rejected: it would put a decision in the L2 applier (ADR-003).
+
+Witnesses, design section Verification: unit test in t/cell.lisp (cell-remove-windows empties the plan and removes the windows); new integration test 5 (a non-keymap in the keymap variable makes reconcile-bindings signal, the test skips the error as a user would, W is closed, the stored plan must not name W and no other error may be skipped). Slice verification intent updated."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed against src/wm/wm.lisp (manage order), src/wm/bindings.lisp (reconcile reads symbol-value outside any handler) and src/river/river.lisp (manage_finish sent on unwind). Dispatch continues only if the error is skipped (the skip-event restart); the design must hold in that case.
+
+Repair, design section Cell, manage sequence and appliers: reap now calls cell-remove-windows first, which empties the stored plan and removes the closed windows from the tree, and only then forgets them in the seats and destroys proxies. The invariant is restated as: the stored plan names only windows whose proxies are live, at every exit from the manage sequence. The plan has two writers: arrange stores it, reap empties it. Emptying at the start of every manage sequence was rejected, because commands may read the last plan (directional focus, DEC-018). The render liveness guard was rejected: it would put a decision in the L2 applier (ADR-003).
+
+Witnesses, design section Verification: unit test in t/cell.lisp (cell-remove-windows empties the plan and removes the windows); new integration test 5 (a non-keymap in the keymap variable makes reconcile-bindings signal, the test skips the error as a user would, W is closed, the stored plan must not name W and no other error may be skipped). Slice verification intent updated."""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "A valid-looking rule result can produce geometry the Wayland arguments cannot carry"
+detail = "The rule contract takes exact rational rectangles and checks placement count (design.md:225–249, 344–361). A live rule can meet those requirements with a positive width of 2147483648. That rounds unchanged, gets published, and reaches propose_dimensions outside the evaluation handler (design.md:404–422, 501–509). The generated binding takes signed 32-bit arguments (vendor/cl-wayland-client/codegen.lisp:115–118, 165–174; core.lisp:86–89), and river exposes invalid_dimensions for out-of-bounds proposals (pinned XML:337–341, 444–474). Ordinary odd size differences also need an explicit pixel tie rule: centering a 99 px client in a 100 px tile gives an offset of 1/2 absent integer quantization, but set_position takes signed integers (XML:1317–1333). Specify finite wire ranges and integer alignment. Validate a candidate plan before publishing or emitting a batch, so invalid rule geometry takes the documented warn-and-empty path. Cover an oversized rule result and an odd alignment difference."
+disposition = "fix-now"
+route = "review"
+response = """
+Both observations confirmed: the generated requests take signed 32-bit integers (vendor codegen), propose_dimensions has the invalid_dimensions error, and the draft sent operations outside the evaluation handler with no range check and no integer rule for centring.
+
+Repair, design section Evaluator and plan:
+- New subsection Rects that can be sent. The evaluator checks every placement a rule returns, for container children and leaves alike. sendable-rect-p (geometry.lisp): after rounding, x, y, width, height and both far edges fit a signed 32-bit integer. A false result signals invalid-placements naming the rule. A negative size fails earlier, by the rect type, inside the rule. Both happen inside evaluate, so arrange takes the documented warn-and-empty path and no plan with unsendable geometry is ever stored.
+- align returns integers: the centring offset is floor of half the difference, so an odd difference puts the spare pixel on the right or bottom.
+- Class sibling swept: a master-stack ratio outside 0 to 1 gives a negative width and takes the same failure path (stated in section Rules).
+
+Tests added: t/geometry.lisp (odd difference; sendable-rect-p at both ends of the range for position, size and far edge), t/plan.lisp (a rule returning width 2 to the power 31 signals invalid-placements; a negative size signals).
+
+Not adopted: requiring a child rect to lie inside its container rect. It would also bound the range, but it is a stronger rule contract than the evidence asks for."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Both observations confirmed: the generated requests take signed 32-bit integers (vendor codegen), propose_dimensions has the invalid_dimensions error, and the draft sent operations outside the evaluation handler with no range check and no integer rule for centring.
+
+Repair, design section Evaluator and plan:
+- New subsection Rects that can be sent. The evaluator checks every placement a rule returns, for container children and leaves alike. sendable-rect-p (geometry.lisp): after rounding, x, y, width, height and both far edges fit a signed 32-bit integer. A false result signals invalid-placements naming the rule. A negative size fails earlier, by the rect type, inside the rule. Both happen inside evaluate, so arrange takes the documented warn-and-empty path and no plan with unsendable geometry is ever stored.
+- align returns integers: the centring offset is floor of half the difference, so an odd difference puts the spare pixel on the right or bottom.
+- Class sibling swept: a master-stack ratio outside 0 to 1 gives a negative width and takes the same failure path (stated in section Rules).
+
+Tests added: t/geometry.lisp (odd difference; sendable-rect-p at both ends of the range for position, size and far edge), t/plan.lisp (a rule returning width 2 to the power 31 signals invalid-placements; a negative size signals).
+
+Not adopted: requiring a child rect to lie inside its container rect. It would also bound the range, but it is a stronger rule contract than the evidence asks for."""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Master-stack's divider clamp can reverse a shrink and move an absent edge"
+detail = "The general edge contract says a side already below the floor may grow or stay and an edge with no neighbour does nothing (design.md:175–207). But master-stack unconditionally clamps the new :ratio to [1/20, 19/20] and lists the master's right edge as a divider (design.md:302–319). The documented tree-set-param admits a rational :ratio of 1/100 (design.md:110–112, 133–134). With that ratio, shrink-right at delta -1/20 jumps the master from 1/100 to 1/20 and shrinks the stack. The same table mutates a latent ratio with one child, when there is no stack and the master fills the whole rect. Preserve the no-neighbour no-op and clamp the requested transfer against the donor's available extent, including either side starting below the floor. Exercise both boundaries explicitly in the rule-specific tests."
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The unconditional clamp of ratio contradicted the general floor rule (a side below the floor is never moved by a shrink), and the table changed ratio with one child, where there is no divider.
+
+Repair:
+- Design section The tree and its edits: the floor has one definition, the pure function clamp-transfer (grower share, giver share, delta) returning the delta actually applied. A side at or below the floor may grow or stay; a move that would shrink it does nothing. trade-weight uses it.
+- Design section Rules: the master-stack divider is an edge between two sides with shares ratio and 1 minus ratio, moved through clamp-transfer. The unconditional clamp is removed. With one child every edge does nothing and ratio is unchanged.
+
+Tests added to t/rules.lisp: clamp-transfer in each direction; the divider with a ratio below the floor and with one above 1 minus the floor (shrink does nothing, grow works); one child leaves ratio unchanged. The existing property test (a move never takes a side from above the floor to below it) covers the divider through the same function."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The unconditional clamp of ratio contradicted the general floor rule (a side below the floor is never moved by a shrink), and the table changed ratio with one child, where there is no divider.
+
+Repair:
+- Design section The tree and its edits: the floor has one definition, the pure function clamp-transfer (grower share, giver share, delta) returning the delta actually applied. A side at or below the floor may grow or stay; a move that would shrink it does nothing. trade-weight uses it.
+- Design section Rules: the master-stack divider is an edge between two sides with shares ratio and 1 minus ratio, moved through clamp-transfer. The unconditional clamp is removed. With one child every edge does nothing and ratio is unchanged.
+
+Tests added to t/rules.lisp: clamp-transfer in each direction; the divider with a ratio below the floor and with one above 1 minus the floor (shrink does nothing, grow works); one child leaves ratio unchanged. The existing property test (a move never takes a side from above the floor to below it) covers the divider through the same function."""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The size observer can make the refresh regression test pass with refresh disabled"
+detail = "Verification asks the test thread to redefine a rule, call refresh and wait for reported sizes to change, and points to the existing in-wm/wait-for helpers (design.md:631–640, 664–667, 729–730). The existing size observer reads through in-wm (t/spike.lisp:5–9, 20–23), which expands to call-in-wm (t/headless.lisp:96–98). Every off-thread call-in-wm calls request-manage, the same manage_dirty trigger as refresh (src/session/session.lisp:101–107, 143–158). Reusing that observer after redefining the rule can therefore produce the new sizes even with refresh stubbed out. Make the refresh witness wait for a passive dimensions observation, or use an equivalent observation that cannot request manage. Require a no-op refresh to fail the witness in the absence of other manage triggers. The same trap applies to the recovery leg."
+disposition = "fix-now"
+route = "control"
+response = """
+Confirmed in source: in-wm expands to call-in-wm, and every off-thread call-in-wm calls request-manage, which sends manage_dirty, the same request refresh sends. The spike test has the same flaw.
+
+Design changes (section Verification): the helper goals now require a passive size observer, one that reads the sizes river reports without asking for a manage sequence, for example by recording each dimensions event. Integration test 3 and the recovery leg of test 4 use it, and expected sizes are computed before the step under test. The open item that assumed refresh causes a manage sequence is replaced by the fact, read from src/session/session.lisp.
+
+Control, for planning. Incorrect candidate the check must reject: refresh redefined to do nothing (it sends no manage_dirty). With that candidate, integration test 3 must fail by timing out on the size change, and the recovery leg of test 4 likewise. The criterion must assert: between the rule redefinition and the observed size change, the test performs no call-in-wm, no key press, no window spawn or close, so refresh is the only manage trigger; and the test is observed to fail once with refresh stubbed out. This establishes discrimination against a no-op refresh, not completeness. Needed of the host phase: it is the phase that writes the integration tests for live redefinition and can run the headless integration suite, which the pi worker sandbox cannot."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Confirmed in source: in-wm expands to call-in-wm, and every off-thread call-in-wm calls request-manage, which sends manage_dirty, the same request refresh sends. The spike test has the same flaw.
+
+Design changes (section Verification): the helper goals now require a passive size observer, one that reads the sizes river reports without asking for a manage sequence, for example by recording each dimensions event. Integration test 3 and the recovery leg of test 4 use it, and expected sizes are computed before the step under test. The open item that assumed refresh causes a manage sequence is replaced by the fact, read from src/session/session.lisp.
+
+Control, for planning. Incorrect candidate the check must reject: refresh redefined to do nothing (it sends no manage_dirty). With that candidate, integration test 3 must fail by timing out on the size change, and the recovery leg of test 4 likewise. The criterion must assert: between the rule redefinition and the observed size change, the test performs no call-in-wm, no key press, no window spawn or close, so refresh is the only manage trigger; and the test is observed to fail once with refresh stubbed out. This establishes discrimination against a no-op refresh, not completeness. Needed of the host phase: it is the phase that writes the integration tests for live redefinition and can run the headless integration suite, which the pi worker sandbox cannot."""
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Shipped resize and layout commands can reach the deferred zero-area focus case"
+detail = "The applier says no command can produce a zero-area window (design.md:427–430), but master-stack redistributes weights within the stack and rule changes retain those weights (design.md:156–159, 185–211, 292–327). Exact replay using default settings: start share-h with equal A/B/C. Shrink A's right and C's left edges until their weights are each 1/20 of the total and B has 9/10. Promote B, cycle to master-stack and shrink A's bottom edge to the stack floor. A is now 1/20 of the A+C subtotal, or 1/200 of the root total. Return to share-h on an 80 px logical width. A's edges are 72 and 72.4, both rounding to 72. Resize, promote and cycle are shipped commands (design.md:557–565), and river's output contract permits positive dimensions of this size (pinned XML:1482–1499). Correct the reachability claim in the draft and RSK-001 and revisit whether the existing deferral covers this case. A numerical replay confirms the geometry. Live compositor focus remains untested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "The overlay witnesses can pass when hide and show are never dispatched"
+detail = "Overlay assigns the whole rect to every window and the render contract puts the visible focused window on top (design.md:282–287, 410–426). The integration check asserts restored sizes and a live connection, while the human check asks whether an ordinary three-terminal overlay looks like one window (design.md:628–630, 642–649). If the L2 dispatcher drops both hide and show, positive-area hidden children still get size proposals, and an opaque full-size active terminal can cover them. Cycling focus raises another terminal and looks correct in that scenario. Require a distinct intermediate overlay size in the integration check, then make the human visibility check discriminating, for example with an active window that leaves part of an inactive one exposed if hide is removed. Confirm that an inactive window reappears when shown. A request-level dispatch observation is another way to catch dropped mappings without widening the headless suite."
+disposition = "fix-now"
+response = """
+Confirmed: restored sizes and a live connection do not depend on hide or show being sent, and three opaque full-size terminals look the same either way.
+
+Repair, design section Verification:
+- Integration test 2 asserts the intermediate state: under overlay every window reports the size of the whole area, distinct from each earlier size. This covers the proposal to hidden windows; it does not observe hide.
+- The human check for overlay uses terminals with a translucent background. A terminal that was not hidden shows through the visible one. The check also confirms that focus-next shows the next terminal and that cycling back to master-stack shows all three again.
+
+Not adopted: a request-level dispatch observation. It needs a recording seam in the L2 applier for one mapping table. The operation lists are unit-tested, and the user set visibility as a human check during inquiry (inq-verify)."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Confirmed: restored sizes and a live connection do not depend on hide or show being sent, and three opaque full-size terminals look the same either way.
+
+Repair, design section Verification:
+- Integration test 2 asserts the intermediate state: under overlay every window reports the size of the whole area, distinct from each earlier size. This covers the proposal to hidden windows; it does not observe hide.
+- The human check for overlay uses terminals with a translucent background. A terminal that was not hidden shows through the visible one. The check also confirms that focus-next shows the next terminal and that cycling back to master-stack shows all three again.
+
+Not adopted: a request-level dispatch observation. It needs a recording seam in the L2 applier for one mapping table. The operation lists are unit-tested, and the user set visibility as a human check during inquiry (inq-verify)."""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
