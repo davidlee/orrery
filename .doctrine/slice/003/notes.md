@@ -267,6 +267,55 @@ Standing facts:
 - Workers: Opus (helpers + tests), Opus (review), Sonnet (review fixes). Out-of-bounds paths unchanged
   (commit touches t/ only).
 
+## PHASE-08 verification (charter F, 2026-12-04)
+
+- Commit 20f217ae8ba2 (README.md, .doctrine/project-orientation.md only). record-delta recorded;
+  `verify-vt 3` all PASS. PHASE-08 left `in_progress`: VH-1 pending (§ PHASE-08 human check).
+- VA-1 (read): README layout bullets, REPL example, key comments and file map, and orientation's
+  live-editing, policy, architecture and structure lines follow the new model (rule = function named
+  by a symbol; tree in the cell). Keys checked against `*root-keymap*` (commands.lisp:131-148);
+  defaults against cell.lisp:10-14, commands.lisp:7. The README rule example was run in SBCL
+  (3 children in 100x100 → heights 50/25/25; 1 child → full rect). Grep for `*layout*`,
+  `split-evenly`, `window-rect` in both files: no match. `focus-previous` appears only in the
+  commands row, as tree-order previous.
+- VA-1 (frozen paths): `jj diff --from b4394598 --to @ --stat` over src/river/river.lisp,
+  src/session/, src/wm/seat.lisp, src/wm/bindings.lisp, vendor/, justfile, flake.nix: 0 files
+  changed (b4394598 = preflight, parent of PHASE-01's first code commit). No property-test library
+  was added (PHASE-04 kept FiveAM `for-all`).
+- VA-2 (orchestrator, host): `just gate` 946/946, lint 0 warnings (lint includes the layer
+  check); `just integration` 151/151 in ~11.4 s.
+- Worker: Sonnet (docs draft). Orchestrator rewrapped three over-long orientation lines.
+
+## PHASE-08 human check (VH-1, the user's; records EX-2)
+
+Setup. Tick each box, note anything odd beside it, then tell the seat the
+result (it records VH-1 and flips PHASE-08 completed).
+
+1. `just nested` (prints `WAYLAND_DISPLAY`, e.g. `wayland-1`).
+2. In a SLY REPL from the repo: `(asdf:load-system "orrery")`,
+   `(orrery:start :display "wayland-1")`.
+3. Three translucent terminals: `(orrery:spawn "foot -o colors.alpha=0.7")`
+   three times. The root starts as `master-stack`; `Super+w` cycles
+   `master-stack → share-h → share-v → overlay → master-stack`
+   (`*layouts*`). Put some text in each terminal (e.g. `ls -l /`).
+
+Checks (EX-2):
+- [ ] `master-stack` looks right: terminal 1 left half, 2 and 3 stacked on the right.
+- [ ] `Super+w` → `share-h` looks right: three equal columns.
+- [ ] `Super+w` → `share-v` looks right: three equal rows.
+- [ ] `Super+w` → `overlay`: one terminal fills the area; only the wallpaper shows through it, never another terminal's text.
+- [ ] Under `overlay`, `Super+Right` (focus-next) shows the next terminal, still with only wallpaper behind it.
+- [ ] `Super+w` back to `master-stack` shows all three again, at the sizes they had before.
+- [ ] Edge moves under `master-stack`, focus on the master (`Super+Left`/`Super+Right` move focus): `Super+Ctrl+Right` moves the divider right; `Super+Ctrl+Shift+Right` moves it left; `Super+Ctrl+Left`/`Up`/`Down` do nothing.
+- [ ] Edge moves under `master-stack`, focus on stack window 2 (top right): `Super+Ctrl+Left` moves the divider left; `Super+Ctrl+Down` moves the 2|3 border down; `Super+Ctrl+Up` does nothing (no window above).
+- [ ] Focus on stack window 3 (bottom right): `Super+Ctrl+Up` moves the 2|3 border up; `Super+Ctrl+Shift+Up` moves it down; `Super+Ctrl+Down` does nothing.
+- [ ] Edge moves under `share-h` (`Super+w` once): middle terminal `Super+Ctrl+Left` moves its left edge left, `Super+Ctrl+Right` its right edge right; `Up`/`Down` do nothing. Under `share-v`: `Super+Ctrl+Up`/`Down` move the top/bottom edge; `Left`/`Right` do nothing.
+- [ ] Each press moves the edge by the same amount (`*resize-step*` 1/20 of the container); repeated shrinking stops at the floor (1/20 share).
+- [ ] Oversized client aligned: shrink a stack terminal until the size is not a multiple of foot's cell grid; the terminal sits aligned in its tile (no overlap into the neighbour), and the focused window draws on top.
+- [ ] Other keys: `Super+Shift+Right`/`Left` swap the focused terminal with its neighbour (no wrap); `Super+Shift+Return` promotes it to master; `Super+Tab` returns to the previously focused terminal.
+
+Result: _pending (user)_
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -295,16 +344,22 @@ Standing facts:
 - PHASE-07 · `in-wm-settled` (passive wait for manage quiet, 0.25 s) added before the F-4 window · in-wm's own manage sequence runs `arrange` after the thunk, a race that could let the control pass without refresh; keeps F-4, not in the design's helper list (flag for audit) · decided
 - PHASE-07 · test 2 switches with `set-layout 'overlay` / `set-layout 'master-stack`, not `cycle-layout` · EX-2 says "cycled"; set-layout is the direct, deterministic form (review F-5; flag for audit) · decided
 - PHASE-07 · EX-6 and VA-2 controls run by loaded-image `fdefinition` swaps against a live headless session, no source edit · tests reach `refresh`/`cell-remove-windows` through their symbols · decided
+- PHASE-08 · README Super+Tab now `focus-last`, full default keymap listed (closes the PHASE-06 deferred line) · EX-1 · decided
+- PHASE-08 · README rule example sets the rule with `(call-in-wm (lambda () (set-layout 'my-rule)))`; kept the trailing `(refresh)` (redundant, harmless) · set-layout runs on the WM thread · decided
+- PHASE-08 · VH-1 checklist spells out per-key edge-move expectations from design § Resize / master-stack-move-edge · EX-2 says "each edge move moves the named edge" · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design locked · b89a6947
+fresh-as-of: 2026-12-04 · implementation run, PHASE-08 in_progress (VH-1 pending) · 20f217ae
 
 ### Produced
 
 - design.md (9 sections; revised for RV-007 and adopted at run rev 34); RV-007 (design review)
 - CON-001; QUE-006; CHR-003; IMP-018; IMP-019; RSK-001
 - slice-003.md scope amended; research baseline restamped
+- Implementation commits: PHASE-01 6cf23d0a, 02 5d9fdf74, 03 36488f77,
+  04 bf10ac02, 05 fafde529, 06 8e5e04fc, 07 69ec2236, 08 20f217ae (docs)
+- Backlog raised in the run: IMP-020, CHR-004, CHR-005; RSK-002 (closed obsolete)
 
 ### Learned
 
@@ -323,6 +378,10 @@ fresh-as-of: 2026-12-04 · design locked · b89a6947
 - RV-007 F-4 (`control`): transcribed onto PHASE-07 (EN-2, EX-3, EX-4,
   EX-6, VA-1) and ledger row C-117; awaits the raiser's verify
   (`doctrine review show RV-007 -f F-4`)
+- VH-1 (EX-2): the user's; checklist in § PHASE-08 human check. Then
+  PHASE-08 → completed, then `/audit SL-003`
+- Deferred backlog: IMP-020, CHR-004, CHR-005 (frozen path)
+- Audit flags in § Autonomy log ("flag for audit")
 - QUE-006; RSK-001
 - Governance wording deferred to reconciliation: design § Code impact →
   Governance
