@@ -1,0 +1,572 @@
+id    = 10
+slug  = "sl-003-audit-reconciliation-opens-with-a-design-quality-code-review"
+title = "SL-003 audit (reconciliation) — opens with a design-quality code review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-003"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "The L2 render applier has no automated witness: suites pass with show/hide/position/top suppressed"
+detail = """
+Expected: an automated test pins the translation from plan operations to proxy requests at the L2 boundary (SEND-OPERATION / RENDER, src/wm/wm.lisp:145-165): which proxy, argument order, visibility op.
+Observed: plan operations are tested at L1 (t/plan.lisp render-operations) and headless tests observe sizes and connection survival (t/arrangement.lisp), but nothing observes the applier's output.
+Evidence: verifier reran the unit suite with SEND-OPERATION intercepted to pass only :propose — 946/946 pass; no unit test calls RENDER. Codex (RV-011 F-1) reports the same for the headless run (151/151 pass with 244 show, 2 hide, 244 position, 132 top suppressed); that integration figure was not independently re-run. Only the manual overlay check (VH-1) witnesses rendering.
+Cost: a regression in the applier — wrong proxy, swapped coordinates, dropped :show — passes CI.
+Refactoring (S-M): one request-recording test through ARRANGE and RENDER with a nonzero output origin and an overlay focus change.
+Source: Codex RV-011 F-1. Verified (unit), reported (integration).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "The cell publishes its tree and plan as live mutable structure; callers can change geometry without EDIT-TREE"
+detail = """
+Expected (ADR-002, ADR-004; SL-003 design §cell): the published tree and plan are values; state changes only through EDIT-TREE / the plan writer.
+Observed: CELL-TREE / CELL-PLAN (src/wm/cell.lisp:31-37) return the live objects. RECT slots have SETF writers (src/model/geometry.lisp:3-11), including ORRERY:RECT-X on the facade (packages.lisp:148-156). Container constructors keep caller-supplied children lists (src/model/tree.lisp:9-19).
+Evidence by execution (verifier reproduced Codex): setting a returned plan rect's X to 1/2 then RENDER sent (:position node 1/2 0), bypassing evaluate's sendability check; replacing a cons in a constructor-supplied children list changed the live cell tree.
+Cost: the "plan is a published value" invariant holds only by convention, and the facade invites breaking it at the REPL.
+Refactoring (S-M): read-only rect slots (:read-only t); copy list arguments at construction; document or snapshot what public inspectors return. Related: the RECT rational/integer finding.
+Source: Codex RV-011 F-2. Verified by execution.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "Plan should have one writer in cell.lisp; arrange in wm.lisp writes the private cell-%plan slot directly"
+detail = """
+Expected: the cell owns its plan behind one writer, as the tree is owned by EDIT-TREE.
+Observed: cell.lisp:23 hides slots with (:conc-name cell-%); its header (cell.lisp:7-8) names ARRANGE and CELL-REMOVE-WINDOWS as the only plan writers. ARRANGE (wm.lisp:137,139) does (setf (cell-%plan cell) '()) then (setf (cell-%plan cell) (evaluate-or-warn cell …)) — the only cell-% uses outside cell.lisp. EVALUATE-OR-WARN (wm.lisp:126-130) takes a cell but reads only cell-tree.
+Cost: privacy enforced by a comment; plan staleness decided in two files; arrange mixes cell-state update with protocol sends.
+Refactoring (S; cell.lisp, wm.lisp): a cell-level writer (e.g. REPLAN) that stores the evaluated plan or '(); arrange = replan + send operations; evaluate-or-warn takes a tree. Consider whether EDIT-TREE should itself invalidate the plan, collapsing CELL-REMOVE-WINDOWS to an edit.
+Source: cr-wm W2, cr-cross X2, cr-model (cross-cutting note). Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "wm module files reference each other against load order: *wm* lives in cell.lisp, notinline works around seat.lisp"
+detail = """
+Expected: within orrery.wm, files load in dependency order and each concept sits with its subject.
+Observed: cell.lisp:20-21 defines *wm* ("Defined here, not in wm.lisp, because CURRENT-CELL below defaults to it"); CURRENT-CELL (cell.lisp:57-59) calls WM-CELL, a reader of the wm class defined later (wm.lisp:44). wm.lisp:93 PRIMARY-FOCUS-HISTORY needs (declare (notinline seat-focus-history)) because the seat struct loads later (asd order: cell, wm, seat, bindings). All src/wm callers of current-cell pass wm explicitly (wm.lisp:81,107,135,164); only commands.lisp and tests use the *wm* default.
+Cost: cell.lisp depends on the WM above it; seat lookups sit in wm.lisp; each forward reference needs a comment or declaration. Cohesion follows load order, not subject.
+Refactoring (S; cell.lisp, wm.lisp, seat.lisp): move *wm* and CURRENT-CELL into wm.lisp beside the class; move PRIMARY-FOCUS/-HISTORY into seat.lisp (drops the notinline). See also the focus-lookup finding.
+Source: cr-wm W1, cr-cross X3, cr-model (cross-cutting note). Facts verified. Audit note: this placement is also an autonomy-log "flag for audit" item.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Copy-only-if-changed is written four ways and EDIT-CHILDREN skips it, so no-op edits return a new root"
+detail = """
+Expected: tree.lisp's header promise (lines 5-7) — edits share what they did not change — held by one helper used at every rebuild site.
+Observed: SAME-MEMBERS-P guards inline at UPDATE-HOLDER (tree.lisp:92-98) and NORMALISE-CONTAINER (231-238); REPLACE-CHILDREN (302-306) is that pattern as a function but is used only by the resize code (tree.lisp:312, rules.lisp:73); EDIT-CHILDREN (114-120) calls REBUILD-CONTAINER unconditionally.
+Evidence by execution (SBCL, verifier script): TREE-SWAP of the last child :next, and of the first child :previous, returns a tree NOT eq to its input; absent-window swap and absent-window TREE-REMOVE do return eq.
+Cost: the sharing guarantee depends on each caller repeating an idiom; any future identity-based no-op check (e.g. skip arrange when the tree is eq) would see false changes.
+Refactoring (S; tree.lisp only): move REPLACE-CHILDREN up beside REBUILD-CONTAINER and use it in UPDATE-HOLDER, NORMALISE-CONTAINER and EDIT-CHILDREN; add a test that a boundary swap is eq.
+Source: cr-model M2, cr-cross X1. Verified by execution.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "tree.lisp carries a resize sub-module; the edge-move handler family is split across tree.lisp and rules.lisp"
+detail = """
+Expected: one module per concept; the edge-move handlers together.
+Observed: tree.lisp (334 lines) holds list helpers, structs/lookups, the sharing traversal, edits, NORMALISE, and a resize section (246-334: *minimum-share*, clamp-transfer, trade-weight, edge-direction, trade-edge, default-move-edge, edge-move-handler, tree-move-edge). DEFAULT-MOVE-EDGE is at tree.lisp:308 while MASTER-STACK-MOVE-EDGE and IGNORE-EDGE-MOVE are at rules.lisp:78,99. rules.lisp calls clamp-transfer (62,63), rebuild-container (66), params-with (67), replace-children (73), trade-edge (75) from tree.lisp.
+Cost: readers of tree edits must load resize arithmetic; handler readers need two files.
+Refactoring (S-M; move only): src/model/resize.lisp (or edges.lisp) loaded after tree.lisp, holding the resize section and all three handlers. Optionally rename rule.lisp / rules.lisp, which differ by one letter (e.g. rule-form.lisp / builtin-rules.lisp).
+Source: cr-model M1, cr-cross X7. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "NIL-means-root is implicit in EDIT-CONTAINER; each edit handles NIL its own way, and TREE-CONTAINER-OF folds 'absent' into 'root'"
+detail = """
+Expected: whole-tree edits and window-targeted edits are distinct, so a new edit cannot hit the root by accident.
+Observed: EDIT-CONTAINER (tree.lisp:107-112) applies FN to the root for a NIL window; TREE-CONTAINER-OF (66-69) returns the root for NIL or an absent window. TREE-SET-RULE/TREE-SET-PARAM want the root; TREE-MOVE-EDGE guards explicitly (326, the only explicit guard); TREE-SWAP/TREE-PROMOTE do nothing only because FIND-CHILD returns NIL; TREE-INSERT passes NIL on purpose. SET-LAYOUT/CYCLE-LAYOUT (commands.lisp:86-103) depend on NIL → root.
+Cost: an unstated rule every new edit must respect; a missing window is indistinguishable from "the root".
+Refactoring (S-M): separate EDIT-ROOT (or :root) from EDIT-CONTAINER, which requires a present window; commands choose the root explicitly when nothing is focused.
+Source: cr-model M3. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "One RECT type holds both exact (rational) layout rects and the integer rects river needs; nothing records which is which"
+detail = """
+Expected: the integer-ness of sendable geometry is a checked property, not a convention.
+Observed: rect slots are RATIONAL (geometry.lisp:8-11). ROUND-RECT is called only from LEAF-PLACEMENT (plan.lisp:61) and SENDABLE-RECT-P (geometry.lisp:51). ALIGN's docstring promises "the integer (values x y)" (geometry.lisp:30), true only for integer input. No runtime check that plan rects are integers.
+Cost: render correctness relies on every plan producer passing through leaf-placement; a future producer that skips rounding sends fractions. Related: the mutability finding from the Codex pass (a mutated plan rect bypasses the sendability check).
+Refactoring (S): check-type integer slots in ALIGN or a plan-entry constructor; fuller: a distinct screen-rect type produced only by ROUND-RECT.
+Source: cr-model M4. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = """"Plan" names two things and the operation vocabulary has two encodings; plan.lisp's header claims they match"""
+detail = """
+Expected: one convention for L1 decision output consumed by an L2 applier (ADR-003), defined once.
+Observed: plan.lisp:7-8 says operations are tagged lists "as in binding-plan", but BINDING-PLAN emits dotted pairs (cons :destroy key) (reconcile.lisp:8,12) while plan operations are proper lists (:propose window w h) (plan.lisp:109,118-119,130). The kinds :propose :show :hide :position :top are spelled out in plan.lisp and again in SEND-OPERATION's ecase (wm.lisp:155-161). "Plan" means an operation list in reconcile.lisp and a placement alist in plan.lisp.
+Cost: misleading header; adding an operation edits two layers with nothing keeping them in step.
+Refactoring (S): rename BINDING-PLAN → BINDING-OPERATIONS, reserving "plan" for the placement map; define the operation vocabulary once (docstring or constructor); align encodings or drop the header comparison.
+Source: cr-model M5, cr-cross X5. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "Vocabulary drift: layout vs rule, holder vs container-of, move-edge vs edge-move"
+detail = """
+Expected: one name per concept across layers.
+Observed: *layouts* (cell.lisp:10), NEXT-LAYOUT/SET-LAYOUT/CYCLE-LAYOUT (commands.lisp:24-27, 86-103) hold and set rules via TREE-SET-RULE, while "layout" also names the tree ("the layout tree", tree.lisp:3, cell.lisp:3); README uses (orrery:set-layout 'my-rule). The window's container is "holder" (FIND-HOLDER, UPDATE-HOLDER, tree.lisp:71,89) and "container-of" (TREE-CONTAINER-OF, :66). Word order: DEFAULT-MOVE-EDGE, MASTER-STACK-MOVE-EDGE, TREE-MOVE-EDGE, trait slot MOVE-EDGE vs EDGE-MOVE-HANDLER (316), IGNORE-EDGE-MOVE (rules.lisp:99).
+Cost: readers and searches map synonyms; the rule/layout split is visible at the REPL facade.
+Refactoring (S, mechanical, touches tests and README): pick rule (or define "a layout is a rule" once); pick holder or container-of; pick move-edge order.
+Source: cr-model M7, cr-cross X4. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = '"Focused window of a possibly-NIL seat" is implemented three times under three names'
+detail = """
+Expected: one focus lookup; callers name which seat they mean.
+Observed: FOCUSED-WINDOW (commands.lisp:11-14) = (and seat (seat-focus seat)) over CURRENT-SEAT; PRIMARY-FOCUS / PRIMARY-FOCUS-HISTORY (wm.lisp:89-99) over PRIMARY-SEAT, re-implementing SEAT-FOCUS's car (partly forced: wm.lisp loads before seat.lisp); test helper PRIMARY-FOCUS (t/headless.lisp:342-344) over CURRENT-SEAT — same name, different seat from the src function.
+Cost: duplication; the semantically important difference (current vs primary seat) is hidden in the names.
+Refactoring (S): let SEAT-FOCUS accept NIL; callers write (seat-focus (current-seat)) / (seat-focus (primary-seat wm)); drop wrappers. Depends on the load-order finding (moving these into seat.lisp).
+Source: cr-wm W3, cr-cross X8. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "minor"
+title = "CYCLE-LAYOUT duplicates SET-LAYOUT's edit instead of calling it"
+detail = """
+Expected: CYCLE-LAYOUT composes SET-LAYOUT with NEXT-LAYOUT.
+Observed: both (commands.lisp:86-103) do (let ((window (focused-window))) (edit-tree (current-cell) (lambda (tree) (tree-set-rule tree window …)))); CYCLE-LAYOUT computes the rule inside the lambda. TREE-CONTAINER-OF accepts NIL (tree.lisp:69).
+Cost: the "focused window's container, or the root" targeting is spelled twice.
+Refactoring (S): CYCLE-LAYOUT = (set-layout (next-layout (container-rule (tree-container-of (cell-tree (current-cell)) (focused-window))))).
+Source: cr-wm W6. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "minor"
+title = "Export lists merge real callers with test-only hooks; CELL-P is exported and unused"
+detail = """
+Expected: a layer's export list shows its interface to the layers above; test hooks are distinguishable.
+Observed: CELL-P is exported (packages.lisp) and referenced nowhere in src or t. ARRANGE, ADOPT-WINDOW, CELL-REMOVE-WINDOWS, INSERT-POSITION are exported from orrery.wm but used only inside src/wm and by tests; likewise model's CLAMP-TRANSFER, TRADE-WEIGHT, MASTER-STACK-MOVE-EDGE, IGNORE-EDGE-MOVE, LEAF-PLACEMENT, ACTIVE-CHILD. The packages.lisp header (1-5) sanctions exports for "the layers above, the facade or the tests". The layer check (scripts/layers.lisp:103) scans src only.
+Cost: a dependency on a test-only hook from a real layer goes unnoticed; the API is wider than it reads.
+Refactoring (S): drop CELL-P; either reach internals from tests via pkg:: or group test-only exports under a marked section.
+Source: cr-wm W4, cr-cross X9. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-14"
+status = "open"
+severity = "minor"
+title = "The facade exports WM-thread-only state (CURRENT-CELL, EDIT-TREE) with nothing stopping off-thread use"
+detail = """
+Expected (ADR-002): the WM thread owns all state; off-thread access goes through the mailbox (call-in-wm).
+Observed: the facade exports CURRENT-CELL, EDIT-TREE, CELL-PLAN (packages.lisp:152). *wm* is a global set with setf (session.lisp:86); CURRENT-CELL defaults to it; neither CURRENT-CELL nor EDIT-TREE checks the calling thread (only CALL-IN-WM, session.lisp:143, does). README.md:156 is the only guidance. So (edit-tree (current-cell) …) at the REPL works and races the WM thread silently.
+Cost: the easiest call to write is the one that breaks ADR-002. SET-LAYOUT etc. were already exposed pre-slice; the slice widens it to raw tree edits.
+Refactoring (S): guard CURRENT-CELL/CURRENT-SEAT — when the wm's thread is set and is not the current thread, error naming CALL-IN-WM (unit tests leave the thread unset); or export only a call-in-wm-wrapped edit.
+Source: cr-wm W5. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-15"
+status = "open"
+severity = "minor"
+title = "The facade lets users write a rule but not read children's weights or a plan's placements"
+detail = """
+Expected: the user-defined-rule extension point is usable through the facade.
+Observed: the facade (packages.lisp:149-161) exports PLACEMENT, RECT*, SPLIT-WEIGHTED, CONTAINER, CHILD, RULE-TRAITS, MAKE-RULE-TRAITS, CELL-PLAN but not CHILD-WEIGHT, CHILD-ITEM, CONTAINER-CHILDREN, PLACEMENT-RECT, PLACEMENT-VISIBLE-P, PLAN-PLACEMENT, nor the edge-move helpers a :move-edge handler needs. The README example rule (README.md:71-76) invents weights (cons 2 (make-list … 1)) instead of reading the children's.
+Cost: users reach for orrery.model:: internals, coupling to them.
+Refactoring (S): export the readers; export the edge-move helpers or drop :move-edge from the documented API; README example uses (mapcar #'orrery:child-weight children). Update the facade list in t/layers.lisp.
+Source: cr-cross X6. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-16"
+status = "open"
+severity = "minor"
+title = "WM test fixtures are scattered by load order; FOCUS-AFTER rebuilds the WM by hand"
+detail = """
+Expected: one shared test-WM constructor and one command-runner helper, loaded before their users.
+Observed: WM-WITH-SEATS (t/seat.lisp:8-12) and WM-WITH-CELL (t/cell.lisp:11) both make-instance 'wm; WM-ON-TREE (t/commands.lisp:11-19) wraps WM-WITH-CELL. FOCUS-AFTER (t/seat.lisp:100-109) builds a WM inline because "WM-WITH-CELL loads later". SIZED-OUTPUT + push to WM-OUTPUTS repeats at t/cell.lisp:152,191,209 and t/commands.lisp:215. FOCUS-AFTER and TREE-AFTER are the same helper with different readouts.
+Cost: a wm constructor change touches several files; load order, not design, decided where fixtures live.
+Refactoring (M): t/fixtures.lisp loaded first with MAKE-TEST-WM (&key tree seats focus area), SIZED-OUTPUT, and a run-command-with-*wm*-bound helper shared by TREE-AFTER, FOCUS-AFTER, ACTIVE-ITEM-SEEN.
+Severity: reviewer proposed major; minor here — duplication in test support, no masking of defects.
+Source: cr-tests T1 (verifier: partly — two raw constructors, not three).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-17"
+status = "open"
+severity = "minor"
+title = "share-h and share-v tests are hand-mirrored where an axis table would do"
+detail = """
+Expected: behaviour stated once per rule family, parameterised by axis.
+Observed: t/rules.lisp share-h edge tests (293-325, 7 tests) mirror share-v (328-355, 6 tests) with edges renamed; placement tests mirror likewise; trait tests (165-186) are near-identical for share-h/share-v.
+Cost: ~100 lines saying one thing twice; behaviour changes must be mirrored by hand and the mirror is easy to miss.
+Refactoring (S-M; t/rules.lisp only): loop over ((share-h :left :right :top :bottom) (share-v :top :bottom :left :right)); table the traits.
+Severity: reviewer proposed major; minor here.
+Source: cr-tests T2. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-18"
+status = "open"
+severity = "minor"
+title = "Some tests pin implementation: call counts of EDIT-TREE, orrery.wm:: internals, docstring presence"
+detail = """
+Expected: tests assert observable behaviour.
+Observed: EDIT-TREE-CALLS (t/commands.lisp:45-53) swaps EDIT-TREE's fdefinition to count calls; three assertions on counts (193,199,202). The no-focus case is already covered by COMMANDS-WITHOUT-A-FOCUSED-WINDOW-LEAVE-THE-TREE-ALONE (179-186, eq check). t/cell.lisp:91,232,234 reach orrery.wm:: internals for reap ordering. Docstring-presence asserts at t/cell.lisp:56-57, t/commands.lisp:153.
+Cost: refactoring command plumbing (batching edits, moving into the cell) breaks tests with no behaviour change.
+Refactoring (S): drop the call-count tests unless "once" has an observable effect to assert; drop docstring asserts; keep the reap-ordering tests (only observation point) but consider testing via the manage entry point.
+Source: cr-tests T3. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-19"
+status = "open"
+severity = "minor"
+title = "The headless harness mixes lifecycle, input, observation and error-skipping; nesting order is enforced only by docstrings"
+detail = """
+Expected: cohesive harness modules; ordering constraints encoded, not narrated.
+Observed: t/headless.lisp (459 lines) holds river lifecycle, wtype typing, WM-thread reads, a passive observer installed as global :after methods on rwm:river-window-v1-dimensions (:218) and …-manage-start (:223), a debugger-hook error skipper (302-332), and recorders. *observer* is a global defvar set by setf (207, 229-234). WITH-OBSERVER, IN-WM-SETTLED, WITH-SKIPPED-WM-ERRORS are used only by t/arrangement.lisp. "Wrap it outside WITH-SESSION" is a docstring rule (318-319).
+Cost: hard to find what makes tests quiet; ordering rules unenforced; arrangement tests couple to WM internals.
+Refactoring (M): split river lifecycle from observation; let WITH-SESSION take options (:observe :skip-errors :save-keymap) so nesting is encoded once.
+Source: cr-tests T5. Facts verified. Audit note: IN-WM-SETTLED is an autonomy-log "flag for audit" item.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-20"
+status = "open"
+severity = "nit"
+title = "Helpers sit in the wrong module: list helpers in tree.lisp, HAS-AREA-P in plan.lisp, INSERT-POSITION in L2"
+detail = """
+Observed: NEIGHBOUR, SWAP-MEMBERS, SAME-MEMBERS-P, PARAMS-WITH (tree.lisp:27,31,42,185) are generic list/plist helpers; NEIGHBOUR is exported under ";; tree" (packages.lisp:26) and used by commands on *layouts* and a flat window list (commands.lisp:26,34). HAS-AREA-P (plan.lisp:53) is a rect predicate; geometry.lisp has none. INSERT-POSITION (cell.lisp:39-44) is a pure decision in orrery.wm, calling nothing from it, translating policy into tree.lisp's position vocabulary (ADR-003: decisions below).
+Refactoring (S): a small lists module; HAS-AREA-P to geometry.lisp; INSERT-POSITION beside TREE-INSERT (policy variable stays in L2).
+Source: cr-model M6, cr-cross X9/obs, cr-wm W7. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-21"
+status = "open"
+severity = "nit"
+title = "SHARE writes horizontal and vertical as two branches; MASTER-STACK splits rects by hand"
+detail = """
+Observed: rules.lisp:13-21 two ecase branches differ only in which rect slots they touch; MASTER-STACK (46-53) builds master/stack rects by hand rather than via SPLIT-WEIGHTED (used only inside SHARE).
+Cost: every future axis-aware rule (ADR-004 lists run h/v and grid) copies the pattern.
+Refactoring (S): axis accessors in geometry.lisp (rect-span / rect-with-span); SHARE becomes one loop; MASTER-STACK calls SPLIT-WEIGHTED.
+Source: cr-model M9. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-22"
+status = "open"
+severity = "nit"
+title = "*minimum-share* is a hidden input to the pure resize functions"
+detail = """
+Observed: CLAMP-TRANSFER (tree.lisp:257) reads special *minimum-share* (248); TRADE-WEIGHT, TREE-MOVE-EDGE, MASTER-STACK-MOVE-EDGE depend on it transitively; tests rebind it (t/rules.lisp:244).
+Refactoring (S, optional): :minimum keyword defaulting to *minimum-share* — visible dependency, REPL tuning kept.
+Source: cr-model M10. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-23"
+status = "open"
+severity = "nit"
+title = "TREE-INSERT hides a policy fallback in a rebinding of POSITION"
+detail = """
+Observed: tree.lisp:134-152 rebinds POSITION ((:after absent) → :last) in a LET, then a COND over membership and positions, then an error branch.
+Refactoring (S): extract RESOLVE-INSERT-POSITION; dispatch on the resolved position.
+Source: cr-model M11. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-24"
+status = "open"
+severity = "nit"
+title = "Every command docstring repeats the same WM-thread tail"
+detail = """
+Observed: "Runs on the WM thread: bind it to a key, or call (call-in-wm #'…)" appears 10 times in src/commands/commands.lisp, and DEFINE-RESIZE-COMMAND generates it with format directives (106-115).
+Refactoring (S): state the rule once in the file header; plain docstrings.
+Source: cr-wm W8. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-25"
+status = "open"
+severity = "nit"
+title = "Arrangement tests repeat session ceremony and reach (current-cell) directly"
+detail = """
+Observed: all 5 tests in t/arrangement.lisp carry (declare (ignore display)) under WITH-SESSION (10,48,73,94,132); (in-wm … (current-cell)) at ~12 sites; CLOSE-BEFORE-ARRANGE injects failure via (setf (symbol-value '*root-keymap*) …) (140,148).
+Refactoring (S): WITH-SESSION without a mandatory display var; small cell-tree/cell-plan readers; a named helper for the injected failure.
+Source: cr-tests T6. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-26"
+status = "open"
+severity = "nit"
+title = "Render centring is tested again at the plan layer with the same cases as ALIGN"
+detail = """
+Observed: t/plan.lisp:398-418 (render via POSITION-OF) repeats the centre / odd spare pixel / larger-than-rect / zero-size cases of t/geometry.lisp:37-65 (ALIGN).
+Refactoring (S): keep one render test showing it uses ALIGN; keep worked partition examples.
+Source: cr-tests T7. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-27"
+status = "open"
+severity = "nit"
+title = "Test helper names don't discriminate"
+detail = """
+Observed: PLACEMENTS-OF (t/rules.lisp:51) vs PLACEMENTS-OF-RECT (t/plan.lisp:42); PLAN-OF (t/plan.lisp:10) vs PLAN-FORM (t/tree-literal.lisp:100); IS-UNCHANGED (t/rules.lisp:62, edge moves) vs IS-FORM-UNCHANGED / IS-COMMAND-NOOP (t/commands.lisp:40,35).
+Refactoring (S): e.g. RULE-PLACEMENTS, WHOLE-RECT-PLACEMENTS, IS-EDGE-MOVE-NOOP.
+Source: cr-tests T8. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-28"
+status = "open"
+severity = "nit"
+title = "Test table re-states the 17-binding default keymap"
+detail = """
+Observed: *DEFAULT-BINDINGS* (t/commands.lisp:229-253, added by this slice) duplicates *ROOT-KEYMAP* (src/commands/commands.lisp:127-144) and compares with equalp, including key order.
+Cost: every binding change is made twice; it is a change detector (it does guard removal).
+Refactoring (S): accept it as a deliberate pin and say so, or reduce to: every bound command is fboundp and each resize command is bound.
+Source: cr-tests T4. Facts verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-29"
+status = "open"
+severity = "minor"
+title = "Rule params share one namespace across rule switches; unrelated rules can misread each other's keys"
+detail = """
+Expected: a rule's params mean what that rule intends, while preserving the designed master-stack ⇄ overlay round trip (SL-003 design, shared plist).
+Observed: TREE-SET-RULE keeps the container's plist across rule changes (src/model/tree.lisp:179-198); rules read keys by name (plan.lisp:69-72, rules.lisp:35-53).
+Evidence by execution (verifier): :ratio 2 survives a switch to share-h, and master-stack evaluated with :ratio 2 signals a type error (negative stack width, -90). That a custom rule would inherit master-stack's 1/3 follows from the shared plist (Codex ran it; verifier did not).
+Cost: grows with each rule that takes params (IMP-009 nested layouts).
+Refactoring (S): a rule-owned key convention (e.g. prefixed keys) or per-rule saved params; keep the round-trip test.
+Source: Codex RV-011 F-3. Verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-30"
+status = "open"
+severity = "minor"
+title = "A container rule given as a function object evaluates but breaks edge moves; the symbol contract is not enforced at entry"
+detail = """
+Expected: a rule is a symbol (live redefinition, traits lookup); a non-symbol is refused at construction or edit.
+Observed: container construction and TREE-SET-RULE accept any object (tree.lisp:9-13,179-183); evaluation FUNCALLs it (plan.lisp:66-74); RULE-TRAITS does (get rule …) (rule.lisp:21-27).
+Evidence by execution: (set-layout #'share-h) produced a correct plan; TREE-MOVE-EDGE then signalled a SYMBOL type error.
+Refactoring (S): check-type symbol at the construction/edit entry points.
+Source: Codex RV-011 F-4. Verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-31"
+status = "open"
+severity = "minor"
+title = "Rule-contract failures collapse to one message; the rule's own condition is lost"
+detail = """
+Expected: a failing user rule is diagnosable: which rule, which contract, which child.
+Observed: plan.lisp:12-29 reduces wrong result length, wrong element type and out-of-range geometry to one boolean and one error naming the rule; EVALUATE-OR-WARN (wm.lisp:125-130) logs only condition text, so an error signalled inside the rule may not name the rule at all.
+Evidence by execution: short result, wrong element and a >32-bit rect each produced the same message; a signalling rule produced only its own text.
+Cost: diagnosis of the live rule API; harder when the same rule appears in several containers.
+Refactoring (S): report rule, failing contract and child index; wrap and preserve the original condition for a signalling rule.
+Source: Codex RV-011 F-5. Verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-32"
+status = "open"
+severity = "minor"
+title = "Reaping edits only the current cell but destroys window proxies globally"
+detail = """
+Expected: a global window lifetime event updates every cell that holds the window (ADR-005 allows one window in many cells) before proxies are destroyed.
+Observed: REAP (src/wm/wm.lisp:76-87) edits (current-cell wm), then destroys proxies for all closed windows.
+Evidence by execution: with two cells sharing a closed window, reaping emptied only the current cell; the other cell's tree and plan still named the destroyed window.
+Cost: none with SL-003's single cell; a migration seam the design describes as "only cell lookup changes" (design §cell), which understates it.
+Refactoring (S now / with the matrix): separate "which cell do commands act on" from "which cells hold this window"; invalidate every affected plan before destroying proxies.
+Source: Codex RV-011 F-6. Verified by execution. Audit note: touches design wording — see reconciliation brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-33"
+status = "open"
+severity = "minor"
+title = "Window removal and presence checks re-walk the whole tree: batch close normalises once per window; TREE-CONTAINS-P flattens the tree"
+detail = """
+Expected: one batch removal with one normalisation; presence checks reuse the short-circuit holder search.
+Observed: CELL-REMOVE-WINDOWS reduces TREE-REMOVE over the closed windows (src/wm/cell.lisp:51-55); each removal goes through EDIT-CONTAINER and NORMALISE (tree.lisp:107-120,154-158,218-244). TREE-CONTAINS-P is (member window (tree-windows tree)) (tree.lisp:124-126), allocating a flat list; used twice in TREE-INSERT (140,143) and per history×child in ACTIVE-CHILD via CHILD-HOLDS-P (plan.lisp:37,46). FIND-HOLDER (71-79) already searches without allocating and returns NIL when absent.
+Evidence: NORMALISE ran 32 times for 32 removals on a 64-leaf tree (verifier).
+Cost: small at current sizes; two more traversal shapes for one question, and the normalisation invariant enforced per edit rather than per batch.
+Refactoring (S): TREE-REMOVE-ALL (or a removal list) with one normalise; TREE-CONTAINS-P via FIND-HOLDER.
+Source: Codex RV-011 F-7, cr-model M8, cr-cross (obs). Verified.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

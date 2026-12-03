@@ -22,7 +22,7 @@ ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "withdrawn"
 severity = "major"
 title = "Automated tests pass with all render requests suppressed"
 detail = "The operation-list tests exercise L1 and the headless arrangement cases observe sizes and connection survival (t/plan.lisp:355–436, t/arrangement.lisp:8–66). The translation to proxies, coordinates and requests in src/wm/wm.lisp:145–165 has no automated witness. I loaded the tests and intercepted only send-operation in memory, preserving :propose and suppressing :show, :hide, :position and :top. All 946 unit and 151 headless checks passed while 244 show, 2 hide, 244 position and 132 top requests were suppressed. The existing manual overlay check still serves as a visual check. Use one request-recording test through arrange and render, with a nonzero origin and an overlay focus transition, to pin the proxy, argument order and visibility operation at the L2 boundary."
@@ -31,9 +31,14 @@ detail = "The operation-list tests exercise L1 and the headless arrangement case
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-1 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "withdrawn"
 severity = "major"
 title = "The cell publishes writable geometry as an immutable plan"
 detail = "ADR-002 and ADR-004 rely on controlled WM mutation and published geometry as a value. The design calls both cell values immutable (.doctrine/slice/003/design.md:492–494), but src/wm/cell.lisp:31–37 returns the actual tree and plan. Rect accessors have SETF writers (src/model/geometry.lisp:3–11), including ORRERY:RECT-X in the facade (src/packages.lisp:148–156). In SBCL I arranged a 120×60 window, assigned 1/2 to X in its returned plan, and called render. A recording double saw (:POSITION :NODE 1/2 0) after the original integer size proposal, bypassing evaluate's sendability check. I also replaced a cons in a constructor-supplied children list and observed the live cell tree change without EDIT-TREE (src/model/tree.lisp:9–19). Make rect slots read-only. Define ownership of list-valued constructor arguments and accessor results. Public inspectors should supply an owned snapshot where callers need to retain or transform the data."
@@ -42,9 +47,14 @@ detail = "ADR-002 and ADR-004 rely on controlled WM mutation and published geome
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-2 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "withdrawn"
 severity = "minor"
 title = "Rule switches share a parameter namespace across independent layouts"
 detail = "The shared plist deliberately preserves a master-stack ratio across overlay (.doctrine/slice/003/design.md:156–159). It also gives unrelated rules the same key and value (src/model/tree.lisp:179–198, src/model/plan.lisp:69–72). In SBCL, a pure custom layout using :RATIO as a relative weight inherited master-stack's 1/3 and rejected it. Setting the custom rule's valid value of 2 made its plan work, but switching back made master-stack compute a negative stack width (src/model/rules.lisp:35–53). Overlay passes the existing round-trip test because it ignores params. Before adding more rules with settings, document a rule-owned key convention or give each rule its own saved params. Keep the intended round-trip behavior."
@@ -53,9 +63,14 @@ detail = "The shared plist deliberately preserves a master-stack ratio across ov
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-29 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "withdrawn"
 severity = "minor"
 title = "Rule names accepted by evaluation can be unusable by tree edits"
 detail = "A rule is documented as a symbol, which supports live redefinition and identifies its traits. Container construction and TREE-SET-RULE accept a function object (src/model/tree.lisp:9–13,179–183), and FUNCALL accepts it for evaluation (src/model/plan.lisp:66–74). In SBCL, (set-layout #'share-h) produced the correct horizontal plan on a two-window tree, but TREE-MOVE-EDGE then signalled a SYMBOL type error when RULE-TRAITS passed the function object to GET (src/model/tree.lisp:316–333, src/model/rule.lisp:21–27). Enforce the symbol contract at construction/edit entry so a caller gets the error before publishing a partially usable layout."
@@ -64,9 +79,14 @@ detail = "A rule is documented as a symbol, which supports live redefinition and
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-30 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "withdrawn"
 severity = "minor"
 title = "The failure boundary drops the information needed to diagnose a bad rule"
 detail = "SRC/MODEL/PLAN.LISP:12–29 reduces wrong result length, wrong element type and out-of-range geometry to one boolean and one error with the rule name. SRC/WM/WM.LISP:125–130 logs only condition text, so errors thrown by the rule can omit even its name. In SBCL a nested rule with a short result and the same name with a wrong element produced identical messages, while a thrown error produced only the rule's own text. Report the rule, failing contract, and child index where relevant. Preserve the original condition for a rule invocation that signals. This is primarily a diagnosis cost for the live rule API and becomes harder to localize when the same rule appears several times in a tree."
@@ -75,9 +95,14 @@ detail = "SRC/MODEL/PLAN.LISP:12–29 reduces wrong result length, wrong element
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-31 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "withdrawn"
 severity = "minor"
 title = "Reaping depends on current-cell selection for a global window lifetime"
 detail = "SRC/WM/WM.LISP:76–87 edits only (CURRENT-CELL WM) and then destroys window proxies globally. This works with the single cell SL-003 creates. ADR-005 permits the same window in multiple cells, while .doctrine/slice/003/design.md:495–496 says only cell lookup needs to change. In a two-cell SBCL fixture with recording destroy functions, the real reaper cleared the selected cell and destroyed both proxies, and the other cell still named that window in both tree and plan. This is a migration seam, not a single-cell incident. Separate cell selection for user commands from membership cleanup for global window lifetimes. When the matrix arrives, invalidate every affected plan before destroying the proxies."
@@ -86,9 +111,14 @@ detail = "SRC/WM/WM.LISP:76–87 edits only (CURRENT-CELL WM) and then destroys 
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-32 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "withdrawn"
 severity = "minor"
 title = "A batch close repeats whole-tree normalisation for each removed window"
 detail = "CELL-REMOVE-WINDOWS calls REDUCE over TREE-REMOVE (src/wm/cell.lisp:51–55). Every removal enters EDIT-CONTAINER and normalises the remaining tree, even within one manage sequence (src/model/tree.lisp:107–120,154–158,218–244). A 64-leaf flat tree with 32 reported closes called NORMALISE 32 times and visited 1,520 remaining leaves across those passes, before counting the removal scans. The same file also builds a full window list for presence queries despite already having a short-circuit holder lookup (src/model/tree.lisp:59–79,124–151). A tree-level batch removal with one normalisation gives closure one place to preserve the invariant. Reuse a short-circuit presence query in insert. This needs no indexing or memoization for the current sizes."
@@ -96,6 +126,11 @@ detail = "CELL-REMOVE-WINDOWS calls REDUCE over TREE-REMOVE (src/wm/cell.lisp:51
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Merged into RV-010 F-33 (SL-003 audit ledger), after independent verification by re-execution. Withdrawn here so the slice has one ledger; this record keeps the original evidence."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
