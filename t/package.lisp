@@ -1,0 +1,12 @@
+(defpackage #:orrery/tests
+  (:use #:cl #:fiveam #:orrery)
+  (:export #:run-suite))
+(in-package #:orrery/tests)
+
+(def-suite :unit)
+(def-suite :integration)
+
+(defun run-suite (suite)
+  "Run SUITE; signal an error when any check fails, so scripts exit non-zero."
+  (unless (run! suite)
+    (error "Test suite ~S failed." suite)))

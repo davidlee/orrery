@@ -1,0 +1,80 @@
+(in-package #:orrery)
+
+;;; Adapters from river protocol events to WM state. Keep them thin: each
+;;; records what river said, or runs one step from wm.lisp.
+
+(defmethod dispatch-wayland-event :around ((target wayland-proxy) opcode arguments)
+  "Offer a way past a failing handler, so a bug doesn't take the WM down."
+  (declare (ignore opcode arguments))
+  (restart-case (call-next-method)
+    (skip-event ()
+      :report "Skip this Wayland event and keep the WM running."
+      nil)))
+
+;;; river_window_manager_v1
+
+(defmethod river-window-manager-v1-unavailable ((manager river-window-manager-v1))
+  (warn "river refused window management: is another window manager running?")
+  (setf (wm-finished-p *wm*) t))
+
+(defmethod river-window-manager-v1-finished ((manager river-window-manager-v1))
+  (setf (wm-finished-p *wm*) t))
+
+(defmethod river-window-manager-v1-manage-start ((manager river-window-manager-v1))
+  ;; The protocol stalls without manage_finish, so send it even after an error.
+  (unwind-protect (manage *wm*)
+    (river-window-manager-v1-manage-finish manager)))
+
+(defmethod river-window-manager-v1-render-start ((manager river-window-manager-v1))
+  (unwind-protect (render *wm*)
+    (river-window-manager-v1-render-finish manager)))
+
+(defmethod river-window-manager-v1-window ((manager river-window-manager-v1) proxy)
+  (let ((node (river-window-v1-get-node proxy (make-instance 'river-node-v1))))
+    (setf (wm-windows *wm*) (append (wm-windows *wm*) (list (make-window proxy node))))))
+
+(defmethod river-window-manager-v1-output ((manager river-window-manager-v1) proxy)
+  (setf (wm-outputs *wm*) (append (wm-outputs *wm*) (list (make-output proxy)))))
+
+(defmethod river-window-manager-v1-seat ((manager river-window-manager-v1) proxy)
+  (unless (wm-seat *wm*)
+    (setf (wm-seat *wm*) proxy)))
+
+;;; river_window_v1
+
+(defun window-of (proxy)
+  (find proxy (wm-windows *wm*) :key #'window-proxy))
+
+(defmethod river-window-v1-closed ((proxy river-window-v1))
+  (setf (window-closed-p (window-of proxy)) t))
+
+(defmethod river-window-v1-dimensions ((proxy river-window-v1) width height)
+  (let ((window (window-of proxy)))
+    (setf (window-width window) width
+          (window-height window) height)))
+
+;;; river_output_v1
+
+(defun output-of (proxy)
+  (find proxy (wm-outputs *wm*) :key #'output-proxy))
+
+(defmethod river-output-v1-position ((proxy river-output-v1) x y)
+  (let ((output (output-of proxy)))
+    (setf (output-x output) x
+          (output-y output) y)))
+
+(defmethod river-output-v1-dimensions ((proxy river-output-v1) width height)
+  (let ((output (output-of proxy)))
+    (setf (output-width output) width
+          (output-height output) height)))
+
+(defmethod river-output-v1-removed ((proxy river-output-v1))
+  (setf (wm-outputs *wm*) (remove proxy (wm-outputs *wm*) :key #'output-proxy))
+  (river-output-v1-destroy proxy))
+
+;;; river_seat_v1
+
+(defmethod river-seat-v1-removed ((proxy river-seat-v1))
+  (when (eq proxy (wm-seat *wm*))
+    (setf (wm-seat *wm*) nil))
+  (river-seat-v1-destroy proxy))
