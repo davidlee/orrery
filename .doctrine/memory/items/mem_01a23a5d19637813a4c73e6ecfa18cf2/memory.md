@@ -1,0 +1,3 @@
+Verified 2026-12-03. The dev shell's `XDG_DATA_DIRS` includes `/nix/store/…-orrery-dev-tools/share`, a buildEnv symlink farm. SBCL `(directory "<root>/**/*.xml")` returns truenames under `/nix/store/…-wayland-protocols-1.50/…`, not under `<root>`, so computing a path relative to the root (`uiop:enough-pathname`) fails. `(directory pattern :resolve-symlinks nil)` keeps paths under the root.
+
+Relevant to SL-001's `interface-index` (vendor/cl-wayland-client/generator.lisp) and any code that lists XDG data dirs.

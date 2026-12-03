@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23a5d19637813a4c73e6ecfa18cf2"
+memory_key = "mem.fact.lisp.nix-directory-truenames"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Nix symlink farms: CL DIRECTORY returns truenames outside the listed root"
+summary = "In the dev shell, XDG wayland-protocols/ is a symlink farm; (directory ...) resolves into another store path; pass :resolve-symlinks nil to keep paths under the root"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["nix", "lisp"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f97cba0f21cb746314170ab92fac55de583b071d"
+ref_name = ""
+checkout_state_id = "3fab23849a0dff6c01e02d39140f742f790ca3ba50082b582fda36b9de387068"
+base_commit = "132a586c7e2413a614c2c76b6baa144d337d4f73"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-001"
+

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23a5d1977734299d8cc9861ea48f8"
+memory_key = "mem.fact.cl-wayland-client.stale-generated-cache"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "cl-wayland-client: generator edits do not regenerate cached bindings"
+summary = "generate-op's only inputs are the protocol XML; after editing vendor/cl-wayland-client, delete the cached generated/ dir (SL-001 adds just clean-bindings)"
+created = "2026-12-03"
+updated = "2026-12-03"
+
+[scope]
+paths = ["vendor/cl-wayland-client"]
+globs = []
+commands = []
+tags = ["cl-wayland-client"]
+workspace = "default"
+repo = "repo:git-root:bcb51f146ea879229fcd828389646985a726d517"
+repo_id_kind = "local_root"
+repo_id_confidence = "medium"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f97cba0f21cb746314170ab92fac55de583b071d"
+ref_name = ""
+checkout_state_id = "81c626dc1e815e55fcd09dcabde13d62cb3b6c35e570c94e2edc18df639fc063"
+base_commit = "132a586c7e2413a614c2c76b6baa144d337d4f73"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-001"
+

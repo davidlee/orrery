@@ -6,13 +6,21 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-03 · ready · 132a586c
 
 ### Produced
+- Scope, locked design, single-phase plan (PHASE-01): commit 132a586c. No code yet.
+- DEC-002: discover cross-protocol dependencies from protocol XML
+- RV-001: design review pass, 3 findings fixed
+- Implementation gotcha: plan.md § Notes (symlink trap)
 
 ### Learned
+- mem.fact.cl-wayland-client.stale-generated-cache: generator edits don't regenerate cached bindings
+- mem.fact.lisp.nix-directory-truenames: `directory` leaves a Nix symlink-farm root
+- EVD-002: interface pointers resolve across protocols; enums and load order don't
 
 ### Open
+- none (handover hypothesis settled by EVD-002)
 
 ## Design review
 
