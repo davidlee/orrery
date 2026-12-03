@@ -16,7 +16,7 @@ ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The L2 render applier has no automated witness: suites pass with show/hide/position/top suppressed"
 detail = """
@@ -27,14 +27,22 @@ Cost: a regression in the applier — wrong proxy, swapped coordinates, dropped 
 Refactoring (S-M): one request-recording test through ARRANGE and RENDER with a nonzero output origin and an overlay focus change.
 Source: Codex RV-011 F-1. Verified (unit), reported (integration).
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 2 (L2 applier witness). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 2 (L2 applier witness). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The cell publishes its tree and plan as live mutable structure; callers can change geometry without EDIT-TREE"
 detail = """
@@ -45,14 +53,22 @@ Cost: the "plan is a published value" invariant holds only by convention, and th
 Refactoring (S-M): read-only rect slots (:read-only t); copy list arguments at construction; document or snapshot what public inspectors return. Related: the RECT rational/integer finding.
 Source: Codex RV-011 F-2. Verified by execution.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Plan should have one writer in cell.lisp; arrange in wm.lisp writes the private cell-%plan slot directly"
 detail = """
@@ -62,14 +78,22 @@ Cost: privacy enforced by a comment; plan staleness decided in two files; arrang
 Refactoring (S; cell.lisp, wm.lisp): a cell-level writer (e.g. REPLAN) that stores the evaluated plan or '(); arrange = replan + send operations; evaluate-or-warn takes a tree. Consider whether EDIT-TREE should itself invalidate the plan, collapsing CELL-REMOVE-WINDOWS to an edit.
 Source: cr-wm W2, cr-cross X2, cr-model (cross-cutting note). Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "wm module files reference each other against load order: *wm* lives in cell.lisp, notinline works around seat.lisp"
 detail = """
@@ -79,14 +103,22 @@ Cost: cell.lisp depends on the WM above it; seat lookups sit in wm.lisp; each fo
 Refactoring (S; cell.lisp, wm.lisp, seat.lisp): move *wm* and CURRENT-CELL into wm.lisp beside the class; move PRIMARY-FOCUS/-HISTORY into seat.lisp (drops the notinline). See also the focus-lookup finding.
 Source: cr-wm W1, cr-cross X3, cr-model (cross-cutting note). Facts verified. Audit note: this placement is also an autonomy-log "flag for audit" item.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves CHR-004 when it lands.'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves CHR-004 when it lands.'
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Copy-only-if-changed is written four ways and EDIT-CHILDREN skips it, so no-op edits return a new root"
 detail = """
@@ -97,14 +129,22 @@ Cost: the sharing guarantee depends on each caller repeating an idiom; any futur
 Refactoring (S; tree.lisp only): move REPLACE-CHILDREN up beside REBUILD-CONTAINER and use it in UPDATE-HOLDER, NORMALISE-CONTAINER and EDIT-CHILDREN; add a test that a boundary swap is eq.
 Source: cr-model M2, cr-cross X1. Verified by execution.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "tree.lisp carries a resize sub-module; the edge-move handler family is split across tree.lisp and rules.lisp"
 detail = """
@@ -114,14 +154,22 @@ Cost: readers of tree edits must load resize arithmetic; handler readers need tw
 Refactoring (S-M; move only): src/model/resize.lisp (or edges.lisp) loaded after tree.lisp, holding the resize section and all three handlers. Optionally rename rule.lisp / rules.lisp, which differ by one letter (e.g. rule-form.lisp / builtin-rules.lisp).
 Source: cr-model M1, cr-cross X7. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "NIL-means-root is implicit in EDIT-CONTAINER; each edit handles NIL its own way, and TREE-CONTAINER-OF folds 'absent' into 'root'"
 detail = """
@@ -131,14 +179,27 @@ Cost: an unstated rule every new edit must respect; a missing window is indistin
 Refactoring (S-M): separate EDIT-ROOT (or :root) from EDIT-CONTAINER, which requires a present window; commands choose the root explicitly when nothing is focused.
 Source: cr-model M3. Facts verified.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-021. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-021. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "One RECT type holds both exact (rational) layout rects and the integer rects river needs; nothing records which is which"
 detail = """
@@ -148,14 +209,22 @@ Cost: render correctness relies on every plan producer passing through leaf-plac
 Refactoring (S): check-type integer slots in ALIGN or a plan-entry constructor; fuller: a distinct screen-rect type produced only by ROUND-RECT.
 Source: cr-model M4. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "answered"
 severity = "minor"
 title = """"Plan" names two things and the operation vocabulary has two encodings; plan.lisp's header claims they match"""
 detail = """
@@ -165,14 +234,22 @@ Cost: misleading header; adding an operation edits two layers with nothing keepi
 Refactoring (S): rename BINDING-PLAN → BINDING-OPERATIONS, reserving "plan" for the placement map; define the operation vocabulary once (docstring or constructor); align encodings or drop the header comparison.
 Source: cr-model M5, cr-cross X5. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-10"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Vocabulary drift: layout vs rule, holder vs container-of, move-edge vs edge-move"
 detail = """
@@ -182,14 +259,22 @@ Cost: readers and searches map synonyms; the rule/layout split is visible at the
 Refactoring (S, mechanical, touches tests and README): pick rule (or define "a layout is a rule" once); pick holder or container-of; pick move-edge order.
 Source: cr-model M7, cr-cross X4. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-11"
-status = "open"
+status = "answered"
 severity = "minor"
 title = '"Focused window of a possibly-NIL seat" is implemented three times under three names'
 detail = """
@@ -199,14 +284,22 @@ Cost: duplication; the semantically important difference (current vs primary sea
 Refactoring (S): let SEAT-FOCUS accept NIL; callers write (seat-focus (current-seat)) / (seat-focus (primary-seat wm)); drop wrappers. Depends on the load-order finding (moving these into seat.lisp).
 Source: cr-wm W3, cr-cross X8. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-12"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "CYCLE-LAYOUT duplicates SET-LAYOUT's edit instead of calling it"
 detail = """
@@ -216,14 +309,22 @@ Cost: the "focused window's container, or the root" targeting is spelled twice.
 Refactoring (S): CYCLE-LAYOUT = (set-layout (next-layout (container-rule (tree-container-of (cell-tree (current-cell)) (focused-window))))).
 Source: cr-wm W6. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-13"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Export lists merge real callers with test-only hooks; CELL-P is exported and unused"
 detail = """
@@ -233,14 +334,22 @@ Cost: a dependency on a test-only hook from a real layer goes unnoticed; the API
 Refactoring (S): drop CELL-P; either reach internals from tests via pkg:: or group test-only exports under a marked section.
 Source: cr-wm W4, cr-cross X9. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-14"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The facade exports WM-thread-only state (CURRENT-CELL, EDIT-TREE) with nothing stopping off-thread use"
 detail = """
@@ -250,14 +359,22 @@ Cost: the easiest call to write is the one that breaks ADR-002. SET-LAYOUT etc. 
 Refactoring (S): guard CURRENT-CELL/CURRENT-SEAT — when the wm's thread is set and is not the current thread, error naming CALL-IN-WM (unit tests leave the thread unset); or export only a call-in-wm-wrapped edit.
 Source: cr-wm W5. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 7 (*wm* thread guard). User accepted the map in session 2026-12-04 (reply: "accepted"). Compatible with IMP-017 (commands callable from any thread).'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 7 (*wm* thread guard). User accepted the map in session 2026-12-04 (reply: "accepted"). Compatible with IMP-017 (commands callable from any thread).'
+
 [[finding]]
 id = "F-15"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The facade lets users write a rule but not read children's weights or a plan's placements"
 detail = """
@@ -267,14 +384,22 @@ Cost: users reach for orrery.model:: internals, coupling to them.
 Refactoring (S): export the readers; export the edge-move helpers or drop :move-edge from the documented API; README example uses (mapcar #'orrery:child-weight children). Update the facade list in t/layers.lisp.
 Source: cr-cross X6. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-16"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "WM test fixtures are scattered by load order; FOCUS-AFTER rebuilds the WM by hand"
 detail = """
@@ -285,14 +410,22 @@ Refactoring (M): t/fixtures.lisp loaded first with MAKE-TEST-WM (&key tree seats
 Severity: reviewer proposed major; minor here — duplication in test support, no masking of defects.
 Source: cr-tests T1 (verifier: partly — two raw constructors, not three).
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-17"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "share-h and share-v tests are hand-mirrored where an axis table would do"
 detail = """
@@ -303,14 +436,22 @@ Refactoring (S-M; t/rules.lisp only): loop over ((share-h :left :right :top :bot
 Severity: reviewer proposed major; minor here.
 Source: cr-tests T2. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-18"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Some tests pin implementation: call counts of EDIT-TREE, orrery.wm:: internals, docstring presence"
 detail = """
@@ -320,14 +461,22 @@ Cost: refactoring command plumbing (batching edits, moving into the cell) breaks
 Refactoring (S): drop the call-count tests unless "once" has an observable effect to assert; drop docstring asserts; keep the reap-ordering tests (only observation point) but consider testing via the manage entry point.
 Source: cr-tests T3. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-19"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The headless harness mixes lifecycle, input, observation and error-skipping; nesting order is enforced only by docstrings"
 detail = """
@@ -337,14 +486,27 @@ Cost: hard to find what makes tests quiet; ordering rules unenforced; arrangemen
 Refactoring (M): split river lifecycle from observation; let WITH-SESSION take options (:observe :skip-errors :save-keymap) so nesting is encoded once.
 Source: cr-tests T5. Facts verified. Audit note: IN-WM-SETTLED is an autonomy-log "flag for audit" item.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-022. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-022. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-20"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Helpers sit in the wrong module: list helpers in tree.lisp, HAS-AREA-P in plan.lisp, INSERT-POSITION in L2"
 detail = """
@@ -352,14 +514,22 @@ Observed: NEIGHBOUR, SWAP-MEMBERS, SAME-MEMBERS-P, PARAMS-WITH (tree.lisp:27,31,
 Refactoring (S): a small lists module; HAS-AREA-P to geometry.lisp; INSERT-POSITION beside TREE-INSERT (policy variable stays in L2).
 Source: cr-model M6, cr-cross X9/obs, cr-wm W7. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-21"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "SHARE writes horizontal and vertical as two branches; MASTER-STACK splits rects by hand"
 detail = """
@@ -368,14 +538,27 @@ Cost: every future axis-aware rule (ADR-004 lists run h/v and grid) copies the p
 Refactoring (S): axis accessors in geometry.lisp (rect-span / rect-with-span); SHARE becomes one loop; MASTER-STACK calls SPLIT-WEIGHTED.
 Source: cr-model M9. Facts verified.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-026. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-026. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-22"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "*minimum-share* is a hidden input to the pure resize functions"
 detail = """
@@ -383,14 +566,27 @@ Observed: CLAMP-TRANSFER (tree.lisp:257) reads special *minimum-share* (248); TR
 Refactoring (S, optional): :minimum keyword defaulting to *minimum-share* — visible dependency, REPL tuning kept.
 Source: cr-model M10. Facts verified.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-026. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-026. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-23"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "TREE-INSERT hides a policy fallback in a rebinding of POSITION"
 detail = """
@@ -398,14 +594,22 @@ Observed: tree.lisp:134-152 rebinds POSITION ((:after absent) → :last) in a LE
 Refactoring (S): extract RESOLVE-INSERT-POSITION; dispatch on the resolved position.
 Source: cr-model M11. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-24"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Every command docstring repeats the same WM-thread tail"
 detail = """
@@ -413,14 +617,22 @@ Observed: "Runs on the WM thread: bind it to a key, or call (call-in-wm #'…)" 
 Refactoring (S): state the rule once in the file header; plain docstrings.
 Source: cr-wm W8. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-25"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Arrangement tests repeat session ceremony and reach (current-cell) directly"
 detail = """
@@ -428,14 +640,22 @@ Observed: all 5 tests in t/arrangement.lisp carry (declare (ignore display)) und
 Refactoring (S): WITH-SESSION without a mandatory display var; small cell-tree/cell-plan readers; a named helper for the injected failure.
 Source: cr-tests T6. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-26"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Render centring is tested again at the plan layer with the same cases as ALIGN"
 detail = """
@@ -443,14 +663,22 @@ Observed: t/plan.lisp:398-418 (render via POSITION-OF) repeats the centre / odd 
 Refactoring (S): keep one render test showing it uses ALIGN; keep worked partition examples.
 Source: cr-tests T7. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-27"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Test helper names don't discriminate"
 detail = """
@@ -458,14 +686,22 @@ Observed: PLACEMENTS-OF (t/rules.lisp:51) vs PLACEMENTS-OF-RECT (t/plan.lisp:42)
 Refactoring (S): e.g. RULE-PLACEMENTS, WHOLE-RECT-PLACEMENTS, IS-EDGE-MOVE-NOOP.
 Source: cr-tests T8. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-28"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Test table re-states the 17-binding default keymap"
 detail = """
@@ -474,14 +710,22 @@ Cost: every binding change is made twice; it is a change detector (it does guard
 Refactoring (S): accept it as a deliberate pin and say so, or reduce to: every bound command is fboundp and each resize command is bound.
 Source: cr-tests T4. Facts verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-29"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Rule params share one namespace across rule switches; unrelated rules can misread each other's keys"
 detail = """
@@ -492,14 +736,27 @@ Cost: grows with each rule that takes params (IMP-009 nested layouts).
 Refactoring (S): a rule-owned key convention (e.g. prefixed keys) or per-rule saved params; keep the round-trip test.
 Source: Codex RV-011 F-3. Verified.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-023. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-023. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-30"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "A container rule given as a function object evaluates but breaks edge moves; the symbol contract is not enforced at entry"
 detail = """
@@ -509,14 +766,22 @@ Evidence by execution: (set-layout #'share-h) produced a correct plan; TREE-MOVE
 Refactoring (S): check-type symbol at the construction/edit entry points.
 Source: Codex RV-011 F-4. Verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
 [[finding]]
 id = "F-31"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Rule-contract failures collapse to one message; the rule's own condition is lost"
 detail = """
@@ -527,14 +792,27 @@ Cost: diagnosis of the live rule API; harder when the same rule appears in sever
 Refactoring (S): report rule, failing contract and child index; wrap and preserve the original condition for a signalling rule.
 Source: Codex RV-011 F-5. Verified.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-024. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-024. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted")."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-32"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Reaping edits only the current cell but destroys window proxies globally"
 detail = """
@@ -545,14 +823,27 @@ Cost: none with SL-003's single cell; a migration seam the design describes as "
 Refactoring (S now / with the matrix): separate "which cell do commands act on" from "which cells hold this window"; invalidate every affected plan before destroying proxies.
 Source: Codex RV-011 F-6. Verified by execution. Audit note: touches design wording — see reconciliation brief.
 """
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-025. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted"). The design wording that understates this seam goes to the reconciliation brief separately."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """Follow-up: captured as IMP-025. Out of SL-003's remaining scope; user accepted the map in session 2026-12-04 (reply: "accepted"). The design wording that understates this seam goes to the reconciliation brief separately."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item exists with the finding's detail and RV-010 link."
+
 [[finding]]
 id = "F-33"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Window removal and presence checks re-walk the whole tree: batch close normalises once per window; TREE-CONTAINS-P flattens the tree"
 detail = """
@@ -563,10 +854,18 @@ Cost: small at current sizes; two more traversal shapes for one question, and th
 Refactoring (S): TREE-REMOVE-ALL (or a removal list) with one normalise; TREE-CONTAINS-P via FIND-HOLDER.
 Source: Codex RV-011 F-7, cr-model M8, cr-cross (obs). Verified.
 """
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves IMP-020 (active-child presence cost) when it lands.'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves IMP-020 (active-child presence cost) when it lands.'
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

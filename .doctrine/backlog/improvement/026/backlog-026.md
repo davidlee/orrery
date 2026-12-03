@@ -1,0 +1,15 @@
+# IMP-026: Rule geometry: axis accessors for share/master-stack; minimum share as an explicit parameter
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+From the SL-003 audit, RV-010 F-21 and F-22.
+
+- F-21: `SHARE` (src/model/rules.lisp) has two `ecase` branches that differ
+  only in which rect slots they use; `MASTER-STACK` splits rects by hand
+  instead of via `SPLIT-WEIGHTED`. Add axis accessors in geometry.lisp
+  (`rect-span` / `rect-with-span`) before the next axis-aware rule (ADR-004
+  lists run h/v and grid).
+- F-22: `CLAMP-TRANSFER` reads the special `*minimum-share*`, a hidden input
+  to otherwise pure resize functions. Take `:minimum` defaulting to it.
