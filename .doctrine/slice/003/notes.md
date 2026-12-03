@@ -231,6 +231,42 @@ Standing facts:
   snapshots). Orchestrator refactor: `set-layout`/`cycle-layout` read the focus once, outside the
   `edit-tree` function.
 
+## PHASE-07 verification (charter E, 2026-12-04)
+
+- Commit 69ec22366a25 (t/arrangement.lisp, t/headless.lisp only). record-delta recorded; `verify-vt 3`:
+  PHASE-07 VT-1 PASS.
+- VA-3 (orchestrator re-run, host): `just gate` 946/946, lint 0 warnings; `just integration` 151/151 in
+  ~11.0 s (was 120 in ~9 s); output shows OVERLAY-AND-BACK, LIVE-REDEFINITION, CLOSE-WITH-FAILING-RULE,
+  CLOSE-BEFORE-ARRANGE. Worker and reviewer ran integration 4–5 times each more: no flakes.
+- VA-1 (read): `check-redefinition-applies` (t/arrangement.lisp), shared by tests 3 and 4's recovery leg,
+  computes expected sizes (pure `sizes-under`) after `in-wm-settled`, before the redefinition. Inside
+  the window: `with-rule-functions` redefinition, sleep 0.25 s, passive checks (manage count unchanged,
+  sizes not yet changed), `(refresh)`, passive `await-observed-sizes`. No in-wm/call-in-wm, press,
+  spawn or close; the observer reads under its own lock. `in-wm-settled` waits for the manage sequence
+  that ran the last in-wm (and any trailing manage_dirty sequence) to finish, so that sequence's
+  `arrange` cannot pick up the new rule.
+- EX-6 control (RV-007 F-4), loaded-image swap: `orrery.session:refresh` set to `(lambda () nil)` by
+  `(setf fdefinition)`, tests run by name with `fiveam:run!`, restored in unwind-protect (script
+  `.doctrine/state/slice/003/phase-07-controls.lisp`, gitignored). Stubbed: `live-redefinition` FAILS
+  (10.9 s) and `close-with-failing-rule` FAILS (11.0 s), each only on "after REFRESH the windows never
+  reported …" (timeout on the size change). Restored: both pass (1.0 s each). Run three times (worker,
+  reviewer, orchestrator), same result. A loaded-image swap is reliable here: tests call `refresh`
+  through its symbol, and the session is live in the same image; no source edit needed.
+- VA-2, loaded-image swap: `orrery.wm:cell-remove-windows` replaced by a version without the
+  plan-emptying step (tree edit only). `close-before-arrange` FAILS ("the stored plan still names W";
+  skipped errors include `UNBOUND-SLOT POINTER` from render sending to W's destroyed proxy). Restored:
+  passes. Fact: a send to a destroyed proxy is a Lisp error on the WM thread (vendored destroy-proxy
+  unbinds `pointer`), not a river disconnect.
+- Review (fresh Opus, read-only): no blocker. F-1 VT-1 keyword `skip-event` absent from the test file
+  (fixed: docstring); F-2 F-4 premise now checked every run (count/sizes unchanged before refresh);
+  F-3 errors during stop now asserted; F-4 tests 4/5 assert the published plan names W before the
+  close; F-6 `wm-alive-p` docstring (process death is the witness under `--non-interactive`); F-7
+  comments; F-8 `sizes-under` limits documented — all accepted and fixed. F-5 (EX-2 "cycled" vs
+  `set-layout`) accepted as a reading, logged. F-9 (observer methods stay defined, gated off by
+  `*observer*`; uninterned rule unbound before stop) left: harmless.
+- Workers: Opus (helpers + tests), Opus (review), Sonnet (review fixes). Out-of-bounds paths unchanged
+  (commit touches t/ only).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -254,6 +290,11 @@ Standing facts:
 - PHASE-06 · phase-sheet decisions D1–D13 (focus = current seat's `seat-focus`; tree-order focus with no focus or a focus outside the tree does nothing; resize/swap/promote make no `edit-tree` call without a focus; `next-layout` pure helper; default keymap order) · design leaves these open; within scope · decided
 - PHASE-06 · overlay unit test stubs `river-window-v1-propose-dimensions` around `arrange` (proxy-less windows) · `arrange` sends :propose, so symbol windows signal; test-only, restored · decided
 - PHASE-06 · README still describes Super+Tab as `focus-previous` · docs belong to PHASE-08/EX-1 · deferred
+- PHASE-07 · rule redefinition for a test's extent reuses `with-rule-functions` (t/tree-literal.lisp, loaded by orrery/tests) rather than a new helper in t/headless.lisp · EX-1 "extended not duplicated" · decided
+- PHASE-07 · skip helper uses the global `sb-ext:*invoke-debugger-hook*` and `orrery.river::skip-event` (double colon, no export); no `:around` method · river.lisp frozen; an identical-specializer :around would replace river.lisp's · decided
+- PHASE-07 · `in-wm-settled` (passive wait for manage quiet, 0.25 s) added before the F-4 window · in-wm's own manage sequence runs `arrange` after the thunk, a race that could let the control pass without refresh; keeps F-4, not in the design's helper list (flag for audit) · decided
+- PHASE-07 · test 2 switches with `set-layout 'overlay` / `set-layout 'master-stack`, not `cycle-layout` · EX-2 says "cycled"; set-layout is the direct, deterministic form (review F-5; flag for audit) · decided
+- PHASE-07 · EX-6 and VA-2 controls run by loaded-image `fdefinition` swaps against a live headless session, no source edit · tests reach `refresh`/`cell-remove-windows` through their symbols · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

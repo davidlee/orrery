@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23d03-5141-7132-8e2c-69bdc74b19b2"
+recorded_at = "2026-12-03T17:45:57.313968595Z"
+kind = "friction"
+summary = "verify-vt keyword match is case-sensitive; Lisp docstrings uppercase symbol names"
+detail = "SL-003 PHASE-07 VT-1 keyword skip-event failed against SKIP-EVENT in a docstring; had to write it lowercase. Also: in orrery a request to a destroyed Wayland proxy is a Lisp UNBOUND-SLOT POINTER error on the WM thread, not a river disconnect."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
