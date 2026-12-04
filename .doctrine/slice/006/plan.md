@@ -7,12 +7,13 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-Six phases, bottom-up by layer (ADR-003), each ending green on `just test`,
+Seven phases, bottom-up by layer (ADR-003), each ending green on `just test`,
 `just lint` (zero warnings and the layer check, POL-001) and
 `just integration`. The pure decisions land first and are tested as L1
 tables. The seat state follows, tested on hand-built seats. River enters
-only at PHASE-04, when the bindings-seat exists; from then on each phase
-adds the headless tests for what it lands. The user-visible defaults come
+at PHASE-04, when the bindings-seat exists, and the headless suite at
+PHASE-07; from then on each phase adds the headless tests for what it
+lands. The user-visible defaults come
 last, so nothing ships that the stop path cannot clean up.
 
 ```
@@ -22,16 +23,20 @@ PHASE-02  mode decisions, pending switch            L1
     |
 PHASE-03  modes on seats (hand-built seats)         L2 (+ L3 seat removal)
     |
-PHASE-04  bindings-seat, handlers, gesture,         L2 + L3, first headless
-    |     with-saved-values; ASM-001, ASM-002
+PHASE-04  bindings-seat, handlers; ASM-002          L2 + L3, unit only
+    |
+PHASE-07  gesture, with-saved-values, first         harness + headless
+    |     headless mode tests; ASM-001
 PHASE-05  two-phase stop, session split             L2 + L1 + harness
     |
 PHASE-06  switcher, passthrough, root defaults;     L5 + facade, headless, VH
           manual check
 ```
 
-Purpose: the serial order and what each phase adds. Each arrow is an
-`EN-1` that names the earlier artefacts the phase relies on.
+Purpose: the serial order and what each phase adds. Execution order is the
+`[[phase]]` array order in `plan.toml`, not the id order: PHASE-07 was split
+from PHASE-04 at plan revision and runs between PHASE-04 and PHASE-05.
+Each arrow is an `EN-1` that names the earlier artefacts the phase relies on.
 
 ## Sequencing & Rationale
 
@@ -51,12 +56,21 @@ Purpose: the serial order and what each phase adds. Each arrow is an
   even those whose writers arrive in PHASE-04: the slot table is one
   commitment, and `modifiers-changed`'s unit tests set `watched` by hand.
   RV-023 F-10's preview test goes here because the effective history does.
-- **The bindings-seat with the first headless tests (PHASE-04).** Eating and
-  modifier watching are the first behaviour that only river can show. The
-  gesture helper and `with-saved-values` arrive with the first tests that
-  need them. ASM-001 and ASM-002 are checked here, at the first build and
-  the first headless run that can show them; either failing stops the phase
-  for `/consult`, since the release exit and the switcher rest on both.
+- **The bindings-seat (PHASE-04), then the first headless tests
+  (PHASE-07).** PHASE-04 lands the applier, the reap order and the
+  handlers, all tested on hand-built WMs through the request recorder;
+  ASM-002 is checked at its first build. PHASE-07 adds the gesture helper,
+  `with-saved-values` and an observer of `modifiers_update`, and runs the
+  first behaviour only river can show: prefix key, cancel, eating, and the
+  ASM-001 check. Either assumption failing stops its phase for `/consult`.
+  The split (RV-025 F-4) keeps each phase to one kind of work.
+- **Unit fixtures stop reading the shipped root (PHASE-03, PHASE-04;
+  RV-025 F-2).** Once any non-root symbol is a mode, a seat on
+  `*test-keymap*` is in a one-shot mode, and a seat at root reads
+  `*root-keymap*`. Unit tests therefore let-bind `*root-keymap*` (a unit
+  test runs on one thread) and `make-test-wm` gains stand-in manager and
+  xkb-bindings objects so `reconcile-xkb-seats` and `manage` run under the
+  recorder.
 - **Stop before defaults (PHASE-05).** Until the two-phase stop lands, a stop
   while a mode eats leaves river eating. The shipped switcher keymap eats, so
   it is bound in root only after the stop is safe. The session split, the
@@ -70,7 +84,7 @@ Purpose: the serial order and what each phase adds. Each arrow is an
 ### Placements the plan chose
 
 - **RV-023 F-9** (cancel keys through `with-saved-values`, non-default keys)
-  is cited on PHASE-04/EX-8, the first headless cancel test (F12,
+  is cited on PHASE-07/EX-2, the first headless cancel test (F12,
   Ctrl+F12), and again on PHASE-06/EX-6 for the switcher's Super+F12.
 - **RV-023 F-10** (preview while pending, commit-only mutant fails) is on
   PHASE-03/EX-7, the phase that makes `seat-focus-history` read the
@@ -78,7 +92,9 @@ Purpose: the serial order and what each phase adds. Each arrow is an
 - **Gap 1** (tests sec-08 does not name): `defkeymap` options at
   PHASE-01/EX-4 (unit, `t/session.lisp`); the reap order and the
   watch-on-change rule at PHASE-04/EX-4 and EX-6 (unit, through the request
-  recorder that `t/cell.lisp` already has, moved to `t/fixtures.lisp`).
+  recorder that `t/cell.lisp` already has, moved to a new `t/requests.lisp`
+  loaded after `t/tree-literal.lisp`, whose `with-rule-functions` it uses;
+  RV-025 F-1).
 - **Gap 2** (Super+Tab and Super+Escape in root): a VA, PHASE-06/VA-1. The
   design forbids any test reading the shipped keymaps (§ Verification:
   "None reads `*root-keymap*`, `*switcher-keymap*` or
@@ -96,7 +112,11 @@ Purpose: the serial order and what each phase adds. Each arrow is an
 - **Negative controls.** Headless rows carry the design's controls, each run
   once against its mutant. Unit tests carry no control column; each must be
   seen failing before its code lands (red, then green), recorded in the
-  phase sheet.
+  phase sheet. The ASM-001 check has a control too: the same gesture with
+  nothing watched records no update (RV-024 F-4).
+- **Mandated test names.** Exits that carry many cases name each test, and
+  the VT keywords are those names, so the VT gate checks the tests exist,
+  not only that an API name appears (RV-024 F-5).
 - **A unit test of the stop sequence** (PHASE-05/EX-5) beyond what sec-08
   lists. DEC-062 asked for "a pure test of the stop sequence"; the design
   covered it with hand-built and headless tests. Three `manage` calls through
@@ -109,19 +129,21 @@ Not parallelised in the plan; named for an orchestrator.
 
 - `src/model/switch.lisp` and `t/switch.lisp` (PHASE-02/EX-4) need nothing
   from PHASE-01 and could run beside it.
+- PHASE-07's harness additions (`gesture`, `with-saved-values`, the
+  observer) touch only `t/headless.lisp` and could start beside PHASE-04.
 - The headless harness parts of PHASE-05 (session split, observer finished,
   the fixture move) are disjoint from its `src/` work.
-- Nothing else: PHASE-03..06 each need the one before.
+- Nothing else: the remaining phases each need the one before.
 
 ## Risks
 
-- **ASM-001 / ASM-002 fail.** Both are stop-and-consult exits on PHASE-04. A
+- **ASM-001 / ASM-002 fail.** Both are stop-and-consult exits (PHASE-07/EX-4,
+  PHASE-04/EX-1). A
   missing `modifiers_update` from `wtype -m` would leave the release exit
   without a headless test; a bound version below 3 would remove
   `modifiers_watch`.
-- **PHASE-04 is the largest phase.** Suggested order: the request recorder
-  move and `reconcile-xkb-seats` with its unit tests; reap and the handlers;
-  then the harness and the headless rows.
+- **PHASE-03 is now the largest phase** (ten exits, fourteen named tests),
+  but every exit is L2 on hand-built seats; no protocol work.
 - **Headless flakiness.** wtype drops first keys (SL-002); every headless
   row's control guards against a pass by a dropped key.
 - **`t/seat.lisp` grows.** It hosts the L2 tests of PHASE-03..06. If it gets
@@ -140,6 +162,14 @@ Not parallelised in the plan; named for an orchestrator.
   C-119), C-68 (dropped C-34), C-74 (dropped C-97), C-145 (C-46 → C-43),
   C-179 (dropped C-99). Each removed a forward or spurious edge; no quote
   changed.
+- **Superseded criteria.** Splitting PHASE-04 (RV-025 F-4) moved its EX-7..10
+  to PHASE-07/EX-1..4 and its VT-3, VT-4 to PHASE-07/VT-1, VT-2. The old
+  rows stay, ids unchanged, with text prefixed "Superseded at plan
+  revision"; the two VT rows are waived with that reason so `verify-vt`
+  does not check them at PHASE-04. Nothing in the commitment ledger points
+  at a superseded row.
+- **C-203** was added at plan revision (RV-024 F-6): the re-arm after a
+  failed `leave-every-mode` (sec-07, design rev 50) had no row.
 - **Deferred rows:** C-15, C-197..C-200 (records owed at reconcile and
   close), C-195 and C-196 (records made at design; audit confirms).
 - **One weak verdict:** C-81 (posting keeps river's event order). No test

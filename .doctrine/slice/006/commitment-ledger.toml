@@ -54,9 +54,9 @@ quote = '''
 The existing reconcile step then gives the seat
   exactly that keymap's binding objects (DEC-052, DEC-053).'''
 needs = ["C-01"]
-satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-9"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-07/EX-3"]
 how = "reconcile-bindings reads seat-active-keymap; headless prefix-key shows the mode's keys held"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -90,9 +90,9 @@ quote = '''
 A mode eats keys it does not bind, so they do not reach the focused
   window (DEC-056).'''
 needs = ["C-01"]
-satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-07/EX-3"]
 how = "ensure every sequence in an eating mode; headless unbound-key-eaten"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -167,7 +167,7 @@ The new pure decisions live in L1 (`src/model/`), the state and
 appliers in L2 (`src/wm/`), and the event handlers in L3
 (`src/river/river.lisp`), as ADR-003 requires.'''
 note = "Layer placement per ADR-003; the sec-09 table assigns each file a layer."
-satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7", "PHASE-07/EX-5"]
 how = "files per layer; the layer check in just lint each phase"
 verdict = "proportionate"
 
@@ -993,7 +993,7 @@ In root, Super+Tab is bound to
 `switch-window`, which declares `*switcher-keymap*`. So Super is watched
 before the switcher is entered, and a fast Super+Tab tap is seen.'''
 needs = ["C-73", "C-97", "C-111"]
-satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-1", "PHASE-02/EX-2", "PHASE-04/EX-10"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-1", "PHASE-02/EX-2", "PHASE-07/EX-4"]
 how = "root Super+Tab → switch-window with trait; watched-modifiers derives Super in root; ASM-001 test watches Super from root"
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1249,7 +1249,7 @@ moves that seat's focus only (Codex warm-up 4). This slice does not
 change which seat the plan follows.'''
 needs = ["C-91"]
 note = "Essential (F-10): hidden-tab preview on the primary seat; secondary seat moves focus only; plan seat selection unchanged."
-satisfied_by = ["PHASE-03/EX-7", "PHASE-03/EX-5"]
+satisfied_by = ["PHASE-03/EX-7", "PHASE-03/EX-5", "PHASE-03/EX-10"]
 how = "primary-seat preview reveals hidden tab (F-10); plan-inputs still follows the primary seat"
 verdict = "proportionate"
 
@@ -1708,7 +1708,7 @@ quote = '''
 **Rule: no test depends on the default config** (user, DEC-059 note;
 IMP-036).'''
 note = "Every test builds its own keymaps and commands; none reads shipped keymaps or default variable values."
-satisfied_by = ["PHASE-06/EX-5", "PHASE-03/EX-6", "PHASE-04/EX-9", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-06/EX-5", "PHASE-03/EX-6", "PHASE-07/EX-3", "PHASE-06/EX-6", "PHASE-03/EX-9", "PHASE-04/EX-12"]
 how = "tests build their own keymaps; grep at the last phase"
 verdict = "proportionate"
 
@@ -1733,9 +1733,9 @@ They use a fixture,
 `with-saved-values`, which generalises `with-saved-root-keymap`: it sets
 named globals and restores them after orrery has stopped.'''
 needs = ["C-25"]
-satisfied_by = ["PHASE-04/EX-7", "PHASE-04/EX-8"]
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
 how = "with-saved-values"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1747,7 +1747,7 @@ Their cancel
 key is a non-default key (F12), so a pass cannot come from the shipped
 setting.'''
 needs = ["C-131"]
-satisfied_by = ["PHASE-04/EX-8"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "F12 and Ctrl+F12 set globally; Super+F12 in the switcher is C-162/C-201"
 verdict = "proportionate"
 
@@ -1805,7 +1805,7 @@ quote = '''
 seats and binding proxies are made by the existing fixtures
 (`seat-holding`, `fresh-binding-proxy`, `make-test-wm`).'''
 note = "L2 tests need no compositor; reuse seat-holding, fresh-binding-proxy, make-test-wm."
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-9", "PHASE-04/EX-12"]
 how = "existing fixtures"
 verdict = "proportionate"
 
@@ -2013,7 +2013,7 @@ A new helper `gesture` takes steps, `(:hold "Super")`,
 `(:key "Tab")`, `(:release "Super")`, and maps them to wtype's `-M`,
 `-k` and `-m`, keeping the leading `-s 100`.'''
 note = "Headless-test dependency: the gesture helper in t/headless.lisp."
-satisfied_by = ["PHASE-04/EX-7"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "gesture helper"
 verdict = "proportionate"
 
@@ -2026,7 +2026,7 @@ It needs no pauses between
 steps: river holds each step until the manage sequence the previous one
 started is over (§ The bindings-seat).'''
 needs = ["C-154"]
-satisfied_by = ["PHASE-04/EX-7"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "no pauses"
 verdict = "proportionate"
 
@@ -2039,7 +2039,7 @@ quote = '''
 so there is one place that builds wtype arguments.'''
 needs = ["C-154"]
 note = "DRY: no parallel wtype-argument builder."
-satisfied_by = ["PHASE-04/EX-7"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "press is a one-key gesture"
 verdict = "proportionate"
 
@@ -2052,9 +2052,9 @@ Every gesture is one
 wtype run, so one keyboard group (§ The bindings-seat, boundary
 conditions).'''
 needs = ["C-154", "C-83"]
-satisfied_by = ["PHASE-04/EX-7"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "one wtype run per gesture"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2064,9 +2064,9 @@ source = { section = "sec-08", heading = "Verification" }
 quote = '''
 | prefix key | a command bound in a one-shot mode runs, and the next key goes to the window | the key typed after the mode's command reaches the window |'''
 needs = ["C-154", "C-131", "C-49", "C-68"]
-satisfied_by = ["PHASE-04/EX-9"]
+satisfied_by = ["PHASE-07/EX-3"]
 how = "prefix-key with control"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2076,9 +2076,9 @@ source = { section = "sec-08", heading = "Verification" }
 quote = '''
 | cancel by two test cancel keys (F12, Ctrl+F12) | the seat is back at root | a root-bound test key runs afterwards |'''
 needs = ["C-154", "C-131", "C-132", "C-50"]
-satisfied_by = ["PHASE-04/EX-9", "PHASE-04/EX-8"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-2"]
 how = "cancel-keys with control"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2088,9 +2088,9 @@ source = { section = "sec-08", heading = "Verification" }
 quote = '''
 | eating | an unbound key in a mode does not reach the recording window | a bound key in the same mode runs (guards against wtype's dropped first key, SL-002 review) |'''
 needs = ["C-154", "C-67", "C-51"]
-satisfied_by = ["PHASE-04/EX-9"]
+satisfied_by = ["PHASE-07/EX-3"]
 how = "unbound-key-eaten with control"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2173,7 +2173,7 @@ The first run also confirms that `wtype -m` yields `modifiers_update`
 (ASM-001).'''
 needs = ["C-154"]
 note = "Assumption ASM-001 is confirmed by the first headless run."
-satisfied_by = ["PHASE-04/EX-10"]
+satisfied_by = ["PHASE-07/EX-4"]
 how = "ASM-001 check"
 verdict = "proportionate"
 
@@ -2185,7 +2185,7 @@ quote = '''
 The test commands and
 keymaps are the switcher's and passthrough's shapes, built in the test'''
 needs = ["C-129"]
-satisfied_by = ["PHASE-04/EX-9", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-06/EX-6"]
 how = "test-built shapes"
 verdict = "proportionate"
 
@@ -2235,7 +2235,7 @@ source = { section = "sec-08", heading = "Verification" }
 quote = '''
 `just test`, `just lint` (zero warnings, including the layer
 check; POL-001), `just integration`.'''
-satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7", "PHASE-07/EX-5"]
 how = "gates every phase"
 verdict = "proportionate"
 
@@ -2247,7 +2247,7 @@ quote = '''
 (zero warnings, including the layer
 check; POL-001)'''
 note = "POL-001: orrery's own code compiles with zero warnings; lint gate includes the layer check (ADR-003)."
-satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7", "PHASE-07/EX-5"]
 how = "zero warnings incl. layer check every phase"
 verdict = "proportionate"
 
@@ -2259,7 +2259,7 @@ quote = '''
 Each new test has a negative control,
 or a reason it needs none.'''
 note = "Applies to unit tables and L2 tests too, which have no negative-control column."
-satisfied_by = ["PHASE-04/EX-9", "PHASE-05/EX-7", "PHASE-06/EX-6", "PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-6"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-05/EX-7", "PHASE-06/EX-6", "PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-5", "PHASE-06/EX-3", "PHASE-07/EX-4"]
 how = "headless rows carry controls run against mutants; unit tests seen red first (the TDD discipline stands in for unit controls)"
 verdict = "proportionate"
 
@@ -2407,9 +2407,9 @@ source = { section = "sec-09", heading = "Code impact" }
 quote = '''
 | `orrery.asd` | — | new source and test files |'''
 needs = ["C-176", "C-177", "C-179"]
-satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-9"]
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-07/EX-3"]
 how = "asd entries as files land"
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2431,7 +2431,7 @@ source = { section = "sec-09", heading = "Code impact" }
 quote = '''
 | `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split, `with-saved-values` (generalising `with-saved-root-keymap`); the observer records river's `finished` event; mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`) |'''
 needs = ["C-154", "C-156", "C-131", "C-169", "C-192", "C-193"]
-satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-6"]
+satisfied_by = ["PHASE-07/EX-1", "PHASE-05/EX-6"]
 how = "headless harness additions"
 gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
@@ -2567,7 +2567,7 @@ source = { review = "RV-023", finding = "F-9" }
 quote = '''
 Holds: SBCL threads see the global value, and the WM runs on its own thread (session.lisp:81-87). sec-02 and sec-08: unit tests may let-bind; headless tests use with-saved-values (generalising with-saved-root-keymap) to set and restore the global, with non-default test cancel keys (F12, Ctrl+F12, Super+F12 in the switcher), so a pass cannot come from the shipped setting.'''
 needs = ["C-131", "C-132", "C-25"]
-satisfied_by = ["PHASE-04/EX-8", "PHASE-06/EX-6"]
+satisfied_by = ["PHASE-07/EX-2", "PHASE-06/EX-6"]
 how = "criterion cites RV-023 F-9 inline on the first headless cancel phase and on the switcher cancel"
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -2581,6 +2581,22 @@ Holds. sec-08 adds a hand-built test: a test WM with an output and a tabbed cont
 needs = ["C-149", "C-95"]
 satisfied_by = ["PHASE-03/EX-7"]
 how = "criterion cites RV-023 F-10 inline on the phase that lands the effective history"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+If
+`leave-every-mode` failed for a seat, that seat is still in its eating
+mode, so `reconcile-xkb-seats` re-arms eating later in the same
+sequence.'''
+needs = ["C-125", "C-67"]
+note = "Added at plan revision (RV-024 F-6): the re-arm outcome added at design rev 50 had no row."
+satisfied_by = ["PHASE-05/EX-5"]
+how = "contained-stop-failure: a seat left in its eating mode is re-armed by reconcile-xkb-seats in the same sequence"
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 
 [[proof]]
@@ -2624,6 +2640,14 @@ criterion = "PHASE-03/VT-3"
 proves = ["PHASE-03/EX-8"]
 
 [[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-10"]
+
+[[proof]]
 criterion = "PHASE-03/VA-1"
 proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-2"]
 
@@ -2640,20 +2664,32 @@ criterion = "PHASE-04/VT-2"
 proves = ["PHASE-04/EX-6"]
 
 [[proof]]
-criterion = "PHASE-04/VT-3"
-proves = ["PHASE-04/EX-7"]
-
-[[proof]]
-criterion = "PHASE-04/VT-4"
-proves = ["PHASE-04/EX-8", "PHASE-04/EX-9", "PHASE-04/EX-10"]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-12"]
 
 [[proof]]
 criterion = "PHASE-04/VA-1"
-proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-8", "PHASE-04/EX-10"]
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
 
 [[proof]]
 criterion = "PHASE-04/VA-2"
-proves = ["PHASE-04/EX-11", "PHASE-04/EX-9"]
+proves = ["PHASE-04/EX-11"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
