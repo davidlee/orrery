@@ -14,6 +14,8 @@
   (known 0)                                   ; the bits MODIFIERS can vouch for
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
+  (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
+  (sent-focus nil)                            ; the window last sent focus_window, or NIL
   (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
   (%focus-history '() :type list)             ; read with SEAT-FOCUS-HISTORY
   (removed-p nil))
@@ -73,8 +75,8 @@ in WM that is not removed, or NIL. On the WM thread only."
              (primary-seat wm))))
 
 (defun reap-removed-seats (wm)
-  "Destroy each removed seat's bindings-seat, then its seat proxy, and drop its
-record. Its bindings went earlier, when the keymap was reconciled (DEC-007). No
+  "Destroy each removed seat's bindings-seat and layer-shell seat, then its seat
+proxy, and drop its record. Its bindings went earlier, when the keymap was reconciled (DEC-007). No
 cancel is sent: the eat flag goes with river's seat."
   (let ((live '()))
     (dolist (seat (wm-seats wm))
@@ -82,18 +84,47 @@ cancel is sent: the eat flag goes with river's seat."
              (when (seat-xkb-seat seat)
                (river-xkb-bindings-seat-v1-destroy (seat-xkb-seat seat))
                (setf (seat-xkb-seat seat) nil))
+             (when (seat-layer-seat seat)
+               (river-layer-shell-seat-v1-destroy (seat-layer-seat seat))
+               (setf (seat-layer-seat seat) nil))
              (river-seat-v1-destroy (seat-proxy seat)))
             (t (push seat live))))
     (setf (wm-seats wm) (nreverse live))))
 
 (defun send-focus (wm)
-  "Tell river the focus of every seat that has one. The manage sequence runs
-this last, so a command's focus change and the fallback after a closed window
-are both sent (DEC-008)."
+  "Tell river the focus of each seat whose focus differs from what was last sent
+to it. The manage sequence runs this last, so a command's focus change and the
+fallback after a closed window are both sent (DEC-008). Unchanged focus is not
+sent again: in the manage sequence that gives a layer surface non-exclusive
+focus, a focus_window would take the keyboard back from it. SENT-FOCUS is
+written before the request, so a failed send is not tried again."
   (dolist (seat (wm-seats wm))
     (let ((focus (seat-focus seat)))
-      (when focus
+      (when (and focus (not (eq focus (seat-sent-focus seat))))
+        (setf (seat-sent-focus seat) focus)
         (river-seat-v1-focus-window (seat-proxy seat) (window-proxy focus))))))
+
+(defun forget-sent-focus (seat)
+  "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river
+reported that no layer surface holds the keyboard, so orrery's window takes it
+back."
+  (setf (seat-sent-focus seat) nil))
+
+;;; The layer-shell seat: one river_layer_shell_seat_v1 per live seat while the
+;;; layer-shell global is bound. Its events say when a layer surface holds the
+;;; keyboard (IMP-039).
+
+(defun reconcile-layer-seats (wm)
+  "Give each live seat of WM a layer-shell seat if it has none, when WM has the
+layer-shell global. The layer-shell seat is stored before get_seat is sent, so a
+failed send is never followed by a second get_seat on a live seat."
+  (let ((layer-shell (wm-layer-shell wm)))
+    (when layer-shell
+      (dolist (seat (wm-seats wm))
+        (unless (or (seat-removed-p seat) (seat-layer-seat seat))
+          (let ((layer-seat (make-instance 'river-layer-shell-seat-v1)))
+            (setf (seat-layer-seat seat) layer-seat)
+            (river-layer-shell-v1-get-seat layer-shell layer-seat (seat-proxy seat))))))))
 
 (defun request-close (window)
   "Ask river to close WINDOW. A client may ignore or delay the request; the

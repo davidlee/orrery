@@ -123,3 +123,14 @@
   (let ((seat (xkb-seat-of proxy))
         (bits (car new)))
     (when seat (post (wm-mailbox *wm*) (lambda () (modifiers-changed seat bits))))))
+
+;;; river_layer_shell_seat_v1
+;;;
+;;; Only focus_none is handled. While a layer surface holds the keyboard,
+;;; SEND-FOCUS sends nothing until orrery's focus changes, so focus_exclusive
+;;; and focus_non_exclusive keep the generated no-ops. A proxy no seat holds
+;;; changes nothing.
+
+(defmethod river-layer-shell-seat-v1-focus-none ((proxy river-layer-shell-seat-v1))
+  (let ((seat (find proxy (wm-seats *wm*) :key #'seat-layer-seat)))
+    (when seat (forget-sent-focus seat))))

@@ -23,15 +23,16 @@ last ends as the most recent; return SEAT."
     (focus-window seat window)))
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
-                       (manager :manager) (xkb-bindings :xkb-bindings))
+                       (manager :manager) (xkb-bindings :xkb-bindings) layer-shell)
   "A WM built by hand. TREE is a tree literal for its cell (a new cell's tree
 without one) and PLAN the cell's stored plan, a plan or a plan literal (a new
 cell's empty plan without one); SEATS its seats, by default one; FOCUS the
 windows the first seat focuses, in focus order, the most recent last; AREA
 \(x y width height) an output river has sized. MANAGER and XKB-BINDINGS are the
-global proxies, by default keyword stand-ins that the request recorders ignore."
+global proxies, by default keyword stand-ins that the request recorders ignore;
+LAYER-SHELL the river_layer_shell_v1 proxy, by default NIL: not bound."
   (let ((wm (make-instance
-             'wm :manager manager :xkb-bindings xkb-bindings
+             'wm :manager manager :xkb-bindings xkb-bindings :layer-shell layer-shell
                  :cell (apply #'make-cell
                               (append (when tree (list :tree (tree-of tree)))
                                       (when plan

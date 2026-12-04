@@ -5,7 +5,9 @@
   (:local-nicknames (#:gen #:com.andrewsoutar.cl-wayland-client.generator)
                     (#:rwm #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1)
                     (#:xkb-bindings
-                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1))
+                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
+                    (#:layer-shell
+                     #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 

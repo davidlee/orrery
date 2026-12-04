@@ -26,15 +26,18 @@
 (defmethod wl-registry-global ((registry registry) name interface version)
   (push (list interface name version) (registry-globals registry)))
 
-(defun bind-global (registry interface class)
+(defun bind-global (registry interface class &key (if-absent :error))
   "Bind the advertised global named INTERFACE to a new proxy of CLASS, at the
-version advertised, capped at the version of the protocol XML."
+version advertised, capped at the version of the protocol XML. When the
+compositor does not offer it, signal an error if IF-ABSENT is :ERROR, else
+return NIL."
   (destructuring-bind (&optional name version)
       (rest (assoc interface (registry-globals registry) :test #'string=))
-    (unless name
-      (error "The compositor does not offer ~A. Is it river, and is no other ~
-              window manager running?" interface))
-    (wl-registry-bind registry name (make-instance class :version version))))
+    (cond (name
+           (wl-registry-bind registry name (make-instance class :version version)))
+          ((eq if-absent :error)
+           (error "The compositor does not offer ~A. Is it river, and is no other ~
+                   window manager running?" interface)))))
 
 (defun release-global (proxy)
   "Release PROXY, a bound global, by its destructor request. wl_compositor has
@@ -50,8 +53,8 @@ destroyed on the client side only."
       (t (wayland-destroy proxy)))))
 
 (defun connect (display-name)
-  "Connect to DISPLAY-NAME and bind window management and what chrome needs.
-Return a WM. If a global cannot be bound, release those bound, and the
+  "Connect to DISPLAY-NAME and bind window management, layer shell when river
+offers it, and what chrome needs. Return a WM. If a global cannot be bound, release those bound, and the
 connection."
   (let ((display (wl-display-connect display-name))
         (bound '())
@@ -59,9 +62,10 @@ connection."
     (unwind-protect
          (let ((registry (wl-display-get-registry display (make-instance 'registry))))
            (wl-display-roundtrip display)
-           (flet ((bind (interface class)
-                    (let ((proxy (bind-global registry interface class)))
-                      (push proxy bound)
+           (flet ((bind (interface class &key (if-absent :error))
+                    (let ((proxy (bind-global registry interface class
+                                              :if-absent if-absent)))
+                      (when proxy (push proxy bound))
                       proxy)))
              (prog1 (make-instance 'wm
                                    :display display
@@ -70,6 +74,11 @@ connection."
                                                   'river-window-manager-v1)
                                    :xkb-bindings (bind "river_xkb_bindings_v1"
                                                        'river-xkb-bindings-v1)
+                                   ;; Optional: without it river closes
+                                   ;; layer surfaces, and orrery still runs.
+                                   :layer-shell (bind "river_layer_shell_v1"
+                                                      'river-layer-shell-v1
+                                                      :if-absent nil)
                                    :compositor (bind "wl_compositor" 'wl-compositor)
                                    :shm (bind "wl_shm" 'wl-shm))
                (setf connected t))))
@@ -96,8 +105,10 @@ the connection, and clear *WM* unless another WM has taken its place."
     ;; clearing *WM* even when a release fails.
     (unwind-protect
          (progn (destroy-all-chrome wm)
-                (mapc #'release-global (list (wm-compositor wm) (wm-shm wm)
-                                             (wm-xkb-bindings wm) (wm-manager wm))))
+                (mapc #'release-global (remove nil (list (wm-compositor wm) (wm-shm wm)
+                                                         (wm-layer-shell wm)
+                                                         (wm-xkb-bindings wm)
+                                                         (wm-manager wm)))))
       (wl-display-disconnect (wm-display wm))
       (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))
 

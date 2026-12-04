@@ -7,6 +7,7 @@
                "cffi"
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
   :pathname "src/"
   :serial t
@@ -90,6 +91,7 @@
                (:file "mode")
                (:file "switch")
                (:file "seat")
+               (:file "layer-shell")
                (:file "cell")
                (:file "commands")
                (:file "reconcile")

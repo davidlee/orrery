@@ -52,6 +52,9 @@ reported closed, in arrival order. Where each one goes is the cell's business.")
 is the primary seat.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
                  :documentation "The river_xkb_bindings_v1 global proxy.")
+   (layer-shell :initarg :layer-shell :initform nil :reader wm-layer-shell
+                :documentation "The river_layer_shell_v1 global proxy, or NIL
+when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
    (compositor :initarg :compositor :initform nil :accessor wm-compositor
                :documentation "The wl_compositor global proxy: chrome surfaces.")
    (shm :initarg :shm :initform nil :accessor wm-shm
@@ -133,6 +136,7 @@ cancel."
        (adopt-new-windows wm)
        (reconcile-bindings wm)
        (reconcile-xkb-seats wm)
+       (reconcile-layer-seats wm)
        (reap-removed-seats wm)
        (arrange wm)
        (send-focus wm)))))

@@ -131,3 +131,20 @@ finishing with it."
         (sleep 0.05)
         (stop)
         (is (eq :refused (sb-thread:join-thread spammer :timeout 5 :default :hung)))))))
+
+(test layer-shell-is-bound-and-released
+  "IMP-039: river shows layer surfaces only while the window manager binds
+river_layer_shell_v1. Headless river offers it: orrery binds it, gives the seat
+a layer-shell seat, and releases the global at teardown, after stop."
+  (with-headless-river (display)
+    (let ((entries (with-quiet-stop-checked
+                     (with-orrery (display)
+                       (wait-for-seat)
+                       (is (typep (in-wm (wm-layer-shell *wm*))
+                                  'layer-shell:river-layer-shell-v1))
+                       (is-eventually (in-wm (seat-layer-seat (current-seat)))
+                                      "the seat got no layer-shell seat")))))
+      (is (= 1 (length (requests-named 'layer-shell:river-layer-shell-v1-get-seat
+                                       entries))))
+      (is (= 1 (length (requests-named 'layer-shell:river-layer-shell-v1-destroy
+                                       entries)))))))

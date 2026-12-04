@@ -606,7 +606,9 @@ chrome send requests on: all but the xkb bindings.")
   (append *render-side-interfaces*
           '(xkb-bindings:river-xkb-bindings-v1
             xkb-bindings:river-xkb-bindings-seat-v1
-            xkb-bindings:river-xkb-binding-v1))
+            xkb-bindings:river-xkb-binding-v1
+            layer-shell:river-layer-shell-v1
+            layer-shell:river-layer-shell-seat-v1))
   "Every interface orrery sends requests on.")
 
 (defmacro with-all-requests-observed (&body body)
@@ -617,6 +619,7 @@ chrome send requests on: all but the xkb bindings.")
   '(rwm:river-output-v1-destroy
     com.andrewsoutar.cl-wayland-client:wl-compositor-release
     com.andrewsoutar.cl-wayland-client:wl-shm-release
+    layer-shell:river-layer-shell-v1-destroy
     xkb-bindings:river-xkb-bindings-v1-destroy
     rwm:river-window-manager-v1-destroy)
   "The requests orrery may send after the manage_finish that closes the
@@ -624,7 +627,7 @@ stopping sequence. River announces its outputs removed once the window manager
 has stopped, and the removed handler destroys each one; then RUN releases the
 globals, wl_compositor and wl_shm by their release requests when bound at a
 version that has one. The destructors of the manage steps (a binding, a
-bindings-seat, a seat, a window, a node) are not among them: those steps never
+bindings-seat, a layer-shell seat, a seat, a window, a node) are not among them: those steps never
 run after stop. With chrome, RUN's teardown would destroy its surfaces too; no
 stop row has any (the zero style).")
 
