@@ -126,9 +126,34 @@ User rule from this exchange: no test may depend on the default config
 - inq-stop-order disposed at rev 29 → DEC-062 (stop always two-phase). User
   chose B. DEC-056 annotated.
 
+## Drafting (2026-12-04, fresh context)
+
+- Run advanced to drafting (rev 32); agent drafting-ready (rev 33); nine
+  sections declared and materialised (rev 34–35); 21 design-target
+  selectors recorded and draft.selectors discharged (rev 36). Forward to
+  reviewing is ready, not applied: waiting on the user's read.
+- Harness restart for DEC-062: already exists (`keymap-survives-restart`,
+  t/bindings.lisp:83-99). sec-08 splits `call-with-session` so a test
+  keeps `*session-directory*` across two orrery runs.
+- Verified: `manage_dirty` inside a manage sequence starts another after
+  it (river 0.5.2 XML:199-204; identical text at HEAD). Two-phase stop
+  relies on it.
+- Drafting-level choices (agent-proposed, flagged to the user): defkeymap
+  `(name &key exit cancel eat)`; default exit one-shot; `*cancel-keys*`
+  holds parsed keys; `stopping` phase NIL/:leaving/:stopped with
+  `leave-every-mode` after the whole mailbox; enter-keymap/leave-keymap
+  are plain WM-thread commands (no session wrappers); `run-target` loses
+  KEY; `gesture` helper with `press` built on it.
+- Deviation to surface: DEC-062 named "a pure test of the stop sequence";
+  the draft covers it with a hand-built `leave-every-mode` test plus the
+  headless stop-while-eating test, not a pure function.
+- Scope note: changing root Super+Tab breaks `default-keys` and the key
+  count in t/commands.lisp; the draft rewrites those two (IMP-036 rule);
+  the other IMP-036 violations stay there.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design inquiring complete (run dr-01a240a6… rev 31, drafting-ready, not advanced) · a4f43151
+fresh-as-of: 2026-12-04 · design drafted (run dr-01a240a6… rev 36, reviewing ready, not advanced) · a4f43151
 
 ### Produced
 - design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
@@ -137,7 +162,7 @@ fresh-as-of: 2026-12-04 · design inquiring complete (run dr-01a240a6… rev 31,
 - minted: RSK-005 — stuck key-eating mode; IMP-036 — tests independent of
   default config; ASM-001, ASM-002 (below)
 - IMP-002 resolved (fulfilled by SL-002)
-- no code; no design.md sections yet
+- design.md: nine sections (sec-01..sec-09), materialised rev 35; no code
 
 ### Learned
 - mem.fact.river.xkb-seat-eat-flag — eat flag semantics; stop drops a

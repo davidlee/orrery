@@ -24,7 +24,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/session/keymaps.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/**"
@@ -33,6 +33,86 @@ intent = "scope-relevant"
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/keymap.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/switch.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/keymap.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/switch.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/modes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"
