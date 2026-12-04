@@ -186,17 +186,17 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
            (is-true (rule-traits-transparent-p traits) "~S" rule)
            (is (null (rule-traits-move-edge traits)) "~S" rule)))
 
-(test master-stack-traits-are-horizontal-and-transparent-with-its-own-move
+(test master-stack-traits-have-no-axis-are-transparent-and-have-its-own-move
   (let ((traits (rule-traits 'master-stack)))
-    (is (eq :horizontal (rule-traits-axis traits)))
+    (is (null (rule-traits-axis traits)))
     (is-true (rule-traits-transparent-p traits))
     (is (eq 'master-stack-move-edge (rule-traits-move-edge traits)))))
 
-(test overlay-traits-have-no-axis-are-opaque-and-use-ignore-move-edge
+(test overlay-traits-have-no-axis-are-opaque-and-have-no-handler
   (let ((traits (rule-traits 'overlay)))
     (is (null (rule-traits-axis traits)))
     (is-false (rule-traits-transparent-p traits))
-    (is (eq 'ignore-move-edge (rule-traits-move-edge traits)))))
+    (is (null (rule-traits-move-edge traits)))))
 
 (test normalise-collapses-a-one-child-share-rule
   (loop for (rule) in *share-axes*
@@ -488,16 +488,239 @@ indices into them."
   (is (equal '(master-stack () m)
              (move-edge-form '(master-stack () m) 'm :right 1/10))))
 
-;;; ignore-move-edge
-
-(test ignore-move-edge-returns-the-container-itself
-  (let ((container (tree-of '(overlay () a b))))
-    (dolist (edge '(:left :right :top :bottom))
-      (is (eq container
-              (ignore-move-edge container (first (container-children container))
-                                edge 1/10))))))
+;;; overlay
 
 (test overlay-edge-moves-leave-the-tree-unchanged
   (dolist (edge '(:left :right :top :bottom))
     (is-edge-move-noop '(overlay () a b) 'a edge 1/10)
     (is-edge-move-noop '(overlay () a b) 'b edge -1/10)))
+
+;;;; Rule axis, handler lookup, and the direction handlers' "not my edge"
+;;;; answers. See design § Rules and direction.
+
+(def-suite* rule-lookups :in :unit)
+
+(test rule-traits-direction-slots-default-to-nil-and-are-read-back
+  (let ((rule (make-symbol "SLOTS")))
+    (is (null (rule-traits-step (rule-traits rule))))
+    (is (null (rule-traits-beside (rule-traits rule))))
+    (is (null (rule-traits-entry (rule-traits rule))))
+    (setf (rule-traits rule)
+          (make-rule-traits :step 'my-step :beside 'my-beside :entry 'my-entry))
+    (is (eq 'my-step (rule-traits-step (rule-traits rule))))
+    (is (eq 'my-beside (rule-traits-beside (rule-traits rule))))
+    (is (eq 'my-entry (rule-traits-entry (rule-traits rule))))))
+
+(test rule-axis-reads-the-axis-trait
+  (is (eq :horizontal (rule-axis 'share-h)))
+  (is (eq :vertical (rule-axis 'share-v)))
+  (is (null (rule-axis 'master-stack)))
+  (is (null (rule-axis 'overlay)))
+  (is (null (rule-axis (make-symbol "UNTRAITED")))))
+
+(test rule-handler-of-an-untraited-rule-is-the-default-for-every-question
+  (let ((rule (make-symbol "UNTRAITED")))
+    (loop for (question default) in '((:move-edge default-move-edge)
+                                      (:step default-step)
+                                      (:beside default-beside)
+                                      (:entry default-entry))
+          do (is (eq default (rule-handler rule question)) "~S" question))))
+
+(test rule-handler-answers-an-override-for-its-question-only
+  (with-rules ((rule :step 'my-step))
+    (is (eq 'my-step (rule-handler rule :step)))
+    (is (eq 'default-move-edge (rule-handler rule :move-edge)))
+    (is (eq 'default-beside (rule-handler rule :beside)))
+    (is (eq 'default-entry (rule-handler rule :entry)))))
+
+(test rule-handler-of-master-stack-is-master-stack-move-edge
+  (is (eq 'master-stack-move-edge (rule-handler 'master-stack :move-edge))))
+
+(test rule-handler-of-overlay-is-the-default
+  (is (eq 'default-move-edge (rule-handler 'overlay :move-edge))))
+
+(test rule-handler-of-an-unknown-question-signals
+  (let ((question :bogus))
+    ;; a known question answers, so the error is the lookup's own
+    (is (eq 'default-move-edge (rule-handler 'share-h :move-edge)))
+    (signals error (rule-handler 'share-h question))))
+
+(test axis-step-along-an-axis-is-previous-or-next
+  (loop for (axis side step) in '((:horizontal :left :previous)
+                                  (:horizontal :right :next)
+                                  (:horizontal :top nil)
+                                  (:horizontal :bottom nil)
+                                  (:vertical :top :previous)
+                                  (:vertical :bottom :next)
+                                  (:vertical :left nil)
+                                  (:vertical :right nil))
+        do (is (eq step (axis-step axis side)) "~S ~S" axis side)))
+
+(test axis-step-without-an-axis-is-nil
+  (dolist (side '(:left :right :top :bottom))
+    (is (null (axis-step nil side)) "~S" side)))
+
+;;; share-h and share-v place by their axis trait (DEC-021)
+
+(test share-h-follows-a-changed-axis-trait-and-gets-it-back
+  (with-rule-traits (('share-h :axis :vertical :transparent-p t))
+    (is (equal (split-forms :vertical *tile* 0 1/2 1)
+               (rule-placements 'share-h '(a b)))))
+  (is (eq :horizontal (rule-axis 'share-h)))
+  (is (equal (split-forms :horizontal *tile* 0 1/2 1)
+             (rule-placements 'share-h '(a b)))))
+
+(test share-v-follows-a-changed-axis-trait
+  (with-rule-traits (('share-v :axis :horizontal :transparent-p t))
+    (is (equal (split-forms :horizontal *tile* 0 1/2 1)
+               (rule-placements 'share-v '(a b)))))
+  (is (eq :vertical (rule-axis 'share-v))))
+
+(test a-share-rule-with-no-axis-signals-and-so-does-evaluating-it
+  (with-rule-traits (('share-h :transparent-p t))
+    (signals error (rule-placements 'share-h '(a b)))
+    (signals error (evaluate (tree-of '(share-h () a b)) *tile* '()))))
+
+;;; master-and-stack
+
+(test master-and-stack-of-a-lone-child-has-no-stack
+  (let ((children (container-children (tree-of '(host () m)))))
+    (multiple-value-bind (master stack) (master-and-stack children)
+      (is (eq (first children) master))
+      (is (null stack)))))
+
+(test master-and-stack-splits-the-first-child-from-the-rest
+  (let ((children (container-children (tree-of '(host () m a b)))))
+    (multiple-value-bind (master stack) (master-and-stack children)
+      (is (eq (first children) master))
+      (is (equal (rest children) stack)))))
+
+;;; The handlers, called directly. HANDLER-RESULT reads their answer as NIL
+;;; ("not my edge"), :SAME (the container itself: the edge cannot move) or the
+;;; literal of the container answered.
+
+(def-suite* direction-handlers :in :unit)
+
+(defun handler-result (handler form window edge delta)
+  "What HANDLER answers for the container FORM, WINDOW's EDGE and DELTA: NIL,
+:SAME when it answers the container itself, else the literal of its answer."
+  (let* ((container (tree-of form))
+         (child (find window (container-children container) :key #'child-item))
+         (answer (funcall handler container child edge delta)))
+    (cond ((null answer) nil)
+          ((eq answer container) :same)
+          (t (tree-form answer)))))
+
+(test default-move-edge-answers-nil-across-the-axis
+  (loop for (rule nil nil . across) in *share-axes*
+        do (dolist (edge across)
+             (is (null (handler-result 'default-move-edge `(,rule () a b c) 'b edge 1/10))
+                 "~S ~S" rule edge))))
+
+(test default-move-edge-answers-nil-at-each-end
+  (loop for (rule before after) in *share-axes*
+        do (is (null (handler-result 'default-move-edge `(,rule () a b c) 'a before 1/10)))
+           (is (null (handler-result 'default-move-edge `(,rule () a b c) 'c after -1/10)))))
+
+(test default-move-edge-answers-nil-for-a-rule-with-no-axis
+  (dolist (edge '(:left :right :top :bottom))
+    (is (null (handler-result 'default-move-edge '(overlay () a b c) 'b edge 1/10))
+        "~S" edge)))
+
+(test default-move-edge-answers-nil-for-a-lone-child
+  (loop for (rule before after) in *share-axes*
+        do (dolist (edge (list before after))
+             (is (null (handler-result 'default-move-edge `(,rule () a) 'a edge 1/10))
+                 "~S ~S" rule edge))))
+
+(test default-move-edge-answers-the-container-itself-when-the-clamp-allows-nothing
+  ;; a is at the floor, 1/20, so b cannot take from it
+  (loop for (rule before) in *share-axes*
+        do (is (eq :same (handler-result 'default-move-edge `(,rule () a (b 19))
+                                         'b before 1/10))
+               "~S" rule)))
+
+(test default-move-edge-answers-the-container-with-every-child-otherwise
+  (loop for (rule before after) in *share-axes*
+        do (is (equal `(,rule () a (b 13/10) (c 7/10))
+                      (handler-result 'default-move-edge `(,rule () a b c) 'b after 1/10)))
+           (is (equal `(,rule () (a 7/10) (b 13/10) c)
+                      (handler-result 'default-move-edge `(,rule () a b c) 'b before 1/10)))))
+
+(test master-stack-move-edge-answers-nil-for-the-masters-other-edges
+  (dolist (edge '(:left :top :bottom))
+    (is (null (handler-result 'master-stack-move-edge '(master-stack () m a b) 'm edge 1/10))
+        "~S" edge)))
+
+(test master-stack-move-edge-answers-nil-for-a-stack-windows-right-edge
+  (dolist (window '(a b))
+    (is (null (handler-result 'master-stack-move-edge '(master-stack () m a b) window
+                              :right 1/10))
+        "~S" window)))
+
+(test master-stack-move-edge-answers-nil-at-the-ends-of-the-stack
+  (is (null (handler-result 'master-stack-move-edge '(master-stack () m a b) 'a :top 1/10)))
+  (is (null (handler-result 'master-stack-move-edge '(master-stack () m a b) 'b :bottom 1/10))))
+
+(test master-stack-move-edge-answers-nil-for-a-lone-child-on-every-edge
+  (dolist (edge '(:left :right :top :bottom))
+    (is (null (handler-result 'master-stack-move-edge '(master-stack () m) 'm edge 1/10))
+        "~S" edge)))
+
+(test master-stack-move-edge-answers-the-container-itself-when-nothing-can-move
+  ;; the divider: the master is at the floor and cannot shrink
+  (is (eq :same (handler-result 'master-stack-move-edge '(master-stack (:ratio 1/100) m a)
+                                'm :right -1/10)))
+  (is (eq :same (handler-result 'master-stack-move-edge '(master-stack (:ratio 1/100) m a)
+                                'a :left 1/10)))
+  ;; the stack: a is at the floor, 1/20, so b cannot take from it
+  (is (eq :same (handler-result 'master-stack-move-edge '(master-stack () m a (b 19))
+                                'b :top 1/10))))
+
+(test master-stack-move-edge-answers-the-container-with-every-child-otherwise
+  (is (equal '(master-stack (:ratio 3/5) m a b)
+             (handler-result 'master-stack-move-edge '(master-stack () m a b) 'm :right 1/10)))
+  (is (equal '(master-stack (:ratio 2/5) m a b)
+             (handler-result 'master-stack-move-edge '(master-stack () m a b) 'b :left 1/10)))
+  (is (equal '(master-stack () m a (b 13/10) (c 7/10))
+             (handler-result 'master-stack-move-edge '(master-stack () m a b c) 'b :bottom 1/10))))
+
+;;;; The resize climb. See design § Resize: the climb.
+
+(def-suite* resize-climb :in :unit)
+
+(test an-edge-the-container-lacks-is-traded-by-the-nearest-ancestor-that-has-it
+  ;; share-h: a (share-h: b c) d, grow c :right: the inner row has no edge to
+  ;; the right of c, so the root trades between the inner row and d
+  (is (equal '(share-h () a ((share-h () b c) 13/10) (d 7/10))
+             (move-edge-form (named-form :row-in-row) 'c :right 1/10))))
+
+(test a-container-across-the-axis-passes-the-edge-up
+  (is (equal '(share-h () a ((share-v () b c) 13/10) (d 7/10))
+             (move-edge-form '(share-h () a (share-v () b c) d) 'b :right 1/10))))
+
+(test an-overlay-passes-the-edge-up
+  ;; grow c :left in the tabs: the overlay answers nil, the root trades
+  ;; between the overlay and a
+  (is (equal '(share-h () (a 7/10) ((overlay () b c) 13/10) d)
+             (move-edge-form (named-form :tabs-in-row) 'c :left 1/10))))
+
+(test an-edge-the-container-has-but-cannot-move-stops-the-climb
+  ;; c is at the floor of the inner row: b's edge exists and cannot move, and
+  ;; the root's edge is not tried
+  (is-edge-move-noop '(share-h () a (share-h () (b 19) c) d) 'b :right 1/10))
+
+(test an-edge-no-ancestor-has-changes-nothing
+  (is-edge-move-noop (named-form :flat-row) 'b :top 1/10))
+
+(test an-ancestors-trade-keeps-the-grown-subtree-as-it-was
+  ;; the whole inner row grows; its own children keep their weights
+  (let* ((tree (tree-of '(share-h () a (share-h () (b 2) c) d)))
+         (inner (child-item (second (container-children tree))))
+         (moved (tree-move-edge tree 'c :right 1/10)))
+    (is (eq inner (child-item (second (container-children moved)))))))
+
+(test the-climb-passes-more-than-one-level
+  ;; three deep: d's right edge belongs to no container below the root
+  (is (equal '(share-h () ((share-v () b (share-h () c d)) 6/5) (e 4/5))
+             (move-edge-form '(share-h () (share-v () b (share-h () c d)) e) 'd :right 1/10))))

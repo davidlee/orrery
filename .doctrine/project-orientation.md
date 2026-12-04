@@ -75,7 +75,9 @@ the running WM holds proxies for the generated bindings. A reload
 re-evaluates `defkeymap`, so the root keymap returns to its defaults and
 keys bound at the REPL are dropped. Once, after the layer split, start a
 fresh Lisp image; one that loaded the old single `orrery` package has
-symbols that conflict with the layer packages'.
+symbols that conflict with the layer packages'. Once more after SL-004: it
+changes the layouts of the structs `rule-traits` and `cell`, so a running
+image cannot be reloaded across it; start a fresh one.
 
 ## Further Reading
 

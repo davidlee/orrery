@@ -449,7 +449,7 @@ the evaluator's leaf step does to a tile."
                                                          (rect-area (placement-rect (cdr entry))))))
             "the leaf areas of ~S in ~S do not sum to the area" form area)))))
 
-;;; Edge moves keep the sum, move no other child and respect the floor
+;;; Edge moves climb: one container changes, keeping its sum and the floor
 
 (defun shares (weights)
   "WEIGHTS as fractions of their total."
@@ -461,41 +461,114 @@ the evaluator's leaf step does to a tile."
   (loop for old in before for new in after
         thereis (and (> old *minimum-share*) (< new *minimum-share*))))
 
-(defun root-weights (tree)
-  (mapcar #'child-weight (container-children tree)))
+(defun container-weights (container)
+  (mapcar #'child-weight (container-children container)))
 
-(defun sharing-weights (tree)
-  "The weights of the root's children that share its extent: all of them, the
+(defun sharing-weights (container)
+  "The weights of CONTAINER's children that share its extent: all of them, the
 stack but not the master under master-stack."
-  (let ((weights (root-weights tree)))
-    (if (eq (container-rule tree) 'master-stack) (rest weights) weights)))
+  (let ((weights (container-weights container)))
+    (if (eq (container-rule container) 'master-stack) (rest weights) weights)))
 
-(defun root-ratio-shares (tree)
-  "The divider's two shares, master and stack, of a master-stack ROOT."
-  (let ((ratio (getf (container-params tree) :ratio 1/2)))
+(defun divider-shares (container)
+  "The divider's two shares, master and stack, of a master-stack CONTAINER."
+  (let ((ratio (getf (container-params container) :ratio 1/2)))
     (list ratio (- 1 ratio))))
 
-(defun edge-move-defect (form window edge delta)
-  "NIL, or what is wrong with moving EDGE of WINDOW by DELTA in the tree FORM:
-the weights' sum changed, more than two children changed, or a side that was
-above the floor ended below it."
-  (let* ((before (tree-of form))
-         (after (tree-move-edge before window edge delta))
-         (old (root-weights before))
-         (new (root-weights after)))
-    (cond ((/= (reduce #'+ old) (reduce #'+ new)) (list :sum-changed new))
+(defun corresponding-containers (before after)
+  "The pairs (BEFORE-CONTAINER . AFTER-CONTAINER) of the containers of two
+trees of the same shape, depth first."
+  (cons (cons before after)
+        (loop for old in (container-children before)
+              for new in (container-children after)
+              when (container-p (child-item old))
+                append (corresponding-containers (child-item old) (child-item new)))))
+
+(defun changed-pair-p (pair)
+  "True when the containers of PAIR differ in their own weights or params."
+  (destructuring-bind (before . after) pair
+    (or (not (equal (container-weights before) (container-weights after)))
+        (not (equal (container-params before) (container-params after))))))
+
+(defun changed-container-defect (before after)
+  "NIL, or what is wrong with the edge move that turned the container BEFORE
+into AFTER: the weights' sum changed, more than two children changed, an overlay
+was edited, or a side that was above the floor ended below it."
+  (let ((old (container-weights before))
+        (new (container-weights after)))
+    (cond ((eq (container-rule before) 'overlay) (list :overlay-edited))
+          ((/= (reduce #'+ old) (reduce #'+ new)) (list :sum-changed new))
           ((> (count nil (mapcar #'= old new)) 2) (list :more-than-two-moved new))
           ((below-floor-p (shares (sharing-weights before))
                           (shares (sharing-weights after)))
            (list :below-floor (tree-form after)))
           ((and (eq (container-rule before) 'master-stack)
-                (below-floor-p (root-ratio-shares before)
-                               (root-ratio-shares after)))
+                (below-floor-p (divider-shares before) (divider-shares after)))
            (list :divider-below-floor (tree-form after))))))
 
-(test edge-moves-keep-the-sum-and-the-floor
+(defun bystander-defect (pairs changed)
+  "NIL, or the first of PAIRS other than CHANGED, a pair of containers, whose
+after is not eq to its before though it is no ancestor of CHANGED's."
+  (loop for (before . after) in pairs
+        unless (or (eq before after)
+                   (member (car changed) (tree-containers before)))
+          return (list :rebuilt (tree-form before))))
+
+(defun edge-move-changes (form window edge delta)
+  "Move EDGE of WINDOW by DELTA in the tree FORM (normalised first). Return the
+tree before, the tree after, the pairs of their corresponding containers, and
+those of the pairs whose own weights or params changed."
+  (let* ((before (normalise (tree-of form)))
+         (after (tree-move-edge before window edge delta))
+         (pairs (corresponding-containers before after)))
+    (values before after pairs (remove-if-not #'changed-pair-p pairs))))
+
+(defun edge-move-defect (form window edge delta)
+  "NIL, or what is wrong with moving EDGE of WINDOW by DELTA in the tree FORM:
+more than one container changed; a changed container that breaks its sum or the
+floor; a container rebuilt that is not above the changed one; a tree that is a
+copy though nothing changed."
+  (multiple-value-bind (before after pairs changed)
+      (edge-move-changes form window edge delta)
+    (cond ((rest changed)
+           (list :several-containers-changed
+                 (mapcar (lambda (pair) (tree-form (car pair))) changed)))
+          ((null changed)
+           (and (not (eq before after)) (list :unchanged-but-new (tree-form after))))
+          (t (or (changed-container-defect (car (first changed)) (cdr (first changed)))
+                 (bystander-defect pairs (first changed)))))))
+
+(defun gen-nested-edge-move ()
+  "A generator of (FORM WINDOW EDGE DELTA): a root of any built-in rule nested
+to depth 2, none empty, and an edge move of one of its windows."
+  (let ((trees (gen-nested-edit-root)))
+    (lambda ()
+      (let ((form (funcall trees)))
+        (list form
+              (alexandria:random-elt (literal-windows form))
+              (alexandria:random-elt '(:left :right :top :bottom))
+              (random-delta))))))
+
+(test edge-move-climbs
   (with-fixed-random-state
-    (for-all (((form window edge delta) (gen-edge-move)))
-      (let ((defect (edge-move-defect form window edge delta)))
-        (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
-            edge window delta form defect)))))
+    (dolist (generator (list (gen-edge-move) (gen-nested-edge-move)))
+      (for-all (((form window edge delta) generator))
+        (let ((defect (edge-move-defect form window edge delta)))
+          (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
+              edge window delta form defect))))))
+
+(test edge-move-generator-reaches-an-ancestor
+  ;; guards the property against passing for want of climbs: some random move
+  ;; must change a container above the window's own
+  (with-fixed-random-state
+    (let ((generator (gen-nested-edge-move))
+          (climbs 0))
+      (dotimes (trial *property-trials*)
+        (destructuring-bind (form window edge delta) (funcall generator)
+          (multiple-value-bind (before after pairs changed)
+              (edge-move-changes form window edge delta)
+            (declare (ignore after pairs))
+            (when (and changed
+                       (not (eq (car (first changed)) (second (lineage before window)))))
+              (incf climbs)))))
+      (is (plusp climbs) "no random edge move climbed in ~D trials" *property-trials*))))

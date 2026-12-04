@@ -56,6 +56,31 @@ without it keeps the defaults (an opaque rule)."
                collect `(setf (rule-traits ,var) (make-rule-traits ,@initargs)))
      ,@body))
 
+(defun call-with-rule-traits (definitions thunk)
+  "Call THUNK with each (SYMBOL . TRAITS) of DEFINITIONS declared as the rule
+traits of its symbol, then restore the old traits (or remove them if there were
+none), so a change to a global rule cannot leak."
+  (let ((saved (loop for (symbol) in definitions
+                     collect (list symbol (get symbol 'rule-traits)))))
+    (unwind-protect
+         (progn (loop for (symbol . traits) in definitions
+                      do (setf (rule-traits symbol) traits))
+                (funcall thunk))
+      (loop for (symbol old) in saved
+            do (if old
+                   (setf (rule-traits symbol) old)
+                   (remprop symbol 'rule-traits))))))
+
+(defmacro with-rule-traits (bindings &body body)
+  "For the extent of BODY, give each symbol the rule traits
+\(make-rule-traits . INITARGS): BINDINGS are (SYMBOL-FORM . INITARGS), none
+meaning the default traits. Works on global rules such as SHARE-H, which get
+their old traits back."
+  `(call-with-rule-traits
+    (list ,@(loop for (symbol . initargs) in bindings
+                  collect `(cons ,symbol (make-rule-traits ,@initargs))))
+    (lambda () ,@body)))
+
 (defun call-with-rule-functions (definitions thunk)
   "Call THUNK with each (SYMBOL . FUNCTION) of DEFINITIONS installed as the
 global function of its symbol, then restore the old definition (or leave the

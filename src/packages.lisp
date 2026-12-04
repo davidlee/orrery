@@ -18,7 +18,12 @@
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p
-   #:rule-traits #:make-rule-traits
+   #:rule-traits #:make-rule-traits #:rule-traits-axis
+   #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
+   #:rule-traits-beside #:rule-traits-entry
+   #:rule-axis #:rule-handler #:axis-step
+   ;; direction handlers, by name
+   #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
    #:neighbour
    ;; tree
@@ -28,7 +33,7 @@
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-set-rule #:tree-set-param
    ;; built-in rules
-   #:share-h #:share-v #:master-stack #:overlay
+   #:share-h #:share-v #:master-stack #:overlay #:master-and-stack
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; evaluator and plan
@@ -48,12 +53,11 @@
    #:binding-operations
    ;; test hooks: used only by the tests
    #:has-area-p #:align #:sendable-rect-p
-   #:placement-p #:rule-traits-p #:rule-traits-axis
-   #:rule-traits-transparent-p #:rule-traits-move-edge
+   #:placement-p #:rule-traits-p
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
-   #:*minimum-share* #:master-stack-move-edge #:ignore-move-edge
+   #:*minimum-share* #:master-stack-move-edge
    #:invalid-placements #:invalid-placements-rule #:active-child
    #:leaf-placement
    #:make-key #:key-p #:invalid-key-text #:invalid-key-token
@@ -160,7 +164,9 @@ mailbox and gate locks."))
    ;; rules
    #:share-h #:share-v #:master-stack #:overlay #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:rule-traits #:make-rule-traits
+   #:rule-traits #:make-rule-traits #:rule-traits-axis
+   #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
+   #:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement
@@ -193,4 +199,8 @@ bindings made from the REPL.
 Start a fresh Lisp image once, after this split lands: an image that loaded
 the old single orrery package holds symbols such as orrery::start that
 conflict with the layer packages' symbols of the same names when the new
-facade is defined."))
+facade is defined.
+
+Start a fresh Lisp image once more after SL-004 lands: it changes the layouts
+of the structs rule-traits and cell, so a running image cannot be reloaded
+across it."))

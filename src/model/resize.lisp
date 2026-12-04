@@ -1,9 +1,9 @@
 (in-package #:orrery.model)
 
-;;;; Resize: moving one edge of a window's tile. tree-move-edge finds the
-;;;; container holding the window and calls its rule's :move-edge handler;
-;;;; the handlers trade weight or move a divider. See design § The tree and
-;;;; its edits → Resize: moving an edge.
+;;;; Resize: moving one edge of a window's tile. tree-move-edge climbs from the
+;;;; container holding the window to the nearest ancestor whose rule's
+;;;; :move-edge handler has that edge (nil: not mine); the handlers trade
+;;;; weight or move a divider. See design § Resize: the climb.
 
 (defvar *minimum-share* 1/20
   "The smallest share of its container's extent that an edge move may leave a
@@ -43,33 +43,23 @@ itself when nothing moves."
                         (t child)))
                 children))))
 
-(defun edge-direction (axis edge)
-  "Which sibling shares EDGE on AXIS: :previous, :next, or nil when the edge
-lies across the axis or AXIS is nil."
-  (ecase edge
-    (:left (and (eq axis :horizontal) :previous))
-    (:right (and (eq axis :horizontal) :next))
-    (:top (and (eq axis :vertical) :previous))
-    (:bottom (and (eq axis :vertical) :next))))
-
 (defun trade-edge (children child axis edge delta)
   "CHILDREN with CHILD's EDGE moved by DELTA on AXIS: weight traded with the
-sibling that shares the edge. CHILDREN itself when the edge has no sibling."
-  (let* ((direction (edge-direction axis edge))
+sibling that shares the edge. Nil when the edge has no sibling: it lies across
+AXIS, at an end of CHILDREN, or AXIS is nil."
+  (let* ((direction (axis-step axis edge))
          (giver (and direction (neighbour children child direction))))
-    (if giver
-        (trade-weight children child giver delta)
-        children)))
+    (and giver (trade-weight children child giver delta))))
 
 ;;; Handlers
 
 (defun default-move-edge (container child edge delta)
   "The edge-move handler of a rule without its own: trade weight along the
-rule's axis, as the design's axis table says."
-  (let ((axis (rule-traits-axis (rule-traits (container-rule container)))))
-    (replace-children container
-                      (trade-edge (container-children container) child axis edge
-                                  delta))))
+rule's axis, as the design's axis table says. Nil when CHILD has no such
+edge in CONTAINER; CONTAINER itself when the edge cannot move."
+  (let ((traded (trade-edge (container-children container) child
+                            (rule-axis (container-rule container)) edge delta)))
+    (and traded (replace-children container traded))))
 
 (defun move-divider (container edge delta)
   "CONTAINER with the master/stack divider moved by DELTA of the width, as the
@@ -87,45 +77,49 @@ sides. CONTAINER itself when the divider does not move."
 
 (defun move-stack-edge (container child edge delta)
   "CONTAINER with the top or bottom EDGE of the stack window CHILD moved by
-DELTA: weight traded within the stack, which excludes the master."
-  (let ((children (container-children container)))
-    (replace-children container
-                      (cons (first children)
-                            (trade-edge (rest children) child :vertical edge
-                                        delta)))))
+DELTA: weight traded within the stack, which excludes the master. Nil when the
+edge has no sibling in the stack."
+  (multiple-value-bind (master stack)
+      (master-and-stack (container-children container))
+    (let ((traded (trade-edge stack child :vertical edge delta)))
+      (and traded (replace-children container (cons master traded))))))
 
 (defun master-stack-move-edge (container child edge delta)
   "The edge-move handler of master-stack: the master's :right and a stack
 window's :left move the divider; a stack window's :top and :bottom trade with
-the window above or below. Every other edge, and a lone child, do nothing."
-  (let ((children (container-children container)))
-    (cond ((null (rest children)) container)
-          ((eq child (first children))
-           (if (eq edge :right)
-               (move-divider container :right delta)
-               container))
+the window above or below. Every other edge, and a lone child, are nil."
+  (multiple-value-bind (master stack)
+      (master-and-stack (container-children container))
+    (cond ((null stack) nil)
+          ((eq child master)
+           (and (eq edge :right) (move-divider container :right delta)))
           ((eq edge :left) (move-divider container :left delta))
           (t (move-stack-edge container child edge delta)))))
 
-(defun ignore-move-edge (container child edge delta)
-  "The edge-move handler of overlay: hidden weights are not edited."
-  (declare (ignore child edge delta))
-  container)
-
 ;;; The edit
 
-(defun move-edge-handler (container)
-  "The edge-move handler of CONTAINER's rule."
-  (or (rule-traits-move-edge (rule-traits (container-rule container)))
-      'default-move-edge))
+(defun climb-move-edge (lineage edge delta)
+  "The root of LINEAGE, (X G . above), with EDGE of X moved by DELTA in the
+nearest container that has it: G's handler answers nil to pass the edge up, a
+container to settle it, the container itself (eq) meaning it cannot move.
+Nil when no container has the edge, or the one that has it cannot move it."
+  (loop for tail on lineage
+        for (x g) = tail
+        while g
+        do (let ((answer (funcall (rule-handler (container-rule g) :move-edge)
+                                  g (find-child (container-children g) x)
+                                  edge delta)))
+             (when answer
+               (return (and (not (eq answer g))
+                          (normalise (replant (rest tail) answer))))))))
 
 (defun tree-move-edge (tree window edge delta)
   "TREE with EDGE (:left, :right, :top or :bottom) of WINDOW's tile moved by
 DELTA, a fraction of the container's extent: positive grows the window. The
-rule's edge-move handler decides what that changes. Unchanged when WINDOW is
-absent or the move does nothing; a type error when WINDOW is nil or :root."
-  (let ((delta (rational delta)))
-    (edit-holder tree window
-                 (lambda (container child)
-                   (funcall (move-edge-handler container) container child
-                            edge delta)))))
+nearest ancestor whose rule has that edge moves it, by its edge-move handler;
+the child that grows is the subtree holding WINDOW. Unchanged when WINDOW is
+absent, no ancestor has the edge, or the move does nothing; a type error when
+WINDOW is nil or :root."
+  (check-type window tree-window)
+  (or (climb-move-edge (lineage tree window) edge (rational delta))
+      tree))

@@ -12,11 +12,15 @@ its rect, ready to be shown."
 (defstruct rule-traits
   "What a rule symbol declares about itself.
 AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule
-with one child collapses into that child. MOVE-EDGE is the edge-move handler,
-or nil for the default."
+with one child collapses into that child. MOVE-EDGE, STEP, BESIDE and ENTRY
+name the handlers answering the four direction questions, or are nil for the
+default."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
-  (move-edge nil :read-only t))
+  (move-edge nil :read-only t)
+  (step nil :read-only t)
+  (beside nil :read-only t)
+  (entry nil :read-only t))
 
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
@@ -25,3 +29,26 @@ or nil for the default."
 (defun (setf rule-traits) (traits rule)
   "Declare TRAITS for the symbol RULE."
   (setf (get rule 'rule-traits) traits))
+
+(defun rule-axis (rule)
+  "The axis trait of the symbol RULE: :horizontal, :vertical or nil."
+  (rule-traits-axis (rule-traits rule)))
+
+(defun rule-handler (rule question)
+  "The name of the handler of the symbol RULE for QUESTION (:move-edge, :step,
+:beside or :entry): the trait slot when set, else the default handler."
+  (let ((traits (rule-traits rule)))
+    (ecase question
+      (:move-edge (or (rule-traits-move-edge traits) 'default-move-edge))
+      (:step (or (rule-traits-step traits) 'default-step))
+      (:beside (or (rule-traits-beside traits) 'default-beside))
+      (:entry (or (rule-traits-entry traits) 'default-entry)))))
+
+(defun axis-step (axis side)
+  "Which neighbour SIDE means along AXIS: :previous (:left, :top), :next
+\(:right, :bottom), or nil across AXIS or when AXIS is nil."
+  (ecase side
+    (:left (and (eq axis :horizontal) :previous))
+    (:right (and (eq axis :horizontal) :next))
+    (:top (and (eq axis :vertical) :previous))
+    (:bottom (and (eq axis :vertical) :next))))

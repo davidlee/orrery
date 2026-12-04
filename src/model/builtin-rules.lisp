@@ -2,8 +2,8 @@
 
 ;;;; The built-in rules and their traits. A rule is a pure function
 ;;;; (children params rect active) -> one placement per child, in exact
-;;;; rationals. Their :move-edge handlers live in resize.lisp and are named
-;;;; here only as symbols. See design § Rules → Built-in rules.
+;;;; rationals. Their handlers (resize.lisp, direction.lisp) are named here
+;;;; only as symbols. See design § Rules → Built-in rules.
 
 ;;; share-h, share-v
 
@@ -24,12 +24,12 @@
 (defun share-h (children params rect active)
   "Place CHILDREN side by side, widths by weight."
   (declare (ignore params active))
-  (share :horizontal children rect))
+  (share (rule-axis 'share-h) children rect))
 
 (defun share-v (children params rect active)
   "Place CHILDREN top to bottom, heights by weight."
   (declare (ignore params active))
-  (share :vertical children rect))
+  (share (rule-axis 'share-v) children rect))
 
 ;;; master-stack
 
@@ -37,21 +37,27 @@
   "The master's share of the width in PARAMS; 1/2 when unset."
   (getf params :ratio 1/2))
 
+(defun master-and-stack (children)
+  "The master (the first child) and the stack (the rest) of CHILDREN."
+  (values (first children) (rest children)))
+
 (defun master-stack (children params rect active)
   "Place the first child, the master, on the left at :ratio of the width and
 the rest stacked on the right by weight. The master's own weight is ignored;
 a lone child gets all of RECT."
   (declare (ignore active))
-  (if (null (rest children))
-      (list (placement rect))
-      (let* ((ratio (master-ratio params))
-             (master-width (* (rect-width rect) ratio))
-             (stack-rect (rect (+ (rect-x rect) master-width) (rect-y rect)
-                               (* (rect-width rect) (- 1 ratio))
-                               (rect-height rect))))
-        (cons (placement (rect (rect-x rect) (rect-y rect) master-width
-                               (rect-height rect)))
-              (share :vertical (rest children) stack-rect)))))
+  (multiple-value-bind (master stack) (master-and-stack children)
+    (declare (ignore master))
+    (if (null stack)
+        (list (placement rect))
+        (let* ((ratio (master-ratio params))
+               (master-width (* (rect-width rect) ratio))
+               (stack-rect (rect (+ (rect-x rect) master-width) (rect-y rect)
+                                 (* (rect-width rect) (- 1 ratio))
+                                 (rect-height rect))))
+          (cons (placement (rect (rect-x rect) (rect-y rect) master-width
+                                 (rect-height rect)))
+                (share :vertical stack stack-rect))))))
 
 ;;; overlay
 
@@ -68,7 +74,6 @@ a lone child gets all of RECT."
       (rule-traits 'share-v)
       (make-rule-traits :axis :vertical :transparent-p t)
       (rule-traits 'master-stack)
-      (make-rule-traits :axis :horizontal :transparent-p t
-                        :move-edge 'master-stack-move-edge)
+      (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge)
       (rule-traits 'overlay)
-      (make-rule-traits :move-edge 'ignore-move-edge))
+      (make-rule-traits))

@@ -94,6 +94,10 @@ Once, after the layer split: start a fresh Lisp image. An image that loaded
 the old single `orrery` package holds symbols such as `orrery::start` that
 conflict with the layer packages' symbols of the same names.
 
+Once, after SL-004: start a fresh Lisp image again. SL-004 changes the layouts
+of the structs `rule-traits` and `cell`, which a running image cannot be
+reloaded across.
+
 ## Design
 
 Source is split into six layers (ADR-003), one package each. A package uses

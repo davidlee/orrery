@@ -181,6 +181,14 @@ the cell."
         "a second replan should warn again, got ~S" second)
     (is (null (cell-plan cell)))))
 
+(test replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan
+  ;; the rule signals; the evaluator contains it like any rule failure
+  (with-rule-traits (('share-h :transparent-p t))
+    (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan)))
+           (warnings (warnings-from (lambda () (replan cell *replan-area* '())))))
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (is (null (cell-plan cell))))))
+
 (test replan-without-an-area-empties-the-plan-and-calls-no-rule
   (let ((calls 0))
     (multiple-value-bind (first second cell)
