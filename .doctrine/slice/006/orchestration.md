@@ -9,7 +9,7 @@ and the move to `ready`. Modelled on SL-005's run
 
 ```
 seat (/super-orchestrator, Opus; reads hand-backs only)
-  ├── gate 0 (seat): SL-005's code phases landed; plan refresh against its tree
+  ├── gate 0 (seat): SL-005's PHASE-11 done; plan refresh against its tree
   ├── charter A: PHASE-01, PHASE-02   L1 keymap options + defkeymap; mode decisions,
   │                                   pending switch                       — light
   ├── charter B: PHASE-03             L2 modes on seats, dispatch, effective history,
@@ -28,40 +28,39 @@ candidates (`switch.lisp` beside PHASE-01; PHASE-07's harness beside
 PHASE-04). Not worth it: every phase touches `src/packages.lisp` and
 `orrery.asd`.
 
-## Gate 0: start after SL-005's code lands (user ruling, 2026-12-05)
+## Gate 0: start after SL-005's PHASE-11 (user ruling, 2026-12-05)
 
 SL-005 (chrome) is mid-run in this working copy. Its remaining phases
 overlap SL-006: `src/wm/wm.lisp` (`manage`, `render`), `t/headless.lisp`
 (request observer), `requests-sent`, `src/packages.lisp`, `orrery.asd`,
-`t/layers.lisp`. **Start charter A only when SL-005's PHASE-12 is
-committed.** SL-005's PHASE-11 (docs, slice checks, human check) may still
-be running; it is then an ordinary other writer, except as below.
+`t/layers.lisp`. **Start charter A only when SL-005's PHASE-11 is done**
+(its own checks run; at most VH-1 and `/audit` remain). SL-005's
+unchanged-files check (`src/wm/seat.lisp`, `src/wm/bindings.lisp`,
+`src/session/keymaps.lisp`) has then run, so SL-006's changes to them
+cannot trip it. If SL-005's audit or reconcile later edits `src/` or `t/`
+files the current SL-006 phase owns, that is an interrupt.
 
 Before charter A, the seat runs a **plan refresh** (Sonnet does the
 grepping; Opus, or the seat, rules on each adaptation):
 
-1. **SL-005's unchanged-files check.** SL-005 asserts `src/wm/seat.lisp`,
-   `src/wm/bindings.lisp` and `src/session/keymaps.lisp` unchanged since its
-   base revision. SL-006 changes all three, starting in PHASE-01. The user
-   will tell SL-005's seat to scope that check to SL-005's own commits
-   (2026-12-05). Before charter A commits, confirm it: SL-005's notes or
-   orchestration.md say so, or its PHASE-11 has already run the check. If
-   neither, ask the user.
-2. **`requests-sent`.** SL-005's PHASE-12 moves it to `t/fixtures.lisp` and
+1. **`requests-sent`.** SL-005's PHASE-12 moves it to `t/fixtures.lisp` and
    makes it take the request functions to record. SL-006's PHASE-04/EX-6
    planned a move to a new `t/requests.lisp`. Use wherever SL-005 put it, and
    extend it to record the xkb requests. Adapt PHASE-04/EX-6 and VT-2's
    `test_file` (decided tier; log it).
-3. **Headless observer.** SL-005's PHASE-09 adds a request observer. PHASE-07
+2. **Headless observer.** SL-005's PHASE-09 adds a request observer. PHASE-07
    (`modifiers_update` record) and PHASE-05 (`finished` record) extend
    whatever exists; don't build a second one.
-4. **`manage` and `render`.** Re-read `src/wm/wm.lisp` after SL-005's
+3. **`manage` and `render`.** Re-read `src/wm/wm.lisp` after SL-005's
    render wiring. PHASE-04/EX-3 inserts `reconcile-xkb-seats` into today's
    manage order. PHASE-05 rewrites `manage` into design § Stopping's form.
    Keep SL-005's steps in that form. A conflict between the two designs'
    step orders is an **interrupt**.
-5. **`make-test-wm`.** Did SL-005 change it? PHASE-04/EX-12 adds stand-in
+4. **`make-test-wm`.** Did SL-005 change it? PHASE-04/EX-12 adds stand-in
    manager and xkb-bindings arguments.
+5. **Style.** SL-005 added `*style*`, `run-suite`'s style handling and
+   `just style-independence`. Check that no SL-006 test needs chrome; if
+   one does, it builds its own style (SL-005's DEC-048 rule).
 6. Re-run the premise grep for every path, symbol and line the design and
    plan cite (notes § Planning has the method). Record each adaptation in
    notes § Autonomy log.
@@ -102,9 +101,9 @@ capsule-workers run on the host in the main worktree, so they can run
   always naming paths. Never `git stash`, `git checkout`, `jj restore` on
   someone else's paths. Never commit `.doctrine/state/`. `.doctrine/`
   commits are separate from source commits and carry a descriptive message.
-- **Other writers.** The user's `AGENTS.md` is dirty. SL-005's PHASE-11
-  may still be running (README, `.doctrine/project-orientation.md`,
-  `.doctrine/slice/005/*`). Never touch or commit those. Run `jj st` before
+- **Other writers.** The user's `AGENTS.md` is dirty. SL-005's audit may
+  run during this run (`.doctrine/slice/005/*`, review ledgers). Never
+  touch or commit those. Run `jj st` before
   every commit. **Another writer in a source file the current phase owns is
   an interrupt.**
 - **Execution order is the `plan.toml` array order**, not the id order.
@@ -328,9 +327,8 @@ PHASE-07 (headless; Opus; review):
 
 ## Seat preflight
 
-1. **Gate 0**: wait until SL-005's PHASE-12 is committed (`jj log`,
-   `doctrine slice status 5`). Settle the unchanged-files item with the
-   user, then run the plan refresh.
+1. **Gate 0**: confirm SL-005's PHASE-11 is done (`doctrine slice status
+   5`, its notes). Then run the plan refresh.
 2. Background tasks are enabled (spawns notify asynchronously). Spawn depth
    is unset (≥ 2, fine). In `default` permission mode an unattended run
    stalls on prompts.
