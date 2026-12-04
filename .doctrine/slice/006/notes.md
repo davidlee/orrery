@@ -75,3 +75,9 @@ Disposed at run rev 19 → DEC-055 (one bindings-seat per seat, made in
 reconcile, destroyed in the seat reap; derived watch mask; per-seat modifier
 state). User: "A. Likely to only be Super for me." Lifecycle and modifier
 state were stated defaults.
+
+## inq-eating settled (2026-12-04)
+
+Disposed at run rev 20 → DEC-056 (eating is a keymap property, default on
+for non-root; re-arm every sequence; cancel on leaving and before stop). User
+accepted the proposal as presented.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 56
+slug = "every-non-root-keymap-eats-unbound-keys-unless-it-opts-out-reconcile-re-arms-each-sequence-and"
+title = "Every non-root keymap eats unbound keys unless it opts out; reconcile re-arms each sequence and cancels on return to root and before stop"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river's ensure_next_key_eaten arms one key, is disarmed by any non-modifier press (bound or not), applies at manage_finish, and survives destroy of the bindings-seat (research Q4). One-shot exit on an unbound key needs ate_unbound_key, which only fires for an eaten key."
+choice = "Eating is a keymap property, on by default for every non-root keymap; a keymap may opt out (passthrough does). Unbound key: one-shot keymap eats it and returns to root on ate_unbound_key; sticky and on-release keymaps eat it and stay. The reconcile step sends ensure_next_key_eaten in every manage sequence while the active keymap eats, and cancel_ensure_next_key_eaten in the sequence that leaves an eating keymap. end-session sends the cancel before stop in the same manage sequence."
+alternatives = ["one-shot keymaps pass unbound keys through (no ate_unbound_key, so no exit on an unbound key)", "eating only in one-shot keymaps"]
+rationale = "Matches Emacs prefix keys and i3 resize mode. Re-arming each sequence is idempotent and covers bound and unbound disarming alike. Cancelling before stop keeps a stale armed flag from eating the next window manager's first key; ISS-005's nothing-after-stop rule holds."
+consequences = ["a one-shot keymap that opts out of eating leaves only on a command or a cancel key", "keys typed between a mode key and its sequence's manage_finish are not eaten (research X1); documented, not fixed"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"
