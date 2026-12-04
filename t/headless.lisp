@@ -55,16 +55,24 @@ IS-TRUE's."
      (unwind-protect (progn ,@body)
        (stop))))
 
-;;; Tests that bind keys change the global *ROOT-KEYMAP*; this puts it back.
+;;; Tests that change a global the WM thread reads put it back afterwards.
+
+(defmacro with-saved-global (symbol &body body)
+  "Run BODY, then restore the global value of SYMBOL, an unevaluated symbol, by
+a direct SETF. Wrap it outside WITH-SESSION / WITH-HEADLESS-RIVER, so the
+restore happens after orrery has stopped and no WM thread is reading it."
+  (let ((saved (gensym "SAVED")))
+    `(let ((,saved (symbol-value ',symbol)))
+       (unwind-protect (progn ,@body)
+         (setf (symbol-value ',symbol) ,saved)))))
 
 (defmacro with-saved-root-keymap (&body body)
-  "Run BODY, then restore the global value of *ROOT-KEYMAP* by a direct SETF.
-Wrap it outside WITH-SESSION / WITH-HEADLESS-RIVER, so the restore happens
-after orrery has stopped and no WM thread is reading the keymap."
-  (let ((saved (gensym "SAVED")))
-    `(let ((,saved (symbol-value '*root-keymap*)))
-       (unwind-protect (progn ,@body)
-         (setf (symbol-value '*root-keymap*) ,saved)))))
+  "Run BODY, then restore the global *ROOT-KEYMAP* (see WITH-SAVED-GLOBAL)."
+  `(with-saved-global *root-keymap* ,@body))
+
+(defmacro with-saved-style (&body body)
+  "Run BODY, then restore the global *STYLE* (see WITH-SAVED-GLOBAL)."
+  `(with-saved-global *style* ,@body))
 
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
@@ -342,6 +350,175 @@ then none for a while."
   "Run BODY on the WM thread as IN-WM does; return once the WM is quiet. See
 CALL-IN-WM-SETTLED."
   `(call-in-wm-settled (lambda () ,@body)))
+
+;;; A passive observer of the requests orrery sends, for tests that check what
+;;; orrery asked river for and in what order (EX-6). The generated request
+;;; functions are plain functions, and src/ has no test hook (ADR-003), so while
+;;; installed the observer swaps the global definition of each request function
+;;; it wraps for a recorder, which records and then calls the original, and it
+;;; puts every original back afterwards.
+;;;
+;;; The record is a list of entries, oldest first. An entry is one of:
+;;;
+;;;   (REQUEST PROXY . ARGUMENTS)  a request sent. REQUEST is the request
+;;;                                function's symbol, PROXY the object it was
+;;;                                sent on, ARGUMENTS the rest of the call's
+;;;                                arguments as passed. A new_id is among them:
+;;;                                the caller makes the new proxy and passes it,
+;;;                                so get_node is recorded as
+;;;                                (RWM:RIVER-WINDOW-V1-GET-NODE WINDOW NODE).
+;;;                                Return values are not kept; a constructor
+;;;                                returns the proxy it was passed.
+;;;   (:RENDER-START MANAGER)      the render-start mark: river began a render
+;;;                                sequence on MANAGER.
+;;;
+;;; The render-finish mark is the entry of the render_finish request,
+;;; (RWM:RIVER-WINDOW-MANAGER-V1-RENDER-FINISH MANAGER), which is recorded
+;;; whatever interfaces a test names. A render bracket is the entries between
+;;; a render-start mark and the first render-finish after it.
+;;;
+;;; Requests are sent from the WM thread and, through the gate, from others.
+;;; Each entry is recorded under the observer's lock, before the request is
+;;; sent, so entries are in the order their senders took the lock, and a
+;;; request whose sending then fails is still recorded.
+
+(defstruct (request-observer (:constructor make-request-observer ()))
+  (lock (sb-thread:make-mutex :name "orrery request observer"))
+  (entries '()))                        ; newest first
+
+(defvar *request-observer* nil
+  "The installed request observer, or NIL. Set globally, not bound: the WM
+thread reads it.")
+
+(defun record-request (entry)
+  "Record ENTRY in the installed request observer; do nothing when none is."
+  (let ((observer *request-observer*))
+    (when observer
+      (sb-thread:with-mutex ((request-observer-lock observer))
+        (push entry (request-observer-entries observer))))))
+
+(defmethod rwm:river-window-manager-v1-render-start :before
+    ((manager rwm:river-window-manager-v1))
+  ;; :before, not :after: orrery's method sends render_finish, so a mark
+  ;; recorded after it would follow its render-finish and no request of the
+  ;; sequence would lie between the two (RV-019 F-5).
+  (record-request (list :render-start manager)))
+
+(defun interface-requests (interface)
+  "The protocol name of INTERFACE, a Wayland interface's class symbol, and the
+names of its requests in opcode order: (values name requests). Read from the
+wl_interface the bindings populate when they load, which INTERFACE's
+WAYLAND-INTERFACE method answers."
+  (let ((class (find-class interface))
+        (struct '(:struct com.andrewsoutar.cl-wayland-client/core:wayland-interface))
+        (message '(:struct com.andrewsoutar.cl-wayland-client/core:wayland-message)))
+    (unless (sb-mop:class-finalized-p class)
+      (sb-mop:finalize-inheritance class))
+    (let ((pointer (com.andrewsoutar.cl-wayland-client/core:wayland-interface
+                    (sb-mop:class-prototype class))))
+      (flet ((slot (slot)
+               (cffi:foreign-slot-value pointer struct slot)))
+        (values (slot 'com.andrewsoutar.cl-wayland-client/core:name)
+                (loop with methods = (slot 'com.andrewsoutar.cl-wayland-client/core:methods)
+                      for index below (slot 'com.andrewsoutar.cl-wayland-client/core:method-count)
+                      collect (cffi:foreign-slot-value
+                               (cffi:mem-aptr methods message index) message
+                               'com.andrewsoutar.cl-wayland-client/core:name)))))))
+
+(defun interface-request-functions (interface)
+  "The functions that send the requests of INTERFACE, a Wayland interface's
+class symbol: one per INTERFACE-REQUESTS name, named as the generator names
+it; then <interface>-destroy, which the generator defines when the interface
+has no destroy request (except wl_display). Signals an error for a name that
+is not a plain function, so an event's generic function is never wrapped."
+  (multiple-value-bind (name requests) (interface-requests interface)
+    (flet ((request-function (request)
+             (let ((symbol (find-symbol (com.andrewsoutar.cl-wayland-client/utils:lispify
+                                         name request)
+                                        (symbol-package interface))))
+               (unless (and symbol (fboundp symbol)
+                            (not (typep (fdefinition symbol) 'generic-function)))
+                 (error "~A::~A has no request function: found ~S." name request symbol))
+               symbol)))
+      (mapcar #'request-function
+              ;; wl_display has neither: libwayland destroys it on disconnect.
+              (if (or (member "destroy" requests :test #'string=)
+                      (string= name "wl_display"))
+                  requests
+                  (append requests (list "destroy")))))))
+
+(defun observed-request-functions (interfaces)
+  "The request functions an observer of INTERFACES wraps: each one's
+INTERFACE-REQUEST-FUNCTIONS, then render_finish, the render-finish mark."
+  (remove-duplicates
+   (append (mapcan #'interface-request-functions interfaces)
+           (list 'rwm:river-window-manager-v1-render-finish))
+   :from-end t))
+
+(defun recording-request (request original)
+  "A function that records a call as an entry for REQUEST, then returns what
+ORIGINAL returns for the same arguments."
+  (lambda (proxy &rest arguments)
+    (record-request (list* request proxy arguments))
+    (apply original proxy arguments)))
+
+(defun call-with-request-observer (interfaces thunk)
+  "Call THUNK with a fresh request observer installed and the request functions
+of INTERFACES (OBSERVED-REQUEST-FUNCTIONS) recording; afterwards, also on a
+non-local exit, uninstall it and restore every original definition."
+  (when *request-observer*
+    (error "A request observer is already installed."))
+  (let ((wrapped (observed-request-functions interfaces)))
+    (call-with-rule-functions
+     (loop for request in wrapped
+           collect (cons request (recording-request request (fdefinition request))))
+     (lambda ()
+       (setf *request-observer* (make-request-observer))
+       (unwind-protect (funcall thunk)
+         (setf *request-observer* nil))))))
+
+(defmacro with-request-observer ((&rest interfaces) &body body)
+  "Run BODY observing the requests sent on INTERFACES, unevaluated class
+symbols such as RWM:RIVER-WINDOW-V1 or the core WL-SURFACE. See
+CALL-WITH-REQUEST-OBSERVER; read the record with OBSERVED-REQUESTS."
+  `(call-with-request-observer ',interfaces (lambda () ,@body)))
+
+(defun observed-requests ()
+  "A copy of the installed request observer's entries, oldest first, read
+under its lock."
+  (let ((observer (or *request-observer* (error "No request observer is installed."))))
+    (sb-thread:with-mutex ((request-observer-lock observer))
+      (reverse (request-observer-entries observer)))))
+
+(defun requests-named (request entries)
+  "The entries of ENTRIES for REQUEST, a request function's symbol, in order."
+  (remove request entries :key #'first :test-not #'eq))
+
+(defun render-mark-p (entry)
+  "True when ENTRY is a render-start or render-finish mark."
+  (member (first entry) '(:render-start rwm:river-window-manager-v1-render-finish)))
+
+(defun render-brackets (entries)
+  "The render brackets of ENTRIES, in order: for each render-start mark that
+a render-finish follows before the next render-start, the list of entries
+between the two, in order. A render-finish no start opened, and the entries of
+a sequence no render-finish closed, are in no bracket."
+  (let ((brackets '())
+        (open nil))
+    (dolist (entry entries (nreverse brackets))
+      (case (first entry)
+        (:render-start (setf open (list '())))
+        (rwm:river-window-manager-v1-render-finish
+         (when open
+           (push (nreverse (car open)) brackets)
+           (setf open nil)))
+        (t (when open (push entry (car open))))))))
+
+(defun in-render-bracket-p (entry entries)
+  "True when ENTRY, itself one of ENTRIES (compared with EQ), lies in one of
+their render brackets."
+  (some (lambda (bracket) (member entry bracket :test #'eq))
+        (render-brackets entries)))
 
 ;;; Skipping WM-thread errors. `just integration` runs SBCL with the debugger
 ;;; disabled, so an error nothing handles on the WM thread ends the process.

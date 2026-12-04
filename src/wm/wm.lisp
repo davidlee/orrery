@@ -10,7 +10,13 @@
   (width 0 :type integer)          ; the size it actually took
   (height 0 :type integer)
   (new-p t)
-  (closed-p nil))
+  (closed-p nil)
+  (title nil)                      ; the last title river sent: a string or nil
+  (app-id nil))                    ; the last app id river sent: a string or nil
+
+(defun window-label (window)
+  "What to call WINDOW: its title; without one, its app id; without either, \"\"."
+  (or (window-title window) (window-app-id window) ""))
 
 (defstruct (output (:constructor make-output (proxy)))
   proxy
@@ -116,14 +122,16 @@ leaves the window struct alone."
     (when seat (focus-window seat window))))
 
 (defun adopt-new-windows (wm)
-  "Adopt each window river announced since the last manage sequence, and tile
-it."
+  "Adopt each window river announced since the last manage sequence, tile it,
+and ask for no client-side decorations."
   (dolist (window (wm-windows wm))
     (when (window-new-p window)
       (adopt-window wm window)
       ;; Tiled windows fill the size proposed, rather than snapping to
       ;; their own increments (a terminal's cell grid, say).
       (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))
+      ;; No client title bars (DEC-046); decoration_hint is not read.
+      (river-window-v1-use-ssd (window-proxy window))
       (setf (window-new-p window) nil))))
 
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send

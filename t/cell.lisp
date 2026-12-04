@@ -528,6 +528,37 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
     (is (orrery.wm::window-new-p window)
         "the window was marked adopted though adoption failed")))
 
+;;; Window labels
+
+(test window-label-is-the-title-else-the-app-id-else-empty
+  (flet ((label (title app-id)
+           (let ((window (make-window nil nil)))
+             (setf (window-title window) title
+                   (window-app-id window) app-id)
+             (window-label window))))
+    (is (string= "" (window-label (make-window nil nil))))
+    (is (string= "notes" (label "notes" nil)))
+    (is (string= "foot" (label nil "foot")))
+    (is (string= "" (label nil nil)))
+    (is (string= "notes" (label "notes" "foot")))))
+
+;;; A style that is not a style
+
+(test arrange-warns-and-stores-the-empty-plan-when-the-style-is-not-a-style
+  (let* ((wm (make-test-wm :tree '(master-stack () a b)
+                           :plan (stale-plan)
+                           :area '(0 0 800 600)))
+         (not-a-style :not-a-style)
+         (warnings (let ((*style* not-a-style))
+                     (warnings-from (lambda () (arrange wm))))))
+    (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+    (let ((plan (cell-plan (current-cell wm)))
+          (empty (make-plan)))
+      (is (and (null (plan-windows plan))
+               (null (plan-containers plan))
+               (eq (plan-style empty) (plan-style plan)))
+          "the stored plan is not the empty plan"))))
+
 ;;; render
 
 (test render-with-an-empty-plan-sends-nothing
@@ -536,22 +567,26 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
 
 ;;; The appliers: the river requests arrange and render send
 
-(defun requests-sent (thunk)
+(defun requests-sent (thunk &key adoption)
   "Call THUNK with the five river requests SEND-OPERATION makes recording
 instead of sending; return the requests, oldest first, each as
-(REQUEST TARGET . ARGUMENTS)."
+\(REQUEST TARGET . ARGUMENTS). With ADOPTION true, set_tiled and use_ssd are
+recorded too (as :set-tiled and :use-ssd)."
   (let ((sent '()))
     (flet ((recorder (request)
              (lambda (target &rest arguments)
                (push (list* request target arguments) sent))))
-      (with-rule-functions
-          (('rwm:river-window-v1-propose-dimensions
-            (recorder :propose-dimensions))
-           ('rwm:river-window-v1-show (recorder :show))
-           ('rwm:river-window-v1-hide (recorder :hide))
-           ('rwm:river-node-v1-set-position (recorder :set-position))
-           ('rwm:river-node-v1-place-top (recorder :place-top)))
-        (funcall thunk)))
+      (call-with-rule-functions
+       (append
+        (list (cons 'rwm:river-window-v1-propose-dimensions (recorder :propose-dimensions))
+              (cons 'rwm:river-window-v1-show (recorder :show))
+              (cons 'rwm:river-window-v1-hide (recorder :hide))
+              (cons 'rwm:river-node-v1-set-position (recorder :set-position))
+              (cons 'rwm:river-node-v1-place-top (recorder :place-top)))
+        (when adoption
+          (list (cons 'rwm:river-window-v1-set-tiled (recorder :set-tiled))
+                (cons 'rwm:river-window-v1-use-ssd (recorder :use-ssd)))))
+       thunk))
     (nreverse sent)))
 
 (defun sized-window (proxy node width height)
@@ -585,3 +620,22 @@ instead of sending; return the requests, oldest first, each as
                          (:hide :w3)
                          (:place-top :w2-node)))
                (requests-sent (lambda () (arrange wm) (render wm)))))))
+
+(test adopt-new-windows-sends-use-ssd-once-beside-set-tiled
+  (let* ((a (make-window :a-proxy :a-node))
+         (b (make-window :b-proxy :b-node))
+         (wm (make-test-wm :seats '())))
+    (setf (wm-windows wm) (list a b))
+    (let ((adopted (requests-sent (lambda () (orrery.wm::adopt-new-windows wm))
+                                :adoption t))
+          (again (requests-sent (lambda () (orrery.wm::adopt-new-windows wm))
+                                 :adoption t)))
+      (is (equal '(:use-ssd :use-ssd)
+                 (mapcar #'first (remove :set-tiled adopted :key #'first)))
+          "use_ssd requests: ~S" adopted)
+      (is (equal '(:a-proxy :b-proxy)
+                 (mapcar #'second (remove :set-tiled adopted :key #'first))))
+      (is (equal '(:a-proxy :b-proxy)
+                 (mapcar #'second (remove :use-ssd adopted :key #'first)))
+          "set_tiled requests: ~S" adopted)
+      (is (null again) "a second manage step sent ~S" again))))

@@ -541,3 +541,32 @@ primary seat invokes); check the stored plan is the same object afterwards."
           "~A is bound but not in the table" (key-string key)))
     (dolist (row *default-bindings*)
       (is (fboundp (second row)) "~S is not a command" (second row)))))
+
+;;; set-style, with orrery not running
+
+(test set-style-stores-a-changed-copy-and-returns-it
+  (let* ((original (test-style :inner-gap 4))
+         (*style* original)
+         (*wm* nil)
+         (result (set-style :inner-gap 9 :bar-height 20)))
+    (is (eq *style* result) "the stored style is not the one returned")
+    (is (= 9 (style-inner-gap result)))
+    (is (= 20 (style-bar-height result)) "two changes in one call both apply")
+    (is (= 4 (style-inner-gap original)) "the original style was mutated")
+    (is (= 0 (style-bar-height original)))))
+
+(test set-style-with-an-invalid-value-signals-and-leaves-the-style
+  (let* ((original (test-style :inner-gap 4))
+         (*style* original)
+         (*wm* nil))
+    (signals simple-error (set-style :inner-gap -1))
+    (signals error (set-style :no-such-slot 1))
+    (is (eq original *style*) "a refused change replaced the style")))
+
+(test set-style-with-an-invalid-value-posts-nothing
+  (let* ((original (test-style :inner-gap 4))
+         (*style* original)
+         (*wm* (make-test-wm)))
+    (signals simple-error (set-style :inner-gap 2 :bar-height -1))
+    (is (null (take-all (wm-mailbox *wm*))) "the failed call posted work")
+    (is (eq original *style*))))

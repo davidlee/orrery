@@ -112,6 +112,23 @@ window."
 root when it has no window child to focus."
   (cycle-rule :root))
 
+;;; The style
+
+(defun set-style (&rest changes)
+  "Change the style by CHANGES, as for STYLE-WITH, and return the new style.
+While orrery runs, the manage sequence carrying the call arranges with the new
+style, so it shows at once. Before orrery runs it only stores the copy (an
+init file uses the same call). A plain SETF of *STYLE* takes effect at the next
+manage sequence. An invalid value signals here, and nothing is changed."
+  ;; Validity depends on each value alone, so check it in the caller's thread.
+  (apply #'style-with (make-style) changes)
+  (flet ((update ()
+           (setf *style* (apply #'style-with *style* changes))))
+    ;; NOT-RUNNING means the WM thread will never run UPDATE, so it is safe
+    ;; to run here.
+    (handler-case (call-in-wm #'update)
+      (not-running () (update)))))
+
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the current cell.
 

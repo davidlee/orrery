@@ -311,3 +311,60 @@ side; the WM is watched only passively after the press."
           (await-text (leaf 'd files) "m")
           (is (string= "" (text 'c)) "the text reached c, next in tree order: ~S" (text 'c))
           (is (string= "" (text 'b)) "the text stayed with b: ~S" (text 'b)))))))
+
+;;; set-style through the WM thread (ADR-002). These change the global *STYLE*.
+
+(test set-style-from-two-threads-posted-before-the-wm-thread-runs-both-apply
+  (with-saved-style
+    (setf *style* (test-style :inner-gap 1))
+    (with-session ()
+      (spawn-windows 1)
+      (let ((hold (sb-thread:make-semaphore))
+            (entered (sb-thread:make-semaphore))
+            (gap 7)
+            (padding '(1 2 3 4)))
+        (let ((holder (sb-thread:make-thread
+                       (lambda ()
+                         (call-in-wm (lambda ()
+                                       (sb-thread:signal-semaphore entered)
+                                       (sb-thread:wait-on-semaphore hold))))
+                       :name "orrery test holder")))
+          (is-true (sb-thread:wait-on-semaphore entered :timeout 10)
+                   "the WM thread never ran the holding thunk")
+          (let ((setters (list (sb-thread:make-thread
+                                (lambda ()
+                                  (handler-case (set-style :inner-gap gap)
+                                    (error (condition) condition)))
+                                :name "orrery test set-style gap")
+                               (sb-thread:make-thread
+                                (lambda ()
+                                  (handler-case (set-style :padding padding)
+                                    (error (condition) condition)))
+                                :name "orrery test set-style padding"))))
+            (sleep 0.5)
+            ;; Both calls wait on the held WM thread: they apply the change
+            ;; there, not in their own threads.
+            (is (every #'sb-thread:thread-alive-p setters)
+                "a set-style call returned while the WM thread was held")
+            (sb-thread:signal-semaphore hold)
+            (sb-thread:join-thread holder)
+            (dolist (outcome (mapcar #'sb-thread:join-thread setters))
+              (is (typep outcome 'style) "set-style answered ~S" outcome))))
+        (let ((style (in-wm *style*)))
+          (is (= gap (style-inner-gap style)))
+          (is (equal padding (style-padding style))))
+        (let ((plan-style (plan-style (current-plan))))
+          (is (and plan-style
+                   (= gap (style-inner-gap plan-style))
+                   (equal padding (style-padding plan-style)))
+              "the plan was evaluated with ~S" plan-style))))))
+
+(test set-style-shows-in-the-plan-at-once
+  (with-saved-style
+    (setf *style* (test-style :inner-gap 1))
+    (with-session ()
+      (spawn-windows 2)
+      (set-style :inner-gap 11)
+      (let ((plan-style (plan-style (current-plan))))
+        (is (and plan-style (= 11 (style-inner-gap plan-style)))
+            "the next plan carries ~S" plan-style)))))

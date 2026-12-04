@@ -5,17 +5,75 @@
 
 (def-suite* arrangement :in :integration)
 
+(defun check-use-ssd-once (proxies entries)
+  "Check that ENTRIES hold exactly one use_ssd for each window proxy of PROXIES."
+  (let ((use-ssd (requests-named 'rwm:river-window-v1-use-ssd entries)))
+    (dolist (proxy proxies)
+      (is (= 1 (count proxy use-ssd :key #'second))
+          "~S received use_ssd ~D times" proxy (count proxy use-ssd :key #'second)))))
+
+(defun check-render-brackets (entries)
+  "Check that ENTRIES hold a set_position or place_top, that each lies in a
+render bracket, and that no use_ssd or propose_dimensions does: river takes
+those only in a manage sequence. The second half catches a bracket that is
+shifted, one render's finish to the next one's, rather than missing."
+  (flet ((requests-in (requests)
+           (remove-if-not (lambda (entry) (member (first entry) requests)) entries))
+         (bracketed-p (entry) (in-render-bracket-p entry entries)))
+    (let ((placements (requests-in '(rwm:river-node-v1-set-position
+                                     rwm:river-node-v1-place-top)))
+          (managing (requests-in '(rwm:river-window-v1-use-ssd
+                                   rwm:river-window-v1-propose-dimensions))))
+      (is (plusp (length placements)) "no set_position or place_top was sent")
+      (is (every #'bracketed-p placements)
+          "placed outside a render bracket: ~S" (remove-if #'bracketed-p placements))
+      (is (plusp (length managing)) "no use_ssd or propose_dimensions was sent")
+      (is (notany #'bracketed-p managing)
+          "sent inside a render bracket: ~S" (remove-if-not #'bracketed-p managing)))))
+
+(defun check-render-sequences-closed (entries)
+  "Check that ENTRIES hold a render-start mark, and that each is followed by a
+render-finish before the next render-start."
+  (let ((marks (mapcar #'first (remove-if-not #'render-mark-p entries))))
+    (is (member :render-start marks) "no render sequence was recorded")
+    (is-false (loop for (mark next) on marks
+                    thereis (and (eq mark :render-start)
+                                 (not (eq next 'rwm:river-window-manager-v1-render-finish))))
+              "a render-start is not followed by its render-finish: ~S" marks)))
+
 (test sizes-reach-clients
+  ;; The request observer is installed before the windows spawn. It also shows
+  ;; that the generated request functions are not inlined into orrery: if they
+  ;; were, swapping their definitions would record nothing, and no window
+  ;; would be seen to receive use_ssd.
   (with-session ()
     (is-true (wait-for (lambda () (in-wm (wm-area *wm*)))) "river reported no area")
-    (spawn-windows 3)
-    (await-plan-sizes)
-    (multiple-value-bind (planned tree-windows)
-        (in-wm (values (mapcar #'car (plan-windows (current-plan)))
-                       (tree-windows (current-tree))))
-      (is (= 3 (length planned)))
-      (is (null (set-exclusive-or planned tree-windows))
-          "the plan names ~S, the tree holds ~S" planned tree-windows))))
+    (with-observer
+      (with-request-observer (rwm:river-window-v1 rwm:river-node-v1)
+        (spawn-windows 3)
+        (await-plan-sizes)
+        (multiple-value-bind (planned tree-windows)
+            (in-wm (values (mapcar #'car (plan-windows (current-plan)))
+                           (tree-windows (current-tree))))
+          (is (= 3 (length planned)))
+          (is (null (set-exclusive-or planned tree-windows))
+              "the plan names ~S, the tree holds ~S" planned tree-windows))
+        ;; Settled: the render sequence after the last manage sequence has
+        ;; finished, so no bracket is still open when the record is read.
+        (let ((proxies (in-wm-settled (mapcar #'window-proxy (wm-windows *wm*))))
+              (entries (observed-requests)))
+          (is (= 3 (length proxies)))
+          (check-use-ssd-once proxies entries)
+          (check-render-brackets entries)
+          (check-render-sequences-closed entries))))))
+
+(test window-app-id-is-the-one-river-announced
+  (with-session ()
+    (spawn-windows 1)
+    (is-eventually (in-wm (every (lambda (window) (equal "foot" (window-app-id window)))
+                                 (wm-windows *wm*)))
+                   "the window's app id is ~S"
+                   (in-wm (mapcar #'window-app-id (wm-windows *wm*))))))
 
 (defun check-redefinition-applies (rule new-rule)
   "Redefine RULE, the root's rule, as NEW-RULE's function, call REFRESH, and
@@ -212,3 +270,69 @@ skipped through river.lisp's skip-event restart (WITH-SKIPPED-WM-ERRORS)."
           (is-true (only-injected-errors-p)
                    "errors while orrery stopped were not the injected one: ~S"
                    (skipped-errors)))))))
+
+;;; The request observer itself (t/headless.lisp). No river: a stub stands in
+;;; for a generated request, so nothing is sent.
+
+(test request-observer-wraps-each-request-function-of-an-interface
+  (let ((window (observed-request-functions '(rwm:river-window-v1)))
+        (surface (observed-request-functions '(com.andrewsoutar.cl-wayland-client:wl-surface)))
+        (callback (observed-request-functions '(com.andrewsoutar.cl-wayland-client:wl-callback))))
+    (is (subsetp '(rwm:river-window-v1-use-ssd rwm:river-window-v1-get-node
+                   rwm:river-window-v1-destroy rwm:river-window-manager-v1-render-finish)
+                 window)
+        "wrapped for river_window_v1: ~S" window)
+    (is (subsetp '(com.andrewsoutar.cl-wayland-client:wl-surface-commit
+                   com.andrewsoutar.cl-wayland-client:wl-surface-attach
+                   com.andrewsoutar.cl-wayland-client:wl-surface-destroy)
+                 surface)
+        "wrapped for wl_surface: ~S" surface)
+    ;; wl_callback has no requests; the generator defines its destroy.
+    (is (equal '(com.andrewsoutar.cl-wayland-client:wl-callback-destroy
+                 rwm:river-window-manager-v1-render-finish)
+               callback))
+    (is (notany (lambda (symbol) (typep (fdefinition symbol) 'generic-function))
+                (append window surface callback))
+        "an event's generic function would be wrapped")))
+
+(test request-observer-records-and-restores-definitions
+  (let ((proxy (make-instance 'rwm:river-window-v1))
+        (use-ssd 'rwm:river-window-v1-use-ssd))
+    (with-rule-functions ((use-ssd (lambda (window) (list :sent window))))
+      (let* ((wrapped (observed-request-functions '(rwm:river-window-v1)))
+             (originals (mapcar #'fdefinition wrapped)))
+        (flet ((restored-p ()
+                 (every (lambda (symbol original) (eq original (fdefinition symbol)))
+                        wrapped originals)))
+          (with-request-observer (rwm:river-window-v1)
+            (is-false (restored-p) "nothing was swapped")
+            ;; Through the symbol, so the call is not checked against the
+            ;; generated ftype: the stub answers a value use_ssd does not.
+            (is (equal (list :sent proxy) (funcall use-ssd proxy))
+                "the recorder does not return the original's values")
+            (is (equal (list (list use-ssd proxy)) (observed-requests))))
+          (is-true (restored-p) "not restored after a normal exit")
+          (is (null *request-observer*))
+          (block escape
+            (with-request-observer (rwm:river-window-v1)
+              (return-from escape)))
+          (is-true (restored-p) "not restored after a non-local exit")
+          (is (null *request-observer*)))))))
+
+(test render-brackets-hold-what-lies-between-a-start-and-its-finish
+  (let* ((finish 'rwm:river-window-manager-v1-render-finish)
+         (before '(request :before))
+         (inside '(request :inside))
+         (between '(request :between))
+         (unfinished '(request :unfinished))
+         (entries (list before
+                        (list :render-start :manager) inside (list finish :manager)
+                        between
+                        (list :render-start :manager) unfinished)))
+    (is (equal (list (list inside)) (render-brackets entries)))
+    (is-true (in-render-bracket-p inside entries))
+    (is-false (in-render-bracket-p before entries))
+    (is-false (in-render-bracket-p between entries))
+    (is-false (in-render-bracket-p unfinished entries))
+    (is (equal (list before inside between unfinished)
+               (requests-named 'request entries)))))

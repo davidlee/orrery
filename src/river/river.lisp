@@ -52,6 +52,15 @@
     (setf (window-width window) width
           (window-height window) height)))
 
+;;; Title and app id arrive as events; they request no manage sequence, as
+;;; river follows each event with one. A null title arrives as NIL.
+
+(defmethod river-window-v1-title ((proxy river-window-v1) title)
+  (setf (window-title (window-of proxy)) title))
+
+(defmethod river-window-v1-app-id ((proxy river-window-v1) app-id)
+  (setf (window-app-id (window-of proxy)) app-id))
+
 ;;; river_output_v1
 
 (defun output-of (proxy)

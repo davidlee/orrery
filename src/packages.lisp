@@ -129,7 +129,7 @@ mailbox and gate locks."))
    #:cell-hint #:set-hint #:fresh-plan
    ;; windows
    #:make-window #:window-proxy #:window-width #:window-height
-   #:window-closed-p
+   #:window-closed-p #:window-title #:window-app-id #:window-label
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-focus #:seat-focus-history #:focus-window #:previous-window #:request-close
@@ -198,7 +198,9 @@ mailbox and gate locks."))
    #:group #:group-left #:group-right #:group-up #:group-down
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
-   #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
+   #:shrink-left #:shrink-right #:shrink-up #:shrink-down
+   ;; the style
+   #:set-style)
   (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery
@@ -222,7 +224,8 @@ mailbox and gate locks."))
    #:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step
    #:entry-anchor
    ;; styles
-   #:make-style #:make-ring #:ring-width #:ring-focused #:ring-unfocused
+   #:*style* #:set-style #:make-style #:make-ring #:ring-width
+   #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-tab-focused #:style-tab-active
    #:style-tab-inactive #:style-font-family #:style-font-size
