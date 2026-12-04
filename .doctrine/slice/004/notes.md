@@ -293,6 +293,11 @@ Preflight:
 - PHASE-05 · exports: `plan-neighbour` real (PHASE-07 commands), `side-span` test hook · design § Code impact · decided
 - PHASE-05 · plan entries walked in one loop in `plan-neighbour` (L1); the new property walks entries directly in the test too, alongside `plan-windows` · DEC-035: SL-005 changes these two spots · decided
 - PHASE-05 · review skipped (discretionary): small, fully specified phase; every contract has a biting negative control · decided
+- PHASE-06 · exports: `cell-hint`, `set-hint`, `fresh-plan` real (PHASE-07 commands, REPL); `take-hint`, `evaluate-cell`, `plan-inputs` test hooks; facade unchanged · design § Code impact · decided
+- PHASE-06 · `make-cell` takes no `:hint`; tests set one with `set-hint` · keeps the three writers the only writers (VA-1) · decided
+- PHASE-06 · `evaluate-or-warn` folded into `evaluate-cell` · its only caller was `replan` · decided
+- PHASE-06 · EX-4 vs the `step-run` model: they agree (insert at policy-position with the hint; hint lapses on every adopt; adopted window focused; removing the target clears it). Two model-only differences left as they are: the model focuses only when the tree changed (unreachable: adopted windows are new), and sets focus nil on removing the focused window where the seat falls back to its history (seat behaviour, frozen) · charter C carry-over, review F-6 · decided
+- PHASE-06 · fresh Opus review F-1..F-7: F-1 (guard order) fixed by a docstring stating it; F-2 (no-area test could not see a missing short-circuit) fixed, asserts no warning, control bites; F-4 (`replan-stores-what-evaluate-cell-returns`, not independent) removed; F-5 message added; F-3 (failing-rule setup repeats `replanned-with`) tolerated, the helper replans twice and returns warnings, a different shape; F-6, F-7 no change · /feedback on evidence · decided
 
 ## PHASE-01 verification (2026-12-04)
 
@@ -342,6 +347,16 @@ Preflight:
 - `verify-vt 4`: PHASE-01..05 VTs all PASS.
 - Workers: Sonnet red tests (clean); Sonnet green (clean, one pass).
 
+## PHASE-06 verification (2026-12-04)
+
+- Commit 50f603dc `feat(SL-004): PHASE-06 cell hint, fresh plan and adopt`; record-delta `--start 50f603dc^ --end 50f603dc` (a foreign SL-005 commit 30ece4c8 lies just below it).
+- Gates (host, after review fixes): `just test` 1659 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests (17, suite `cell`) ran by name in a loaded image and pass: hint set/replace, take-hint, remove clears/keeps, evaluate-cell (plan, no area, failing rule), four adopt-with-hint tests, plan-inputs (primary seat, removed first seat), fresh-plan (stores nothing, sees an edit, defaults to `*wm*`), fresh-plan guard off/on thread.
+- Negative controls (fdefinition swaps, restored; suite passes after): take-hint returning nil fails the two hint-use adopt tests; take-hint not clearing fails take-hint and three adopt tests; remove keeping the hint, and remove clearing every hint, each fail their test; evaluate-cell storing fails three evaluate-cell tests and the fresh-plan test; plan-inputs on the first seat regardless of removal fails the plan-inputs test; fresh-plan without the guard fails the off-thread test; fresh-plan storing fails its test; policy-position honouring an unfocused hint fails the ignore test; evaluate-cell without the area short-circuit fails the no-area test (after F-2).
+- VA-1 (read; grep `cell-%hint`, `wm-area`, `seat-focus-history` in src/): the hint is written only in `set-hint`, `take-hint`, `cell-remove-windows`; `plan-inputs` is the only chooser of area and history (`arrange`, `fresh-plan` call it); `adopt-window` hands the hint to `policy-position` (L1) with no branch of its own.
+- `verify-vt 4`: PHASE-01..06 VTs all PASS.
+- Workers: Sonnet red tests (clean; prototyped green in a throwaway image); Sonnet green (clean, one pass); Opus fresh review (0 blocker/major, 3 minor, 4 nit).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -358,7 +373,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); next PHASE-06 (charter D). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); next PHASE-07. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
