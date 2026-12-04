@@ -72,15 +72,19 @@ testable without a compositor).
 - **The drawing layer.** wl_shm buffers, cairo through CFFI, shell surfaces
   and their nodes; `wl_compositor` and `wl_shm` bound at connect. Redraw
   only when a chrome item's picture changes.
-- **Tab bars** for tabbed containers: one tab per child, the active one
+- **Tab bars** for `overlay` containers (OQ-5): one tab per child, the active one
   marked, the title of a window child as its label. Window titles are
   stored on the window (river's `title` event).
 - **Hidden tabs stay mapped** (decided 2026-12-04, user): an inactive tab
-  keeps its size and is kept out of sight, not given a zero rect, so
-  switching tabs never resizes a window (umbriel's choice). How "out of
-  sight" is done is design's.
-- **Stable container identity** where chrome needs it (IMP-029). Whether that
-  is a phase of this slice or a slice of its own is OQ-2.
+  keeps its size, so switching tabs never resizes a window (umbriel's
+  choice). Research found this already holds on river: orrery proposes a
+  hidden child's full size, and river's `hide` is rendering-only
+  (`research.md`, cross-thread finding 1). The slice keeps it true under
+  the reserved strip and proves it with a test.
+- **Chrome identity without container ids.** Stable ids are deferred
+  (IMP-029, OQ-2), so chrome must find its container again after an edit by
+  other means (for example its place in the tree or the windows it holds).
+  Design chooses; an edit may cost a redraw, never a leaked surface.
 
 ## Non-Goals
 
@@ -91,6 +95,8 @@ testable without a compositor).
 - Pointer input on chrome: clicking or scrolling tabs, dragging windows into
   tab groups.
 - Per-window title bars on decorations (`get_decoration_above`).
+- Stable container ids (IMP-029; OQ-2).
+- Rounded corners (OQ-3).
 - Pango: ellipsis, shaping and font fallback. Labels clip with cairo's toy
   text API.
 - Floating windows, fullscreen and multiple outputs; this slice draws chrome
@@ -121,20 +127,20 @@ Coarse; design owns the exact set.
 
 - **Assumption: SL-004 lands first.** Chrome is designed against nested trees
   and SL-004's tree API.
-- **OQ-1 — PRD-001 places tabbed containers in "Later"** (OQ-9, resolved
-  2026-12-03: "not before v1; wanted soon after"). This slice brings them
-  forward. Does PRD-001 need a revision (move them into scope), or is a
-  sequencing note enough?
-- **OQ-2 — stable container ids: here or first?** IMP-029. Chrome needs an
-  identity that survives edits; the user has other reasons for ids too. A
-  phase of this slice, or a slice before it?
-- **OQ-3 — rounded corners.** `set_borders` draws square corners. Rounded
-  corners need drawn borders (shell surfaces or decorations) and clipping
-  (`set_clip_box`). In or out?
-- **OQ-4 — where does a tab bar go when a tabbed container's active child is
-  itself a container?** The prototype draws no bar then.
-- **OQ-5 — "tabbed" as a new rule, or `overlay` with a bar?** PRD-001 wants a
-  one-tab container to stay visibly a container (REQ-025's one-member case).
+- **OQ-1 — PRD-001 places tabbed containers in "Later"** (its OQ-9).
+  Answered 2026-12-04 (user): tabbed containers are already in SL-004
+  (`overlay` containers, the one-member case); amend PRD-001 to match.
+- **OQ-2 — stable container ids: here or first?** Answered 2026-12-04
+  (user): deferred. IMP-029 stays in the backlog; chrome works without them.
+- **OQ-3 — rounded corners.** Answered 2026-12-04 (user): out for now.
+  `set_borders` draws square corners; round needs drawn borders and
+  clipping.
+- **OQ-4 — where does a tab bar go when an `overlay` container's active
+  child is itself a container?** Open; design's. The prototype draws no bar
+  then.
+- **OQ-5 — "tabbed" as a new rule, or `overlay` with a bar?** Answered
+  2026-12-04 (user): `overlay` gets the bar. PRD-001 wants a one-tab
+  container to stay visibly a container (REQ-025's one-member case).
 - **Risk: protocol errors kill the connection.** A missed commit after
   `sync_next_commit` is fatal. The applier must hold the ordering, and the
   headless test must cover it.
