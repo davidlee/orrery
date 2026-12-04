@@ -108,14 +108,59 @@ key changes; otherwise just `set_position` + `place_top` each render.
 by an `eq` container; selection as a global flag; a container nested under a
 tabbed container gets no bar.
 
-## Prior art: gliver
+## Prior art (surveyed 2026-12-04)
 
-gliver draws its overlays (palette, statusbar, which-key, toasts) on
-`zwlr_layer_surface_v1` (wlr-layer-shell) with wl_shm buffers, Cairo and
-Pango. It uses `river_shell_surface_v1` for compositor-side decorations
-(borders, tab indicators). Survey: SL-002 research/raw/gliver-survey.md §10.
-The prototype shows that `river_shell_surface_v1` also serves overlays, and
-it syncs with the render sequence, which layer-shell does not.
+Two surveys, run by a cheap model, are in `survey/gliver.md` and
+`survey/umbriel.md`, with file:line citations. The claims that drive the
+design below were spot-checked against the source: umbriel's `layout.cpp:74-102`,
+`tab_state.h:105-115` and `tab_label_cache.cpp:29-31`; gliver's
+`container-tab-indicator.scm:510-537` and `:578-590`; river's
+`shell_surface_interaction` event. Earlier, broader gliver notes are in SL-002
+research/raw/gliver-survey.md §10.
+
+- **gliver** (Guile, a river client, so the same protocol as orrery). It draws
+  tab indicators and container borders on `river_shell_surface_v1`, and its
+  overlays (palette, which-key, toasts) on wlr-layer-shell through its own
+  toolkit, gleui.
+- **umbriel** (C++23 on wlroots; a compositor, so its mechanism does not
+  transfer). It has a clean chrome *model*: tab groups, a tab presenter and a
+  label cache.
+- Not surveyed: ropotamo (`set_borders` only), mtwm (no drawing), mahogany
+  (a compositor), stumpwm (X11; UX ideas only).
+
+| question | gliver | umbriel | orrery direction (inference) |
+|---|---|---|---|
+| where container geometry lives | stored on the mutable container record by the layout; chrome reads it on hooks | layout boxes; tab group is a positional span of rows in a column (`TabGroup{first,count,active,bar}`) and is laid out as one tile | publish container entries in the plan (consequence 1) |
+| who reserves the bar's space | the **indicator** rewrites the container's usable area | the **layout** (`tabBarReserve` / `tabbedBox`); both sides read one resolved config value; nothing measured at draw time | the rule reserves it, from a param or trait both rule and drawer read, never from text measurement (consequence 2) |
+| title bar vs tab bar | — | a tiled view in a tab group has title-bar height 0 (tab bar wins), which creates a feedback edge to arrange | make precedence a rule decision in one pass, with no feedback edge |
+| chrome identity | `eq` hash on the container struct; no re-keying; edits are destroy + create | keyed by **view**: the bar is attached to the shown tab's window and migrates when the tab changes | trees are immutable here, so key by a stable id or reconcile desired vs live (consequence 3) |
+| lifecycle | event hooks, eager redraw, signature compare to skip redraws; hide = move to -10000 and attach null ("TODO: there must be a better approach") | a per-workspace reconciler after every arrange; membership diff drives teardown; `operator==` on the model skips redraws | a pure `chrome-operations (live desired)`, as `binding-operations` does |
+| render sync | queue a closure, `manage_dirty`, drain in render_start before render_finish; `sync_next_commit` just before commit | n/a (in-compositor) | already the prototype's shape: chrome is emitted from `render` |
+| z-order | chrome `place_top`; windows placed below their container's node; re-promoted on focus | scene tree | chrome above its own windows; per-container order matters once floating or overlap arrives |
+| buffers | fresh memfd per redraw; no `wl_buffer.release` handling | cairo image buffers, shared LRU label cache (2 MiB / 256 entries), evicts only unlocked buffers | the same as the prototype for now; a pool plus release handling later |
+| text | Pango + Cairo, measured and drawn every frame, no cache | Pango on Cairo, two-pass measure then render, `ELLIPSIZE_END`; cache key = markup (incl. colour) + font + max width + integer scale | cairo toy text now; Pango when ellipsis or fallback matters; key a cache the umbriel way |
+| input | full-strip input region; clicks resolved from the last pointer position (`shell_surface_interaction` has no coordinates) | hit test via the presenter (`tabAt`); click focuses and starts a drag; wheel steps tabs; drop zones | shell surfaces receive `wl_pointer` directly (protocol text), so take coordinates there and use the interaction event only to trigger a manage sequence |
+| decorations above/below | bound, never used | n/a | consistent with putting chrome on containers, not windows |
+
+Footguns seen in gliver, worth avoiding:
+- Clicks map to the wrong tab when the bar is clipped at an output edge.
+- A miss in an empty part of the strip focuses the first window.
+- The pointer position is global, not per seat.
+- Chrome tables hold strong references, so a missed destroy hook leaks
+  surfaces.
+- Any title change redraws the whole strip into a fresh memfd.
+
+Two umbriel choices to borrow:
+- Hidden tabs are never unmapped, so switching tabs never resizes a window.
+  orrery's `overlay` hides inactive children instead.
+- `hide_when_single` and a per-group bar override are a small, useful config
+  surface.
+
+On overlays: the prototype shows that `river_shell_surface_v1` serves overlays
+too, and that it syncs with the render sequence, which layer-shell does not.
+River can also focus a shell surface (`focus_shell_surface`), so overlays that
+take typing probably do not need layer-shell either (protocol text, untested).
+gleui, gliver's overlay toolkit, is more than orrery needs.
 
 ## Not needed for
 
