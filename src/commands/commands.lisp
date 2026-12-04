@@ -11,8 +11,9 @@
 ;;; call-in-wm, as in (call-in-wm #'focus-next).
 
 (defvar *resize-step* 1/20
-  "The share of its container's extent that a grow-* or shrink-* command moves
-one edge of the focused window by.")
+  "The share of the extent of the container whose edge moves (the focused
+window's container, or the ancestor the edge climbs to) that a grow-* or
+shrink-* command moves one edge of the focused window by.")
 
 (defvar *entry-position* :after-recent
   "Where a window that MOVE carries into a container across its axis lands
@@ -102,7 +103,8 @@ its rule in *RULES*. Nothing changes when TARGET is a window not in the tree."
 
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the focused window by DELTA, a
-share of its container; positive grows the window."
+share of the extent of the container whose edge moves; positive grows the
+window."
   (edit-focused-window #'tree-move-edge edge delta))
 
 (defun cycle-root-rule ()

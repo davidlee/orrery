@@ -1,7 +1,8 @@
 (in-package #:orrery.model)
 
-;;;; Direction: the default and master-stack direction handlers, entry-anchor
-;;;; and tree-move. See design § Rules and direction, § Directional move.
+;;;; Direction: the default and master-stack direction handlers, entry-anchor,
+;;;; tree-move and directional focus (plan-neighbour). See design § Rules and
+;;;; direction, § Directional move, § Directional focus.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ):
 ;;;; step and beside answer a position or nil ("not in this container"), entry
@@ -38,9 +39,9 @@ the far side, or nil at an end or for a nil DIRECTION."
 (defun entry-anchor (children &key history (entry-position :after-recent)
                      &allow-other-keys)
   "The child of CHILDREN a newcomer lands after when it enters across an axis,
-or that master-stack's master swaps with. ENTRY-POSITION :after-recent: the child holding the most recently focused
-window of HISTORY (most recent first), else the first child; :last: the last
-child. Nil when CHILDREN is empty."
+or that master-stack's master swaps with. ENTRY-POSITION :after-recent: the
+child holding the most recently focused window of HISTORY (most recent first),
+else the first child; :last: the last child. Nil when CHILDREN is empty."
   (ecase entry-position
     (:last (first (last children)))
     (:after-recent
@@ -200,9 +201,9 @@ FROM's far edge."
   (flet ((gap (side) (- (doubled-centre a side) (doubled-centre b side))))
     (+ (expt (gap :right) 2) (expt (gap :bottom) 2))))
 
-(defun nearest-rect (candidates from)
-  "The first of CANDIDATES, (window . rect) pairs, whose rect's centre is
-nearest FROM's; nil when there are none."
+(defun nearest-window (candidates from)
+  "The window of the first of CANDIDATES, (window . rect) pairs, whose rect's
+centre is nearest FROM's; nil when there are none."
   (let ((best nil) (best-distance nil))
     (loop for candidate in candidates
           for distance = (centre-distance-squared (cdr candidate) from)
@@ -227,4 +228,4 @@ The nearest centre wins, a tie going to the earlier entry; no wrap."
              (strict (remove-if-not (lambda (candidate)
                                       (strict-p (cdr candidate) from side))
                                     beyond)))
-        (nearest-rect (or strict beyond) from)))))
+        (nearest-window (or strict beyond) from)))))

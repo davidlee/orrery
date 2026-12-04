@@ -944,7 +944,7 @@ towards SIDE for the right and bottom, so for left and top it is negated."
     (:bottom (+ (* 2 (rect-y rect)) (rect-height rect)))
     (:top (- (+ (* 2 (rect-y rect)) (rect-height rect))))))
 
-(defun beyond-p (side tile of)
+(defun oracle-beyond-p (side tile of)
   "True when TILE's centre is strictly past the centre of the rect OF towards SIDE."
   (> (doubled-centre-towards side tile) (doubled-centre-towards side of)))
 
@@ -971,7 +971,7 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
          (candidates (loop for (other . placement) in plan
                            when (and (not (eq other window))
                                      (placement-visible-p placement)
-                                     (beyond-p side (placement-rect placement) me))
+                                     (oracle-beyond-p side (placement-rect placement) me))
                              collect (cons other (placement-rect placement))))
          (strict (remove-if-not (lambda (candidate)
                                   (on-side-p side (cdr candidate) me))

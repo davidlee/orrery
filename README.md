@@ -17,7 +17,9 @@ WM thread the REPL changes live, and one master-stack layout on one output,
 with focus on the newest window. Key bindings (SL-002) are added and changed
 from the REPL; default commands are bound when orrery loads. Layout (SL-003)
 is a tree of containers per cell; each container's rule is a function named
-by a symbol.
+by a symbol. Containers nest (SL-004): a split sets an insertion hint for the
+next window, group puts windows into a new container, and focus and move go
+by direction, entering and leaving containers.
 
 Work and decisions are tracked with doctrine:
 
@@ -56,7 +58,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Alt+Shift+arrow  group the focused window with its neighbour on that side
 ;;                    (group-left ...)
 ;;   Ctrl+arrow       grow the focused window's edge (grow-left ...),
-;;                    by orrery:*resize-step* of the container
+;;                    by orrery:*resize-step* of the container whose edge moves
 ;;   Ctrl+Shift+arrow shrink it (shrink-left ...), by the same step
 ;;   Next / Prior     (Page Down / Page Up) focus-next / focus-previous: the
 ;;                    next / previous window in tree order, wrapping; how a
@@ -188,8 +190,9 @@ code of its own.
   supplies. `*new-window-position*` is `:after-focused`
   (default), `:first` or `:last`; a hint from a `split-*` command overrides
   it for the next new window while the hinted window has the primary seat's
-  focus; `*resize-step*` (default 1/20) is the share of its container that a
-  grow or shrink command moves an edge by.
+  focus; `*resize-step*` (default 1/20) is the share of the container whose
+  edge moves (the focused window's, or the ancestor the edge climbs to) that
+  a grow or shrink command moves an edge by.
   `set-rule` and `edit-tree` change the tree from the REPL; run them with
   `call-in-wm`. Called on another thread while the WM runs, `current-cell`
   and `current-seat` signal an error that names `call-in-wm`.

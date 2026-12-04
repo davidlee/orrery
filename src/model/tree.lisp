@@ -218,9 +218,8 @@ ANCHOR: ITEM first for :left and :top."
 (defun group-children (children anchor members rule)
   "CHILDREN with their member ANCHOR replaced by a child holding a container of
 RULE over MEMBERS, in order, and the other members of CHILDREN removed. ANCHOR
-is one of MEMBERS and one of CHILDREN. The
-group takes the summed weight of the siblings (the members that were in
-CHILDREN). Inside, siblings keep their weights when there are two or more;
+is one of MEMBERS and one of CHILDREN. The group takes the summed weight of the
+siblings (the members that were in CHILDREN). Inside, siblings keep their weights when there are two or more;
 every other member has weight 1. The group has no params."
   (let* ((siblings (remove-if-not (lambda (entry) (member entry children))
                                   members))

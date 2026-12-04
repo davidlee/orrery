@@ -60,7 +60,7 @@ Stores nothing."
   (and area
        (handler-case (evaluate (cell-%tree cell) area history)
          (error (condition)
-           (warn "orrery: arrange failed: ~A" condition)
+           (warn "orrery: evaluating the layout failed: ~A" condition)
            '()))))
 
 (defun replan (cell area history)
