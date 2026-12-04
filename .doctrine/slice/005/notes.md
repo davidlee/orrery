@@ -374,6 +374,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   (9d4cbf78): reserve trait, tabbed, tab-reserve
 - PHASE-05 (2ff39a69): chrome-item, ring-strips; PHASE-06 (41ac34ae): tab
   bars, giving way, desired-chrome, no-overlap property; ISS-006 filed
+- PHASE-07 (1a64303f): chrome-operations, cost-table tests,
+  chrome-operations-converge
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -658,6 +660,50 @@ rows, bars drop O; labels via container entries with " +N"; states; property).
   it (0 in 220k trials). Needs a design call.
 - **verify-vt:** PHASE-01..06 all PASS.
 
+## PHASE-07 verification (charter C2, 2026-12-04)
+
+Commit `1a64303f` (delta recorded, one commit). Sheet decisions D1-D8
+(placement in chrome.lisp; operations as lists `(:destroy key)`,
+`(:create item)`, `(:move item)`, `(:draw item)` carrying the desired struct
+itself; keys and parts by `equal`; content = width, height, picture; table
+tests by forms; cost table as exact (op key) lists; property applies
+operations as values, compared order-free; `chrome-frames` renamed).
+
+- **VA-1 (orchestrator re-run):** `just gate` — unit 2666 checks, 0 fail
+  (PHASE-06 end 2633); lint 0 warnings. `just integration` — 162 checks,
+  0 fail. `just style-independence` — both suites passed. New tests seen:
+  suite `chrome` table rows (destroy, create, draw ×3, draw carries origin,
+  move, equal-by-parts nothing), order, `eq` desired item, inputs unmodified,
+  cost table (focus a→b, tab switch, client size, title change, case-only
+  title, window closes, tabbed container appearing first, nothing changed);
+  suite `properties` `chrome-operations-converge` (counters: a destroy, a
+  create, a move, a draw — all positive).
+- **Negative controls** (fdefinition swaps, by name, restored; all failed as
+  required; suite `chrome` and the property green after): origin counted as
+  content (no moves) → move and client-size tests fail; picture ignored →
+  picture-draw, case-only title, focus tests and the property fail; draws
+  before moves → order and appearing-container tests fail; no destroys →
+  destroy, window-closes tests and the property fail; keys matched by `eql`
+  → nothing-changed test and the property fail (the hand-built
+  equal-by-parts test passes: its quoted keys are coalesced, so `eq`).
+- **Workers:** red Sonnet (one pass; validated expectations against a
+  scratchpad reference implementation); orchestrator fixed the property's
+  failure message (named `form-b` when the trial reused `form-a`). Green
+  Sonnet (one pass, all gates green first run). No review (charter).
+- **Cost-table row 6 is wider than the design's table:** wrapping `a` in a
+  new `tabbed` container also changes `a`'s own strips (bottom moves; top,
+  left, right drawn — the reserve shrinks the rect and `a`'s top gives way
+  to the new bar). The table says "one create; a draw for each later bar";
+  the test asserts the bar ops as the table states and the strip ops too.
+  Consistent with row 5's "draws or moves where rects changed". Flag for
+  audit (table wording).
+- **For PHASE-10's applier:** each operation is a two-element list; `:create`
+  /`:move`/`:draw` carry the desired `chrome-item` struct (key, origin,
+  width, height, picture), `:destroy` only the key. Order: destroys (live
+  order), creates, moves, draws (desired order). A `:draw` may also change
+  the origin and size.
+- **verify-vt:** PHASE-01..07 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -688,3 +734,6 @@ rows, bars drop O; labels via container entries with " +N"; states; property).
 - PHASE-06 · orchestrator removed `*ring-edges*` (a special variable read, VA-1) and moved `placed-bar` exports to the test-hooks block · formatting/criterion touch-ups · decided
 - PHASE-06 · review F-1..F-7 accepted; F-8 (zero-width first ring → r = 0, no separating line) to audit; F-9 rejected · /feedback · decided / deferred (audit)
 - PHASE-06 · ISS-006: item top strictly inside a bar's outer band overlaps the bar (design's give-way rule is exact-row; property does not reach it) · out of phase scope, needs a design call (DEC-040 area) · deferred (backlog, audit)
+- PHASE-07 · sheet D1-D8 (operations as two-element lists carrying the desired struct; `equal` on keys and parts; property compares order-free after applying as values) · design leaves shapes open · decided
+- PHASE-07 · orchestrator fixed the property's failure message (named the unused tree) and renamed test helper `chrome-frames` → `chrome-geometry` (retired term) · test touch-ups · decided
+- PHASE-07 · cost-table row 6 (tabbed container appearing first) also costs the wrapped window's strip moves/draws; test asserts them · design table understates; consistent with row 5's rule · decided, flag for audit (table wording)
