@@ -180,6 +180,16 @@ User rule from this exchange: no test may depend on the default config
   which /plan must carry as phase criteria. A further pass would only
   re-probe the stop path (sec-07), now verified twice by the raiser.
 
+## Planning (2026-12-04)
+
+- Design locked (run rev 56); slice → plan.
+- Premise re-grep at /plan: every orrery path and symbol resolves. Four
+  river 0.5.2 line cites in design.md are wrong (substance holds; fix at
+  reconcile): sec-03 `KeyboardGroup.zig:406-421` → 433-440 (mods_update);
+  sec-04 `Seat.zig:804` → 807, `Seat.zig:933-965` → ~940-969,
+  `KeyboardGroup.zig:339-343` → 354-357 (eaten key). DEC-056's note
+  corrected now.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 45; RV-023 stale, F-4..F-10 answered, awaiting Codex verify) · 49898717

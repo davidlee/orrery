@@ -1,0 +1,2708 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "d1bc2644ebb6"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "a2e9921c1abb"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "504697896043"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "c9e79c820994"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "f476ba29039e"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "dd09ffd98b1e"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "e87624b4518b"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "cf07e847663b"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "dc8a11978fa6"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Pressing a key bound to a keymap makes it the seat's active keymap.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "run-target's keymap branch calls enter-mode; tested by a keymap target entering its mode"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The existing reconcile step then gives the seat
+  exactly that keymap's binding objects (DEC-052, DEC-053).'''
+needs = ["C-01"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-9"]
+how = "reconcile-bindings reads seat-active-keymap; headless prefix-key shows the mode's keys held"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Each keymap has one *exit rule*: one-shot, sticky, or release of named
+  modifiers. Every exit returns to root.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-3"]
+how = "one exit slot of three values; leave-mode is the only exit and returns to root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+*Cancel keys* (default Escape and
+  Ctrl+g) are injected into every mode (DEC-054).'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-01/EX-3"]
+how = "*cancel-keys* defaults to Escape, Ctrl+g and is injected by seat-active-keymap via keymap-with-cancel-keys"
+verdict = "proportionate"
+note = "Default value checked by PHASE-03/VA-1 (read), not a test: no test reads a default."
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+A mode eats keys it does not bind, so they do not reach the focused
+  window (DEC-056).'''
+needs = ["C-01"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "ensure every sequence in an eating mode; headless unbound-key-eaten"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Super+Tab starts a *pending switch*. While Super is held, Tab and
+  Shift+Tab step through the seat's focus history, and focus and layout
+  preview the candidate.'''
+needs = ["C-01"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-6", "PHASE-03/EX-5"]
+how = "switch-window + effective history; headless switcher-commit"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Releasing Super commits; any other exit
+  discards (DEC-058).'''
+needs = ["C-06"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-6"]
+how = "leave-mode commits only on release paths; switcher-commit/-cancel"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Super+Escape enters a passthrough mode in which every other key reaches
+  the focused window (DEC-057).'''
+needs = ["C-01"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "root Super+Escape → passthrough keymap; headless passthrough"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Stop takes two manage sequences, so no eat request is left armed in
+  river after orrery ends (DEC-062).'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "two-phase manage; stop-while-eating restarts orrery and the text arrives"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The one exception is a fault in the
+  stop-time cancel itself: the stop still completes, and river eats one
+  key (§ Stopping).'''
+needs = ["C-09"]
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-7"]
+how = "leave-for-stop contains the failure; stop-with-cancel-failing sees finished and no skipped error"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The new pure decisions live in L1 (`src/model/`), the state and
+appliers in L2 (`src/wm/`), and the event handlers in L3
+(`src/river/river.lisp`), as ADR-003 requires.'''
+note = "Layer placement per ADR-003; the sec-09 table assigns each file a layer."
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+how = "files per layer; the layer check in just lint each phase"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-12"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+ADR-002 holds: a mode
+changes only inside a manage sequence, through a message or
+`call-in-wm`.'''
+note = "ADR-002: modes change only inside a manage sequence."
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 states modes change only on the WM thread in a message or call-in-wm; PHASE-03/VA-1 checks the writers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-13"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Handlers never change seat state directly; they
+post a message that runs in the next manage sequence, as `pressed` does
+today (SL-002 DEC-009).'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+how = "handlers post work and change no state; unit-tested like pressed-handler-posts-work"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-14"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Out of scope (slice non-goals): key repeat, drawn overlays,
+chords and timeouts, keymap targets with arguments, layout overrides.'''
+note = "Negative commitment: no key repeat, overlays, chords/timeouts, keymap targets with arguments, layout overrides."
+satisfied_by = ["PHASE-06/EX-5"]
+how = "grep for non-goals at the last phase"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+It adds six, defined where
+they first matter and recorded in PRD-002 at reconcile (DEC-060):'''
+verdict = "deferred"
+note = "Record update owed at reconcile: PRD-002 revision (see sec-09 rows)."
+
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+A keymap stays an immutable value (SL-002 DEC-004). It gains the options
+that say how it behaves as a mode.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "read-only keymap struct with options"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-17"
+kind = "implicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+The options are ignored while the
+keymap is root: root has no exit rule, no cancel keys and eats nothing
+(DEC-054).'''
+needs = ["C-16"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-02/EX-1"]
+how = "options read only through seat-mode-keymap, NIL at root; decisions answer NIL for root"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+(defstruct (keymap (:constructor %make-keymap
+                       (entries &key (exit :one-shot) (held 0)
+                                     (cancel-p t) (eats-p t))))
+  (entries '() :type list :read-only t)
+  (exit :one-shot :type (member :one-shot :sticky :release) :read-only t)
+  (held 0 :type (unsigned-byte 32) :read-only t)  ; modifier bits; nonzero iff :release
+  (cancel-p t :read-only t)                       ; cancel keys are injected
+  (eats-p t :read-only t))'''
+needs = ["C-16"]
+note = "exit, held (nonzero iff :release), cancel-p, eats-p slots; BOA constructor keys."
+satisfied_by = ["PHASE-01/EX-1"]
+how = "struct and constructor as quoted"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+`keymap-bind` and `keymap-unbind` keep the options. They build the new
+  value with `copy-keymap`-style construction, so `bind` into a mode at
+  the REPL does not reset its exit rule.'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-01/EX-1"]
+how = "bind/unbind keep options; VT-1 tests it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+`(parse-exit-rule designator)` → `(values exit held)`. Designators:
+  `:one-shot`, `:sticky`, `(:release "Super" …)`. Modifier names resolve
+  with `modifier-bits`.'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-01/EX-2"]
+how = "parse-exit-rule designators and modifier-bits"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+Anything else signals an error naming the
+  designator, before anything changes (as invalid keys do, DEC-013).'''
+needs = ["C-20"]
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "error naming the designator; defkeymap with an invalid :exit changes nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+Each cancel key, with `held` ORed into its
+  modifiers, is bound to TARGET unless KEYMAP binds that key already.
+  When `cancel-p` is false it returns KEYMAP.'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-01/EX-3"]
+how = "injection unless bound; cancel-p NIL returns KEYMAP"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+In an on-release keymap
+  for Super, Escape becomes Super+Escape, because river matches
+  modifiers exactly (DEC-054).'''
+needs = ["C-22"]
+satisfied_by = ["PHASE-01/EX-3"]
+how = "held ORed in; Super+Escape example in EX-3"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+One function decides which keys a seat
+holds and what a press of each does, so reconcile and dispatch cannot
+disagree:'''
+needs = ["C-22"]
+note = "seat-mode-keymap and seat-active-keymap; single source for reconcile and dispatch."
+satisfied_by = ["PHASE-03/EX-2"]
+how = "seat-active-keymap is the one source for reconcile and press"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+`*cancel-keys*` holds parsed keys, not strings: reconcile runs inside a
+manage sequence, and an unparseable cancel key there would break every
+mode's escape route.'''
+needs = ["C-22"]
+note = "Default value (Escape, Ctrl+g) per the defvar in the same section."
+satisfied_by = ["PHASE-03/EX-2"]
+how = "*cancel-keys* holds parsed keys"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+The injected target is `leave-keymap` (§ Mode transitions).'''
+needs = ["C-24", "C-59"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "injected target is leave-keymap"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+`reconcile-bindings` uses `(keymap-keys (seat-active-keymap seat))`
+where it now reads the seat's keymap directly. `press-binding` uses
+`keymap-lookup` on the same value.'''
+needs = ["C-24"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "reconcile-bindings and press-binding read seat-active-keymap"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+The name may carry options, in the
+style of `defstruct`. A bare name keeps today's meaning, with default
+options:'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-01/EX-4"]
+how = "defkeymap takes bare name or (name &key exit cancel eat)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+`:exit` is evaluated and parsed with `parse-exit-rule`, and `:cancel` and
+`:eat` are evaluated, all before anything changes, as keys are.'''
+needs = ["C-20", "C-28"]
+satisfied_by = ["PHASE-01/EX-4"]
+how = "options evaluated and parsed before anything changes"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+A keymap without `:exit` is one-shot.'''
+needs = ["C-28"]
+satisfied_by = ["PHASE-01/EX-4"]
+how = "default exit one-shot"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+Cancel injection and eating default on (DEC-054, DEC-056).'''
+needs = ["C-28"]
+satisfied_by = ["PHASE-01/EX-4"]
+how = "cancel and eat default on"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-02", heading = "Keymaps with mode options" }
+quote = '''
+| none | `:one-shot` | 0 | t | t | own keys, Escape, Ctrl+g |
+| `:exit :sticky` | `:sticky` | 0 | t | t | own keys, Escape, Ctrl+g |
+| `:exit (:release "Super")` | `:release` | 64 | t | t | own keys, Super+Escape, Super+Ctrl+g |
+| `:exit :sticky :cancel nil :eat nil` | `:sticky` | 0 | nil | nil | own keys only |'''
+needs = ["C-18", "C-20", "C-22"]
+note = "Four example-value rows; the Super release row fixes held = 64."
+satisfied_by = ["PHASE-01/EX-4", "PHASE-03/EX-6"]
+how = "the four example rows tested through defkeymap; keys held checked by PHASE-03's seat-active-keymap test"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+Entering a keymap replaces
+the mode, from root or from another mode. Every exit sets it back to
+root. There is no stack.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "enter-mode replaces, no stack; leave-mode returns to root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| `switch` | the pending switch, or NIL (§ The switcher) | `enter-mode`, `leave-mode`, seat removal |
+| `modifiers` | last `new` bits from `modifiers_update`; starts 0 | the modifiers message |
+| `watched` | the mask last sent with `modifiers_watch`; starts 0 | `reconcile-xkb-seats` |
+| `known` | the bits whose state `modifiers` can vouch for; starts 0 | the modifiers message; `reconcile-xkb-seats` |
+| `eating-p` | whether the last eat request sent was `ensure` | `reconcile-xkb-seats` |
+| `xkb-seat` | the `river_xkb_bindings_seat_v1` proxy, or NIL | `reconcile-xkb-seats`, `reap-removed-seats` |'''
+needs = ["C-33"]
+note = "Six new seat slots with their writers; all owned by the WM thread (ADR-002)."
+satisfied_by = ["PHASE-03/EX-1"]
+how = "the six slots land in PHASE-03; each writer the table names is its own row (C-39, C-44, C-60, C-67, C-80, C-54)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+Signal an error, changing nothing, when
+KEYMAP-SYMBOL is not a symbol whose value is a keymap.'''
+needs = ["C-33"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "enter-mode validates first; enter-keymap non-keymap test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+A pending switch is
+discarded first; SWITCH, when given, becomes the new one.'''
+needs = ["C-35"]
+satisfied_by = ["PHASE-03/EX-3"]
+how = "switch discarded then replaced"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+When the new mode
+exits on release of modifiers SEAT knows are up, leave at once, committing.'''
+needs = ["C-36", "C-43"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "immediate leave with commit; tested known-up leaves at once"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+A rejected entry leaves the
+mode and any pending switch as they were.'''
+needs = ["C-35"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "rejected entry changes nothing; tested in a mode with a switch and at root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+Return SEAT to root. With COMMIT, store SEAT's effective history;
+otherwise drop the pending switch. Does nothing at root.'''
+needs = ["C-33", "C-91"]
+satisfied_by = ["PHASE-03/EX-3"]
+how = "leave-mode as quoted"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+Every way out of a mode calls `leave-mode`, so the pending switch is
+settled in one place (DEC-058). Only release passes `:commit t`.'''
+needs = ["C-39"]
+satisfied_by = ["PHASE-03/EX-3"]
+how = "single exit; :commit t only on release paths (PHASE-03/VA-1 grep)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-41"
+kind = "implicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+Each takes the mode
+keymap value, or NIL for root, so root needs no special case:'''
+note = "L1 decisions take the mode keymap value, NIL at root."
+satisfied_by = ["PHASE-02/EX-1"]
+how = "decisions take mode keymap or NIL"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+(defun leaves-on-command-p (mode-keymap))  ; one-shot: leave before the target runs
+(defun leaves-on-unbound-p (mode-keymap))  ; one-shot: leave on ate_unbound_key'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "one-shot predicates"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+True when MODE-KEYMAP exits on release, every held modifier is in
+KNOWN, and one of them is up in MODIFIERS.'''
+needs = ["C-18"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "released-p as quoted"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+- a `modifiers_update` sets `known` to the mask watched then;'''
+needs = ["C-34"]
+satisfied_by = ["PHASE-03/EX-4"]
+how = "modifiers-changed sets known to watched"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+- a changed watch narrows `known` to the bits that stay watched. A bit
+  that is dropped and later watched again stays unknown until the next
+  update.'''
+needs = ["C-44"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "reconcile-xkb-seats narrows known with logand; re-watched bit stays unknown"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+An unknown bit is neither up nor down. `released-p` needs every held
+modifier known, so an on-release mode whose modifier is unknown stays,
+and leaves by its release (once watched, the next change is reported) or
+by a cancel key (DEC-055).'''
+needs = ["C-43", "C-45"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-04/EX-6"]
+how = "released-p needs every held bit known; known table rows"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| startup, no update yet | no | stays; the release is reported once watched |
+| Super watched since root, update said down | yes, down | stays |
+| Super watched, update said up | yes, up | leaves at once, committing |
+| Super dropped by a sticky mode, released, watched again in root | no | stays; leaves by a cancel key (an update arrives only on the next change) |'''
+needs = ["C-46"]
+note = "Four rows of the known-modifier table."
+satisfied_by = ["PHASE-04/EX-6"]
+how = "the four rows tested"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| press, target is a keymap | `enter-mode` | one-shot: leave, then enter; otherwise enter (replaces) |'''
+needs = ["C-35", "C-39"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "run-target: one-shot leaves then enters; otherwise enter replaces"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| press, target is a command | run it | one-shot: `leave-mode`, then run it; otherwise run it |'''
+needs = ["C-39"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "run-target leaves a one-shot mode before a command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| press of a cancel key | — (not bound) | the injected `leave-keymap` runs: `leave-mode` |'''
+needs = ["C-39", "C-24"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-6"]
+how = "cancel key bound to leave-keymap in the active keymap"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| `ate_unbound_key` | — (not armed) | one-shot: `leave-mode`; otherwise stay |'''
+needs = ["C-42"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "unbound-key (L2); the handler that posts it is C-77"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| `modifiers_update` with new bits | record bits | record bits; if `released-p`: `leave-mode :commit t` |'''
+needs = ["C-43", "C-44"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "modifiers-changed records and leaves with commit (L2); the handler is C-78"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| `enter-keymap` / `leave-keymap` commands | enter / nothing | enter (replaces) / leave |'''
+needs = ["C-59"]
+satisfied_by = ["PHASE-03/EX-4"]
+how = "enter-keymap and leave-keymap commands"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| seat removed (river) | keymap NIL | keymap NIL, switch dropped |'''
+needs = ["C-34"]
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-6"]
+how = "seat removal: keymap NIL and switch NIL"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+| `end-session` | — | `leave-mode` (§ Stopping) |'''
+needs = ["C-39"]
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "leave-for-stop calls leave-every-mode"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+A one-shot mode leaves *before* its command runs, so the command may enter
+another mode (DEC-054). A cancel key is bound in the mode, so it is a
+command press, not an unbound key, and is never eaten.'''
+needs = ["C-49"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "leave before the command; cancel key is a bound command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+`press-binding` keeps
+resolving the target at press time, from `seat-active-keymap`.
+`run-target` loses its KEY argument, which served only the warning, and
+becomes:'''
+needs = ["C-24"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "press-binding resolves from seat-active-keymap at press; run-target loses KEY"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+(unless (seat-removed-p seat)
+    (when (leaves-on-command-p (seat-mode-keymap seat))
+      (leave-mode seat))
+    (ecase (target-kind target)
+      (:keymap (enter-mode seat target))
+      (:command (let ((*seat* seat)) (funcall target))))))'''
+needs = ["C-57", "C-42", "C-39"]
+note = "run-target (seat target): no KEY argument."
+satisfied_by = ["PHASE-03/EX-4"]
+how = "run-target form as quoted"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-03", heading = "Mode transitions" }
+quote = '''
+`enter-keymap` takes an argument, so a key binds a keymap target instead
+(DEC-004); it exists for the REPL and for commands. `leave-keymap` is the
+injected cancel target and passthrough's exit key.'''
+needs = ["C-35", "C-39"]
+satisfied_by = ["PHASE-03/EX-4"]
+how = "commands defined in src/wm/mode.lisp; leave-keymap is the injected target"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+A new reconcile step, `reconcile-xkb-seats`, sends `get_seat`
+  for each live seat whose `xkb-seat` is NIL.'''
+needs = ["C-34"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "get_seat when xkb-seat NIL"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-61"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Nothing else creates one: a
+  second `get_seat` on a live seat is a protocol error that kills the
+  connection (research Q2).'''
+needs = ["C-60"]
+note = "Invariant: never send get_seat when xkb-seat is non-NIL; also governs test stand-ins (sec-08 stop-with-failing-cancel)."
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "no second get_seat over two sequences"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+`reap-removed-seats` destroys a removed seat's bindings-seat
+  just before the seat proxy, keeping "bindings first, seat proxy last"
+  (SL-002 DEC-007).'''
+needs = ["C-60"]
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-6"]
+how = "bindings-seat destroyed just before seat proxy"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-63"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+No cancel is sent: the eat flag lives on
+  river's seat, which is going away.'''
+needs = ["C-62"]
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-6"]
+how = "reap sends no cancel"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Both run inside the stop guard in `manage` (ISS-005).'''
+needs = ["C-60", "C-62"]
+satisfied_by = ["PHASE-04/EX-3"]
+how = "both steps inside the stop guard; PHASE-05/EX-3 keeps them in the running branch"
+verdict = "proportionate"
+note = "needs edited at /plan: dropped C-119; the existing stop guard holds in PHASE-04, and PHASE-05's manage keeps both steps in its running branch."
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+It runs right after
+`reconcile-bindings`, so it sees the mode that this sequence's messages
+left:'''
+needs = ["C-60"]
+satisfied_by = ["PHASE-04/EX-3"]
+how = "reconcile-xkb-seats right after reconcile-bindings"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+mailbox → reap closed windows → adopt → reconcile-bindings
+        → reconcile-xkb-seats → reap removed seats → arrange → send-focus'''
+needs = ["C-65"]
+satisfied_by = ["PHASE-04/EX-3", "PHASE-05/EX-3"]
+how = "manage order"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+For each live seat of WM: make its bindings-seat if it has none, send
+modifiers_watch when the derived mask changed, and send the eat request
+EAT-REQUEST asks for.'''
+needs = ["C-60", "C-68", "C-72"]
+satisfied_by = ["PHASE-04/EX-2"]
+how = "reconcile-xkb-seats as quoted"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+:ensure when the mode eats (every sequence), :cancel when
+it does not but the last request was ensure, else NIL.'''
+needs = []
+satisfied_by = ["PHASE-02/EX-3"]
+how = "eat-request truth table"
+verdict = "proportionate"
+note = "needs edited at /plan: dropped C-34; eat-request is pure over two booleans and needs no seat slot."
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+`eats-p` is true when the seat has a mode keymap whose `eats-p` is set.'''
+needs = ["C-18", "C-68"]
+satisfied_by = ["PHASE-04/EX-2"]
+how = "eats-p of the seat's mode keymap"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Sending `ensure_next_key_eaten` in
+every sequence re-arms after any key'''
+needs = ["C-68"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "ensure every sequence in an eating mode"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+A mode that ends
+sends `cancel_ensure_next_key_eaten` in the same sequence that destroys
+its bindings.'''
+needs = ["C-68", "C-67"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "cancel in the sequence the mode ends (reconcile-xkb-seats after reconcile-bindings)"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+The mask is derived each
+sequence, and `modifiers_watch` is sent only when it changes:'''
+needs = ["C-73", "C-34"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "watch sent only when the mask changes"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+The HELD bits of MODE-KEYMAP when it exits on release, ORed with the
+HELD bits of every on-release keymap that a binding of ACTIVE-KEYMAP
+enters.'''
+needs = ["C-18", "C-74"]
+satisfied_by = ["PHASE-02/EX-2"]
+how = "watched-modifiers as quoted"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+A binding *enters* a keymap when its target is a keymap, or a command
+whose `entered-keymap` trait names one.'''
+needs = []
+satisfied_by = ["PHASE-02/EX-2"]
+how = "enters = keymap target or command with trait"
+verdict = "proportionate"
+note = "needs edited at /plan: was [C-97]; the enters definition needs the trait mechanism (PHASE-02), not switch-window's declaration (PHASE-06) — a forward need."
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+In root, Super+Tab is bound to
+`switch-window`, which declares `*switcher-keymap*`. So Super is watched
+before the switcher is entered, and a fast Super+Tab tap is seen.'''
+needs = ["C-73", "C-97", "C-111"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-1", "PHASE-02/EX-2", "PHASE-04/EX-10"]
+how = "root Super+Tab → switch-window with trait; watched-modifiers derives Super in root; ASM-001 test watches Super from root"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-76"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Watching only these modifiers keeps Shift and Ctrl from starting a manage
+sequence, which re-proposes every window's size (DEC-055).'''
+needs = ["C-73"]
+satisfied_by = ["PHASE-02/EX-2"]
+how = "only held bits of on-release keymaps are watched"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+;; posts (lambda () (unbound-key seat))'''
+needs = ["C-51"]
+satisfied_by = ["PHASE-04/EX-5"]
+how = "ate_unbound_key handler posts unbound-key"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+;; posts (lambda () (modifiers-changed seat new))'''
+needs = ["C-52"]
+satisfied_by = ["PHASE-04/EX-5"]
+how = "modifiers_update handler posts modifiers-changed"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-79"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Each finds its seat and posts a
+message, as `pressed` does:'''
+needs = ["C-13"]
+note = "Handlers live in L3 (src/river/river.lisp); they post, never mutate."
+satisfied_by = ["PHASE-04/EX-5"]
+how = "handlers find their seat and post"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+`modifiers-changed` also sets
+`known` to the seat's `watched`. `reconcile-xkb-seats` narrows `known`
+with `logand` when it sends a new mask.'''
+needs = ["C-44", "C-45", "C-72"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-2"]
+how = "modifiers-changed sets known; reconcile narrows"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-81"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+Posting keeps river's event order.'''
+needs = ["C-79"]
+satisfied_by = ["PHASE-04/EX-5", "PHASE-03/EX-6"]
+how = "handlers post in event order; the one-batch fast tap shows modifiers before press"
+verdict = "weak"
+note = "No test drives river's ate/modifiers-before-pressed order in one sequence; post order is the mailbox's FIFO and the L2 batch test covers the consequence. Acceptable: river's order is cited (sec-04) and the co-delivery is rare."
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+A command that enters an on-release keymap without declaring the trait
+  gets no early watch. The trait's docstring says so (DEC-061).'''
+needs = ["C-74"]
+satisfied_by = ["PHASE-02/EX-2"]
+how = "entered-keymap docstring"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-83"
+kind = "implicit"
+source = { section = "sec-04", heading = "The bindings-seat: eating and modifier watching" }
+quote = '''
+switcher supports one keyboard group holding the modifier; this is
+  documented, not detected.'''
+note = "Design does not say where it is documented (see report: design defect)."
+satisfied_by = ["PHASE-03/EX-4"]
+how = "documented in modifiers-changed's docstring (gap 3); checked by PHASE-03/VA-1"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+The snapshot fixes only the order of candidates; it is never
+written back.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "nothing stores the snapshot as history"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+(defstruct (pending-switch (:constructor %make-pending-switch (snapshot position)))
+  (snapshot '() :type list :read-only t)
+  (position 1 :type (integer 0) :read-only t))'''
+needs = ["C-84"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "struct as quoted"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+A pending switch over HISTORY at position 1, the previous window; NIL
+with fewer than two windows.'''
+needs = ["C-85"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "start-switch"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+SWITCH moved one place, :next (older) or :previous, wrapping over the
+snapshot.'''
+needs = ["C-85"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "switch-step"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+(defun switch-candidate (switch) "The window at SWITCH's position.")'''
+needs = ["C-85"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "switch-candidate"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+SWITCH without WINDOW. The position follows its candidate; if WINDOW was
+the candidate, the next window takes its place, wrapping. NIL once the
+snapshot is empty.'''
+needs = ["C-85"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "switch-forget"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+HISTORY with SWITCH's candidate raised; HISTORY itself when SWITCH is
+NIL.'''
+needs = ["C-85"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "effective-history"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+`seat-focus-history` returns
+`(effective-history stored switch)`. Every reader follows the candidate
+with no change of its own: `seat-focus`, `send-focus`, the plan inputs
+and so the active child of each container (ADR-004 §5). Writers keep
+writing the stored history.'''
+needs = ["C-90", "C-34"]
+note = "Readers (seat-focus, send-focus, plan inputs) must follow the candidate unchanged; writers write stored history."
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+how = "seat-focus-history returns the effective history; F-10 test shows plan and focus follow"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+The effective history is built from the *live* stored history, not the
+snapshot. A window adopted during the switch is raised in the stored
+history by `adopt-window` (`src/wm/wm.lisp:106-110`). On commit it stays,
+second after the candidate, instead of being erased by a stale snapshot'''
+needs = ["C-90"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-5"]
+how = "built from the live stored history; adopted window kept second"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+With `:commit t` (release) it stores the effective
+history. Any other exit stores nothing. Either way the switch becomes NIL.'''
+needs = ["C-39", "C-91"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "commit stores effective history; any other exit stores nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+A closing window leaves the snapshot too: `forget-window` also applies
+`switch-forget` to the seat's switch.'''
+needs = ["C-89", "C-34"]
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-6"]
+how = "forget-window applies switch-forget"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+So on the primary seat the
+preview reveals a candidate in a hidden tab. A secondary seat's preview
+moves that seat's focus only (Codex warm-up 4). This slice does not
+change which seat the plan follows.'''
+needs = ["C-91"]
+note = "Essential (F-10): hidden-tab preview on the primary seat; secondary seat moves focus only; plan seat selection unchanged."
+satisfied_by = ["PHASE-03/EX-7", "PHASE-03/EX-5"]
+how = "primary-seat preview reveals hidden tab (F-10); plan-inputs still follows the primary seat"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+Start a pending switch on the current seat at its previous window, and
+enter *switcher-keymap*. Does nothing with fewer than two windows.'''
+needs = ["C-86", "C-36"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "switch-window"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+(setf (entered-keymap 'switch-window) '*switcher-keymap*)'''
+note = "Needs the entered-keymap trait accessor (sec-09, src/model/mode.lisp)."
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "trait declared and tested"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+(defun switch-next () "Move the current seat's pending switch to the next older window.")
+(defun switch-previous () "Move it back towards the newest window.")'''
+needs = ["C-87", "C-99"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "switch-next/previous"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+`switch-next` and `switch-previous` call an L2 helper,
+`(step-switch seat direction)`, which replaces the seat's switch with
+`switch-step`'s result. They do nothing without a pending switch.'''
+needs = ["C-87"]
+satisfied_by = ["PHASE-03/EX-4", "PHASE-06/EX-1"]
+how = "step-switch helper; commands call it"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+(defkeymap (*switcher-keymap* :exit (:release "Super"))
+  ("Super+Tab" switch-next)
+  ("Super+Shift+Tab" switch-previous))'''
+needs = ["C-28", "C-98"]
+satisfied_by = ["PHASE-06/EX-2"]
+how = "switcher keymap form"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+The
+injected cancel keys in this keymap are Super+Escape and Super+Ctrl+g.'''
+needs = ["C-23", "C-100"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-06/EX-2"]
+how = "held ORed into cancel keys gives Super+Escape, Super+Ctrl+g"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+Root binds Super+Tab to `switch-window`. Super+Tab is bound in both
+keymaps, so its river object survives the switch (SL-002 DEC-003) and
+each press reads its target from the active keymap.'''
+needs = ["C-100", "C-96"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "root binds Super+Tab; switcher-commit runs through both keymaps"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+`focus-last` stays
+as a command but is no longer bound by default.'''
+needs = ["C-102"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "focus-last stays, unbound by default"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+The result is a toggle to the previous
+window, as `focus-last` gives today (DEC-055, DEC-058).'''
+needs = ["C-93", "C-75"]
+satisfied_by = ["PHASE-06/EX-8", "PHASE-06/EX-6"]
+how = "manual fast tap; switcher-commit control: one Tab gives the previous window"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+the release message runs first
+(river sends `modifiers_update` before `pressed`), `enter-mode` sees
+`released-p`, and commits at once: the same result.'''
+needs = ["C-37"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "enter-mode sees released-p and commits; one-batch fast-tap test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+With a cancel key instead of
+the release, `leave-mode` drops the switch and the stored (A B C) shows
+again: focus returns to A.'''
+needs = ["C-39", "C-91"]
+satisfied_by = ["PHASE-03/EX-6", "PHASE-06/EX-6"]
+how = "cancel discards; switcher-cancel leaves focus unchanged"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+(defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
+  ("Super+Escape" leave-keymap))'''
+needs = ["C-28", "C-59"]
+satisfied_by = ["PHASE-06/EX-2"]
+how = "passthrough keymap form"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-108"
+kind = "implicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+It is an ordinary keymap with options; the mode
+logic has no special case for it'''
+needs = ["C-107"]
+note = "No passthrough-specific branch in mode logic."
+satisfied_by = ["PHASE-06/EX-2"]
+how = "no special case (PHASE-06/VA-2 grep)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+In passthrough the seat holds one binding object, Super+Escape. Every
+root binding object is destroyed by reconcile, so those keys reach the
+window. Nothing is eaten, and there are no cancel keys, so Escape and
+Ctrl+g reach the window too. Only Super+Escape leaves.'''
+needs = ["C-107", "C-24", "C-69"]
+satisfied_by = ["PHASE-06/EX-6"]
+how = "headless passthrough"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-110"
+kind = "implicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+A key is looked up in the active keymap only, so the two
+never meet.'''
+needs = ["C-24"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "lookup in the active keymap only"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+| Super+Tab | `focus-last` (placeholder) | `switch-window` |'''
+needs = ["C-96"]
+note = "Root default binding."
+satisfied_by = ["PHASE-06/EX-2"]
+how = "root Super+Tab → switch-window (PHASE-06/VA-1 reads it)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+| Super+Escape | unbound | `*passthrough-keymap*` |'''
+needs = ["C-107"]
+satisfied_by = ["PHASE-06/EX-2"]
+how = "root Super+Escape → passthrough (PHASE-06/VA-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-06", heading = "Passthrough mode and the defaults" }
+quote = '''
+`*switcher-keymap*` and `*passthrough-keymap*` are defined before
+`*root-keymap*` in the same file. They are defaults like the root
+keymap: the user may rebind or redefine them. No test reads them
+(§ Verification).'''
+needs = ["C-100", "C-107"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
+how = "defined before root; no test reads them"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+Every stop takes two manage sequences. The first
+returns every seat to root and sends the cancel where eating was armed;
+the cancel lands at that sequence's `manage_finish`. The second sends
+`stop` and nothing after it (ISS-005).'''
+needs = ["C-67"]
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+how = "two sequences; cancel lands at the first's manage_finish"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+So the first stop sequence leaves every mode and cancels
+eating *before* any ordinary step, then asks for the second.'''
+needs = ["C-114", "C-39"]
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "leave-for-stop before the ordinary steps"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+| NIL | running |
+| `:requested` | `end-session` has run; modes are not yet left |
+| `:leaving` | modes left and cancels sent (or attempted); the next sequence stops |
+| `:stopped` | `stop` has been sent; nothing more is sent |'''
+needs = ["C-114"]
+note = "Four-state stopping phase replaces boolean stopping-p."
+satisfied_by = ["PHASE-05/EX-1"]
+how = "stopping phase values"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+Ask to end window management: mark WM :requested. MANAGE does the rest
+over two sequences. A second call changes nothing.'''
+needs = ["C-116"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "end-session marks :requested once"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+Return every live seat to root and send the eat cancel each needs. An
+error in either is reported as a warning. Then mark WM :leaving and request
+the sequence that stops.'''
+needs = ["C-116", "C-39", "C-120"]
+satisfied_by = ["PHASE-05/EX-2"]
+how = "leave-for-stop as quoted"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+(defun manage (wm)
+  (let ((phase (wm-stopping wm)))          ; as it was before this sequence
+    (run-contained (take-all (wm-mailbox wm)))
+    (case phase
+      (:leaving
+       (river-window-manager-v1-stop (wm-manager wm))
+       (setf (wm-stopping wm) :stopped))
+      (:stopped)
+      (t                                   ; NIL or :requested
+       (when (eq (wm-stopping wm) :requested)
+         (leave-for-stop wm))
+       (reap-closed-windows wm) (adopt-new-windows wm)
+       (reconcile-bindings wm) (reconcile-xkb-seats wm)
+       (reap-removed-seats wm) (arrange wm) (send-focus wm)))))'''
+needs = ["C-118", "C-66"]
+note = "Two-phase manage; stop sent only in :leaving; nothing after stop."
+satisfied_by = ["PHASE-05/EX-3"]
+how = "manage as quoted"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+`cancel-eating` clears `eating-p` on each live seat that has it set, then
+sends `cancel_ensure_next_key_eaten` through the same applier
+`reconcile-xkb-seats` uses. The flag is cleared first, so a failed send
+is not tried again.'''
+needs = ["C-67"]
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "cancel-eating clears then sends through the shared applier"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-121"
+kind = "implicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+Later in the sequence `reconcile-xkb-seats` sees
+every seat at root and not eating, and sends nothing.'''
+needs = ["C-120", "C-118"]
+satisfied_by = ["PHASE-05/EX-5"]
+how = "reconcile-xkb-seats sends nothing after leave-for-stop"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+`leave-for-stop` runs after the whole mailbox, so a message later in the
+same mailbox that entered a mode is undone too. In the stopping sequence
+a message may still change a mode, but no reconcile runs, so nothing
+reaches river.'''
+needs = ["C-118"]
+satisfied_by = ["PHASE-05/EX-5"]
+how = "later message entering a mode is undone"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+`leave-for-stop` contains the error with `run-contained`,
+the helper that already contains failing mailbox items. It reports the
+error as a warning and does not pass it on. The error must not reach
+river.lisp's `skip-event` restart: with nobody to pick that restart, the
+WM thread would wait in the debugger and the stop would never arrive.'''
+needs = ["C-118", "C-126"]
+note = "Fault seam: a fault in leave-every-mode or cancel-eating must not reach skip-event."
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-7"]
+how = "run-contained in leave-for-stop; stop-with-cancel-failing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+The stop goes ahead (user,
+2026-12-04).'''
+needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "finished observed despite the failing cancel"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-125"
+kind = "implicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+The ordinary steps still run after a contained failure.'''
+needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "ordinary steps run after a contained failure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+`run-contained` lives in `src/model/mailbox.lisp`. Its warning says
+"mailbox item ~S failed"; it becomes "~S failed"'''
+note = "Warning text changes from \"mailbox item ~S failed\" to \"~S failed\"."
+satisfied_by = ["PHASE-05/EX-4"]
+how = "warning text"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-127"
+kind = "implicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+`stop` from a REPL thread
+already reaches `end-session` through `call-in-wm`, and a command calls
+it on the WM thread; neither caller changes.'''
+needs = ["C-117"]
+satisfied_by = ["PHASE-05/EX-4"]
+how = "stop and callers unchanged except docstring"
+verdict = "proportionate"
+note = "Checked by PHASE-05/VA-1 and the unchanged shutdown assertions."
+
+[[commitment]]
+id = "C-128"
+kind = "implicit"
+source = { section = "sec-07", heading = "Stopping" }
+quote = '''
+Only `end-session` and `manage` read
+`stopping-p` today (`src/wm/wm.lisp:77-83`). The rename touches nothing
+else.'''
+needs = ["C-116"]
+note = "Claim to verify: wm-stopping-p is read only in src/wm/wm.lisp (grep confirms at extraction)."
+satisfied_by = ["PHASE-05/EX-1"]
+how = "only end-session, leave-for-stop, manage touch stopping"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-129"
+kind = "implicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+**Rule: no test depends on the default config** (user, DEC-059 note;
+IMP-036).'''
+note = "Every test builds its own keymaps and commands; none reads shipped keymaps or default variable values."
+satisfied_by = ["PHASE-06/EX-5", "PHASE-03/EX-6", "PHASE-04/EX-9", "PHASE-06/EX-6"]
+how = "tests build their own keymaps; grep at the last phase"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+Unit
+tests bind `*cancel-keys*` with `let`.'''
+needs = ["C-25"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "unit tests let-bind *cancel-keys*"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+They use a fixture,
+`with-saved-values`, which generalises `with-saved-root-keymap`: it sets
+named globals and restores them after orrery has stopped.'''
+needs = ["C-25"]
+satisfied_by = ["PHASE-04/EX-7", "PHASE-04/EX-8"]
+how = "with-saved-values"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+Their cancel
+key is a non-default key (F12), so a pass cannot come from the shipped
+setting.'''
+needs = ["C-131"]
+satisfied_by = ["PHASE-04/EX-8"]
+how = "F12 and Ctrl+F12 set globally; Super+F12 in the switcher is C-162/C-201"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+a test that `switch-window` declares the
+keymap it enters (DEC-061).'''
+needs = ["C-97", "C-74"]
+satisfied_by = ["PHASE-06/EX-3"]
+how = "trait test"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| `t/keymap.lisp` | `bind`/`unbind` keep every option; `parse-exit-rule` for `:one-shot`, `:sticky`, `(:release "Super")`, `(:release "Super" "Alt")` and the refusals (unknown modifier, unknown keyword, empty release list); `keymap-with-cancel-keys`: keys injected, held bits ORed in, the mode's own binding of a cancel key kept, `cancel-p` NIL injects nothing |'''
+needs = ["C-19", "C-20", "C-21", "C-22"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "t/keymap.lisp table (PHASE-01/VT-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| `t/mode.lisp` (new) | `leaves-on-command-p` and `leaves-on-unbound-p` per exit rule and for root (NIL); `released-p` per exit rule × held up/down × known/unknown; `watched-modifiers` from a keymap target, from a test command with the trait, from a function target (none), and in root; `eat-request` over its four inputs |'''
+needs = ["C-42", "C-43", "C-73", "C-68"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "t/mode.lisp table (PHASE-02/VT-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| `t/switch.lisp` (new) | `start-switch` with 0, 1, 2 and 3 windows; `switch-step` both ways with wrap; `switch-forget` of a window before the position, of the candidate, after it, and of the last one; `effective-history` with NIL, and with a window adopted mid-switch kept second |'''
+needs = ["C-86", "C-87", "C-89", "C-90"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "t/switch.lisp table (PHASE-02/VT-2)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-137"
+kind = "implicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+seats and binding proxies are made by the existing fixtures
+(`seat-holding`, `fresh-binding-proxy`, `make-test-wm`).'''
+note = "L2 tests need no compositor; reuse seat-holding, fresh-binding-proxy, make-test-wm."
+satisfied_by = ["PHASE-03/EX-6"]
+how = "existing fixtures"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *a keymap target enters its mode* — replaces
+  `press-of-keymap-target-warns-and-runs-nothing` (`t/seat.lisp:226`).'''
+needs = ["C-48"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test replaced"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *a one-shot mode leaves before its command runs* — the command sees root
+  and may enter another mode.'''
+needs = ["C-56"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *a sticky mode stays after a command*.'''
+needs = ["C-49"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *seat-active-keymap injects cancel keys in a mode, not at root*.'''
+needs = ["C-24"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *an unbound key ends a one-shot mode, not a sticky one*.'''
+needs = ["C-51"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *modifier release ends an on-release mode and commits the switch*.'''
+needs = ["C-52", "C-93"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *a cancel key and leave-keymap discard the switch*.'''
+needs = ["C-50", "C-59"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *entering an on-release mode whose known modifier is up leaves at
+  once*; *an unknown one stays*.'''
+needs = ["C-37", "C-43"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = "needs edited at /plan: was [C-37, C-46]; entering with a known-up or unknown bit needs released-p only, not watch narrowing (PHASE-04)."
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *`known`*: startup (nothing known); an update makes the watched bits
+  known; dropping a bit from the watch and adding it back leaves it
+  unknown, so a stale "down" cannot hold a mode (the four rows of the
+  table in § Mode transitions).'''
+needs = ["C-47"]
+satisfied_by = ["PHASE-04/EX-6"]
+how = "the four rows, after narrowing exists"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *fast tap as one batch*: a modifiers message reporting Super up and a
+  press of the entry command posted to one mailbox commit at once. This
+  drives the co-delivered path directly; river's input holding makes it
+  rare in practice.'''
+needs = ["C-105"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *enter-keymap with a symbol that is not a keymap signals and changes
+  nothing*: the mode and a pending switch survive, at a live seat in a
+  mode and at root.'''
+needs = ["C-38"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *preview while pending*: on a test WM with an output and a tabbed
+  container whose second window is hidden, a pending switch to that
+  window makes the fresh plan show it and `seat-focus` return it, while
+  the stored history is unchanged. A mutant that applies the effective
+  history only on commit fails this test.'''
+needs = ["C-95", "C-91"]
+note = "Review-routed twin: F-10 row."
+satisfied_by = ["PHASE-03/EX-7"]
+how = "F-10 test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *seat removal drops a pending switch*.'''
+needs = ["C-54"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *forget-window removes a closing window from the switch*.'''
+needs = ["C-94"]
+satisfied_by = ["PHASE-03/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *leave-every-mode returns each live seat to root*; *cancel-eating sends
+  a cancel only for seats with eating armed*.'''
+needs = ["C-118", "C-120"]
+satisfied_by = ["PHASE-03/EX-6", "PHASE-05/EX-5"]
+how = "leave-every-mode in PHASE-03; cancel-eating in PHASE-05"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+- *switch-window declares *switcher-keymap** (DEC-061).'''
+needs = ["C-97"]
+satisfied_by = ["PHASE-06/EX-3"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+A new helper `gesture` takes steps, `(:hold "Super")`,
+`(:key "Tab")`, `(:release "Super")`, and maps them to wtype's `-M`,
+`-k` and `-m`, keeping the leading `-s 100`.'''
+note = "Headless-test dependency: the gesture helper in t/headless.lisp."
+satisfied_by = ["PHASE-04/EX-7"]
+how = "gesture helper"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+It needs no pauses between
+steps: river holds each step until the manage sequence the previous one
+started is over (§ The bindings-seat).'''
+needs = ["C-154"]
+satisfied_by = ["PHASE-04/EX-7"]
+how = "no pauses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+`press` becomes a one-key gesture,
+so there is one place that builds wtype arguments.'''
+needs = ["C-154"]
+note = "DRY: no parallel wtype-argument builder."
+satisfied_by = ["PHASE-04/EX-7"]
+how = "press is a one-key gesture"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+Every gesture is one
+wtype run, so one keyboard group (§ The bindings-seat, boundary
+conditions).'''
+needs = ["C-154", "C-83"]
+satisfied_by = ["PHASE-04/EX-7"]
+how = "one wtype run per gesture"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| prefix key | a command bound in a one-shot mode runs, and the next key goes to the window | the key typed after the mode's command reaches the window |'''
+needs = ["C-154", "C-131", "C-49", "C-68"]
+satisfied_by = ["PHASE-04/EX-9"]
+how = "prefix-key with control"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| cancel by two test cancel keys (F12, Ctrl+F12) | the seat is back at root | a root-bound test key runs afterwards |'''
+needs = ["C-154", "C-131", "C-132", "C-50"]
+satisfied_by = ["PHASE-04/EX-9", "PHASE-04/EX-8"]
+how = "cancel-keys with control"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| eating | an unbound key in a mode does not reach the recording window | a bound key in the same mode runs (guards against wtype's dropped first key, SL-002 review) |'''
+needs = ["C-154", "C-67", "C-51"]
+satisfied_by = ["PHASE-04/EX-9"]
+how = "unbound-key-eaten with control"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| switcher commit | Super, Tab, Tab, release → the third window in history has focus and is stored first | one Tab gives the second window |'''
+needs = ["C-154", "C-93", "C-52", "C-75"]
+satisfied_by = ["PHASE-06/EX-6"]
+how = "switcher-commit"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| switcher cancel | Super, Tab, the test cancel key (Super+F12), release → focus unchanged | the commit case above |'''
+needs = ["C-154", "C-131", "C-106"]
+satisfied_by = ["PHASE-06/EX-6"]
+how = "switcher-cancel"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| passthrough | a root-bound test key does not fire; text reaches the window; the toggle key leaves | the same key fires at root |'''
+needs = ["C-154", "C-107", "C-109"]
+satisfied_by = ["PHASE-06/EX-6"]
+how = "passthrough"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| stop while eating | enter an eating mode, stop without typing; start a second orrery on the same river; type into a fresh recording window; the text arrives | without the two-phase stop the first key is eaten |'''
+needs = ["C-114", "C-169", "C-154"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "stop-while-eating"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| stop while eating, ordinary step failing | as above, with `reconcile-bindings` made to fail during the stop (the `inject-keymap-failure` fixture, `t/arrangement.lisp:166`) and errors skipped; the text still arrives | with the cancel behind reconcile, the first key is eaten |'''
+needs = ["C-115", "C-164", "C-192", "C-193"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "stop-while-eating-step-failing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+| stop with the cancel failing | enter a sticky eating test mode (it watches no modifiers); in one WM call, replace the seat's bindings-seat proxy with a stand-in that is not a proxy (`(make-symbol "NOT-A-PROXY")`, as `inject-keymap-failure` does for keymaps) and call `end-session`. Not NIL: NIL means "not yet created", and `reconcile-xkb-seats` would send a second `get_seat`, which kills the connection (research Q2). The cancel send fails. River's `finished` event arrives (the headless observer records it, as it counts manage sequences, `t/headless.lisp:249`), so the stop was graceful, not a disconnect; and `skipped-errors` (`t/headless.lisp:380`) is empty: no error reached `skip-event` | with `leave-for-stop` passing the error on, `skipped-errors` holds it and `finished` does not arrive |'''
+needs = ["C-123", "C-61", "C-164", "C-192"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "stop-with-cancel-failing"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+The first run also confirms that `wtype -m` yields `modifiers_update`
+(ASM-001).'''
+needs = ["C-154"]
+note = "Assumption ASM-001 is confirmed by the first headless run."
+satisfied_by = ["PHASE-04/EX-10"]
+how = "ASM-001 check"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-168"
+kind = "implicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+The test commands and
+keymaps are the switcher's and passthrough's shapes, built in the test'''
+needs = ["C-129"]
+satisfied_by = ["PHASE-04/EX-9", "PHASE-06/EX-6"]
+how = "test-built shapes"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+`call-with-session`
+splits into its river, orrery and directory parts, so a test can hold the
+directory across two orrery runs.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "session split"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+They are rewritten here to
+bind their own keys; the rest of IMP-036 stays with IMP-036.'''
+needs = ["C-129", "C-111"]
+note = "Rewrite default-keys (t/bindings.lisp:249) and the key count (t/commands.lisp:533-538) to own keys."
+satisfied_by = ["PHASE-06/EX-4"]
+how = "two tests rewritten"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+**Manual check (VH).** In a nested river with a physical keyboard:
+switcher feel, the fast tap, and recovery from a stuck mode by a cancel
+key. Recorded in the slice notes (RSK-005).'''
+needs = ["C-104", "C-75"]
+note = "Human verification; result recorded in slice notes."
+satisfied_by = ["PHASE-06/EX-8"]
+how = "manual check, VH"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+`just test`, `just lint` (zero warnings, including the layer
+check; POL-001), `just integration`.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+how = "gates every phase"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-173"
+kind = "implicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+(zero warnings, including the layer
+check; POL-001)'''
+note = "POL-001: orrery's own code compiles with zero warnings; lint gate includes the layer check (ADR-003)."
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-11", "PHASE-05/EX-8", "PHASE-06/EX-7"]
+how = "zero warnings incl. layer check every phase"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-174"
+kind = "implicit"
+source = { section = "sec-08", heading = "Verification" }
+quote = '''
+Each new test has a negative control,
+or a reason it needs none.'''
+note = "Applies to unit tables and L2 tests too, which have no negative-control column."
+satisfied_by = ["PHASE-04/EX-9", "PHASE-05/EX-7", "PHASE-06/EX-6", "PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-6"]
+how = "headless rows carry controls run against mutants; unit tests seen red first (the TDD discipline stands in for unit controls)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/keymap.lisp` | L1 | keymap options (`exit`, `held`, `cancel-p`, `eats-p`); `bind`/`unbind` keep them; `parse-exit-rule`; `keymap-with-cancel-keys` |'''
+needs = ["C-18", "C-19", "C-20", "C-22"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/mode.lisp` (new) | L1 | `leaves-on-command-p`, `leaves-on-unbound-p`, `released-p`, `watched-modifiers`, `entered-keymap` trait, `eat-request` |'''
+needs = ["C-42", "C-43", "C-73", "C-74", "C-68"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/switch.lisp` (new) | L1 | pending switch: `start-switch`, `switch-step`, `switch-candidate`, `switch-forget`, `effective-history` |'''
+needs = ["C-85", "C-86", "C-87", "C-89", "C-90"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/seat.lisp` | L2 | seat slots `switch`, `modifiers`, `watched`, `known`, `eating-p`, `xkb-seat`; `seat-focus-history` reads the effective history; `forget-window` updates the switch; `reap-removed-seats` destroys the bindings-seat first |'''
+needs = ["C-34", "C-91", "C-94", "C-62"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-5", "PHASE-04/EX-4"]
+how = "tested as the exit criterion lists it"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/mode.lisp` (new) | L2 | `*cancel-keys*`, `seat-mode-keymap`, `seat-active-keymap`, `enter-mode` (validates first), `leave-mode`, `leave-every-mode`, `unbound-key`, `modifiers-changed`, `step-switch`; commands `enter-keymap`, `leave-keymap` |'''
+needs = ["C-24", "C-35", "C-39", "C-59", "C-51", "C-52"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+note = "needs edited at /plan: dropped C-99; src/wm/mode.lisp needs the step-switch helper (PHASE-03), not the switch-next/previous commands (PHASE-06)."
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/bindings.lisp` | L2 | reconcile and press read `seat-active-keymap`; `run-target` enters modes and leaves one-shot modes, loses KEY; new `reconcile-xkb-seats`; the "DISABLE is unused" comment goes (DEC-052) |'''
+needs = ["C-27", "C-58", "C-67"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-2"]
+how = "tested as the exit criterion lists it"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | L2 | `stopping-p` → `stopping` phase; `end-session`, `leave-for-stop`, `cancel-eating`, two-phase `manage`; `reconcile-xkb-seats` in the manage order |'''
+needs = ["C-116", "C-119", "C-120"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-04/EX-3"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/mailbox.lisp` | L1 | `run-contained`'s warning no longer says "mailbox item" |'''
+needs = ["C-126"]
+satisfied_by = ["PHASE-05/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/river/river.lisp` | L3 | handlers for `ate_unbound_key` and `modifiers_update`; seat removal drops the switch |'''
+needs = ["C-77", "C-78", "C-54"]
+satisfied_by = ["PHASE-04/EX-5", "PHASE-03/EX-5"]
+how = "tested as the exit criterion lists it"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/session/keymaps.lisp` | L4 | `defkeymap` accepts `(name &key exit cancel eat)` |'''
+needs = ["C-28", "C-29"]
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | L5 | `switch-window` (with trait), `switch-next`, `switch-previous`; `*switcher-keymap*`, `*passthrough-keymap*`; root Super+Tab and Super+Escape |'''
+needs = ["C-96", "C-98", "C-100", "C-107", "C-111", "C-112"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp`, `t/layers.lisp` | — | new exports, and the facade list (`*facade-exports*`) for the REPL-facing names |'''
+needs = ["C-176", "C-179", "C-185"]
+satisfied_by = ["PHASE-03/EX-8", "PHASE-06/EX-7", "PHASE-01/EX-5", "PHASE-02/EX-5"]
+how = "exports per phase; facade names in PHASE-03 and PHASE-06"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | — | new source and test files |'''
+needs = ["C-176", "C-177", "C-179"]
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-8", "PHASE-04/EX-9"]
+how = "asd entries as files land"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/keymap.lisp`, `t/mode.lisp`, `t/switch.lisp`, `t/seat.lisp` | unit | § Verification |'''
+needs = ["C-134", "C-135", "C-136"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-6"]
+how = "unit test files"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split, `with-saved-values` (generalising `with-saved-root-keymap`); the observer records river's `finished` event; mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`) |'''
+needs = ["C-154", "C-156", "C-131", "C-169", "C-192", "C-193"]
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-6"]
+how = "headless harness additions"
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/bindings.lisp`, `t/commands.lisp` | tests | `default-keys` and the key count stop reading the shipped keymap |'''
+needs = ["C-170"]
+satisfied_by = ["PHASE-06/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/shutdown.lisp`, `src/session/session.lisp` | tests, L4 | comments and the `stop` docstring that describe a one-sequence stop now say two sequences; the tests' assertions stand |'''
+needs = ["C-114"]
+satisfied_by = ["PHASE-05/EX-4"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+the observer records river's `finished` event; mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`)'''
+note = "Observer must record river's finished event."
+satisfied_by = ["PHASE-05/EX-6"]
+how = "observer records finished; inject-keymap-failure moved"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`)'''
+note = "inject-keymap-failure moves from t/arrangement.lisp to t/headless.lisp."
+satisfied_by = ["PHASE-05/EX-6"]
+how = "tested as the exit criterion lists it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-194"
+kind = "implicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+Generated protocol names (`river-xkb-bindings-v1-get-seat`,
+`river-xkb-bindings-seat-v1-ensure-next-key-eaten`, and so on) follow the
+existing pattern; ASM-002 is checked after the first build.'''
+note = "Assumption ASM-002: generated protocol names follow the existing pattern; checked after the first build."
+satisfied_by = ["PHASE-04/EX-1"]
+how = "ASM-002 at first build; stop and consult on failure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+Now: RSK-005 (stuck key-eating
+mode), mitigated by cancel injection, the early watch and the two-phase
+stop;'''
+needs = ["C-22", "C-75", "C-114"]
+satisfied_by = []
+verdict = "deferred"
+note = "Record update owed now. RSK-005 was created during design (notes § inq-verification); its mitigations are what PHASE-03/EX-2, PHASE-02/EX-2 and PHASE-05 build. Audit confirms the record names them; no plan criterion."
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+a note on DEC-056 (done) withdrawing its research X1 consequence'''
+satisfied_by = []
+verdict = "deferred"
+note = "Reported done at extraction (DEC-056 carries the note). The DEC-056 note was written at design and corrected at /plan (notes § Planning). Audit confirms; no plan criterion."
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+At
+reconcile: a PRD-001 revision moving binding modes out of §2
+*Later*;'''
+verdict = "deferred"
+note = "Deferred to reconcile."
+
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+notes on SL-002 DEC-004, DEC-005 and DEC-010;'''
+verdict = "deferred"
+note = "Deferred to reconcile."
+
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+a PRD-002 revision
+adding the six terms of § Overview and making *focused window* the head
+of the effective history.'''
+verdict = "deferred"
+note = "Deferred to reconcile."
+
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+At close: IMP-006 fulfilled.'''
+verdict = "deferred"
+note = "Deferred to close."
+
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { review = "RV-023", finding = "F-9" }
+quote = '''
+Holds: SBCL threads see the global value, and the WM runs on its own thread (session.lisp:81-87). sec-02 and sec-08: unit tests may let-bind; headless tests use with-saved-values (generalising with-saved-root-keymap) to set and restore the global, with non-default test cancel keys (F12, Ctrl+F12, Super+F12 in the switcher), so a pass cannot come from the shipped setting.'''
+needs = ["C-131", "C-132", "C-25"]
+satisfied_by = ["PHASE-04/EX-8", "PHASE-06/EX-6"]
+how = "criterion cites RV-023 F-9 inline on the first headless cancel phase and on the switcher cancel"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { review = "RV-023", finding = "F-10" }
+quote = '''
+Holds. sec-08 adds a hand-built test: a test WM with an output and a tabbed container whose second window is hidden; a pending switch to it makes the fresh plan show it and seat-focus return it, while the stored history is unchanged. The commit-only mutant fails it.'''
+needs = ["C-149", "C-95"]
+satisfied_by = ["PHASE-03/EX-7"]
+how = "criterion cites RV-023 F-10 inline on the phase that lands the effective history"
+verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-7", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-8", "PHASE-04/EX-9", "PHASE-04/EX-10"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-8", "PHASE-04/EX-10"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-11", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-7", "PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-3"
+proves = ["PHASE-06/EX-7", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VH-1"
+proves = ["PHASE-06/EX-8"]
