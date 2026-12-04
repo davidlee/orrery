@@ -66,13 +66,23 @@ restore happens after orrery has stopped and no WM thread is reading it."
        (unwind-protect (progn ,@body)
          (setf (symbol-value ',symbol) ,saved)))))
 
+(defmacro with-saved-values ((&rest symbols) &body body)
+  "Run BODY, then restore the global value of each of SYMBOLS, unevaluated, in
+reverse order (nested WITH-SAVED-GLOBAL). BODY sets them with SETF, never LET:
+the WM thread sees only global values. Wrap it outside WITH-SESSION, so the
+restore runs after orrery has stopped."
+  (if symbols
+      `(with-saved-global ,(first symbols)
+         (with-saved-values ,(rest symbols) ,@body))
+      `(progn ,@body)))
+
 (defmacro with-saved-root-keymap (&body body)
-  "Run BODY, then restore the global *ROOT-KEYMAP* (see WITH-SAVED-GLOBAL)."
-  `(with-saved-global *root-keymap* ,@body))
+  "Run BODY, then restore the global *ROOT-KEYMAP* (see WITH-SAVED-VALUES)."
+  `(with-saved-values (*root-keymap*) ,@body))
 
 (defmacro with-saved-style (&body body)
-  "Run BODY, then restore the global *STYLE* (see WITH-SAVED-GLOBAL)."
-  `(with-saved-global *style* ,@body))
+  "Run BODY, then restore the global *STYLE* (see WITH-SAVED-VALUES)."
+  `(with-saved-values (*style*) ,@body))
 
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
@@ -109,36 +119,53 @@ the display name."
   "Run BODY on the WM thread, inside a manage sequence."
   `(call-in-wm (lambda () ,@body)))
 
-;;; Typing keys: wtype uploads a one-level keymap and injects the events.
+;;; Typing keys: wtype uploads a one-level keymap and injects the events. A
+;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY) or
+;;; (:release MODIFIER), typed in one wtype run: one virtual keyboard, so one
+;;; keyboard group, and no pauses between steps (river holds input while a
+;;; manage sequence is due).
 
 (defparameter *wtype-modifier-names*
   '(("Super" . "logo") ("Ctrl" . "ctrl") ("Alt" . "alt") ("Shift" . "shift"))
   "orrery's modifier names, and the names wtype takes for them.")
 
-(defun wtype-arguments (key-string)
-  "The wtype arguments for KEY-STRING, after the program name itself."
-  (let* ((tokens (uiop:split-string key-string :separator "+"))
-         (modifiers (mapcar (lambda (name)
-                              (or (cdr (assoc name *wtype-modifier-names*
-                                              :test #'string=))
-                                  (error "wtype has no modifier ~S (in ~S)."
-                                         name key-string)))
-                            (butlast tokens))))
-    (append (loop for modifier in modifiers collect "-M" collect modifier)
-            (list "-k" (car (last tokens)))
-            (loop for modifier in (reverse modifiers)
-                  collect "-m" collect modifier))))
+(defun wtype-modifier-name (name)
+  "The name wtype takes for orrery's modifier NAME; signal an error if none."
+  (or (cdr (assoc name *wtype-modifier-names* :test #'string=))
+      (error "wtype has no modifier ~S." name)))
 
-(defun press (display key-string)
-  "Type KEY-STRING, such as \"Super+Shift+q\", into DISPLAY with wtype.
+(defun gesture-arguments (steps)
+  "The wtype arguments that type STEPS, after the program name itself. The
+leading -s 100 is GESTURE's guard against a dropped first key."
+  (append (list "-s" "100")
+          (loop for (kind name) in steps
+                append (ecase kind
+                         (:hold (list "-M" (wtype-modifier-name name)))
+                         (:key (list "-k" name))
+                         (:release (list "-m" (wtype-modifier-name name)))))))
+
+(defun key-string-steps (key-string)
+  "The gesture steps of KEY-STRING, such as \"Super+Shift+q\": hold each
+modifier in order, type the key, release the modifiers in reverse."
+  (let* ((tokens (uiop:split-string key-string :separator "+"))
+         (modifiers (butlast tokens)))
+    (append (loop for modifier in modifiers collect (list :hold modifier))
+            (list (list :key (car (last tokens))))
+            (loop for modifier in (reverse modifiers) collect (list :release modifier)))))
+
+(defun gesture (display steps)
+  "Type the gesture STEPS into DISPLAY in one wtype run.
 
 Each wtype run is a new virtual keyboard, and river drops about one first key
 in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
 40 runs."
-  (uiop:run-program (append (list "env" (format nil "WAYLAND_DISPLAY=~A" display)
-                                  "wtype" "-s" "100")
-                            (wtype-arguments key-string))
+  (uiop:run-program (list* "env" (format nil "WAYLAND_DISPLAY=~A" display)
+                           "wtype" (gesture-arguments steps))
                     :output :string :error-output :string))
+
+(defun press (display key-string)
+  "Type KEY-STRING, such as \"Super+Shift+q\", into DISPLAY: one GESTURE."
+  (gesture display (key-string-steps key-string)))
 
 ;;; The WM's windows and its primary seat, read on the WM thread.
 
@@ -246,15 +273,19 @@ show it."
 ;;; alone causes (RV-007 F-4). IN-WM sends manage_dirty, the same request as
 ;;; REFRESH, so a test that polls through it re-arranges the windows itself.
 ;;; The observer instead records, on the WM thread and after orrery's own
-;;; handler, each size river reports and each manage sequence that finishes.
-;;; The test thread reads the record under its lock, which asks river for
-;;; nothing. The methods stay defined but record only while an observer is
-;;; installed.
+;;; handler, each size river reports, each manage sequence that finishes, and
+;;; what river sends a bindings-seat: the modifier bits of each modifiers_update
+;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
+;;; (OBSERVER-EATEN-COUNT). The test thread reads the record under its lock,
+;;; which asks river for nothing. The methods stay defined but record only while
+;;; an observer is installed.
 
 (defstruct (observer (:constructor make-observer ()))
   (lock (sb-thread:make-mutex :name "orrery test observer"))
   (sizes (make-hash-table :test 'eq))   ; window proxy -> (width height), latest
-  (manage-count 0))                     ; manage sequences finished
+  (manage-count 0)                      ; manage sequences finished
+  (modifiers '())                       ; NEW bits of each modifiers_update, newest first
+  (eaten-count 0))                      ; ate_unbound_key events
 
 (defvar *observer* nil
   "The installed observer, or NIL. Set globally, not bound: the WM thread
@@ -277,6 +308,17 @@ nothing when OBSERVER is NIL."
   ;; After orrery's method, which has sent manage_finish: the sequence is over.
   ;; A sequence an error ended early (skip-event) is not counted.
   (call-observing *observer* (lambda (observer) (incf (observer-manage-count observer)))))
+
+(defmethod xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update :after
+    ((proxy xkb-bindings:river-xkb-bindings-seat-v1) old new)
+  ;; What river sent, whatever orrery's handler made of it. NEW arrives
+  ;; unmarshalled as a bitfield: (bits . keywords); the record keeps the bits.
+  (declare (ignore old))
+  (call-observing *observer* (lambda (observer) (push (car new) (observer-modifiers observer)))))
+
+(defmethod xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key :after
+    ((proxy xkb-bindings:river-xkb-bindings-seat-v1))
+  (call-observing *observer* (lambda (observer) (incf (observer-eaten-count observer)))))
 
 (defmacro with-observer (&body body)
   "Run BODY with a fresh observer installed; uninstall it afterwards."
@@ -611,6 +653,29 @@ Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
   "The proxy of the primary seat."
   (in-wm (seat-proxy (current-seat))))
 
+(defun current-seat-keymap ()
+  "The keymap symbol of the primary seat: *ROOT-KEYMAP* at root, else its mode."
+  (in-wm (seat-keymap (current-seat))))
+
+(defun await-mode (keymap-symbol)
+  "Wait until the primary seat's keymap symbol is KEYMAP-SYMBOL; fail the test
+if it never is."
+  (is-eventually (eq keymap-symbol (current-seat-keymap))
+                 "the seat never reached ~S; it is in ~S"
+                 keymap-symbol (current-seat-keymap)))
+
+(defun await-root ()
+  "Wait until the primary seat is back at root (see AWAIT-MODE)."
+  (await-mode '*root-keymap*))
+
+(defun await-watched (mask)
+  "Wait until the primary seat watches the modifier bits MASK, then for one
+more manage sequence, so the one that sent modifiers_watch has ended."
+  (is-eventually (eql mask (in-wm (seat-watched (current-seat))))
+                 "the seat never watched ~S; it watches ~S"
+                 mask (in-wm (seat-watched (current-seat))))
+  (in-wm nil))
+
 (defun press-and-await-focus-change (display key-string)
   "Press KEY-STRING, then wait until the primary seat's focus is another
 window, so text typed next goes to it. River applies the focus after orrery
@@ -637,12 +702,17 @@ decides it."
   "True when OBJECT is a river-xkb-binding-v1 proxy."
   (typep object 'xkb-bindings:river-xkb-binding-v1))
 
+(defun await-binding (key-string)
+  "Wait until the seat holds a binding object for KEY-STRING; fail the test if
+it never does."
+  (is-eventually (binding-object-p (seat-binding key-string))
+                 "no binding object for ~A, got ~S"
+                 key-string (seat-binding key-string)))
+
 (defun bind-and-wait (key-string command)
   "Bind KEY-STRING to COMMAND and wait until the seat holds its binding object."
   (bind key-string command)
-  (is-eventually (binding-object-p (seat-binding key-string))
-                 "no binding object for ~A after bind, got ~S"
-                 key-string (seat-binding key-string)))
+  (await-binding key-string))
 
 ;;; Recording windows: a foot running cat, with a file of its own, so a test
 ;;; can see from the client side which window river gave the keyboard to.
@@ -690,7 +760,7 @@ its window. Return FILE, which gets typed text, and the window."
   "Proxies of the seats RECORD-SEAT ran for, newest first.")
 
 (defvar *marks* '()
-  "What RECORD-OTHER and RECORD-CONTEXT noted, newest first.")
+  "What RECORD-OTHER, RECORD-MODE and RECORD-CONTEXT noted, newest first.")
 
 (defun record-seat ()
   "A command for tests: record the proxy of the seat it runs for."
@@ -699,6 +769,10 @@ its window. Return FILE, which gets typed text, and the window."
 (defun record-other ()
   "A command for tests, other than RECORD-SEAT: note that it ran."
   (push :other *marks*))
+
+(defun record-mode ()
+  "A command for tests: note the keymap symbol of *SEAT*, its mode or root."
+  (push (list :mode (seat-keymap *seat*)) *marks*))
 
 (defun record-context ()
   "A command for tests: note the thread it ran on and the proxy of *SEAT*."
@@ -714,7 +788,7 @@ its window. Return FILE, which gets typed text, and the window."
   (in-wm (reverse *recorded-seats*)))
 
 (defun marks ()
-  "What RECORD-OTHER and RECORD-CONTEXT noted, oldest first."
+  "What RECORD-OTHER, RECORD-MODE and RECORD-CONTEXT noted, oldest first."
   (in-wm (reverse *marks*)))
 
 (defmacro with-recordings (&body body)

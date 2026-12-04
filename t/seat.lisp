@@ -242,8 +242,8 @@ FORM, once the seat has focused each of FOCUSED in order."
 ;;; and *TEST-RELEASE-KEYMAP* (on release of Super), let-bound when they need keys.
 
 (defmacro with-test-cancel-keys (&body body)
-  "Run BODY with *CANCEL-KEYS* bound to F12 and Ctrl+F12, never its default."
-  `(let ((*cancel-keys* (list (parse-key "F12") (parse-key "Ctrl+F12"))))
+  "Run BODY with *CANCEL-KEYS* bound to TEST-CANCEL-KEYS, never its default."
+  `(let ((*cancel-keys* (test-cancel-keys)))
      ,@body))
 
 (defun seat-in-mode (keymap-symbol &key history (known 0) (modifiers 0) (watched 0) switch)
@@ -851,9 +851,12 @@ makes requests fail, as for REQUESTS-SENT."
         (when (and items (functionp (first items)))
           (funcall (first items))
           (is (eq '*root-keymap* (seat-keymap seat)))))
-      ;; a modifiers update: the handler posts, and the item records new and known
+      ;; a modifiers update: the handler posts, and the item records new and known.
+      ;; River's bitfields arrive unmarshalled, as (bits . keywords).
       (let ((*wm* wm))
-        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update proxy 0 64))
+        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
+         proxy (rwm:river-seat-v1-unmarshal-modifiers 0)
+         (rwm:river-seat-v1-unmarshal-modifiers 64)))
       (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
       (let ((items (take-all (wm-mailbox wm))))
         (is (= 1 (length items)) "expected one posted item, got ~S" items)
@@ -864,7 +867,9 @@ makes requests fail, as for REQUESTS-SENT."
       ;; a proxy no seat holds posts nothing
       (let ((*wm* wm))
         (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key stranger)
-        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update stranger 0 64))
+        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
+         stranger (rwm:river-seat-v1-unmarshal-modifiers 0)
+         (rwm:river-seat-v1-unmarshal-modifiers 64)))
       (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
 
 (test manage-runs-xkb-seats-between-bindings-and-reap

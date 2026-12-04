@@ -168,6 +168,10 @@ muffled; an error it lets escape is recorded last as (:error text)."
           do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
     keymap))
 
+(defun test-cancel-keys ()
+  "The cancel keys tests use, never *CANCEL-KEYS*'s default: F12 and Ctrl+F12."
+  (list (parse-key "F12") (parse-key "Ctrl+F12")))
+
 (defun fresh-visible-p (wm window)
   "True when WINDOW is visible in the fresh plan of WM's cell."
   (placement-visible-p (plan-placement (fresh-plan wm) window)))

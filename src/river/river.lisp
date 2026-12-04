@@ -119,5 +119,7 @@
 
 (defmethod river-xkb-bindings-seat-v1-modifiers-update ((proxy river-xkb-bindings-seat-v1) old new)
   (declare (ignore old))
-  (let ((seat (xkb-seat-of proxy)))
-    (when seat (post (wm-mailbox *wm*) (lambda () (modifiers-changed seat new))))))
+  ;; A bitfield argument arrives unmarshalled as (bits . keywords).
+  (let ((seat (xkb-seat-of proxy))
+        (bits (car new)))
+    (when seat (post (wm-mailbox *wm*) (lambda () (modifiers-changed seat bits))))))
