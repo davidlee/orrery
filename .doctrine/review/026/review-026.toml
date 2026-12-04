@@ -1,0 +1,267 @@
+id    = 26
+slug  = "sl-005-audit-reconciliation"
+title = "SL-005 audit (reconciliation)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-005"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "A tab bar overlaps a descendant whose top lies inside its outer band (ISS-006)"
+detail = """
+Expected: no chrome fill overlaps another (design C-211, property chrome-fills-do-not-overlap); everything under a bar gives way to it (design § Desired chrome → "What is under a bar gives way").
+Observed: the give-way test fires only when a descendant's top lies exactly on the seam (reserve bottom + before). A descendant whose top lies strictly in (seam, seam + O) neither gives way nor clears the bar. Probe evidence in ISS-006 (style gap 10, rings 1 and 2, bar 20, area 1000x600): (tabbed () (share-v () (a 1) (b 999))) gives ((:ring b :top) (5 26 990 2)) over (:bar 0) (5 7 2 20); a nested tabbed child's bar starting at 26 overlaps the outer bar. Reachable only through a tile under ~O px high under a reserve (literal weights, tiny areas); *minimum-share* keeps interactive resizes clear. The property never draws it (0 in 220k trials).
+User ruling 2026-12-05 (this session): make it harmless — a descendant gives way when its top lies anywhere in [seam, seam + O).
+"""
+disposition = "fix-now"
+response = """
+Fix in SL-005 before close, per the user's ruling (2026-12-05): widen giving way from "top on the seam" to "top in [seam, seam + O)". A descendant window clips its top outer rings to the bar's lower edge; a descendant bar starts no higher than seam + O. TDD: a pure desired-chrome test with the 1-px tile (ISS-006's two trees), then the rule change; bias chrome-fills-do-not-overlap's generator toward sub-band tiles under a reserve. The design text (§ Desired chrome → "What is under a bar gives way") is updated to match — reconciliation brief, per-slice. ISS-006 resolves with the fix.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fix in SL-005 before close, per the user's ruling (2026-12-05): widen giving way from "top on the seam" to "top in [seam, seam + O)". A descendant window clips its top outer rings to the bar's lower edge; a descendant bar starts no higher than seam + O. TDD: a pure desired-chrome test with the 1-px tile (ISS-006's two trees), then the rule change; bias chrome-fills-do-not-overlap's generator toward sub-band tiles under a reserve. The design text (§ Desired chrome → "What is under a bar gives way") is updated to match — reconciliation brief, per-slice. ISS-006 resolves with the fix.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "justfile edited by SL-005 but in no design-target selector"
+detail = """
+Expected: every path SL-005 edits is declared by a design-target selector.
+Observed: doctrine slice conformance 5 lists justfile as undeclared. Commits 5fb345ec and 4d20dd8a (PHASE-02) add the style-independence recipe that design § Verification and PHASE-02 VA-3 require. The edit is in scope; the selector is missing.
+"""
+disposition = "design-wrong"
+response = """
+The edit is in scope; the declaration is missing. Reconciliation brief, per-slice: doctrine slice selector add 5 justfile (design-target), mirrored in design.md's target list.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The edit is in scope; the declaration is missing. Reconciliation brief, per-slice: doctrine slice selector add 5 justfile (design-target), mirrored in design.md's target list.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation brief entry written (review-026.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "75 other writers' .doctrine paths read as undeclared in conformance"
+detail = """
+Expected: conformance's undeclared cell lists only SL-005's own unselected edits.
+Observed: 75 of the 76 undeclared paths are .doctrine/ files changed by concurrent commits of other work (SL-004 reconcile/close, SL-006 design and plan, IMP-034 SPEC-001/002, REV-003, backlog) that fall inside SL-005's recorded multi-commit delta ranges (e.g. PHASE-02 c3630331^..4d20dd8a). Checked: jj log over 9684f8eb::b7a0ed5 without "SL-005" in the description lists only those commits. The 76th is .doctrine/slice/005/notes.md, SL-005's own notes. No src/ or t/ path is affected.
+"""
+disposition = "tolerated"
+response = """
+Tolerated. The paths come from other work committed while SL-005 ran (concurrency the user authorised, notes § Implementation run); its own commits name SL-005, and none of the 75 is under src/ or t/. Narrowing every recorded range to SL-005's commits alone would mean re-recording twelve deltas as many sub-ranges to remove noise that conformance already shows is foreign. The signal that matters — src/ and t/ conformance, and justfile (F-2) — is unaffected.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. The paths come from other work committed while SL-005 ran (concurrency the user authorised, notes § Implementation run); its own commits name SL-005, and none of the 75 is under src/ or t/. Narrowing every recorded range to SL-005's commits alone would mean re-recording twelve deltas as many sub-ranges to remove noise that conformance already shows is foreign. The signal that matters — src/ and t/ conformance, and justfile (F-2) — is unaffected.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale holds: no src/ or t/ path among the 75; all are foreign commits inside recorded ranges."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Design text diverges from the build in five places the run flagged"
+detail = """
+Expected: design.md describes what was built.
+Observed (notes § Autonomy log, "flag for audit"):
+(a) PHASE-05 D2: PHASE-05 EX-2 / design say "one :fill per ring" per strip; the build draws a ring crossing the top and bottom strips as a run plus two corner legs (up to three fills), as DEC-038 gives the corners to top/bottom.
+(b) PHASE-06: the § Desired chrome worked example says a's left outer ring "runs from y = 28"; read as the left strip, with a's top strip painting the outer leg on row 27 — the example's text is loose.
+(c) PHASE-07: the cost table's row 6 (a tabbed container appearing first) omits the wrapped window's strip moves/draws; tests assert them, consistent with row 5.
+(d) PHASE-10: the design names three live-table writers by function; the build's writers are record-chrome and unmap-chrome (apply-chrome's helpers), destroy-window-chrome and destroy-all-chrome — three by call tree.
+(e) PHASE-12: C-161 "record last" — a created chrome-surface carries its item from make-chrome-surface, before record-chrome; the live table still claims only committed items.
+"""
+disposition = "design-wrong"
+response = """
+The build is right in each case (tests assert it; reviewed per phase); the design text is loose. Reconciliation brief, per-slice design.md edits (a)-(e). Plan criteria (PHASE-05 EX-2's wording) are immutable and stay as written; the design carries the correction.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The build is right in each case (tests assert it; reviewed per phase); the design text is loose. Reconciliation brief, per-slice design.md edits (a)-(e). Plan criteria (PHASE-05 EX-2's wording) are immutable and stay as written; the design carries the correction.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation brief entry written (review-026.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Design is silent on a zero-width first ring under a tab bar"
+detail = """
+Expected: design § Desired chrome says what separates a bar from the window under it for every legal style.
+Observed: make-ring allows width 0 (src/model/style.lisp:12, the default). With a zero-width first (inner) ring r = 0, so no line separates bar and window. PHASE-06 review F-8, deferred to audit as "design silent". Behaviour is consistent: a zero-width ring draws nothing.
+"""
+disposition = "design-wrong"
+response = """
+The behaviour follows from the rule: a zero-width ring draws nothing, so nothing separates bar and window. That is the honest picture of the style the user chose. Reconciliation brief, per-slice: one sentence in design § Desired chrome stating it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The behaviour follows from the rule: a zero-width ring draws nothing, so nothing separates bar and window. That is the honest picture of the style the user chose. Reconciliation brief, per-slice: one sentence in design § Desired chrome stating it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation brief entry written (review-026.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "set-style repeats update-keymap's call-in-wm-or-here shape"
+detail = """
+Expected: no parallel implementation (project code standards).
+Observed: PHASE-09's set-style repeats the shape of update-keymap (src/session/keymaps.lisp) — run in the WM thread when one is running, else here — instead of sharing a helper. Deliberate: keymaps.lisp is one of the five files SL-005 must leave unchanged (C-244), so the helper could not be extracted in this slice.
+"""
+disposition = "follow-up"
+response = """
+Follow-up, because the fix lies outside SL-005's scope (C-244 keeps keymaps.lisp unchanged), not because it is large. Owned by IMP-017 (commands callable from any thread), which proposes the shared helper; a note naming set-style as the second caller is appended to IMP-017.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up, because the fix lies outside SL-005's scope (C-244 keeps keymaps.lisp unchanged), not because it is large. Owned by IMP-017 (commands callable from any thread), which proposes the shared helper; a note naming set-style as the second caller is appended to IMP-017.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-017 note appended (backlog-017.md § Second caller)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Governance text made stale by SL-005 is not yet revised"
+detail = """
+Expected: governance tells the truth after the slice lands (DEC-049: one revision at reconciliation, once the code exists).
+Observed: design § Governance lists four records the build contradicts: ADR-004 §2 (reserve trait, tabbed row, evaluator takes a style and insets leaves); ADR-004 §6 and CPT-004 (plan is a struct of window entries, container entries and the style — against SL-004's revised text from REV-004); REQ-025 criterion 3 (a single-window overlay may stay without a visible sign; tabbed shows its one-tab bar); PRD-001 §2 (the bar belongs to tabbed; overlay has none — DEC-039). Notes also owe terminology notes on DEC-035, DEC-036 and DEC-041 (frame, strip, anchor → rev 61 terms).
+"""
+disposition = "design-wrong"
+response = """
+Owed by design (DEC-049: one revision at reconciliation). Reconciliation brief, governance (REV): ADR-004 §2, ADR-004 §6 + CPT-004, REQ-025 criterion 3, PRD-001 §2, as design § Governance's table states; terminology notes on DEC-035, DEC-036, DEC-041.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Owed by design (DEC-049: one revision at reconciliation). Reconciliation brief, governance (REV): ADR-004 §2, ADR-004 §6 + CPT-004, REQ-025 criterion 3, PRD-001 §2, as design § Governance's table states; terminology notes on DEC-035, DEC-036, DEC-041.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation brief entry written (review-026.md § Reconciliation Brief)."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "RV-020 reads active though its pass was waived"
+detail = """
+Expected: a waived design pass is concluded, so the census does not list it as awaiting.
+Observed: doctrine review list shows RV-020 (SL-005 terminology-round design pass) active · await=raiser, 0 findings, 0 rounds. Notes § Harvest: "RV-020: terminology-round pass, waived".
+"""
+disposition = "fix-now"
+response = """
+Conclude RV-020 as raiser with the waiver as its basis (notes § Harvest records the waiver). Done in this audit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Conclude RV-020 as raiser with the waiver as its basis (notes § Harvest records the waiver). Done in this audit.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "RV-020 concluded; status reads done · await=none."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
