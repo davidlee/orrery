@@ -73,14 +73,17 @@ in WM that is not removed, or NIL. On the WM thread only."
              (primary-seat wm))))
 
 (defun reap-removed-seats (wm)
-  "Destroy the proxy of each seat river has removed and drop its record. The
-bindings go first, when the keymap is reconciled, so the seat proxy is last
-(DEC-007)."
+  "Destroy each removed seat's bindings-seat, then its seat proxy, and drop its
+record. Its bindings went earlier, when the keymap was reconciled (DEC-007). No
+cancel is sent: the eat flag goes with river's seat."
   (let ((live '()))
     (dolist (seat (wm-seats wm))
-      (if (seat-removed-p seat)
-          (river-seat-v1-destroy (seat-proxy seat))
-          (push seat live)))
+      (cond ((seat-removed-p seat)
+             (when (seat-xkb-seat seat)
+               (river-xkb-bindings-seat-v1-destroy (seat-xkb-seat seat))
+               (setf (seat-xkb-seat seat) nil))
+             (river-seat-v1-destroy (seat-proxy seat)))
+            (t (push seat live))))
     (setf (wm-seats wm) (nreverse live))))
 
 (defun send-focus (wm)

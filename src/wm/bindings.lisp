@@ -50,3 +50,44 @@ keymap target becomes SEAT's mode."
     (ecase (target-kind target)
       (:keymap (enter-mode seat target))
       (:command (let ((*seat* seat)) (funcall target))))))
+
+;;; The bindings-seat: one river_xkb_bindings_seat_v1 per live seat, which
+;;; eats unbound keys in a mode and reports watched modifiers. See design
+;;; § The bindings-seat.
+
+(defun reconcile-xkb-seats (wm)
+  "For each live seat of WM: make its bindings-seat if it has none, then apply
+the modifier mask and eating its mode asks for. The bindings-seat is stored
+before get_seat is sent, so a failed send is never followed by a second
+get_seat on a live seat. A removed seat is skipped: its bindings-seat is inert,
+and REAP-REMOVED-SEATS destroys it."
+  (dolist (seat (wm-seats wm))
+    (unless (seat-removed-p seat)
+      (unless (seat-xkb-seat seat)
+        (let ((xkb-seat (make-instance 'river-xkb-bindings-seat-v1)))
+          (setf (seat-xkb-seat seat) xkb-seat)
+          (river-xkb-bindings-v1-get-seat (wm-xkb-bindings wm) xkb-seat
+                                          (seat-proxy seat))))
+      (let ((mode (seat-mode-keymap seat)))
+        (apply-xkb-state seat
+                         (watched-modifiers mode (seat-active-keymap seat))
+                         (and mode (keymap-eats-p mode)))))))
+
+(defun apply-xkb-state (seat mask eats-p)
+  "Bring SEAT's bindings-seat to watch MASK and to eat the next key when EATS-P.
+Sends modifiers_watch only when MASK differs from the mask last sent, narrowing
+KNOWN to it, and the eat request EAT-REQUEST asks for. Each slot is written
+before its request, so a failed send is not tried again. EATING-P is read to
+choose the eat request and written before it is sent, so a caller must not
+clear it first: cancel eating with (APPLY-XKB-STATE SEAT (SEAT-WATCHED SEAT) NIL)."
+  (let ((xkb-seat (seat-xkb-seat seat)))
+    (unless (eql mask (seat-watched seat))
+      (setf (seat-watched seat) mask
+            (seat-known seat) (logand (seat-known seat) mask))
+      (river-xkb-bindings-seat-v1-modifiers-watch xkb-seat mask))
+    (let ((request (eat-request eats-p (seat-eating-p seat))))
+      (setf (seat-eating-p seat) eats-p)
+      (ecase request
+        (:ensure (river-xkb-bindings-seat-v1-ensure-next-key-eaten xkb-seat))
+        (:cancel (river-xkb-bindings-seat-v1-cancel-ensure-next-key-eaten xkb-seat))
+        ((nil))))))

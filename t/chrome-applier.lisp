@@ -163,12 +163,11 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
 ;;; release-buffer
 
 (defun chrome-test-wm ()
-  "A test WM whose compositor, shm and manager are stand-ins: the request
-recorders ignore them."
+  "A test WM whose compositor and shm are stand-ins, as its manager is: the
+request recorders ignore them."
   (let ((wm (make-test-wm)))
     (setf (wm-compositor wm) :compositor
-          (wm-shm wm) :shm
-          (wm-manager wm) :manager)
+          (wm-shm wm) :shm)
     wm))
 
 (defun wm-with-chrome (&key (key (list :bar 0)) current retired unmapped
@@ -204,7 +203,7 @@ chrome-surface."
         (wm-with-chrome :current (a-buffer :current) :retired (list other retired))
       (let ((calls (released wm retired)))
         (is (equal '(:destroy-buffer :destroy-pool :munmap :close)
-                   (mapcar #'first calls)))
+                   (kinds calls)))
         (is (equal '((:destroy-buffer (:old :proxy)) (:destroy-pool (:old :pool)))
                    (loop for call in calls
                          when (member (first call) '(:destroy-buffer :destroy-pool))
@@ -246,15 +245,15 @@ REQUESTS-SENT takes them (RESULTS as constants)."
 
 (test prepare-buffer-closes-the-memfd-once-when-ftruncate-fails
   (let ((calls (prepare-failing :results '((:memfd-create . 7) (:ftruncate . -1)))))
-    (is (equal '(:memfd-create :ftruncate :close :error) (mapcar #'first calls))
-        "calls were ~S" (mapcar #'first calls))
+    (is (equal '(:memfd-create :ftruncate :close :error) (kinds calls))
+        "calls were ~S" (kinds calls))
     (is (equal '((:close 7)) (calls-named :close calls)))))
 
 (test prepare-buffer-closes-the-memfd-and-does-not-unmap-when-mmap-fails
   (let ((calls (prepare-failing :results `((:memfd-create . 7) (:ftruncate . 0)
                                            (:mmap . ,(map-failed-pointer))))))
-    (is (equal '(:memfd-create :ftruncate :mmap :close :error) (mapcar #'first calls))
-        "calls were ~S" (mapcar #'first calls))
+    (is (equal '(:memfd-create :ftruncate :mmap :close :error) (kinds calls))
+        "calls were ~S" (kinds calls))
     (is (equal '((:close 7)) (calls-named :close calls)))
     (is (null (calls-named :munmap calls)))))
 
@@ -265,8 +264,8 @@ REQUESTS-SENT takes them (RESULTS as constants)."
                                 :signals '(:create-buffer))))
     (is (equal '(:memfd-create :ftruncate :mmap :create-pool :create-buffer
                  :destroy-pool :munmap :close :error)
-               (mapcar #'first calls))
-        "calls were ~S" (mapcar #'first calls))
+               (kinds calls))
+        "calls were ~S" (kinds calls))
     (is (equal '((:destroy-pool (:the :pool))) (calls-named :destroy-pool calls)))
     (is (null (calls-named :destroy-buffer calls)))))
 
@@ -274,7 +273,7 @@ REQUESTS-SENT takes them (RESULTS as constants)."
 
 (defun frees-p (calls)
   "True when CALLS, as call keywords, are the four frees of one buffer."
-  (equal '(:destroy-buffer :destroy-pool :munmap :close) (mapcar #'first calls)))
+  (equal '(:destroy-buffer :destroy-pool :munmap :close) (kinds calls)))
 
 (defun drawn-over (old &key (key (list :bar 0)))
   "Draw a new item over a live chrome-surface whose current buffer is OLD, with
@@ -305,7 +304,7 @@ and the item."
     (multiple-value-bind (calls chrome new item) (drawn-over old)
       (is (equal '(:set-position :attach :damage :shell-sync :commit
                    :destroy-buffer :destroy-pool :munmap :close)
-                 (mapcar #'first calls)))
+                 (kinds calls)))
       (is (equal '((:destroy-buffer (:old :proxy)) (:destroy-pool (:old :pool)))
                  (loop for call in calls
                        when (member (first call) '(:destroy-buffer :destroy-pool))
@@ -319,7 +318,7 @@ and the item."
   (let ((old (a-buffer :old)))
     (multiple-value-bind (calls chrome new item) (drawn-over old)
       (is (equal '(:set-position :attach :damage :shell-sync :commit)
-                 (mapcar #'first calls)))
+                 (kinds calls)))
       (is (not (buffer-cleared-p old)))
       (is (equal (list old) (chrome-surface-retired chrome)))
       (is (eq new (chrome-surface-buffer chrome)))
@@ -342,7 +341,7 @@ and the item."
                        :destroy-buffer :destroy-pool :munmap :close
                        :destroy-node :destroy-shell-surface :destroy-surface
                        :destroy-buffer :destroy-pool :munmap :close)
-                     (mapcar #'first calls))
+                     (kinds calls))
               "calls were ~S" calls)
           (is (equal (list decoration :surface (list :current :proxy) (list :retired :proxy)
                            :node shell :unmapped-surface (list :unmapped :proxy))
@@ -369,7 +368,7 @@ and the item."
     (let ((wm (wm-with-chrome :current buffer
                               :role (make-instance 'rwm:river-decoration-v1))))
       (is (equal '(:destroy-decoration :destroy-surface)
-                 (mapcar #'first (requests-sent *applier-functions* (lambda () (destroy-all-chrome wm)))))))))
+                 (kinds (requests-sent *applier-functions* (lambda () (destroy-all-chrome wm)))))))))
 
 ;;; apply-chrome's failure rule (EX-1, EX-2). These tests run apply-chrome over
 ;;; real shared memory and paint; only the wl_* and river requests are recorded.

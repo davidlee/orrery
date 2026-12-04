@@ -163,6 +163,7 @@ mailbox and gate locks."))
    #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-window #:*seat* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
+   #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item

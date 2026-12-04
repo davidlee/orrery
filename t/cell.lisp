@@ -600,7 +600,7 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
           (again (requests-sent *adoption-requests*
                                 (lambda () (orrery.wm::adopt-new-windows wm)))))
       (is (equal '(:use-ssd :use-ssd)
-                 (mapcar #'first (remove :set-tiled adopted :key #'first)))
+                 (kinds (remove :set-tiled adopted :key #'first)))
           "use_ssd requests: ~S" adopted)
       (is (equal '(:a-proxy :b-proxy)
                  (mapcar #'second (remove :set-tiled adopted :key #'first))))

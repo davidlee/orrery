@@ -22,14 +22,17 @@ last ends as the most recent; return SEAT."
   (dolist (window windows seat)
     (focus-window seat window)))
 
-(defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area)
+(defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
+                       (manager :manager) (xkb-bindings :xkb-bindings))
   "A WM built by hand. TREE is a tree literal for its cell (a new cell's tree
 without one) and PLAN the cell's stored plan, a plan or a plan literal (a new
 cell's empty plan without one); SEATS its seats, by default one; FOCUS the
 windows the first seat focuses, in focus order, the most recent last; AREA
-\(x y width height) an output river has sized."
+\(x y width height) an output river has sized. MANAGER and XKB-BINDINGS are the
+global proxies, by default keyword stand-ins that the request recorders ignore."
   (let ((wm (make-instance
-             'wm :cell (apply #'make-cell
+             'wm :manager manager :xkb-bindings xkb-bindings
+                 :cell (apply #'make-cell
                               (append (when tree (list :tree (tree-of tree)))
                                       (when plan
                                         (list :plan (if (plan-p plan)
@@ -89,6 +92,15 @@ element of RINGS is a ring, or a short form (width focused unfocused
   "The five river requests that arrange and render send, by the keyword
 REQUESTS-SENT records them under.")
 
+(defparameter *xkb-requests*
+  '((:get-seat . xkb-bindings:river-xkb-bindings-v1-get-seat)
+    (:watch-modifiers . xkb-bindings:river-xkb-bindings-seat-v1-modifiers-watch)
+    (:ensure-eaten . xkb-bindings:river-xkb-bindings-seat-v1-ensure-next-key-eaten)
+    (:cancel-eaten . xkb-bindings:river-xkb-bindings-seat-v1-cancel-ensure-next-key-eaten)
+    (:destroy-xkb-seat . xkb-bindings:river-xkb-bindings-seat-v1-destroy))
+  "The river requests the bindings-seat step sends, by the keyword
+REQUESTS-SENT records them under.")
+
 (defparameter *adoption-requests*
   (append *render-requests*
           '((:set-tiled . rwm:river-window-v1-set-tiled)
@@ -133,6 +145,10 @@ muffled; an error it lets escape is recorded last as (:error text)."
                (funcall thunk))
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
     (nreverse sent)))
+
+(defun kinds (requests)
+  "The keyword of each of REQUESTS, in order."
+  (mapcar #'first requests))
 
 ;;; Keymap helpers, shared by the keymap and session tests.
 

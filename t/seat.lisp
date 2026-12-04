@@ -276,6 +276,9 @@ work, NIL when the key had none."
 
 (defvar *test-not-a-keymap* 42 "A bound variable whose value is not a keymap.")
 
+(defvar *test-quiet-keymap* (empty-keymap :exit :sticky :eats-p nil)
+  "A sticky mode that does not eat unbound keys.")
+
 (test active-keymap-injects-cancel-keys
   (with-test-cancel-keys
     (let* ((*root-keymap* (test-keymap "Super+x" 'focus-next))
@@ -641,3 +644,242 @@ work, NIL when the key had none."
       (is (eq 'a (seat-focus primary)))
       (is (fresh-visible-p wm 'a) "a secondary seat's preview moved the plan")
       (is (not (fresh-visible-p wm 'b))))))
+
+;;; The bindings-seat: made, watched and armed by RECONCILE-XKB-SEATS, destroyed in
+;;; REAP-REMOVED-SEATS. Every test below records every request it sends. A seat's
+;;; requests in one sequence run get_seat, watch, eat (the last eat request wins).
+
+(defmacro with-test-root ((root-keymap) &body body)
+  "Run BODY with *ROOT-KEYMAP* bound to ROOT-KEYMAP and the test cancel keys."
+  `(with-test-cancel-keys
+     (let ((*root-keymap* ,root-keymap))
+       ,@body)))
+
+(defun fresh-xkb-seat ()
+  "A river-xkb-bindings-seat-v1 object that is connected to nothing."
+  (make-instance 'xkb-bindings:river-xkb-bindings-seat-v1))
+
+(defun reconcile-sent (wm &key signals)
+  "The xkb requests one RECONCILE-XKB-SEATS of WM sends, oldest first. SIGNALS
+makes requests fail, as for REQUESTS-SENT."
+  (requests-sent *xkb-requests* (lambda () (reconcile-xkb-seats wm)) :signals signals))
+
+(test one-get-seat-per-seat
+  (with-test-root ((test-keymap))
+    (let* ((a (make-seat :seat-a))
+           (b (make-seat :seat-b))
+           (gone (make-seat :seat-gone))
+           (wm (make-test-wm :seats (list a b gone))))
+      (mark-seat-removed gone)
+      (let ((first-sequence (reconcile-sent wm)))
+        (is (equal '(:get-seat :get-seat) (kinds first-sequence)))
+        ;; each get_seat names the global and its own seat, and the fresh object
+        ;; it was given is what the seat stores
+        (loop for seat in (list a b)
+              for request in first-sequence
+              do (is (equal (list :get-seat :xkb-bindings (seat-xkb-seat seat)
+                                  (seat-proxy seat))
+                            request))))
+      (is (typep (seat-xkb-seat a) 'xkb-bindings:river-xkb-bindings-seat-v1))
+      (is (typep (seat-xkb-seat b) 'xkb-bindings:river-xkb-bindings-seat-v1))
+      (is (not (eq (seat-xkb-seat a) (seat-xkb-seat b))))
+      (is (null (seat-xkb-seat gone)) "a removed seat got a bindings-seat")
+      ;; a second get_seat on a live seat kills the connection
+      (is (null (reconcile-sent wm))))))
+
+(test watch-sent-only-on-change
+  (with-test-root ((test-keymap))
+    (let* ((seat (seat-in-mode '*test-release-keymap*))
+           (wm (make-test-wm :seats (list seat))))
+      (let* ((first-sequence (reconcile-sent wm))
+             (xkb (seat-xkb-seat seat)))
+        (is (equal (list (list :get-seat :xkb-bindings xkb :seat-proxy)
+                         (list :watch-modifiers xkb 64)
+                         (list :ensure-eaten xkb))
+                   first-sequence))
+        (is (eql 64 (seat-watched seat)))
+        ;; the mask is the same again: only the eat request is sent
+        (is (equal (list (list :ensure-eaten xkb)) (reconcile-sent wm)))
+        ;; the mode ends: the mask drops to 0 and the eat is cancelled
+        (enter-mode seat '*root-keymap*)
+        (is (equal (list (list :watch-modifiers xkb 0) (list :cancel-eaten xkb))
+                   (reconcile-sent wm)))
+        (is (eql 0 (seat-watched seat)))))))
+
+(test known-follows-watch
+  ;; design § Mode transitions, the `known` table. The root keymap enters an
+  ;; on-release keymap, so root watches Super.
+  (with-test-root ((test-keymap "Super+Tab" '*test-release-keymap*))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat))))
+      ;; startup, no update yet: Super is not known, so the mode stays
+      (enter-mode seat '*test-release-keymap*)
+      (is (eq '*test-release-keymap* (seat-keymap seat)) "row 1 left at once")
+      (leave-mode seat)
+      ;; Super watched since root, an update said down: the mode stays
+      (reconcile-sent wm)
+      (is (eql 64 (seat-watched seat)))
+      (is (eql 0 (seat-known seat)) "a watch is not a sample")
+      (modifiers-changed seat 64)
+      (is (eql 64 (seat-known seat)))
+      (enter-mode seat '*test-release-keymap*)
+      (is (eq '*test-release-keymap* (seat-keymap seat)) "row 2 left at once")
+      (leave-mode seat)
+      ;; the update said up: the mode leaves at once, committing
+      (modifiers-changed seat 0)
+      (enter-mode seat '*test-release-keymap*)
+      (is (eq '*root-keymap* (seat-keymap seat)) "row 3 stayed"))
+    ;; Super dropped by a sticky mode, released, watched again in root
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat))))
+      (reconcile-sent wm)
+      (modifiers-changed seat 64)
+      (let ((*test-sticky-keymap* *test-sticky-keymap*))
+        (enter-mode seat '*test-sticky-keymap*)
+        (reconcile-sent wm)
+        (is (eql 0 (seat-watched seat)))
+        (is (eql 0 (seat-known seat)) "the dropped bit stayed known")
+        ;; Super is released while unwatched: orrery is not told
+        (setf (seat-modifiers seat) 0)
+        (leave-mode seat)
+        (reconcile-sent wm)
+        (is (eql 64 (seat-watched seat)))
+        (is (eql 0 (seat-known seat)) "the re-watched bit became known")
+        (enter-mode seat '*test-release-keymap*)
+        (is (eq '*test-release-keymap* (seat-keymap seat)) "row 4 left at once")
+        ;; a cancel key leaves it: F12 with the held Super ORed in (DEC-054)
+        (let ((cancel (lookup (seat-active-keymap seat) "Super+F12")))
+          (is (not (null cancel)) "the mode has no cancel key")
+          (when cancel
+            (run-command-as wm seat cancel)
+            (is (eq '*root-keymap* (seat-keymap seat)))))))))
+
+(test eat-request-each-sequence
+  (with-test-root ((test-keymap))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (seat-in-mode '*test-keymap*))
+           (wm (make-test-wm :seats (list seat))))
+      (is (equal '(:get-seat :ensure-eaten) (kinds (reconcile-sent wm))))
+      (is (seat-eating-p seat))
+      (is (equal '(:ensure-eaten) (kinds (reconcile-sent wm))))
+      (is (equal '(:ensure-eaten) (kinds (reconcile-sent wm))))
+      ;; the mode ends: one cancel, then nothing
+      (leave-mode seat)
+      (is (equal '(:cancel-eaten) (kinds (reconcile-sent wm))))
+      (is (not (seat-eating-p seat)))
+      (is (null (reconcile-sent wm))))
+    ;; at root from the start, and in a mode that does not eat: nothing but get_seat
+    (dolist (keymap-symbol '(*root-keymap* *test-quiet-keymap*))
+      (let* ((seat (seat-in-mode keymap-symbol))
+             (wm (make-test-wm :seats (list seat))))
+        (is (equal '(:get-seat) (kinds (reconcile-sent wm))) "~S" keymap-symbol)
+        (is (null (reconcile-sent wm)) "~S" keymap-symbol)
+        (is (not (seat-eating-p seat)))))))
+
+;;; A failed send is not tried again: each slot is written before its request,
+;;; so the next sequence sees the request as made.
+
+(test failed-get-seat-not-resent
+  (with-test-root ((test-keymap))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat))))
+      (is (equal '(:get-seat :error)
+                 (kinds (reconcile-sent wm :signals '((:get-seat 1))))))
+      ;; a second get_seat on a live seat kills the connection
+      (is (null (reconcile-sent wm))))))
+
+(test failed-cancel-not-resent
+  (with-test-root ((test-keymap))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (seat-in-mode '*test-keymap*))
+           (wm (make-test-wm :seats (list seat))))
+      (reconcile-sent wm)
+      (leave-mode seat)
+      (is (equal '(:cancel-eaten :error)
+                 (kinds (reconcile-sent wm :signals '(:cancel-eaten)))))
+      (is (null (reconcile-sent wm))))))
+
+(test failed-watch-not-resent
+  ;; root enters an on-release keymap, so root watches Super
+  (with-test-root ((test-keymap "Super+Tab" '*test-release-keymap*))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat))))
+      (is (equal '(:get-seat :watch-modifiers :error)
+                 (kinds (reconcile-sent wm :signals '(:watch-modifiers)))))
+      (is (eql 64 (seat-watched seat)))
+      (is (null (reconcile-sent wm))))))
+
+(test reap-destroys-bindings-seat-first
+  (with-test-root ((test-keymap))
+    (let ((recorded (append *xkb-requests*
+                            '((:destroy-seat . rwm:river-seat-v1-destroy)))))
+      ;; a removed seat with a bindings-seat: it goes just before the seat proxy,
+      ;; with no cancel even though eating was armed
+      (let* ((live (make-seat :seat-live))
+             (gone (make-seat :seat-gone))
+             (xkb (fresh-xkb-seat))
+             (wm (make-test-wm :seats (list live gone))))
+        (setf (seat-xkb-seat gone) xkb
+              (seat-eating-p gone) t)
+        (mark-seat-removed gone)
+        (is (equal (list (list :destroy-xkb-seat xkb) (list :destroy-seat :seat-gone))
+                   (requests-sent recorded (lambda () (reap-removed-seats wm)))))
+        (is (null (seat-xkb-seat gone)))
+        (is (equal (list live) (wm-seats wm))))
+      ;; a removed seat with none: the seat proxy only
+      (let* ((gone (make-seat :seat-gone))
+             (wm (make-test-wm :seats (list gone))))
+        (mark-seat-removed gone)
+        (is (equal '((:destroy-seat :seat-gone))
+                   (requests-sent recorded (lambda () (reap-removed-seats wm)))))
+        (is (null (wm-seats wm)))))))
+
+(test xkb-seat-handlers-only-post
+  (with-test-root ((test-keymap))
+    (let* ((*test-keymap* (test-keymap))
+           (proxy (fresh-xkb-seat))
+           (stranger (fresh-xkb-seat))
+           (seat (seat-in-mode '*test-keymap* :watched 64))
+           (wm (make-test-wm :seats (list seat))))
+      (setf (seat-xkb-seat seat) proxy)
+      ;; a key river ate: the handler posts, and the one-shot mode ends when it runs
+      (let ((*wm* wm))
+        (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key proxy))
+      (is (eq '*test-keymap* (seat-keymap seat)) "the handler changed the seat")
+      (let ((items (take-all (wm-mailbox wm))))
+        (is (= 1 (length items)) "expected one posted item, got ~S" items)
+        (when (and items (functionp (first items)))
+          (funcall (first items))
+          (is (eq '*root-keymap* (seat-keymap seat)))))
+      ;; a modifiers update: the handler posts, and the item records new and known
+      (let ((*wm* wm))
+        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update proxy 0 64))
+      (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
+      (let ((items (take-all (wm-mailbox wm))))
+        (is (= 1 (length items)) "expected one posted item, got ~S" items)
+        (when (and items (functionp (first items)))
+          (funcall (first items))
+          (is (eql 64 (seat-modifiers seat)))
+          (is (eql 64 (seat-known seat)))))
+      ;; a proxy no seat holds posts nothing
+      (let ((*wm* wm))
+        (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key stranger)
+        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update stranger 0 64))
+      (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
+
+(test manage-runs-xkb-seats-between-bindings-and-reap
+  ;; design § The bindings-seat: reconcile-bindings, then reconcile-xkb-seats, then
+  ;; the reap of removed seats. Every request manage sends is recorded.
+  (with-test-root ((test-keymap "Super+x" 'focus-next))
+    (let* ((live (make-seat :seat-live))
+           (gone (make-seat :seat-gone))
+           (wm (make-test-wm :seats (list live gone)))
+           (recorded (append *xkb-requests* *render-requests*
+                             '((:get-binding . xkb-bindings:river-xkb-bindings-v1-get-xkb-binding)
+                               (:enable-binding . xkb-bindings:river-xkb-binding-v1-enable)
+                               (:destroy-binding . xkb-bindings:river-xkb-binding-v1-destroy)
+                               (:destroy-seat . rwm:river-seat-v1-destroy)
+                               (:focus . rwm:river-seat-v1-focus-window)))))
+      (mark-seat-removed gone)
+      (is (equal '(:get-binding :enable-binding :get-seat :destroy-seat)
+                 (kinds (requests-sent recorded (lambda () (manage wm)))))))))

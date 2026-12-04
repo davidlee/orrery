@@ -100,6 +100,7 @@ A second call, say from two concurrent STOPs, sends nothing."
     (reap-closed-windows wm)
     (adopt-new-windows wm)
     (reconcile-bindings wm)
+    (reconcile-xkb-seats wm)
     (reap-removed-seats wm)
     (arrange wm)
     (send-focus wm)))

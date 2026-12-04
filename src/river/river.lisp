@@ -104,3 +104,20 @@
 (defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
   (let ((work (press-binding *wm* proxy)))
     (when work (post (wm-mailbox *wm*) work))))
+
+;;; river_xkb_bindings_seat_v1
+;;;
+;;; Each handler posts work for the WM thread and changes no seat state, as
+;;; pressed does. A proxy no seat holds posts nothing.
+
+(defun xkb-seat-of (proxy)
+  (find proxy (wm-seats *wm*) :key #'seat-xkb-seat))
+
+(defmethod river-xkb-bindings-seat-v1-ate-unbound-key ((proxy river-xkb-bindings-seat-v1))
+  (let ((seat (xkb-seat-of proxy)))
+    (when seat (post (wm-mailbox *wm*) (lambda () (unbound-key seat))))))
+
+(defmethod river-xkb-bindings-seat-v1-modifiers-update ((proxy river-xkb-bindings-seat-v1) old new)
+  (declare (ignore old))
+  (let ((seat (xkb-seat-of proxy)))
+    (when seat (post (wm-mailbox *wm*) (lambda () (modifiers-changed seat new))))))
