@@ -423,6 +423,38 @@ facts, per-phase pattern, tripwires). Its "Standing facts" bind here.
   asynchronously); spawn depth unset (≥ 2, fine); permission prompts may
   stall unattended runs.
 
+## PHASE-01 verification (charter A, 2026-12-04)
+
+Commit `258ed83d`. Sheet decisions D1-D9 (names; private constructors,
+no copier; plain `error`; slot checks; colour forms; style-with through
+make-style; copies; derived values; test-style short rings).
+
+- **VA-1 (orchestrator re-run):** `direnv exec . just gate` — unit 2242
+  checks, 0 fail (baseline 1966; +276 in suite `style`); lint 0 warnings.
+  `direnv exec . just integration` — 162 checks, 0 fail. New tests seen in
+  the run: suite `style` (31 tests in `t/style.lisp`).
+- **Negative controls** (loaded-image fdefinition swaps, tests run by name,
+  restored in `unwind-protect`; all four failed as required, suite `style`
+  green after restore): colour forcing alpha ff →
+  `colour-forms-give-one-integer` fails; `checked-rings` without the
+  order check → `make-style-rejects-a-reserved-ring-after-an-unreserved-one`
+  fails; `checked-padding` sharing its argument →
+  `make-style-copies-the-lists-and-strings-it-is-given` fails;
+  `reserved-width` counting unreserved rings →
+  `reserved-width-ignores-unreserved-rings` fails.
+- **Workers:** red Sonnet (31 tests; noted that `signals error` checks
+  pass vacuously while red — they are covered by the controls above);
+  green Sonnet, first pass green; refactor (same worker): local
+  `proper-list-p` replaced by `alexandria:proper-list-p`, `test-style`
+  relies on leftmost-keyword-wins.
+- **Other writer:** SL-004's audit committed `591c9de0` mid-phase, touching
+  `src/model/direction.lisp`, `src/model/tree.lisp`, `src/wm/cell.lisp`,
+  `t/properties.lisp` (wording, a warning text, a test helper rename).
+  None is a PHASE-01 file; gates above ran over it.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · sheet D1-D9 fix names, error kind (plain `error`), slot checks, colour parsing, style-with via make-style · design leaves them open (C-343 agent's choices) · decided
+- PHASE-01 · facade gains exactly make-style, make-ring and the 13 readers (not style-with, colour, predicates) · EX-6 wording · decided
+- PHASE-01 · SL-004 commit `591c9de0` changed `src/model/tree.lisp`, one of the slice's unchanged files (C-244), after the recorded base `9684f8eb` · PHASE-11's unchanged-files check must use `591c9de0` (or later SL-004 commits) as its base, or exclude SL-004's own commits · deferred (seat / charter G)
