@@ -286,6 +286,10 @@ Preflight:
 - PHASE-03 · `climb-answer` (one lineage climb, shared by resize and tree-move) and `with-item` live in tree.lisp · review F-4/F-5 · decided
 - PHASE-03 · generated moves name their window by index into the tree's windows at apply time (`(:move :nth K side . inputs)`); share of moves that change the tree 16%→31% flat, 35%→51% nested · review F-2, EX-5 "biased toward valid moves" · decided
 - PHASE-03 · fresh Opus review F-1..F-12: F-1 (no along-axis enter), F-2, F-3 (multi-level climb), F-4, F-5, F-7 (token-only test removed; `(tree-move ` now in `apply-move`), F-8 (empty-container tests), F-9..F-12 accepted and fixed; F-6 (entry-anchor repeats active-child; plan.lisp frozen) deferred to CHR-006 · /feedback on evidence · decided / deferred
+- PHASE-04 · exports: `tree-group`, `side-rule` real (PHASE-07 commands); `group-children`, `side-ordered` test hooks; facade unchanged · design § Code impact names no facade change · decided
+- PHASE-04 · absent members are dropped before tree-group's eq checks (an extra absent member does not defeat an eq row) · design "absent members are ignored" · decided
+- PHASE-04 · property runner: immutable `run-state` (tree, focused, hint) and one fold `run-steps`; steps `:focus`, `:hint`, `:adopt`, `:group` drawn at apply time; adopt focuses the inserted window, the hint lapses on every adopt and when its target is removed · EX-5 "as adopt-window will"; review F-1 · decided
+- PHASE-04 · fresh Opus review F-1..F-8: F-1..F-6 accepted and fixed (runner models adopt focus and hint clearing; hint-lifetime test, made to bite on clearing by the orchestrator; lineage computed once; one edit-holder branch in tree-insert; docstrings; `simple-error` replaces the `caller-error` type); F-7 (remove-without-normalise not observable) noted; F-8 (opaque rules always nest, e.g. grouping an overlay's tabs under overlay) design-conformant, flagged for PHASE-07 · /feedback on evidence · decided
 
 ## PHASE-01 verification (2026-12-04)
 
@@ -317,6 +321,15 @@ Preflight:
 - `verify-vt 4`: PHASE-01 VT-1..4, PHASE-02 VT-1..2, PHASE-03 VT-1..2 PASS.
 - Workers: Sonnet red tests (clean; surfaced the empty-container case via a throwaway prototype); Opus green (clean, first run green); Opus fresh review (0 blocker, 2 major, 6 minor, 4 nit); Sonnet review fixes (clean).
 
+## PHASE-04 verification (2026-12-04)
+
+- Commit c90fac28 `feat(SL-004): PHASE-04 group-children, tree-group and the insertion hint`; record-delta done.
+- Gates (host, after review fixes): `just test` 1585 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests ran (fiveam:run by name in a loaded image): the group-children weights rows, tile stability, side-rule/side-ordered, tree-insert-beside-*, `tree-group-follows-the-design-table` (10 rows) and the tree-group extras, policy-position with a hint, `unfocused-hint-is-ignored`, `group-and-hint-generators-reach-their-paths`, `run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves`.
+- Negative controls (fdefinition swaps, restored; all pass after): tree-group without normalise fails `edits-keep-canonical-form` from flat roots only (PHASE-01 review F-11 closed); cross-container members not removed fails `windows-conserved` and the table; group weight = anchor's fails the sibling-sum rows; inside keeps every weight fails weights rows 3 and 5 and the hint row; no eq check fails the table, absent-member rows and `an-edit-that-changes-nothing-returns-its-input`; eq check without the root exception fails the table; hint honoured when unfocused fails `unfocused-hint-is-ignored`; hint ignored fails the generator guard; beside handler ignored fails the beside tests; hint kept across a remove fails the hint-lifetime test.
+- `verify-vt 4`: PHASE-01..04 VTs all PASS.
+- Workers: Sonnet red tests (clean); Sonnet green (clean, one pass); Opus fresh review (0 blocker/major, 2 minor, 4 nit, 2 observations); Sonnet review fixes (clean; F-2's remove case did not bite, orchestrator fixed).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -333,7 +346,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); next PHASE-04 (charter C). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); next PHASE-05. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
