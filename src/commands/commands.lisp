@@ -2,7 +2,10 @@
 
 ;;; Commands: functions of no arguments that act on the current seat's focused
 ;;; window in the current cell, and the default root keymap that binds them.
-;;; See design § Commands.
+;;; The directional functions (focus, move, split, group) take a side; each
+;;; has four commands, one per side, for keys. Placement is decided in the
+;;; model (ADR-003): these only gather the inputs and apply the result.
+;;; See design § Commands and bindings.
 ;;;
 ;;; Commands run on the WM thread: bind one to a key, or call it through
 ;;; call-in-wm, as in (call-in-wm #'focus-next).
@@ -10,6 +13,12 @@
 (defvar *resize-step* 1/20
   "The share of its container's extent that a grow-* or shrink-* command moves
 one edge of the focused window by.")
+
+(defvar *entry-position* :after-recent
+  "Where a window that MOVE carries into a container across its axis lands
+among the container's children: :after-recent, after the child holding the
+invoking seat's most recently focused window (the first child when it focused
+none there), or :last, at the end. See ENTRY-ANCHOR.")
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the current cell's tree to
@@ -96,34 +105,113 @@ its rule in *RULES*. Nothing changes when TARGET is a window not in the tree."
 share of its container; positive grows the window."
   (edit-focused-window #'tree-move-edge edge delta))
 
-(defmacro define-resize-command (name edge sign)
-  "Define the command NAME, which moves EDGE of the focused window by SIGN
-\(1 or -1) times *RESIZE-STEP*."
-  `(defun ,name ()
-     "Move one edge of the focused window by *RESIZE-STEP*: the command's name
-says which edge, and whether the window grows or shrinks."
-     (move-edge ,edge ,(if (plusp sign) '*resize-step* '(- *resize-step*)))))
+(defun cycle-root-rule ()
+  "Set the root container's rule to the one after it in *RULES*. Reaches the
+root when it has no window child to focus."
+  (cycle-rule :root))
 
-(define-resize-command grow-left :left 1)
-(define-resize-command grow-right :right 1)
-(define-resize-command grow-up :top 1)
-(define-resize-command grow-down :bottom 1)
-(define-resize-command shrink-left :left -1)
-(define-resize-command shrink-right :right -1)
-(define-resize-command shrink-up :top -1)
-(define-resize-command shrink-down :bottom -1)
+;;; The directional functions: each takes a side, :left, :right, :top or
+;;; :bottom, and acts in the current cell.
+
+(defun focused-neighbour (side)
+  "The window on SIDE of the focused window in the current cell's fresh plan,
+or NIL, as without a focus."
+  (let ((window (seat-focus (current-seat))))
+    (and window (plan-neighbour (fresh-plan) window side))))
+
+(defun focus (side)
+  "Focus the window on SIDE of the focused one in the current cell's fresh
+plan, if there is one."
+  (let ((target (focused-neighbour side)))
+    (when target
+      (focus-window (current-seat) target))))
+
+(defun move (side)
+  "Move the focused window towards SIDE in the tree. A window carried into a
+container across its axis lands where *ENTRY-POSITION* says, judged by the
+invoking seat's focus history."
+  (edit-focused-window #'tree-move side
+                       :history (seat-focus-history (current-seat))
+                       :entry-position *entry-position*))
+
+(defun split (side)
+  "Hint that the current cell's next new window goes on SIDE of the focused
+window, if that window still has the primary seat's focus when the new one
+arrives."
+  (let ((window (seat-focus (current-seat))))
+    (when window
+      (set-hint (current-cell) window side))))
+
+(defun group (side &optional (rule (side-rule side)))
+  "Put the focused window and its neighbour on SIDE in the fresh plan into a new
+container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
+:left and :right, share-v for :top and :bottom. Nothing changes without a
+neighbour."
+  (let ((partner (focused-neighbour side)))
+    (when partner
+      (edit-focused-window
+       (lambda (tree window)
+         (tree-group tree window (side-ordered side partner window) rule))))))
+
+;;; Commands of no arguments, one per direction, so a key can bind them.
+
+(defmacro define-side-commands (name (side) docstring &body body)
+  "Define the commands NAME-left, NAME-right, NAME-up and NAME-down, of no
+arguments, each running BODY with SIDE bound to :left, :right, :top or :bottom.
+DOCSTRING describes the family in terms of SIDE."
+  `(progn
+     ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
+                                         ("UP" :top) ("DOWN" :bottom))
+             collect `(defun ,(intern (concatenate 'string (symbol-name name) "-" direction)
+                                      (symbol-package name))
+                          ()
+                        ,(format nil "~A~%~%SIDE is :~(~A~)." docstring
+                                 (symbol-name value))
+                        (let ((,side ,value))
+                          ,@body)))))
+
+(define-side-commands focus (side)
+  "Focus the window on SIDE of the focused one."
+  (focus side))
+
+(define-side-commands move (side)
+  "Move the focused window towards SIDE."
+  (move side))
+
+(define-side-commands split (side)
+  "Hint that the next new window goes on SIDE of the focused one."
+  (split side))
+
+(define-side-commands group (side)
+  "Group the focused window with its neighbour on SIDE."
+  (group side))
+
+(define-side-commands grow (side)
+  "Grow the focused window by moving its SIDE edge out by *RESIZE-STEP*."
+  (move-edge side *resize-step*))
+
+(define-side-commands shrink (side)
+  "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
+  (move-edge side (- *resize-step*)))
 
 ;; Super+Tab is a placeholder: IMP-006's MRU switcher takes it over.
 (defkeymap *root-keymap*
-  ("Super+Return" spawn-terminal)
-  ("Super+Tab" focus-last)
-  ("Super+Shift+q" close-window)
-  ("Super+Right" focus-next)
-  ("Super+Left" focus-previous)
-  ("Super+Shift+Right" swap-next)
-  ("Super+Shift+Left" swap-previous)
-  ("Super+Shift+Return" promote)
-  ("Super+w" cycle-rule)
+  ("Super+Left" focus-left)
+  ("Super+Right" focus-right)
+  ("Super+Up" focus-up)
+  ("Super+Down" focus-down)
+  ("Super+Shift+Left" move-left)
+  ("Super+Shift+Right" move-right)
+  ("Super+Shift+Up" move-up)
+  ("Super+Shift+Down" move-down)
+  ("Super+Alt+Left" split-left)
+  ("Super+Alt+Right" split-right)
+  ("Super+Alt+Up" split-up)
+  ("Super+Alt+Down" split-down)
+  ("Super+Alt+Shift+Left" group-left)
+  ("Super+Alt+Shift+Right" group-right)
+  ("Super+Alt+Shift+Up" group-up)
+  ("Super+Alt+Shift+Down" group-down)
   ("Super+Ctrl+Left" grow-left)
   ("Super+Ctrl+Right" grow-right)
   ("Super+Ctrl+Up" grow-up)
@@ -131,4 +219,14 @@ says which edge, and whether the window grows or shrinks."
   ("Super+Ctrl+Shift+Left" shrink-left)
   ("Super+Ctrl+Shift+Right" shrink-right)
   ("Super+Ctrl+Shift+Up" shrink-up)
-  ("Super+Ctrl+Shift+Down" shrink-down))
+  ("Super+Ctrl+Shift+Down" shrink-down)
+  ("Super+Next" focus-next)
+  ("Super+Prior" focus-previous)
+  ("Super+Shift+Next" swap-next)
+  ("Super+Shift+Prior" swap-previous)
+  ("Super+w" cycle-rule)
+  ("Super+Shift+w" cycle-root-rule)
+  ("Super+Return" spawn-terminal)
+  ("Super+Tab" focus-last)
+  ("Super+Shift+q" close-window)
+  ("Super+Shift+Return" promote))

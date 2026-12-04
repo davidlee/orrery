@@ -49,16 +49,43 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:spawn "foot")
 
 ;; Default keys (Super+...):
-;;   Return spawns foot; Shift+q closes the focused window
-;;   Tab focuses the last-focused window (most recently used)
-;;   Right / Left focus the next / previous window in tree order, wrapping
-;;   Shift+Right / Shift+Left swap the focused window with its next / previous
-;;     sibling; Shift+Return promotes it to first place
-;;   w cycles the focused container's rule through orrery:*rules*
-;;   Ctrl+arrow grows the focused window's edge (left, right, up, down);
-;;     Ctrl+Shift+arrow shrinks it, by orrery:*resize-step* of the container
-;; Commands run on the WM thread: bind them to a key, or from the REPL call
+;;   arrow            focus the window on that side (focus-left ...)
+;;   Shift+arrow      move the focused window towards that side (move-left ...)
+;;   Alt+arrow        split: the next new window goes on that side of the
+;;                    focused one (split-left ...)
+;;   Alt+Shift+arrow  group the focused window with its neighbour on that side
+;;                    (group-left ...)
+;;   Ctrl+arrow       grow the focused window's edge (grow-left ...),
+;;                    by orrery:*resize-step* of the container
+;;   Ctrl+Shift+arrow shrink it (shrink-left ...), by the same step
+;;   Next / Prior     (Page Down / Page Up) focus-next / focus-previous: the
+;;                    next / previous window in tree order, wrapping; how a
+;;                    hidden (overlay) tab is reached
+;;   Shift+Next / Shift+Prior  swap-next / swap-previous: swap the focused
+;;                    window with its next / previous sibling
+;;   w                cycle-rule: the focused container's rule, through
+;;                    orrery:*rules*
+;;   Shift+w          cycle-root-rule: the same, for the root container
+;;   Return           spawn-terminal (foot)
+;;   Tab              focus-last: the last-focused window (most recently used)
+;;   Shift+q          close-window
+;;   Shift+Return     promote: the focused window to first place
+;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
+;; them to a key, or from the REPL call
 ;; (orrery:call-in-wm #'orrery:close-window).
+;;
+;; Each directional family has a function taking a side (:left, :right, :top,
+;; :bottom), for the REPL or a lambda binding:
+;;   (orrery:focus side)        focus the window on that side
+;;   (orrery:move side)         move the focused window towards that side
+;;   (orrery:split side)        hint where the next new window goes; the next
+;;     adopted window takes it, and it applies only if the hinted window still
+;;     has the primary seat's focus then
+;;   (orrery:group side [rule]) group with the neighbour on that side; rule
+;;     defaults to share-h for :left/:right, share-v for :top/:bottom
+(orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
+;; orrery:*entry-position* sets where a move lands a window in a container it
+;; enters across the axis: :after-recent (default) or :last.
 ;; Bind your own at the REPL; a target is a function name or a function.
 (orrery:bind "Super+b" (lambda () (orrery:spawn "foot")))
 (orrery:unbind "Super+b")
@@ -159,8 +186,10 @@ code of its own.
 - `*rules*` lists the rules `cycle-rule` steps through (the first is a new
   cell's root rule). A rule is the symbol; the layout is what its function
   supplies. `*new-window-position*` is `:after-focused`
-  (default), `:first` or `:last`; `*resize-step*` (default 1/20) is the share
-  of its container that a grow or shrink command moves an edge by.
+  (default), `:first` or `:last`; a hint from a `split-*` command overrides
+  it for the next new window while the hinted window has the primary seat's
+  focus; `*resize-step*` (default 1/20) is the share of its container that a
+  grow or shrink command moves an edge by.
   `set-rule` and `edit-tree` change the tree from the REPL; run them with
   `call-in-wm`. Called on another thread while the WM runs, `current-cell`
   and `current-seat` signal an error that names `call-in-wm`.
@@ -171,24 +200,25 @@ code of its own.
 | `src/foreign/xkb.lisp` | libxkbcommon keysym lookups |
 | `src/model/lists.lisp` | list helpers: `neighbour`, `swap-members`, `same-members-p`, `params-with` |
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
-| `src/model/rule.lisp` | `placement`, `rule-traits` |
-| `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `policy-position`, `normalise` |
+| `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
+| `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, and their traits |
-| `src/model/resize.lisp` | edge moves: `tree-move-edge` and the `:move-edge` handlers |
+| `src/model/resize.lisp` | edge moves: `tree-move-edge`, climbing to the nearest ancestor with that edge, and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
+| `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-anchor`, `tree-move`, `plan-neighbour` |
 | `src/model/mailbox.lisp` | the only state shared between threads |
 | `src/model/keys.lisp` | `parse-key` and the key type |
 | `src/model/keymap.lisp` | immutable keymaps |
 | `src/model/focus-history.lisp` | per-seat most-recently-used focus lists |
 | `src/model/reconcile.lisp` | `binding-operations`: what to create and destroy |
-| `src/wm/cell.lisp` | the cell (layout tree and plan), `replan`, `edit-tree`, `*rules*`, `*new-window-position*` |
-| `src/wm/wm.lisp` | WM state, `*wm*`, `current-cell`; the manage and render steps |
+| `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*new-window-position*` |
+| `src/wm/wm.lisp` | WM state, `*wm*`, `current-cell`, `fresh-plan`; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `src/wm/bindings.lisp` | reconciles binding objects; runs presses |
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, focus (`focus-last`, `focus-next`, `focus-previous`), `swap-*`, `promote`, `cycle-rule`, `set-rule`, `move-edge`, `grow-*`/`shrink-*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `move-edge`, `grow-*`/`shrink-*`, `*entry-position*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

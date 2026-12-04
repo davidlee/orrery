@@ -198,7 +198,11 @@ reference in a higher layer's file, and files directly under src/, are not."
   '(start stop refresh call-in-wm spawn *wm*
     bind unbind defkeymap *root-keymap* parse-key invalid-key
     spawn-terminal close-window focus-last focus-next focus-previous
-    swap-next swap-previous promote cycle-rule set-rule
+    swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
+    focus focus-left focus-right focus-up focus-down
+    *entry-position* move move-left move-right move-up move-down
+    split split-left split-right split-up split-down
+    group group-left group-right group-up group-down
     *resize-step* move-edge grow-left grow-right grow-up grow-down
     shrink-left shrink-right shrink-up shrink-down
     share-h share-v master-stack overlay placement

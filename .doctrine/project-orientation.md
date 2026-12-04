@@ -38,10 +38,14 @@ file map.
   the layers below it, and `just lint` enforces it. `src/packages.lisp`
   defines them all and the `orrery` facade.
   - `foreign/` L0 libxkbcommon; `model/` L1 pure data (geometry, rules, layout
-    tree, plan, mailbox, keys, keymaps, focus history, binding plans); `wm/`
-    L2 state, cells (a layout tree each), seats, bindings, manage/render;
+    tree, plan, directional moves and neighbours in `direction.lisp`,
+    mailbox, keys, keymaps, focus history, binding plans); `wm/` L2 state,
+    cells (a layout tree and an insertion hint each), seats, bindings,
+    manage/render;
     `river/` L3 event adapters; `session/` L4 thread, REPL entry points,
     keymap editing; `commands/` L5 commands and the default keymap
+    (directional focus, move, split and group on the arrow keys; README
+    § Live session lists every default key and command)
 - `t/`: unit tests (no compositor) and integration tests (headless river)
 - `vendor/`: cl-wayland-client and asdf-generated-system; patches listed in
   `vendor/README.md`

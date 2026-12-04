@@ -140,3 +140,18 @@
   (is (string= "#<KEY Shift+q>" (prin1-to-string (parse-key "Shift+Q"))))
   (is (string= "#<KEY Ctrl+Alt+q>"
                (prin1-to-string (make-key #x71 (+ 4 8))))))
+
+(test parse-key-accepts-the-arrow-and-page-keys-under-the-keymaps-modifiers
+  (loop for (name keysym) in '(("Left" #xff51) ("Up" #xff52) ("Right" #xff53)
+                               ("Down" #xff54) ("Prior" #xff55) ("Next" #xff56))
+        do (loop for (prefix bits) in '(("Super" 64) ("Super+Shift" 65)
+                                        ("Super+Alt" 72) ("Super+Alt+Shift" 73)
+                                        ("Super+Ctrl" 68) ("Super+Ctrl+Shift" 69))
+                 for key = (parse-key (format nil "~A+~A" prefix name))
+                 do (is (= keysym (key-keysym key)) "~A+~A: keysym" prefix name)
+                    (is (= bits (key-modifiers key)) "~A+~A: modifiers" prefix name))))
+
+(test super-shift-w-parses-to-the-lower-case-keysym-with-both-modifiers
+  (let ((key (parse-key "Super+Shift+w")))
+    (is (= #x77 (key-keysym key)))
+    (is (= 65 (key-modifiers key)))))

@@ -162,7 +162,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
       (apply #'set-hint (current-cell wm) hint))
     (dolist (window windows)
       (adopt-window wm window))
-    (values (tree-form (cell-tree (current-cell wm)))
+    (values (cell-form wm)
             (seat-focus (first (wm-seats wm)))
             (and hint (cell-hint (current-cell wm))))))
 
@@ -216,6 +216,76 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (is (equal '(master-stack () a b x) form))
     (is (null focus))
     (is (null hint) "the hint survived an adopt with no seat")))
+
+;;; The hint as cell state: the real split command, adopt-window and
+;;; cell-remove-windows, with explicit focus changes. See design § Verification.
+
+(defun split-wm (form focus split)
+  "A WM whose cell holds the tree FORM and whose one seat focuses FOCUS, after
+the command SPLIT (split-down, say) has run."
+  (let ((wm (make-test-wm :tree form :focus (list focus))))
+    (run-command wm split)
+    wm))
+
+(defun form-after-adopting (wm window)
+  "Adopt WINDOW into WM as a new window; return the literal for the cell's tree."
+  (adopt-window wm window)
+  (cell-form wm))
+
+(test an-unused-hint-lapses-at-the-next-adopt
+  (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
+         (seat (first (wm-seats wm))))
+    (focus-window seat 'b)
+    (is (equal '(share-h () a b x c) (form-after-adopting wm 'x)))
+    (focus-window seat 'a)
+    ;; the hint persisting would give (share-h () (share-v () a y) b x c)
+    (is (equal '(share-h () a y b x c) (form-after-adopting wm 'y)))))
+
+(test a-focus-change-leaves-the-hint-in-place
+  (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
+         (seat (first (wm-seats wm))))
+    (focus-window seat 'b)
+    (focus-window seat 'a)
+    (is (equal '(share-h () (share-v () a x) b c) (form-after-adopting wm 'x)))))
+
+(test a-second-split-replaces-the-hint
+  (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
+    (run-command wm 'split-up)
+    (is (equal '(share-h () (share-v () x a) b c) (form-after-adopting wm 'x)))))
+
+(test removing-the-split-target-clears-the-hint
+  (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
+    (is (equal '(a :bottom) (cell-hint (current-cell wm))))
+    (cell-remove-windows (current-cell wm) '(a))
+    (is (null (cell-hint (current-cell wm))))))
+
+(defun split-by-second-seat (primary-focus)
+  "A WM over (share-h () a b) with two seats, the primary focused on
+PRIMARY-FOCUS and the second on b, after the second ran split-down."
+  (let* ((second (make-focused-seat :second 'b))
+         (wm (make-test-wm :tree '(share-h () a b)
+                           :seats (list (make-focused-seat :primary primary-focus)
+                                        second))))
+    (run-command-as wm second 'split-down)
+    wm))
+
+(test a-hint-from-another-seats-focus-is-not-honoured-and-lapses
+  ;; honouring it would give (share-h () a (share-v () b x))
+  (let ((wm (split-by-second-seat 'a)))
+    (is (equal '(share-h () a x b) (form-after-adopting wm 'x)))
+    (is (null (cell-hint (current-cell wm))))))
+
+(test a-hint-from-another-seat-on-the-primary-focus-is-honoured
+  (let ((wm (split-by-second-seat 'b)))
+    (is (equal '(share-h () a (share-v () b x)) (form-after-adopting wm 'x)))))
+
+(test a-hint-is-taken-once
+  (let* ((wm (split-wm (named-form :flat-row) 'a 'split-up))
+         (seat (first (wm-seats wm))))
+    (is (equal '(share-h () (share-v () x a) b c) (form-after-adopting wm 'x)))
+    (focus-window seat 'a)
+    ;; taking the hint again would give (share-v () x y a)
+    (is (equal '(share-h () (share-v () x a y) b c) (form-after-adopting wm 'y)))))
 
 ;;; replan
 

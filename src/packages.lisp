@@ -31,7 +31,7 @@
    #:child #:child-item #:child-weight
    #:tree-windows #:tree-container-of #:policy-position
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
-   #:tree-group #:side-rule
+   #:tree-group #:side-rule #:side-ordered
    #:tree-set-rule #:tree-set-param
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:master-and-stack
@@ -60,7 +60,7 @@
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
-   #:group-children #:side-ordered
+   #:group-children
    #:*minimum-share* #:master-stack-move-edge
    #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
    #:invalid-placements #:invalid-placements-rule #:active-child
@@ -92,7 +92,7 @@ mailbox and gate locks."))
    #:window-closed-p
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-focus #:focus-window #:previous-window #:request-close
+   #:seat-focus #:seat-focus-history #:focus-window #:previous-window #:request-close
    #:*root-keymap*
    ;; binding presses
    #:press-binding
@@ -106,7 +106,7 @@ mailbox and gate locks."))
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
    #:take-hint #:evaluate-cell #:plan-inputs
-   #:seat-focus-history #:seat-bindings #:forget-window #:*seat*)
+   #:seat-bindings #:forget-window #:*seat*)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river
@@ -149,8 +149,13 @@ mailbox and gate locks."))
    #:spawn-terminal #:close-window
    ;; focus
    #:focus-last #:focus-next #:focus-previous
+   #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
+   #:cycle-root-rule
+   #:*entry-position* #:move #:move-left #:move-right #:move-up #:move-down
+   #:split #:split-left #:split-right #:split-up #:split-down
+   #:group #:group-left #:group-right #:group-up #:group-down
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
@@ -190,6 +195,11 @@ mailbox and gate locks."))
    ;; default commands
    #:spawn-terminal #:close-window #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
+   #:cycle-root-rule
+   #:focus #:focus-left #:focus-right #:focus-up #:focus-down
+   #:*entry-position* #:move #:move-left #:move-right #:move-up #:move-down
+   #:split #:split-left #:split-right #:split-up #:split-down
+   #:group #:group-left #:group-right #:group-up #:group-down
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation
