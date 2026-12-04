@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fresh Opus reviewer (sequencing): plan.toml order, entry gates, phase greenness and VT test_file/keywords against the current tree; 10 findings raised, all verified (F-9 as tolerated), F-6 after one contest round."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-004"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 leaves the property generators passing nil targets: properties go red"
 detail = "Evidence: t/properties.lisp:126 and :129 (random-edit) draw the :set-rule and :set-param target from (cons nil *window-pool*), applied via apply-edit (:183-184) in edits-leave-each-window-in-the-tree-once and an-edit-that-changes-nothing-returns-its-input. PHASE-01/EX-2 makes nil a type error for tree-container-of (and, per the DEC-020 target table VT-1 tests, for the targeted edits). PHASE-01/EX-6 lists the nil callers to migrate as t/tree.lisp, t/plan.lisp, t/arrangement.lisp, t/headless.lisp only; VA-1's grep for 'a call passing nil' cannot see a nil drawn from a list. Inference: an executor following EX-6 gets random type errors inside FOR-ALL, a red phase; EX-8's rewrite of properties may or may not catch it. Fix: add t/properties.lisp to EX-6 (draw from (cons :root *window-pool*)) and to VA-1."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified at t/properties.lisp:126,129. PHASE-01/EX-6 now covers the generator (random-edit, apply-edit) drawing :root, and VA-1 greps for (cons nil *window-pool*)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02/VT-2 keywords are already present: the nested edge-move property is unchecked"
 detail = "Evidence: VT-2's keywords edge-move-defect and gen-nested-edit-root both exist today in t/properties.lisp (:147, :225, :397, :418). The existing edge-move-defect (:397-413) compares only the root's weights, and gen-edge-move (:162-172) generates flat roots (max-depth 0), so neither exercises the climb. Consequence: VT-2 passes with no work done, while PHASE-02/EX-6 ('edge-move properties hold on generated nested trees through the climb') needs a nested generator and a defect check on whichever container traded. Fix: key VT-2 to names the phase must create, e.g. a nested edge-move generator (gen-nested-edge-move) and a climb-aware defect function."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified. PHASE-02/VT-2 now requires a test named edge-move-climbs, and EX-6 says the properties read the container whose weights changed, wherever it sits."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08/VT-1 names t/headless.lisp, a helpers-only file; the tests belong in arrangement.lisp and bindings.lisp"
 detail = "Evidence: t/headless.lisp has no def-suite and no test forms; it holds wait-for, with-saved-root-keymap (:60), press (:124), press-and-await-focus-change (:354). The integration suites live in t/arrangement.lisp (def-suite* arrangement; size tests such as sizes-reach-clients) and t/bindings.lisp (def-suite* bindings; default-keys presses Super+Return etc.); orrery.asd makes both depend on headless. VT-1's keywords 'split' and 'move' already match t/headless.lisp (uiop:split-string at :112, and 'move' in an existing helper). Consequence: written where the conventions put them (split and move-out in arrangement.lisp, Super+Right in bindings.lisp), the VT fails on 'Super+Right' and 'column-in-row'; or the executor is pushed to put suites in the helper file. Fix: split VT-1 into arrangement.lisp (split, move out) and bindings.lisp (Super+Right, column-in-row), with keywords that don't already occur."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: t/headless.lisp has no tests. PHASE-08 is split: tests 1 and 2 in t/arrangement.lisp (VT-1), test 3 in t/bindings.lisp (VT-2), helpers stay in t/headless.lisp. Variance recorded on C-536."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Several VT keywords already occur in their test files (vacuous)"
 detail = "Evidence (grep -cF today): PHASE-01/VT-1 tree-container-of (8), type-error (2) in t/tree.lisp; PHASE-01/VT-3 gen-nested-edit-root (2) in t/properties.lisp; PHASE-01/VT-4 cycle-rule (15), set-rule (6) in t/commands.lisp; PHASE-03/VT-2 tree-move matches tree-move-edge at t/properties.lisp:185; PHASE-04/VT-1 policy-position (6) in t/tree.lisp; PHASE-06/VT-1 replan (18), adopt-window (5), cell-remove-windows (3) in t/cell.lisp; PHASE-07/VT-1 *root-keymap* (2) in t/commands.lisp. Each VT keeps at least one genuine keyword, but PHASE-03/VT-2 keeps only 'visible', so handlers-agree-with-geometry and tree-move in the sequences are unkeyed. Fix: replace vacuous keywords with names the phase creates (e.g. :tree-move as the edit kind, a geometry-agreement helper name, take-hint already covers PHASE-06)."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Property VTs now name the predicates and tests the phase must add (canonical-form-p, windows-conserved, handlers-agree-with-geometry, focused-window-stays-visible, unfocused-hint-is-ignored, directional-focus-goes-beyond). Every other VT that overlaps existing text still has at least one keyword only new work can supply (checked by script)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-7 does not pin named-trees before t/rules.lisp, which PHASE-02 needs"
 detail = "Evidence: orrery.asd orrery/tests is :serial with rules before tree before properties. PHASE-01's users of the catalogue are tree.lisp, properties.lisp and commands.lisp, so 'loaded before the test files that use it' is satisfied by placing named-trees just before tree.lisp. PHASE-02/VT-1 then uses row-in-row and tabs-in-row in t/rules.lisp, and PHASE-03 adds t/direction.lisp. Inference: if the catalogue is defparameters, rules.lisp compiled before them gives undefined-variable warnings, so PHASE-02's lint goes red until the component moves. Fix: EX-7 says 'immediately after tree-literal' (before rules)."
@@ -109,14 +135,19 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-7: named-trees loads after tree-literal and before every test file, t/rules.lisp included."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Exports the PHASE-02/03 tests need are unnamed; facade list t/layers.lisp not in those phases"
 detail = "Evidence: tests read symbols unqualified in orrery/tests (t/package.lisp uses the layer packages), so every function a VT names must be exported, at least as a test hook (src/packages.lisp:49-59). PHASE-02/VT-1 names rule-handler, default-move-edge, master-and-stack, axis-step; asserting rule-handler's defaults by eq also needs default-step, default-beside, default-entry exported in PHASE-02, before PHASE-03 defines them. PHASE-02/EX-6 names only trait readers, rule-axis, axis-step. If 'the rule-author surface' means the orrery facade (it holds rule-traits/make-rule-traits, packages.lisp:160-162), t/layers.lisp *facade-exports* (:197-213) must change in PHASE-02 and PHASE-03 (entry-anchor); only PHASE-01/EX-9 and PHASE-07/EX-6 mention it, and facade-exports-public-api fails otherwise. Also move-edge-handler is not exported today (packages.lisp:55), so 'leave' applies only to ignore-move-edge. Fix: say which package 'rule-author surface' is, list the test hooks, and name t/layers.lisp in PHASE-02/03 when the facade changes."
 disposition = "fix-now"
-response = "PHASE-02/EX-6 and PHASE-03/EX-6 now name the orrery.model exports and the facade's rule-author additions, and say that t/layers.lisp follows in each phase."
+response = "Contest accepted. PHASE-02/EX-6 now exports default-move-edge, default-step, default-beside and default-entry from orrery.model; the last three are defined in PHASE-03, and PHASE-02 tests compare rule-handler's answers with them. PHASE-03/EX-6 no longer exports the default-* names."
 
 [[finding.turn]]
 act = "raise"
@@ -128,9 +159,25 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-6 and PHASE-03/EX-6 now name the orrery.model exports and the facade's rule-author additions, and say that t/layers.lisp follows in each phase."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Mostly fixed (package named, t/layers.lisp in PHASE-02/03). Two gaps remain. (1) PHASE-02/VT-1 names default-move-edge as a keyword, but PHASE-02/EX-6's orrery.model export list leaves it out; it is not exported today (packages.lisp:55). (2) PHASE-02/VT-1 tests 'rule-handler defaults', which return the symbols default-step, default-beside and default-entry, but those exports land only in PHASE-03/EX-6. A PHASE-02 test written as (eq 'default-step ...) in orrery/tests reads a different symbol and fails. Fix: add default-move-edge, default-step, default-beside and default-entry to PHASE-02/EX-6's orrery.model exports (the functions can arrive in PHASE-03) and drop the three default-* exports from PHASE-03/EX-6."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. PHASE-02/EX-6 now exports default-move-edge, default-step, default-beside and default-entry from orrery.model; the last three are defined in PHASE-03, and PHASE-02 tests compare rule-handler's answers with them. PHASE-03/EX-6 no longer exports the default-* names."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-6 now exports default-move-edge, default-step, default-beside and default-entry; PHASE-03/EX-6 defers to it. Checked in the plan.toml working copy."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/EX-5 says 'set the hint' before the hint exists (PHASE-06)"
 detail = "Evidence: PHASE-04/EX-5 makes a hinted insert 'two edits (set the hint, then insert)' in t/properties.lisp; set-hint and the cell hint arrive in PHASE-06/EX-1 (L2), and the L1 property harness (apply-edit, t/properties.lisp:176-186) has no cell. 'A hint whose target is not focused' also needs a focus in the sequence, which only PHASE-03/EX-5's primary history gives. Inference: an executor may reach for set-hint or a WM fixture. Fix: state that in PHASE-04 the harness carries the hint and the focus as data and inserts at (policy-position policy focused hint); PHASE-06 adds no property."
@@ -147,9 +194,14 @@ role = "responder"
 disposition = "fix-now"
 response = "See RV-015 F-4: the L1 property runner carries the hint and focus as sequence state."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/EX-3 (plan-inputs, fresh-plan) has no verification in PHASE-06"
 detail = "Evidence: PHASE-06/VT-1 expects and keywords cover the hint writers, evaluate-cell, replan and adopt-window, not plan-inputs or fresh-plan or its WM-thread guard. They are first exercised by PHASE-07's freshness tests. Consequence: PHASE-06 can close with EX-3 untested; a defect surfaces one phase late in command tests. Fix: add to VT-1 (t/cell.lisp holds the current-cell thread-guard tests, :105-112) a fresh-plan case (returns the plan, stores nothing, guard off-thread) with keywords fresh-plan, plan-inputs."
@@ -166,9 +218,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-06/VT-1 now tests plan-inputs, and that fresh-plan leaves the stored plan eq and signals off the WM thread."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01 is large; the test ground could be its own phase"
 detail = "Evidence: PHASE-01 has nine exits: rewriting tree.lisp's traversal (lineage, replant, resolver, edit-container, remove), positions and tree-insert (:before), the nil type errors, command target changes, migrating nil callers in five test files, a new t/named-trees.lisp, and a rewritten property harness (independent canonical predicate, multiset conservation including plan ids). EX-7 and EX-8 do not depend on the new tree code. Inference: one pass risks an oversized delta and a hard-to-bisect red. Suggestion: land the catalogue and the independent property checks as a phase before the IMP-021 change (they must pass against today's code, which also validates them), or note in the phase sheet that EX-7/EX-8 are done first. PHASE-07 (six exits, docs included) is similarly large; docs could trail."
@@ -185,9 +242,14 @@ role = "responder"
 disposition = "tolerated"
 response = "Each PHASE-01 exit is small, over a 260-line file. SL-003's PHASE-01 had 7 exits of similar weight. EX-7 and EX-8 can be ordered first in the phase sheet. Renumbering to split the phase gains little."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Tolerated is reasonable: exits are small and EX-7/EX-8 can be ordered first in the phase sheet."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "entry-anchor via most-recent-child needs the nil-history guard active-child has"
 detail = "Evidence: src/model/plan.lisp:52-69: most-recent-child takes a POSITIONS table; held-position calls (gethash item positions), which is a type error when positions is nil (history-positions returns nil for an empty history, :41-50). active-child guards with (and positions ...) at :78. PHASE-03/EX-2 says entry-anchor 'uses most-recent-child' and VT-1 tests it without history. Fix: say in EX-2 that entry-anchor converts HISTORY with history-positions and falls back to the first child when that is nil."
@@ -203,6 +265,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Verified at plan.lisp:78: active-child guards the positions table and most-recent-child does not. PHASE-03/EX-2 now requires the same guard in entry-anchor when there is no history."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against revised plan.toml and the tree; fix present."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

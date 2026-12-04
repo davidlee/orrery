@@ -496,7 +496,7 @@ quote = '''
   `nil` signals inside the rule, and the evaluator contains it like any
   rule failure.
 '''
-satisfied_by = ["PHASE-02/EX-2"]
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-1"]
 how = "share-h/share-v place by rule-axis; nil axis signals and is contained"
 verdict = "proportionate"
 note = "Axis trait is the single source for placement and direction answers; nil axis on a share rule signals."
