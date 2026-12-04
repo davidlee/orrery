@@ -1,7 +1,7 @@
 id = 4
 slug = "nested-containers"
 title = "Nested containers: tree edits, collapse, insertion hint and directional move"
-status = "reconcile"
+status = "done"
 created = "2026-12-04"
 updated = "2026-12-04"
 tags = []

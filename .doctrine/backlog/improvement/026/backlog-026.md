@@ -17,3 +17,9 @@ From the SL-003 audit, RV-010 F-21 and F-22.
   in code and in their traits; redefining the traits at the REPL changes edge
   moves but not placement. Derive one from the other when adding axis
   accessors.
+
+Update (SL-004 close, 2026-12-04): the axis observation is done. SL-004
+PHASE-02 single-sourced it (DEC-021): `share-h` and `share-v` place by
+`rule-axis`, and the default handlers read the same trait. F-21 (axis rect
+accessors, `master-stack` via `split-weighted`) and F-22 (`:minimum` for
+`clamp-transfer`) remain.
