@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23f65421b7912b40d5b73b46902a4"
+memory_key = "mem.pattern.cffi.binding-footguns"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "CFFI footguns hit binding cairo and libc in SBCL"
+summary = "ftruncate/close clash with CL symbols (package lock); CFFI :double refuses integers (use a coercing foreign type); defstruct default constructor collides with a same-named defun"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/foreign/"]
+globs = []
+commands = []
+tags = ["cffi", "sbcl", "foreign"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4d6bc1213192ec16a228928de76bdd307de1c817"
+ref_name = ""
+checkout_state_id = "750c30ece040cb6fe8452f41ec647f3aeae81b5aeda18fedec4fe7375747a825"
+base_commit = "d5eef7836a7818f98f1122dffd2317be8261b765"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

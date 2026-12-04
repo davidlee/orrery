@@ -1,0 +1,3 @@
+`projectEnv` in flake.nix feeds both `mkShell` (devShells.default) and `passthru.devEnv.env` (dev-envs). `nix develop` accepts a derivation as an env value; dev-envs rejects it at evaluation: "`env.FONTCONFIG_FILE` must be a string".
+
+Interpolate: `FONTCONFIG_FILE = "${pkgs.makeFontsConf {fontDirectories = fonts pkgs;}}";`. Testing with `nix develop` alone does not catch this; also run `nix eval --raw .#packages.x86_64-linux.dev-tools.passthru.devEnv.env.<NAME>`.

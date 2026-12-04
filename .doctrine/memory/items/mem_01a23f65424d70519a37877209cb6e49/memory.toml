@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23f65424d70519a37877209cb6e49"
+memory_key = "mem.fact.flake.dev-envs-env-strings"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "dev-envs env values in flake.nix must be strings"
+summary = 'passthru.devEnv.env values must be strings; interpolate derivations ("${drv}") — mkShell accepts derivations, dev-envs rejects them'
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["flake.nix"]
+globs = []
+commands = []
+tags = ["nix", "flake", "dev-envs"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4d6bc1213192ec16a228928de76bdd307de1c817"
+ref_name = ""
+checkout_state_id = "096aaa739ed870f90821e23b601c581ff153ec35478c8447ace77df4b9aba7d1"
+base_commit = "d5eef7836a7818f98f1122dffd2317be8261b765"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

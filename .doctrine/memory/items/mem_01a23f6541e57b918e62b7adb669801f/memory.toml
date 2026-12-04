@@ -1,0 +1,42 @@
+memory_uid = "mem_01a23f6541e57b918e62b7adb669801f"
+memory_key = "mem.fact.river.hide-keeps-size"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river hide is rendering-only: a hidden window keeps its proposed size"
+summary = "river_window_v1.hide changes rendering only (also hides borders/decorations); orrery still proposes hidden overlay children's full size, so tab switches don't resize"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/model/plan.lisp", "src/model/builtin-rules.lisp"]
+globs = []
+commands = []
+tags = ["river", "overlay", "chrome"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4d6bc1213192ec16a228928de76bdd307de1c817"
+ref_name = ""
+checkout_state_id = "98c03fae98007acea5d4eb999cdddab379c73ebd2d1773a92f5f45dc5668b267"
+base_commit = "d5eef7836a7818f98f1122dffd2317be8261b765"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

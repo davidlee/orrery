@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 33
+slug = "overlay-draws-the-tab-bar-no-separate-tabbed-rule"
+title = "overlay draws the tab bar; no separate tabbed rule"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-005 draws tab bars. ADR-004 §2 names overlay the tabbed rule (one child visible); DEC-026 leaves open whether overlay's lifecycle pleases. SL-005 OQ-5 asked: a new tabbed rule, or overlay with a bar?"
+choice = "overlay containers get the tab bar; no new rule"
+alternatives = ["a separate tabbed rule (as in the IDE-001 prototype)", "a bar as a container param on any rule"]
+rationale = "PRD-001 and REQ-025 AC3 want a one-tab container to stay visibly a container; overlay is already that container (opaque; DEC-026). One rule, one meaning."
+consequences = ["overlay reserves the bar's strip (ADR-004 §2 overlay row to revise)", "cycle-rule to overlay gives tabs"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

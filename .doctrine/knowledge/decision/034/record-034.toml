@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 34
+slug = "hidden-overlay-tabs-stay-mapped-switching-tabs-never-resizes-a-window"
+title = "Hidden overlay tabs stay mapped: switching tabs never resizes a window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Switching tabs must not resize windows (umbriel keeps hidden tabs mapped). SL-005 research: orrery proposes a hidden overlay child's full size every manage (plan.lisp arrange-operations), river's hide is rendering-only, and t/arrangement.lisp overlay-and-back asserts hidden windows keep the area."
+choice = "Hidden overlay tabs keep their proposed size; they are hidden with river hide, as now"
+alternatives = ["zero rect for hidden tabs", "an out-of-sight mechanism (offscreen position or clip) instead of hide"]
+rationale = "Already true on river; hide also hides the window's borders, as wanted; no new mechanism."
+consequences = ["the reserved tab strip applies to every child alike", "SL-005 adds a test that tab switching sends no new size"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
