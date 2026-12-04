@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 37
+slug = "gaps-padding-and-the-ring-stack-whole-pixel-insets-after-rounding-every-ring-always-reserved"
+title = "Gaps, padding and the ring stack: whole-pixel insets after rounding; inner and outer rings reserved, focus and cursor drawn above"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-036 puts gaps in the evaluator, sized from style. Rules partition tiles exactly in rationals; set_borders draws outside the content rect. The user wants layered borders (inner, outer, focus, later cursor) and no resize on focus."
+choice = "Round the tile as today, then inset by whole pixels: inner gap i split floor(i/2) left/top and ceil(i/2) right/bottom, plus the window's reserved ring widths. The area is inset by padding (per side, may be negative), additive to i/2. A window's border is a stack of rings inside out: inner and outer are reserved (inside the gap); focus and cursor (later) are not reserved: they draw outside the outer ring, over the gap and neighbours, above the windows. The tab strip spans the border box, inset by i/2 on its outer sides, flush with its content."
+alternatives = ["outer gap as the absolute edge distance (area inset by o - i/2)", "inset in rationals before rounding", "reserve every ring including focus and cursor (user's first proposal; revised 2026-12-04)", "focus shown by a wider reserved border (resizes on focus)", "per-container reserve for inner gaps (doubles gaps under nesting)"]
+rationale = "Insetting integers after rounding keeps neighbours exactly i apart even for odd i. Additive padding is simpler and lets a negative padding make an edge window flush (10px gap, padding -5 gives 0). Focus and cursor rings are not reserved, so focus never resizes a window and the gap stays the visual measure between outer borders; overlap is fine because they draw above windows."
+consequences = ["neighbouring border boxes (outside of the outer ring) are exactly i apart", "a zero style reproduces today's plans (the regression guard)", "set_borders draws one ring in one colour so the ring stack is orrery-drawn (inq-borders and inq-drawing)", "focus and cursor rings draw above windows and may cover the gap and a neighbour's edge", "layout reads reserved ring widths only; colours and unreserved rings never affect layout"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 36
+slug = "chrome-space-a-reserve-trait-applied-by-the-evaluator-sized-from-a-style-input"
+title = "Chrome space: a reserve trait applied by the evaluator, sized from a style input"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "overlay draws a tab bar (DEC-033); ADR-004 §2 lets a rule return only one placement per child; the drawing and the layout must read one value (umbriel tabBarReserve); every child keeps one size (DEC-034). The user expects gaps and chrome sizes to become per context."
+choice = "A rule may declare a reserve trait, (params rect style) -> (values strip content). The evaluator calls it, lays the children out in content, and records strip in the container's frame. overlay declares it; a :bar-height param overrides style. style is a new evaluator input (gaps, border width, bar height), chosen by plan-inputs; today built from specials."
+alternatives = ["A: overlay reads a :bar-height param or special itself; chrome reads it again at render", "B: chrome derives the strip as frame rect minus the active child's rect"]
+rationale = "One reader of the setting at one moment (arrange); chrome draws what the plan publishes and never re-derives. The rule function stays unchanged. style as one evaluator input lets contexts supply it later with nothing downstream changing."
+consequences = ["ADR-004 §2 gains a fourth trait (reserve) and the overlay row reserves a strip", "evaluate and plan-inputs gain a style argument", "a rect shorter than the strip gives zero-height content, so children are hidden as any zero-area leaf (DEC-027)", "nested overlays stack strips (OQ-4 is inq-bar-content's)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

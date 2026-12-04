@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 35
+slug = "the-plan-is-a-struct-window-entries-and-container-frames"
+title = "The plan is a struct: window entries and container frames"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Chrome (and later IDE-004 selection) needs container rects; evaluate-container computes and drops them. The plan is an alist read by arrange-operations, render-operations, plan-placement and SL-004's plan-neighbour."
+choice = "A plan is a struct: plan-windows (today's alist, unchanged) and plan-containers (frames in tree pre-order, root included). The empty plan has both parts empty."
+alternatives = ["B: frames as a second evaluate value in a second cell slot", "C: one list with tagged window and container entries"]
+rationale = "One value, one writer, so ADR-004 §6 keeps one published geometry; B gives two geometries to keep in step; C makes every reader filter, and a missed filter lets plan-neighbour pick a container."
+consequences = ["SL-005 makes the struct change, including plan-neighbour's one line (SL-004 is locked with the alist)", "readers change an accessor; plan-literal and is-plan gain a containers part", "ADR-004 §6 and CPT-004 revised at reconcile, against SL-004's revised §6 text"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

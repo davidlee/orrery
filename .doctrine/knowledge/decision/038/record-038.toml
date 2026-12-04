@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 38
+slug = "window-rings-four-cairo-drawn-edge-strips-per-window-on-decoration-above-surfaces-a-generic-ring"
+title = "Window rings: four cairo-drawn edge strips per window on decoration-above surfaces; a generic ring stack with active and inactive colours"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-037 gives each window a ring stack (reserved inner and outer; unreserved focus and cursor drawn above). set_borders draws one ring in one colour. river offers per-window decoration surfaces that move and hide with their window and commit with it."
+choice = "Each window with a visible plan entry gets four decoration-above surfaces (top, bottom full width incl. corners; left, right between), each a thin wl_shm buffer holding every ring for that edge, drawn with cairo. A ring is (width, reserved-p, active colour, inactive colour); the default style is inner and outer reserved rings. Hidden and zero-area windows draw nothing (river hides decorations with the window)."
+alternatives = ["B: solid-colour subsurfaces via single-pixel buffers and wp_viewporter (three new bindings, unverified in cl-wayland-client)", "C: set_borders, one ring coloured by focus state, stack later"]
+rationale = "One drawing pipeline (wl_shm + cairo) serves rings and tab bars; buffers are tiny; no dependence on unverified protocol support. umbriel gets by with inner and outer rings and focus-dependent colours; a generic stack costs little more than two rings."
+consequences = ["window chrome is keyed by its window, a stable identity; only container chrome needs inq-chrome-key", "ring strips redraw on a size change or a focus change", "the focused window's decorations sit above other windows (it is placed top), so an unreserved ring may overlap neighbours", "B stays as an optimisation if strip redraws cost too much"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
