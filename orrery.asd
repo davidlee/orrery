@@ -33,6 +33,8 @@
                              (:file "keys")
                              (:file "keymap")
                              (:file "focus-history")
+                             (:file "mode")
+                             (:file "switch")
                              (:file "reconcile")))
                (:module "wm"
                 :serial t
@@ -84,6 +86,8 @@
                (:file "keys")
                (:file "keymap")
                (:file "focus-history")
+               (:file "mode")
+               (:file "switch")
                (:file "seat")
                (:file "cell")
                (:file "commands")

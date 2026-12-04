@@ -91,6 +91,12 @@ caller-owned memory, and shared memory."))
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
    #:history-raise #:history-remove
+   ;; mode decisions
+   #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
+   #:entered-keymap #:watched-modifiers #:eat-request
+   ;; the pending switch
+   #:pending-switch #:pending-switch-p #:start-switch #:switch-step
+   #:switch-candidate #:switch-forget #:effective-history
    ;; reconciliation
    #:binding-operations
    ;; test hooks: used only by the tests

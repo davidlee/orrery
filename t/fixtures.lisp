@@ -144,3 +144,10 @@ muffled; an error it lets escape is recorded last as (:error text)."
   "KEYMAP's mode options as a list (EXIT HELD CANCEL-P EATS-P)."
   (list (keymap-exit keymap) (keymap-held keymap)
         (keymap-cancel-p keymap) (keymap-eats-p keymap)))
+
+(defun test-keymap (&rest key-target-pairs)
+  "A keymap binding each KEY-STRING to its TARGET in KEY-TARGET-PAIRS."
+  (let ((keymap (empty-keymap)))
+    (loop for (key-string target) on key-target-pairs by #'cddr
+          do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
+    keymap))

@@ -142,13 +142,6 @@ FORM, once the seat has focused each of FOCUSED in order."
 
 (defvar *test-submap* nil "A second keymap variable, bound as a target (a mode).")
 
-(defun test-keymap (&rest key-target-pairs)
-  "A keymap binding each KEY-STRING to its TARGET in KEY-TARGET-PAIRS."
-  (let ((keymap (empty-keymap)))
-    (loop for (key-string target) on key-target-pairs by #'cddr
-          do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
-    keymap))
-
 (defun rebind-test-keymap (key-string target)
   "Rebind KEY-STRING to TARGET in *TEST-KEYMAP*, as a queued rebind would."
   (setf *test-keymap* (keymap-bind *test-keymap* (parse-key key-string) target)))
