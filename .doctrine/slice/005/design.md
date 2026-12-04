@@ -79,9 +79,10 @@ The diagram shows what each part reads. The edges that are not obvious:
   update operations (DEC-043, DEC-051).
 - **applier → live.** Three functions of the applier, in
   `src/wm/chrome.lisp`, write the live table, and nothing else does:
-  `apply-chrome`, `destroy-window-chrome` and `destroy-all-chrome`.
-  `apply-chrome` records a chrome item only after its surface has the
-  item's content. `destroy-window-chrome` removes a window's keys as it
+  `apply-chrome` (its operations write through `record-chrome` and
+  `unmap-chrome`), `destroy-window-chrome` and `destroy-all-chrome`.
+  A chrome-surface carries its item from creation, but only
+  `record-chrome` claims the item in the live table, after the commit. `destroy-window-chrome` removes a window's keys as it
   destroys their surfaces. `destroy-all-chrome` empties the table at
   teardown.
 
@@ -541,9 +542,12 @@ outside it. The strips tile the ring box around the window rect:
    └─────────────── bottom: full width, T high ───────────────┘
 ```
 
-- **Picture.** One `:fill` per ring that crosses the strip: the ring's
-  band at its distance from the window, in the ring's focused colour
-  when the window is `focused`, else its unfocused colour. A ring with
+- **Picture.** Each ring that crosses the strip paints its band at its
+  distance from the window, in the ring's focused colour when the
+  window is `focused`, else its unfocused colour. The top and bottom
+  strips span the corners (DEC-038), so in them a ring is a run along
+  the strip and a leg at each end: up to three `:fill`s. In a left or
+  right strip it is one `:fill`. A ring with
   zero width or a transparent colour gives no step. With `T` = 0 a
   window has no strips.
 - **Origin.** A decoration is placed by an offset from the window's
@@ -592,12 +596,15 @@ not depend on what is under the bar.
 
 **What is under a bar gives way.** Only a bar's own descendants give
 way to it: the windows and the bars of the `tabbed` containers inside
-the bar's container. Among them, a window whose border box top lies on
-the bar's `reserve bottom + before` draws no reserved ring outside its
-inner ring on its top strip. A descendant bar whose planned top lies there starts
-`O` lower and draws no outer rings on its top. In both cases the upper
-bar fills the band, and one inner-ring line separates the two (DEC-040).
-The test reads only the plan: descent from the containers in the
+the bar's container. Call `reserve bottom + before` the bar's **seam**;
+its outer band runs from the seam to its **lower edge**, `seam + O`. A
+descendant gives way when its top lies in `[seam, seam + O)` (ISS-006).
+A window that gives way draws nothing above the lower edge on its top
+strip. A descendant bar that gives way starts at the lower edge and
+draws no outer rings above it. In both cases the upper bar fills the
+band. When the top lies on the seam, one inner-ring line separates the
+two (DEC-040). With a zero-width inner ring (`r` = 0) nothing separates
+them: a ring with zero width draws nothing. The test reads only the plan: descent from the containers in the
 container entries, and position from the rects. A window outside the
 container never gives way, even when its border box happens to start on
 the same row.
@@ -683,9 +690,10 @@ y=28  ┃ a                      │gap│ b                      ┃
   reserve bottom (20) plus `before` (5), so all three give way: their top
   strips draw only the inner ring, on row 27. Rows 25 and 26 belong to
   the bar.
-- The left outer ring of `a` (columns 5–6) runs from y = 28 down. Above
-  it the bar's own left outer ring covers the same columns from y = 5
-  to 27, so the outline is continuous.
+- `a`'s outer ring on columns 5–6 continues the bar's. The bar's left
+  outer ring covers those columns from y = 5 to 27, `a`'s top strip
+  paints the ring's leg on row 27, and `a`'s left strip runs from
+  y = 28 down. The outline is continuous.
 - The right outer ring of `a` and the left outer ring of `b` start at
   y = 27, below the bar. Over the gap (x 495–505) the bar ends at y = 27
   with no line.
@@ -741,7 +749,7 @@ moves and the draws, each in `desired`'s order.
 | a client takes a size other than the proposed one | four moves |
 | a window's title changes | one draw per bar that shows it |
 | a window closes | four destroys; draws or moves where rects changed |
-| a `tabbed` container appears before another in tree order | one create; a draw for each later bar |
+| a `tabbed` container appears before another in tree order | one create; a draw for each later bar; draws or moves for the strips of the windows whose rects changed, as when a window closes |
 | nothing changed | none |
 
 <!-- doctrine:section sec-08 -->
@@ -897,9 +905,10 @@ render follows, they wait, unmapped; teardown destroys them. A surface
 that never committed a buffer is destroyed at once.
 
 "Place" is `set_offset` for a `(:window …)` origin and `set_position` on
-the node for a `(:screen …)` origin. "Record" stores the item in the
-live table, and happens last: the table never claims content that was
-not committed.
+the node for a `(:screen …)` origin. "Record" (`record-chrome`) stores
+the item in the live table, and happens last: the table never claims
+content that was not committed. A created chrome-surface holds its item
+from creation; holding it is not a claim.
 
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
 handler. **Ownership passes at the commit.** Until `emit-buffer`
@@ -1236,7 +1245,7 @@ model use nothing above L0; `paint.lisp` names no Wayland symbol.
 | `src/model/chrome.lisp` | new: `chrome-item`, `desired-chrome`, `ring-strips`, `tab-bars`, `tab-label`, `chrome-operations` |
 | `src/foreign/cairo.lisp`, `src/foreign/shm.lisp` | new: the bindings |
 | `src/wm/paint.lisp` | new: `paint` |
-| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, `destroy-window-chrome`, `destroy-all-chrome`; the last two and `apply-chrome` are the only writers of the live table |
+| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, `destroy-window-chrome`, `destroy-all-chrome`; the last two and `apply-chrome` (through `record-chrome` and `unmap-chrome`) are the only writers of the live table |
 | `src/wm/cell.lisp` | `*style*`, `default-style`; `tabbed` joins `*rules*`; the empty plan where `'()` stood; `evaluate-cell` and `replan` take a style |
 | `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` calls `destroy-window-chrome` first; `render` applies chrome and restacks the bars |
 | `src/river/river.lisp` | adapters for `title`, `app_id` and `wl_buffer.release` |
@@ -1244,6 +1253,7 @@ model use nothing above L0; `paint.lisp` names no Wayland symbol.
 | `src/commands/commands.lisp` | `set-style` |
 | `src/packages.lisp`, `orrery.asd` | exports and components; the model loads `style` after `geometry`, and `chrome` after `plan` |
 | `t/` | new files for style, chrome and the painter; `t/plan.lisp`, `t/rules.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/direction.lisp`, `t/tree-literal.lisp`, `t/fixtures.lisp`, `t/headless.lisp`, `t/layers.lisp` change as § Verification says |
+| `justfile` | the `style-independence` recipe (§ Verification) |
 | `README.md`, `.doctrine/project-orientation.md` | configuration, the `tabbed` rule, the file map, the restart below |
 
 Unchanged: `src/model/tree.lisp`, `src/model/resize.lisp`,
