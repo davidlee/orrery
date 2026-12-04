@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 62
+slug = "stop-is-always-two-phase-leave-every-mode-in-one-manage-sequence-send-stop-in-the-next"
+title = "Stop is always two-phase: leave every mode in one manage sequence, send stop in the next"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river handles stop by making every seat inert before manage_finish (0.5.2 WindowManager.zig:137-170), which resets the bindings-seat's buffered requests: a cancel_ensure_next_key_eaten sent in the stop sequence is lost and the eat flag stays armed on river's seat (Codex warm-up blocker 2, verified). DEC-056 had end-session cancel before stop in the same sequence."
+choice = "Every stop takes two manage sequences. In the first, end-session returns every seat to root (a pending switch is discarded, DEC-058), so reconcile sends cancel_ensure_next_key_eaten where eating was armed, the sequence finishes and the cancel lands; end-session then requests another manage sequence. In the second, stop is sent, and nothing follows it (ISS-005)."
+alternatives = ["two phases only when some seat is in an eating mode, else stop at once"]
+rationale = "One code path is simpler to get right and to test; the extra manage round trip is negligible."
+consequences = ["supersedes DEC-056's 'end-session sends the cancel before stop in the same manage sequence'", "tests: a pure test of the stop sequence; headless: enter an eating mode, stop without pressing a key, start a fresh orrery on the same river, type an unbound key and see it reach the recording window (harness restart settled in drafting)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

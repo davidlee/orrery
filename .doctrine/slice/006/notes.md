@@ -123,3 +123,5 @@ source; all four hold.
 
 User rule from this exchange: no test may depend on the default config
 (memory saved; DEC-059 annotated; existing violations → IMP-036).
+- inq-stop-order disposed at rev 29 → DEC-062 (stop always two-phase). User
+  chose B. DEC-056 annotated.
