@@ -1,0 +1,24 @@
+schema = "doctrine.spec.product"
+version = 1
+
+id = 2
+slug = "glossary"
+title = "orrery glossary: defined terms"
+status = "draft"
+kind = "product"
+product_level = "capability"
+parent = "PRD-001"
+category = "vocabulary"
+tags = ["glossary", "terminology"]
+responsibilities = [
+  "Give each orrery term one meaning, used the same way in every living record and in code.",
+  "Say which words belong to river, Wayland or cairo, and keep them out of orrery's vocabulary.",
+]
+
+# product_level — closed product ladder: domain | capability | feature. `feature` is
+#   the floor and may parent another feature — decomposition without a new altitude.
+#   Add as:
+#   product_level = "capability"
+# parent — single decomposition parent (PRD-NNN, product→product); the tree must
+#   stay acyclic. Add as:
+#   parent = "PRD-001"

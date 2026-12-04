@@ -1,0 +1,237 @@
+# PRD-002: orrery glossary: defined terms
+
+<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+
+## 1. Intent
+
+orrery's records are written by many agents over many sessions. Each design
+added its own "Defined terms" table (SL-003, SL-004, SL-005), and the tables
+drifted. Some words came to mean two things. "Node" meant both a layout-tree
+element and river's scene node. "Cell" meant both one context on one output
+and one slot of a tab bar. "Active" meant both a container's active child
+and a focused window's ring colour. Some things also had two names: padding
+and outer gap, focused window and current window.
+
+A reader who meets a term must be able to look up its one meaning. This
+glossary is that place. Designs cite it and add to it. They do not redefine
+its terms.
+
+## 2. Scope
+
+In scope:
+
+- orrery's own vocabulary: the layout tree, cells and contexts, focus,
+  geometry and the plan, chrome, bindings and commands.
+- Words that belong to river, Wayland or cairo, where they clash with
+  orrery's words. These are listed so that orrery does not reuse them.
+- Living records and code must follow the glossary. Living records are
+  PRD-001, the ADRs, the concept records (CPT-), open slice designs, and
+  docstrings and comments in `src/`.
+
+Out of scope:
+
+- Settled records: accepted decisions (DEC-) and the designs of closed or
+  finished slices. They are not reworded. § Superseded usage maps their old
+  words to the current terms.
+- Identifiers that mirror a protocol, such as river's `set_position`
+  request or the `node` slot that holds a `river_node_v1`.
+- Plain English. "Zero-area" and `has-area-p` use *area* as a measure, not
+  as the defined term.
+
+## 3. Principles
+
+- **One meaning per term.** When a word has two meanings, one of them gets
+  a qualifier: *insertion hint* is orrery's, and *size hint* is Wayland's.
+  A bare word that has qualified forms (hint, handler, target, strip, item)
+  is not a term. Always write the qualified form.
+- **Foreign words keep their owners' meanings.** river, Wayland and cairo
+  names keep the meaning they have in those systems. orrery picks another
+  word for its own concept.
+- **Terms name concepts, not representations.** A term says what a thing
+  is. It does not say how the code stores it. A *tile* is the rect a rule
+  gives a child, whether the code holds it as exact rationals or as
+  rounded integers.
+- **The glossary leads, and code follows.** When code uses another word for
+  a defined concept, the code is renamed. The glossary is not changed to fit
+  the code.
+
+## 4. Requirements
+
+This spec carries no functional or quality requirements, so it has no
+requirement entities. It is bounded only by the constraints and invariants
+below.
+
+Constraints:
+
+- A design that needs a new term adds it to § Terms by revising this spec
+  when the slice reconciles. Its own "Defined terms" section lists only the
+  terms it adds and cites this spec for the rest.
+- A rename that would reword a settled record goes in § Superseded usage.
+  The settled record is not edited.
+
+Invariants:
+
+- Each term in § Terms has exactly one meaning.
+- No term in § Terms is also a word listed in § Words owned elsewhere.
+- Every living record uses each defined term only in its defined meaning.
+
+## 5. Success Measures
+
+- A reader can look up any term from a living record here and find one
+  meaning, without reading any slice design.
+- New designs' "Defined terms" sections add terms and cite this spec. They
+  do not restate or redefine terms that are already here.
+- Term collisions are found in design review and settled here, not after
+  code is written.
+
+## 6. Behaviour
+
+### Terms
+
+Terms marked † are introduced by SL-005's design, which is not yet locked.
+They follow that design and are reconciled when SL-005 closes.
+
+**The layout tree**
+
+| term | meaning |
+|---|---|
+| window | A client's toplevel that river has announced. It is the unit orrery places. |
+| container | An inner element of a layout tree: a rule, params and an ordered list of children. Never "node". |
+| child | One membership in a container: an item and its weight. |
+| item | What a child holds: a container or a window. Only in this sense when it is used without a qualifier (compare *chrome item*). |
+| leaf | A child whose item is a window. |
+| sibling | Another child of the same container. |
+| weight | A positive rational on a child. Its meaning is relative to its siblings, and the container's rule gives it. |
+| layout tree, tree | The root container and everything below it. There is one per cell. It is an immutable value. |
+| canonical form | A tree in which no container is empty and no transparent container has exactly one child, except the root (ADR-004 §4). |
+| rule | A function, named by a symbol, that places one container's children. Never "layout". |
+| params | A container's property list of rule settings, such as `(:ratio 11/20)`. |
+| rule traits | Metadata about a rule, stored on its symbol: its axis, its transparency, its rule handlers and its reserve. |
+| rule handler | A function that a rule names in its traits. It answers one question about one container: move-edge, step, beside or entry. |
+| lineage | A window's ancestry in a tree: the list `(window parent … root)`, innermost first. |
+| tree position, container position | Where a child goes. A *tree position* names windows. A *container position* names children of one container, and a rule handler returns one. |
+| edit target | What a container-level edit names: `:root`, or a window, which stands for the container that holds it. |
+| group | To make a new container around windows that are already in the tree. The new container is also called a group. *Wrap* is a group of one window. |
+| anchor | The member of a group whose place the group takes. |
+| insertion hint | `(target side)`: a pending, one-time request that the next new window go on that side of the target window. It is stored on the cell. |
+| arrangement | How the user has grouped and ordered windows: the layout trees of all cells, plus the floating windows. It holds no geometry. |
+| layout | What the user sees when rules are applied. User-facing text may say "a tiling layout" for a container under the tile rule. Code and designs say *rule*. |
+
+**Contexts, outputs and cells**
+
+| term | meaning |
+|---|---|
+| output | A display that river announces. |
+| context | A named task grouping of windows. It spans all outputs. |
+| current context | The one context whose cells are shown. |
+| current seat | The seat a command acts for: the seat whose binding fired, otherwise the primary seat (DEC-008). |
+| cell | One context on one output (ADR-005). It holds one layout tree, the floating windows, view state and the latest plan. |
+| membership | A window's place in one cell. A window can be in many cells, at most once in each. |
+
+**Seats and focus**
+
+| term | meaning |
+|---|---|
+| seat | One keyboard and pointer set (DEC-008). |
+| focus history | One per seat: the windows ordered from most recently focused to least. |
+| focused window | The head of a seat's focus history. There is one per seat. Never "current window" or "current focus". *Current* qualifies only a context, its cells and a seat. |
+| active child | For each container: the child that holds the most recently focused window inside it. It is derived, never stored (ADR-004 §5). Used without a qualifier, *active* means only this. |
+
+**Geometry and the plan**
+
+| term | meaning |
+|---|---|
+| area | The rect a tree is laid out in: the usable part of an output. |
+| padding | Space inside the area's edge, one integer per side. It can be negative. Never "outer gap". |
+| padded area | The area inset by the padding. The root container is laid out in it. |
+| tile | The rect a rule gives a child. |
+| side | One of `:left`, `:right`, `:top`, `:bottom`. It names a tile's edge, a direction of travel, or the side of an insertion hint. Command names say `up` and `down`. |
+| edge | The boundary of a tile on one side. Edge resize moves it. |
+| reserve † | Space a rule takes from its container's rect before it lays out the children. |
+| inner gap † | The distance between neighbouring border boxes. |
+| border box † | A window's tile, inset by its share of the inner gap. |
+| window rect † | The border box, inset by the widths of its reserved rings. It is the size orrery proposes to the client. |
+| placement | A rect and a visibility flag. |
+| plan | The evaluator's result for one cell: its window entries and container entries (DEC-035). |
+| window entry | A window's entry in the plan: its placement. |
+| container entry † | A container's entry in the plan: its rect, its reserve, whether it is visible, and its active child. |
+| fresh plan | A plan that is evaluated when a command runs. It is not stored, and nothing is sent to river. |
+
+**Chrome**
+
+| term | meaning |
+|---|---|
+| chrome | What orrery draws itself: window rings and tab bars. |
+| ring † | One band of a window's border: a width, a focused colour and an unfocused colour. |
+| reserved ring † | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
+| ring strip † | One of the four chrome items that draw a window's rings: top, bottom, left or right. |
+| tab bar † | The chrome drawn for a visible `tabbed` container entry, in its reserve. |
+| tab † | One segment of a tab bar. There is one tab for each child. |
+| chrome item † | One surface's worth of chrome, as a value: a key, an origin, a size and a picture. |
+| origin † | Where a chrome item sits: at an offset from a window, or at a position on the screen. |
+| picture † | What a chrome item shows: a list of fill and text steps. |
+| live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the stored plan asks for. |
+
+**Bindings, commands and appliers**
+
+| term | meaning |
+|---|---|
+| command | A named function that a key or the user can invoke. |
+| key binding | A key, identified by its keysym and modifier bits (DEC-003), mapped to a binding target. |
+| binding target | What a key binding invokes: a command or a keymap (DEC-004). |
+| keymap | A table of key bindings. The *active keymap* is the one a seat's keys are looked up in now. |
+| operation | One change to external state, as data. A pure decision produces it, and an applier carries it out (ADR-003). Examples: a river request for a window, a binding to create or destroy, a chrome item to update. |
+| applier | The thin layer that turns operations into protocol requests (ADR-003). |
+
+### Words owned elsewhere
+
+Each of these words keeps its owner's meaning, and orrery uses a different
+word for its own concept.
+
+| word | owner's meaning | orrery's word |
+|---|---|---|
+| node | river's scene node (`river_node_v1`) | container |
+| frame | a display frame in Wayland, and river's render sequence | container entry |
+| context (cairo) | a cairo drawing context | written "cairo context" |
+| size hint | a client's size constraints in Wayland | none |
+| `decoration_hint` | river's decoration request | none |
+| event handler | a method that handles a protocol event | rule handler, for orrery's |
+
+### Superseded usage
+
+Settled records use these older words. Read them as the current term.
+
+| older word | where | current term |
+|---|---|---|
+| node | ADR-004 before SL-003 | container |
+| current window | DEC-027 | focused window |
+| outer gap | DEC-036 | padding |
+| current focus | DEC-008 | focused window |
+| wrap (as the edit that makes containers) | SL-004 scope, before DEC-026 | group (wrap is a group of one) |
+| reserved strip, frame, anchor (of a chrome item), active and inactive colour | SL-005 drafts | reserve, container entry, origin, focused and unfocused colour |
+| tile (as exact rationals) | SL-003 design | tile (precision not part of the term) |
+
+### Changing the glossary
+
+- **A new term.** A slice design defines it in its "Defined terms" section.
+  At reconcile, the term is added here by a revision.
+- **A collision.** Whoever finds it records a ruling here. Living records and
+  code are then brought into line. A code rename that is too large to do then
+  is filed as a backlog item.
+
+## 7. Verification
+
+This spec is checked by review, not by tests. Design review checks each
+design's "Defined terms" section against § Terms: the section must add terms
+and must not redefine them. Reconcile adds the terms a slice introduced and
+removes the † marks when SL-005 closes. A periodic sweep of the living
+records and `src/` for the words in § Words owned elsewhere and § Superseded
+usage finds drift. Each hit is fixed or filed as a backlog item.
+
+## 8. Open Questions
+
+- **OQ-1: "action".** DEC-003 calls a binding's function an *action*.
+  PRD-001 says external programs "invoke actions". Is an action the same
+  thing as a command, or is it the external form of one? This blocks the
+  wording of PRD-001's external-control requirements (OQ-6 there).
+<!-- Number bare: OQ-1, OQ-2, … (glossary § reference forms). -->

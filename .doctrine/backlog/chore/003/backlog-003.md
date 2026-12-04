@@ -20,3 +20,12 @@ focus history, active child, edge, arrangement.
 
 The SL-003 design document carries a defined-terms section written with
 this glossary in mind; start from it.
+
+## Outcome (2026-12-04)
+
+Written as PRD-002 (`doctrine spec show PRD-002`). Rulings agreed with the
+user; SL-005's design took its four renames (frame → container entry,
+reserved strip → reserve, chrome anchor → origin, active/inactive colour →
+focused/unfocused). Living records brought into line: PRD-001 OQ-5, ADR-004's
+prior-art wording, `src/model/tree.lisp` docstring. Code renames left as
+CHR-007 (mailbox item → message) and CHR-008 (`entry-anchor`).

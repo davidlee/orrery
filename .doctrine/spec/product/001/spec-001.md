@@ -249,7 +249,7 @@ waited for.
   contexts) or per context? umbriel's are global; affects the scratchpad
   requirement's acceptance.
 - **OQ-5: Grid with more than four windows.** Extra windows overflow how:
-  a fifth cell row, a stack, or hidden behind a reachable indicator?
+  a fifth row, a stack, or hidden behind a reachable indicator?
 - **OQ-6: External control form.** QUE-002 (eval socket vs command protocol
   and CLI) settles the form of the external-control requirement (REQ-020).
 - **OQ-7: Attaching to the session WM.** QUE-001 (embedded REPL server,
