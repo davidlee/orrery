@@ -74,6 +74,9 @@ state, so a mode switch is WM state applied in a manage sequence) and ADR-003
   while a mode is active. gliver failed to re-arm in nested keymaps.
 - Risk: a bug that leaves a seat stuck in a key-eating mode makes the keyboard
   unusable. The cancel key and seat removal must always restore root.
+  Research found a second path to it: river sends no modifier snapshot, so a
+  Super released before `modifiers_watch` lands is never reported
+  (research.md X2).
 - Prior art: gliver (`~/.local/src/gliver`), surveyed in SL-002
   `research/raw/gliver-survey.md`.
 
