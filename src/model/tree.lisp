@@ -13,7 +13,7 @@
                         ((:children children-argument))
                  &aux (params (copy-list params-argument))
                       (children (copy-list children-argument)))))
-  "A node: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). The
+  "A container: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). The
 constructor copies the lists it is given; the readers return the stored lists,
 which are shared with the tree and must not be modified."
   (rule nil :type symbol :read-only t)
