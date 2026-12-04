@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 35
+slug = "handler-contract"
+title = "A rule handler answers for its own container; nil passes the question up"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A rule handler (move-edge, step, beside, entry) answers one question for its own container only. move-edge, step and beside answer nil to pass the question to the next container up; entry always answers a position (DEC-022, DEC-024, DEC-028)."
+tags = []
+acceptance_criteria = [
+  "rule-handler names the trait's handler when the rule declares one, else the default handler for that question.",
+  "A step, beside or move-edge answer of nil makes the caller climb to the next container on the lineage; no ancestor answering leaves the tree unchanged.",
+  "A move-edge answer eq to its container means the edge is that container's but cannot move: the climb stops and the tree is unchanged.",
+  "entry never answers nil.",
+  "No handler tests whether a sibling is a container; tree-move enters a container that a step answer names.",
+]

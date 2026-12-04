@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 36
+slug = "edit-targets"
+title = "A container-level edit names :root or a window"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A container-level edit names its target as :root or a window, resolved in one place. A window not in the tree leaves the tree unchanged; nil is a type error (DEC-020)."
+tags = []
+acceptance_criteria = [
+  "tree-set-rule and tree-set-param on :root change the root container, even when it is empty.",
+  "An edit naming a window that is not in the tree returns its input tree (eq).",
+  "An edit naming nil signals a type error; a window-level edit naming :root also signals a type error.",
+]

@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 34
+slug = "rule-contract"
+title = "A rule is a pure function named by a symbol, and its result is checked whole"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A rule is a pure function (children params rect active) -> placements, named by a symbol and called through that symbol at every evaluation. The evaluator checks its result as a whole before using any of it (ADR-004 §2, DEC-021)."
+tags = []
+acceptance_criteria = [
+  "Redefining a rule's function at the REPL changes the next plan without any other step.",
+  "A symbol with no declared traits is a working rule: no axis, not transparent, default handlers.",
+  "A result that is not a proper list of exactly one placement per child, or that holds a rect that cannot be sent to river, signals invalid-placements naming the rule.",
+  "A rule reads no focus, no WM state and no special variable for policy; the evaluator passes it the active child.",
+]

@@ -26,6 +26,16 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    tree edits. Draft from ADR-004, CPT-002..004, DEC-017..032, 035, and the
    SL-003 and SL-004 designs. Fold in SL-005's container entries and reserve
    when SL-005 reconciles.
+   **Done 2026-12-04: SPEC-002.** Spine `parent = SPEC-001`,
+   `descends_from = PRD-001`, component. Anchors: the eight arrangement
+   files in `src/model/` (item 5 for this spec). `src/commands/commands.lisp`
+   is cited, not anchored (user): settle at item 3. `style.lisp` and the
+   container entry's `reserve` are marked planned (SL-005). Requirements
+   REQ-034..038 (rule contract, handler contract, edit targets, canonical
+   form, plan complete and exact), pending, to be validated against tests
+   as item 7 does for SPEC-001. No new PRD-002 terms. Stale settled text
+   (CPT-003, CPT-004, ADR-004 §2, DEC-018) is listed in SPEC-002 § Concerns
+   and is owed at SL-004's reconcile.
 3. **SPEC "Input: seats, focus and key bindings"**, C4 component level,
    child of 1. Write it at SL-006's reconcile, not before, because SL-006
    is changing this area now. Draft from DEC-003..013 and the SL-002 and

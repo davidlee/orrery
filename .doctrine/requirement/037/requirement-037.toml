@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 37
+slug = "canonical-after-edit"
+title = "Every tree edit returns a tree in canonical form"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Every tree edit returns a tree in canonical form: no empty container and no transparent container with one child, except the root (ADR-004 §3-4). An edit that changes nothing returns its input."
+tags = []
+acceptance_criteria = [
+  "For every edit over the fixture catalogue and generated trees, the result satisfies an independent canonical-form predicate (not only 'normalise is a fixed point').",
+  "normalise is idempotent and never removes or collapses the root.",
+  "An edit that changes nothing returns its input tree (eq).",
+  "Each window occurs at most once in a tree after any edit.",
+]

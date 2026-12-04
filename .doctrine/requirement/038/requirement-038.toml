@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 38
+slug = "plan-complete-exact"
+title = "The plan is a pure, complete and exact function of its inputs"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "evaluate is a pure function of (tree, area, history, style). Its plan has exactly one window entry for each window in the tree, with integer rects rounded once at the leaf, and one container entry for each non-empty container (ADR-004 §5-6, DEC-035)."
+tags = []
+acceptance_criteria = [
+  "Every window in the tree has exactly one window entry, visible or hidden; the empty tree gives the empty plan.",
+  "Every window entry's rect has integer coordinates; under share-h and share-v the children's rects exactly partition their container's rect.",
+  "A hidden window keeps its rect; a window whose rounded rect has no area is hidden.",
+  "Each container's active child is derived from the focus history passed in (else its first child); the tree stores no focus.",
+  "The same inputs give the same entries; evaluation sends nothing and changes no state.",
+]

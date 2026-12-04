@@ -29,7 +29,7 @@ marked **planned** or listed under § Concerns as a gap.
 ```
 
 Placement in the corpus: this spec descends from PRD-001 and has no parent.
-The component specs, "Arrangement engine" and "Input: seats, focus and key
+The component specs, "Arrangement engine" (SPEC-002) and "Input: seats, focus and key
 bindings", take this spec as their parent (IMP-034). They own their own
 mechanism, and this spec names them only where the manage sequence calls
 into them.

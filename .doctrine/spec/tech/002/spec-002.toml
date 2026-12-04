@@ -1,0 +1,67 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 2
+slug = "arrangement-engine"
+title = "Arrangement engine"
+status = "draft"
+kind = "tech"
+category = "arrangement"
+c4_level = "component"
+parent = "SPEC-001"
+descends_from = "PRD-001"
+tags = ["layout", "tree", "rules", "plan"]
+responsibilities = [
+  "Hold each cell's arrangement as an immutable layout tree of containers, each with a rule, params and weighted children, kept in canonical form after every edit.",
+  "Define the rule contract: a pure placement function named by a symbol, with traits (axis, transparency) and four rule handlers (move-edge, step, beside, entry).",
+  "Provide the built-in rules share-h, share-v, master-stack and overlay.",
+  "Provide pure tree edits: insert (including beside a target, from the insertion hint), remove, swap, promote, group, directional move, edge resize, set rule, set param.",
+  "Evaluate a tree against an area and a focus history into the plan: window entries and container entries, in integer rects.",
+  "Answer plan queries: directional focus (plan-neighbour), a window's placement.",
+  "Turn a plan into operations: arrange-operations and render-operations.",
+]
+
+# Code this spec governs: the pure L1 arrangement files. The cell that stores
+# the tree and the plan (src/wm/cell.lisp) is SPEC-001's. Commands
+# (src/commands/commands.lisp) are cited, not anchored (user, 2026-12-04).
+# src/model/style.lisp is SL-005's, folded in at its reconcile.
+
+[[source]]
+language = "lisp"
+identifier = "src/model/tree.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/rule.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/builtin-rules.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/plan.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/geometry.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/direction.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/resize.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/lists.lisp"
+module = "orrery.model"
