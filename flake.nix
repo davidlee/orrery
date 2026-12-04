@@ -53,7 +53,7 @@
     projectEnv = pkgs: {
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
       # fontconfig (via cairo, and foot) sees exactly these fonts.
-      FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = fonts pkgs;};
+      FONTCONFIG_FILE = "${pkgs.makeFontsConf {fontDirectories = fonts pkgs;}}";
       # Where vendor/cl-wayland-client finds protocol XML (wayland.xml,
       # stable/river-*.xml, the wayland-protocols tree), so bindings match the
       # river in this shell. Named here, not left to XDG_DATA_DIRS.
