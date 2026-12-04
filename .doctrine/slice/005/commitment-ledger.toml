@@ -267,7 +267,7 @@ how = "scope fence checked at the end: empty input region, ring strips only, no 
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "the rest of the list (selection, cursor, overlays, window rules, smart gaps, rounded corners, Pango, floating, fullscreen, outputs) has no code to check against"
+note = "the rest of the list has no code to check against"
 
 [[commitment]]
 id = "C-15"
@@ -634,7 +634,7 @@ plan evaluated with it has the window entries today's evaluator gives.
 That is the regression guard for every existing layout test (DEC-037).
 '''
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-6", "PHASE-03/EX-4"]
-how = "existing layout tests keep expectations under a test-built style; corpus property after each layout phase"
+how = "existing layout tests keep expectations under the suite's zero style; corpus property after each layout phase"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -791,8 +791,8 @@ quote = '''
 (§ Configuration). It is a matter of taste and may change at any time,
 so no test reads it or its values (DEC-048); tests build their own
 '''
-satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-11/EX-2"]
-how = "default-style is *style*'s initial value; no test reads it (fixtures bind a test style; grep)"
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-10", "PHASE-11/EX-2"]
+how = "default-style is *style*'s initial value; runner overrides it; style-independence shows no test depends on it"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1498,8 +1498,8 @@ Every reader of the plan changes an accessor and nothing else.
 | `desired-chrome` | all three parts |
 | `evaluate-cell`, `replan`, `cell-remove-windows`, `make-cell` | answer or store `(make-plan)` where they have `'()` today |
 '''
-satisfied_by = ["PHASE-02/EX-4"]
-how = "readers change accessor; L2 stores (make-plan)"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-9"]
+how = "readers change accessor; L2 stores (make-plan); the test helper named plan-windows is renamed so the exported reader is not redefined"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2699,7 +2699,7 @@ quote = '''
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
 handler. **Ownership passes at the commit.** Until `emit-buffer`
 '''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "one handler per operation"
 needs = []
 gated_by = []
@@ -2720,10 +2720,10 @@ updates only, which cannot fail. Only then is a retired buffer that river
 has already released freed. From then on the surface owns its
 buffers, current and retired, and destroying the surface frees them all.
 '''
-satisfied_by = ["PHASE-10/EX-4"]
-how = "ownership passes when emit-buffer returns"
+satisfied_by = ["PHASE-10/EX-3", "PHASE-12/EX-1"]
+how = "slot updates when emit-buffer returns (EX-3); ownership by side of the commit (PHASE-12)"
 needs = ["C-323"]
-gated_by = []
+gated_by = ["PHASE-12/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2735,7 +2735,7 @@ quote = '''
 When an operation fails, the applier warns and cleans up by which side
 of the commit it stood:
 '''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "warn and clean up by side of the commit"
 needs = []
 gated_by = []
@@ -2754,10 +2754,10 @@ quote = '''
 | create or draw, after the commit | unmap the surface and put it on the `unmapped` list, as in the removal above; a draw's key also leaves the live table. The surface owns the new buffer and, for a draw, the retired old one; the next render destroys the surface and them with it. |
 | move | remove the live item |
 '''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
-how = "cleanup table; four injections with objects seen destroyed"
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3"]
+how = "cleanup table; unit-tested per branch; four injections with objects seen destroyed"
 needs = ["C-161", "C-324"]
-gated_by = []
+gated_by = ["PHASE-12/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2774,8 +2774,8 @@ Freeing a buffer clears each handle as it releases it, so a free that
 fails part way is finished by the next one and nothing is released
 twice.
 '''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
-how = "failure inside emit as before the commit; handles cleared as freed"
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3"]
+how = "failure inside emit as before the commit; partial free finished without double release"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2810,7 +2810,7 @@ does not request that render: in an idle session a failed item stays
 absent until something else causes a manage sequence. A fault that
 persists warns on every render.
 '''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-4"]
 how = "no render requested; a later render recreates (step 4)"
 needs = []
 gated_by = []
@@ -2848,10 +2848,10 @@ stateDiagram-v2
   retired --> [*]: its surface is destroyed
 ```
 '''
-satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-4"]
-how = "buffer state machine"
+satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-3", "PHASE-12/EX-1"]
+how = "buffer state machine: current, retired, released; prepared-buffer failure path in PHASE-12"
 needs = ["C-322"]
-gated_by = []
+gated_by = ["PHASE-12/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2900,7 +2900,7 @@ quote = '''
   unmap its side of the pool at any time; the server keeps its own
   mapping while it needs one.)
 '''
-satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-10"]
+satisfied_by = ["PHASE-10/EX-5", "PHASE-12/EX-5"]
 how = "surface first, then its buffers; late release ignored"
 needs = []
 gated_by = []
@@ -2918,7 +2918,7 @@ quote = '''
   is gone, because its surface was destroyed or a later attach replaced
   it (§ Applying operations, failure). River never showed it.
 '''
-satisfied_by = ["PHASE-10/EX-4"]
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-2"]
 how = "a never-committed buffer freed only after its pending attach is gone"
 needs = []
 gated_by = []
@@ -2934,7 +2934,7 @@ Freeing a buffer destroys the wl_buffer and the pool, unmaps the memory
 and closes the descriptor. The release handler is a one-line adapter in
 `river.lisp` that calls `release-buffer` in `chrome.lisp`.
 '''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5"]
+satisfied_by = ["PHASE-10/EX-5"]
 how = "freeing destroys buffer and pool, unmaps, closes; one-line release adapter"
 needs = []
 gated_by = []
@@ -3216,7 +3216,7 @@ quote = '''
 Decision: DEC-048. Four levels; most of the slice is checked without a
 compositor (REQ-024).
 '''
-satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3", "PHASE-10/EX-7", "PHASE-11/EX-3"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3", "PHASE-10/EX-7", "PHASE-12/EX-3", "PHASE-11/EX-3"]
 how = "pure tests and properties, painter tests, one headless test, one human check"
 needs = []
 gated_by = []
@@ -3232,8 +3232,8 @@ quote = '''
 style with a test helper; none reads `*style*`, `default-style` or
 their values. Editing the default style must break no test.
 '''
-satisfied_by = ["PHASE-02/EX-6", "PHASE-11/EX-2"]
-how = "fixtures and the headless kit use test styles; grep at the end"
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-10", "PHASE-11/EX-2"]
+how = "the runner sets a test style for the whole run; style-independence runs the suites under a different default and stays green"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3459,7 +3459,7 @@ quote = '''
 | `set-style` | two changes to different slots, queued before the WM thread runs either, both take effect |
 '''
 satisfied_by = ["PHASE-09/EX-3"]
-how = "two queued changes both take effect"
+how = "two queued changes from two threads both take effect, in a headless session"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3594,7 +3594,7 @@ through tab switches and tree edits. It must witness chrome on the real
 connection, since a session that survives with no chrome would
 otherwise pass:
 '''
-satisfied_by = ["PHASE-10/EX-7"]
+satisfied_by = ["PHASE-10/EX-7", "PHASE-12/EX-3"]
 how = "gaps, tabbed with a nested container, tab switches and tree edits"
 needs = []
 gated_by = []
@@ -3677,7 +3677,7 @@ quote = '''
    in the next render and both its buffers by then. Absence and a later recreate do
    not show this: a create that leaked its surface would pass them.
 '''
-satisfied_by = ["PHASE-10/EX-7"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "request observer sees each made object destroyed (F-2 teardown witness)"
 needs = ["C-163"]
 gated_by = []
@@ -3693,7 +3693,7 @@ quote = '''
    buffer, switches tabs so that it is replaced, and waits for the
    release of **that buffer**.
 '''
-satisfied_by = ["PHASE-10/EX-7"]
+satisfied_by = ["PHASE-12/EX-4"]
 how = "step 4: that buffer's release"
 needs = []
 gated_by = []
@@ -3756,12 +3756,12 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 `just` test and lint green with zero warnings (POL-001). The layer
 '''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-5", "PHASE-04/EX-6", "PHASE-05/EX-5", "PHASE-06/EX-6", "PHASE-07/EX-3", "PHASE-08/EX-4", "PHASE-09/EX-7", "PHASE-10/EX-9", "PHASE-11/EX-3"]
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-5", "PHASE-04/EX-6", "PHASE-05/EX-5", "PHASE-06/EX-6", "PHASE-07/EX-3", "PHASE-08/EX-4", "PHASE-09/EX-7", "PHASE-10/EX-9", "PHASE-12/EX-6", "PHASE-11/EX-3"]
 how = "every phase ends on just test and lint with zero warnings"
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "each phase's last exit carries the gate"
+note = "each phase's gate exit"
 
 [[commitment]]
 id = "C-225"
@@ -4009,7 +4009,7 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `t/` | new files for style, chrome and the painter; `t/plan.lisp`, `t/rules.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/direction.lisp`, `t/tree-literal.lisp`, `t/fixtures.lisp`, `t/headless.lisp`, `t/layers.lisp` change as § Verification says |
 '''
-satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-6", "PHASE-05/EX-5", "PHASE-08/EX-3", "PHASE-10/EX-7"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-6", "PHASE-05/EX-5", "PHASE-08/EX-3", "PHASE-10/EX-7", "PHASE-12/EX-2"]
 how = "test files new and changed as § Verification says"
 needs = []
 gated_by = []
@@ -4129,7 +4129,7 @@ quote = '''
 is per cell; titles are per window), POL-001, REQ-021 (met as
 § Drawing's failure rule; DEC-045 is the record), REQ-022 (chrome is
 '''
-satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7", "PHASE-11/EX-3"]
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-6", "PHASE-11/EX-3"]
 how = "POL-001 gate; REQ-021 as the failure rule, shown by the injections"
 needs = []
 gated_by = []
@@ -4145,8 +4145,8 @@ quote = '''
 rendering state sent in the render sequence; removal is unmapped in
 step with the frame), REQ-024.
 '''
-satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-8"]
-how = "REQ-022: chrome in the render sequence; ordering checked; removal unmapped"
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-8", "PHASE-10/EX-11"]
+how = "REQ-022: chrome in the render sequence; ordering and null-attach unmap checked"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4365,7 +4365,7 @@ quote = '''
   (DEC-039, DEC-040).
 '''
 satisfied_by = ["PHASE-04/EX-3", "PHASE-06/EX-2", "PHASE-04/EX-1"]
-how = "tabbed places as overlay below its reserved strip; one tab per child; overlay declares no reserve"
+how = "tabbed places as overlay below its reserve; one tab per child; overlay declares no reserve"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4381,7 +4381,7 @@ quote = '''
   publishes the style it used in the plan (DEC-036, DEC-041).
 '''
 satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-04/EX-2"]
-how = "plan-inputs is the only reader of *style*; evaluate insets, reserves and publishes its style"
+how = "plan-inputs is the only reader of *style*; evaluate insets, applies reserves and publishes its style"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4398,7 +4398,7 @@ quote = '''
   (DEC-041).
 '''
 satisfied_by = ["PHASE-06/EX-5", "PHASE-05/EX-1"]
-how = "desired-chrome from the stored plan returns items with key, anchor, size and picture"
+how = "desired-chrome from the stored plan returns chrome items with key, origin, size and picture"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4417,8 +4417,8 @@ quote = '''
   destroys their surfaces. `destroy-all-chrome` empties the table at
   teardown.
 '''
-satisfied_by = ["PHASE-10/EX-3"]
-how = "apply-chrome is the live table's only writer and records last"
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1"]
+how = "three writers named: apply-chrome records last (EX-3), destroy-window-chrome removes keys on reap (EX-6), destroy-all-chrome empties at teardown (EX-1)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4432,7 +4432,7 @@ quote = '''
 | ring | One band of a window's border: a width, a focused colour (the window is focused) and an unfocused colour. |
 '''
 satisfied_by = ["PHASE-01/EX-1"]
-how = "ring has width, active and inactive"
+how = "ring has width, focused and unfocused colours"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4446,7 +4446,7 @@ quote = '''
 | container entry | A container's entry in the plan: its rect, its reserve, whether it is visible, and its active child. |
 '''
 satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
-how = "frame struct with rect, strip, visible-p, active"
+how = "container-entry struct with rect, reserve, visible-p, active"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4474,7 +4474,7 @@ quote = '''
 | tab bar | The chrome drawn for a visible `tabbed` container. It is the container's reserve, moved in by the gap share so that it lines up with the border boxes below it. |
 '''
 satisfied_by = ["PHASE-06/EX-1"]
-how = "bar rect is the strip moved in by the gap shares"
+how = "bar rect is the reserve moved in by the gap shares"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4488,7 +4488,7 @@ quote = '''
 | chrome item | One surface's worth of chrome as a value: a key, an origin, a width, a height and a picture. |
 '''
 satisfied_by = ["PHASE-05/EX-1"]
-how = "chrome-item struct"
+how = "chrome-item struct with key, origin, size, picture"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4516,7 +4516,7 @@ quote = '''
 | origin | Where a chrome item sits: at an offset from a window, or at a screen position. |
 '''
 satisfied_by = ["PHASE-05/EX-1"]
-how = "(:window …) and (:screen …) anchors"
+how = "(:window …) and (:screen …) origins"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4560,7 +4560,7 @@ in the layout; a tab bar is drawn over it. A **strip** is always a ring
 strip: a chrome item along one edge of a window.
 '''
 satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-2"]
-how = "frame strip vs (:ring window edge) items: distinct names in code"
+how = "reserve (layout) vs ring strip (chrome item): distinct names in code"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4578,7 +4578,7 @@ quote = '''
   (reserved-p t))      ; takes space from the window
 '''
 satisfied_by = ["PHASE-01/EX-1"]
-how = "ring slots and defaults as quoted"
+how = "ring slots focused/unfocused and defaults as quoted"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4616,7 +4616,7 @@ quote = '''
 under any style.
 '''
 satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
-how = ":bar-height reserves a strip, tested under the zero style"
+how = ":bar-height reserves space, tested under the zero style"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4632,7 +4632,7 @@ quote = '''
 default style has none.
 '''
 satisfied_by = ["PHASE-05/EX-4", "PHASE-02/EX-5"]
-how = "a focus ring is a plain unreserved ring with transparent inactive colour (tested); default has none"
+how = "a focus ring is a plain unreserved ring with transparent unfocused colour (tested); default has none"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4670,7 +4670,7 @@ the rule `content` in place of the container's rect, and records
 rationals inside `content`, as today.
 '''
 satisfied_by = ["PHASE-04/EX-2"]
-how = "reserve on the rounded rect; content to the rule; strip to the frame"
+how = "reserve function on the rounded rect; content to the rule; reserve to the container entry"
 needs = ["C-283"]
 gated_by = []
 verdict = "proportionate"
@@ -4708,7 +4708,7 @@ quote = '''
 ```
 '''
 satisfied_by = ["PHASE-04/EX-3"]
-how = "tabbed, tab-strip and tabbed's traits"
+how = "tabbed, tab-reserve and tabbed's traits"
 needs = ["C-283"]
 gated_by = []
 verdict = "proportionate"
@@ -4725,7 +4725,7 @@ as high as the container's `:bar-height` param, or the style's bar
 height when the param is unset. The bar height is therefore the exact
 '''
 satisfied_by = ["PHASE-04/EX-3"]
-how = "strip height from param, else style"
+how = "reserve height from param, else style"
 needs = ["C-286"]
 gated_by = []
 verdict = "proportionate"
@@ -4740,7 +4740,7 @@ height of the reserve in pixels. A rect lower than that is all reserve:
 the content has no height and the children are hidden.
 '''
 satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
-how = "a rect lower than the bar is all strip; tested"
+how = "a rect lower than the bar is all reserve; tested"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4780,7 +4780,7 @@ quote = '''
   container's rect when that is lower.
 '''
 satisfied_by = ["PHASE-04/EX-5"]
-how = "strip exactly the bar height, or the rect when lower"
+how = "reserve exactly the bar height, or the rect when lower"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4801,7 +4801,7 @@ struct with three parts.
   (style nil))      ; the style the plan was evaluated with
 '''
 satisfied_by = ["PHASE-02/EX-2"]
-how = "plan struct with windows, frames, style"
+how = "plan struct with windows, containers, style"
 needs = ["C-280"]
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
@@ -4821,7 +4821,7 @@ quote = '''
 ```
 '''
 satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-2"]
-how = "frame struct; strip filled by reserves"
+how = "container-entry struct; reserve filled by reserve functions"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4854,7 +4854,7 @@ quote = '''
   do not use it (§ Desired chrome).
 '''
 satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
-how = "bar keys are ordinals; containers used within one plan only"
+how = "bar keys are ordinals; containers in entries used within one plan only"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4885,8 +4885,8 @@ quote = '''
   reserve are not called, as today. Only the root can be empty, so an
   empty desktop shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
 '''
-satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
-how = "no frame for an empty root; rule not called"
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7", "PHASE-04/EX-2"]
+how = "no container entry for an empty root; neither rule nor reserve called"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4901,7 +4901,7 @@ The slot is named `containers`, as DEC-035 words it. Its elements are
 container entries, not containers.
 '''
 satisfied_by = ["PHASE-02/EX-2"]
-how = "slot named frames"
+how = "slot named containers; elements are container entries"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4940,7 +4940,7 @@ quote = '''
 | picture | a list of steps, painted in order | below |
 '''
 satisfied_by = ["PHASE-05/EX-1"]
-how = "key, anchor, size and picture forms"
+how = "key, origin, size and picture forms"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4957,7 +4957,7 @@ A `:text` step draws `string` on one line, starting at the left of its
 rect, centred vertically, and clipped to the rect.
 '''
 satisfied_by = ["PHASE-05/EX-1", "PHASE-08/EX-2"]
-how = "integer item-relative coordinates; text one line, left, centred, clipped"
+how = "integer chrome-item-relative coordinates; text one line, left, centred, clipped"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4974,7 +4974,7 @@ strings with case and windows by identity, which is what redraw detection needs
 (DEC-041's note). An item with no area is never returned.
 '''
 satisfied_by = ["PHASE-05/EX-1", "PHASE-07/EX-2"]
-how = "items compare with equal; case-only title change draws; no item without area"
+how = "chrome items compare with equal; case-only title change draws; none without area"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4992,7 +4992,7 @@ quote = '''
   window has no strips.
 '''
 satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
-how = "one fill per ring; focus colours; no step for zero width or transparent; T = 0 no strips"
+how = "one fill per ring; focused/unfocused colours; no step for zero width or transparent; T = 0 no strips"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5010,7 +5010,7 @@ quote = '''
   position. That is the only use of `size-of` (DEC-050).
 '''
 satisfied_by = ["PHASE-05/EX-3"]
-how = "offset = planned position minus actual (align) position"
+how = "origin offset = planned position minus actual (align) position"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5045,7 +5045,7 @@ reserved ring width outside it (the **outer band**; 2 in the default
 style).
 '''
 satisfied_by = ["PHASE-06/EX-1"]
-how = "one bar per visible frame with a strip with area"
+how = "one bar per visible container entry with a reserve with area"
 needs = ["C-286", "C-292"]
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -5067,7 +5067,7 @@ y: reserve top + before    to   reserve bottom + before + O,
 ```
 '''
 satisfied_by = ["PHASE-06/EX-1"]
-how = "bar rect formula"
+how = "bar rect formula from the reserve"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5084,7 +5084,7 @@ high as its reserve, the bar is the reserve inset on all four sides,
 and there is no outer band.
 '''
 satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
-how = "bar inside its frame inset by the shares; short-pane test"
+how = "bar inside its container's rect inset by the shares; short-pane test"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5104,7 +5104,7 @@ inner ring on its top strip. A descendant bar whose planned top lies there start
 bar fills the band, and one inner-ring line separates the two (DEC-040).
 '''
 satisfied_by = ["PHASE-06/EX-4"]
-how = "descendant windows and bars give way"
+how = "descendant windows and descendant bars give way"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5137,7 +5137,7 @@ quote = '''
    unfocused colours.
 '''
 satisfied_by = ["PHASE-06/EX-2"]
-how = "outer rings top, left, right; colour by container holding focus"
+how = "outer rings top, left, right; focused/unfocused by the container holding focus"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5172,7 +5172,7 @@ quote = '''
   holds `N` other windows, ` +N` follows.
 '''
 satisfied_by = ["PHASE-06/EX-3"]
-how = "container child: active descendant plus \" +N\""
+how = "container child: active descendant read from container entries, plus \" +N\""
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5190,7 +5190,7 @@ quote = '''
   much an edit redraws.
 '''
 satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
-how = "(:bar n) in frame order; ordinals tested"
+how = "(:bar n) in container-entry order; ordinals tested"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5284,7 +5284,7 @@ quote = '''
   for an item whose content is already right.
 '''
 satisfied_by = ["PHASE-07/EX-1", "PHASE-10/EX-3"]
-how = "draw carries the anchor; the applier places before it emits"
+how = "draw carries the origin; the applier places before it emits"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5302,7 +5302,7 @@ quote = '''
   (DEC-042, DEC-043).
 '''
 satisfied_by = ["PHASE-07/EX-1", "PHASE-06/EX-1", "PHASE-07/EX-2"]
-how = "no hide; hidden frame has no bar; later ordinals shift"
+how = "no hide; a container no longer visible has no bar; later ordinals shift"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5339,7 +5339,7 @@ bar is a shell surface with a node. `session` binds `wl_compositor` and
 list.
 '''
 satisfied_by = ["PHASE-10/EX-1"]
-how = "globals destroyed after the live chrome at teardown"
+how = "globals destroyed after destroy-all-chrome has destroyed the live and unmapped chrome"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5358,8 +5358,8 @@ quote = '''
 ;; effect, and it replaces an attach left pending by a failed emit.
 ```
 '''
-satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-8"]
-how = "emit-buffer order and sole sync sender; ordering checked on the connection"
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-8", "PHASE-10/EX-11"]
+how = "emit-buffer order, sole sync sender, null attach with no buffer; ordering and null attach checked on the connection"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5377,8 +5377,8 @@ quote = '''
 | `(:move item)` | place it; record the item |
 | `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
 '''
-satisfied_by = ["PHASE-10/EX-3"]
-how = "the operation steps"
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-11"]
+how = "the operation steps; destroy's null attach observed"
 needs = ["C-152", "C-322", "C-317"]
 gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
@@ -5400,8 +5400,8 @@ the next render sequence's chrome step, when nothing shows them. If no
 render follows, they wait, unmapped; teardown destroys them. A surface
 that never committed a buffer is destroyed at once.
 '''
-satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1", "PHASE-10/EX-7"]
-how = "unmap now, destroy next render, teardown; observed in the headless test"
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1", "PHASE-10/EX-7", "PHASE-10/EX-11"]
+how = "null-attach unmap now, destroy next render, teardown; observed in the headless test"
 needs = ["C-322"]
 gated_by = []
 verdict = "proportionate"
@@ -5418,7 +5418,7 @@ live table, and happens last: the table never claims content that was
 not committed.
 '''
 satisfied_by = ["PHASE-10/EX-3"]
-how = "place and record"
+how = "place by origin kind; record last"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5437,10 +5437,10 @@ fails too, the surface is destroyed at once. It may then vanish one
 frame early, which is better than a stale item or a lost session. Other
 operations proceed. The item is then absent, never stale or misplaced.
 '''
-satisfied_by = ["PHASE-10/EX-4"]
-how = "remove the live item; destroy at once if that emit fails"
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-2", "PHASE-12/EX-3"]
+how = "remove the live item by a null-attach emit; destroy at once if that emit fails; unit-tested per branch"
 needs = ["C-324"]
-gated_by = []
+gated_by = ["PHASE-12/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -5458,7 +5458,7 @@ key from the live table. The next render then has nothing live for that
 window.
 '''
 satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
-how = "reap destroys strips first without unmap; the headless test closes a window"
+how = "reap calls destroy-window-chrome first; strips destroyed without unmap, keys removed; checked after a closed window"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5473,8 +5473,8 @@ quote = '''
 and `tabbed` join the facade's exports. The README gains a section on
 configuration.
 '''
-satisfied_by = ["PHASE-09/EX-5", "PHASE-01/EX-6", "PHASE-11/EX-1"]
-how = "facade exports; README configuration section"
+satisfied_by = ["PHASE-09/EX-5", "PHASE-01/EX-6", "PHASE-04/EX-6", "PHASE-11/EX-1"]
+how = "facade exports (style surface, set-style, tabbed); README configuration section"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5490,7 +5490,7 @@ quote = '''
 - `chrome-literal` and `is-chrome`: chrome items as readable forms, with
 '''
 satisfied_by = ["PHASE-02/EX-6"]
-how = "plan literals gain frames and style"
+how = "plan literals gain container entries and compare the style"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5535,7 +5535,7 @@ quote = '''
 | container entries | pre-order; rects; inherited visibility; active child; no container entry for an empty root |
 '''
 satisfied_by = ["PHASE-02/EX-7"]
-how = "frames cases"
+how = "container entry cases"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5563,7 +5563,7 @@ quote = '''
 | keys | bar ordinals follow the order of the container entries |
 '''
 satisfied_by = ["PHASE-06/EX-5"]
-how = "ordinals follow frame order"
+how = "ordinals follow container-entry order"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5580,8 +5580,8 @@ quote = '''
    `emit-buffer` returns on a redraw. Each time the chrome item is
    absent from the live table, the WM warns and stays connected. A live surface is
 '''
-satisfied_by = ["PHASE-10/EX-7"]
-how = "step 3: four injection points; absent, warned, connected"
+satisfied_by = ["PHASE-12/EX-3"]
+how = "step 3: four injection points (the fourth pinned after the ownership transfer); absent, warned, connected"
 needs = ["C-163"]
 gated_by = []
 verdict = "proportionate"
@@ -5596,7 +5596,7 @@ quote = '''
    unmapped in that render and destroyed in the next; river accepts
    both, for a decoration and for a shell surface. The test observes the
 '''
-satisfied_by = ["PHASE-10/EX-7"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "unmapped then destroyed, for a decoration and a shell surface (the two redraw injections)"
 needs = ["C-163"]
 gated_by = []
@@ -5611,7 +5611,7 @@ quote = '''
 | `src/model/builtin-rules.lisp` | add `tabbed`, `tab-reserve` and the `tabbed` traits |
 '''
 satisfied_by = ["PHASE-04/EX-3"]
-how = "tabbed, tab-strip, traits"
+how = "tabbed, tab-reserve, traits"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5638,8 +5638,8 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, `destroy-window-chrome`, `destroy-all-chrome`; the last two and `apply-chrome` are the only writers of the live table |
 '''
-satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
-how = "wm/chrome.lisp contents incl. window chrome and all-chrome destruction"
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-12/EX-1"]
+how = "wm/chrome.lisp contents; the three writers; failure rule in PHASE-12"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5653,7 +5653,7 @@ quote = '''
 | `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` calls `destroy-window-chrome` first; `render` applies chrome and restacks the bars |
 '''
 satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-10/EX-1", "PHASE-10/EX-6"]
-how = "wm.lisp changes"
+how = "wm.lisp changes; reap calls destroy-window-chrome"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5667,7 +5667,7 @@ quote = '''
 | `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; at teardown, `destroy-all-chrome`, then the globals |
 '''
 satisfied_by = ["PHASE-10/EX-1"]
-how = "session binds and tears down"
+how = "session binds; teardown destroy-all-chrome then globals"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -5716,12 +5716,12 @@ quote = '''
   surface; a synced commit of a null attach unmaps a decoration, as the
   prototype saw it unmap a shell surface (§ Drawing).
 '''
-satisfied_by = ["PHASE-10/EX-10"]
+satisfied_by = ["PHASE-12/EX-5"]
 how = "notes record what the headless run showed for each inference"
 needs = []
 gated_by = []
 verdict = "weak"
-note = "the test sees a null synced commit on a decoration accepted, not seen to unmap; EX-10 records which"
+note = "the test sees a null-attach synced commit on a decoration accepted, not necessarily seen to unmap; PHASE-12/EX-5 records which"
 
 [[commitment]]
 id = "C-345"
@@ -5733,7 +5733,7 @@ quote = '''
   absent in an idle session (DEC-051). A window larger than its tile
   overflows it, and its rings stay on the planned box (DEC-050).
 '''
-satisfied_by = ["PHASE-09/EX-2", "PHASE-10/EX-4", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-09/EX-2", "PHASE-12/EX-1", "PHASE-05/EX-3"]
 how = "accepted risks realised as designed: use_ssd only; absent after a fault; rings on the planned box"
 needs = []
 gated_by = []
@@ -5749,12 +5749,12 @@ quote = '''
   destroys their surfaces. `destroy-all-chrome` empties the table at
   teardown.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-1"]
+how = "destroy-window-chrome removes keys on reap; destroy-all-chrome empties the table at teardown"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-347"
@@ -5765,12 +5765,12 @@ quote = '''
   `src/wm/chrome.lisp`, write the live table, and nothing else does:
   `apply-chrome`, `destroy-window-chrome` and `destroy-all-chrome`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "the live table's three writers named in src/wm/chrome.lisp"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-348"
@@ -5781,12 +5781,12 @@ quote = '''
 ;; damage. The null attach unmaps the surface when the commit takes
 ;; effect, and it replaces an attach left pending by a failed emit.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-11"]
+how = "null attach with no buffer; asserted on the connection with a control"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-349"
@@ -5795,12 +5795,12 @@ source = { section = "sec-08", heading = "Drawing and the render sequence" }
 quote = '''
 As it destroys each surface, it removes that
 key from the live table.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
+how = "keys removed as surfaces are destroyed; checked after reap"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-350"
@@ -5810,12 +5810,12 @@ quote = '''
 `destroy-all-chrome` has destroyed the live chrome and the `unmapped`
 list.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "teardown: destroy-all-chrome, then the globals"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-351"
@@ -5823,12 +5823,12 @@ kind = "explicit"
 source = { section = "sec-09", heading = "Windows and configuration" }
 quote = '''
 and `tabbed` join the facade's exports.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-6"]
+how = "tabbed joins the facade; t/layers.lisp follows"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-352"
@@ -5836,12 +5836,12 @@ kind = "explicit"
 source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 the last two and `apply-chrome` are the only writers of the live table'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "only apply-chrome, destroy-window-chrome and destroy-all-chrome write the table"
 needs = []
 gated_by = []
-verdict = ""
-note = "added by the design revision (run rev 61); the planner fills it"
+verdict = "proportionate"
+note = ""
 
 [[variance]]
 commitment = "C-04"
@@ -6586,7 +6586,7 @@ proves = ["PHASE-01/EX-6"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
-proves = ["PHASE-02/EX-1"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-9"]
 
 [[proof]]
 criterion = "PHASE-02/VT-2"
@@ -6601,12 +6601,24 @@ criterion = "PHASE-02/VT-4"
 proves = ["PHASE-02/EX-6"]
 
 [[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-6"
+proves = ["PHASE-02/EX-10"]
+
+[[proof]]
 criterion = "PHASE-02/VA-1"
-proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-9"]
 
 [[proof]]
 criterion = "PHASE-02/VA-2"
 proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-10", "PHASE-02/EX-6"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
@@ -6638,6 +6650,10 @@ proves = ["PHASE-04/EX-4"]
 
 [[proof]]
 criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
 proves = ["PHASE-04/EX-6"]
 
 [[proof]]
@@ -6713,6 +6729,10 @@ criterion = "PHASE-09/VT-4"
 proves = ["PHASE-09/EX-6"]
 
 [[proof]]
+criterion = "PHASE-09/VT-5"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
 criterion = "PHASE-09/VA-1"
 proves = ["PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-09/EX-5", "PHASE-09/EX-6"]
 
@@ -6722,7 +6742,7 @@ proves = ["PHASE-09/EX-7"]
 
 [[proof]]
 criterion = "PHASE-10/VT-1"
-proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8"]
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8", "PHASE-10/EX-11"]
 
 [[proof]]
 criterion = "PHASE-10/VT-2"
@@ -6738,15 +6758,35 @@ proves = ["PHASE-10/EX-9"]
 
 [[proof]]
 criterion = "PHASE-10/VA-3"
-proves = ["PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
-
-[[proof]]
-criterion = "PHASE-10/VA-4"
-proves = ["PHASE-10/EX-10"]
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
 
 [[proof]]
 criterion = "PHASE-10/VA-5"
 proves = ["PHASE-10/EX-9"]
+
+[[proof]]
+criterion = "PHASE-10/VA-6"
+proves = ["PHASE-10/EX-11"]
+
+[[proof]]
+criterion = "PHASE-12/VT-1"
+proves = ["PHASE-12/EX-1", "PHASE-12/EX-2"]
+
+[[proof]]
+criterion = "PHASE-12/VT-2"
+proves = ["PHASE-12/EX-3", "PHASE-12/EX-4"]
+
+[[proof]]
+criterion = "PHASE-12/VA-1"
+proves = ["PHASE-12/EX-1"]
+
+[[proof]]
+criterion = "PHASE-12/VA-2"
+proves = ["PHASE-12/EX-5"]
+
+[[proof]]
+criterion = "PHASE-12/VA-3"
+proves = ["PHASE-12/EX-6"]
 
 [[proof]]
 criterion = "PHASE-11/VA-1"
