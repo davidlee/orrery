@@ -307,6 +307,10 @@ Preflight:
 - PHASE-07 · docs: also refreshed the README file-map rows for rule.lisp and resize.lisp and the `*new-window-position*` bullet (hint overrides it) · stale after this slice; EX-6 file map · decided
 - PHASE-07 · fresh Opus review F-1..F-6 all accepted and fixed: F-1 `define-side-commands` names independent of `*print-case*` (test added); F-2 one focus loop in the fixtures; F-3 "primary seat's focus" in split docstring and README; F-4 direction.lisp file-map row; F-5 two-seat move test now separates primary/invoking/first/last; F-6 Next/Prior = Page Down/Up · /feedback on evidence · decided
 - PHASE-07 · stale README items left alone: § Status (pre-SL-004), `master-and-stack` missing from the built-in rule lists · out of phase scope; for /close's doc sweep · deferred
+- PHASE-08 · one Opus worker wrote the three tests and the control script; no src change was needed · charter F worker plan · decided
+- PHASE-08 · `spawn-recording-window` waits for the window in the tree (not only `wm-windows`) and returns `(values file window)` · `install-tree` replaces the tree, and a window adopted after it would be inserted twice; existing callers use the first value · decided
+- PHASE-08 · test 2 presses `Super+Shift+Right` instead of calling `move-right`, so it also covers the binding; its control set has both `tree-move` no-op and the key unbound · VA-1 names either · decided
+- PHASE-08 · fresh review skipped (discretionary): orchestrator read every test for passive observation and discrimination; each test also fails under the pre-slice binding (test 2: old `Super+Shift+Right` = swap-next gives a non-flat layout; test 3: old focus-next reaches c), and all four controls bite · decided
 
 ## PHASE-01 verification (2026-12-04)
 
@@ -377,6 +381,70 @@ Preflight:
 - `verify-vt 4`: PHASE-01..07 VTs all PASS (PHASE-08 FAIL/UNATTRIBUTABLE, not started).
 - Workers: Sonnet red 1-10 (clean); Opus red 11-20 (clean; found the split-down/split-up trap); Opus green (clean, one pass); Sonnet docs (thin on project-orientation; orchestrator completed it); Opus fresh review (0 blocker/major, 3 minor, 3 nit); Sonnet review fixes (clean).
 
+## PHASE-08 verification (2026-12-04)
+
+- Commit 457718a3 `test(SL-004): PHASE-08 headless river tests: split, move out, Super+Right` (t/headless.lisp, t/arrangement.lisp, t/bindings.lisp only); record-delta `--start 457718a3^ --end 457718a3`. PHASE-08 stays `in_progress`: VH-1 (EX-6) is the human's.
+- EX-4 / VA-2 (host, orchestrator re-run): `just gate` 1966 checks, 0 fail, lint 0 warnings; `just integration` 162 checks, 0 fail (was 151), ~14 s; output shows SPLIT-DOWN-PUTS-THE-NEXT-WINDOW-BELOW-THE-FOCUSED-ONE, MOVE-RIGHT-TAKES-THE-WINDOW-OUT-OF-ITS-COLUMN, SUPER-RIGHT-FOCUSES-THE-WINDOW-ON-THE-RIGHT-IN-COLUMN-IN-ROW. Worker ran integration three more times: no flakes.
+- Tests (read): each sets up inside `in-wm-settled` (install a tree literal over the real windows, focus, and for test 1 `split-down`), then acts (spawn / press) and observes only the passive observer (sizes keyed to proxies, manage count, a new proxy) or client files. No `in-wm` after any action. Expected sizes come from a pure evaluation of an explicit literal in the WM's area, never the stored plan; tests 1 and 2 assert the expected sizes differ from the alternative (unhinted three columns; the column before the move).
+- VA-1 controls (loaded-image swaps / keymap rebind, restored in unwind-protect; script `.doctrine/state/slice/004/phase-08-controls.lisp`, gitignored; run by worker twice and by orchestrator once, same result): adopt takes the hint but ignores it → test 1 FAILS ("the windows never reported (… 640 720) (… 640 360) (… 640 360)"); `tree-move` a no-op → test 2 FAILS ("after the move the windows never reported (… 427 720) (… 426 720) (… 427 720)"); `Super+Shift+Right` unbound → test 2 FAILS (same); `Super+Right` → `focus-next` → test 3 FAILS ("the text reached c, next in tree order"; marker never reached d). Restored: all three pass.
+- VA-3: `jj diff --from fd768057 --to 457718a3 --stat` over src/model/geometry.lisp, src/model/lists.lisp, src/wm/seat.lisp, src/wm/bindings.lisp, src/river/, src/session/ and src/model/plan.lisp: 0 files changed. t/plan.lisp: one change across the slice (bc9e5958, PHASE-01), `tree-set-rule tree nil` → `:root` in one test's setup (EX-6's allowed nil → `:root`); no assertion changed; plan tests pass in the gate.
+- `verify-vt 4`: all 19 VTs PASS (PHASE-01..08).
+- Workers: Opus tests + controls (clean, first run green; no src change needed). No review (autonomy log).
+
+## PHASE-08 human check (VH-1)
+
+Pending: the human's. Record the outcome here (date, pass/fail per step,
+anything surprising). Keys are the default root keymap
+(`src/commands/commands.lisp`, `defkeymap`).
+
+Setup:
+1. `just nested`; note the `WAYLAND_DISPLAY` it prints.
+2. In a SLY REPL from the repo: `(asdf:load-system "orrery")`,
+   `(orrery:start :display "wayland-N")`.
+3. Four translucent terminals, a b c d in that order (each opens after the
+   focused one): four times `(orrery:spawn "foot -o colors.alpha=0.7")`.
+   The root starts as `master-stack`.
+4. `Super+Shift+w` (cycle-root-rule) once: root becomes `share-h`. See four
+   equal columns a b c d.
+
+Build `tabs-in-row` by hand (group and cycle-rule):
+5. Focus b with `Super+Left`/`Super+Right` (focus by geometry; d, the
+   newest, starts focused).
+6. `Super+Alt+Shift+Right` (group-right): b and c go into a new `share-h`
+   group of weight 2. See a and d narrower; b and c split the middle half.
+7. With b focused, `Super+w` (cycle-rule on b's container) twice:
+   `share-h` → `share-v` (b above c) → `overlay`. See one tab (b, focused)
+   filling the middle half; c hidden. Through the translucency nothing of c
+   shows behind b (hidden, not stacked).
+   Note: pressing group again inside the tabs nests a new container instead
+   of adding to the tabs: an opaque rule always nests (PHASE-04 review F-8;
+   conforms to the design).
+
+Move a tab out and back:
+8. Focus b, `Super+Shift+Right` (move-right): b leaves the tabs and becomes
+   its own column right of them; the tabs show c alone.
+9. `Super+Shift+Left` (move-left): b re-enters the tabs (lands after the
+   most recently focused tab, `*entry-position*` `:after-recent`) and stays
+   focused, so it is the tab shown.
+
+Split in each direction (the hint holds for the next new window only, and
+only while the window it names keeps the focus):
+10. Focus a, `Super+Alt+Down` (split-down), then `Super+Return` (a plain
+    foot): the new window opens below a, in a's column.
+11. Repeat from the new window with `Super+Alt+Up`, `Super+Alt+Left`,
+    `Super+Alt+Right`: each new window opens on that side of the focused
+    one, sharing its tile.
+12. `Super+Left/Right/Up/Down`: focus moves to the window on that side on
+    screen, not in tree order; no wrap at the edges.
+
+Resize a tab:
+13. Focus the shown tab, `Super+Ctrl+Right` (grow-right) a few times: the
+    tab group's right edge moves right and the column beyond it narrows (the
+    overlay has no edge of its own, so the resize climbs to the row).
+    `Super+Ctrl+Shift+Right` (shrink-right) moves it back.
+
+Pass: every step shows what it says. A miss is a finding for /audit.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -390,10 +458,14 @@ IMP-028. RSK-001 (updated). Slice scope amended.
 ### Learned
 
 See § Design triage, § Design inquiry notes, § Drafting notes above.
+Headless tests: build a known layout by installing a tree literal over the
+real windows (`install-tree`, t/headless.lisp) inside `in-wm-settled`, then
+act and watch only the observer; predict sizes from the literal, not the
+stored plan (§ PHASE-08 verification).
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); next PHASE-08. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. Stale README § Status and `master-and-stack` omissions (PHASE-07, for /close).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); PHASE-08 tests done (457718a3), in_progress pending VH-1 (checklist in § PHASE-08 human check); then /audit. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. Stale README § Status and `master-and-stack` omissions (PHASE-07, for /close).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
