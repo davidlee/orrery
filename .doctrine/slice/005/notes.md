@@ -267,8 +267,10 @@ RV ledger exists for it, so dispositions are here.
   caller's thread and merges on the WM thread (sec-03, sec-09).
 - F3 (bare one-child `overlay` against REQ-025 criterion 3): the conflict
   is real (REQ-025 text read). DEC-039 and DEC-040 are user decisions that
-  accept a bare one-window overlay. OPEN: put to the user, revise REQ-025
-  or collapse bare singletons. PRD-001 §2's "overlay ... under a tab bar"
+  accept a bare one-window overlay. Ruled by the user (reply "1." to the
+  two options): REQ-025 criterion 3 is revised at reconcile; `overlay` is
+  not made transparent. In sec-11 § Governance. Reconcile owes the REQ-025
+  revision beside those DEC-049 lists. PRD-001 §2's "overlay ... under a tab bar"
   is added to the reconcile revisions either way (sec-11).
 - F4 (properties fail on clamped tiles; half-pixel reserves): accepted;
   CL rounding reproduced. Properties restated over tiles and windows with
@@ -301,6 +303,6 @@ fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) �
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- F3: REQ-025 criterion 3 against bare overlay, user ruling owed — see § Feedback on the draft
+- reconcile owes a REQ-025 criterion 3 revision (user ruling on F3) — see § Feedback on the draft
 - user read of the draft, then the move to reviewing
 - IMP-029 — stable container ids (deferred)

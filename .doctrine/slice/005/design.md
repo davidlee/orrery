@@ -1170,8 +1170,15 @@ desired chrome and reconcile are L1; the applier decides nothing),
 ADR-004 (one published plan; chrome derives from it), ADR-005 (the plan
 is per cell; titles are per window), POL-001, REQ-021 (met as
 § Drawing's failure rule; DEC-045 is the record), REQ-022 (chrome is
-rendering state sent in the render sequence), REQ-024, REQ-025
-criterion 3 (a one-tab bar is drawn).
+rendering state sent in the render sequence; removal is unmapped in
+step with the frame), REQ-024.
+
+**REQ-025 criterion 3 is not met as written** (user, 2026-12-04). It
+allows a single-window container only when it is visibly one. A
+`tabbed` container meets it: its bar is drawn for one tab. A bare
+`overlay` that is left with one window does not: SL-004 keeps it, and it
+has no bar (DEC-039). The user accepts that and the criterion is
+revised; `overlay` is not made transparent.
 
 Text this design makes stale. One revision is written at
 reconciliation, once the code exists; until then this design is the
@@ -1181,6 +1188,7 @@ authority for the difference (DEC-049).
 |---|---|
 | ADR-004 §2 | a rule may declare a `reserve` trait; a `tabbed` row; the evaluator takes a style and insets leaves; the `overlay` row is unchanged |
 | ADR-004 §6 and CPT-004 | the plan is a struct of window entries, frames and the style, against SL-004's revised text |
+| REQ-025 criterion 3 | a single-window `overlay` container may remain without a visible sign; a `tabbed` one shows its one-tab bar |
 | PRD-001 §2 | "an `overlay` container shows one child at a time under a tab bar": the bar belongs to `tabbed`; `overlay` has none (DEC-039) |
 
 Dated notes already stand on DEC-025, DEC-035, DEC-036, DEC-038,
