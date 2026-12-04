@@ -37,6 +37,10 @@ In scope (this spec's requirements):
 - Key bindings, pointer move/resize of floating windows, spawning programs.
 - Configuration by a Lisp init file and live edits from a REPL.
 - Multiple outputs, hot-plug, and space reserved by panels.
+- Tabbed containers: an `overlay` container shows one child at a time under
+  a tab bar drawn by the WM; a container with one tab stays visibly a
+  container. Window chrome: borders marking focus, gaps between tiles, and
+  server-side decorations.
 - A way for external programs to list state, invoke actions and follow
   state changes (bars, usage metrics).
 
@@ -47,17 +51,16 @@ Later (not required for v1; candidates for revision of this spec):
   indicator, context name).
 - Tags, or viewing several contexts at once (see §8).
 - Binding modes (separate keymaps), animations, an overview.
-- Tabbed and stacked containers: one window shown, with a title bar per
-  window in a row (tabbed) or a list (stacked). A container with a single
-  tab stays visibly a container. Needs title bars drawn by the WM (the
-  overlays above). Wanted soon after v1 (§8 OQ-9).
+- Stacked containers: one window shown, with a title bar per window in a
+  list. Needs WM-drawn title bars (§8 OQ-9).
 - Pinned windows: a window shown in every context. See §8 OQ-10.
 - Pointer resize of tiled windows (DEC-017 defers it; v1 resizes by key).
 - Empty containers that persist without a window.
 
 Out of scope:
 
-- Compositing, rendering, input device configuration, session locking and
+- Compositing and rendering of client surfaces, input device configuration,
+  session locking and
   layer-shell surfaces themselves: river owns these.
 - Compositors other than river; Lisp implementations other than SBCL.
 - Desktop shell features (bar, notifications, launcher): provided by other
@@ -258,6 +261,8 @@ waited for.
   tabbed containers in umbriel today. If they are part of the daily
   workflow gate (§5), they and the WM-drawn title bars they need move from
   "Later" into scope. **Resolved 2026-12-03 (author):** not before v1;
-  wanted soon after. They stay in "Later".
+  wanted soon after. They stay in "Later". **Amended 2026-12-04 (author):**
+  tabbed containers moved into scope; SL-004 builds the structure, SL-005
+  draws the bar. Stacked containers stay in Later.
 - **OQ-10: Pinned windows and scratchpads.** A pinned window shows in every
   context; so does a global scratchpad (OQ-4). One mechanism or two?
