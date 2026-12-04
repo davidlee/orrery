@@ -12,19 +12,19 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/builtin-rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/rule.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/geometry.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/tree.lisp"
@@ -32,7 +32,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/foreign/**"
@@ -44,27 +44,67 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/river/river.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/session.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "orrery.asd"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "README.md"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/style.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/foreign/cairo.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/foreign/shm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/paint.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = ".doctrine/project-orientation.md"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

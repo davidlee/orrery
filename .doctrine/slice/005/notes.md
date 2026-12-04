@@ -227,9 +227,28 @@ before the rest is drafted on them.
 - Still owed before reviewing: the remaining sections, materialise,
   selectors (runbook draft.selectors).
 
+## Drafting: all sections drafted (2026-12-04)
+
+User chose the bar's lower edge: a plain rectangle that takes the outer
+band along its whole width (reply "1." to the two options). Recorded in
+sec-06. Sections sec-05..sec-11 declared (rev 40) and materialised (rev 41);
+design-target selectors recorded; runbook step draft.selectors discharged.
+
+- The user has not yet said they read sec-01..04; "1." answered only the
+  bar question. Nothing is reviewed. The stage is still drafting.
+- Agent's choices are listed in sec-11 § Open items. Beyond those flagged
+  earlier: `(:move item)` and `(:draw item)` stay two operation kinds, and a
+  draw also places (DEC-043 with DEC-051); "giving way" is a geometric test
+  on the plan, the same for windows and nested bars; item parts are plain
+  lists so `equal` is the comparison; the headless witness is river's
+  release of a replaced buffer; `set-style` is in `commands.lisp` and
+  stores as `update-keymap` does.
+- Not verified, stated as inference in sec-08: river releases a replaced
+  wl_shm buffer; a buffer may be destroyed right after its surface.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, drafting (run rev 39; sec-01..04 drafted) · 7394bf98
+fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) · f18acbf5
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -250,5 +269,5 @@ fresh-as-of: 2026-12-04 · design, drafting (run rev 39; sec-01..04 drafted) · 
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- drafting: sec-05..11, materialise, selectors — see § Drafting: foundation sections
+- user read of the draft, then the move to reviewing — see § Drafting: all sections drafted
 - IMP-029 — stable container ids (deferred)
