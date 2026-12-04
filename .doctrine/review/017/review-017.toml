@@ -54,7 +54,7 @@ note = "Verified at design revision 51. I replayed the pinned Cairo call with a 
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Buffer ownership skips a buffer attached before a failed commit"
 detail = """
@@ -92,6 +92,11 @@ route = "review"
 response = """
 Contest accepted on all three points. Root cause: cleanup was keyed by operation step, not by who owns the resources. Design run revision 54, sec-08: ownership passes at the commit. Until emit-buffer returns, the operation owns the new buffer and, for a create, the new surface. When it returns, the applier at once makes the new buffer current and, for a draw, retires the old one; these are slot updates only, and only then is an already released retired buffer freed. The cleanup table now splits by the commit: create before the commit (destroy surface and role, then free the buffer); draw before the commit (remove the live item, then free the buffer); create or draw after the commit (unmap, unmapped list, a draw's key leaves the table; the surface owns both buffers and the next render destroys them with it); move. A failure inside emit-buffer after the commit request went out is handled as before the commit, and the text says why that is safe. A free clears each handle as it goes, so a partial free is finished by the next and nothing is released twice. Sibling fixed: the release-while-current bullet now retires then frees, which matches the transfer. Sec-10 step 3: a fourth injection point after emit-buffer returns on a redraw; the test observes the requests orrery sends and checks that every object the failed operation made is destroyed (the wl_buffer, and on a create the surface and its role, in that render; after the commit, the surface in the next render and both buffers by then). The text states that absence plus recreate would pass a leaking create. Scope verification bullet updated to match.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revision 54 design against the prior contest. Section 08 gives failed creates and redraws an explicit post-commit path. On return from emit-buffer, the new buffer becomes current and the old one becomes retired before any fallible free or recording. A subsequent failure removes the surface and tears down the buffers through that ownership. The pre-return path discards or replaces a pending attachment before freeing it and also covers a commit already sent. Section 10 step 3 now tracks destruction of the failed instance's Wayland objects, so omitting cleanup on an unpublished create fails even when the key is absent and a retry succeeds. The redraw fault after emit-buffer should be injected after the specified ownership transfer, before recording. This verifies the design and the test obligation."
 
 [[finding]]
 id = "F-3"
