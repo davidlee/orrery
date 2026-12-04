@@ -1,0 +1,29 @@
+# RSK-005: A seat stuck in a key-eating mode leaves the keyboard unusable
+
+Raised in SL-006 design (inq-governance, 2026-12-04).
+
+While a seat's active keymap eats unbound keys (DEC-056), river discards
+every key the keymap does not bind. If the seat cannot leave the mode, the
+keyboard reaches neither orrery's root bindings nor any window. Only the
+REPL or removing the seat recovers it.
+
+Paths into it, and their mitigations:
+
+- **A keymap with no way out.** Cancel keys (default Escape, Ctrl+g) are
+  injected into every non-root keymap (DEC-054). Only passthrough opts out,
+  and it neither eats nor lacks an exit (DEC-057).
+- **Fast tap in an on-release mode.** river sends no modifier snapshot, so a
+  release before the watch starts is never reported (SL-006 research X2).
+  The watch mask covers keymaps one key away, so the modifier is watched
+  before the mode is entered (DEC-055).
+- **Stale armed flag.** The eat flag lives on river's seat and survives the
+  bindings-seat object and the window manager. Reconcile cancels it on
+  leaving an eating keymap, and `end-session` cancels it before `stop`
+  (DEC-056).
+
+Residual: a watch that starts while its modifier is held is not detected
+(startup, or a live edit adding an on-release keymap); the cancel keys still
+exit.
+
+Verification: SL-006's manual nested-river check covers stuck-mode recovery
+(DEC-059).

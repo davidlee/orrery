@@ -93,3 +93,11 @@ Disposed at run rev 22 → DEC-058 (switch-window command; effective-history
 preview; pending switch is mode-scoped data settled by the leave
 transition). The user rejected the leave hook (A) citing DEC-019 ("no
 hooks"; ADR-003 likewise); C was offered instead and accepted.
+
+## inq-verification, inq-governance settled; inquiry complete (2026-12-04)
+
+- DEC-059 (verification) and DEC-060 (governance owed), both accepted as
+  proposed at run revs 23–24.
+- RSK-005 created (stuck key-eating mode); SL-006 references it. This moved
+  the governance edges, so governance-confirmed needs renewing.
+- Runbook inquire.knowledge and inquire.scope discharged (rev 25–26).

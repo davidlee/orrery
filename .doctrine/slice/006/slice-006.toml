@@ -57,6 +57,12 @@ role = "concerns"
 descriptor = "uses and adds glossary terms (mode, exit rule, switcher)"
 target = "PRD-002"
 
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "mitigated by DEC-054, DEC-055, DEC-056"
+target = "RSK-005"
+
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL
 # relation axes — the `[relationships]` table above holds only the dep/seq payload

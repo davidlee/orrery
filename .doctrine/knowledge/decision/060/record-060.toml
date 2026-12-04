@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 60
+slug = "sl-006-governance-owed-rsk-005-now-prd-001-and-prd-002-revisions-and-sl-002-decision-notes-at"
+title = "SL-006 governance owed: RSK-005 now; PRD-001 and PRD-002 revisions and SL-002 decision notes at reconcile; IMP-006 at close"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-006 brings binding modes into v1, settles exit behaviour left open by SL-002, adds terms, and carries one dominant hazard."
+choice = "Now: RSK-005 (stuck key-eating mode), mitigations DEC-054/055/056, verified by DEC-059's manual check. At reconcile: a revision of PRD-001 moving binding modes out of §2 Later; appended notes on SL-002 DEC-004 (exit behaviour settled by DEC-054), DEC-005 (always-root replaced by DEC-053), DEC-010 (modifier release via modifiers_watch, DEC-055; released stays a no-op); a revision of PRD-002 adding mode, exit rule, cancel key, pending switch, effective history, passthrough mode, and sharpening focused window to the head of the effective history (key eating keeps river's word). At close: IMP-006 fulfilled by SL-006."
+alternatives = ["reword the SL-002 decisions in place (settled records are not reworded)"]
+rationale = "Accepted decisions are annotated, not edited; specs change by revision; the hazard is tracked as a risk rather than slice prose."
+consequences = ["reconcile carries two spec revisions and three decision notes"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

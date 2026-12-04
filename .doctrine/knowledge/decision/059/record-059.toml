@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 59
+slug = "sl-006-verification-pure-tables-for-modes-and-the-switcher-hand-built-seats-for-the-appliers-one"
+title = "SL-006 verification: pure tables for modes and the switcher, hand-built seats for the appliers, one wtype run per gesture headless, one manual nested-river check"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-006's behaviour is mostly pure decisions (DEC-053..058) plus thin appliers and river events. wtype holds a modifier only within one run (research Q3). Project practice: pure tests, skinny e2e."
+choice = "L1 table-driven unit tests: mode transitions (enter; leave by release, cancel, command, unbound, leave-keymap; one-shot leaves before its command), effective keys (own keys plus injected cancel keys with held modifiers, minus opt-outs), watch mask, eating plan (arm, re-arm, cancel on leave), switcher (snapshot, next/previous with wrap, effective history, commit/discard, window closing mid-switch, fewer than two windows). Hand-built seats (t/seat.lisp style): keymap target switches (replaces the warns-and-runs-nothing test), ate_unbound_key ends a one-shot, modifiers_update ends an on-release mode, seat removal drops a pending switch. Headless river with a wtype gesture helper (one run per gesture, explicit -m): prefix, cancel by Escape and by Ctrl+g, eating with a bound-key positive control, switcher commit (Super, Tab, Tab, release → third MRU window) and cancel (focus unchanged), passthrough (a root binding does not fire; Super+Escape leaves); the first run confirms -m yields modifiers_update. One manual check in nested river with a physical keyboard: switcher feel, fast tap, stuck-mode recovery. Gates: just test, just lint (0 warnings incl. layer check), just integration; negative controls on new tests."
+alternatives = ["headless coverage of each transition (slow, flaky under wtype first-key drop)"]
+rationale = "Transitions are pure and tabular, so most coverage is cheap and exact; e2e covers only what needs river: the protocol objects, eating, and modifier release."
+consequences = ["t/headless.lisp gains a gesture helper; IMP-022 (harness split) gets marginally bigger", "fast-tap timing and feel are verified by hand only"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"
