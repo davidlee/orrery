@@ -8,8 +8,8 @@ orrery runs as one SBCL process: a Wayland client of river that holds the
 `river_window_manager_v1` global (ADR-001). This spec is the container-level
 *how* of that process. It covers the source layers, the WM thread and how
 other threads reach it, the manage and render sequences, operations and
-appliers, failure containment, and start and stop. Terms follow PRD-002;
-§ Terms lists the ones this spec adds.
+appliers, failure containment, and start and stop. Terms follow
+PRD-002, including the WM process terms this spec added there (§ Terms).
 
 Posture: retrospective. Everything below describes shipped code unless it is
 marked **planned** or listed under § Concerns as a gap.
@@ -346,17 +346,7 @@ Project-global decisions are in ADR-001 (language and client), ADR-002
 
 ## Terms
 
-Terms this spec adds. To be recorded in PRD-002 by revision.
-
-| term | meaning |
-|---|---|
-| layer | One of L0–L5 (ADR-003). A layer is a package; code may use its own layer and those below it. |
-| facade | The `orrery` package: re-exports the REPL API and has no code of its own. |
-| WM thread | The one thread that owns all WM state and runs every event handler. |
-| mailbox | The mutex-guarded queue of messages, the only state shared between threads. |
-| message | A thunk posted to the mailbox, run in the next manage sequence. (Code says "item"; CHR-007 renames it.) |
-| gate | The lock that other threads send to river through. The WM thread closes it before teardown. |
-| containment point | A place that catches a failure, reports it, and lets the WM go on. |
-
-*Manage sequence* and *render sequence* are river's terms and keep river's
-meaning.
+Terms follow PRD-002. This spec introduced the § The WM process group
+there (REV-003): layer, facade, WM thread, mailbox, message, gate and
+containment point. *Manage sequence* and *render sequence* are river's
+words, used in river's meaning.

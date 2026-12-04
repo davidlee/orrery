@@ -181,7 +181,19 @@ They follow that design and are reconciled when SL-005 closes.
 | binding target | What a key binding invokes: a command or a keymap (DEC-004). |
 | keymap | A table of key bindings. The *active keymap* is the one a seat's keys are looked up in now. |
 | operation | One change to external state, as data. A pure decision produces it, and an applier carries it out (ADR-003). Examples: a river request for a window, a binding to create or destroy, a chrome item to update. |
-| applier | The thin layer that turns operations into protocol requests (ADR-003). |
+| applier | The thin code, in L2, that turns operations into protocol requests (ADR-003). |
+
+**The WM process**
+
+| term | meaning |
+|---|---|
+| layer | One of the six levels of orrery's source, L0 to L5 (ADR-003). Each layer is one package. Code may use its own layer and the layers below it, never a layer above. |
+| facade | The `orrery` package. It re-exports the REPL API from the layers and has no code of its own. |
+| WM thread | The one thread that owns all WM state. It runs every event handler and every manage and render sequence. |
+| mailbox | The queue through which other threads reach the WM thread. It is the only WM state shared between threads. |
+| message | A function posted to the mailbox. The WM thread runs it in the next manage sequence. Never "item" (compare *item*, *chrome item*). |
+| gate | The lock through which other threads send to river. The WM thread closes it before it destroys its proxies. After that, nothing is sent. |
+| containment point | A place that catches a failure, reports it, and lets the WM go on: the next message, the next step, or the next event. |
 
 ### Words owned elsewhere
 
@@ -196,6 +208,7 @@ word for its own concept.
 | size hint | a client's size constraints in Wayland | none |
 | `decoration_hint` | river's decoration request | none |
 | event handler | a method that handles a protocol event | rule handler, for orrery's |
+| manage sequence, render sequence | river's protocol windows, from `manage_start` to `manage_finish` and from `render_start` to `render_finish` | the same words, in river's meaning only |
 
 ### Superseded usage
 
