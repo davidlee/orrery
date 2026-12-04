@@ -87,7 +87,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 
 Reload code with `(asdf:load-system "orrery")`; never reload a protocol
 system, whose bindings the running WM holds proxies for. A reload
-re-evaluates `defkeymap`, so `orrery:*root-keymap*` returns to the three
+re-evaluates `defkeymap`, so `orrery:*root-keymap*` returns to the
 default keys and keys bound at the REPL are dropped.
 
 Once, after the layer split: start a fresh Lisp image. An image that loaded

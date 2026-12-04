@@ -2,7 +2,7 @@
 
 ;;; The applier half of binding reconciliation, and the only code that
 ;;; creates, enables or destroys river binding objects. The decision itself is
-;;; BINDING-PLAN. See design § Reconciliation. DISABLE is unused until modes.
+;;; BINDING-OPERATIONS. See design § Reconciliation. DISABLE is unused until modes.
 ;;; Also the press side: BINDING-OF finds a binding's seat and key, and
 ;;; PRESS-BINDING turns a press into work for the mailbox. See design § Dispatch.
 
