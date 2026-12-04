@@ -579,7 +579,7 @@ indices into them."
 (test a-share-rule-with-no-axis-signals-and-so-does-evaluating-it
   (with-rule-traits (('share-h :transparent-p t))
     (signals error (rule-placements 'share-h '(a b)))
-    (signals error (evaluate (tree-of '(share-h () a b)) *tile* '()))))
+    (signals error (evaluate (tree-of '(share-h () a b)) *tile* '() (make-style)))))
 
 ;;; master-and-stack
 

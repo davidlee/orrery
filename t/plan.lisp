@@ -7,9 +7,9 @@
 
 (def-suite* evaluation :in :unit)
 
-(defun evaluated-plan (form &key history (area *tile*))
-  "The plan EVALUATE builds from the tree literal FORM in AREA."
-  (evaluate (tree-of form) area history))
+(defun evaluated-plan (form &key history (area *tile*) (style (make-style)))
+  "The plan EVALUATE builds from the tree literal FORM in AREA, with STYLE."
+  (evaluate (tree-of form) area history style))
 
 ;;; A rule written as data in the test: bad output on demand
 
@@ -57,13 +57,13 @@ for the duration as the rule function of RESULT-FN."
            (evaluated-plan '(share-h () a (share-v () b c)))))
 
 (test evaluation-of-an-empty-tree-is-an-empty-plan
-  (is (null (evaluated-plan '(share-h ()))))
+  (is (null (plan-windows (evaluated-plan '(share-h ())))))
   ;; an empty nested container contributes nothing but still holds a place
   (is-plan '((a 10 20 60 60)) (evaluated-plan '(share-h () a (share-v ())))))
 
 (test evaluation-of-an-empty-container-contributes-nothing
   ;; whatever its rule: master-stack would place a child that is not there
-  (is (null (evaluated-plan '(master-stack ()))))
+  (is (null (plan-windows (evaluated-plan '(master-stack ())))))
   (is-plan '((a 10 20 60 60)) (evaluated-plan '(share-h () a (master-stack ())))))
 
 (test evaluation-never-calls-the-rule-of-an-empty-container
@@ -73,15 +73,15 @@ for the duration as the rule function of RESULT-FN."
                                   (lambda (children rect)
                                     (incf calls)
                                     (whole-rect-placements children rect)))))
-        (is (null (evaluated-plan (list spy nil))))
+        (is (null (plan-windows (evaluated-plan (list spy nil)))))
         (is-plan '((a 10 20 60 60)) (evaluated-plan (list 'share-h nil 'a (list spy nil)))))
       (is (zerop calls) "the rule was called ~D times" calls))))
 
 (test evaluation-is-in-tree-order-with-one-entry-per-window
   (let* ((tree (tree-of '(share-h () a (share-v () b (share-h () c d)) e)))
-         (plan (evaluate tree *tile* nil)))
-    (is (equal (tree-windows tree) (mapcar #'car plan)))
-    (is (= 5 (length plan)))))
+         (plan (evaluate tree *tile* nil (make-style))))
+    (is (equal (tree-windows tree) (mapcar #'car (plan-windows plan))))
+    (is (= 5 (length (plan-windows plan))))))
 
 (test evaluation-hides-the-windows-of-an-inactive-container
   ;; overlay: only the first child is active, so c and d inherit hidden and
@@ -287,7 +287,7 @@ for the duration as the rule function of RESULT-FN."
     (let ((tree (tree-of (list live nil 'a 'b))))
       (with-rule-functions ((live (rule-function #'whole-rect-placements)))
         (is-plan '((a 10 20 120 60) (b 10 20 120 60))
-                 (evaluate tree *tile* nil))
+                 (evaluate tree *tile* nil (make-style)))
         ;; the same tree, the symbol redefined: the next plan differs
         (setf (fdefinition live)
               (rule-function
@@ -297,7 +297,7 @@ for the duration as the rule function of RESULT-FN."
                                  (/ (rect-width rect) 2)
                                  (rect-height rect))))))
         (is-plan '((a 10 20 60 60) (b 10 20 60 60))
-                 (evaluate tree *tile* nil))))))
+                 (evaluate tree *tile* nil (make-style)))))))
 
 (test with-rule-functions-restores-a-global-rule-and-unbinds-a-fresh-one
   (let ((before (evaluated-plan '(share-h () a b))))
@@ -307,7 +307,7 @@ for the duration as the rule function of RESULT-FN."
         (is-plan '((a 10 20 120 60) (b 10 20 120 60))
                  (evaluated-plan '(share-h () a b))))
       (is-false (fboundp fresh)))
-    (is-plan (plan-literal before) (evaluated-plan '(share-h () a b)))))
+    (is-plan (windows-literal before) (evaluated-plan '(share-h () a b)))))
 
 ;;; Round trip
 
@@ -315,26 +315,158 @@ for the duration as the rule function of RESULT-FN."
   ;; ratio 3/5 of 120 = 72, so the master is (10 20 72 60). The stack is
   ;; (82 20 48 60) split 2:1 in height: b is 40 high, c 20.
   (let* ((tree (tree-of '(master-stack (:ratio 3/5) a (b 2) c)))
-         (before (evaluate tree *tile* nil))
-         (overlaid (evaluate (tree-set-rule tree :root 'overlay) *tile* nil))
+         (style (make-style))
+         (before (evaluate tree *tile* nil style))
+         (overlaid (evaluate (tree-set-rule tree :root 'overlay) *tile* nil style))
          (after (evaluate (tree-set-rule (tree-set-rule tree :root 'overlay) :root
                                          'master-stack)
-                          *tile* nil)))
+                          *tile* nil style)))
     (is-plan '((a 10 20 72 60) (b 82 20 48 40) (c 82 60 48 20)) before)
     ;; overlay: the whole tile, the first child active
     (is-plan '((a 10 20 120 60) (b 10 20 120 60 :hidden)
                (c 10 20 120 60 :hidden))
              overlaid)
-    (is-plan (plan-literal before) after)))
+    (is-plan (windows-literal before) after)))
 
 ;;; Plan lookup
 
 (test plan-lookup-finds-a-windows-placement-or-nothing
   (let ((plan (evaluated-plan '(share-h () a b))))
-    (is (eq (cdr (second plan)) (plan-placement plan 'b)))
+    (is (eq (cdr (second (plan-windows plan))) (plan-placement plan 'b)))
     (is (equal '(10 20 60 60) (placement-form (plan-placement plan 'a))))
     (is (null (plan-placement plan 'z)))
-    (is (null (plan-placement '() 'a)))))
+    (is (null (plan-placement (make-plan) 'a)))))
+
+;;; The plan struct
+
+(test the-empty-plan-has-no-windows-containers-or-style
+  (let ((plan (make-plan)))
+    (is (plan-p plan))
+    (is (null (plan-windows plan)))
+    (is (null (plan-containers plan)))
+    (is (null (plan-style plan)))
+    (is (null (arrange-operations plan)))
+    (is (null (render-operations plan (sizes-of) 'a)))))
+
+(test plan-slots-have-no-writers
+  (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
+                    (setf container-entry-container) (setf container-entry-rect)
+                    (setf container-entry-reserve) (setf container-entry-visible-p)
+                    (setf container-entry-active)))
+    (is-false (fboundp writer) "~S exists" writer)))
+
+(test plan-from-literal-and-plan-literal-are-inverse
+  (let* ((style (make-style))
+         (literal (list :windows '((a 0 0 50 50) (b 50 0 50 50 :hidden))
+                        :containers '((overlay 0 0 100 50 :active a)
+                                      (share-h 0 0 100 50 :hidden :active (share-v () b c)
+                                       :reserve (0 0 100 8)))
+                        :style style))
+         (plan (plan-from-literal literal)))
+    (is (plan-p plan))
+    (is (eq style (plan-style plan)))
+    (is (equal literal (plan-literal plan)))
+    (is (equal '((a 0 0 50 50))
+               (windows-literal (plan-from-literal '((a 0 0 50 50))))))))
+
+;;; Container entries
+
+(defparameter *nested-form*
+  '(share-h () a (share-v () b (share-h () c d)) (overlay () e f))
+  "Four containers: the root, then a share-v holding a share-h, then an overlay.")
+
+(test evaluation-makes-one-container-entry-per-container-in-tree-pre-order
+  ;; *tile* is (10 20 120 60): thirds of width 40. The share-v's share-h is the
+  ;; tile (50 50 40 30). Pre-order puts that before the overlay, which
+  ;; level order would not.
+  (is-plan (list :windows '((a 10 20 40 60) (b 50 20 40 30) (c 50 50 20 30)
+                            (d 70 50 20 30) (e 90 20 40 60) (f 90 20 40 60 :hidden))
+                 :containers '((share-h 10 20 120 60 :active a)
+                               (share-v 50 20 40 60 :active b)
+                               (share-h 50 50 40 30 :active c)
+                               (overlay 90 20 40 60 :active e)))
+           (evaluated-plan *nested-form*))
+  (is (= 4 (length (plan-containers (evaluated-plan *nested-form*))))))
+
+(test container-entries-hold-the-containers-of-the-tree
+  (let* ((tree (tree-of *nested-form*))
+         (plan (evaluate tree *tile* nil (make-style)))
+         (entries (plan-containers plan)))
+    (is (eq tree (container-entry-container (first entries))))
+    (is (eq (child-item (second (container-children tree)))
+            (container-entry-container (second entries))))))
+
+(test container-entry-rects-are-the-rounded-container-rects
+  ;; thirds of 1000 are fractional: edges 0, 1000/3, 2000/3 and 1000 round to
+  ;; 0, 333, 667 and 1000.
+  (let* ((plan (evaluated-plan '(share-h () (share-v () a b) (share-v () c d)
+                                 (share-v () e f))
+                               :area (rect 0 0 1000 600)))
+         (rects (mapcar #'container-entry-rect (plan-containers plan))))
+    (is (equalp (list (rect 0 0 1000 600)
+                      (round-rect (rect 0 0 1000/3 600))
+                      (round-rect (rect 1000/3 0 1000/3 600))
+                      (round-rect (rect 2000/3 0 1000/3 600)))
+                rects))
+    (is (equal '((0 0 1000 600) (0 0 333 600) (333 0 334 600) (667 0 333 600))
+               (mapcar #'rect-form rects)))))
+
+(test container-entries-inherit-visibility
+  ;; the overlay shows only its first child; the second share-h, and the
+  ;; share-v inside it, are hidden whatever their own rules say.
+  (let ((plan (evaluated-plan
+               '(overlay () (share-h () a b) (share-h () (share-v () c d) e)))))
+    (is (equal '(t t nil nil)
+               (mapcar #'container-entry-visible-p (plan-containers plan))))
+    (is-plan (list :containers
+                   '((overlay 10 20 120 60 :active (share-h () a b))
+                     (share-h 10 20 120 60 :active a)
+                     (share-h 10 20 120 60 :hidden :active (share-v () c d))
+                     (share-v 10 20 60 60 :hidden :active c)))
+             plan)))
+
+(test the-root-entry-is-visible
+  (is (container-entry-visible-p (first (plan-containers (evaluated-plan '(share-h () a))))))
+  (is (container-entry-visible-p
+       (first (plan-containers (evaluated-plan '(overlay () a b)))))))
+
+(test the-active-child-of-a-container-entry-follows-the-history
+  (let* ((tree (tree-of '(overlay () (share-h () a b) (share-h () c d))))
+         (children (container-children tree)))
+    (flet ((active-of-root (history)
+             (container-entry-active
+              (first (plan-containers (evaluate tree *tile* history (make-style)))))))
+      (is (eq (first children) (active-of-root '())) "no history: the first child")
+      (is (eq (first children) (active-of-root '(x))))
+      (is (eq (second children) (active-of-root '(d))))
+      (is (eq (first children) (active-of-root '(b d)))))))
+
+(test an-empty-root-has-no-container-entry-and-its-rule-is-not-called
+  (with-rules ((spy))
+    (let ((calls 0))
+      (with-rule-functions ((spy (rule-function
+                                  (lambda (children rect)
+                                    (incf calls)
+                                    (whole-rect-placements children rect)))))
+        (is (null (plan-containers (evaluated-plan (list spy nil)))))
+        (is (null (plan-containers (evaluated-plan '(share-h ())))))
+        ;; an empty child holds a place but has no entry; the root has one
+        (is (= 1 (length (plan-containers
+                          (evaluated-plan (list 'share-h nil 'a (list spy nil))))))))
+      (is (zerop calls) "the rule was called ~D times" calls))))
+
+(test evaluation-puts-the-style-it-was-given-in-the-plan
+  (let ((style (test-style :inner-gap 2)))
+    (is (eq style (plan-style (evaluated-plan '(share-h () a b) :style style))))
+    (is (eq style (plan-style (evaluated-plan '(share-h ()) :style style))))
+    (is-plan (list :style style) (evaluated-plan '(overlay () a) :style style))))
+
+(test the-reserve-of-every-container-entry-is-nil-for-now
+  (let ((plan (evaluated-plan *nested-form*
+                              :style (test-style :rings '((2 "#112233" "#445566"))))))
+    (is (plusp (length (plan-containers plan))))
+    (is (every (lambda (entry) (null (container-entry-reserve entry)))
+               (plan-containers plan)))))
 
 ;;; Operations
 
@@ -361,9 +493,9 @@ has reported no size: 0 by 0."
   (is (null (arrange-operations (plan-from-literal '((a 3 3 50 0 :hidden)))))))
 
 (test arrange-and-render-make-nothing-of-an-empty-plan
-  (is (null (arrange-operations '())))
-  (is (null (render-operations '() (sizes-of) nil)))
-  (is (null (render-operations '() (sizes-of) 'a))))
+  (is (null (arrange-operations (make-plan))))
+  (is (null (render-operations (make-plan) (sizes-of) nil)))
+  (is (null (render-operations (make-plan) (sizes-of) 'a))))
 
 (test render-shows-and-positions-a-visible-window
   (is-operations '((:show a) (:position a 0 0))

@@ -48,6 +48,11 @@
    #:entry-anchor #:tree-move #:plan-neighbour
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
+   ;; the plan
+   #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
+   #:container-entry #:container-entry-container #:container-entry-rect
+   #:container-entry-reserve #:container-entry-visible-p
+   #:container-entry-active
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
@@ -64,6 +69,7 @@
    ;; test hooks: used only by the tests
    #:has-area-p #:align #:sendable-rect-p
    #:placement-p #:rule-traits-p #:ring-p #:style-p
+   #:plan-p #:make-container-entry #:container-entry-p #:round-rect
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
@@ -91,6 +97,8 @@ mailbox and gate locks."))
    #:wm-xkb-bindings
    ;; the cell: one tree and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   ;; the style evaluations read
+   #:*style* #:default-style
    #:*new-window-position*
    ;; the cell's insertion hint, and a plan evaluated without storing it
    #:cell-hint #:set-hint #:fresh-plan

@@ -220,7 +220,7 @@ The nearest centre wins, a tie going to the earlier entry; no wrap."
   (let ((me (plan-placement plan window)))
     (when me
       (let* ((from (placement-rect me))
-             (beyond (loop for (other . placed) in plan
+             (beyond (loop for (other . placed) in (plan-windows plan)
                            when (and (not (eq other window))
                                      (placement-visible-p placed)
                                      (beyond-p (placement-rect placed) from side))

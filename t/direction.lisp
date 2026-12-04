@@ -448,7 +448,8 @@ under a and into b's columns, d under b.")
 
 (test plan-neighbour-of-a-window-with-no-entry-is-nil
   (is (null (neighbour-in *figure* 'absent :right)))
-  (is (null (neighbour-in '() 'a :right))))
+  (is (null (neighbour-in '() 'a :right)))
+  (is (null (plan-neighbour (make-plan) 'a :right))))
 
 (test plan-neighbour-never-answers-the-window-itself
   (is (null (neighbour-in '((me 0 0 100 100)) 'me :right))))

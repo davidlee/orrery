@@ -24,13 +24,17 @@ last ends as the most recent; return SEAT."
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area)
   "A WM built by hand. TREE is a tree literal for its cell (a new cell's tree
-without one) and PLAN the cell's stored plan; SEATS its seats, by default one;
-FOCUS the windows the first seat focuses, in focus order, the most recent
-last; AREA (x y width height) an
-output river has sized."
-  (let ((wm (make-instance 'wm :cell (if tree
-                                         (make-cell :tree (tree-of tree) :plan plan)
-                                         (make-cell :plan plan)))))
+without one) and PLAN the cell's stored plan, a plan or a plan literal (a new
+cell's empty plan without one); SEATS its seats, by default one; FOCUS the
+windows the first seat focuses, in focus order, the most recent last; AREA
+\(x y width height) an output river has sized."
+  (let ((wm (make-instance
+             'wm :cell (apply #'make-cell
+                              (append (when tree (list :tree (tree-of tree)))
+                                      (when plan
+                                        (list :plan (if (plan-p plan)
+                                                        plan
+                                                        (plan-from-literal plan)))))))))
     (setf (wm-seats wm) seats)
     (focus-in-order (first seats) focus)
     (when area

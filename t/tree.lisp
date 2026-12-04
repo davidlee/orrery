@@ -704,8 +704,8 @@
          (grouped (tree-group tree 'b '(b c) 'share-h))
          (area (rect 0 0 120 60)))
     (is-tree '(share-h () a ((share-h () (b 2) c) 3) d e) grouped)
-    (is (equal (plan-literal (evaluate tree area '()))
-               (plan-literal (evaluate grouped area '()))))))
+    (is-plan (windows-literal (evaluate tree area '() (make-style)))
+             (evaluate grouped area '() (make-style)))))
 
 ;;; tree-insert at (:beside target side) (DEC-025)
 

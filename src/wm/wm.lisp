@@ -130,9 +130,9 @@ it."
 ;;; the operations the plan implies. The appliers make no decisions.
 
 (defun plan-inputs (wm)
-  "What a plan is evaluated from: (values area focus-history). The only place
-they are chosen."
-  (values (wm-area wm) (seat-focus-history (primary-seat wm))))
+  "What a plan is evaluated from: (values area focus-history style), the style
+being *STYLE*'s current value. The only place they are chosen."
+  (values (wm-area wm) (seat-focus-history (primary-seat wm)) *style*))
 
 (defun fresh-plan (&optional (wm *wm*))
   "The plan of the current cell's tree as it is now, evaluated without storing.

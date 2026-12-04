@@ -376,7 +376,7 @@ independent of the tree structs and of tree-windows."
 (defun evaluated-windows (tree &optional (area *conservation-area*) history)
   "The windows of the plan of TREE in AREA, hidden entries included, in plan
 order. The one place that reads a plan's window ids."
-  (mapcar #'car (evaluate tree area history)))
+  (mapcar #'car (plan-windows (evaluate tree area history (make-style)))))
 
 (defun same-windows-p (windows expected)
   "True when WINDOWS and EXPECTED, lists of integers, hold the same windows."
@@ -494,8 +494,8 @@ produced them."
 (test zero-style-matches-recorded
   (loop for (form area history recorded) in (zero-style-corpus)
         for index from 0
-        for actual = (plan-literal
-                      (evaluate (tree-of form) (apply #'rect area) history))
+        for actual = (windows-literal
+                      (evaluate (tree-of form) (apply #'rect area) history (make-style)))
         unless (equal recorded actual)
           do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
                    index form area recorded actual)
@@ -616,18 +616,18 @@ the evaluator's leaf step does to a tile."
                                      :max-depth 0 :allow-empty nil))
               (area (gen-area)))
       (let* ((outer (rounded area))
-             (plan (evaluate (tree-of form) area '())))
+             (plan (evaluate (tree-of form) area '() (make-style))))
         (is (null (partition-defect (tree-of form) outer plan))
             "the children of ~S in ~S do not partition: ~S"
             form area (partition-defect (tree-of form) outer plan))))
     (for-all ((form (gen-tree-literal :rules '(share-h share-v) :allow-empty nil))
               (area (gen-area)))
       (let* ((outer (rounded area))
-             (plan (evaluate (tree-of form) area '())))
+             (plan (evaluate (tree-of form) area '() (make-style))))
         (is (null (partition-defect (tree-of form) outer plan))
             "the tree ~S in ~S does not partition: ~S"
             form area (partition-defect (tree-of form) outer plan))
-        (is (= (rect-area outer) (reduce #'+ plan :key (lambda (entry)
+        (is (= (rect-area outer) (reduce #'+ (plan-windows plan) :key (lambda (entry)
                                                          (rect-area (placement-rect (cdr entry))))))
             "the leaf areas of ~S in ~S do not sum to the area" form area)))))
 
@@ -859,7 +859,8 @@ window is missing from the plan or hidden though its rounded rect has area."
           in (run-steps (run-state (tree-of root-form))
                         (mapcar (lambda (edit) (edit-with-history edit history)) edits))
         for tree = (run-state-tree after)
-        do (let ((plan (ignore-errors (evaluate tree *conservation-area* history))))
+        do (let ((plan (ignore-errors (evaluate tree *conservation-area* history
+                                              (make-style)))))
              (when (and plan (member focused (tree-windows tree)))
                (let ((placement (plan-placement plan focused)))
                  (unless (and placement
@@ -979,9 +980,11 @@ of its windows."
       (loop
         (let* ((form (funcall forms))
                (plan (ignore-errors
-                      (evaluate (tree-of form) (funcall areas) (funcall histories)))))
-          (when plan
-            (return (list form plan (car (alexandria:random-elt plan))))))))))
+                      (evaluate (tree-of form) (funcall areas) (funcall histories)
+                                (make-style)))))
+          (when (and plan (plan-windows plan))
+            (return (list form plan
+                          (car (alexandria:random-elt (plan-windows plan)))))))))))
 
 (defun focus-defects (plan window side)
   "Two values: the answer of PLAN-NEIGHBOUR for WINDOW towards SIDE if it breaks
@@ -990,7 +993,7 @@ beyond, or the window itself; a strict candidate exists yet it is not strict;
 none given yet a candidate is beyond); and whether the answer was a diagonal
 fallback. The checks use the plan's rects directly, not SIDE-SPAN."
   (let* ((me (placement-rect (plan-placement plan window)))
-         (candidates (loop for (other . placement) in plan
+         (candidates (loop for (other . placement) in (plan-windows plan)
                            when (and (not (eq other window))
                                      (placement-visible-p placement)
                                      (oracle-beyond-p side (placement-rect placement) me))

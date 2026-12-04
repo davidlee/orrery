@@ -8,7 +8,7 @@
 
 (defun stale-plan ()
   "A non-empty plan, of the sort a failed or skipped arrange must discard."
-  (list (cons 'a (placement (rect 0 0 10 10)))))
+  (plan-from-literal '((a 0 0 10 10))))
 
 (define-condition orrery-test-grave (serious-condition) ()
   (:documentation "A serious condition that is not an ERROR, to escape a rule."))
@@ -27,7 +27,9 @@
 (test cell-defaults
   (let ((cell (make-cell)))
     (is-tree '(master-stack ()) (cell-tree cell))
-    (is (null (cell-plan cell))))
+    (is (null (plan-windows (cell-plan cell))))
+    (is (null (plan-containers (cell-plan cell))))
+    (is (null (plan-style (cell-plan cell)))))
   (is (equal '(master-stack share-h share-v overlay) *rules*))
   (is (eq :after-focused *new-window-position*)))
 
@@ -68,7 +70,7 @@
                          :plan (stale-plan))))
     (cell-remove-windows cell '(a z))
     (is-tree '(master-stack () b c) (cell-tree cell))
-    (is (null (cell-plan cell)) "the stale plan survived the removal")))
+    (is (null (plan-windows (cell-plan cell))) "the stale plan survived the removal")))
 
 ;;; cell-remove-windows and the hint
 
@@ -78,7 +80,7 @@
     (set-hint cell 'b :bottom)
     (cell-remove-windows cell '(b z))
     (is (null (cell-hint cell)) "the hint on a removed window survived")
-    (is (null (cell-plan cell)))
+    (is (null (plan-windows (cell-plan cell))))
     (is-tree '(master-stack () a c) (cell-tree cell))))
 
 (test cell-remove-windows-keeps-a-hint-on-a-window-that-stays
@@ -94,13 +96,14 @@
   ;; already be clean by then.
   (let* ((closed (make-window nil nil))
          (wm (make-test-wm :tree (list 'master-stack nil 'a closed)
-                           :plan (list (cons closed (placement (rect 0 0 10 10))))
+                           :plan (make-plan :windows (list (cons closed (placement (rect 0 0 10 10)))))
                            :seats '())))
     (setf (window-closed-p closed) t
           (wm-windows wm) (list closed))
     (handler-case (orrery.wm::reap-closed-windows wm)
       (error () nil))
-    (is (null (cell-plan (current-cell wm))) "the plan still names the closed window")
+    (is (null (plan-windows (cell-plan (current-cell wm))))
+        "the plan still names the closed window")
     (is-tree '(master-stack () a) (cell-tree (current-cell wm)))))
 
 ;;; current-cell
@@ -301,16 +304,18 @@ the cell."
                            :plan (stale-plan))))
       (with-rule-functions ((root rule-function))
         (flet ((replan-warnings ()
-                 (warnings-from (lambda () (replan cell area '())))))
+                 (warnings-from (lambda () (replan cell area '() (make-style))))))
           (let ((first (replan-warnings)))
             (values first (replan-warnings) cell)))))))
 
 (test replan-stores-and-returns-the-plan-of-the-tree-in-the-area
   (let* ((cell (make-cell :tree (tree-of '(share-h () a b))
                           :plan (stale-plan)))
-         (plan (replan cell (rect 0 0 100 50) '())))
+         (style (make-style))
+         (plan (replan cell (rect 0 0 100 50) '() style)))
     (is (eq plan (cell-plan cell)))
-    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal plan)))))
+    (is-plan '((a 0 0 50 50) (b 50 0 50 50)) plan)
+    (is (eq style (plan-style plan)))))
 
 (test replan-with-a-failing-rule-warns-and-empties-the-plan
   (multiple-value-bind (first second cell)
@@ -322,15 +327,15 @@ the cell."
         "the warning does not name the condition: ~S" first)
     (is (= 1 (length second))
         "a second replan should warn again, got ~S" second)
-    (is (null (cell-plan cell)))))
+    (is (null (plan-windows (cell-plan cell))))))
 
 (test replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan
   ;; the rule signals; the evaluator contains it like any rule failure
   (with-rule-traits (('share-h :transparent-p t))
     (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan)))
-           (warnings (warnings-from (lambda () (replan cell *replan-area* '())))))
+           (warnings (warnings-from (lambda () (replan cell *replan-area* '() (make-style))))))
       (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
-      (is (null (cell-plan cell))))))
+      (is (null (plan-windows (cell-plan cell)))))))
 
 (test replan-without-an-area-empties-the-plan-and-calls-no-rule
   (let ((calls 0))
@@ -342,7 +347,7 @@ the cell."
                         :area nil)
       (is (null first) "warned without an area: ~S" first)
       (is (null second) "warned without an area: ~S" second)
-      (is (null (cell-plan cell)))
+      (is (null (plan-windows (cell-plan cell))))
       (is (zerop calls) "the rule ran ~D time~:P without an area" calls))))
 
 (test replan-empties-the-plan-when-a-non-error-condition-escapes-a-rule
@@ -353,9 +358,9 @@ the cell."
                                     (declare (ignore children params rect
                                                      active))
                                     (error 'orrery-test-grave))))
-        (handler-case (replan cell *replan-area* '())
+        (handler-case (replan cell *replan-area* '() (make-style))
           (serious-condition () nil)))
-      (is (null (cell-plan cell))
+      (is (null (plan-windows (cell-plan cell)))
           "the stale plan survived an escaping condition"))))
 
 ;;; evaluate-cell: a plan without storing it
@@ -364,8 +369,10 @@ the cell."
   (let* ((stale (stale-plan))
          (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
          (tree (cell-tree cell))
-         (plan (evaluate-cell cell (rect 0 0 100 50) '())))
-    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal plan)))
+         (style (make-style))
+         (plan (evaluate-cell cell (rect 0 0 100 50) '() style)))
+    (is-plan '((a 0 0 50 50) (b 50 0 50 50)) plan)
+    (is (eq style (plan-style plan)))
     (is (eq stale (cell-plan cell)) "evaluate-cell stored a plan")
     (is (eq tree (cell-tree cell)))))
 
@@ -374,8 +381,11 @@ the cell."
          (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
          (plan :unset)
          (warnings (warnings-from
-                    (lambda () (setf plan (evaluate-cell cell nil '()))))))
-    (is (null plan))
+                    (lambda () (setf plan (evaluate-cell cell nil '() (make-style)))))))
+    (is (plan-p plan))
+    (is (null (plan-windows plan)))
+    (is (null (plan-containers plan)))
+    (is (null (plan-style plan)))
     (is (null warnings) "evaluate-cell without an area warned: ~S" warnings)
     (is (eq stale (cell-plan cell)))))
 
@@ -389,10 +399,13 @@ the cell."
                                     (error "orrery-test-rule-boom"))))
         (let ((warnings (warnings-from
                          (lambda ()
-                           (setf plan (evaluate-cell cell *replan-area* '()))))))
+                           (setf plan (evaluate-cell cell *replan-area* '()
+                                                     (make-style)))))))
           (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
           (is (search "orrery-test-rule-boom" (first warnings)))))
-      (is (null plan))
+      (is (plan-p plan))
+      (is (null (plan-windows plan)))
+      (is (null (plan-containers plan)))
       (is (eq stale (cell-plan cell))))))
 
 ;;; plan-inputs and fresh-plan
@@ -410,23 +423,33 @@ the cell."
       (is (equalp (rect 0 0 800 600) area))
       (is (equal '(c) history) "a removed first seat did not yield the primary seat to the second"))))
 
+(test plan-inputs-answer-the-current-style
+  ;; the one test that touches *style*: it sets a style of its own and puts the
+  ;; previous value back, and never reads the default
+  (let ((wm (make-test-wm :area '(0 0 800 600)))
+        (mine (test-style :inner-gap 3))
+        (previous *style*))
+    (unwind-protect
+         (progn
+           (setf *style* mine)
+           (is (eq mine (nth-value 2 (plan-inputs wm)))))
+      (setf *style* previous))))
+
 (test fresh-plan-evaluates-the-cell-and-stores-nothing
   (let* ((stale (stale-plan))
          (wm (make-test-wm :tree '(share-h () a b) :plan stale
                            :area '(0 0 100 50)))
          (cell (current-cell wm)))
-    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal (fresh-plan wm))))
+    (is-plan '((a 0 0 50 50) (b 50 0 50 50)) (fresh-plan wm))
     (is (eq stale (cell-plan cell)) "fresh-plan stored a plan")
     (edit-tree cell (lambda (tree)
                       (declare (ignore tree))
                       (tree-of '(share-h () a b c d))))
-    (is (equal '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-               (plan-literal (fresh-plan wm)))
-        "fresh-plan did not see the tree edit")
+    (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+             (fresh-plan wm))
     (is (eq stale (cell-plan cell)))
-    (is (equal '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-               (plan-literal (run-command wm #'fresh-plan)))
-        "fresh-plan did not default to *wm*")))
+    (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+             (run-command wm #'fresh-plan))))
 
 (test fresh-plan-off-the-wm-thread-names-call-in-wm
   (let ((text (error-text #'fresh-plan (wm-on-another-thread))))

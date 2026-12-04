@@ -11,7 +11,7 @@
     (spawn-windows 3)
     (await-plan-sizes)
     (multiple-value-bind (plan-windows tree-windows)
-        (in-wm (values (mapcar #'car (current-plan))
+        (in-wm (values (mapcar #'car (plan-windows (current-plan)))
                        (tree-windows (current-tree))))
       (is (= 3 (length plan-windows)))
       (is (null (set-exclusive-or plan-windows tree-windows))
@@ -159,7 +159,7 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
             (is-eventually (not (member w (tree-windows (current-tree))))
                            "W never left the tree")
             ;; Reap empties the plan and a working rule would refill it.
-            (is (null (current-plan)) "the stored plan is not empty")
+            (is (null (plan-windows (current-plan))) "the stored plan is not empty")
             (is-true (wm-alive-p) "river ended the session")
             (check-redefinition-applies rule 'share-h)))))))
 

@@ -12,6 +12,25 @@
   "The rules CYCLE-RULE steps through, in order; each names a function that
 supplies a layout. A new cell's root container takes the first.")
 
+(defun default-style ()
+  "The style orrery starts with: an inner gap of 8, padding of 4 on every
+side, a reserved ring 1 wide inside a reserved ring 2 wide, tab bars 22 high
+and a 13 pixel font. A matter of taste: no test reads it."
+  (make-style :inner-gap 8
+              :padding '(4 4 4 4)
+              :rings (list (make-ring :width 1 :focused "#fabd2f" :unfocused "#504945")
+                           (make-ring :width 2 :focused "#d79921" :unfocused "#282828"))
+              :bar-height 22
+              :tab-focused '("#d79921" "#282828")
+              :tab-active '("#504945" "#ebdbb2")
+              :tab-inactive '("#282828" "#a89984")
+              :font-family "Hasklug Nerd Font Propo"
+              :font-size 13))
+
+(defvar *style* (default-style)
+  "The style plans are evaluated with. PLAN-INPUTS reads it; a new value takes
+effect at the next manage sequence.")
+
 (defvar *new-window-position* :after-focused
   "Where a new window enters the tree: :first or :last in the root container,
 or :after-focused, after the focused window in its container (:last when
@@ -20,7 +39,7 @@ nothing is focused).")
 (defstruct (cell (:conc-name cell-%)
                  (:predicate nil)
                  (:constructor make-cell
-                     (&key (tree (container (first *rules*))) (plan '()))))
+                     (&key (tree (container (first *rules*))) (plan (make-plan)))))
   "A tree, the plan last evaluated from it and an insertion hint. Read it with
 CELL-TREE, CELL-PLAN and CELL-HINT; the writers are named in the header."
   tree
@@ -32,7 +51,7 @@ CELL-TREE, CELL-PLAN and CELL-HINT; the writers are named in the header."
   (cell-%tree cell))
 
 (defun cell-plan (cell)
-  "The plan last evaluated from CELL's tree: the stored list, shared with the
+  "The plan last evaluated from CELL's tree: the stored plan, shared with the
 cell, never to be modified."
   (cell-%plan cell))
 
@@ -53,27 +72,28 @@ new tree. The only writer of the tree."
   "Return CELL's insertion hint, or NIL, and clear it: a hint is used once."
   (shiftf (cell-%hint cell) nil))
 
-(defun evaluate-cell (cell area history)
-  "The plan of CELL's tree in AREA, where HISTORY is the focus history, most
-recent first; '() without an AREA, or after warning when evaluation fails.
-Stores nothing."
-  (and area
-       (handler-case (evaluate (cell-%tree cell) area history)
-         (error (condition)
-           (warn "orrery: evaluating the layout failed: ~A" condition)
-           '()))))
+(defun evaluate-cell (cell area history style)
+  "The plan of CELL's tree in AREA with STYLE, where HISTORY is the focus
+history, most recent first; the empty plan without an AREA, or after warning
+when evaluation fails. Stores nothing."
+  (if area
+      (handler-case (evaluate (cell-%tree cell) area history style)
+        (error (condition)
+          (warn "orrery: evaluating the layout failed: ~A" condition)
+          (make-plan)))
+      (make-plan)))
 
-(defun replan (cell area history)
+(defun replan (cell area history style)
   "Store and return the plan of CELL's tree in AREA, as EVALUATE-CELL computes
 it. The stored plan is emptied first, so a condition that escapes evaluation
 leaves it empty."
-  (setf (cell-%plan cell) '())
-  (setf (cell-%plan cell) (evaluate-cell cell area history)))
+  (setf (cell-%plan cell) (make-plan))
+  (setf (cell-%plan cell) (evaluate-cell cell area history style)))
 
 (defun cell-remove-windows (cell windows)
   "Drop the stale plan of CELL, clear its hint when the hint's target is among
 WINDOWS, and remove WINDOWS from its tree. Windows not in the tree are ignored."
-  (setf (cell-%plan cell) '())
+  (setf (cell-%plan cell) (make-plan))
   (when (member (first (cell-%hint cell)) windows)
     (setf (cell-%hint cell) nil))
   (edit-tree cell (lambda (tree) (tree-remove-windows tree windows))))

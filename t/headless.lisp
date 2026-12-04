@@ -160,10 +160,10 @@ many more; fail the test run if they do not all arrive."
              target (tree-window-count)))))
 
 (defun plan-sizes-reported-p ()
-  "True when the stored plan is not empty, every entry has a positive area, and
-every window has reported the size its entry gives it."
-  (in-wm (let ((plan (current-plan)))
-           (and plan
+  "True when the stored plan has window entries, every entry has a positive
+area, and every window has reported the size its entry gives it."
+  (in-wm (let ((windows (plan-windows (current-plan))))
+           (and windows
                 (every (lambda (entry)
                          (let ((rect (placement-rect (cdr entry)))
                                (window (car entry)))
@@ -171,7 +171,7 @@ every window has reported the size its entry gives it."
                                 (plusp (rect-height rect))
                                 (= (rect-width rect) (window-width window))
                                 (= (rect-height rect) (window-height window)))))
-                       plan)))))
+                       windows)))))
 
 (defun await-plan-sizes ()
   "Wait until the windows' reported sizes equal the stored plan's."
@@ -181,7 +181,7 @@ every window has reported the size its entry gives it."
 (defun plan-sizes (plan &key (key #'window-proxy))
   "The size PLAN gives each window: ((proxy width height) ...) in plan order.
 KEY names each window in the result; by default its proxy."
-  (loop for (window . placed) in plan
+  (loop for (window . placed) in (plan-windows plan)
         for rect = (placement-rect placed)
         collect (list (funcall key window) (rect-width rect) (rect-height rect))))
 
@@ -190,7 +190,7 @@ KEY names each window in the result; by default its proxy."
 gives them. Pure: it reads nothing from the WM. It evaluates with an empty
 focus history and is meant for flat trees; overlay or nested trees can differ
 from what arrange computes."
-  (plan-sizes (evaluate (tree-set-rule tree :root rule) area '())))
+  (plan-sizes (evaluate (tree-set-rule tree :root rule) area '() (make-style))))
 
 ;;; Tree literals over real windows: a named-tree form whose symbols stand
 ;;; for windows, or for their proxies when predicting sizes. LEAVES is an
@@ -215,7 +215,8 @@ window the literal holds a second time."
   "The sizes ((leaf width height) ...) the literal FORM over LEAVES gives each
 leaf in AREA. Pure: an empty focus history, so meant for trees without an
 overlay, as SIZES-UNDER."
-  (plan-sizes (evaluate (literal-tree form leaves) area '()) :key #'identity))
+  (plan-sizes (evaluate (literal-tree form leaves) area '() (make-style))
+              :key #'identity))
 
 (defun leaf-proxies (leaves)
   "LEAVES, windows, with each window replaced by its proxy, as the observer

@@ -122,21 +122,70 @@ that forgets x or y.")
     (append (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect))
             (unless (placement-visible-p placement) '(:hidden)))))
 
-(defun plan-literal (plan)
-  "PLAN as a literal: ((window x y width height [:hidden]) ...), in plan order."
-  (loop for (window . placement) in plan
+;;; A plan literal is either window-only, ((window x y width height [:hidden])
+;;; ...), or full: (:windows W :containers C :style S), W a window-only literal,
+;;; C container forms (rule x y width height [:hidden] :active ACTIVE
+;;; [:reserve (x y width height)]) in plan order, ACTIVE the item-form of the
+;;; active child's item, and S the style object. A full literal may leave any
+;;; part out; IS-PLAN checks the parts it gives.
+
+(defun full-literal-p (form)
+  "True when FORM is a full plan literal, not a window-only one."
+  (member (first form) '(:windows :containers :style)))
+
+(defun windows-literal (plan)
+  "The window entries of PLAN as a window-only literal, in plan order."
+  (loop for (window . placement) in (plan-windows plan)
         collect (cons window (placement-form placement))))
 
+(defun rect-form (rect)
+  "RECT as (x y width height)."
+  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
+
+(defun container-entry-form (entry)
+  "ENTRY as a container form of a full plan literal."
+  (append (list (container-rule (container-entry-container entry)))
+          (rect-form (container-entry-rect entry))
+          (unless (container-entry-visible-p entry) '(:hidden))
+          (list :active (item-form (child-item (container-entry-active entry))))
+          (when (container-entry-reserve entry)
+            (list :reserve (rect-form (container-entry-reserve entry))))))
+
+(defun plan-literal (plan)
+  "PLAN as a full literal: (:windows W :containers C :style S), in plan order."
+  (list :windows (windows-literal plan)
+        :containers (mapcar #'container-entry-form (plan-containers plan))
+        :style (plan-style plan)))
+
+(defun container-entry-from-form (form)
+  "The container entry of the container form FORM, over a fresh empty container
+of its rule; the active child is a child of weight 1."
+  (destructuring-bind (rule x y width height &rest flags) form
+    (let* ((options (remove :hidden flags))
+           (reserve (getf options :reserve)))
+      (make-container-entry
+       :container (container rule)
+       :rect (rect x y width height)
+       :reserve (and reserve (apply #'rect reserve))
+       :visible-p (not (member :hidden flags))
+       :active (child (item-of (getf options :active)))))))
+
 (defun plan-from-literal (form)
-  "A plan from the literal ((window x y width height [:hidden]) ...): the
-inverse of PLAN-LITERAL, so operations tests need no evaluation."
-  (loop for (window x y width height hidden) in form
-        collect (cons window (placement (rect x y width height) (null hidden)))))
+  "A plan from the literal FORM, window-only or full: the inverse of
+PLAN-LITERAL, so operations tests need no evaluation. A part the literal leaves
+out is empty (the style nil)."
+  (destructuring-bind (&key windows containers style)
+      (if (full-literal-p form) form (list :windows form))
+    (make-plan
+     :windows (loop for (window x y width height hidden) in windows
+                    collect (cons window (placement (rect x y width height) (null hidden))))
+     :containers (mapcar #'container-entry-from-form containers)
+     :style style)))
 
 (defun plan-difference (expected-form actual-form)
-  "NIL when the two plan forms are equal, else (WINDOW EXPECTED-ENTRY
-ACTUAL-ENTRY) for the first position where they differ; an entry is NIL where
-one plan is shorter."
+  "NIL when the two lists of entries are equal, else (KEY EXPECTED-ENTRY
+ACTUAL-ENTRY) for the first position where they differ, KEY the first element of
+the entry; an entry is NIL where one list is shorter."
   (let ((expected-rest expected-form)
         (actual-rest actual-form))
     (loop while (or expected-rest actual-rest)
@@ -146,11 +195,27 @@ one plan is shorter."
                  (return (list (car (or expected actual)) expected actual)))))))
 
 (defun is-plan (expected-form actual-plan)
-  "Check that ACTUAL-PLAN reads as EXPECTED-FORM, reporting the first window
-whose entry differs."
-  (let ((difference (plan-difference expected-form (plan-literal actual-plan))))
-    (is (null difference) "plan differs at ~S: expected ~S, got ~S"
-        (first difference) (second difference) (third difference))))
+  "Check that ACTUAL-PLAN reads as EXPECTED-FORM, a window-only or full plan
+literal: its window entries (all of them, for a window-only literal), and
+each of :windows, :containers and :style that a full literal gives, the style
+by EQ.
+Report the first entry that differs."
+  (destructuring-bind (&key (windows nil windows-p) (containers nil containers-p)
+                         (style nil style-p))
+      (if (full-literal-p expected-form) expected-form (list :windows expected-form))
+    (when windows-p
+      (let ((difference (plan-difference windows (windows-literal actual-plan))))
+        (is (null difference) "plan differs at window ~S: expected ~S, got ~S"
+            (first difference) (second difference) (third difference))))
+    (when containers-p
+      (let ((difference (plan-difference
+                         containers
+                         (mapcar #'container-entry-form (plan-containers actual-plan)))))
+        (is (null difference) "plan differs at container ~S: expected ~S, got ~S"
+            (first difference) (second difference) (third difference))))
+    (when style-p
+      (is (eq style (plan-style actual-plan)) "the plan's style is ~S, not ~S"
+          (plan-style actual-plan) style))))
 
 (defun multiset-remove (items from)
   "FROM without one occurrence (by EQUAL) of each of ITEMS."
