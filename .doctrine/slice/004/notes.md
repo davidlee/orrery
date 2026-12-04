@@ -212,6 +212,13 @@ bind, these do not. Verify against the code before writing them down.
 - Found: DEC-030 says 35 bindings; its own table gives 34. Listed in the
   design's revision table.
 
+## Review notes (2026-12-04, RV-014)
+
+- Codex pass, seven findings, all disposed; chronology on the ledger.
+- User ruling on RV-014's F-1 (reply 'A'): the master's swap partner under
+  `:after-recent` with no stack window in the history is the first stack
+  window; DEC-024's "or the last" means the `:last` entry position.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design run, stage drafting (rev 50, twelve sections materialised) · 3825afff

@@ -79,7 +79,7 @@ compositor).
   each behaves sensibly when that container is not the root, and that
   `overlay`'s derived active child (ADR-004 §5) works at any depth.
 - **Property tests over random edit sequences:** the tree stays in
-  canonical form (`normalise` is a fixed point); every window appears
+  canonical form (checked by an independent predicate, DEC-031); every window appears
   exactly once in the tree and in the plan; an edit never loses or
   duplicates a window.
 

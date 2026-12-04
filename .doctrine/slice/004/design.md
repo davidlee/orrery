@@ -406,9 +406,17 @@ Placement and the handlers read the roles from one function, in
   `:last` otherwise.
 - With one child there is no stack. Step is `nil` on every side;
   move-edge is `nil` on every side; beside answers as for the master.
-- The master's step to the right is a swap, so the stack keeps its
-  order and sizes. `entry-anchor` picks the partner: the most recently
-  focused stack window, or the last, by the entry position.
+- The master's step to the right is a swap, so the rest of the stack
+  keeps its order. `entry-anchor` picks the partner, as it picks every
+  entry: under `:after-recent` the most recently focused stack window,
+  or the first stack window when none is in the history; under `:last`
+  the last stack window.
+- **A swap exchanges windows, not sizes.** Each window keeps its own
+  weight (DEC-024). The old master brings its weight into the stack, and
+  the new master's weight is ignored while it is the master. Stack
+  heights therefore change unless the two weights are equal. What stays
+  fixed: `:ratio`, the order of the other stack windows, and every
+  weight on its window. A swap that keeps each place's size is IMP-028.
 - The move-edge rows are SL-003's, with `nil` where they returned the
   container unchanged for "no such edge".
 
@@ -475,9 +483,12 @@ Properties, each decided in DEC-024:
   weight is dropped. A container that collapses when the window leaves
   gives its weight to the survivor: that is `normalise`, unchanged.
 - **Focus.** The edit does not touch focus. The moved window stays the
-  seat's focused window, so an `overlay` it enters shows it, and an
-  `overlay` it left shows its next most recent tab (active child,
-  ADR-004 §5).
+  invoking seat's focused window. Which tab an `overlay` shows follows
+  the primary seat's history (§ Directional focus and the fresh plan).
+  So when the primary seat moves a window, an `overlay` it enters shows
+  it, and an `overlay` it left shows its next most recent tab (active
+  child, ADR-004 §5). A move from a second seat changes the tree and
+  not which tab is shown.
 
 In the climb, the new child is placed in `G` before `X`'s child is
 replaced by its rebuilt item, because the handler's answer names `X`'s
@@ -502,6 +513,9 @@ brackets is a weight. The named trees are the test catalogue's
 | `share-h: a (overlay: b c) d` | `b` `:top` | first in the order; the row has no place above | unchanged |
 | `share-h: a (share-v: b (share-h: c d))` | `c` `:top` | climb one level: beside the inner row in the column | `share-h: a (share-v: b c d)` |
 | `master-stack: m s1 s2 s3` | `m` `:right`, `s2` most recent | swap | `master-stack: s2 s1 m s3` |
+| `master-stack: m s1 s2 s3` | `m` `:right`, no stack window in the history | swap with the first stack window | `master-stack: s1 m s2 s3` |
+| `master-stack: m s1 s2 s3` | `m` `:right`, entry position `:last` | swap with the last stack window | `master-stack: s3 s1 s2 m` |
+| `master-stack: m s1[:5] s2` | `m` `:right`, `s1` most recent | swap; weights stay on their windows | `master-stack: s1[:5] m s2`: the stack was 5 to 1 and is now 1 to 1 |
 | `master-stack: m s1 s2 s3` | `s3` `:top` | step | `master-stack: m s1 s3 s2` |
 | `share-h: (share-v: l1 l2) m (share-v: r1 r2 r3)` | `m` `:left` | enter the left column | `share-h: (share-v: l1 m l2) (share-v: r1 r2 r3)` when `l1` was the more recent |
 
@@ -557,9 +571,11 @@ A weight has meaning only among siblings (DEC-024). So:
 | siblings `a[:2] b` with `x` from elsewhere | 2, 1 | 3 | 2, 1, 1 |
 | `a[:2]` alone (one member) | 2 | 2 | 1 |
 
-- Grouping adjacent siblings of a `share-h` under `share-h` (or
-  `share-v` under `share-v`) leaves every tile where it was. That is the
-  only case where exact geometry is claimed.
+- Every tile stays where it was in one case only: the members are
+  exactly a run of adjacent siblings, in their existing order, in a
+  `share-h` container grouped under `share-h` (or `share-v` under
+  `share-v`). A different order, a member from elsewhere or another
+  rule moves tiles.
 - **Difference from DEC-026's note.** The note says members that were
   the anchor's siblings keep their weights, with no exception. For an
   anchor that is the only such member, that puts a weight from the old
@@ -902,12 +918,20 @@ lambda. Each directional family has one:
   tree they do nothing; they do not fall back to the root.
 - **`cycle-root-rule`** is `(cycle-rule :root)` (DEC-029). In a nested
   tree the root's rule may have no window child to focus; this reaches
-  it. Containers between the root and the window's own stay unreachable
-  by key; `(set-rule rule window)` reaches any of them from the REPL.
-- **`group`'s default rule keeps both windows where they are:** side by
-  side for `:left` and `:right`, one above the other for `:top` and
-  `:bottom`. `cycle-rule` then changes the group's rule, for example to
-  `overlay` for tabs. The partner on the `:left` or `:top` comes first.
+  it. A target reaches the root or a container that has a window child.
+  A container between them whose children are all containers has no
+  target: no key and no `set-rule` call reaches it. That takes three
+  levels of nesting. At the REPL only a hand-written `edit-tree`
+  function changes it. IDE-004 (container selection) is the general
+  answer.
+- **`group`'s default rule keeps the two windows on the sides they
+  were:** side by side for `:left` and `:right`, one above the other for
+  `:top` and `:bottom`, with the partner on the `:left` or `:top`
+  first. No tile moves when the partner is the adjacent sibling along
+  the container's own share axis (§ Making containers). Otherwise the
+  partner comes to the focused window's place and tiles move.
+  `cycle-rule` then changes the group's rule, for example to `overlay`
+  for tabs.
 - **`*entry-position*`** (L5, documented), default `:after-recent`; the
   other value is `:last`. It sits beside `*resize-step*`.
 
@@ -1040,10 +1064,16 @@ both, the stored plan is the same object afterwards.
   `focus-next` twice (to `c`, then `d`), then `focus-left`, without
   arranging. It picks `c`; the stored plan still shows `b`.
 
+- Two seats: in `tabs-in-row`, the primary seat's history is `(a b)`
+  and the invoking seat's is `(d c)`. `focus-left` from the invoking
+  seat selects `b`. Starting from the primary seat's focus finds no
+  target; evaluating with the invoking seat's history selects `c`.
+
 **Focus after a move** (the answer to the slice's "focus after a move"
-question). A named case with an overlay at both ends: a window moves
-from one overlay to another. The source shows its next most recent tab
-and the destination shows the moved window.
+question). A named case with an overlay at both ends, moved by the
+primary seat: a window moves from one overlay to another. The source
+shows its next most recent tab and the destination shows the moved
+window.
 
 ### Properties
 
@@ -1128,7 +1158,7 @@ and `just integration`.
 | `t/tree.lisp`, `t/rules.lisp`, `t/plan.lisp`, `t/cell.lisp`, `t/commands.lisp`, `t/properties.lisp` | the tables and properties of § Verification; about a dozen calls that pass `nil` change to `:root`; `ignore-move-edge` tests go |
 | `t/arrangement.lisp`, `t/bindings.lisp`, `t/headless.lisp` | the three headless tests and their helpers |
 | `t/layers.lisp` | the facade export list |
-| `README.md`, `.doctrine/project-orientation.md` | default keys, the new commands, the file map |
+| `README.md`, `.doctrine/project-orientation.md` | default keys, the new commands, the file map; the one-time restart below |
 
 Unchanged: `src/model/geometry.lisp`, `src/model/lists.lisp`,
 `src/wm/seat.lisp`, `src/wm/bindings.lisp`, `src/river/`, `src/session/`.
@@ -1141,6 +1171,16 @@ Load order in `orrery.model`: `lists`, `geometry`, `rule`, `tree`,
 `resize.lisp` reach handlers only through `rule-handler`, which returns
 a name, so neither needs `direction.lisp` loaded first. `axis-step` is
 in `rule.lisp` because `resize.lisp` and `direction.lisp` both use it.
+
+**Upgrading a running session.** This slice adds slots to two structs,
+`rule-traits` and `cell`. SBCL refuses to redefine a struct with a
+different layout while instances exist, and a running session holds
+both: traits on the rule symbols, the cell in the WM. So the README's
+"reload orrery to pick up changes" does not carry a session across this
+slice. Start a fresh Lisp image once after it lands. The README's
+reload section and the facade's docstring in `packages.lisp` say so, as
+the docstring already does for SL-002's package split. A live migration
+is not built: it would be exercised once.
 
 **Order of work** (for planning, from the slice scope): IMP-021 first,
 that is, targets and the lineage with the existing behaviour kept. The
@@ -1165,6 +1205,8 @@ Text this design makes stale, revised at reconciliation as in SL-003:
 | REQ-014 criterion 3, REQ-025 criteria 1 and 2 | wording: handler, entering, climbing; a hint makes a container only when the target's container has no place on that side |
 | DEC-011 | the default root keymap (34 bindings) |
 | DEC-026 | `tree-group`'s signature and the weight rule, as § Making containers has them |
+| DEC-024 | the master's swap partner: "or the last" is the `:last` entry position; under `:after-recent` with no stack window in the history it is the first stack window (user, 2026-12-04) |
+| DEC-029 | the REPL reaches a container only through a window child; one with only container children needs a hand-written edit |
 | DEC-030 | the count: 34, not 35 |
 | SL-003 design, § Cell | "a command may read the last plan" no longer holds for focus and group |
 | backlog | IMP-009 and IMP-021 resolved; IMP-026 loses its axis part; RSK-001 updated |

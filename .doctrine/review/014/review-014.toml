@@ -8,9 +8,158 @@ title = "design review of SL-004"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Adversarial design pass against the materialised SL-004 revision 54. Checked all twelve sections against the accepted decisions and current source. Replayed handler fallback, nested move and resize, grouping, seat ownership, and plan timing on paper. Isolated SBCL probes checked the actual placement functions and reproduced incompatible slot additions for both current structure definitions. Counted the 34 listed bindings and checked all 14 design-target selectors against code impact. Findings remain with the responder. No SL-004 implementation suite or compositor session ran.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-004"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Master-stack selects the wrong fallback swap partner"
+detail = "DEC-024's Built-in answers chooses the most recently focused stack member, falling back to the last stack member. Design § Rules and direction calls entry-anchor stack for the rightward master step (design.md:398). Under the default :after-recent policy, entry-anchor falls back to the first child (design.md:335–346). In master-stack m s1 s2 s3 with history (m), the code as specified swaps with s1. The accepted result is s3 s1 s2 m. The existing named case supplies a recent s2 (design.md:504), which both versions pass. Specify the last-member fallback for master swap independently of the first-child fallback on ordinary entry. Add a no-matching-history step and resulting-tree row. (DEC-024 record-024.md:29–37, design.md:335–346,398,409–411.)"
+disposition = "aligned"
+route = "review"
+response = "DEC-024's sentence is ambiguous: 'or the last' reads either as the fallback or as the entry policy's other value. Put to the user on 2026-12-04 with both result trees; the user chose the draft's reading (reply 'A'): under after-recent with no stack window in the history the partner is the first stack window, under the last policy it is the last. The observation that no test pinned the case was correct: Directional move, worked cases, gains a no-history row (s1 m s2 s3) and a last-policy row (s3 s1 s2 m). Rules and direction states the fallback in words. The revision table gains a DEC-024 row to remove the ambiguity at reconciliation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = "DEC-024's sentence is ambiguous: 'or the last' reads either as the fallback or as the entry policy's other value. Put to the user on 2026-12-04 with both result trees; the user chose the draft's reading (reply 'A'): under after-recent with no stack window in the history the partner is the first stack window, under the last policy it is the last. The observation that no test pinned the case was correct: Directional move, worked cases, gains a no-history row (s1 m s2 s3) and a last-policy row (s3 s1 s2 m). Rules and direction states the fallback in words. The revision table gains a DEC-024 row to remove the ambiguity at reconciliation."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Master-stack swap promises slot sizes that the weight contract cannot preserve"
+detail = "The draft says the master swap keeps the stack's sizes (design.md:409–411), while it requires window weights to travel on a within-container swap (design.md:467–476, DEC-024 § Weights). Master-stack ignores the master's weight and divides the stack by stack-member weights (src/model/builtin-rules.lisp:40–54). I loaded the current model in isolated SBCL and compared a weight-carrying swap on a 160×60 tile. With m=1, s1=5, s2=1, swapping m and s1 takes untouched s2 from height 10 to height 30. The worked swap uses unit weights and accepts both the decided behavior and an incorrect swap that preserves weights by slot. Remove the size-preservation promise, state what remains fixed, and pin the returned tree with unequal weights. (design.md:409–411,467–476,504, DEC-024 record-024.md:39–45.)"
+disposition = "fix-now"
+route = "review"
+response = "Correct. The size claim contradicted DEC-024's rule that a weight travels with its window. Design, Rules and direction, master-stack: the promise is removed; the text now says a swap exchanges windows and not sizes, and names what stays fixed (ratio, the order of the other stack windows, each weight on its window), pointing to IMP-028 for a place-keeping swap. Directional move, worked cases: a row with unequal weights pins the returned tree (m, s1 at 5, s2; m right gives s1 at 5, m, s2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Correct. The size claim contradicted DEC-024's rule that a weight travels with its window. Design, Rules and direction, master-stack: the promise is removed; the text now says a swap exchanges windows and not sizes, and names what stays fixed (ratio, the order of the other stack windows, each weight on its window), pointing to IMP-028 for a place-keeping swap. Directional move, worked cases: a row with unequal weights pins the returned tree (m, s1 at 5, s2; m right gives s1 at 5, m, s2)."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The proposed slot additions break the documented live reload"
+detail = "README.md:88 and src/packages.lisp:187 direct a running session to reload the orrery system. The draft extends two existing DEFSTRUCT layouts in place, rule-traits and cell (design.md:268–275,800–806). In isolated SBCL I evaluated each actual baseline definition, constructed an old instance, and evaluated the same definition with the draft's appended slots. SBCL rejected both with an incompatible STRUCTURE-OBJECT class redefinition. An ordinary from-scratch lint or suite run cannot catch that upgrade path. Specify a one-time restart in a fresh Lisp image for this slice in the design and user-facing reload instructions, or choose a live-compatible migration and exercise it with old instances. (src/model/rule.lisp:12–27, src/wm/cell.lisp:19–26, README.md:88–96.)"
+disposition = "fix-now"
+route = "review"
+response = "Correct; SBCL refuses the incompatible struct redefinition while instances exist, and a session holds both kinds. Chosen repair: a one-time restart in a fresh image, not a live migration that would run once. Design, Code impact, Upgrading a running session states it, and the README reload section and the facade docstring in packages.lisp are in the code-impact table to say the same."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Correct; SBCL refuses the incompatible struct redefinition while instances exist, and a session holds both kinds. Chosen repair: a one-time restart in a fresh image, not a live migration that would run once. Design, Code impact, Upgrading a running session states it, and the README reload section and the facade docstring in packages.lisp are in the code-impact table to say the same."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "The move contract promises overlay activation for a secondary seat"
+detail = "The move section says the moved window stays the seat's focus and therefore becomes visible in the destination overlay (design.md:477–480). Move reads the invoking seat's history, but plan visibility follows the primary seat (design.md:776–779, DEC-032). Suppose the primary focuses b in the destination overlay and a secondary seat moves its focused a into that overlay. The destination still shows b and a remains the secondary seat's focus. Qualify the activation claim and the named move witness (design.md:1043–1046) to primary-seat focus. A small command-level case can pin both roles in DEC-032. In tabs-in-row, set primary history (a b) and invoking history (d c). Focus-left from the invoking seat must select b. Choosing the primary source returns no target, and choosing the invoking history selects c. Both mistakes survive the single-seat freshness witnesses. (src/wm/seat.lisp:46–55, src/wm/wm.lisp:130–134.)"
+disposition = "fix-now"
+response = "Correct. Directional move, Focus: the activation claim is qualified to the primary seat; a move from a second seat changes the tree and not the shown tab. Verification: the focus-after-move case is stated for the primary seat, and the two-seat focus-left case (primary history a b, invoking history d c, selects b) is added to the freshness tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. Directional move, Focus: the activation claim is qualified to the primary seat; a move from a second seat changes the tree and not the shown tab. Verification: the focus-after-move case is stated for the primary seat, and the two-seat focus-left case (primary history a b, invoking history d c, selects b) is added to the freshness tests."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Grouping preserves exact geometry only for an unchanged sibling run"
+detail = "The draft guarantees identical tiles for grouping adjacent siblings under their parent's share rule (design.md:560–562), but the explicit member list can reorder those siblings or include a window from elsewhere (design.md:546–557,594–609). On a 60-wide share-h row with weights a=2, b=1, c=1, a starts at x=0 and b at x=30. Grouping a and b as members (b a) under share-h keeps the outer total and c in place, but b starts at x=0 and a at x=15. I confirmed those coordinates with the current share placement function. Restrict the guarantee to a group consisting exactly of the contiguous same-axis sibling run, in its existing order. Align the default directional-group wording at design.md:907–910 with that qualification."
+disposition = "fix-now"
+response = "Correct. Making containers, Weights of a group: the guarantee is restricted to members that are exactly a run of adjacent siblings in their existing order under the parent's own share rule. Commands: the group default rule wording now claims no tile moves only for the adjacent sibling along the container's share axis."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. Making containers, Weights of a group: the guarantee is restricted to members that are exactly a run of adjacent siblings in their existing order under the parent's own share rule. Commands: the group default rule wording now claims no tile moves only for the adjacent sibling along the container's share axis."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "The stated REPL target cannot reach every intermediate container"
+detail = "The draft says (set-rule rule window) can reach any ancestor from the REPL (design.md:903–906). The resolver only accepts :root or a window and maps the latter to its immediate parent (design.md:173–195). In a tree with root share-h holding a and a share-v of two inner rows (b c) and (d e), no valid target selects the share-v. Correct the stated limit in the draft and DEC-029 reconciliation, or name a concrete way the REPL can reach the intermediate node. No new key or selection mechanism is required for the wording repair."
+disposition = "fix-now"
+response = "Correct; a target resolves to the root or to a window's immediate container, so a container with only container children has no target. Commands: the claim is replaced by the true limit (no key and no set-rule call reaches it; only a hand-written edit-tree function; IDE-004 is the general answer). The revision table gains a DEC-029 row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct; a target resolves to the root or to a window's immediate container, so a container with only container children has no target. Commands: the claim is replaced by the true limit (no key and no set-rule call reaches it; only a hand-written edit-tree function; IDE-004 is the general answer). The revision table gains a DEC-029 row."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The scope specifies the canonical-form oracle rejected by DEC-031"
+detail = "The amended scope still identifies canonical form with normalise being a fixed point (slice-004.md:81–84). The draft and DEC-031 require an independent structural predicate (design.md:1059–1061). A broken identity normalise leaves an empty or transparent singleton child and passes the fixed-point assertion. Align the scope's verification statement with the accepted independent oracle so phase planning carries the same check whichever artifact it reads."
+disposition = "fix-now"
+response = "Correct. slice-004.md scope now says canonical form is checked by an independent predicate (DEC-031). The scope's verification intent line says only that canonical form holds, which agrees."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. slice-004.md scope now says canonical form is checked by an independent predicate (DEC-031). The scope's verification intent line says only that canonical form holds, which agrees."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
