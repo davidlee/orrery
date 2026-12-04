@@ -1,0 +1,2726 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "7c1b47a8f1d2"
+
+[[extracted]]
+section = "sec-10"
+fingerprint = "7745f3f03dfe"
+
+[[extracted]]
+section = "sec-11"
+fingerprint = "f9044966c4a3"
+
+[[extracted]]
+section = "sec-12"
+fingerprint = "a62f70eef3f5"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "6bf919141b00"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "350272f470dc"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "491ee4c52ebd"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "dc1c8b2d01f3"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "f74a3eb44da3"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "69854cb67d9b"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "2f0c83c9c379"
+
+[[extracted]]
+section = "sec-9"
+fingerprint = "c65c85994f53"
+
+[[commitment]]
+id = "C-101"
+kind = "implicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+**Boundary.** Unchanged from SL-003: river owns surfaces and frame
+timing; orrery owns the tree, the rules and the plan. All new decisions
+are pure functions in `orrery.model` (L1, ADR-003). `orrery.wm` (L2)
+'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-03/EX-1", "PHASE-06/EX-3"]
+how = "new decisions are L1 functions; L2 holds state only; unchanged-files diff at the end"
+verdict = "proportionate"
+note = "SL-003 boundary stands; new decisions are pure functions in orrery.model"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+are pure functions in `orrery.model` (L1, ADR-003). `orrery.wm` (L2)
+gains one cell slot and one plan function. `orrery.commands` (L5) gains
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "cell gains the hint slot; wm gains fresh-plan (plan-inputs is its helper)"
+verdict = "proportionate"
+note = "orrery.wm gains exactly one cell slot and one plan function"
+
+[[commitment]]
+id = "C-103"
+kind = "implicit"
+source = { section = "sec-1", heading = "Overview" }
+quote = '''
+the commands. The river adapters and the session layer do not change.
+'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "diff shows src/river/ and src/session/ untouched"
+verdict = "proportionate"
+note = "river adapters and session layer are untouched"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| side | One of `:left`, `:right`, `:top`, `:bottom`. One vocabulary for an edge of a tile, a direction of travel and the side of a hint. Command names say `up` and `down` for `:top` and `:bottom`. |
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "command families bind side to :left :right :top :bottom, named -up/-down"
+verdict = "proportionate"
+note = "side vocabulary; command names use up/down"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| target | What a container-level edit names: `:root`, or a window, meaning the container that holds it. `:root` is reserved and is never a window. |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = ":root resolves to the root and is never treated as a window"
+verdict = "proportionate"
+note = "target is :root or a window; :root is never a window"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| handler | A function a rule names in its traits to answer one question about one container. Four questions: move-edge, step, beside, entry. |
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "rule-handler answers the four questions"
+verdict = "proportionate"
+note = "four handler questions: move-edge, step, beside, entry"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| insertion hint, hint | `(target side)`: a pending request that the next new window land on that side of the target window. Cell state. |
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "the cell hint slot holds (target side)"
+verdict = "proportionate"
+note = "hint is (target side), held as cell state"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| inputs | The keyword arguments a command passes down to the direction handlers: today `:history` and `:entry-position`. |
+| entry position | The policy for where a window lands in a container that has no order along its direction of travel: `:after-recent` or `:last`. |
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-07/EX-1"]
+how = "handlers take inputs; entry-anchor reads them; move passes both"
+verdict = "proportionate"
+note = "inputs are :history and :entry-position; entry position is :after-recent or :last"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| fresh plan | A plan evaluated when a command runs. It is not stored and nothing is sent. |
+'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+how = "evaluate-cell and fresh-plan store nothing"
+verdict = "proportionate"
+note = "fresh plan is not stored and sends nothing"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-10", heading = "Defined terms" }
+quote = '''
+| canonical form | A tree in which no container is empty and no transparent container has exactly one child, the root excepted (ADR-004 §4). `normalise` produces it. |
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "independent canonical-form predicate in the properties"
+verdict = "proportionate"
+note = "normalise produces canonical form"
+
+[[commitment]]
+id = "C-111"
+kind = "implicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+L1, `src/model/tree.lisp`. Decisions: DEC-020, DEC-023. The values
+(`container`, `child`) and `normalise` do not change.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-8"]
+how = "lineage code in tree.lisp; normalise untouched, its existing tests still pass"
+verdict = "proportionate"
+note = "container, child and normalise unchanged; code lives in src/model/tree.lisp"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+```lisp
+(lineage tree window) → (window parent … root), or nil when WINDOW is absent
+(replant lineage new) → the root, with the lineage's first item replaced by NEW
+```
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "lineage and replant signatures"
+verdict = "proportionate"
+note = "lineage and replant signatures"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+- `replant` rebuilds only the containers on the lineage. Each keeps its
+  rule and params, and its child keeps its weight in the parent. Every
+  subtree off the lineage is shared. When `new` is the item it replaces,
+  the result is the input root (`eq`).
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "replant rebuilds the lineage only, keeps rules, params, weights, eq when unchanged"
+verdict = "proportionate"
+note = "replant rebuilds only the lineage, keeps rule/params/weights, shares off-lineage subtrees, eq when unchanged"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+- An edit of a container is `replant` on the tail that starts at that
+  container. Removing a window is such an edit of its parent. There is no
+  separate "remove" form of `replant`.
+'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "edit-container and window removal are replants of a lineage tail"
+verdict = "proportionate"
+note = "container edit is replant on the tail; no separate remove form"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+- An edit that touches two containers is steps on values: take the
+  window out of one container, put it in the other. `normalise` runs
+  once, at the end, so no step sees a half-collapsed tree and a window
+  found before a step is found again after it.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-2"]
+how = "tree-move and tree-group take out then put in, one normalise at the end"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = "multi-container edits are steps on values with a single normalise at the end"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+`update-container-of` and `update-child` are removed. The lineage is the
+only traversal that edits use.
+'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "both removed; grep in VA-1"
+verdict = "proportionate"
+note = "update-container-of and update-child are removed"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+A container-level edit names a target, resolved in one place (DEC-020):
+
+```lisp
+(tree-container-of tree target) → container or nil
+```
+
+| target | resolves to | the edit returns |
+|---|---|---|
+| `:root` | the root | the edited tree |
+| a window in the tree | the container holding it | the edited tree |
+| a window not in the tree | `nil` | its input, `eq` |
+| `nil` | a type error | a type error |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "target table incl. type error on nil"
+verdict = "proportionate"
+note = "tree-container-of resolution table; nil is a type error; absent window returns input eq"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+- Container-level edits: `tree-set-rule`, `tree-set-param`.
+- Window-level edits (`tree-swap`, `tree-promote`, `tree-set-weight`,
+  `tree-move-edge`, `tree-move`, `tree-group`) take a window. `nil` is a
+  type error; an absent window leaves the tree unchanged.
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-2"]
+how = "nil type error / absent eq for each window-level edit, in the phase that lands it"
+verdict = "proportionate"
+note = "which edits take a target vs a window; nil type error; absent window leaves tree unchanged"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+- Internally the resolver returns the container's lineage, so
+  `edit-container` is "resolve, apply, `replant`, `normalise`".
+  `tree-container-of` is its first element.
+'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "edit-container is resolve, apply, replant, normalise"
+verdict = "proportionate"
+note = "resolver returns the lineage; edit-container = resolve, apply, replant, normalise"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+| position | meaning |
+|---|---|
+| `:first`, `:last` | at that end of the children |
+| `(:before c)`, `(:after c)` | next to the child `c` |
+| `(:swap c)` | exchange places with the child `c`; only for a child that is already a member |
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "place-child and move-child apply each container position"
+verdict = "proportionate"
+note = "container position vocabulary"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+Two list functions apply them, and nothing else builds a children list
+from a position:
+
+```lisp
+(place-child children new position) → children   ; NEW is not a member
+(move-child children child position) → children  ; CHILD is a member; it keeps its weight
+```
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "the two list functions; nothing else builds children from a position"
+verdict = "proportionate"
+note = "place-child and move-child are the only builders of children from a position; move-child keeps weight"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+|---|---|
+| `:first`, `:last` | at that end of the root |
+| `(:before w)`, `(:after w)` | next to `w`, in the container holding `w` |
+| `(:beside target side)` | on that side of `target`; may make a container (§ Making containers) |
+
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-3"]
+how = "(:before w) in PHASE-01, (:beside target side) in PHASE-04"
+verdict = "proportionate"
+note = "tree position vocabulary for tree-insert"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+`(:before w)` is new, for symmetry with handler answers. A position that
+names a window not in the tree places at `:last`, as `(:after absent)`
+does today. An inserted window always has weight 1.
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "(:before w), absent places at :last, weight 1"
+verdict = "proportionate"
+note = "(:before w) is new; absent window places at :last; inserted weight 1"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+Each is `tree → tree`, ends in one `normalise`, and returns its input
+when it changes nothing.
+
+| edit | names | change in this slice |
+|---|---|---|
+| `(tree-insert tree window position)` | a tree position | `(:before w)`, `(:beside target side)` |
+| `(tree-remove-windows tree windows)` | windows | none |
+| `(tree-swap tree window direction)` | a window | `nil` is a type error |
+| `(tree-promote tree window)` | a window | `nil` is a type error |
+| `(tree-set-weight tree window weight)` | a window | `nil` is a type error |
+| `(tree-set-rule tree target rule)` | a target | `:root` replaces `nil` |
+| `(tree-set-param tree target key value)` | a target | `:root` replaces `nil` |
+| `(tree-move-edge tree window edge delta)` | a window | climbs (§ Resize) |
+| `(tree-move tree window side &rest inputs)` | a window | new (§ Directional move) |
+| `(tree-group tree anchor members rule)` | windows | new (§ Making containers) |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-02/EX-4", "PHASE-03/EX-4", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5"]
+how = "each edit ends in one normalise and returns its input when unchanged; property extended per phase"
+verdict = "proportionate"
+note = "edit signatures and per-edit changes; each ends in one normalise and returns input when unchanged"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-11", heading = "The tree: targets, lineage and positions" }
+quote = '''
+`tree-swap` and `tree-promote` reorder within the window's own container
+at any depth. That is their existing code; this slice adds tests on
+nested trees and changes nothing else (DEC-029).
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "nested-window tests, no code change"
+verdict = "proportionate"
+note = "tree-swap/tree-promote unchanged; add tests on nested trees"
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+L1. Traits in `src/model/rule.lisp`; the default and `master-stack`
+direction handlers in the new `src/model/direction.lisp`; edge-move
+handlers stay in `src/model/resize.lisp`. Decisions: DEC-021, DEC-022,
+DEC-024 (handler contract), DEC-028.
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-1", "PHASE-02/EX-3"]
+how = "traits in rule.lisp, direction handlers in direction.lisp, edge-move handlers stay in resize.lisp"
+verdict = "proportionate"
+note = "Traits, default and master-stack direction handlers, edge-move handlers live in the named files."
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+(defstruct rule-traits
+  (axis nil)             ; :horizontal, :vertical or nil
+  (transparent-p nil)
+  (move-edge nil)        ; the four handler slots: a function name,
+  (step nil)             ;   or nil for the default
+  (beside nil)
+  (entry nil))
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "rule-traits gains step, beside, entry"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+(rule-axis rule) → the axis trait of the symbol RULE
+(rule-handler rule question) → a function name
+  ;; QUESTION is :move-edge, :step, :beside or :entry.
+  ;; The trait slot when set, else default-move-edge, default-step,
+  ;; default-beside, default-entry.
+(axis-step axis side) → :previous, :next or nil
+  ;; Which neighbour SIDE means along AXIS; nil across it or without one.
+  ;; (Today's edge-direction in resize.lisp, renamed and moved here.)
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "rule-axis, rule-handler, axis-step in rule.lisp"
+verdict = "proportionate"
+note = "axis-step replaces edge-direction in resize.lisp and lives in rule.lisp (design § Code impact)"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- **Three direction slots, not one handler with a question argument.**
+  The questions have different signatures and independent defaults. A
+  rule can then override one and inherit two. `rule-handler` is still
+  one lookup for all four slots; it replaces `move-edge-handler`.
+- Handlers are named by symbol and called through it, like rules. A
+  handler redefined at the REPL takes effect on the next call, and
+  `rule.lisp` needs no handler to be loaded before it.
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "one lookup for four slots, name returned and called through the symbol"
+verdict = "proportionate"
+note = "One rule-handler lookup replaces move-edge-handler; handlers called by symbol."
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- **The axis has one source** (DEC-021). `share-h` and `share-v` place by
+  `(rule-axis 'share-h)` and `(rule-axis 'share-v)`; the default handlers
+  read the same trait. Changing the trait at the REPL changes placement
+  and every direction answer together. A share rule whose axis trait is
+  `nil` signals inside the rule, and the evaluator contains it like any
+  rule failure.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "share-h/share-v place by rule-axis; nil axis signals and is contained"
+verdict = "proportionate"
+note = "Axis trait is the single source for placement and direction answers; nil axis on a share rule signals."
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+| question | signature | answers |
+|---|---|---|
+| move-edge | `(container child edge delta)` | a container: the edge is mine (the same container when it cannot move); `nil`: not my edge |
+| step | `(container child side &rest inputs)` | where `child` goes one step towards `side`: `(:swap s)`, `(:before s)`, `(:after s)`; `nil`: no step here |
+| beside | `(container child side &rest inputs)` | where a newcomer sits to be on `side` of `child`: `(:before child)`, `(:after child)`; `nil`: this container has no such place |
+| entry | `(container side &rest inputs)` | where a newcomer travelling towards `side` lands: `:first`, `:last`, `(:before x)`, `(:after x)`; never `nil` |
+'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "handler signatures and answer shapes across the edge and direction handlers"
+verdict = "proportionate"
+note = "Handler signatures and answer shapes."
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- `nil` means "not in this container" in all of the first three. The
+  caller then climbs (§ Directional move, § Resize).
+- `(:swap s)` and `(:before s)` / `(:after s)` can give the same tree.
+  The form records whether the rule meant an exchange or a movement, for
+  a later animation (DEC-024).
+- **A handler never tests whether a sibling is a container.** If a step
+  answer names a sibling that is a container, the caller enters it. That
+  rule is generic (DEC-024).
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-4"]
+how = "nil climbs; caller enters container siblings; handlers never test for containers"
+verdict = "proportionate"
+note = "nil means climb; swap vs before/after recorded in the form; caller enters container siblings, handlers never test."
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- **Inputs.** Direction handlers are declared `&rest inputs &key
+  &allow-other-keys`. A caller passes what it has; a handler passes the
+  whole list on to helpers. An input can be added without changing any
+  handler. Today's inputs:
+
+  | key | value | given by |
+  |---|---|---|
+  | `:history` | windows, most recent first | the move command: the invoking seat's focus history |
+  | `:entry-position` | `:after-recent` or `:last` | the move command: `*entry-position*` |
+
+  `tree-insert` asks `beside` for a hint and passes no inputs.
+- L1 reads no special variable for a policy, and no policy is stored in
+  the tree. A policy enters as an input (DEC-024).
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "&rest inputs &key &allow-other-keys; no special variable read in L1"
+verdict = "proportionate"
+note = "Direction handlers take &rest inputs &key &allow-other-keys; :history and :entry-position inputs; no special variable in L1."
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+(entry-anchor children &key history (entry-position :after-recent)
+              &allow-other-keys) → a child of CHILDREN
+;; :after-recent  the child holding the most recently focused window
+;;                in HISTORY, else the first child
+;; :last          the last child
+```
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "entry-anchor per both entry positions"
+verdict = "proportionate"
+note = "entry-anchor helper."
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+It uses `most-recent-child` (`plan.lisp`), which `active-child` already
+uses, so "most recently focused child" has one definition.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "entry-anchor uses most-recent-child"
+verdict = "proportionate"
+note = "entry-anchor uses most-recent-child (plan.lisp), shared with active-child."
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+For a rule that sets no direction slot. `along` is `(axis-step axis
+side)` for a rule with an axis. For a rule with no axis, `order` is
+`:next` for `:right` and `:bottom`, `:previous` for `:left` and `:top`
+(DEC-018's fallback).
+
+| question | rule with an axis (`share-h`, `share-v`) | rule with no axis (`overlay`, an untraited rule) |
+|---|---|---|
+| step | the `along` neighbour `s`: `(:after s)` going `:next`, `(:before s)` going `:previous`. `nil` across the axis or at an end. | the same, by `order`. `nil` at either end. |
+| beside | along the axis: `(:after child)` for `:next`, `(:before child)` for `:previous`. `nil` across it. | `nil` on every side. |
+| entry | travelling along the axis: the near end, `:first` going `:next`, `:last` going `:previous`. Across it: `(:after (entry-anchor …))`. | `(:after (entry-anchor …))` |
+| move-edge | trade weight with the `along` neighbour. `nil` across the axis or at an end. | `nil` |
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "default answers table as a test table"
+verdict = "proportionate"
+note = "Default answers table for untraited slots; test table."
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- A tab moves through the tab order with any arrow pair, and leaves the
+  overlay at either end of the order.
+- A climb passes over an overlay ancestor.
+- A window that left becomes a tab again by moving back towards the
+  overlay: it enters.
+- Resizing a tab resizes the overlay in its parent. `ignore-move-edge`
+  is removed; `overlay` has no handler of its own.
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-03/EX-1", "PHASE-03/EX-4"]
+how = "overlay: no handler, edge passes up (resize table), tab order step and enter/leave (worked cases)"
+verdict = "proportionate"
+note = "Overlay consequences; ignore-move-edge removed."
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+`master-stack` has two axes, so it drops its `:axis :horizontal`
+declaration and names all four handlers (DEC-022). It stays flat: one
+master, no new params.
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-3"]
+how = "axis dropped in PHASE-02; direction handlers named in PHASE-03"
+verdict = "proportionate"
+note = "master-stack drops :axis :horizontal, names all four handlers, stays flat."
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+Placement and the handlers read the roles from one function, in
+`builtin-rules.lisp`, so they cannot disagree about who is the master:
+
+```lisp
+(master-and-stack children) → (values master stack)
+;; the first child, and the rest
+```
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-3"]
+how = "master-and-stack shared by placement and handlers"
+verdict = "proportionate"
+note = "master-and-stack in builtin-rules.lisp shared by placement and handlers."
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+| question | child | `:left` | `:right` | `:top` | `:bottom` |
+|---|---|---|---|---|---|
+| step | master | `nil` | `(:swap s)`, `s` = `(entry-anchor stack …)` | `nil` | `nil` |
+| step | stack `s` | `(:swap m)` | `nil` | `(:before` above`)`, `nil` at the top | `(:after` below`)`, `nil` at the bottom |
+| beside | master | `(:before m)` | `(:after m)` | `nil` | `nil` |
+| beside | stack `s` | `nil` | `nil` | `(:before s)` | `(:after s)` |
+| move-edge | master | `nil` | move the divider | `nil` | `nil` |
+| move-edge | stack `s` | move the divider | `nil` | trade with above, `nil` at the top | trade with below, `nil` at the bottom |
+'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-3"]
+how = "move-edge rows in PHASE-02, step/beside rows in PHASE-03"
+verdict = "proportionate"
+note = "master-stack answer table; test table."
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- entry: `:first` travelling `:right` (the newcomer becomes the master),
+  `:last` otherwise.
+- With one child there is no stack. Step is `nil` on every side;
+  move-edge is `nil` on every side; beside answers as for the master.
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "entry answers and one-child behaviour"
+verdict = "proportionate"
+note = "master-stack entry answers; single-child behaviour."
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- The master's step to the right is a swap, so the rest of the stack
+  keeps its order. `entry-anchor` picks the partner, by the rule it
+  uses for an entry across an axis (§ Default answers; `master-stack`'s
+  own entry answer above does not use it): under `:after-recent` the
+  most recently focused stack window,
+  or the first stack window when none is in the history; under `:last`
+  the last stack window.
+'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "master right step swaps with entry-anchor; worked cases cover both fallbacks"
+verdict = "proportionate"
+note = "Master step right swaps with entry-anchor over the stack."
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- **A swap exchanges windows, not sizes.** Each window keeps its own
+  weight (DEC-024). The old master brings its weight into the stack, and
+  the new master's weight is ignored while it is the master. Stack
+  heights can therefore change when the two weights differ. What stays
+  fixed: `:ratio`, the order of the other stack windows, and every
+  weight on its window. A swap that keeps each place's size is IMP-028.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "worked case master-stack: m s1[:5] s2"
+verdict = "proportionate"
+note = "Swap exchanges windows not sizes; weights stay on windows."
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+- The move-edge rows are SL-003's, with `nil` where they returned the
+  container unchanged for "no such edge".
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "SL-003 rows kept with nil for no such edge"
+verdict = "proportionate"
+note = "Move-edge rows from SL-003 preserved, nil for no such edge."
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-12", heading = "Rules and direction" }
+quote = '''
+A handler's answer is not derived from placements (DEC-022). The tests
+check it against them: when a step answer names `s` for `child` and
+`side`, then under the rule's own placement in a nominal rect, the tile
+of `s` lies on `side` of the tile of `child`. `overlay` is excluded: its
+tiles coincide.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "handlers-agree-with-geometry property"
+verdict = "proportionate"
+note = "Test oracle: tile of s lies on side of tile of child under the rule's placement; overlay excluded."
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+(tree-move tree window side &rest inputs &key &allow-other-keys) → tree
+```
+
+Moves `window` one step towards `side`. `inputs` go to the handlers
+unread. The tree is returned unchanged when the window is absent or no
+container has a place for it.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "tree-move signature and unchanged cases"
+verdict = "proportionate"
+note = "tree-move signature and unchanged cases."
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+1. **Step.** Ask `P`'s `step` handler about `W`'s child.
+   - The answer names a sibling whose item is a window: `(move-child
+     children w answer)`. The weight travels with the window.
+   - The answer names a sibling whose item is a container `S`, whatever
+     the answer's form: **enter**. Ask `S`'s `entry` handler, remove `W`
+     from `P`, and place a new child `(child W)` in `S` at the answer.
+2. **Climb.** With no step, walk the lineage from `(P, G1)` upward. At
+   each pair `(X, G)`, ask `G`'s `beside` handler about `X`'s child. At
+   the first answer, remove `W` from `P` and place `(child W)` in `G`
+   there. `P` itself is not asked: its `step` already said no.
+3. **Nothing.** If no ancestor answers, the tree is unchanged. The root
+   is not re-oriented (unlike i3).
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "step, enter, climb, nothing"
+verdict = "proportionate"
+note = "Step, climb, nothing algorithm."
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+- **One step per press.** A climb lands beside the subtree it left, even
+  when a container lies just beyond; a second press enters it.
+- **Entry is one level.** The window lands in `S` itself, never in a
+  container inside `S`.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "one step per press, one level entry (worked cases)"
+verdict = "proportionate"
+note = "One step per press; entry one level."
+
+[[commitment]]
+id = "C-224"
+kind = "implicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+- **Weights.** Within a container the weight travels. Into another
+  container (enter or climb) the window arrives at weight 1 and its old
+  weight is dropped. A container that collapses when the window leaves
+  gives its weight to the survivor: that is `normalise`, unchanged.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "weight travels within, 1 across; column-in-row climb case"
+verdict = "proportionate"
+note = "Weights: travel within container, reset to 1 across; normalise unchanged."
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+- **Focus.** The edit does not touch focus. The moved window stays the
+  invoking seat's focused window. Which tab an `overlay` shows has one
+  rule, whichever seat moves: the primary seat's history, applied to
+  the edited tree (§ Directional focus and the fresh plan). So when
+  the primary seat moves a window, an `overlay` it enters shows it, and
+  an `overlay` it left shows its next most recent tab (active child,
+  ADR-004 §5). A move from a second seat leaves the primary seat's
+  history as it was. The shown tab then changes only where that
+  history picks a different window among an `overlay`'s new children:
+  for example, an `overlay` whose shown tab was moved out shows its
+  next most recent tab.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-07/EX-5"]
+how = "edit does not touch focus; overlay tab after a move tested at command level"
+verdict = "proportionate"
+note = "second-seat clause rests on the plan following the primary history (PHASE-06/EX-3); no separate test"
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+In the climb, the new child is placed in `G` before `X`'s child is
+replaced by its rebuilt item, because the handler's answer names `X`'s
+old child struct.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "placed before the child is rebuilt"
+verdict = "proportionate"
+note = "Climb places new child in G before replacing X's child."
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-2", heading = "Directional move" }
+quote = '''
+| tree | move | case | result |
+|---|---|---|---|
+| `share-h: a b c` | `b` `:right` | step, window sibling | `share-h: a c b` |
+| `share-h: a b c` | `c` `:right` | step `nil`, no ancestor | unchanged |
+| `share-h: a b c` | `b` `:top` | across the axis, no ancestor | unchanged |
+| `share-h: a (share-v: b c) d` | `a` `:right` | enter the column; across its axis, so by entry position: after its active child | `share-h: (share-v: b a c) d` when `b` was the more recent |
+| `share-h: a [(share-v: b[:2] c[:3]) :5] d` | `b` `:right` | climb: beside the column in the row | `share-h: a c[:5] b d`: `b` arrives at 1, `c` takes the column's 5 |
+| `share-h: a (share-h: b c) d` | `b` `:left` | step `nil` at the end; climb | `share-h: a b c d` |
+| `share-h: a (overlay: b c) d` | `c` `:right` | end of the tab order; climb | `share-h: a (overlay: b) c d`: a one-tab overlay stays |
+| `share-h: a (overlay: b) c d` | `c` `:left` | enter the overlay | `share-h: a (overlay: b c) d` |
+| `share-h: a (overlay: b c) d` | `b` `:top` | first in the order; the row has no place above | unchanged |
+| `share-h: a (share-v: b (share-h: c d))` | `c` `:top` | climb one level: beside the inner row in the column | `share-h: a (share-v: b c d)` |
+| `master-stack: m s1 s2 s3` | `m` `:right`, `s2` most recent | swap | `master-stack: s2 s1 m s3` |
+| `master-stack: m s1 s2 s3` | `m` `:right`, no stack window in the history | swap with the first stack window | `master-stack: s1 m s2 s3` |
+| `master-stack: m s1 s2 s3` | `m` `:right`, entry position `:last` | swap with the last stack window | `master-stack: s3 s1 s2 m` |
+| `master-stack: m s1[:5] s2` | `m` `:right`, `s1` most recent | swap; weights stay on their windows | `master-stack: s1[:5] m s2`: the stack was 5 to 1 and is now 1 to 1 |
+| `master-stack: m s1 s2 s3` | `s3` `:top` | step | `master-stack: m s1 s3 s2` |
+| `share-h: (share-v: l1 l2) m (share-v: r1 r2 r3)` | `m` `:left` | enter the left column | `share-h: (share-v: l1 m l2) (share-v: r1 r2 r3)` when `l1` was the more recent |
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "every worked case passes"
+verdict = "proportionate"
+note = "Worked cases table; test catalogue."
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+Directional move never makes a container. Two edits do: an insert
+placed by a hint, around a window that is arriving; and `tree-group`,
+around windows already in the tree. Both end in one internal function.
+'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-1"]
+how = "tree-move makes no container; both makers go through group-children"
+verdict = "proportionate"
+note = "Only hint-insert and tree-group make containers; directional move never does; both use group-children."
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+```lisp
+(group-children children anchor members rule) → children
+;; CHILDREN: one container's list.  ANCHOR: a child in it.
+;; MEMBERS: the group's children, in order: each is a member of CHILDREN
+;; (the anchor is one) or a new child.
+```
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "group-children signature"
+verdict = "proportionate"
+note = "group-children signature and member contract."
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+The result is `children` with the anchor replaced by a child that holds
+`(container rule :children members)`, and the other members that were in
+`children` removed.
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "group-children result"
+verdict = "proportionate"
+note = "group-children result."
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+(side-rule side) → share-h for :left and :right, share-v for :top and :bottom
+(side-ordered side item anchor) → (item anchor) for :left and :top, else (anchor item)
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "side-rule and side-ordered"
+verdict = "proportionate"
+note = "side-rule and side-ordered."
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+A weight has meaning only among siblings (DEC-024). So:
+
+1. **The group's weight** in the anchor's container is the sum of the
+   weights of the members that were children of that container. The
+   group takes exactly the space those members gave up.
+2. **Inside the group**, members that were siblings of each other in
+   the anchor's container keep their weights: they are still siblings,
+   so the weights still mean the same. This needs two or more of them.
+3. **Every other member has weight 1**: a member from another container
+   (DEC-024: into another container, weight 1), a new window, and the
+   anchor when no other member came from its container.
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "weight rules"
+verdict = "proportionate"
+note = "Group weight rules."
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+| group | weights before | group's weight | weights inside |
+|---|---|---|---|
+| siblings `a b` of `share-h: a[:2] b c` | 2, 1 | 3 | 2, 1 |
+| the hint: target `t[:3]` and a new window | 3 | 3 | 1, 1 |
+| `a[:2]` with `x` from another container | 2 | 2 | 1, 1 |
+| siblings `a[:2] b` with `x` from elsewhere | 2, 1 | 3 | 2, 1, 1 |
+| `a[:2]` alone (one member) | 2 | 2 | 1 |
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "weights table as a test table"
+verdict = "proportionate"
+note = "Group weights test table."
+
+[[commitment]]
+id = "C-307"
+kind = "implicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- Every tile is guaranteed to stay where it was in one case only: the
+  members are exactly a run of adjacent siblings, in their existing
+  order, in a `share-h` container grouped under `share-h` (or
+  `share-v` under `share-v`). With a different order, a member from
+  elsewhere or another rule there is no guarantee: tiles move wherever
+  the rules place them differently.
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "tile stability asserted for the one guaranteed case only"
+verdict = "proportionate"
+note = "Tile stability only for the adjacent same-rule run case; otherwise no guarantee."
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+`(tree-insert tree window (:beside target side))`, with `P` the
+target's container (DEC-025):
+
+1. Ask `P`'s `beside` handler about the target's child and `side`.
+2. It answers a position: place the new child there. No container is
+   made. `share-h: a b c` with `(:beside b :right)` gives `share-h: a b
+   NEW c`. This is i3's behaviour for a split along the existing axis.
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "beside answer places, no container"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = "Hint insert: beside handler position places with no container."
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+3. It answers `nil`: `(group-children children target (side-ordered side
+   new target) (side-rule side))`. `share-h: a b c` with `(:beside b
+   :bottom)` gives `share-h: a (share-v: b NEW) c`.
+
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "nil answer groups via group-children"
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = "Hint insert: nil handler answer groups via group-children."
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+A target that is not in the tree places at `:last`. Which insert gets a
+hint, and when a hint lapses, is cell state (§ Cell and adopt).
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "absent target places at :last"
+verdict = "proportionate"
+note = "Absent hint target places at :last."
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+(tree-group tree anchor members rule) → tree
+```
+
+`members` is an ordered list of windows that contains `anchor` once. The
+anchor is replaced by a new container of `rule` whose children are
+`members`, in that order. Every other member is removed from where it
+was.
+
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "tree-group signature"
+verdict = "proportionate"
+note = "tree-group signature and replacement semantics."
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- An absent anchor leaves the tree unchanged. Absent members are
+  ignored. `members` without the anchor, or with a repeated window, is
+  an error: a caller's mistake.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "absent anchor, absent members, error cases"
+verdict = "proportionate"
+note = "Absent anchor unchanged; absent members ignored; bad members list is an error."
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- Members from other containers are removed first, without normalising;
+  then the anchor is found again and `group-children` applied; then
+  `normalise` runs once. A container emptied by a removal is pruned, and
+  a transparent container left with one child collapses, at the end.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "edit order, one normalise"
+verdict = "proportionate"
+note = "tree-group edit order; normalise once at end."
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- **Any rule works with two or more members.** `share-h`, `share-v` and
+  `overlay` groups are made the same way.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "tree-group table covers share-h, share-v, overlay"
+verdict = "proportionate"
+note = "Any rule works with two or more members."
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- **One member** is the earlier scope's "wrap". Under an opaque rule it
+  persists: `overlay` gives a one-tab overlay (REQ-025 criterion 3).
+  Under a transparent rule `normalise` would undo it, so `tree-group`
+  returns its input.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "one member: overlay persists, transparent returns eq"
+verdict = "proportionate"
+note = "One member: persists under opaque rule, returns input under transparent."
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- **Every child of a transparent container below the root.** The
+  container is left with one child, the group, and `normalise`
+  collapses it: the group takes the container's place and weight.
+  That is a real edit, and in effect a change to the container, in
+  every case but one. The one: `members` is exactly the container's
+  children, no more and in their order, and `rule` is the container's
+  own. A container of those windows under that rule is already there,
+  so `tree-group` returns its input, checked before any edit. The
+  container keeps its params, on purpose: `tree-group` takes no params
+  and does not reset them. With a member from elsewhere as well, a
+  changed order or another rule, the edit goes ahead and the new group
+  has the rule's default params. The root never collapses, so the same
+  call on the root's children nests them.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "whole-container group: eq case checked first, params kept"
+verdict = "proportionate"
+note = "Grouping every child of a transparent non-root container; eq no-op case; params kept; root nests."
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+- A later selection ("select windows, then give them a rule") calls the
+  same edit.
+'''
+satisfied_by = []
+how = "no work in this slice: a later selection reuses tree-group"
+verdict = "deferred"
+note = "future selection (IDE-004) calls the same edit; nothing to build or test now"
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-3", heading = "Making containers: the hint and group" }
+quote = '''
+| tree | call | result |
+|---|---|---|
+| `share-h: a b c` | anchor `b`, members `(a b)`, `share-v` | `share-h: [(share-v: a b) :2] c` |
+| `share-h: a (share-v: b c) d` | anchor `a`, members `(a b)`, `share-h` | `share-h: (share-h: a b) c d` |
+| `share-h: a b` | anchor `a`, members `(a b)`, `overlay` | `share-h: [(overlay: a b) :2]` |
+| `share-h: a b` | anchor `a`, members `(a)`, `overlay` | `share-h: (overlay: a) b` |
+| `share-h: a b` | anchor `a`, members `(a)`, `share-v` | unchanged, `eq` |
+| `share-h: a (share-v: b c) d` | anchor `c`, members `(b c)`, `share-v` | unchanged, `eq` |
+| `share-h: a (share-v: b c) d` | anchor `c`, members `(b c)`, `overlay` | `share-h: a (overlay: b c) d` |
+| `share-h: a (share-v: b c) d` | anchor `c`, members `(b c d)`, `share-v` | `share-h: a (share-v: b c d)` |
+| `share-h: a (master-stack :ratio 2/3: b c)` | anchor `b`, members `(b c)`, `master-stack` | unchanged, `eq`; the ratio stays 2/3 |
+| `share-h: a b` | anchor `a`, members `(a b)`, `share-h` | `share-h: [(share-h: a b) :2]` |
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "tree-group table as a test table"
+verdict = "proportionate"
+note = "tree-group test table."
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+```lisp
+(tree-move-edge tree window edge delta) → tree
+```
+
+Walk the lineage `(W P G1 … root)` from the pair `(W, P)` upward. At
+each pair `(X, G)`, call `G`'s `move-edge` handler with `X`'s child:
+
+```lisp
+(funcall (rule-handler (container-rule g) :move-edge) g child edge delta)
+```
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "climb through rule-handler :move-edge"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "tree-move-edge signature and climb via move-edge handler."
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+- **It returns a container:** the edge belongs to `G`. `replant` that
+  container, `normalise`, stop. A container `eq` to `G` means the edge
+  exists and cannot move (a side is at the floor); the tree is then
+  returned unchanged. The climb does not go on to an outer edge.
+- **It returns `nil`:** `G` has no such edge for that child. Go up.
+- **No ancestor is left:** the tree is unchanged.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "container, eq-at-floor, nil, no ancestor"
+verdict = "proportionate"
+note = "Climb outcomes: container, eq-floor, nil, no ancestor."
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+- `delta` is a fraction of the extent of the container whose edge moves,
+  and the floor (`*minimum-share*`) is measured against the same extent.
+  The same `delta` is offered at each level. One press therefore moves
+  an outer edge by more pixels than an inner one.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "same delta per level, fraction of that container"
+verdict = "proportionate"
+note = "delta is a fraction of the moving container; floor measured against same extent; same delta per level."
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+- At an ancestor, the child that grows is the whole subtree holding the
+  window. Its own children keep their weights, so they keep their
+  proportions.
+'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6"]
+how = "subtree grows; inner proportions kept (sum property)"
+verdict = "proportionate"
+note = "Ancestor resize grows the whole subtree; inner weights kept."
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+- `trade-edge` returns `nil` when the edge has no sibling. Today it
+  returns the children unchanged, which is the ambiguity DEC-028 removes.
+  Its two callers, `default-move-edge` and `move-stack-edge`, answer
+  `nil` when it does. Neither passes that `nil` on as a list of
+  children: `replace-children` would read it as "no children".
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "trade-edge nil; callers answer nil, never pass it as children"
+verdict = "proportionate"
+note = "trade-edge returns nil when no sibling; callers answer nil, never pass nil as children."
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+- A resize under `overlay` now resizes the overlay in its parent.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "resize table overlay row"
+verdict = "proportionate"
+note = "Resize under overlay resizes the overlay in its parent."
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-4", heading = "Resize: the climb" }
+quote = '''
+| tree | call | result |
+|---|---|---|
+| `share-h: a (share-h: b c) d` | grow `c` `:right` | the inner row has no edge right of `c`; the root trades between the inner row and `d` |
+| `share-h: a (share-h: b c) d`, `c` at the floor of the inner row | grow `b` `:right` | the inner edge is `b`'s and cannot move: unchanged. The root's edge is not tried. |
+| `share-h: a (share-v: b c) d` | grow `b` `:right` | across the column's axis; the root trades between the column and `d` |
+| `share-h: a (overlay: b c) d` | grow `c` `:left` | the overlay answers `nil`; the root trades between the overlay and `a` |
+| `share-h: a b c` | grow `b` `:top` | no ancestor has the edge: unchanged |
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "resize table as a test table"
+verdict = "proportionate"
+note = "Resize test table."
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+```lisp
+(plan-neighbour plan window side) → window or nil
+```
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "plan-neighbour signature"
+verdict = "proportionate"
+note = "plan-neighbour signature."
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+1. `me` is `window`'s rect in the plan, read even when the window is
+   hidden. With no plan entry the answer is `nil`.
+2. **Candidates** are the other plan entries that are visible. This one
+   test excludes hidden `overlay` tabs and zero-area windows, because
+   the evaluator marks a zero-area leaf hidden.
+3. A candidate is **beyond** when its centre is strictly past my centre
+   towards `side`.
+4. A candidate is **strict** when it is beyond and its near edge is at
+   or past my far edge.
+5. The pool is the strict candidates, or all the beyond candidates when
+   none is strict (the diagonal fallback).
+6. The answer is the pool member whose centre is nearest mine, by
+   squared distance. A tie goes to the earlier plan entry. An empty pool
+   gives `nil`: there is no wrap at the edge of the screen.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "algorithm steps 1-6"
+verdict = "proportionate"
+note = "plan-neighbour algorithm."
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+One projection states the four sides once:
+
+```lisp
+(side-span rect side) → (values near far)
+;; The rect's extent along SIDE's axis, signed so that "towards SIDE" is
+;; always greater:
+;;   :right  (x, x + width)       :left  (−(x + width), −x)
+;;   :bottom (y, y + height)      :top   (−(y + height), −y)
+;; beyond:  near(c) + far(c) > near(me) + far(me)
+;; strict:  near(c) ≥ far(me)
+```
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "side-span and the beyond/strict tests"
+verdict = "proportionate"
+note = "side-span projection and beyond/strict tests."
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+Plan rects are integers and half-open. Centres are compared doubled
+(`near + far`), so every comparison stays in integers.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "integer comparisons"
+verdict = "proportionate"
+note = "Integer arithmetic, doubled centres."
+
+[[commitment]]
+id = "C-330"
+kind = "implicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+The same function picks the partner for the group commands, and its
+geometric test is the oracle for the direction handlers (§ Rules and
+direction).
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-03/EX-5"]
+how = "group partner from plan-neighbour; geometric oracle in the handler property"
+verdict = "proportionate"
+note = "plan-neighbour also picks group partner; its test is oracle for direction handlers."
+
+[[commitment]]
+id = "C-331"
+kind = "implicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+RSK-001 (a zero-area window can hold focus unseen) stays deferred.
+Directional focus cannot select such a window; it can still start from
+one.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "hidden entries are not candidates; a hidden current window still has neighbours"
+verdict = "proportionate"
+note = "RSK-001 itself stays deferred; update at reconciliation"
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+`arrange` replans. A command that read the stored plan would see the
+tree and the focus as they were before the earlier commands of the same
+drain. So a command that needs geometry evaluates a plan when it runs
+(DEC-032).
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-5"]
+how = "focus and group use fresh-plan; freshness tests"
+verdict = "proportionate"
+note = "A command needing geometry evaluates a fresh plan when it runs."
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+```lisp
+;; src/wm/cell.lisp
+(evaluate-cell cell area history) → plan   ; '() without an area or on failure; stores nothing
+(replan cell area history) → plan          ; empties the stored plan, then stores (evaluate-cell …)
+
+;; src/wm/wm.lisp
+(plan-inputs wm) → (values area history)   ; (wm-area wm), the primary seat's focus history
+(fresh-plan &optional (wm *wm*)) → plan    ; (evaluate-cell cell area history)
+(arrange wm)                               ; (replan cell area history), then send
+```
+
+- `plan-inputs` is the only place that chooses the area and the history
+'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+how = "evaluate-cell, replan, plan-inputs, fresh-plan, arrange"
+verdict = "proportionate"
+note = "evaluate-cell, replan, plan-inputs, fresh-plan, arrange signatures and behaviour."
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+  for an evaluation. `arrange` and `fresh-plan` both call it, so a fresh
+  plan and the next stored plan cannot differ in their inputs.
+'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "plan-inputs is the only chooser"
+verdict = "proportionate"
+note = "plan-inputs is the sole chooser of area and history."
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+- **Two seats.** The plan follows the primary seat's history, as in
+  SL-003: it decides which `overlay` tab is visible. The window a
+  command starts from is the invoking seat's focus. Directional move
+  uses the invoking seat's history for recency (§ Rules and direction).
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-1", "PHASE-07/EX-5"]
+how = "plan by primary history; start from invoking focus; two-seat freshness test"
+verdict = "proportionate"
+note = "Plan follows primary seat history; commands start from invoking seat focus."
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+- **Fresh** means: the command sees the edits and focus changes of
+  earlier commands in the same drain. Windows that closed or opened
+  since the last manage sequence are still as the tree has them, until
+  reap and adopt run.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "freshness tests"
+verdict = "proportionate"
+note = "Fresh plan sees earlier commands edits; closes/opens not yet applied."
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+- A failed evaluation warns, as in `arrange`, and gives the empty plan.
+  With an empty plan `plan-neighbour` answers `nil` and the command does
+  nothing.
+'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-07/EX-4"]
+how = "failed evaluation warns and gives empty plan; command does nothing"
+verdict = "proportionate"
+note = "Failed evaluation warns, empty plan, neighbour nil."
+
+[[commitment]]
+id = "C-338"
+kind = "implicit"
+source = { section = "sec-5", heading = "Directional focus and the fresh plan" }
+quote = '''
+- The stored plan keeps its two writers (`replan`,
+  `cell-remove-windows`). `render` is its only production reader;
+  `cell-plan` also serves the REPL and tests.
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "two writers of the stored plan"
+verdict = "proportionate"
+note = "Stored plan keeps two writers; render sole production reader."
+
+[[commitment]]
+id = "C-401"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+L2, `src/wm/cell.lisp` and `src/wm/wm.lisp`. Decision: DEC-025. The
+plan functions are in § Directional focus and the fresh plan.
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "cell.lisp and wm.lisp"
+verdict = "proportionate"
+note = "cell.lisp and wm.lisp are the files; plan functions live elsewhere"
+
+[[commitment]]
+id = "C-402"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+```lisp
+(defstruct cell tree plan hint)      ; hint: (target side), or nil
+
+(cell-hint cell) → hint              ; reader, for the REPL and tests
+(set-hint cell target side)          ; writer 1: the split command
+(take-hint cell) → hint              ; writer 2: adopt; returns the hint and clears it
+(cell-remove-windows cell windows)   ; writer 3: also clears a hint whose target is among WINDOWS
+```
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "hint slot, reader, three writers"
+verdict = "proportionate"
+note = "hint slot struct, reader and three writers with these signatures"
+
+[[commitment]]
+id = "C-403"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+The three writers are in `cell.lisp`, like the writers of the tree and
+the plan. A new hint replaces the old one. There is no cancel command.
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "writers in cell.lisp; set-hint replaces; no cancel command defined"
+verdict = "proportionate"
+note = "writers live in cell.lisp; a new hint replaces; no cancel command"
+
+[[commitment]]
+id = "C-404"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+```mermaid
+stateDiagram-v2
+  [*] --> none
+  none --> pending: split (set-hint)
+  pending --> pending: split (replaces it)
+  pending --> none: a window is adopted (take-hint), used or not
+  pending --> none: its target leaves the cell
+```
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4", "PHASE-07/EX-4"]
+how = "lifecycle: set, replace, take on adopt, clear on removal"
+verdict = "proportionate"
+note = "hint lifecycle: cleared on adopt (used or not) and when target leaves cell"
+
+[[commitment]]
+id = "C-405"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+The hint is **one shot**: the next adopted window takes it, whatever
+happens next. It is **used** only if its target is the focused window at
+that moment. No code runs on a focus change; the check is made once, at
+the insert. So:
+'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-07/EX-4"]
+how = "one shot, used only if target focused at insert"
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = "one shot; used only if target is focused at insert; no focus-change hook"
+
+[[commitment]]
+id = "C-406"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+- Split on `a`, focus `b`, a window opens: placed by
+  `*new-window-position*`. The hint is gone.
+- Split on `a`, focus `b`, focus `a` again, a window opens: placed by
+  the hint.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "the two scenarios as tests"
+verdict = "proportionate"
+note = "behavioural examples are tests"
+
+[[commitment]]
+id = "C-407"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+```lisp
+(policy-position policy focused &optional hint) → a tree position
+```
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "policy-position takes a hint"
+verdict = "proportionate"
+note = "policy-position takes optional hint"
+
+[[commitment]]
+id = "C-408"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+| hint | position |
+|---|---|
+| `(target side)` with `target` the focused window | `(:beside target side)` |
+| none, or its target is not focused | by `policy`, as in SL-003 |
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "hint-to-position table"
+verdict = "proportionate"
+note = "hint-to-position table"
+
+[[commitment]]
+id = "C-409"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+`adopt-window` reads the primary seat's focus, takes the hint, and
+inserts at `(policy-position *new-window-position* focused hint)`. It
+then gives the seat the focus on the new window, as now.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "adopt-window"
+verdict = "proportionate"
+note = "adopt-window reads primary seat focus, takes hint, inserts, focuses new window"
+
+[[commitment]]
+id = "C-410"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+- When several windows are adopted in one manage sequence, the first
+  takes the hint. The second is placed by policy, after the first.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "first adopted window takes the hint"
+verdict = "proportionate"
+note = "first of several adopted windows takes the hint"
+
+[[commitment]]
+id = "C-411"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+- **Two seats.** The split command sets the hint on the invoking seat's
+  focused window. Adopt compares it with the primary seat's focus,
+  because adopt already places by the primary seat. A hint set from a
+  second seat is used only if the primary seat focuses the same window.
+  This follows SL-003's choice and moves with it (IMP-003, IMP-004).
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "two-seat hint scenario"
+verdict = "proportionate"
+note = "hint set by invoking seat compared with primary seat focus"
+
+[[commitment]]
+id = "C-412"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+`cell-remove-windows` empties the plan, removes the windows from the
+tree and clears a hint whose target is one of them, in that one call. A
+hint therefore never names a window that has left the cell.
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "cell-remove-windows clears hint in the same call"
+verdict = "proportionate"
+note = "cell-remove-windows clears plan, tree windows and matching hint in one call"
+
+[[commitment]]
+id = "C-413"
+kind = "explicit"
+source = { section = "sec-6", heading = "Cell and adopt" }
+quote = '''
+| question | answered by |
+|---|---|
+| Where does the next new window go? | the cell's hint, then `*new-window-position*` |
+'''
+satisfied_by = []
+how = "the authority table is design text"
+verdict = "deferred"
+note = "documentation of authority only; the behaviour is PHASE-06/EX-4. Carried into the SL-003 design revision at reconciliation"
+
+[[commitment]]
+id = "C-414"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+L5, `src/commands/commands.lisp`. Decisions: DEC-026, DEC-029, DEC-030.
+
+A command acts on the invoking seat's focused window in the current
+cell. With no focused window it does nothing, except the rule commands.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "commands act on invoking seat focus; nothing without one"
+verdict = "proportionate"
+note = "commands in L5 commands.lisp; act on invoking seat's focused window; no-op without focus except rule commands"
+
+[[commitment]]
+id = "C-415"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+| function | does |
+|---|---|
+| `(focus side)` | focus `(plan-neighbour (fresh-plan) focused side)`, if any |
+| `(move side)` | `tree-move` towards `side`, with the inputs `:history` (the invoking seat's focus history) and `:entry-position *entry-position*` |
+| `(split side)` | `(set-hint cell focused side)` |
+| `(group side &optional (rule (side-rule side)))` | find the partner `(plan-neighbour (fresh-plan) focused side)`; if there is one, `(tree-group tree focused (side-ordered side partner focused) rule)` |
+| `(move-edge edge delta)` | unchanged |
+| `(set-rule rule &optional (target …))` | `tree-set-rule` on `target` |
+| `(cycle-rule &optional (target …))` | `set-rule` with the rule after the target container's in `*rules*` |
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "focus, move, split, group"
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = "function signatures and behaviour"
+
+[[commitment]]
+id = "C-416"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+- **The default target** of `set-rule` and `cycle-rule` is the focused
+  window, or `:root` when nothing is focused, so a layout can be chosen
+  in an empty cell (DEC-020). With a focused window that is not in the
+  tree they do nothing; they do not fall back to the root.
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "default target; no root fallback"
+verdict = "proportionate"
+note = "default target of set-rule/cycle-rule"
+
+[[commitment]]
+id = "C-417"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+- **`cycle-root-rule`** is `(cycle-rule :root)` (DEC-029). In a nested
+  tree the root's rule may have no window child to focus; this reaches
+  it. A target reaches the root or a container that has a window child.
+  A container between them whose children are all containers has no
+  target: no key and no `set-rule` call reaches it. That takes three
+  levels of nesting. At the REPL only a hand-written `edit-tree`
+  function changes it. IDE-004 (container selection) is the general
+  answer.
+'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+how = "cycle-root-rule and its all-container-children test"
+verdict = "proportionate"
+note = "cycle-root-rule is (cycle-rule :root); some containers unreachable by design"
+
+[[commitment]]
+id = "C-418"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+- **`group`'s default rule is chosen by side:** `share-h` for `:left`
+  and `:right`, `share-v` for `:top` and `:bottom`, with the partner
+  first when it is on the `:left` or `:top`. `side-rule` names a rule,
+  not an axis. With the default axis traits the two windows stay on the
+  sides they were: side by side, or one above the other. With the
+  traits changed at the REPL (§ Rules and direction) they may not. No
+  tile moves in the case § Making containers guarantees: the partner is
+  the adjacent sibling and the container's rule is the group's rule.
+  Otherwise the group takes the focused window's place in the tree,
+  the partner leaves its own, and tiles can move.
+  `cycle-rule` then changes the group's rule, for example to `overlay`
+  for tabs.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "group default rule and ordering via side-rule and side-ordered"
+verdict = "proportionate"
+note = "group default rule by side, partner ordering"
+
+[[commitment]]
+id = "C-419"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+- **`*entry-position*`** (L5, documented), default `:after-recent`; the
+  other value is `:last`. It sits beside `*resize-step*`.
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-6"]
+how = "*entry-position* documented, default, exported"
+verdict = "proportionate"
+note = "*entry-position* exported, documented, default :after-recent, other :last, beside *resize-step*"
+
+[[commitment]]
+id = "C-420"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+A key binding cannot carry an argument yet (IMP-019), so each family has
+four commands of no arguments. One macro defines a family:
+
+```lisp
+(define-side-commands focus (side) (focus side))
+(define-side-commands grow (side) (move-edge side *resize-step*))
+;; defines focus-left, focus-right, focus-up, focus-down
+;; with SIDE bound to :left, :right, :top, :bottom
+```
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "define-side-commands"
+verdict = "proportionate"
+note = "define-side-commands macro defines four no-arg commands per family"
+
+[[commitment]]
+id = "C-421"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+`define-resize-command` is replaced by two uses of it.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "define-resize-command gone"
+verdict = "proportionate"
+note = "define-resize-command removed; replaced by two uses of define-side-commands"
+
+[[commitment]]
+id = "C-422"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+| family | commands |
+|---|---|
+| focus | `focus-left`, `focus-right`, `focus-up`, `focus-down` |
+| move | `move-left`, `move-right`, `move-up`, `move-down` |
+| split | `split-left`, `split-right`, `split-up`, `split-down` |
+| group | `group-left`, `group-right`, `group-up`, `group-down` |
+| grow, shrink | unchanged names |
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "family names"
+verdict = "proportionate"
+note = "command family names"
+
+[[commitment]]
+id = "C-423"
+kind = "implicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+`focus-next`, `focus-previous`, `focus-last`, `swap-next`,
+`swap-previous`, `promote`, `spawn-terminal` and `close-window` do not
+change. `focus-next` and `focus-previous` are how a hidden tab is
+reached.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "these commands unchanged"
+verdict = "proportionate"
+note = "these commands unchanged"
+
+[[commitment]]
+id = "C-424"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+| keys | command |
+|---|---|
+| `Super` + arrow | `focus-<direction>` |
+| `Super+Shift` + arrow | `move-<direction>` |
+| `Super+Alt` + arrow | `split-<direction>` |
+| `Super+Alt+Shift` + arrow | `group-<direction>` |
+| `Super+Ctrl` + arrow | `grow-<edge>` (unchanged) |
+| `Super+Ctrl+Shift` + arrow | `shrink-<edge>` (unchanged) |
+| `Super+Next`, `Super+Prior` | `focus-next`, `focus-previous` |
+| `Super+Shift+Next`, `Super+Shift+Prior` | `swap-next`, `swap-previous` |
+| `Super+w` | `cycle-rule` (unchanged) |
+| `Super+Shift+w` | `cycle-root-rule` |
+| `Super+Return`, `Super+Tab`, `Super+Shift+q`, `Super+Shift+Return` | `spawn-terminal`, `focus-last`, `close-window`, `promote` (unchanged) |
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "keymap table"
+verdict = "proportionate"
+note = "default root keymap"
+
+[[commitment]]
+id = "C-425"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+That is 34 bindings: six arrow families (24), two page-key pairs (4),
+two rule keys and four others. DEC-030's text says 35; its table, which
+this one copies, gives 34. The table is taken as the decision and the
+count is corrected at reconciliation.
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "exactly 34"
+verdict = "proportionate"
+note = "34 bindings total"
+
+[[commitment]]
+id = "C-426"
+kind = "explicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+`Super+Left` and `Super+Right` no longer mean `focus-previous` and
+`focus-next`; `Super+Shift+Left` and `Super+Shift+Right` no longer mean
+`swap-previous` and `swap-next`.
+'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3"]
+how = "exact keymap test; headless Super+Right reaches d"
+verdict = "proportionate"
+note = "old Super+Left/Right bindings removed"
+
+[[commitment]]
+id = "C-427"
+kind = "implicit"
+source = { section = "sec-7", heading = "Commands and bindings" }
+quote = '''
+Unchanged: a command runs on the WM thread, from a key press or through
+`call-in-wm`. `fresh-plan` reads WM state, so it has the same guard as
+`current-cell`.
+'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "fresh-plan carries current-cell guard"
+verdict = "proportionate"
+note = "threading unchanged; fresh-plan guarded like current-cell"
+
+[[commitment]]
+id = "C-501"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+One catalogue, in the new `t/named-trees.lisp`, used by every test file.
+The tables in this design use the same names.
+'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "t/named-trees.lisp"
+verdict = "proportionate"
+note = "named trees live in t/named-trees.lisp, used by every test file"
+
+[[commitment]]
+id = "C-502"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+| name | tree |
+|---|---|
+| `flat-row` | `share-h: a b c` |
+| `column-in-row` | `share-h: a (share-v: b c) d` |
+| `row-in-row` | `share-h: a (share-h: b c) d` |
+| `tabs-in-row` | `share-h: a (overlay: b c) d` |
+| `three-deep` | `share-h: a (share-v: b (share-h: c d))` |
+| `master-stack` | `master-stack: m s1 s2 s3` |
+| `centred` | `share-h: (share-v: l1 l2) m (share-v: r1 r2 r3)` |
+'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "the seven trees"
+verdict = "proportionate"
+note = "the seven named trees exist with these names and shapes"
+
+[[commitment]]
+id = "C-503"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- `column-in-row` has unequal weights on the column and on its
+  children. A climb out of it then shows both that the mover arrives at
+  weight 1 and that the survivor takes the column's weight.
+'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-4"]
+how = "unequal weights; climb case shows both"
+verdict = "proportionate"
+note = "column-in-row fixture has unequal weights on column and children; climb test shows mover at weight 1 and survivor takes column weight"
+
+[[commitment]]
+id = "C-504"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Recency cases make the recent child one other than the first.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "recent child not the first"
+verdict = "proportionate"
+note = "recency cases: recent child is not the first"
+
+[[commitment]]
+id = "C-505"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Resize has a case where an inner and an outer edge both qualify and
+  the inner one is at its floor (the climb must stop), and a case where
+  the inner handler answers `nil` (the climb must reach the outer edge).
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "inner-at-floor and inner-nil cases"
+verdict = "proportionate"
+note = "resize: case with inner at floor (climb stops) and case with inner handler answering nil (climb reaches outer)"
+
+[[commitment]]
+id = "C-506"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- `cycle-root-rule` is tested on a root whose children are all
+  containers.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "cycle-root-rule on all-container root"
+verdict = "proportionate"
+note = "cycle-root-rule tested on a root whose children are all containers"
+
+[[commitment]]
+id = "C-507"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+| file | covers |
+|---|---|
+| `t/tree.lisp` | `lineage` (present, nested, absent) and `replant` (weights kept, sharing, `eq` when unchanged); the target table of DEC-020, including the type error on `nil`; `place-child` and `move-child` per position; `tree-insert` with `(:before w)` and `(:beside target side)` in both outcomes; an absent reference places at `:last`; the group weight table; the `tree-group` table; `policy-position` with a hint; `tree-swap` and `tree-promote` on a nested window |
+| `t/rules.lisp` | `rule-axis`; `rule-handler` defaults and overrides; `share-h` follows a changed axis trait, and signals with none; the resize climb table; the two edge-move handlers (`default-move-edge`, `master-stack-move-edge`) answer `nil` where § Rules says so, and keep every child when they do |
+| `t/direction.lisp` (new) | `axis-step`; the default answers table, per question and side; the `master-stack` table; `entry-anchor` for both entry positions, with and without history; the worked cases of `tree-move`; `side-span`; `plan-neighbour`: a farther strict candidate beats a nearer diagonal one, the diagonal fallback, no wrap, hidden entries are not candidates, a hidden current window still has neighbours, no entry gives `nil`, a tie goes to plan order |
+| `t/cell.lisp` | the hint as cell state (below); `evaluate-cell` stores nothing; `replan` stores |
+| `t/commands.lisp` | each family against a hand-built WM; `cycle-rule` and `cycle-root-rule` targets; `cycle-rule` with a focused window that is not in the tree changes nothing; the two freshness tests (below); the default keymap binds exactly the table of § Commands |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-05/EX-1", "PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-07/EX-4"]
+how = "each file's coverage lands with its phase; VT test_file per phase matches the table"
+verdict = "proportionate"
+note = "each test file covers the listed behaviours; t/direction.lisp is new"
+
+[[commitment]]
+id = "C-508"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- hint on `a`, focus `b`, insert `x`, focus `a`, insert `y`: both
+  inserts are placed by policy. The hint did not persist.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "scenario"
+verdict = "proportionate"
+note = "hint is not persistent: both inserts placed by policy"
+
+[[commitment]]
+id = "C-509"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- hint on `a`, focus `b`, focus `a`, insert `x`: placed by the hint. A
+  focus change did not clear it.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "scenario"
+verdict = "proportionate"
+note = "focus change does not clear hint"
+
+[[commitment]]
+id = "C-510"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- a second split replaces the hint; removing the target clears it.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "scenario"
+verdict = "proportionate"
+note = "second split replaces hint; removing target clears it"
+
+[[commitment]]
+id = "C-511"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- two seats, in `share-h: a b`: a second seat focused on `b` runs
+  `split-down` while the primary seat focuses `a`; insert `x`. It is
+  placed by policy, so `b` is still a child of the root, and the hint
+  is gone. Honouring the hint would give `a (share-v: b x)`. The same
+  with the primary seat also on `b` gives `a (share-v: b x)`.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "two-seat scenario"
+verdict = "proportionate"
+note = "two-seat hint test in share-h: a b"
+
+[[commitment]]
+id = "C-512"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+**Freshness** (DEC-032), at command level without a compositor. In
+each, the stored plan is the same object afterwards.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "stored plan eq afterwards"
+verdict = "proportionate"
+note = "freshness tests at command level, no compositor; stored plan same object afterwards"
+
+[[commitment]]
+id = "C-513"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Tree: publish `flat-row` with focus on `a`. Run `move-right`, then
+  `focus-right`, without arranging. The row is `b a c`, so focus lands
+  on `c`; the stored plan would give `b`. With `group-right` in place of
+  `focus-right`, `a` is grouped with `c`.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "tree freshness"
+verdict = "proportionate"
+note = "freshness (tree): move-right then focus-right/group-right use fresh plan"
+
+[[commitment]]
+id = "C-514"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Visibility: publish `tabs-in-row` with `b` visible and focused. Run
+  `focus-next` twice (to `c`, then `d`), then `focus-left`, without
+  arranging. It picks `c`; the stored plan still shows `b`.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "visibility freshness"
+verdict = "proportionate"
+note = "freshness (visibility): focus-left after focus-next twice picks c"
+
+[[commitment]]
+id = "C-515"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Two seats: in `tabs-in-row`, the primary seat's history is `(a b)`
+  and the invoking seat's is `(d c)`. `focus-left` from the invoking
+  seat selects `b`. Starting from the primary seat's focus finds no
+  target; evaluating with the invoking seat's history selects `c`.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "two-seat freshness"
+verdict = "proportionate"
+note = "freshness (two seats): evaluation uses invoking seat history"
+
+[[commitment]]
+id = "C-516"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+**Focus after a move** (the answer to the slice's "focus after a move"
+question). A named case with an overlay at both ends, moved by the
+primary seat: a window moves from one overlay to another. The source
+shows its next most recent tab and the destination shows the moved
+window.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "focus after a move"
+verdict = "proportionate"
+note = "focus-after-move named case, overlay at both ends, primary seat"
+
+[[commitment]]
+id = "C-517"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+In `t/properties.lisp`, over generated nested trees and edit sequences,
+with SL-003's fixed random state.
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "properties in t/properties.lisp with fixed random state"
+verdict = "proportionate"
+note = "properties live in t/properties.lisp with SL-003 fixed random state"
+
+[[commitment]]
+id = "C-518"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **Windows are conserved.** From a canonical start, after each edit,
+  the leaf ids from an independent walk of the tree and the ids in the
+  plan (hidden entries included) both equal the expected multiset. The
+  expectation is seeded from the input literal, so a traversal that
+  skips a subtree cannot confirm its own omission. A hinted insert is
+  two edits in the sequence, set-hint then insert.
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "conservation, seeded from the literal"
+verdict = "proportionate"
+note = "property: windows conserved, independent expectation seeded from input literal; hinted insert is two edits"
+
+[[commitment]]
+id = "C-519"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **Canonical form** holds after each edit, by an independent predicate
+  written from the definition, not by `normalise` being a fixed point
+  (today's only check).
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "independent predicate"
+verdict = "proportionate"
+note = "property: canonical form by independent predicate, not normalise fixed point"
+
+[[commitment]]
+id = "C-520"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **An edit that changes nothing returns its input**, extended to the
+  new edits.
+'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-5"]
+how = "extended as each edit lands"
+verdict = "proportionate"
+note = "property: no-change edit returns its input, extended to new edits"
+
+[[commitment]]
+id = "C-521"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **Handlers agree with geometry** (DEC-022): for each rule with
+  placements that differ, and each step answer naming `s`, the tile of
+  `s` under the rule's own unrounded placement lies on that side of the
+  child's tile, by an independent comparison.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "handler geometry property"
+verdict = "proportionate"
+note = "property: handlers agree with geometry (DEC-022), independent comparison"
+
+[[commitment]]
+id = "C-522"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **Directional focus** returns a visible window whose centre is beyond
+  the current one's, or nothing.
+'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "directional focus property"
+verdict = "proportionate"
+note = "property: directional focus returns visible window beyond current, or nothing"
+
+[[commitment]]
+id = "C-523"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **A hint whose target is not focused** does not change where the
+  window lands.
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "unfocused hint property"
+verdict = "proportionate"
+note = "property: hint with unfocused target does not change landing"
+
+[[commitment]]
+id = "C-524"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- **The focused window stays visible.** After each edit, when
+  evaluation succeeds and the primary seat's focused window is still in
+  the tree, its plan entry exists, and is visible if its rounded rect
+  has area. This is claimed for the built-in rules and the primary seat
+  only: the plan follows the primary seat's history, and a custom rule
+  may hide its active child.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "focused window stays visible"
+verdict = "proportionate"
+note = "property: focused window stays visible, built-in rules and primary seat only"
+
+[[commitment]]
+id = "C-525"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+- Edge moves keep SL-003's two properties (the traded sum; the floor),
+  now on nested trees through the climb.
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "edge-move properties via climb"
+verdict = "proportionate"
+note = "edge-move properties (traded sum, floor) kept, now on nested trees via climb"
+
+[[commitment]]
+id = "C-526"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+Generation is biased towards valid moves, groups across containers, and
+hint-then-adopt pairs, so the new paths are exercised and not mostly
+refused.
+'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-5"]
+how = "generator bias per edit"
+verdict = "proportionate"
+note = "generator bias towards valid moves, cross-container groups, hint-then-adopt pairs"
+
+[[commitment]]
+id = "C-527"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+1. **Split.** Set a hint across the container's axis, open a window,
+   and wait passively for the sizes the fixture predicts, keyed to the
+   clients. Only river can show the proposal was sent and taken.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "headless split"
+verdict = "proportionate"
+note = "headless test 1: split with hint across container axis"
+
+[[commitment]]
+id = "C-528"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+2. **Move out.** A window leaves a column; a settled client size
+   changes to the size of the flat layout. The exact collapse is
+   asserted in the pure table, because a transparent one-child container
+   gives the same sizes as its collapsed form.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "headless move out"
+verdict = "proportionate"
+note = "headless test 2: move out of a column changes settled client size; exact collapse in pure table"
+
+[[commitment]]
+id = "C-529"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+3. **A real binding.** In `column-in-row`, focus `b` and press
+   `Super+Right`. A marker typed next must reach `d`. The old tree-order
+   binding would send it to `c`.
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "headless binding"
+verdict = "proportionate"
+note = "headless test 3: real Super+Right binding in column-in-row reaches d"
+
+[[commitment]]
+id = "C-530"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+In a nested river session: build `tabs-in-row` by hand with group and
+`cycle-rule`; move a tab out and back; split in each direction; resize
+a tab and see the overlay's edge move. Recorded in the slice notes.
+'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "human check"
+verdict = "proportionate"
+note = "human check in nested river session, recorded in slice notes"
+
+[[commitment]]
+id = "C-531"
+kind = "explicit"
+source = { section = "sec-8", heading = "Verification" }
+quote = '''
+`just test`, `just lint` (zero warnings, POL-001, with the layer check)
+and `just integration`.
+'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-6", "PHASE-03/EX-6", "PHASE-04/EX-5", "PHASE-05/EX-2", "PHASE-06/EX-5", "PHASE-07/EX-6", "PHASE-08/EX-4"]
+how = "every phase ends on the three gates"
+verdict = "proportionate"
+note = "gates: just test, just lint (zero warnings, layer check), just integration"
+
+[[commitment]]
+id = "C-532"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/model/plan.lisp` | no change in behaviour; `most-recent-child` gains a second caller |
+'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "plan.lisp behaviour unchanged"
+verdict = "proportionate"
+note = "plan.lisp behaviour unchanged"
+
+[[commitment]]
+id = "C-533"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | exports follow: the new commands and functions; `seat-focus-history` leaves the test hooks for the real exports; the rule-author surface gains the trait readers, `rule-axis`, `axis-step`, `entry-anchor` |
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-6", "PHASE-07/EX-6"]
+how = "exports per phase; seat-focus-history and commands in PHASE-07"
+verdict = "proportionate"
+note = "packages.lisp exports; seat-focus-history moves from test hooks to real exports; rule-author surface additions"
+
+[[commitment]]
+id = "C-534"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | model gains `direction` after `plan`; tests gain `named-trees` and `direction` |
+'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-6"]
+how = "named-trees in PHASE-01; direction (model and tests) in PHASE-03"
+verdict = "proportionate"
+note = "orrery.asd: direction after plan in model; named-trees and direction in tests"
+
+[[commitment]]
+id = "C-535"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `t/tree.lisp`, `t/rules.lisp`, `t/plan.lisp`, `t/cell.lisp`, `t/commands.lisp`, `t/properties.lisp` | the tables and properties of § Verification; about a dozen calls that pass `nil` change to `:root`; `ignore-move-edge` tests go |
+'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-2"]
+how = "nil->:root call sites; ignore-move-edge tests removed"
+verdict = "proportionate"
+note = "existing test files updated; nil->:root calls; ignore-move-edge tests removed"
+
+[[commitment]]
+id = "C-536"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `t/arrangement.lisp`, `t/bindings.lisp`, `t/headless.lisp` | the three headless tests and their helpers |
+'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "headless tests and helpers"
+verdict = "proportionate"
+note = "headless tests and helpers live in t/arrangement.lisp, t/bindings.lisp, t/headless.lisp"
+
+[[commitment]]
+id = "C-537"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `t/layers.lisp` | the facade export list |
+'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-07/EX-6"]
+how = "facade list follows"
+verdict = "proportionate"
+note = "t/layers.lisp facade export list updated"
+
+[[commitment]]
+id = "C-538"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| `README.md`, `.doctrine/project-orientation.md` | default keys, the new commands, the file map; the one-time restart below |
+'''
+satisfied_by = ["PHASE-07/EX-6", "PHASE-02/EX-5"]
+how = "docs in PHASE-07; restart note in PHASE-02"
+verdict = "proportionate"
+note = "README.md and project-orientation.md updated: default keys, new commands, file map, one-time restart"
+
+[[commitment]]
+id = "C-539"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+Unchanged: `src/model/geometry.lisp`, `src/model/lists.lisp`,
+`src/wm/seat.lisp`, `src/wm/bindings.lisp`, `src/river/`, `src/session/`.
+'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "unchanged files diff"
+verdict = "proportionate"
+note = "these files and directories remain unchanged"
+
+[[commitment]]
+id = "C-540"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+The slice scope listed `src/wm/seat.lisp` and
+`src/session/keymaps.lisp`; neither needs a change: adopt is in
+`wm.lisp`, and the default keymap is in `commands.lisp`.
+'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "seat.lisp and session/ untouched"
+verdict = "proportionate"
+note = "seat.lisp and session/keymaps.lisp need no change"
+
+[[commitment]]
+id = "C-541"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+Load order in `orrery.model`: `lists`, `geometry`, `rule`, `tree`,
+`builtin-rules`, `resize`, `plan`, `direction`. `tree.lisp` and
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "direction after plan"
+verdict = "proportionate"
+note = "model load order in orrery.model"
+
+[[commitment]]
+id = "C-542"
+kind = "implicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+`resize.lisp` reach handlers only through `rule-handler`, which returns
+a name, so neither needs `direction.lisp` loaded first. `axis-step` is
+in `rule.lisp` because `resize.lisp` and `direction.lisp` both use it.
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-1"]
+how = "handlers reached only by name through rule-handler"
+verdict = "proportionate"
+note = "tree.lisp and resize.lisp reach handlers only via rule-handler; no dependency on direction.lisp"
+
+[[commitment]]
+id = "C-543"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+slice. Start a fresh Lisp image once after it lands. The README's
+reload section and the facade's docstring in `packages.lisp` say so, as
+the docstring already does for SL-002's package split. A live migration
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "README reload section"
+verdict = "proportionate"
+note = "README reload section says a fresh Lisp image is needed once after this slice"
+
+[[commitment]]
+id = "C-544"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+slice. Start a fresh Lisp image once after it lands. The README's
+reload section and the facade's docstring in `packages.lisp` say so, as
+the docstring already does for SL-002's package split. A live migration
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "facade docstring"
+verdict = "proportionate"
+note = "facade docstring in packages.lisp says the same, as it does for SL-002 package split"
+
+[[commitment]]
+id = "C-545"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+**Order of work** (for planning, from the slice scope): IMP-021 first,
+that is, targets and the lineage with the existing behaviour kept. The
+rest builds on it.
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "PHASE-01 is IMP-021, behaviour kept"
+verdict = "proportionate"
+note = "order of work: IMP-021 (targets and lineage, behaviour kept) first"
+
+[[commitment]]
+id = "C-546"
+kind = "explicit"
+source = { section = "sec-9", heading = "Code impact" }
+quote = '''
+| record | revision |
+|---|---|
+| ADR-004 §2 | a rule answers direction through handlers; `master-stack` has no axis; an edge-move handler returns `nil` for "not my edge"; `overlay` passes edge moves up |
+| ADR-004 §4 and Consequences | the next insert takes the hint either way, and uses it only if its target is focused at that insert |
+| ADR-004 §6 and its diagram | directional focus reads a plan evaluated on demand |
+| DEC-018 | handlers in place of the axis; entering and climbing; the order fallback applies when a rule declares neither an axis nor a direction handler |
+| REQ-014 criterion 3, REQ-025 criteria 1 and 2 | wording: handler, entering, climbing; a hint makes a container only when the target's container has no place on that side |
+| DEC-011 | the default root keymap (34 bindings) |
+| DEC-026 | `tree-group`'s signature and the weight rule, as § Making containers has them |
+| DEC-024 | the master's swap partner: "or the last" is the `:last` entry position; under `:after-recent` with no stack window in the history it is the first stack window (user, 2026-12-04) |
+| DEC-029 | the REPL reaches the root by `:root`, and any other container only through a window child; a container below the root with only container children needs a hand-written edit |
+| DEC-030 | the count: 34, not 35 |
+| SL-003 design, § Cell | "a command may read the last plan" no longer holds for focus and group |
+| backlog | IMP-009 and IMP-021 resolved; IMP-026 loses its axis part; RSK-001 updated |
+'''
+satisfied_by = []
+how = "owed at reconciliation"
+verdict = "deferred"
+note = "governance revision table: revised at /reconcile, not implemented"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-3"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VH-1"
+proves = ["PHASE-08/EX-6"]
