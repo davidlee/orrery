@@ -10,13 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-003 audit: 43 findings. 27 fix-now settled by PHASE-09..11 and verified against the VA-2 map (notes § PHASE-11 verification) and gates at 59abe9d9 (gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30). The remaining 16 were verified earlier (accepted as-is or routed to backlog/reconcile; F-43 via the Reconciliation Brief)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-003"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The L2 render applier has no automated witness: suites pass with show/hide/position/top suppressed"
 detail = """
@@ -40,9 +46,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 2 (L2 applier witness). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-1 (e70e3f68); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The cell publishes its tree and plan as live mutable structure; callers can change geometry without EDIT-TREE"
 detail = """
@@ -66,9 +77,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-1 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Plan should have one writer in cell.lisp; arrange in wm.lisp writes the private cell-%plan slot directly"
 detail = """
@@ -91,9 +107,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-2 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "wm module files reference each other against load order: *wm* lives in cell.lisp, notinline works around seat.lisp"
 detail = """
@@ -116,9 +137,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves CHR-004 when it lands.'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-3 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Copy-only-if-changed is written four ways and EDIT-CHILDREN skips it, so no-op edits return a new root"
 detail = """
@@ -142,9 +168,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-4 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "tree.lisp carries a resize sub-module; the edge-move handler family is split across tree.lisp and rules.lisp"
 detail = """
@@ -166,6 +197,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-5, EX-12 (afcbc69b); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-7"
@@ -199,7 +235,7 @@ note = "Backlog item exists with the finding's detail and RV-010 link."
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "One RECT type holds both exact (rational) layout rects and the integer rects river needs; nothing records which is which"
 detail = """
@@ -222,9 +258,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-2 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = """"Plan" names two things and the operation vocabulary has two encodings; plan.lisp's header claims they match"""
 detail = """
@@ -247,9 +288,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-9 (afcbc69b); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Vocabulary drift: layout vs rule, holder vs container-of, move-edge vs edge-move"
 detail = """
@@ -272,9 +318,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-9, PHASE-10/EX-5 (afcbc69b, b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = '"Focused window of a possibly-NIL seat" is implemented three times under three names'
 detail = """
@@ -297,9 +348,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-4 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "CYCLE-LAYOUT duplicates SET-LAYOUT's edit instead of calling it"
 detail = """
@@ -322,9 +378,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 3 (WM module ownership). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-5 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Export lists merge real callers with test-only hooks; CELL-P is exported and unused"
 detail = """
@@ -347,9 +408,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-7 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The facade exports WM-thread-only state (CURRENT-CELL, EDIT-TREE) with nothing stopping off-thread use"
 detail = """
@@ -372,9 +438,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 7 (*wm* thread guard). User accepted the map in session 2026-12-04 (reply: "accepted"). Compatible with IMP-017 (commands callable from any thread).'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-6 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The facade lets users write a rule but not read children's weights or a plan's placements"
 detail = """
@@ -397,9 +468,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-8 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "WM test fixtures are scattered by load order; FOCUS-AFTER rebuilds the WM by hand"
 detail = """
@@ -423,9 +499,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-11, PHASE-11/EX-1 (b0a12e49, 59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "share-h and share-v tests are hand-mirrored where an axis table would do"
 detail = """
@@ -449,9 +530,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-2 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Some tests pin implementation: call counts of EDIT-TREE, orrery.wm:: internals, docstring presence"
 detail = """
@@ -473,6 +559,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-3 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-19"
@@ -506,7 +597,7 @@ note = "Backlog item exists with the finding's detail and RV-010 link."
 
 [[finding]]
 id = "F-20"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Helpers sit in the wrong module: list helpers in tree.lisp, HAS-AREA-P in plan.lisp, INSERT-POSITION in L2"
 detail = """
@@ -526,6 +617,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-6 (afcbc69b); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-21"
@@ -586,7 +682,7 @@ note = "Backlog item exists with the finding's detail and RV-010 link."
 
 [[finding]]
 id = "F-23"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "TREE-INSERT hides a policy fallback in a rebinding of POSITION"
 detail = """
@@ -607,9 +703,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-7 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-24"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Every command docstring repeats the same WM-thread tail"
 detail = """
@@ -630,9 +731,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 5 (vocabulary and API surface). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-10/EX-9 (b0a12e49); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-25"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Arrangement tests repeat session ceremony and reach (current-cell) directly"
 detail = """
@@ -653,9 +759,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-4 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-26"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Render centring is tested again at the plan layer with the same cases as ALIGN"
 detail = """
@@ -676,9 +787,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-5 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-27"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Test helper names don't discriminate"
 detail = """
@@ -699,9 +815,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-6 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
+
 [[finding]]
 id = "F-28"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Test table re-states the 17-binding default keymap"
 detail = """
@@ -722,6 +843,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 6 (test structure). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-11/EX-7 (59abe9d9); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-29"
@@ -756,7 +882,7 @@ note = "Backlog item exists with the finding's detail and RV-010 link."
 
 [[finding]]
 id = "F-30"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A container rule given as a function object evaluates but breaks edge moves; the symbol contract is not enforced at entry"
 detail = """
@@ -778,6 +904,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 1 (published values are values). User accepted the map in session 2026-12-04 (reply: "accepted").'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-3 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-31"
@@ -843,7 +974,7 @@ note = "Backlog item exists with the finding's detail and RV-010 link."
 
 [[finding]]
 id = "F-33"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Window removal and presence checks re-walk the whole tree: batch close normalises once per window; TREE-CONTAINS-P flattens the tree"
 detail = """
@@ -866,6 +997,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = 'Fix now in SL-003 PHASE-09 (refactor, to be appended), refactoring-map theme 4 (tree.lisp cohesion and sharing). User accepted the map in session 2026-12-04 (reply: "accepted"). Resolves IMP-020 (active-child presence cost) when it lands.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-8 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-34"
@@ -1064,7 +1200,7 @@ note = "Reconciliation Brief entry exists in review-010.md."
 
 [[finding]]
 id = "F-41"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "The edit-sequence property never generates TREE-SET-PARAM and starts only from flat trees"
 detail = """
@@ -1086,6 +1222,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fix now in SL-003 PHASE-09, theme 6 (test structure): widen RANDOM-EDIT and GEN-EDIT-ROOT."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Settled by PHASE-09/EX-10 (f19f882c); evidence mapped in SL-003 notes § PHASE-11 verification (VA-2). Gates at 59abe9d9: just gate 1016/1016, lint 0, integration 151/151, verify-vt 30/30 PASS."
 
 [[finding]]
 id = "F-42"

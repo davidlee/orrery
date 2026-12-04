@@ -1,9 +1,9 @@
 id = 3
 slug = "arrangement-core"
 title = "Arrangement core: flat layout tree, rules, evaluator and plan"
-status = "ready"
+status = "reconcile"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [relationships]
