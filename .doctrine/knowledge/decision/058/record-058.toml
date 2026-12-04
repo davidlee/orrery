@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 58
+slug = "supertab-switcher-a-pending-switch-is-mode-scoped-data-previewed-as-an-effective-focus-history"
+title = "Super+Tab switcher: a pending switch is mode-scoped data, previewed as an effective focus history, committed by release and discarded by any other exit"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-006's worked example: hold Super, Tab steps back through the seat's MRU history, Shift+Tab forward, cancel aborts, releasing Super commits; history reordered only on commit (DEC-008). Each exit path must settle the switch. DEC-019 and ADR-003 rule out hook machinery."
+choice = "Root binds Super+Tab to the command switch-window: it snapshots the seat's focus history, sets the position to 1, and enters *switcher-keymap* (exit on release of Super; Super+Tab next, Super+Shift+Tab previous; injected Super+Escape and Super+Ctrl+g cancel). While a switch is pending, the seat's focus history reads as the snapshot with the candidate raised (the effective history); the stored history is unchanged, so focus, active children (ADR-004 §5) and the plan follow the candidate, revealing hidden tabs. The pending switch is mode-scoped data on the seat. The pure transition that leaves a mode settles it: ended by release, the effective history is stored; ended any other way (cancel key, leave-keymap, one-shot exit, seat removal), it is dropped. A closing window leaves the snapshot through forget-window."
+alternatives = ["a leave hook on the keymap, called with how the mode ended (rejected: DEC-019, ADR-003)", "commands tied to exits: the on-release rule names a commit command and the switcher binds its own cancel keys (rejected: leave-keymap and missed paths leave stale state)", "preview by river focus only, without the plan (hidden tabs cannot be previewed)"]
+rationale = "Every exit already passes through one leave transition (DEC-053), so settling there makes stale switch state impossible without callbacks. Release-commits / otherwise-aborts is a rule on mode-scoped state, not on the switcher by name, and is table-testable in L1. The effective history makes preview fall out of existing focus and plan code."
+consequences = ["the mode model knows the pending-switch shape: a small, deliberate coupling in L1", "a fast Super+Tab tap commits at once: a toggle to the previous window", "focus-last stays as a command but is no longer bound to Super+Tab", "switch-window with fewer than two windows does nothing"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

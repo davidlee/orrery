@@ -86,3 +86,10 @@ accepted the proposal as presented.
 
 Disposed at run rev 21 → DEC-057 (Super+Escape toggles
 `*passthrough-keymap*`: sticky, no cancel keys, no eating). User accepted.
+
+## inq-switcher settled (2026-12-04)
+
+Disposed at run rev 22 → DEC-058 (switch-window command; effective-history
+preview; pending switch is mode-scoped data settled by the leave
+transition). The user rejected the leave hook (A) citing DEC-019 ("no
+hooks"; ADR-003 likewise); C was offered instead and accepted.
