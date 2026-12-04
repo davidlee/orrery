@@ -1,0 +1,40 @@
+# Notes SL-006: Modal and prefix keymaps
+
+## Scoping session (2026-12-04)
+
+- Opened from IMP-006 after IMP-002 was resolved (fulfilled by SL-002).
+- User: the Super+Tab switcher is in scope ("Q1 yes"), and the work warrants
+  a slice. Agreed lean ceremony: targeted research, design focused on the
+  real decisions, no adversarial review unless the design surfaces something
+  hard. If the switcher proves slice-sized, split it to the backlog.
+- Research: three pi threads, `research/research.md` (gitignored runtime
+  evidence; raw output in `research/raw/`). The user pulled
+  `~/.local/src/river` during the round (HEAD `v0.5.0-12`); xkb sources are
+  identical to `v0.5.2`.
+
+## Design triage (2026-12-04)
+
+Design run `dr-01a240a6…`.
+
+- **Constraining governance:** ADR-002, ADR-003, POL-001, REQ-004,
+  SL-002 DEC-003, DEC-004, DEC-005, DEC-006, DEC-008, DEC-009, DEC-010,
+  ISS-005 (resolved; stop guard). Detail in `research/research.md` Thread 1.
+- **Shaping decisions (accepted):** the switcher is in scope (user, Q1).
+- **Open questions** (the inquiry graph; `doctrine design tree SL-006`):
+  per-seat mode state and transitions; exit rules and the cancel key;
+  binding objects on a switch (destroy vs disable); the per-seat bindings
+  object and modifier watching; key eating; the switcher; verification;
+  governance owed.
+- **Risks:**
+  - A seat stuck in a key-eating mode leaves the keyboard unusable.
+  - Fast tap: river has no modifier snapshot, so a release before
+    `modifiers_watch` lands is never reported (research X2).
+  - Destroying the bindings-seat while eating is armed silently eats the
+    next key (research Q4).
+  - A second `get_seat` on a live seat kills the connection (research Q2).
+  - Keys typed between a mode key and its manage sequence's
+    `manage_finish` miss the mode (research X1). Inherent.
+- **Assumptions:** generated names for `river_xkb_bindings_seat_v1`
+  requests follow the existing pattern (confirm after a build); wtype holds
+  a modifier across keys within one run (man page); explicit `-m` produces a
+  `modifiers_update` (to confirm in the first headless run).
