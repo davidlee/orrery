@@ -144,7 +144,11 @@ mailbox and gate locks."))
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-focus #:seat-focus-history #:focus-window #:previous-window #:request-close
-   #:*root-keymap*
+   #:*root-keymap* #:mark-seat-removed
+   ;; modes: the effective keymap, transitions and the pending switch
+   #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
+   #:enter-mode #:leave-mode #:leave-every-mode #:unbound-key
+   #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding
    ;; outputs
@@ -158,6 +162,7 @@ mailbox and gate locks."))
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
    #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-window #:*seat* #:paint
+   #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item
@@ -235,6 +240,8 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm*
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
+   ;; modes
+   #:enter-keymap #:leave-keymap #:*cancel-keys*
    ;; rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted

@@ -479,10 +479,6 @@ primary seat invokes); check the stored plan is the same object afterwards."
 (defparameter *two-overlays* '(share-h () (overlay () a b c) (overlay () d e))
   "A row of two overlays: tabs at both ends.")
 
-(defun fresh-visible-p (wm window)
-  "True when WINDOW is visible in the fresh plan of WM's cell."
-  (placement-visible-p (plan-placement (fresh-plan wm) window)))
-
 (test a-move-between-overlays-shows-the-moved-window-and-the-next-recent-tab
   ;; The primary seat's history, most recent first, is (b c d a e): the source
   ;; shows b, and after b leaves its next most recent tab c, not its first

@@ -8,19 +8,27 @@
   "A river seat and what orrery knows about it."
   proxy                                       ; river-seat-v1
   (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
+  (switch nil)                                ; the pending switch, or NIL
+  (modifiers 0)                               ; last modifier bits river reported
+  (watched 0)                                 ; the mask last sent with modifiers_watch
+  (known 0)                                   ; the bits MODIFIERS can vouch for
+  (eating-p nil)                              ; whether the last eat request was ensure
+  (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
   (%focus-history '() :type list)             ; read with SEAT-FOCUS-HISTORY
   (removed-p nil))
 
 (defvar *root-keymap* (empty-keymap)
-  "The keymap every seat uses until modes land (DEC-005). defkeymap fills it.")
+  "The keymap a seat uses at root (DEC-005). defkeymap fills it.")
 
 (defvar *seat* nil
   "The seat the running binding is for, or NIL outside a press.")
 
 (defun seat-focus-history (seat)
-  "The windows SEAT has focused, most recent first; '() when SEAT is NIL."
-  (and seat (seat-%focus-history seat)))
+  "The windows SEAT has focused, most recent first; '() when SEAT is NIL. While
+a switch is pending, the stored history with its candidate raised (DEC-058);
+writers keep writing the stored history."
+  (and seat (effective-history (seat-%focus-history seat) (seat-switch seat))))
 
 (defun seat-focus (seat)
   "The window SEAT has in focus, or NIL, as when SEAT is NIL."
@@ -38,10 +46,20 @@
 
 (defun forget-window (wm window)
   "Drop WINDOW from every seat in WM, removed seats included. A seat that had
-it in focus falls back to the next window in its own history."
+it in focus falls back to the next window in its own history. A pending switch
+forgets it too."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
-          (history-remove (seat-%focus-history seat) window))))
+          (history-remove (seat-%focus-history seat) window)
+          (seat-switch seat)
+          (and (seat-switch seat) (switch-forget (seat-switch seat) window)))))
+
+(defun mark-seat-removed (seat)
+  "Record that river removed SEAT: no keymap and no pending switch. Reconcile
+destroys its bindings and REAP-REMOVED-SEATS its proxy (DEC-007)."
+  (setf (seat-removed-p seat) t
+        (seat-keymap seat) nil
+        (seat-switch seat) nil))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."

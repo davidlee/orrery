@@ -13,15 +13,6 @@
 (define-condition orrery-test-grave (serious-condition) ()
   (:documentation "A serious condition that is not an ERROR, to escape a rule."))
 
-(defun warnings-from (thunk)
-  "Call THUNK, muffling every warning; return the text of each, oldest first."
-  (let ((texts '()))
-    (handler-bind ((warning (lambda (condition)
-                              (push (princ-to-string condition) texts)
-                              (muffle-warning condition))))
-      (funcall thunk))
-    (nreverse texts)))
-
 ;;; Defaults
 
 (test cell-defaults

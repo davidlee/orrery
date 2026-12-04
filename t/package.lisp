@@ -25,5 +25,5 @@ back when the run ends."
       (setf *style* previous))))
 
 (defvar *test-keymap* (empty-keymap)
-  "A keymap variable for unit tests, so they never touch *ROOT-KEYMAP*. Tests
-set or bind it before use.")
+  "A keymap variable for unit tests: a mode target or a bound root. Tests set
+or bind it before use.")

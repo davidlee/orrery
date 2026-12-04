@@ -91,8 +91,7 @@
   ;; seat (DEC-007).
   (let ((seat (seat-of proxy)))
     (when seat
-      (setf (seat-removed-p seat) t
-            (seat-keymap seat) nil))))
+      (mark-seat-removed seat))))
 
 ;;; wl_buffer: river no longer reads a chrome buffer.
 

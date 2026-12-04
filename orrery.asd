@@ -43,6 +43,7 @@
                              (:file "wm")
                              (:file "chrome")
                              (:file "seat")
+                             (:file "mode")
                              (:file "bindings")))
                (:module "river"
                 :components ((:file "river")))

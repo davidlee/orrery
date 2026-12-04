@@ -151,3 +151,16 @@ muffled; an error it lets escape is recorded last as (:error text)."
     (loop for (key-string target) on key-target-pairs by #'cddr
           do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
     keymap))
+
+(defun fresh-visible-p (wm window)
+  "True when WINDOW is visible in the fresh plan of WM's cell."
+  (placement-visible-p (plan-placement (fresh-plan wm) window)))
+
+(defun warnings-from (thunk)
+  "Call THUNK, muffling every warning; return the text of each, oldest first."
+  (let ((texts '()))
+    (handler-bind ((warning (lambda (condition)
+                              (push (princ-to-string condition) texts)
+                              (muffle-warning condition))))
+      (funcall thunk))
+    (nreverse texts)))
