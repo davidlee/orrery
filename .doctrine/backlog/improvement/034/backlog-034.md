@@ -14,7 +14,11 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
 1. **SPEC "orrery WM process"**, C4 container level. Covers the layers
    (ADR-003), the WM thread and mailbox (ADR-002), the manage sequence,
    operations and appliers, and failure containment (REQ-021). It descends
-   from PRD-001 and is the parent of 2 and 3. Draft from ADR-001..003,
+   from PRD-001 and is the parent of 2 and 3.
+   **Done 2026-12-04: SPEC-001.** Spine is `descends_from = PRD-001`, no
+   parent (a tech spec's parent must be tech). Requirements REQ-027..033.
+   Terms added to PRD-002 by REV-003. Children 2 and 3 take
+   `parent = "SPEC-001"` and `descends_from = "PRD-001"`. Draft from ADR-001..003,
    DEC-009, 014, 015, 016, and the SL-002 design. **Write this first**: it
    fixes the vocabulary for operations and appliers that 2 uses.
 2. **SPEC "Arrangement engine"**, C4 component level, child of 1. Covers the

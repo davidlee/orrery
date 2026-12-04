@@ -1,0 +1,46 @@
+memory_uid = "mem_01a240d43bf57bd2ba538615fa2e5217"
+memory_key = "mem.fact.doctrine.tech-spec-parent-must-be-tech"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "A tech spec's parent must be a tech spec; PRD parent is refused"
+summary = "spec-tech.toml template comment says parent may be SPEC-NNN or PRD-NNN, but spec validate refuses a PRD parent on a tech spec; a top-level tech spec uses descends_from = PRD-NNN with no parent"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["spec", "doctrine"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "3d30e28bb743ec87a7df8b1686bf2c2869ff4927"
+ref_name = ""
+checkout_state_id = "041ee7aa68de5977603aff407b0842b00bf021f112fa1541b0ad4196617d68de"
+base_commit = "5611de6f9797f7eaca3c5abec6aa47ca0107ccd3"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "spec"
+ref = "SPEC-001"
+

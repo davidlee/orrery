@@ -265,7 +265,7 @@ Gaps, as evidence against REQ-021 and the protocol rules:
   points (an event handler, steps 2–5, an applier) reaches
   `*invoke-debugger-hook*`, and SBCL exits. REQ-021 is not met there.
   *Inference* from the code and SBCL's documented `--disable-debugger`
-  behaviour; not yet shown by a test.
+  behaviour; not yet shown by a test (RSK-004).
 - **Serious conditions escape.** `run-contained` and `evaluate-cell`
   handle `error`, not `serious-condition`. A rule that recurses without
   bound exhausts the stack and reaches the debugger (RSK-003).
