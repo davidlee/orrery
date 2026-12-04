@@ -1165,6 +1165,39 @@ Design § Verification → Human check; default style (do not edit it first).
 
 **Outcome (2026-12-05): VH-1 passed.** The user ran the check and reported "VH is a pass". Every item above passed, including the null-attach unmap item from PHASE-12 EX-5.
 
+## Audit (RV-026, 2026-12-05)
+
+Ledger RV-026 (`doctrine show RV-026`): done, eight findings, all terminal.
+The synthesis and reconciliation brief are in review-026.md.
+
+- **Where:** jj workspace `sl005-audit` (`../orrery-sl005-audit`) at
+  `9f7eb4f8`, because SL-006 started executing in main (user, this session).
+  The workspace needs main's untracked `.envrc` copied in and `direnv
+  allow`. Ledger writes from main (`.doctrine/` only).
+- **Gates at the tip:** unit 2884/0, lint 0; integration 288/0;
+  style-independence passed; verify-vt 32 PASS; `doctrine check gate` 0.
+- **RV-017 F-3 verified** (raiser re-run at `b7a0ed5`, before SL-006 had
+  changes): no-sync `emit-buffer` → `chrome-reaches-river` 2/19 fail;
+  restored 19/19.
+- **ISS-006 fixed (F-1), user ruling "make it harmless":** `01d16a58` in
+  the workspace, **not yet landed on main's line**. A window or bar whose
+  top lies in a bar's outer band gives way to the bar's lower edge.
+  Gotcha: the overlap property never reached the case with weights of
+  1/1000, because the tile rounds to 0 px and lands on the seam. Sliver
+  weights of 1/50 to 1/500 reach it. A counter now requires the case.
+- **To reconcile:** F-2 (selector `justfile`), F-4 (five design
+  passages), F-5 (zero-width inner ring), F-7 (ADR-004 §2/§6, CPT-004,
+  REQ-025 crit 3, PRD-001 §2, DEC-035/036/041 terminology), F-1's design
+  wording.
+- **Tolerated:** 75 foreign `.doctrine/` paths in conformance (F-3).
+- **Follow-up:** set-style / update-keymap duplication → IMP-017 (F-6).
+- **RV-020 concluded** as waived (F-8).
+- **Phase-sheet harvest:** each sheet's decisions (D1–Dn) and flags were
+  already carried into the per-phase verification sections and the autonomy
+  log above. Every "flag for audit" item has been dispositioned on RV-026.
+  Nothing else remains in the sheets.
+- **CHR-012:** SL-005 took no drive-bys; unchanged.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->

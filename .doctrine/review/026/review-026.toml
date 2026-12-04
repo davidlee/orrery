@@ -10,13 +10,21 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-005 at its tip 9f7eb4f8, in an isolated jj workspace (SL-006 executing in main). Examined: slice conformance (41/0/76), all gates (unit, lint, integration, style-independence, verify-vt, doctrine check gate), the RV-017 F-3 control re-run, every item the implementation run deferred to audit (notes § Autonomy log), the design's governance table (DEC-049) and open items, RV-020's state, CHR-012 drive-bys. Eight findings, all terminal: F-1 fixed in 01d16a58 (ISS-006); F-2/F-4/F-5/F-7 to the reconciliation brief; F-3 tolerated; F-6 to IMP-017; F-8 fixed (RV-020 concluded).
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-005"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A tab bar overlaps a descendant whose top lies inside its outer band (ISS-006)"
 detail = """
@@ -40,6 +48,11 @@ disposition = "fix-now"
 response = """
 Fix in SL-005 before close, per the user's ruling (2026-12-05): widen giving way from "top on the seam" to "top in [seam, seam + O)". A descendant window clips its top outer rings to the bar's lower edge; a descendant bar starts no higher than seam + O. TDD: a pure desired-chrome test with the 1-px tile (ISS-006's two trees), then the rule change; bias chrome-fills-do-not-overlap's generator toward sub-band tiles under a reserve. The design text (§ Desired chrome → "What is under a bar gives way") is updated to match — reconciliation brief, per-slice. ISS-006 resolves with the fix.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed in 01d16a58 (workspace sl005-audit, on 9f7eb4f8): giving-way-edge widens giving way to [seam, seam + O). Red first: the two ISS-006 trees as unit tests (a-descendant-window-inside-the-outer-band-..., a-nested-bar-inside-the-outer-band-...) failed, and chrome-fills-do-not-overlap with sliver weights found the overlap ('Falsifiable with ...'); its new counter requires a window top inside a band. After: just gate 2888/0, lint 0; integration 288/0; style-independence passed. The seam case is unchanged (existing giving-way tests pass unedited). Design text follows at reconcile (brief F-1)."
 
 [[finding]]
 id = "F-2"
