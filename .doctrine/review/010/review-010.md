@@ -162,3 +162,40 @@ wording from what PHASE-09 lands.
   for a left master only → REV status/coverage note.
 - *(after PHASE-09, if F-10 renames land)* README and any governance text that
   names `set-layout`/`cycle-layout`/`*layouts*` follows the new names.
+
+## Reconciliation Outcome
+
+User agreement: "agreed" (2026-12-04), to the drafted package below.
+
+### Direct edits applied
+- design.md (edited directly; the run is locked, so no adopt): § Cell gives
+  `(current-cell &optional (wm *wm*))` and its WM-thread guard (F-35, F-14),
+  the plan's writers `replan` and `cell-remove-windows` (F-3), `*wm*` in
+  wm.lisp (F-4), and command-cell choice vs closed-window cleanup as
+  separate concerns, the second IMP-025 (F-40). § Test helpers gains
+  `in-wm-settled` (F-36). Names follow PHASE-09/10 (F-9, F-10, F-12, F-20,
+  F-33); § Code impact gains lists/builtin-rules/resize, seat and bindings,
+  the fixtures and tree-literal test files, and the load order (F-6, F-16).
+- Selector registry (F-38, F-39): 13 design-target selectors added for the
+  files PHASE-01..11 changed; t/focus-history.lisp and t/package.lisp
+  removed. `slice conformance 3`: 38 conformant, 0 undelivered; one
+  undeclared, plan.toml (the phases' own keyword edits, by mandate).
+- README.md ("the default keys"); src/wm/bindings.lisp header comment
+  (`BINDING-OPERATIONS`). Commit 99db7529.
+
+### REVs completed
+- REV-001 (`reconcile-sl-003`): done. ADR-004 modified (container
+  vocabulary, rule signature, traits, rounding; client-refused note
+  rewritten: settled by QUE-005, minimum-size hints left to IMP-010);
+  REQ-009 pending → in-progress (criterion 1 left master only) (F-43).
+
+### Knowledge and backlog (not REV targets)
+- `knowledge edit`: CPT-002, CPT-003, DEC-017, DEC-011 (also its open
+  key-syntax question, settled by DEC-012), DEC-008 (F-43).
+- Backlog prose: IMP-007, IMP-017, IMP-019, CHR-003. CHR-004, IMP-020 and
+  IMP-007 are resolved at /close.
+
+### Tolerated
+- PHASE-06/VT-2 and VT-3 `expects` prose still says cycle-layout and
+  set-layout. Plan criteria are append-only; the keywords are current and
+  the VTs pass.

@@ -84,7 +84,8 @@ project glossary.
 <!-- doctrine:section sec-3 -->
 ## The tree and its edits
 
-L1, `src/model/tree.lisp`. Decisions: `inq-tree`, `inq-edits`, `inq-resize`.
+L1, `src/model/tree.lisp`; edge moves in `src/model/resize.lisp`. Decisions:
+`inq-tree`, `inq-edits`, `inq-resize`.
 
 ### Values
 
@@ -99,8 +100,10 @@ L1, `src/model/tree.lisp`. Decisions: `inq-tree`, `inq-edits`, `inq-resize`.
   weight)     ; a positive rational
 ```
 
-All slots are read-only. An edit builds new values and shares the
-unchanged parts.
+All slots are read-only. The constructors copy their list arguments
+(children, params), so a caller's list is never shared. An edit builds new
+values and shares the unchanged parts; an edit that changes nothing
+returns its input.
 
 - The weight is on the child because it belongs to the membership, not to
   the window. ADR-005 lets a window sit in several cells with a different
@@ -127,7 +130,7 @@ Each edit is `tree → tree` and ends in one `normalise` (ADR-004 §3).
 | edit | effect |
 |---|---|
 | `(tree-insert tree window position)` | add `window` with weight 1 at `:first`, `:last` or `(:after other)` |
-| `(tree-remove tree window)` | drop it |
+| `(tree-remove-windows tree windows)` | drop each, normalising once |
 | `(tree-swap tree window direction)` | exchange with the `:next` or `:previous` sibling |
 | `(tree-promote tree window)` | move it to first place in its container |
 | `(tree-set-rule tree window rule)` | set the rule of the container holding `window` |
@@ -227,7 +230,7 @@ symmetric resize.
 ## Rules
 
 L1. Traits and `placement` in `src/model/rule.lisp`; the built-in rules in
-`src/model/rules.lisp`. Decisions: `inq-rule`, `inq-rounding`.
+`src/model/builtin-rules.lisp`. Decisions: `inq-rule`, `inq-rounding`.
 
 ### Form
 
@@ -293,7 +296,7 @@ One helper does the division, in `src/model/geometry.lisp`, replacing
 | `share-h` | children side by side, widths by weight | `:horizontal` | yes | default |
 | `share-v` | children top to bottom, heights by weight | `:vertical` | yes | default |
 | `master-stack` | first child left, the rest stacked on the right | `:horizontal` | yes | `master-stack-move-edge` |
-| `overlay` | every child gets the whole rect; only the active one is visible | none | no | `ignore-edge-move` |
+| `overlay` | every child gets the whole rect; only the active one is visible | none | no | `ignore-move-edge` |
 
 `share-h` and `share-v` are two symbols over one function of an axis,
 because a trait belongs to a symbol and the axis is a trait.
@@ -336,7 +339,7 @@ because a trait belongs to a symbol and the axis is a trait.
 - A `:ratio` outside 0 … 1 gives a negative width. The evaluation then
   fails as any invalid rule result does (§ Evaluator and plan).
 
-**`overlay`.** `ignore-edge-move` returns the container unchanged, so
+**`overlay`.** `ignore-move-edge` returns the container unchanged, so
 weights are not edited while they cannot be seen. Hidden children keep
 the full rect (§ Evaluator and plan).
 
@@ -433,7 +436,7 @@ Consequences, accepted:
 ### Operations
 
 Two pure functions turn a plan into river requests as data. They follow
-`binding-plan` (`src/model/reconcile.lisp`).
+`binding-operations` (`src/model/reconcile.lisp`).
 
 ```lisp
 (arrange-operations plan) → ((:propose window width height) ...)
@@ -482,19 +485,26 @@ L2. Decisions: `inq-cell`, `inq-applier`.
 
 ```lisp
 (defstruct cell
-  (tree (container (first *layouts*)))   ; the layout tree
+  (tree (container (first *rules*)))     ; the tree
   (plan '()))                            ; its latest evaluation
 
-(current-cell wm) → cell                 ; the only way code finds a cell
+(current-cell &optional (wm *wm*)) → cell ; the only way code finds a cell
 (edit-tree cell function)                ; tree := (funcall function tree)
+(replan cell area history) → plan        ; evaluate and store the plan
 ```
 
-- The cell is a mutable holder of two immutable values. `edit-tree` is the
-  only writer of the tree. The plan has two writers: `arrange` stores it,
-  and `cell-remove-windows` (reap) empties it.
-- `wm` gains one slot, `cell`. With ADR-005's matrix, `current-cell`
-  changes how a cell is found and nothing else changes.
-- `*layouts*` (L2, documented): the rules `cycle-layout` steps through,
+- The cell holds two immutable values; readers get them through
+  `cell-tree` and `cell-plan`. `edit-tree` is the only writer of the tree.
+  The plan has two writers, both in `cell.lisp`: `replan` stores it (called
+  by `arrange`), and `cell-remove-windows` (reap) empties it.
+- `wm` gains one slot, `cell`. `*wm*` and `current-cell` live in `wm.lisp`
+  beside the `wm` class. `current-cell` defaults to `*wm*`, for commands and
+  the REPL, and signals an error naming `call-in-wm` when called off the
+  WM's thread (`current-seat` shares the guard).
+- With ADR-005's matrix, choosing the command cell (`current-cell`) and
+  cleaning a closed window out of every cell that holds it are separate
+  concerns; the second is IMP-025.
+- `*rules*` (L2, documented): the rules `cycle-rule` steps through,
   initially `(master-stack share-h share-v overlay)`. Its first element is
   a new cell's root rule.
 - `*new-window-position*` (L2, documented): `:after-focused` (default),
@@ -518,7 +528,7 @@ what the client took, an observation (QUE-005).
 
 ```
 manage:  run mailbox work, contained        (commands edit the tree here)
-         reap closed windows                empty plan; tree-remove; forget in every seat
+         reap closed windows                empty plan; tree-remove-windows; forget in every seat
          adopt new windows                  tree-insert; focus; set tiled
          reconcile bindings
          reap removed seats
@@ -529,7 +539,7 @@ manage:  run mailbox work, contained        (commands edit the tree here)
 **Reap**, when any window is closed, runs in this order:
 
 1. `(cell-remove-windows cell closed)`: empty the stored plan, and remove
-   each closed window from the tree.
+   the closed windows from the tree in one edit.
 2. Forget each in every seat's history, and destroy its proxies, as now.
 
 The plan is emptied before the first proxy is destroyed, so that this
@@ -545,7 +555,7 @@ The plan is not emptied at the start of every manage sequence, because a
 command may read the last plan (directional focus, DEC-018, will).
 
 **Adopt** inserts each new window at the position given by the pure
-function `(insert-position policy focused)`:
+function `(policy-position policy focused)` (L1, `tree.lisp`):
 
 | `*new-window-position*` | position |
 |---|---|
@@ -608,7 +618,7 @@ redefined in between.
 L5, `src/commands/commands.lisp`. Decision: `inq-commands`.
 
 A command acts on the current seat's focused window in the current cell.
-With no focused window it does nothing, except the layout commands, which
+With no focused window it does nothing, except the rule commands, which
 then act on the root. Each tree change is one `edit-tree` call around one
 L1 edit.
 
@@ -618,13 +628,13 @@ L1 edit.
 | `focus-last` | focus the window focused before this one (was `focus-previous`) | `Super+Tab` |
 | `swap-next`, `swap-previous` | `tree-swap`; no wrap | `Super+Shift+Right`, `Super+Shift+Left` |
 | `promote` | `tree-promote` | `Super+Shift+Return` |
-| `cycle-layout` | set the container's rule to the one after it in `*layouts*`, wrapping; the first if it is not listed | `Super+w` |
+| `cycle-rule` | `set-rule` with the rule after the container's in `*rules*`, wrapping; the first if it is not listed | `Super+w` |
 | `grow-left`, `grow-right`, `grow-up`, `grow-down` | `(move-edge edge *resize-step*)` | `Super+Ctrl+` arrow |
 | `shrink-left`, `shrink-right`, `shrink-up`, `shrink-down` | `(move-edge edge (- *resize-step*))` | `Super+Ctrl+Shift+` arrow |
 
 `spawn-terminal` and `close-window` are unchanged.
 
-- **Functions with arguments.** `(set-layout rule)` and
+- **Functions with arguments.** `(set-rule rule)` and
   `(move-edge edge delta)` are ordinary exported functions, for the REPL
   and for custom bindings through a lambda. Only a keymap target must be
   callable with no arguments. IMP-019 covers targets that carry arguments;
@@ -639,8 +649,9 @@ L1 edit.
   and swap keys to move when directional focus (DEC-018) arrives, and the
   resize keys to move into a mode.
 - **Threading**, unchanged from SL-002: a command runs on the WM thread,
-  from a key press or through `(call-in-wm #'command)`. Each docstring
-  says so; nothing enforces it. A press is always followed by a manage
+  from a key press or through `(call-in-wm #'command)`. The header of
+  `commands.lisp` says so once; `current-cell` and `current-seat` signal
+  off the WM's thread. A press is always followed by a manage
   sequence, and `call-in-wm` work runs at the start of one, so an edit is
   arranged in the same sequence.
 
@@ -655,11 +666,17 @@ no unit test can show (user direction, `inq-verify`).
 | file | covers |
 |---|---|
 | `t/geometry.lisp` | `split-weighted` (sizes sum to the length; offsets chain exactly), `align` (smaller, equal, larger, unknown size, per axis; an odd difference gives integers, spare pixel right or bottom); `sendable-rect-p` at both ends of the 32-bit range, for position, size and far edge |
-| `t/tree.lisp` | each edit, including: unknown window, duplicate insert, `(:after absent)`, swap at the ends, promote on the first child, set-rule keeps params and weights, float weights become rationals, non-positive weight is an error; `normalise` on nested trees (prune, collapse keeps the place's weight, root kept, non-transparent single child kept) |
-| `t/rules.lisp` | each rule on one, two and several children; `master-stack` with one child and with a non-default `:ratio`; `overlay` shows only the active child; traits defaults for an untraited symbol; default edge-move per axis and edge; `master-stack-move-edge` table; `clamp-transfer` (stops at the floor in each direction; a side at or below it may grow, is never shrunk); the same two boundaries on the `master-stack` divider, with a `:ratio` below the floor and one above 1 − floor; one child: every edge does nothing and `:ratio` is unchanged; `ignore-edge-move` |
+| `t/tree.lisp` | each edit, including: unknown window, duplicate insert, `(:after absent)`, swap at the ends, promote on the first child, set-rule keeps params and weights, float weights become rationals, non-positive weight is an error; `normalise` on nested trees (prune, collapse keeps the place's weight, root kept, non-transparent single child kept); the `policy-position` table |
+| `t/rules.lisp` | each rule on one, two and several children; `master-stack` with one child and with a non-default `:ratio`; `overlay` shows only the active child; traits defaults for an untraited symbol; default edge-move per axis and edge; `master-stack-move-edge` table; `clamp-transfer` (stops at the floor in each direction; a side at or below it may grow, is never shrunk); the same two boundaries on the `master-stack` divider, with a `:ratio` below the floor and one above 1 − floor; one child: every edge does nothing and `:ratio` is unchanged; `ignore-move-edge`. `share-h` and `share-v` cases are stated once over an axis table |
 | `t/plan.lisp` | `evaluate` on flat and nested trees; visibility passes down; hidden windows keep rects; zero-area leaf is hidden; wrong placement count signals `invalid-placements` naming the rule, and so does a rule returning a width of 2³¹; a rule computing a negative size signals; `active-child` (history hit, nested hit, fallback, empty); a rule redefined through its symbol changes the plan; a round trip `master-stack → overlay → master-stack` with a non-default `:ratio` and stack weights returns the same plan; `arrange-operations` and `render-operations` per row of the applier contract; `:top` only for a visible planned window; an empty plan gives no operations |
-| `t/cell.lisp` | `insert-position` table; `edit-tree`; `cell-remove-windows` empties the plan and removes the windows from the tree; adopt as a tree edit where SL-002's WM fixture (`wm-with-seats`) allows without a proxy |
-| `t/seat.lisp` | `focus-last` replaces `focus-previous`; `focus-next` and `focus-previous` wrap in tree order |
+| `t/cell.lisp` | `edit-tree`; `replan`; `cell-remove-windows` empties the plan and removes the windows from the tree; adopt as a tree edit without a proxy; the render applier's recorded requests |
+| `t/commands.lisp` | the commands against a hand-built WM; the default keymap binds commands, every resize one among them |
+| `t/lists.lisp` | the list helpers (`neighbour`, `swap-members`, `same-members-p`, `params-with`) |
+| `t/seat.lisp` | `focus-last` replaces `focus-previous`; `focus-next` and `focus-previous` wrap in tree order; `seat-focus` of NIL |
+
+Shared test support: `t/fixtures.lisp` (loaded first) builds WMs by hand
+(`make-test-wm`, `sized-output`, `run-command`); `t/tree-literal.lisp`
+holds the tree and plan literals and shared test macros.
 
 **Property tests**, FiveAM's `for-all` under a fixed random state
 (`inq-proptest`), in `t/properties.lisp`:
@@ -750,6 +767,10 @@ details are settled during implementation (user direction).
   the sizes river reports without asking for a manage sequence, for
   example one that records each `dimensions` event as it arrives. The
   sizes to expect are computed before the step under test.
+- **A settled read**, `in-wm-settled`: `in-wm` asks for its own manage
+  sequence, which arranges after the thunk, so a read through it can race
+  the window that follows a change (RV-007 F-4). `in-wm-settled` reads
+  once that sequence has finished.
 - **Skipping WM-thread errors**, for test 5: a way to invoke `skip-event`
   on an error in the WM thread and record the condition.
 
@@ -767,28 +788,36 @@ and `just integration`. The pi workers' sandbox cannot run integration
 | `src/model/geometry.lisp` | `rect` slots become `rational`; `split-evenly` replaced by `split-weighted`; add `align`, `sendable-rect-p` |
 | `src/model/layout.lisp` | removed (`*layout*`, the count-and-area `master-stack`) |
 | `src/model/rule.lisp` | new: `placement`, `rule-traits` and its accessor |
-| `src/model/tree.lisp` | new: `container`, `child`, queries, edits, `normalise`, `tree-move-edge`, default edge-move, `clamp-transfer`, `trade-weight`, `*minimum-share*` |
-| `src/model/rules.lisp` | new: `share-h`, `share-v`, `master-stack`, `overlay`, `master-stack-move-edge`, `ignore-edge-move`, their traits |
+| `src/model/lists.lisp` | new: list helpers (`neighbour`, `swap-members`, `same-members-p`, `params-with`) |
+| `src/model/tree.lisp` | new: `container`, `child`, queries, edits, `normalise`, `policy-position` |
+| `src/model/builtin-rules.lisp` | new: `share-h`, `share-v`, `master-stack`, `overlay`, their traits |
+| `src/model/resize.lisp` | new: `tree-move-edge`, `default-move-edge`, `master-stack-move-edge`, `ignore-move-edge`, `clamp-transfer`, `trade-weight`, `*minimum-share*` |
+| `src/model/reconcile.lisp` | `binding-plan` renamed `binding-operations` |
 | `src/model/plan.lisp` | new: `active-child`, `evaluate`, `leaf-placement`, `plan-placement`, `invalid-placements`, `arrange-operations`, `render-operations` |
-| `src/wm/cell.lisp` | new: `cell`, `current-cell`, `edit-tree`, `cell-remove-windows`, `insert-position`, `*layouts*`, `*new-window-position*` |
-| `src/wm/wm.lisp` | `window` loses `rect`; `wm` gains `cell`; reap and adopt edit the tree; `arrange` and `render` become operation appliers |
-| `src/commands/commands.lisp` | `focus-previous` renamed `focus-last`; new commands, `set-layout`, `move-edge`, `*resize-step*`; default keymap |
-| `src/packages.lisp` | exports follow; `*layout*`, `split-evenly`, `window-rect` leave the facade |
-| `orrery.asd` | model components `rule`, `tree`, `rules`, `plan` replace `layout`; wm gains `cell`; test files below |
+| `src/wm/cell.lisp` | new: `cell`, `edit-tree`, `replan`, `cell-remove-windows`, `*rules*`, `*new-window-position*` |
+| `src/wm/wm.lisp` | `window` loses `rect`; `wm` gains `cell`; `*wm*`, `current-cell` and the WM-thread guard; reap and adopt edit the tree; `arrange` and `render` become operation appliers |
+| `src/wm/seat.lisp` | focus history read only here; `seat-focus` accepts NIL |
+| `src/wm/bindings.lisp` | follows `binding-operations` |
+| `src/commands/commands.lisp` | `focus-previous` renamed `focus-last`; new commands, `set-rule`, `cycle-rule`, `move-edge`, `*resize-step*`; default keymap |
+| `src/packages.lisp` | exports follow, test hooks in marked sections; `*layout*`, `split-evenly`, `window-rect` leave the facade; the rule-author readers join it |
+| `orrery.asd` | model components `lists`, `rule`, `tree`, `builtin-rules`, `resize`, `plan` replace `layout`; wm gains `cell`; test files below |
 | `t/layout.lisp`, `t/spike.lisp` | removed |
-| `t/geometry.lisp`, `t/tree.lisp`, `t/rules.lisp`, `t/plan.lisp`, `t/properties.lisp`, `t/cell.lisp` | new unit tests |
+| `t/geometry.lisp`, `t/tree.lisp`, `t/rules.lisp`, `t/plan.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/commands.lisp`, `t/lists.lisp` | new unit tests |
+| `t/fixtures.lisp`, `t/tree-literal.lisp` | new: shared WM fixtures; tree and plan literals and test macros |
+| `t/reconcile.lisp`, `t/bindings.lisp`, `t/shutdown.lisp` | follow renames and the fixtures |
 | `t/arrangement.lisp` | new integration tests |
-| `t/seat.lisp`, `t/focus-history.lisp` | `focus-last`; tree-order focus |
+| `t/seat.lisp` | `focus-last`; tree-order focus |
 | `t/layers.lisp` | the facade export list |
-| `t/headless.lisp`, `t/package.lisp` | helpers and package uses |
+| `t/headless.lisp` | helpers |
 | `README.md`, `.doctrine/project-orientation.md` | the layout sections and file map follow the new model |
 
-Unchanged: `src/river/river.lisp`, `src/session/`, `src/wm/seat.lisp`,
-`src/wm/bindings.lisp`, `vendor/`, `justfile`, `flake.nix`.
+Unchanged: `src/river/river.lisp`, `src/session/`, `vendor/`, `justfile`,
+`flake.nix`.
 
-Load order in `orrery.model`: `geometry`, `rule`, `tree`, `rules`, `plan`.
-`tree` needs traits (for `normalise` and edge moves); the built-in rules
-need the tree's structs.
+Load order in `orrery.model`: `lists`, `geometry`, `rule`, `tree`,
+`builtin-rules`, `resize`, `plan`. `tree` needs traits (for `normalise`);
+the built-in rules need the tree's structs and name their edge-move
+handlers only as symbols; `resize` comes after both.
 
 ### Governance
 

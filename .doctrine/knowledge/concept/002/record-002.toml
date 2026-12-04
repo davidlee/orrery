@@ -3,11 +3,11 @@ version = 1
 
 id = 2
 slug = "layout-tree-nodes-with-a-rule-params-and-weighted-children"
-title = "Layout tree: nodes with a rule, params and weighted children"
+title = "Layout tree: containers with a rule, params and weighted children"
 record_kind = "concept"
 status = "active"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [facet]                         # currently empty; seeded for scaffold-order invariant

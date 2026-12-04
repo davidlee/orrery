@@ -3,10 +3,10 @@ version = 1
 
 id = 4
 slug = "layout-tree"
-title = "Layout state is a stored tree of rule nodes; geometry is derived into a published plan"
+title = "Layout state is a stored tree of containers with rules; geometry is derived into a published plan"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [relationships]

@@ -3,11 +3,11 @@ version = 1
 
 id = 3
 slug = "rule-a-pure-function-placing-a-nodes-children"
-title = "Rule: a pure function placing a node's children"
+title = "Rule: a pure function placing a container's children"
 record_kind = "concept"
 status = "active"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [facet]                         # currently empty; seeded for scaffold-order invariant

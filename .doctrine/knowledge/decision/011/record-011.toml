@@ -3,11 +3,11 @@ version = 1
 
 id = 11
 slug = "sl002-demonstrative-bindings"
-title = "SL-002 ships three default bindings: spawn-terminal, focus-previous, close-window"
+title = "Default root keymap: SL-002's three bindings, grown to 17 by SL-003"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

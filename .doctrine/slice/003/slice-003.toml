@@ -111,19 +111,11 @@ selector = "t/seat.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/focus-history.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/layers.lisp"
 intent = "design-target"
 
 [[selector]]
 selector = "t/headless.lisp"
-intent = "design-target"
-
-[[selector]]
-selector = "t/package.lisp"
 intent = "design-target"
 
 [[selector]]
@@ -133,6 +125,71 @@ intent = "design-target"
 [[selector]]
 selector = ".doctrine/project-orientation.md"
 intent = "design-target"
+
+[[selector]]
+selector = "src/model/builtin-rules.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "src/model/resize.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "src/model/reconcile.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "src/wm/bindings.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/fixtures.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/lists.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/reconcile.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
+
+[[selector]]
+selector = "t/tree-literal.lisp"
+intent = "design-target"
+note = "RV-010 F-38; PHASE-09..11 refactor"
 
 [[relation]]
 label = "fulfils"

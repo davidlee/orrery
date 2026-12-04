@@ -2,11 +2,13 @@ Decided in SL-002 design (inq-actions, option B; user assent 2026-12-03).
 
 Default root keymap:
 - Super+Return -> spawn-terminal (wraps spawn; foot). Proves dispatch for a command that touches no WM state.
-- Super+Tab -> focus-previous: focus the second entry of the seat's MRU history (DEC-008). Proves *seat*, MRU history and a manage-only request (focus_window) run from a press (DEC-009). IMP-006's switcher later takes the key over.
+- Super+Tab -> focus-last (named focus-previous in SL-002): focus the second entry of the seat's MRU history (DEC-008). Proves *seat*, MRU history and a manage-only request (focus_window) run from a press (DEC-009). IMP-006's switcher later takes the key over.
 - Super+Shift+Q -> close-window: river_window_v1.close on the seat's focused window; no-op without focus. Proves a manage-only request plus the closed -> reap -> MRU fallback path (DEC-008).
 
 Replaces focus-next from the slice scope. No new decisions: a client may ignore or delay close.
 
-Open (inq-key-syntax): which keysym river matches when a binding includes Shift (q vs Q); verify with wtype before fixing syntax.
+Settled by DEC-012 (was open as inq-key-syntax: which keysym river matches when a binding includes Shift): Shift+letter is normalised to the base keysym.
 
 Rejected: spawn + focus-previous only (A) - leaves the close/reap/fallback path unexercised; spawn only (C) - never shows a command changing WM state.
+
+Amended (SL-003, 2026-12-04): the default root keymap grows to 17 bindings (src/commands/commands.lisp): spawn-terminal (Super+Return), focus-last (Super+Tab), close-window (Super+Shift+q), focus-next / focus-previous (Super+Right / Super+Left, tree order, wrapping), swap-next / swap-previous (Super+Shift+Right / Super+Shift+Left), promote (Super+Shift+Return), cycle-rule (Super+w), grow-left/right/up/down (Super+Ctrl+arrow) and shrink-left/right/up/down (Super+Ctrl+Shift+arrow). focus-previous now names the tree-order previous window; the MRU command is focus-last.

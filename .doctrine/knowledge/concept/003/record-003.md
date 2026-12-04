@@ -1,24 +1,29 @@
-# CPT-003: Rule: a pure function placing a node's children
+# CPT-003: Rule: a pure function placing a container's children
 
-A *rule* is a pure function that places one node's children (ADR-004 §2):
+A *rule* is a pure function that places one container's children (ADR-004 §2):
 
 ```
-rule : (children, params, rect) -> one (rect, visibility) per child
+rule : (children params rect active) -> one placement (rect, visible-p) per child
 ```
 
-Built-in rules: `share` (h or v; weights normalised to fill the rect),
-`overlay` (every child gets the rect, one visible), `run` (h or v; weights
-are lengths in fractions of the viewport, offset by a camera),
-`master-stack`, `grid`.
+Rules work in exact rationals; `active` is the container's active child.
+
+Built-in rules: `share-h`, `share-v` (weights normalised to fill the rect),
+`overlay` (every child gets the rect, the active one visible),
+`master-stack`. Not yet built: `run` (h or v; weights are lengths in
+fractions of the viewport, offset by a camera), `grid`.
 
 A rule is named by a symbol, so redefining it at the REPL changes the
-running layout (ADR-004). Changing the layout sets one node's rule and keeps
-its children, so it is lossless.
+running layout (ADR-004). Changing the layout sets one container's rule and
+keeps its children, so it is lossless.
 
-Optional metadata, read by generic operations:
+Optional traits, declared on the rule symbol and read by generic operations:
 
-- *axis*: h, v or none; used by directional move and by resize;
-- *single-child transparency*: whether a one-child node looks the same as
-  the child alone (`share` and `master-stack` yes, `overlay` no);
-- *resize handler*: for rules whose size is a parameter, such as a master
-  ratio, rather than sibling weights.
+- *axis*: `:horizontal`, `:vertical` or nil; used by directional move and by
+  resize;
+- *transparent-p*: whether a one-child container looks the same as the child
+  alone, so it collapses (`share-h`, `share-v` and `master-stack` yes,
+  `overlay` no);
+- *move-edge*: the edge-move handler. The default trades weight with the
+  sibling on the rule's axis; `master-stack` moves its `:ratio` divider;
+  `overlay` ignores edge moves.

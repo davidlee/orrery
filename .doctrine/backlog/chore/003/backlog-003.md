@@ -8,7 +8,8 @@ collisions surfaced:
 
 - "node" meant both ADR-004's layout-tree element and river's scene node
   (`river_node_v1`). SL-003 settled on *container* for the former, PRD-001's
-  word. ADR-004, CPT-002 and CPT-003 still say "node".
+  word; ADR-004, CPT-002 and CPT-003 now say "container", so "node" is
+  left to river's scene node.
 - "focused" and "active" are easy to conflate: a seat has one *focused*
   window; each container has an *active child*, derived from the focus
   history (ADR-004 §5).

@@ -10,11 +10,12 @@ In scope:
   root is built: its children are windows.
 - Pure edits: insert, remove, reorder, set rule, set weight; and
   `normalise` for the flat case.
-- Rules (CPT-003): `share`, `master-stack`, `overlay`, with their metadata.
+- Rules (CPT-003): `share-h`, `share-v`, `master-stack`, `overlay`, with
+  their traits.
 - The evaluator that produces the plan (CPT-004), recursive from the start.
 - The L2 applier, reading the plan.
 - Property tests: `normalise` is idempotent; every window appears exactly
-  once; `share` children exactly partition the parent.
+  once; `share-h` and `share-v` children exactly partition the parent.
 
 Not this item:
 
@@ -24,4 +25,5 @@ Not this item:
 - The cell matrix of ADR-005, which IMP-003 (contexts) adds. IMP-003 is
   ordered after this item.
 
-Open inputs: QUE-005 (client-refused sizes), DEC-017 (resize by keys).
+Inputs settled: QUE-005 (answered), DEC-017 / CON-001 (resize is an edge
+move). Delivered by SL-003.

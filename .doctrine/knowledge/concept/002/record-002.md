@@ -1,11 +1,11 @@
-# CPT-002: Layout tree: nodes with a rule, params and weighted children
+# CPT-002: Layout tree: containers with a rule, params and weighted children
 
 A *layout tree* is the structural truth of one cell (ADR-004 §1). It holds
 structure, order, weights and rules; it holds no pixels.
 
 ```
-node  = (rule, params, children)
-child = node | window        each child carries a weight
+container = (rule, params, children)
+child     = (container | window, weight)
 ```
 
 - The tree is an immutable value. Every edit is a pure function tree -> tree
@@ -14,8 +14,9 @@ child = node | window        each child carries a weight
   container whose rule is transparent; the root is never collapsed
   (ADR-004 §4).
 - A leaf is always a window: there are no empty frames.
-- Nodes store no focus pointers. A container's active child is its most
-  recently focused descendant, read from the focus history (ADR-004 §5).
+- Containers store no focus pointers. A container's active child is its most
+  recently focused descendant, read from the focus history, else its first
+  child (ADR-004 §5).
 - Because a transparent single-child container cannot exist, "split this
   window, then open the next one beside it" is a pending insertion hint on
   the cell, consumed by the next insert (ADR-004 §4).

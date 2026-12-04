@@ -7,7 +7,7 @@ title = "Tiled resize is by keys in v1; pointer drag on tiled windows is deferre
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

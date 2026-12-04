@@ -5,13 +5,13 @@ arguments' will prove to have exceptions eventually. Umbriel has plenty of
 commands which take an argument."
 
 Today a keymap target is a function of no arguments (SL-002). An
-argument-taking function such as SL-003's `(set-layout rule)` or
+argument-taking function such as SL-003's `(set-rule rule)` or
 `(move-edge edge delta)` is bound through a lambda, which is anonymous: it
 has no name or documentation to show in a key listing (DEC-019 wants named,
 documented extension points).
 
 Decide whether a binding may name a command with arguments, for example
-`("Super+m" (set-layout overlay))`, and how such a target prints and is
+`("Super+m" (set-rule overlay))`, and how such a target prints and is
 introspected. Note `defkeymap` currently evaluates a non-symbol target
 form, so the syntax needs care.
 
