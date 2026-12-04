@@ -1147,14 +1147,14 @@ Design § Verification → Human check; default style (do not edit it first).
    (as README's `overlay` example), then split inside one tab and open a
    terminal there.
 4. Look, and tick each:
-   - [ ] gaps and rings look even (edge distance equals the inner gap)
-   - [ ] the focused window is distinct (focused ring colour)
-   - [ ] no client title bar on foot (foot supports server-side decoration)
-   - [ ] the tab bar's labels are readable (title, else app id)
-   - [ ] nested bars meet with one line (no doubled border where a bar
+   - [x] gaps and rings look even (edge distance equals the inner gap)
+   - [x] the focused window is distinct (focused ring colour)
+   - [x] no client title bar on foot (foot supports server-side decoration)
+   - [x] the tab bar's labels are readable (title, else app id)
+   - [x] nested bars meet with one line (no doubled border where a bar
          sits on a bar)
-   - [ ] a tab switch resizes nothing (no client reflow)
-   - [ ] (from PHASE-12 EX-5) a decoration unmapped by a null attach really
+   - [x] a tab switch resizes nothing (no client reflow)
+   - [x] (from PHASE-12 EX-5) a decoration unmapped by a null attach really
          disappears: close a window, or switch tabs, and check no stale ring
          strip or bar stays on screen. River accepted it headless; only a
          human can see it.
@@ -1162,6 +1162,8 @@ Design § Verification → Human check; default style (do not edit it first).
    its outer band) is deferred to audit; do not build a 1-px tile case.
 6. On a pass: record it here, flip PHASE-11 `completed`, re-run
    `doctrine slice conformance 5`, then `/audit`.
+
+**Outcome (2026-12-05): VH-1 passed.** The user ran the check and reported "VH is a pass". Every item above passed, including the null-attach unmap item from PHASE-12 EX-5.
 
 ## Autonomy log
 
@@ -1226,3 +1228,4 @@ Design § Verification → Human check; default style (do not edit it first).
 - PHASE-11 · conformance: justfile undeclared (PHASE-02's recipe) and 75 foreign `.doctrine/` paths in recorded ranges; verb refuses until PHASE-11 completes · selectors/ranges are audit's call · deferred (audit)
 - PHASE-11 · left in_progress, VH-1 checklist in § PHASE-11 verification · charter G stops before VH-1 · decided
 - seat · IMP-043 opened: lint drops orrery's own redefinition warnings; caused PHASE-12's accidental pass (`error-text`, fixed 9f2e8d42) · deferred
+- seat · VH-1 passed (user, 2026-12-05); PHASE-11 completed, delta re-recorded b02ccccf..9f2e8d42; conformance: 41 conformant, 0 undelivered, 76 undeclared (`justfile` = SL-005's style-independence recipe, undeclared in selectors; 75 foreign `.doctrine/` paths riding multi-commit ranges) · audit reconciles the selectors · deferred
