@@ -351,39 +351,38 @@ wording → `slice phases`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, reviewing (run rev 51; RV-017 F-1..F-6 answered, unverified) · 80e8d59e
+fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases materialised; orchestration sketched) · 5b497d57
 
 ### Produced
-- design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
-  trait + style), DEC-037 (gaps, padding, ring stack; amended in-session),
-  DEC-038 (ring strips on decoration surfaces)
-- design run, later: DEC-039..DEC-051 (DEC-033 superseded by DEC-039)
-- design.md: sec-01..sec-11, materialised at run rev 51
-- RV-017: design review pass; F-1..F-6 raised for Codex, answered fix-now
-- backlog: IDE-005 (smart gaps), IMP-030 (fullscreen kinds), IMP-031
-  (panel-bar reservation), IMP-032 (tab stepping),
-  IMP-033 (window rules)
-- SL-005 scoped; OQ-1, OQ-2, OQ-3, OQ-5 answered (commits 9df77e9, d5eef78)
-- IDE-001 broadened: prototype, prior-art surveys (commits 3825aff, 90fecb1, 0f44adc)
-- minted: IMP-029 — stable container ids, deferred
-- REV-002 — PRD-001 amended: tabbed containers and window chrome in scope (d5eef78)
-- flake: cairo + Hasklug fonts.conf (f341208), string fix for dev-envs (3f2f27f)
+- design run dr-01a23f66…: DEC-035..DEC-051 (DEC-033 superseded by DEC-039);
+  locked rev 57, reopened and relocked rev 61 (terminology revision)
+- design.md: sec-01..sec-11 (rev 61 terms: container entry, reserve, origin,
+  focused/unfocused colour)
+- RV-017: design pass, F-1..F-6 (Codex); F-1, F-2, F-4..F-6 verified; F-3
+  (route control) answered, placed at PHASE-10/EX-8, verify after phases
+- RV-020: terminology-round pass, waived
+- plan.toml / plan.md: PHASE-01..PHASE-12 (array order 01..10, 12, 11)
+- commitment-ledger.toml: C-01..C-352 (81 retired at rev 61; 271 governing)
+- RV-018 (plan, commitments) F-1..F-4 and RV-019 (plan, sequencing)
+  F-1..F-9: all verified, concluded
+- orchestration.md: /super-orchestrator charters A–G, Anthropic workers only
+- backlog: IDE-005, IMP-029..IMP-033, CHR-007 (mailbox item → message)
+- REV-002 — PRD-001 amended (d5eef78); flake cairo + fonts (f341208, 3f2f27f)
 
 ### Learned
-- mem.fact.river.hide-keeps-size — hide is rendering-only; hidden tabs keep size
-- mem.pattern.cffi.binding-footguns — ftruncate, :double, defstruct constructor
-- mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
+- mem.fact.river.hide-keeps-size
+- mem.pattern.cffi.binding-footguns
+- mem.fact.flake.dev-envs-env-strings
+- mem.fact.doctrine.design-pass-stale-lamp — STALE lamp is a warning; each
+  entry to reviewing opens a new pass RV
 
 ### Open
-- reconcile owes a REQ-025 criterion 3 revision (user ruling on F3) — see § Feedback on the draft
-- RV-017 F-1..F-6 await the raiser's verify (Codex or the user)
-- `design show --format status` reports RV-017 STALE: the design changed
-  after the pass opened (the F-1..F-6 repairs). Not yet looked into; read
-  the envelope and the review verbs before the pass is disposed
-- RV-017 F-3 (route control): `/plan` must place its request-order
-  criterion; it is on the ledger, not in the design
-- user acts owed: section reviews (11), pass disposition, design
-  acceptance; then runbook review.scope, review.selectors, review.passes
-- Codex's advisory read of sec-01..04 predates RV-017; its dispositions
-  are in § Feedback on the draft, not on the ledger
+- execution: /super-orchestrator per orchestration.md (user ruling:
+  concurrent with SL-004's audit)
+- RV-017 F-3: raiser verify after PHASE-10 transcription lands (instrument
+  route)
+- reconcile owes: REQ-025 criterion 3, ADR-004 §2/§6, CPT-004, PRD-001 §2
+  revisions; dated notes on DEC-025/035/036/038, IDE-001, IDE-004; DEC-035/
+  036/041 terminology notes (frame, strip, anchor → rev 61 terms)
+- research.md baseline drift (slice-005.md, design.md only); not restamped
 - IMP-029 — stable container ids (deferred)

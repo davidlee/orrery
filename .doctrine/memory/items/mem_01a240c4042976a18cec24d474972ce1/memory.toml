@@ -1,0 +1,46 @@
+memory_uid = "mem_01a240c4042976a18cec24d474972ce1"
+memory_key = "mem.fact.doctrine.design-pass-stale-lamp"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Design run: the review pass STALE lamp is a warning, and re-entering reviewing opens a new pass"
+summary = "design show's 'RV-NNN STALE' never blocks the lock; each entry to reviewing mints a fresh pass RV that review-disposed must name"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "design-run"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "bee4ed864e638a11b7492c0763678c970916dd12"
+ref_name = ""
+checkout_state_id = "cef504c3fda3f2fae2dbd60ef753d2c7f4e9d4d6fd101430cda985dcbd6d100b"
+base_commit = "5b497d57db81ee64074788775ebb11542f179768"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "file"
+ref = "~/dev/doctrine/src/design_run/render/envelope.rs"
+
