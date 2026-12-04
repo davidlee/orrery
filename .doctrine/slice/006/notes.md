@@ -347,6 +347,15 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-02 · D1-D8 ruled as proposed; D5: effective-history returns HISTORY eq when the candidate is absent · forget-window keeps the snapshot and the history in step from PHASE-03 · decided
 - PHASE-02 · the design's BOA `%make-pending-switch (snapshot position)` leaves EX-4's slot defaults unused; struct kept as the design writes it · locked design · deferred (reconcile)
 - PHASE-02 · `test-keymap` moved from t/seat.lisp to t/fixtures.lisp; t/mode.lisp's duplicate deleted · DRY · decided
+- PHASE-03 · sheet D1-D12 ruled as drafted (Sonnet draft), D2 amended: `leave-mode` is a no-op whenever `seat-mode-keymap` is NIL (root or removed); `enter-mode` does nothing on a removed seat · a queued modifiers/unbound message after removal must not revive the seat (design silent) · decided (design clarification, for reconcile)
+- PHASE-03 · D13: seat removal is one L2 function `mark-seat-removed` (removed-p, keymap NIL, switch NIL); `river-seat-v1-removed` calls it · one writer for removal; EX-5's river.lisp is `src/river/river.lisp` · decided
+- PHASE-03 · VA-1's write list read as enter-mode, leave-mode, removal, plus `step-switch` and `forget-window` for the switch slot · EX-4 and EX-5 mandate those writes · decided (plan wording, for reconcile)
+- PHASE-03 · `fresh-visible-p` and `warnings-from` move to t/fixtures.lisp · seat tests load before commands and cell · decided
+- PHASE-03 · added `step-switch-moves-candidate` (not mandated) · EX-4's step-switch had no test · decided
+- PHASE-03 · Opus review F1: `enter-mode` of `*root-keymap*` is an exit and calls `leave-mode` (discard) · it stranded a pending switch at root (DEC-058) · decided (design clarification, for reconcile)
+- PHASE-03 · review F2/F3/F6 accepted (discard on every non-release exit and commit from the live history pinned by test; tests call `mark-seat-removed`); F5: `run-target` export dropped, slot readers moved to the test-hooks group · test strength, DRY · decided
+- PHASE-03 · review F4 (wrap case at L2) and F7 (one direct `fresh-plan` call) declined · L1 `switch-forget-cases` pins wrap; VT-2 mandates `fresh-plan` in t/seat.lisp · decided
+- PHASE-03 · DEC-058 text says the effective history is the snapshot raised; design and code use the live stored history · drift between an accepted decision and the locked design · deferred (reconcile)
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -372,3 +381,45 @@ package above orrery.model. The phase sheet records red before green for
 all 12 tests. Worker: the same Sonnet capsule-worker; its red tests were
 accepted with one DRY fix (a duplicate keymap helper). No Opus.
 
+
+## PHASE-03 verification (2026-12-05, charter B)
+
+Commit f14962a9; delta recorded with `--commit`. Gates re-run by the
+sub-orchestrator: `just gate` 3132/3132, lint 0 warnings; `just
+integration` 288/288 (existing headless binding tests pass through
+`seat-active-keymap` at root). `doctrine slice verify-vt 6`: PHASE-01
+VT-1/2, PHASE-02 VT-1/2 and PHASE-03 VT-1..VT-5 PASS. All new test names
+seen in the output: the 14 EX-6 names, `preview-while-pending`,
+`secondary-seat-preview-moves-focus-only`, plus `step-switch-moves-candidate`
+and `enter-root-keymap-leaves-mode` (review F1). EX-9 fixture move ran first
+and stayed green (3004/3004) before any mode code. The phase sheet records
+each new test red before green.
+
+- **VA-2 / RV-023 F-10 (EX-7):** commit-only mutant, `(setf fdefinition)`
+  of `orrery.wm::seat-focus-history` to read only the stored history, in
+  `unwind-protect`: `preview-while-pending` FAILED (3 of 8 checks),
+  `secondary-seat-preview-moves-focus-only` FAILED (1 of 4). Restored:
+  `preview-while-pending` passes 8/8.
+- **Review-fix mutants (Sonnet, fdefinition swaps):** `leave-mode` always
+  committing fails `one-shot-leaves-before-command` and
+  `unbound-key-ends-one-shot-only`; `enter-mode` committing before a replace
+  fails `keymap-target-enters-mode` and `release-ends-mode-and-commits`;
+  committing from the snapshot instead of the live history fails
+  `release-ends-mode-and-commits` (3 checks).
+- **VA-1:** `run-target` is the design's form, two arguments. `:commit t`
+  only at `src/wm/mode.lisp` enter-mode's immediate leave and
+  modifiers-changed. Keymap slot writers: enter-mode, leave-mode,
+  mark-seat-removed; switch slot adds step-switch and forget-window (EX-4,
+  EX-5). Gap-3 docstring present in `modifiers-changed`. `*cancel-keys*`
+  defaults to Escape and Ctrl+g (read, not tested).
+- **Workers:** Sonnet capsule-worker drafted the sheet; a second Sonnet
+  capsule-worker wrote fixtures, red tests, green, refactor and the review
+  fixes (no misses; green passed first run). Fresh Opus review: 7 findings,
+  no blocker or major; F1-F3, F5 (partly), F6 accepted and fixed; F4, F7
+  declined (§ Autonomy log).
+- **For charter C:** PHASE-04 owns `seat-eating-p` and `seat-xkb-seat`
+  exports (slots exist, unexported). `seat-switch`, `seat-modifiers`,
+  `seat-watched`, `seat-known` are exported in orrery.wm's test-hooks group;
+  `reconcile-xkb-seats` writes `watched` and `known` inside orrery.wm.
+  `t/commands.lisp`'s key-count test still reads the shipped `*root-keymap*`
+  (PHASE-06/EX-4 rewrites it).
