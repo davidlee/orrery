@@ -31,3 +31,12 @@ Options for a design decision: give way when the top lies in [seam, seam + O)
 Either changes design wording around DEC-040's giving-way rule; needs a user
 call. Add a pure test for the chosen behaviour and bias the generator toward
 1-px tiles under a reserve.
+
+## User ruling (2026-12-05)
+
+Deferred to SL-005's audit. User: "it sounds a bit like a case of 'let's
+not do that then'". The case needs a tile under the outer band's height
+(about 2 px) under a reserve, which interactive resizing cannot make
+(`*minimum-share*`). So the audit should look for a fix that makes such
+tiles impossible or harmless before it changes DEC-040's give-way
+wording.
