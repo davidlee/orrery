@@ -351,16 +351,15 @@ wording → `slice phases`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 in_progress, VH-1 pending) · 9f2e8d42
+fresh-as-of: 2026-12-05 · reconcile (audit RV-026 done; ISS-006 fix 01d16a58 not landed) · 6d513926
 
 ### Produced
 - design run dr-01a23f66…: DEC-035..DEC-051 (DEC-033 superseded by DEC-039);
   locked rev 57, reopened and relocked rev 61 (terminology revision)
 - design.md: sec-01..sec-11 (rev 61 terms: container entry, reserve, origin,
   focused/unfocused colour)
-- RV-017: design pass, F-1..F-6 (Codex); F-1, F-2, F-4..F-6 verified; F-3
-  (route control) answered, placed at PHASE-10/EX-8, verify after phases
-- RV-020: terminology-round pass, waived
+- RV-017: design pass, F-1..F-6 (Codex), all verified (F-3 at audit), done
+- RV-020: terminology-round pass, waived; concluded at audit (RV-026 F-8)
 - plan.toml / plan.md: PHASE-01..PHASE-12 (array order 01..10, 12, 11)
 - commitment-ledger.toml: C-01..C-352 (81 retired at rev 61; 271 governing)
 - RV-018 (plan, commitments) F-1..F-4 and RV-019 (plan, sequencing)
@@ -387,7 +386,9 @@ fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 in_p
   RV-017 F-2 teardown witness; RSK-006, IMP-040 filed
 - PHASE-11 (d6cba355 docs, 9f2e8d42 test helper fix): README configuration
   and tabbed, orientation file map, restart notes; unchanged-files check
-  empty; VH-1 checklist (§ PHASE-11 verification)
+  empty; VH-1 passed (user)
+- audit RV-026 (§ Audit): 8 findings, done; reconciliation brief in
+  review-026.md; ISS-006 fix 01d16a58 (workspace sl005-audit); IMP-017 note
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -397,21 +398,15 @@ fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 in_p
   entry to reviewing opens a new pass RV
 
 ### Open
-- execution: /super-orchestrator per orchestration.md (user ruling:
-  concurrent with SL-004's audit)
-- RSK-006 (double-fault chrome cleanup), IMP-040 (render's unhandled chrome
-  steps) — from PHASE-12 review, for audit
-- RV-017 F-2: PHASE-12 teardown witness landed (38189923) — ready to verify
-- RV-017 F-3: PHASE-10 landed (10f1efbd); control observed failing, recorded
-  in § PHASE-10 verification — ready for the raiser to verify
-- reconcile owes: REQ-025 criterion 3, ADR-004 §2/§6, CPT-004, PRD-001 §2
-  revisions; dated notes on DEC-025/035/036/038, IDE-001, IDE-004; DEC-035/
-  036/041 terminology notes (frame, strip, anchor → rev 61 terms)
+- land 01d16a58 (ISS-006 fix) on main's line — user to choose: rebase under
+  SL-006's working copy now / SL-006 rebases at its next commit / at
+  reconcile; then ISS-006 → resolved; then `jj workspace forget sl005-audit`
+- /reconcile: RV-026 § Reconciliation Brief (F-1 design wording, F-2
+  selector, F-4, F-5 design.md; F-7 REV: ADR-004 §2/§6, CPT-004, REQ-025
+  crit 3, PRD-001 §2, DEC-035/036/041 terminology notes)
+- RSK-006, IMP-040, IMP-043, IMP-037, IMP-017 (F-6) — backlog, after SL-005
 - research.md baseline drift (slice-005.md, design.md only); not restamped
 - IMP-029 — stable container ids (deferred)
-- VH-1 (human, § PHASE-11 verification checklist); then PHASE-11
-  `completed`, `doctrine slice conformance 5` (justfile selector; foreign
-  `.doctrine/` paths in recorded ranges), `/audit`
 
 ## Implementation run (2026-12-04, /super-orchestrator seat)
 
