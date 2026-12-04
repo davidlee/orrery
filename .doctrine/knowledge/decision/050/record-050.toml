@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 50
+slug = "rings-and-bars-follow-the-planned-border-box-not-the-reported-size"
+title = "Rings and bars follow the planned border box, not the size a client took; the reported size only places the strips"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Render centres a window by its reported size inside its planned rect (window-render-operations, align), and a decoration is offset from the window's top-left. A client may take a size other than the one proposed. Raised by a Codex review of the SL-005 inquiry: DEC-041's desired-chrome had only the proposed rect."
+choice = "Ring strips are sized and positioned from the plan's border box. desired-chrome takes size-of, the reported size, only to compute each strip's offset from its window. Tab bars stay on their planned strips. No opaque backing is drawn behind a window smaller than its tile."
+alternatives = ["rings hug the window as reported (gaps become uneven; the ring leaves the bar; strips redraw on every client resize; an oversized window's rings cover neighbours)", "rings hug the window and the bar straddles it inside the outer ring (user; does not generalise to a tab holding several windows, and makes bar geometry depend on client sizes)", "planned box plus an opaque backing at the proposed size (user; expected to look worse most of the time; serves only the rare too-small case)"]
+rationale = "DEC-040 makes tab and window one outlined object and DEC-037 keeps neighbouring border boxes exactly the inner gap apart; both hold on screen only if chrome follows the plan. Strip size then depends only on the plan, so a client resize costs a move, never a redraw. User's evidence: no application found that refuses to scale up, only ones that refuse to shrink; zenity, a fixed-size dialog, already sits acceptably centred in its tile (screenshot, 2026-12-04), so the too-small case is an edge case."
+consequences = ["desired-chrome is (plan size-of title-of focused); DEC-041's signature gains size-of", "a band of background shows between ring and a too-small window", "a too-large window overflows its tile as today and its own rings draw over the overflow; clipping (river set_content_clip_box, text unread) or min-size-aware layout (IMP-010) is separate work", "a backing fill stays available as one more chrome item if a real application needs it"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

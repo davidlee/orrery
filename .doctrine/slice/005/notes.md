@@ -159,9 +159,15 @@ five points hold.
    `allow-null`) and a null app id have a defined label. Corrects DEC-041
    and DEC-043's wording.
 
+## inq-ring-fit settled (2026-12-04)
+
+Disposed at run rev 33 as DEC-050: chrome follows the planned border box;
+`desired-chrome` takes `size-of` only to place strips. Follow-up named, not
+filed: clip oversized windows (beside IMP-010).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 32; codex review reopened two questions: inq-ring-fit, inq-stale-chrome) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 33; inq-stale-chrome open) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -182,6 +188,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 32; codex review reopened 
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-ring-fit, inq-stale-chrome — open; then DEC notes for review points 3–5, then sufficiency-accepted (user)
+- inq-stale-chrome — open; then DEC notes for review points 3–5, then sufficiency-accepted (user)
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)
