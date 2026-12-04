@@ -305,12 +305,15 @@ refers to rev 46; the user settled it at rev 48.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, drafting (reviewing, rev 51; RV-017 F-1..F-6 answered) · 61db4ac6
+fresh-as-of: 2026-12-04 · design, reviewing (run rev 51; RV-017 F-1..F-6 answered, unverified) · 80e8d59e
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
   trait + style), DEC-037 (gaps, padding, ring stack; amended in-session),
   DEC-038 (ring strips on decoration surfaces)
+- design run, later: DEC-039..DEC-051 (DEC-033 superseded by DEC-039)
+- design.md: sec-01..sec-11, materialised at run rev 51
+- RV-017: design review pass; F-1..F-6 raised for Codex, answered fix-now
 - backlog: IDE-005 (smart gaps), IMP-030 (fullscreen kinds), IMP-031
   (panel-bar reservation), IMP-032 (tab stepping),
   IMP-033 (window rules)
@@ -327,5 +330,14 @@ fresh-as-of: 2026-12-04 · design, drafting (reviewing, rev 51; RV-017 F-1..F-6 
 
 ### Open
 - reconcile owes a REQ-025 criterion 3 revision (user ruling on F3) — see § Feedback on the draft
-- reviewing: section reviews, pass disposition, acceptance — see § Reviewing entered
+- RV-017 F-1..F-6 await the raiser's verify (Codex or the user)
+- `design show --format status` reports RV-017 STALE: the design changed
+  after the pass opened (the F-1..F-6 repairs). Not yet looked into; read
+  the envelope and the review verbs before the pass is disposed
+- RV-017 F-3 (route control): `/plan` must place its request-order
+  criterion; it is on the ledger, not in the design
+- user acts owed: section reviews (11), pass disposition, design
+  acceptance; then runbook review.scope, review.selectors, review.passes
+- Codex's advisory read of sec-01..04 predates RV-017; its dispositions
+  are in § Feedback on the draft, not on the ledger
 - IMP-029 — stable container ids (deferred)
