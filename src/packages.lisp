@@ -280,4 +280,8 @@ facade is defined.
 
 Start a fresh Lisp image once more after SL-004 lands: it changes the layouts
 of the structs rule-traits and cell, so a running image cannot be reloaded
-across it."))
+across it.
+
+Start a fresh Lisp image once more after SL-005 lands: it changes the layouts
+of the structs rule-traits, window and the cell's plan, so a running image
+cannot be reloaded across it."))

@@ -19,7 +19,9 @@ from the REPL; default commands are bound when orrery loads. Layout (SL-003)
 is a tree of containers per cell; each container's rule is a function named
 by a symbol. Containers nest (SL-004): a split sets an insertion hint for the
 next window, group puts windows into a new container, and focus and move go
-by direction, entering and leaving containers.
+by direction, entering and leaving containers. Style (SL-005) adds gaps,
+padding, coloured rings around windows and a `tabbed` rule with a tab bar,
+all set from the REPL (see Configuration).
 
 Work and decisions are tracked with doctrine:
 
@@ -127,6 +129,102 @@ Once, after SL-004: start a fresh Lisp image again. SL-004 changes the layouts
 of the structs `rule-traits` and `cell`, which a running image cannot be
 reloaded across.
 
+Once, after SL-005: start a fresh Lisp image again. SL-005 changes the layouts
+of the structs `rule-traits`, `window` and the cell's plan, which a running
+image cannot be reloaded across.
+
+### Configuration
+
+The style is one immutable value, `orrery:*style*`: gaps, padding, rings
+around windows, tab bar height and colours, and the font. It starts as a
+default style, a matter of taste that may change; read it with the `style-*`
+readers. Change it with `set-style`, which takes the slots to replace as
+keywords and leaves the rest as they are:
+
+```lisp
+(orrery:set-style :inner-gap 12 :padding '(6 6 6 6))
+(orrery:set-style
+ :rings (list (orrery:make-ring :width 1 :focused "#928374" :unfocused "#3c3836")
+              (orrery:make-ring :width 2 :focused #xd79921ff :unfocused "#28282880")))
+```
+
+`set-style` checks its values at the REPL before it posts anything, so a bad
+value is an error there and changes nothing. While orrery runs, the change
+shows at once. Before `start` it is only stored, so an init file can call it.
+A plain `(setf orrery:*style* ...)` takes effect at the next manage sequence;
+the value must be a style made by `make-style` or `set-style`.
+
+| slot | meaning |
+|---|---|
+| `:inner-gap` | pixels between neighbouring border boxes |
+| `:padding` | `(top right bottom left)`, in pixels; a side may be negative |
+| `:rings` | a list of `make-ring` values, innermost first |
+| `:bar-height` | pixels; the height of a tab bar |
+| `:tab-focused` | `(fill text)` colours of the active tab in the container holding the focus |
+| `:tab-active` | the same, for the active tab in any other container |
+| `:tab-inactive` | the same, for every other tab |
+| `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |
+
+A **border box** is a window's tile less its share of the inner gap: the
+outside of its outermost reserved ring. Neighbouring border boxes are exactly
+`:inner-gap` apart. Padding insets the whole area, and adds to the gap share
+at the edge; a negative padding cancels it.
+
+`(orrery:make-ring :width w :focused c :unfocused c :reserved-p flag)` is one
+band of a window's border, drawn in the window's four ring strips (one per
+edge). The colour is the
+focused one while the window has focus. A reserved ring (the default) takes
+`:width` pixels from the window, so the client is sized smaller. An unreserved
+ring is drawn outside the border box, over the gap, and takes nothing. In
+`:rings`, every reserved ring must come before every unreserved one, or
+`set-style` signals an error.
+
+A colour is given in one of three forms:
+
+| form | example | alpha |
+|---|---|---|
+| integer `#xRRGGBBAA` | `#xd79921ff` | as given |
+| string `"#rrggbb"` | `"#d79921"` | `ff` (opaque) |
+| string `"#rrggbbaa"` | `"#d7992180"` | as given |
+
+Alpha 0 is transparent. Hex digits may be in either case. Any other value is
+an error.
+
+A focus ring is a ring that is not reserved, with a transparent unfocused
+colour:
+
+```lisp
+(orrery:set-style
+ :rings (append (orrery:style-rings orrery:*style*)
+                (list (orrery:make-ring :width 3 :reserved-p nil
+                                        :focused "#fb4934" :unfocused "#00000000"))))
+```
+
+A style and a ring copy the lists and strings they are given, and never
+change; readers return the stored values, which you must not modify.
+
+orrery asks every client to draw no decorations (`use_ssd`, server-side
+decoration). A client that supports only client-side decorations keeps its
+title bar, with rings around it.
+
+If drawing a chrome item (a ring strip or a tab bar) fails, orrery logs a
+warning naming the item and carries on. The item stays absent until the next
+manage sequence creates it again; a fault that persists warns every time.
+
+### Tabbed
+
+`tabbed` places its children as `overlay` does, one shown at a time, and
+reserves a tab bar at the top of the container's rect. The bar is
+`:bar-height` pixels high: the container's `:bar-height` param, or the style's
+bar height when the param is unset. Each tab is labelled with the window's
+title, else its app id, else nothing. All children have one size, so switching
+tabs resizes nothing. `*rules*` now includes `tabbed`, so `cycle-rule` reaches
+it. To set it by hand:
+
+```lisp
+(orrery:call-in-wm (lambda () (orrery:set-rule 'orrery:tabbed)))
+```
+
 ## Design
 
 Source is split into six layers (ADR-003), one package each. A package uses
@@ -141,8 +239,8 @@ code of its own.
  orrery.session    L4  WM thread, runtime API, keymap editing
  orrery.river      L3  protocol events → WM state
  orrery.wm         L2  WM state, seats, manage and render steps
- orrery.model      L1  pure data: geometry, rules, layout tree, keys, keymaps
- orrery.foreign    L0  libxkbcommon
+ orrery.model      L1  pure data: geometry, rules, layout tree, keys, keymaps, styles, chrome
+ orrery.foreign    L0  libxkbcommon, cairo, shared memory
 ```
 
 ```
@@ -178,8 +276,10 @@ code of its own.
   per child, in exact rationals; the plan step evaluates the tree into
   integer rects. Rules are unit-tested without a compositor. Built-in rules:
   `share-h`, `share-v` (children by weight), `master-stack` (param `:ratio`,
-  default 1/2) and `overlay` (all children full size, only the active one
-  shown). Because the tree names a rule by symbol, redefining the function
+  default 1/2), `overlay` (all children full size, only the active one
+  shown) and `tabbed` (as `overlay`, under a tab bar that is the container's
+  reserve: space the rule takes from the container's rect before it places the
+  children). Because the tree names a rule by symbol, redefining the function
   and calling `(refresh)` re-lays out live.
 - The tree, its rects and the plan are values. `container` copies the lists
   it is given; `container-children`, `container-params` and `cell-plan`
@@ -201,11 +301,15 @@ code of its own.
 |---|---|
 | `src/packages.lisp` | one package per layer, plus the `orrery` facade |
 | `src/foreign/xkb.lisp` | libxkbcommon keysym lookups |
+| `src/foreign/cairo.lisp` | cairo bindings, for painting chrome |
+| `src/foreign/shm.lisp` | shared-memory pool bindings, for chrome buffers |
 | `src/model/lists.lisp` | list helpers: `neighbour`, `swap-members`, `same-members-p`, `params-with` |
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
-| `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, and their traits |
+| `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
+| `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
+| `src/model/chrome.lisp` | desired chrome (ring strips, tab bars) from a plan and a style; reconciling it with the live chrome |
 | `src/model/resize.lisp` | edge moves: `tree-move-edge`, climbing to the nearest ancestor with that edge, and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
 | `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-anchor`, `tree-move`, `plan-neighbour` |
@@ -214,14 +318,16 @@ code of its own.
 | `src/model/keymap.lisp` | immutable keymaps |
 | `src/model/focus-history.lisp` | per-seat most-recently-used focus lists |
 | `src/model/reconcile.lisp` | `binding-operations`: what to create and destroy |
-| `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*new-window-position*` |
+| `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*style*`, `*new-window-position*` |
+| `src/wm/paint.lisp` | paints a chrome item's picture with cairo; no Wayland |
+| `src/wm/chrome.lisp` | applies chrome operations; owns the buffers and the live chrome |
 | `src/wm/wm.lisp` | WM state, `*wm*`, `current-cell`, `fresh-plan`; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `src/wm/bindings.lisp` | reconciles binding objects; runs presses |
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `move-edge`, `grow-*`/`shrink-*`, `*entry-position*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-position*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

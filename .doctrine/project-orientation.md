@@ -37,15 +37,22 @@ file map.
 - `src/`: one directory and package per layer (ADR-003); a layer uses only
   the layers below it, and `just lint` enforces it. `src/packages.lisp`
   defines them all and the `orrery` facade.
-  - `foreign/` L0 libxkbcommon; `model/` L1 pure data (geometry, rules, layout
-    tree, plan, directional moves and neighbours in `direction.lisp`,
-    mailbox, keys, keymaps, focus history, binding plans); `wm/` L2 state,
-    cells (a layout tree and an insertion hint each), seats, bindings,
-    manage/render;
+  - `foreign/` L0 libxkbcommon, cairo, shared memory; `model/` L1 pure data
+    (geometry, rules, layout tree, plan, directional moves and neighbours in
+    `direction.lisp`, mailbox, keys, keymaps, focus history, binding plans,
+    styles, chrome); `wm/` L2 state, cells (a layout tree and an insertion
+    hint each), seats, bindings, chrome, manage/render;
     `river/` L3 event adapters; `session/` L4 thread, REPL entry points,
     keymap editing; `commands/` L5 commands and the default keymap
     (directional focus, move, split and group on the arrow keys; README
     § Live session lists every default key and command)
+  - SL-005 files: `model/style.lisp` (ring and style values, colours; L1),
+    `model/chrome.lisp` (desired chrome from a plan and a style, and its
+    reconcile with the live chrome; L1), `foreign/cairo.lisp` and
+    `foreign/shm.lisp` (cairo and shared-memory bindings; L0),
+    `wm/paint.lisp` (paints a chrome item's picture; no Wayland; L2),
+    `wm/chrome.lisp` (applies chrome operations; owns the buffers and the
+    live table; L2). README § Configuration documents `*style*`.
 - `t/`: unit tests (no compositor) and integration tests (headless river)
 - `vendor/`: cl-wayland-client and asdf-generated-system; patches listed in
   `vendor/README.md`
@@ -81,7 +88,9 @@ keys bound at the REPL are dropped. Once, after the layer split, start a
 fresh Lisp image; one that loaded the old single `orrery` package has
 symbols that conflict with the layer packages'. Once more after SL-004: it
 changes the layouts of the structs `rule-traits` and `cell`, so a running
-image cannot be reloaded across it; start a fresh one.
+image cannot be reloaded across it; start a fresh one. And once more after
+SL-005: it changes the layouts of the structs `rule-traits`, `window` and the
+cell's plan; start a fresh image again.
 
 ## Further Reading
 
