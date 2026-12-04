@@ -20,6 +20,15 @@ rect is a value: its slots have no writers."
   "True when RECT has a positive width and height."
   (and (plusp (rect-width rect)) (plusp (rect-height rect))))
 
+(defun inset-rect (rect top right bottom left)
+  "RECT smaller by each amount on its side; a negative amount grows it. The
+origin moves by LEFT and TOP; a size that would be negative becomes zero. Exact:
+no rounding."
+  (rect (+ (rect-x rect) left)
+        (+ (rect-y rect) top)
+        (max 0 (- (rect-width rect) left right))
+        (max 0 (- (rect-height rect) top bottom))))
+
 (defun split-weighted (start length weights)
   "Divide the span [START, START+LENGTH) into adjacent (offset . size) pieces
 sized in proportion to WEIGHTS, positive rationals. Exact: no rounding, so the

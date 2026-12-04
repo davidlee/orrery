@@ -148,3 +148,41 @@
   (signals type-error (funcall 'rect 0 0 -1 5))
   (signals type-error (funcall 'rect 0 0 5 -1))
   (signals type-error (funcall 'rect 0 0 -1/2 5)))
+
+;;; inset-rect
+
+(defun inset-form (rect top right bottom left)
+  "(inset-rect RECT TOP RIGHT BOTTOM LEFT) as (x y width height)."
+  (rect-form (inset-rect rect top right bottom left)))
+
+(test inset-rect-shrinks-each-side-by-its-own-amount
+  ;; distinct amounts, so a swapped pair of sides fails: x moves by left (4),
+  ;; y by top (1); width loses right 2 and left 4, height bottom 3 and top 1
+  (is (equal '(14 21 94 46) (inset-form (rect 10 20 100 50) 1 2 3 4)))
+  ;; one side at a time
+  (is (equal '(10 21 100 49) (inset-form (rect 10 20 100 50) 1 0 0 0)))
+  (is (equal '(10 20 98 50) (inset-form (rect 10 20 100 50) 0 2 0 0)))
+  (is (equal '(10 20 100 47) (inset-form (rect 10 20 100 50) 0 0 3 0)))
+  (is (equal '(14 20 96 50) (inset-form (rect 10 20 100 50) 0 0 0 4))))
+
+(test inset-rect-by-nothing-is-the-same-rect
+  (is (equal '(10 20 100 50) (inset-form (rect 10 20 100 50) 0 0 0 0))))
+
+(test inset-rect-grows-by-a-negative-amount
+  (is (equal '(6 19 106 54) (inset-form (rect 10 20 100 50) -1 -2 -3 -4)))
+  ;; mixed: shrink at the top and right, grow at the bottom and left
+  (is (equal '(11 21 97 52) (inset-form (rect 10 20 100 50) 1 2 -3 1))))
+
+(test inset-rect-clamps-a-size-that-would-be-negative-to-zero
+  ;; the width: 10 - 6 - 6 < 0
+  (is (zerop (rect-width (inset-rect (rect 0 0 10 10) 0 6 0 6))))
+  ;; the height: 10 - 20 - 0 < 0
+  (is (zerop (rect-height (inset-rect (rect 0 0 10 10) 20 0 0 0))))
+  ;; an exact fit is zero too, and the other size is kept
+  (is (equal '(5 0 0 10) (inset-form (rect 0 0 10 10) 0 5 0 5)))
+  ;; the origin still moves by left and top
+  (is (equal '(6 20 0 0) (inset-form (rect 0 0 10 10) 20 6 0 6))))
+
+(test inset-rect-is-exact-in-rationals
+  (is (equal '(1 1 3/2 3/2) (inset-form (rect 1/2 1/2 5/2 5/2) 1/2 1/2 1/2 1/2)))
+  (is (equal '(1/3 2/3 1/3 1/3) (inset-form (rect 0 0 1 1) 2/3 1/3 0 1/3))))

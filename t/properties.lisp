@@ -633,6 +633,155 @@ the evaluator's leaf step does to a tile."
                                                          (rect-area (placement-rect (cdr entry))))))
             "the leaf areas of ~S in ~S do not sum to the area" form area)))))
 
+;;; Styled tiles partition the padded area; border boxes are the gap apart
+
+(defun gen-style ()
+  "A generator of styles built with MAKE-STYLE (never from the default): an
+inner gap of 0 to 20 (both parities), four paddings of -10 to 30, up to three
+rings 0 to 6 wide, the first few reserved and the rest not, random colours,
+and a bar height of 0 to 40."
+  (lambda ()
+    (let* ((ring-count (random-between 0 3))
+           (reserved-count (random-between 0 ring-count)))
+      (make-style
+       :inner-gap (random-between 0 20)
+       :padding (loop repeat 4 collect (random-between -10 30))
+       :rings (loop for index below ring-count
+                    collect (make-ring :width (random-between 0 6)
+                                       :focused (random-between 0 #xFFFFFFFF)
+                                       :unfocused (random-between 0 #xFFFFFFFF)
+                                       :reserved-p (< index reserved-count)))
+       :bar-height (random-between 0 40)))))
+
+(defun padded-area (area style)
+  "AREA inset by the padding of STYLE."
+  (apply #'inset-rect area (style-padding style)))
+
+(defun styled-and-reference-plans (form area style)
+  "(values STYLED REFERENCE PADDED) for the tree literal FORM: its plan in AREA
+under STYLE; its plan under the zero style in PADDED, AREA inset by the padding
+\(the zero style has no padding, so the reference is given the area already
+inset), whose window rects are the tiles."
+  (let ((tree (tree-of form))
+        (padded (padded-area area style)))
+    (values (evaluate tree area '() style)
+            (evaluate tree padded '() (make-style))
+            padded)))
+
+(defun tile-insets (style)
+  "(values TOP RIGHT BOTTOM LEFT): how far the leaf step insets a tile."
+  (multiple-value-bind (before after) (gap-shares style)
+    (let ((reserved (reserved-width style)))
+      (values (+ before reserved) (+ after reserved)
+              (+ after reserved) (+ before reserved)))))
+
+(defun styled-tile-defect (form area style)
+  "NIL, or a description of the first way in which, for the share tree FORM,
+the plan under STYLE in AREA does not pair up with the zero-style plan in the
+padded area, or its tiles do not partition that area."
+  (multiple-value-bind (styled reference padded)
+      (styled-and-reference-plans form area style)
+    (multiple-value-bind (top right bottom left) (tile-insets style)
+      (or (and (not (equal (mapcar #'car (plan-windows styled))
+                           (mapcar #'car (plan-windows reference))))
+               (list :windows-differ))
+          (loop for (window . placed) in (plan-windows styled)
+                for tile = (placement-rect (plan-placement reference window))
+                for window-rect = (placement-rect placed)
+                for fits-p = (and (> (rect-width tile) (+ left right))
+                                  (> (rect-height tile) (+ top bottom)))
+                unless (eq fits-p (has-area-p window-rect))
+                  return (list :area-of window :tile (rect-form tile)
+                               :window-rect (rect-form window-rect)
+                               :insets (list top right bottom left))
+                unless (eq fits-p (placement-visible-p placed))
+                  return (list :visibility-of window :window-rect (rect-form window-rect))
+                when (and fits-p
+                          (not (equal (rect-form tile)
+                                      (rect-form (inset-rect window-rect (- top) (- right)
+                                                             (- bottom) (- left))))))
+                  return (list :grown-rect-of window :tile (rect-form tile)
+                               :window-rect (rect-form window-rect)))
+          (partition-defect (tree-of form) (rounded padded) reference)))))
+
+(defun styled-window-measures (form area style)
+  "(values WITH-AREA HIDDEN): how many windows of FORM have a window rect with
+area under STYLE in AREA, and how many have none."
+  (let ((rects (mapcar (lambda (entry) (placement-rect (cdr entry)))
+                       (plan-windows (evaluate (tree-of form) area '() style)))))
+    (values (count-if #'has-area-p rects)
+            (count-if-not #'has-area-p rects))))
+
+(test styled-tiles-partition
+  (with-fixed-random-state
+    (let ((trials-with-insets-and-windows 0)
+          (trials-with-hidden-windows 0))
+      (for-all ((form (gen-tree-literal :rules '(share-h share-v) :allow-empty nil))
+                (area (gen-area))
+                (style (gen-style)))
+        (let ((defect (styled-tile-defect form area style)))
+          (is (null defect) "the tree ~S in ~S under ~S: ~S" form area style defect))
+        (multiple-value-bind (with-area hidden) (styled-window-measures form area style)
+          (when (and (plusp with-area)
+                     (plusp (+ (style-inner-gap style) (reserved-width style))))
+            (incf trials-with-insets-and-windows))
+          (when (plusp hidden)
+            (incf trials-with-hidden-windows))))
+      (is (plusp trials-with-insets-and-windows)
+          "no trial had a window with area and a nonzero inset")
+      (is (plusp trials-with-hidden-windows)
+          "no trial had a window hidden by its insets"))))
+
+(defun edge-gap (a-tile b-tile a-box b-box)
+  "NIL when the tiles A-TILE and B-TILE, integer rects, do not share an edge
+with A before B; else the distance from A-BOX's far edge to B-BOX's near edge
+across it, and the edge's axis: (DISTANCE AXIS)."
+  (flet ((overlap (start1 size1 start2 size2)
+           (plusp (- (min (+ start1 size1) (+ start2 size2)) (max start1 start2)))))
+    (cond ((and (= (+ (rect-x a-tile) (rect-width a-tile)) (rect-x b-tile))
+                (overlap (rect-y a-tile) (rect-height a-tile)
+                         (rect-y b-tile) (rect-height b-tile)))
+           (list (- (rect-x b-box) (+ (rect-x a-box) (rect-width a-box))) :horizontal))
+          ((and (= (+ (rect-y a-tile) (rect-height a-tile)) (rect-y b-tile))
+                (overlap (rect-x a-tile) (rect-width a-tile)
+                         (rect-x b-tile) (rect-width b-tile)))
+           (list (- (rect-y b-box) (+ (rect-y a-box) (rect-height a-box))) :vertical)))))
+
+(defun border-box-gap-defects (form area style)
+  "(values DEFECTS PAIRS) for the share tree FORM in AREA under STYLE: PAIRS,
+how many ordered pairs of windows with area have tiles sharing an edge; DEFECTS,
+those pairs whose border boxes are not exactly the inner gap apart across it,
+each (A B DISTANCE AXIS)."
+  (multiple-value-bind (styled reference) (styled-and-reference-plans form area style)
+    (let ((boxed (loop for (window . placed) in (plan-windows styled)
+                       when (has-area-p (placement-rect placed))
+                         collect (list window
+                                       (placement-rect (plan-placement reference window))
+                                       (border-box (placement-rect placed) style))))
+          (pairs 0)
+          (defects '()))
+      (loop for (a a-tile a-box) in boxed
+            do (loop for (b b-tile b-box) in boxed
+                     for gap = (and (not (eql a b)) (edge-gap a-tile b-tile a-box b-box))
+                     when gap
+                       do (incf pairs)
+                          (unless (= (first gap) (style-inner-gap style))
+                            (push (list a b (first gap) (second gap)) defects))))
+      (values (nreverse defects) pairs))))
+
+(test border-boxes-gap-apart
+  (with-fixed-random-state
+    (let ((pairs-checked 0))
+      (for-all ((form (gen-tree-literal :rules '(share-h share-v) :allow-empty nil))
+                (area (gen-area))
+                (style (gen-style)))
+        (multiple-value-bind (defects pairs) (border-box-gap-defects form area style)
+          (incf pairs-checked pairs)
+          (is (null defects)
+              "the tree ~S in ~S under ~S: border boxes not ~D apart: ~S"
+              form area style (style-inner-gap style) defects)))
+      (is (plusp pairs-checked) "no trial had two windows with area sharing an edge"))))
+
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 
 (defun shares (weights)

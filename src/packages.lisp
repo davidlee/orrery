@@ -16,6 +16,7 @@
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
+   #:inset-rect
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
@@ -48,6 +49,7 @@
    #:entry-anchor #:tree-move #:plan-neighbour
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
+   #:border-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:container-entry #:container-entry-container #:container-entry-rect

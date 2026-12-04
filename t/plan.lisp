@@ -130,21 +130,220 @@ for the duration as the rule function of RESULT-FN."
   ;; (1/2 3/2 1 1): x 0 and 2 (round 1/2 = 0, round 3/2 = 2), y 2 and 2
   ;; (round 3/2 = 2, round 5/2 = 2): width 2, height 0, so hidden.
   (is (equal '(0 2 2 0 :hidden)
-             (placement-form (leaf-placement (rect 1/2 3/2 1 1) t))))
+             (placement-form (leaf-placement (rect 1/2 3/2 1 1) t (test-style)))))
   ;; (5/2 7/2 2 2): x 2 and 4 (round 9/2 = 4), y 4 and 6 (round 7/2 = 4,
   ;; round 11/2 = 6): a 2 by 2 window, visible.
   (is (equal '(2 4 2 2)
-             (placement-form (leaf-placement (rect 5/2 7/2 2 2) t)))))
+             (placement-form (leaf-placement (rect 5/2 7/2 2 2) t (test-style))))))
 
 (test leaf-step-keeps-the-rect-of-a-hidden-placement
   (is (equal '(1 2 3 4 :hidden)
-             (placement-form (leaf-placement (rect 1 2 3 4) nil)))))
+             (placement-form (leaf-placement (rect 1 2 3 4) nil (test-style))))))
 
 (test leaf-step-is-hidden-when-either-rounded-size-is-zero
   (is (equal '(1 2 0 4 :hidden)
-             (placement-form (leaf-placement (rect 1 2 0 4) t))))
+             (placement-form (leaf-placement (rect 1 2 0 4) t (test-style)))))
   (is (equal '(1 2 3 0 :hidden)
-             (placement-form (leaf-placement (rect 1 2 3 0) t)))))
+             (placement-form (leaf-placement (rect 1 2 3 0) t (test-style))))))
+
+;;; Leaf step with a style: gap shares, reserved rings, hidden when too small
+
+(defun ringed-style (&key (inner-gap 0))
+  "A style with an inner ring of 1 and an outer ring of 2, both reserved
+\(R = 3), and INNER-GAP."
+  (test-style :inner-gap inner-gap :rings '((1 0 0) (2 0 0))))
+
+(defun window-form (plan window)
+  "The placement of WINDOW in PLAN as (x y width height [:hidden])."
+  (placement-form (plan-placement plan window)))
+
+(defun border-box-form (plan window style)
+  "The border box of WINDOW in PLAN under STYLE as (x y width height)."
+  (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
+
+(test leaf-placement-insets-by-the-gap-shares-floor-first
+  ;; an even gap: 2 on every side
+  (is (equal '(2 2 6 6)
+             (placement-form (leaf-placement (rect 0 0 10 10) t
+                                             (test-style :inner-gap 4)))))
+  ;; an odd gap: floor 2 on the left and top, ceiling 3 on the right and bottom
+  (is (equal '(2 2 5 5)
+             (placement-form (leaf-placement (rect 0 0 10 10) t
+                                             (test-style :inner-gap 5)))))
+  ;; the origin of the tile counts
+  (is (equal '(12 22 5 5)
+             (placement-form (leaf-placement (rect 10 20 10 10) t
+                                             (test-style :inner-gap 5))))))
+
+(test leaf-placement-insets-by-the-reserved-rings-only
+  ;; R = 3 on every side
+  (is (equal '(3 3 4 4)
+             (placement-form (leaf-placement (rect 0 0 10 10) t (ringed-style)))))
+  ;; an unreserved ring takes nothing: R = 1
+  (is (equal '(1 1 8 8)
+             (placement-form (leaf-placement (rect 0 0 10 10) t
+                                             (test-style :rings '((1 0 0) (5 0 0 nil)))))))
+  ;; the gap share and R add: left and top 2 + 3, right and bottom 3 + 3
+  (is (equal '(5 5 9 9)
+             (placement-form (leaf-placement (rect 0 0 20 20) t
+                                             (ringed-style :inner-gap 5))))))
+
+(test leaf-placement-rounds-the-tile-before-insetting
+  ;; (5/2 7/2 20 20) rounds edge by edge to (2 4 20 20); the insets 2 + 1 = 3
+  ;; then apply whole: (5 7 14 14). Insetting before rounding would put x at 6.
+  (is (equal '(5 7 14 14)
+             (placement-form (leaf-placement (rect 5/2 7/2 20 20) t
+                                             (test-style :inner-gap 4
+                                                         :rings '((1 0 0))))))))
+
+(test leaf-placement-does-not-read-the-padding
+  (is (equal '(0 0 10 10)
+             (placement-form (leaf-placement (rect 0 0 10 10) t
+                                             (test-style :padding '(7 8 9 10)))))))
+
+(test leaf-placement-keeps-the-inset-rect-of-a-hidden-placement
+  (is (equal '(2 2 5 5 :hidden)
+             (placement-form (leaf-placement (rect 0 0 10 10) nil
+                                             (test-style :inner-gap 5))))))
+
+(test leaf-placement-hides-a-window-whose-insets-exceed-its-tile
+  ;; 4 wide, inset 5 + 5: no width
+  (let ((placed (leaf-placement (rect 0 0 4 20) t (test-style :inner-gap 10))))
+    (is-false (has-area-p (placement-rect placed)))
+    (is-false (placement-visible-p placed)))
+  ;; 10 high, inset 5 + 5: no height
+  (let ((placed (leaf-placement (rect 0 0 20 10) t (test-style :inner-gap 10))))
+    (is-false (has-area-p (placement-rect placed)))
+    (is-false (placement-visible-p placed)))
+  ;; one pixel left each way: visible
+  (let ((placed (leaf-placement (rect 0 0 11 11) t (test-style :inner-gap 10))))
+    (is-true (has-area-p (placement-rect placed)))
+    (is-true (placement-visible-p placed))))
+
+;;; border-box
+
+(test border-box-grows-the-window-rect-by-the-reserved-ring-width
+  (is (equal '(5 5 490 590)
+             (rect-form (border-box (rect 8 8 484 584) (ringed-style)))))
+  ;; an unreserved ring adds nothing
+  (is (equal '(9 19 32 42)
+             (rect-form (border-box (rect 10 20 30 40)
+                                    (test-style :rings '((1 0 0) (4 0 0 nil)))))))
+  (is (equal '(10 20 30 40)
+             (rect-form (border-box (rect 10 20 30 40)
+                                    (test-style :rings '((4 0 0 nil)))))))
+  ;; the gap and the padding add nothing either
+  (is (equal '(10 20 30 40)
+             (rect-form (border-box (rect 10 20 30 40)
+                                    (test-style :inner-gap 7 :padding '(1 2 3 4)))))))
+
+;;; evaluate with a style
+
+(defparameter *wide-area* (rect 0 0 1000 600)
+  "The area of the leaf step's worked case.")
+
+(test evaluation-leaf-step-worked-case
+  ;; design § The leaf step: i = 10, rings 1 and 2 (R = 3). a's tile is x 0-500
+  ;; and its border box x 5-495; its window rect x 8-492, y 8-592 (tile y 0-600
+  ;; less 5 + 3 either side). b's tile is x 500-1000, border box 505-995.
+  (let* ((style (ringed-style :inner-gap 10))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+    (is-plan '((a 8 8 484 584) (b 508 8 484 584)) plan)
+    (is (equal '(5 5 490 590) (border-box-form plan 'a style)))
+    (is (equal '(505 5 490 590) (border-box-form plan 'b style)))))
+
+(test evaluation-leaf-step-odd-gap-variant-of-the-worked-case
+  ;; i = 5: shares 2 and 3. a's window rect is x 5-494, y 5-594; its border
+  ;; box ends at 497. b's window rect starts at 505; its border box at 502:
+  ;; 5 apart.
+  (let* ((style (ringed-style :inner-gap 5))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+    (is-plan '((a 5 5 489 589) (b 505 5 489 589)) plan)
+    (is (equal '(2 2 495 595) (border-box-form plan 'a style)))
+    (is (equal '(502 2 495 595) (border-box-form plan 'b style)))))
+
+(test evaluation-insets-the-area-by-the-padding-top-right-bottom-left
+  ;; i = 5 (shares 2 and 3), one window. Its window rect lies padding + 2 from
+  ;; the left and top and padding + 3 from the right and bottom of the area
+  ;; 1000 x 600, the padding being (top right bottom left). The root's entry
+  ;; is the padded area.
+  (loop for (padding window-rect root-rect)
+          in '(((7 11 13 17) (19 9 967 575) (17 7 972 580))
+               ((0 0 0 0) (2 2 995 595) (0 0 1000 600))
+               ((-1 -2 -3 -4) (-2 1 1001 599) (-4 -1 1006 604)))
+        do (is-plan (list :windows (list (cons 'a window-rect))
+                          :containers (list (append '(share-h) root-rect '(:active a))))
+                    (evaluated-plan '(share-h () a) :area *wide-area*
+                                                    :style (test-style :inner-gap 5
+                                                                       :padding padding))
+                    (format nil "padding ~S" padding))))
+
+(test evaluation-negative-padding-cancels-the-gap-share
+  ;; i = 10, padding -5: the edge windows are flush with the area
+  (let ((style (test-style :inner-gap 10 :padding '(-5 -5 -5 -5))))
+    (is-plan '((a 0 0 495 600) (b 505 0 495 600))
+             (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+  ;; with a reserved ring of 2 it is the border boxes that are flush
+  (let* ((style (test-style :inner-gap 10 :padding '(-5 -5 -5 -5) :rings '((2 0 0))))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+    (is-plan '((a 2 2 491 596) (b 507 2 491 596)) plan)
+    (is (equal '(0 0 495 600) (border-box-form plan 'a style)))
+    (is (equal '(505 0 495 600) (border-box-form plan 'b style)))))
+
+(test evaluation-reserved-rings-add-to-every-side-and-unreserved-ones-add-nothing
+  (let ((area (rect 0 0 100 60)))
+    ;; i = 0, rings 4 and 1 reserved: R = 5 all round
+    (let ((style (test-style :rings '((4 0 0) (1 0 0)))))
+      (is-plan '((a 5 5 90 50)) (evaluated-plan '(share-h () a) :area area :style style)))
+    ;; a trailing unreserved ring changes nothing
+    (let ((style (test-style :rings '((4 0 0) (1 0 0) (7 0 0 nil)))))
+      (is-plan '((a 5 5 90 50)) (evaluated-plan '(share-h () a) :area area :style style)))
+    ;; with i = 5, R = 5 adds to the shares 2 and 3: 7 and 8
+    (let* ((style (test-style :inner-gap 5 :rings '((4 0 0) (1 0 0))))
+           (plan (evaluated-plan '(share-h () a) :area area :style style)))
+      (is-plan '((a 7 7 85 45)) plan)
+      (is (equal '(2 2 95 55) (border-box-form plan 'a style))))))
+
+(test evaluation-hides-a-window-whose-insets-exceed-its-tile
+  (let ((area (rect 0 0 100 60)))
+    ;; i = 60: both tiles, 50 wide, are consumed by 30 + 30
+    (let ((plan (evaluated-plan '(share-h () a b) :area area
+                                                 :style (test-style :inner-gap 60))))
+      (dolist (window '(a b))
+        (is-false (has-area-p (placement-rect (plan-placement plan window))))
+        (is-false (placement-visible-p (plan-placement plan window)))))
+    ;; i = 50 in a tile 40 wide: the width is gone, the height 60 - 50 = 10 is not
+    (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 40 60)
+                                               :style (test-style :inner-gap 50))))
+      (is-false (has-area-p (placement-rect (plan-placement plan 'a))))
+      (is-false (placement-visible-p (plan-placement plan 'a))))
+    ;; i = 20: a's tile, 10 wide, hides; b's, 90 wide, keeps 90 - 20 by 60 - 20
+    (let ((plan (evaluated-plan '(share-h () (a 1) (b 9)) :area area
+                                                         :style (test-style :inner-gap 20))))
+      (is-false (placement-visible-p (plan-placement plan 'a)))
+      (is (equal '(20 10 70 40) (window-form plan 'b))))))
+
+(test evaluation-gives-a-hidden-tab-the-rect-of-the-visible-one
+  ;; overlay: b is hidden. Both tiles are *tile*, (10 20 120 60), inset 5 + 2.
+  (is-plan '((a 17 27 106 46) (b 17 27 106 46 :hidden))
+           (evaluated-plan '(overlay () a b)
+                           :style (test-style :inner-gap 10 :rings '((2 0 0))))))
+
+(test evaluation-ignores-the-style-slots-outside-the-layout
+  ;; same gap, padding and reserved rings; everything else differs
+  (let* ((form '(share-h () a (overlay () b c) (share-v () d e)))
+         (plain (test-style :inner-gap 6 :padding '(1 2 3 4) :rings '((2 0 0))))
+         (dressed (test-style :inner-gap 6 :padding '(1 2 3 4)
+                              :rings '((2 "#ff0000" "#00ff00")
+                                       (9 1 2 nil) (3 "#0000ff80" "#abcdef" nil))
+                              :tab-focused '("#111111" "#eeeeee")
+                              :tab-active '("#222222" "#dddddd")
+                              :tab-inactive '("#333333" "#cccccc")
+                              :font-family "Serif" :font-size 20))
+         (expected (windows-literal (evaluated-plan form :area *wide-area* :style plain))))
+    (is (= 5 (length expected)))
+    (is (equal expected
+               (windows-literal (evaluated-plan form :area *wide-area* :style dressed))))))
 
 ;;; Invalid rule results
 

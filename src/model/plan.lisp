@@ -4,9 +4,10 @@
 ;;;; plan.
 ;;;;
 ;;;; A plan has three parts: its window entries, an alist
-;;;; ((window . placement) ...) in tree order, each placement's rect rounded to
-;;;; integers; its container entries, one per container with children, in tree
-;;;; pre-order; and the style it was evaluated with.
+;;;; ((window . placement) ...) in tree order, each placement's rect its tile
+;;;; rounded to integers, then inset by the gap share and reserved rings; its
+;;;; container entries, one per container with children, in tree pre-order;
+;;;; and the style it was evaluated with.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -105,12 +106,23 @@ CONTAINER once."
 
 ;;; Leaf step
 
-(defun leaf-placement (rect visible-p)
-  "The placement of a window given RECT, rounded by round-rect. Visible when
-VISIBLE-P and both rounded sizes are positive; a hidden placement keeps its
-rounded rect."
-  (let ((rounded (round-rect rect)))
-    (placement rounded (and visible-p (has-area-p rounded)))))
+(defun leaf-placement (rect visible-p style)
+  "The placement of a window given its tile RECT: rounded by round-rect, then
+inset by STYLE's gap share plus reserved ring width, whole pixels (the floor
+share left and top, the ceiling share right and bottom). Visible when VISIBLE-P
+and the result has area; a hidden placement keeps the inset rect."
+  (multiple-value-bind (before after) (gap-shares style)
+    (let* ((ring (reserved-width style))
+           (inset (inset-rect (round-rect rect)
+                              (+ before ring) (+ after ring)
+                              (+ after ring) (+ before ring))))
+      (placement inset (and visible-p (has-area-p inset))))))
+
+(defun border-box (window-rect style)
+  "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
+without area has no border box; callers decide what that means."
+  (let ((ring (reserved-width style)))
+    (inset-rect window-rect (- ring) (- ring) (- ring) (- ring))))
 
 ;;; Evaluation
 
@@ -126,11 +138,11 @@ invalid-placements."
     placements))
 
 (defun evaluate (tree area history style)
-  "The plan of TREE in AREA, a rect, evaluated with STYLE. HISTORY lists
+  "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
+in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
 windows, most recent first, and picks each container's active child. An empty
 container has no container entry and its rule is not called. The plan records
-STYLE. Signals
-invalid-placements when a rule's result cannot be used."
+STYLE. Signals invalid-placements when a rule's result cannot be used."
   (let ((windows '())
         (containers '()))
     (labels ((visit (container rect visible-p)
@@ -148,9 +160,9 @@ invalid-placements when a rule's result cannot be used."
                          for visible = (and visible-p (placement-visible-p placed))
                          do (if (container-p item)
                                 (visit item tile visible)
-                                (push (cons item (leaf-placement tile visible))
+                                (push (cons item (leaf-placement tile visible style))
                                       windows)))))))
-      (visit tree area t))
+      (visit tree (apply #'inset-rect area (style-padding style)) t))
     (make-plan :windows (nreverse windows)
                :containers (nreverse containers)
                :style style)))
