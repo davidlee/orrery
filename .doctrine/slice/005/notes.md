@@ -104,9 +104,15 @@ the prototype destroys the old buffer before the synced commit lands
 Disposed at run rev 25 as DEC-045: prepare then emit; one emit function owns
 sync and commit; a failing item is skipped, warned and retried.
 
+## inq-ssd settled (2026-12-04)
+
+Disposed at run rev 26 as DEC-046: `use_ssd` once at adoption for every
+window; no `decoration_hint` adapter (drop it from the research hotspot
+list). User: "generally we don't want any SD".
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 25; frontier inq-config, inq-ssd, inq-governance, inq-verification) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 26; frontier inq-config, inq-governance, inq-verification) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -127,6 +133,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 25; frontier inq-config, i
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-config, inq-ssd, inq-governance, inq-verification — the four left, all open
+- inq-config, inq-governance, inq-verification — the three left, all open
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

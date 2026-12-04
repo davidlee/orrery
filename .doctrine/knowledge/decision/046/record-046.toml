@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 46
+slug = "use-ssd-sent-once-at-adoption-for-every-window"
+title = "use_ssd is sent once at adoption for every window; decoration_hint is not read; CSD-only clients keep their title bars"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Orrery sends neither use_ssd nor use_csd, so clients default to drawing their own title bars. use_ssd is window-management state and has no effect on a client that supports only client-side decoration; decoration_hint reports what a client supports and prefers (river XML)."
+choice = "Send use_ssd once at adoption, for every window, beside set_tiled. No decoration_hint adapter and no window slot for it. Orrery draws rings and tab bars only; it draws no title bar of its own."
+alternatives = ["record decoration_hint and send use_ssd only when the client supports it, again on a hint change (same result on screen)", "a global switch to leave clients on client-side decoration (no known user)"]
+rationale = "User: 'generally we don't want any SD' (agent's reading: no title-bar decoration from either side; use_ssd is how a client is told to draw none). use_ssd is harmless where it cannot be honoured, so reading the hint first gains nothing. One request at one place."
+consequences = ["CSD-only clients keep their title bars: an accepted risk, named in the slice scope", "clients that prefer CSD but support SSD are overridden", "a per-window choice waits for window rules (IMP-033), where the hint becomes a matchable attribute"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
