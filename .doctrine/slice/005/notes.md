@@ -351,7 +351,7 @@ wording → `slice phases`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · reconcile (audit RV-026 done; ISS-006 fix 01d16a58 not landed) · 6d513926
+fresh-as-of: 2026-12-05 · close (reconcile done: REV-005, RV-026 outcome; ISS-006 fix landed) · 2f3f50ee
 
 ### Produced
 - design run dr-01a23f66…: DEC-035..DEC-051 (DEC-033 superseded by DEC-039);
@@ -389,6 +389,12 @@ fresh-as-of: 2026-12-05 · reconcile (audit RV-026 done; ISS-006 fix 01d16a58 no
   empty; VH-1 passed (user)
 - audit RV-026 (§ Audit): 8 findings, done; reconciliation brief in
   review-026.md; ISS-006 fix 01d16a58 (workspace sl005-audit); IMP-017 note
+- ISS-006 fix 01d16a58 inserted under SL-006's line (user's choice);
+  ISS-006 resolved (fixed); workspace sl005-audit forgotten
+- reconcile per-slice (4f75915f): design.md F-1/F-4/F-5 text, justfile
+  selector (F-2)
+- REV-005 done (2f3f50ee): ADR-004 §2/§6, REQ-025 crit 3, PRD-001 §2;
+  CPT-004 body; DEC-035/036/041 notes; RV-026 § Reconciliation Outcome
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -396,17 +402,14 @@ fresh-as-of: 2026-12-05 · reconcile (audit RV-026 done; ISS-006 fix 01d16a58 no
 - mem.fact.flake.dev-envs-env-strings
 - mem.fact.doctrine.design-pass-stale-lamp — STALE lamp is a warning; each
   entry to reviewing opens a new pass RV
+- mem.pattern.jj.gate-in-workspace — gate on the committed tip in a jj
+  workspace while another slice executes in main
 
 ### Open
-- land 01d16a58 (ISS-006 fix) on main's line — user to choose: rebase under
-  SL-006's working copy now / SL-006 rebases at its next commit / at
-  reconcile; then ISS-006 → resolved; then `jj workspace forget sl005-audit`
-- /reconcile: RV-026 § Reconciliation Brief (F-1 design wording, F-2
-  selector, F-4, F-5 design.md; F-7 REV: ADR-004 §2/§6, CPT-004, REQ-025
-  crit 3, PRD-001 §2, DEC-035/036/041 terminology notes)
-- RSK-006, IMP-040, IMP-043, IMP-037, IMP-017 (F-6) — backlog, after SL-005
-- research.md baseline drift (slice-005.md, design.md only); not restamped
+- RSK-006, IMP-040, IMP-043, IMP-037, IMP-017 (RV-026 F-6) — backlog
 - IMP-029 — stable container ids (deferred)
+- research.md baseline drift (slice-005.md, design.md only); not restamped
+  (slice closed; research is historical evidence)
 
 ## Implementation run (2026-12-04, /super-orchestrator seat)
 

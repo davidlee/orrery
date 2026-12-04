@@ -1,0 +1,42 @@
+memory_uid = "mem_01a241b1f0f4728094e352394099fd87"
+memory_key = "mem.pattern.jj.gate-in-workspace"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Gate a slice in a jj workspace while another slice executes in main"
+summary = "Main's working copy holds the other slice's uncommitted work; run gates on the committed tip in a jj workspace"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine check gate"]
+tags = ["jj", "gates"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "9be254f2f7c0794ac32c562793ea8104f8728797"
+ref_name = ""
+checkout_state_id = "b46f1397b9bb0568341d8f6198d24069c9f84ad96dfae78b2be0771cd93d56c5"
+base_commit = "2f3f50ee3307f072e4e9fa915ef20db54ca28565"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+
