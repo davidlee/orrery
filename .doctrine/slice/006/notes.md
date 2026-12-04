@@ -68,3 +68,10 @@ modifiers added in on-release keymaps). User chose A (injected).
   consequence) and of key eating (inq-eating).
 - User follow-up: Escape and C-g both abort. DEC-054's default cancel keys
   amended to ("Escape" "Ctrl+g").
+
+## inq-seat-object settled (2026-12-04)
+
+Disposed at run rev 19 → DEC-055 (one bindings-seat per seat, made in
+reconcile, destroyed in the seat reap; derived watch mask; per-seat modifier
+state). User: "A. Likely to only be Super for me." Lifecycle and modifier
+state were stated defaults.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 55
+slug = "one-bindings-seat-object-per-seat-made-in-reconcile-and-destroyed-in-the-seat-reap-modifiers"
+title = "One bindings-seat object per seat, made in reconcile and destroyed in the seat reap; modifiers watched by a derived mask"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Eating unbound keys and on-release exit need river_xkb_bindings_seat_v1 (research Q2). A second get_seat on a live seat kills the connection. river sends no modifier snapshot, so a release before the watch starts is never reported (research X2). Each manage sequence proposes every window's size (arrange-operations, src/model/plan.lisp:137-143)."
+choice = "Each seat record holds one river_xkb_bindings_seat_v1, created by the reconcile step when the seat has none (as DEC-007 creates bindings) and destroyed in reap-removed-seats before the seat proxy; all inside the stop guard. The watch mask is derived each manage sequence by a pure function: the modifiers named by the on-release exit rules of the active keymap and of keymaps that are targets of its bindings; modifiers_watch is sent when it changes. Each seat tracks its watched modifiers from modifiers_update; river delivers it before the pressed events of the same sequence, so entering an on-release keymap whose modifier is already up exits at once."
+alternatives = ["watch every modifier for the seat's lifetime"]
+rationale = "In root the switcher is one key away, so Super is watched before the switcher is entered, which closes the fast-tap stuck mode. Watching only needed modifiers keeps typing (Shift, Ctrl) free of manage sequences that re-propose every window. The user expects only Super in practice."
+consequences = ["a watch that starts while its modifier is held is not detected (startup, or a live edit adding an on-release keymap); the cancel keys still exit", "a fast Super+Tab tap commits immediately: a toggle to the previous window"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"
