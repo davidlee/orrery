@@ -403,6 +403,87 @@ on review: it promotes, as specified. Nothing is open from VH-1.
   Only the keywords were in EX-10's mandate, so the prose is left for
   reconcile.
 
+## PHASE-11 verification (2026-12-04)
+
+- Implemented by an Opus subagent from the sheet; verified by the
+  orchestrator. One commit, 59abe9d9 (t/ only; plan.toml keyword below).
+  No src change. Check count 1023 → 1016: duplicated tests folded.
+- Choices within scope:
+  - `make-test-wm` gains `:plan` (the reap test seeds a stored plan;
+    `make-cell` already takes `:plan`, so no src change).
+  - Renames: `plan-of` → `evaluated-plan` (builds), `plan-form` →
+    `plan-literal` (prints); also `plan-from-form` → `plan-from-literal`,
+    its inverse.
+  - `with-session (&optional display)`; readers `current-tree` and
+    `current-plan` in t/headless.lisp; `inject-keymap-failure` in
+    t/arrangement.lisp.
+  - Axis helpers `edge-axis` and `split-forms` (expected placements as
+    hand-stated fractions of the rect).
+  - `current-cell-is-the-wms-one-cell` now checks the cell holds the tree
+    the WM was built with, is stable across calls, honours the `*wm*`
+    default, and differs between WMs (it could no longer pass its own cell).
+- EX-9: PHASE-05/VT-2 keyword `cell-plan` → `current-plan` (id unchanged).
+  PHASE-07/VT-1's `skip-event` kept; test 5's docstring is unchanged.
+- EX-2 STOP condition not triggered: where share-h and share-v had
+  different cases, each table test now runs every case on both axes.
+- VA-1 (read and grep). t/ has `(make-instance 'wm` only in
+  t/fixtures.lisp; no wm-with-seats, wm-with-cell, wm-on-tree,
+  edit-tree-calls or `(documentation` assert. src/commands/commands.lisp:
+  each tree command makes one `edit-tree` call around one L1 edit
+  (`edit-focused-window` for swap, promote and move-edge, none without a
+  focus; `set-rule` for set-rule and cycle-rule). Removed tests and their
+  coverage:
+
+  | removed (file) | still covered by |
+  |---|---|
+  | `tree-commands-edit-the-tree-once` (commands) | call count: dropped per EX-3; the read above |
+  | `only-the-rule-commands-edit-the-tree-without-a-focus` (commands) | `commands-without-a-focused-window-leave-the-tree-alone`; `cycle-rule-without-focus-acts-on-the-root`; `set-rule-without-focus-acts-on-the-root` |
+  | `default-keymap-binds-exactly-the-design-table` (commands) | `default-keymap-binds-commands-including-every-resize` (exact keys dropped per EX-7) |
+  | `resize-step-is-documented-and-defaults-to-a-twentieth` (commands) | `resize-step-defaults-to-a-twentieth` (doc assert dropped per EX-3) |
+  | `cell-defaults` doc asserts (cell) | dropped per EX-3; the test stays |
+  | share-h/share-v pairs: one-child, even split, weighted split, non-integer, traits, one-child normalise, after/before edge grow, negative delta after/before, across-axis, end-of-container, end windows' inner edges (rules; 25 tests) | the `share-rules-*` table tests and `normalise-collapses-a-one-child-share-rule` (13 tests, both axes each) |
+  | `render-centres-a-window-smaller-than-its-rect` (plan) | geometry `align-centres-a-smaller-window`, `align-odd-difference-gives-integers-with-spare-pixel-after` |
+  | `render-puts-a-window-larger-than-its-rect-at-the-origin` (plan) | geometry `align-larger-window-sits-at-the-origin`, `align-decides-each-axis-separately` |
+  | `render-puts-a-window-that-reported-no-size-at-the-origin` (plan) | geometry `align-zero-size-window-sits-at-the-origin` |
+
+  plan.lisp keeps `render-positions-a-window-where-align-puts-it`.
+- VA-2: RV-010's 27 fix-now findings and the exit criteria that settle
+  them (evidence: the phase's verification section above and its commits).
+
+  | finding | settled by | evidence |
+  |---|---|---|
+  | F-1 render applier unwitnessed | PHASE-10/EX-1 | `render-sends-each-operation`; F-1 negative check (PHASE-10 notes); e70e3f68 |
+  | F-2 tree/plan mutable | PHASE-09/EX-1 | read-only slots, copying constructors; VT-1 `(setf rect-x)`, VT-2 `constructor-copies`; f19f882c |
+  | F-3 plan's one writer | PHASE-10/EX-2 | `replan` (PHASE-10/VT-2); b0a12e49 |
+  | F-4 load order, notinline | PHASE-10/EX-3 | VA-1 read (PHASE-10 notes); b0a12e49 |
+  | F-5 copy-if-changed four ways | PHASE-09/EX-4 | `replace-children`; VT-4 `returns-its-input`, VT-2 `boundary-swap-returns-its-input`; f19f882c |
+  | F-6 resize split | PHASE-09/EX-5, EX-12 | src/model/resize.lisp; VA-1 grep (PHASE-09 notes); afcbc69b |
+  | F-8 rational vs integer rects | PHASE-09/EX-2 | VT-5 `non-integer`, VT-7 `align-refuses-a-non-integer-rect`; f19f882c |
+  | F-9 "plan" names two things | PHASE-09/EX-9 | `binding-operations` (VT-6); afcbc69b |
+  | F-10 vocabulary drift | PHASE-09/EX-9 (L1), PHASE-10/EX-5 (L2/L3) | renames; VA-1 greps both phases; afcbc69b, b0a12e49 |
+  | F-11 focused window ×3 | PHASE-10/EX-4 | `seat-focus` of NIL (VT-5); b0a12e49 |
+  | F-12 cycle-layout duplicates | PHASE-10/EX-5 | cycle-rule calls set-rule (VT-3); b0a12e49 |
+  | F-13 export lists, cell-p | PHASE-10/EX-7 | packages.lisp test-hook sections; VA-1; b0a12e49 |
+  | F-14 off-thread state | PHASE-10/EX-6 | thread guard (VT-2 `off-thread`); b0a12e49 |
+  | F-15 facade readers | PHASE-10/EX-8 | VT-4 facade exports; b0a12e49 |
+  | F-16 scattered fixtures | PHASE-10/EX-11, PHASE-11/EX-1 | t/fixtures.lisp (PHASE-10/VT-6); PHASE-11/VT-1; b0a12e49, 59abe9d9 |
+  | F-17 mirrored share tests | PHASE-11/EX-2 | `*share-axes*` (VT-2); 59abe9d9 |
+  | F-18 implementation-pinning tests | PHASE-11/EX-3 | VA-1 above; 59abe9d9 |
+  | F-20 misplaced helpers | PHASE-09/EX-6 | src/model/lists.lisp, t/lists.lisp (VT-3); afcbc69b |
+  | F-23 rebinding POSITION | PHASE-09/EX-7 | `resolve-position`; VT-2 `policy-position`; f19f882c |
+  | F-24 repeated docstring tail | PHASE-10/EX-9 | VA-1 read (PHASE-10 notes); b0a12e49 |
+  | F-25 arrangement ceremony | PHASE-11/EX-4 | `with-session` optional display, `current-tree`/`current-plan`, `inject-keymap-failure`; 59abe9d9 |
+  | F-26 centring tested twice | PHASE-11/EX-5 | one render test; VA-1 table; 59abe9d9 |
+  | F-27 helper names | PHASE-11/EX-6 | renames (VT-2 `rule-placements`, `is-edge-move-noop`); 59abe9d9 |
+  | F-28 17-binding restatement | PHASE-11/EX-7 | VT-3 `fboundp`; 59abe9d9 |
+  | F-30 function-object rule | PHASE-09/EX-3 | VT-2 `rule-must-be-a-symbol`; f19f882c |
+  | F-33 re-walking removal | PHASE-09/EX-8 | `tree-remove-windows`; normalise called once for 32 removals (PHASE-09 notes); f19f882c |
+  | F-41 property coverage | PHASE-09/EX-10 | VT-4 `tree-set-param`, `nested-edit-root`; f19f882c |
+
+- Gates (orchestrator, host): `just gate` 1016/1016, lint 0 warnings;
+  `just integration` 151/151; `verify-vt 3`: 30 PASS, 0 FAIL (every VT of
+  PHASE-01..11).
+
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · tree-literal helper (EX-6) placed in new file t/tree-literal.lisp (`tree-of` / `tree-form`), test component after `layers` · readable nested trees in tests; EX-6 leaves location open · decided
@@ -437,7 +518,7 @@ on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · PHASE-09, PHASE-10 completed; PHASE-11 in_progress (sheet filled, no code yet); RV-010 open (27 fix-now) · 6be5c8eb
+fresh-as-of: 2026-12-04 · PHASE-01..11 completed; RV-010 open (27 fix-now mapped, awaiting raiser verification) · 59abe9d9
 
 ### Produced
 
@@ -456,7 +537,8 @@ fresh-as-of: 2026-12-04 · PHASE-09, PHASE-10 completed; PHASE-11 in_progress (s
 - Notes on DEC-008 and IMP-003: `seat-focus-history` is the seam for
   context/output-scoped focus history
 - Refactor commits: PHASE-09 afcbc69b (moves/renames), f19f882c (fixes);
-  PHASE-10 e70e3f68 (F-1 applier witness), b0a12e49; notes 860e6a0d, 6be5c8eb
+  PHASE-10 e70e3f68 (F-1 applier witness), b0a12e49; notes 860e6a0d, 6be5c8eb;
+  PHASE-11 59abe9d9 (test structure)
 - t/fixtures.lisp (make-test-wm, sized-output, run-command); t/lists.lisp;
   src/model/{lists,resize,builtin-rules}.lisp
 
@@ -497,9 +579,8 @@ fresh-as-of: 2026-12-04 · PHASE-09, PHASE-10 completed; PHASE-11 in_progress (s
 
 ### Open
 
-- PHASE-11 to execute; then PHASE-11/VA-2 (map RV-010's 27 fix-now
-  findings to EX + evidence), verify them on RV-010, conclude it,
-  `/reconcile` per its brief
+- Verify RV-010's 27 fix-now findings (mapped in § PHASE-11
+  verification), conclude it, `/reconcile` per its brief
 - CHR-004 (landed in PHASE-10) and IMP-020 (landed in PHASE-09/EX-14) to
   resolve; CHR-005 deferred (src/session/ stays frozen)
 - Facade candidates: export `not-running`, `no-answer` (PHASE-10 note)
