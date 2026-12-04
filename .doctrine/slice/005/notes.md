@@ -130,9 +130,38 @@ inquire.scope attested (rev 30, 31); `slice-005.md` rewritten against
 DEC-035..DEC-049. All 14 questions resolved. Awaiting the user's
 `sufficiency-accepted` to move to drafting.
 
+## Codex review of the inquiry at rev 31 (2026-12-04)
+
+Pasted by the user; adjudicated against the code and the protocol XML. All
+five points hold.
+
+1. **Ring fit — reopened as inq-ring-fit.** Verified: render centres a
+   window by its reported size (`window-render-operations`, `align`,
+   `src/model/plan.lisp:145`), and a decoration is offset from the window's
+   top-left, so `desired-chrome` needs `size-of` whichever way the question
+   goes. Also accepted for drafting: DEC-040's "that child draws no top
+   outer ring" becomes "a window whose border box meets a bar's lower edge
+   draws no top outer ring along it", with a worked example of a tab whose
+   active child holds two side-by-side windows.
+2. **Stale chrome after a failed prepare — reopened as inq-stale-chrome.**
+   Verified by reasoning from DEC-042 and DEC-045: an ordinal can pass to
+   another container, so "keeps its old content" can mislabel.
+3. Accepted for drafting: buffer ownership transitions written out (release
+   while current; surface destroyed before release; a prepared buffer that
+   never commits). Emit order becomes attach, damage, sync, commit, since
+   the generated request wrappers do work (`vendor/cl-wayland-client/
+   codegen.lisp:118`). Amends DEC-045's stated order within its intent.
+4. Accepted for drafting: the headless test needs a positive witness (a
+   chrome commit on the real connection, one injected prepare failure, a
+   later successful update). Refines DEC-048.
+5. Accepted for drafting: picture comparison is case-sensitive, not
+   `EQUALP` (which folds case in strings); a null title (river XML:
+   `allow-null`) and a null app id have a defined label. Corrects DEC-041
+   and DEC-043's wording.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 31; inquiry complete, awaiting sufficiency-accepted) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 32; codex review reopened two questions: inq-ring-fit, inq-stale-chrome) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -153,6 +182,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 31; inquiry complete, awai
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- sufficiency-accepted (user) — then drafting
+- inq-ring-fit, inq-stale-chrome — open; then DEC notes for review points 3–5, then sufficiency-accepted (user)
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)
