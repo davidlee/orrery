@@ -520,6 +520,46 @@ their render brackets."
   (some (lambda (bracket) (member entry bracket :test #'eq))
         (render-brackets entries)))
 
+;;; A passive observer of wl_buffer.release, which river sends once it no
+;;; longer reads a buffer: the witness that a buffer was attached and committed
+;;; (design § Headless river test, step 2). A :before method records the
+;;; released wl_buffer proxy before orrery's own handler runs, so what river
+;;; sent is recorded whatever that handler does, or whether it exists. The
+;;; method stays defined but records only while an observer is installed.
+
+(defstruct (release-observer (:constructor make-release-observer ()))
+  (lock (sb-thread:make-mutex :name "orrery release observer"))
+  (buffers '()))                        ; wl_buffer proxies released, newest first
+
+(defvar *release-observer* nil
+  "The installed release observer, or NIL. Set globally, not bound: the WM
+thread reads it.")
+
+(defmethod com.andrewsoutar.cl-wayland-client:wl-buffer-release :before
+    ((proxy com.andrewsoutar.cl-wayland-client:wl-buffer))
+  (let ((observer *release-observer*))
+    (when observer
+      (sb-thread:with-mutex ((release-observer-lock observer))
+        (push proxy (release-observer-buffers observer))))))
+
+(defmacro with-release-observer (&body body)
+  "Run BODY with a fresh release observer installed; uninstall it afterwards."
+  `(progn
+     (setf *release-observer* (make-release-observer))
+     (unwind-protect (progn ,@body)
+       (setf *release-observer* nil))))
+
+(defun released-buffers ()
+  "The wl_buffer proxies river released since the release observer was
+installed, oldest first, read under its lock."
+  (let ((observer (or *release-observer* (error "No release observer is installed."))))
+    (sb-thread:with-mutex ((release-observer-lock observer))
+      (reverse (release-observer-buffers observer)))))
+
+(defun await-release-of (proxy)
+  "Wait passively until river releases the wl_buffer PROXY; true if it did."
+  (wait-for (lambda () (member proxy (released-buffers) :test #'eq))))
+
 ;;; Skipping WM-thread errors. `just integration` runs SBCL with the debugger
 ;;; disabled, so an error nothing handles on the WM thread ends the process.
 ;;; While installed, this debugger hook takes every such error that arose in

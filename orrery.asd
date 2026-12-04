@@ -39,6 +39,7 @@
                 :components ((:file "paint")
                              (:file "cell")
                              (:file "wm")
+                             (:file "chrome")
                              (:file "seat")
                              (:file "bindings")))
                (:module "river"
@@ -75,6 +76,7 @@
                (:file "plan")
                (:file "chrome")
                (:file "paint")
+               (:file "chrome-applier")
                (:file "direction")
                (:file "properties")
                (:file "mailbox")
@@ -98,5 +100,6 @@
                (:file "arrangement" :depends-on ("headless"))
                (:file "bindings" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
-               (:file "cold-cache" :depends-on ("headless")))
+               (:file "cold-cache" :depends-on ("headless"))
+               (:file "chrome-headless" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

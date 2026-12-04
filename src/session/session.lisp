@@ -36,26 +36,45 @@ version advertised, capped at the version of the protocol XML."
               window manager running?" interface))
     (wl-registry-bind registry name (make-instance class :version version))))
 
+(defun release-global (proxy)
+  "Release PROXY, a bound global, by its destructor request. wl_compositor has
+one from version 7 and wl_shm from version 2; bound at a lower version, they are
+destroyed on the client side only."
+  (flet ((release-from (since release)
+           (if (<= since (version proxy))
+               (funcall release proxy)
+               (wayland-destroy proxy))))
+    (typecase proxy
+      (wl-compositor (release-from 7 #'wl-compositor-release))
+      (wl-shm (release-from 2 #'wl-shm-release))
+      (t (wayland-destroy proxy)))))
+
 (defun connect (display-name)
-  "Connect to DISPLAY-NAME and bind window management. Return a WM. If a
-global cannot be bound, release the manager, if bound, and the connection."
+  "Connect to DISPLAY-NAME and bind window management and what chrome needs.
+Return a WM. If a global cannot be bound, release those bound, and the
+connection."
   (let ((display (wl-display-connect display-name))
-        (manager nil)
+        (bound '())
         (connected nil))
     (unwind-protect
          (let ((registry (wl-display-get-registry display (make-instance 'registry))))
            (wl-display-roundtrip display)
-           (setf manager (bind-global registry "river_window_manager_v1"
-                                      'river-window-manager-v1))
-           (prog1 (make-instance 'wm
-                                 :display display
-                                 :display-name display-name
-                                 :manager manager
-                                 :xkb-bindings (bind-global registry "river_xkb_bindings_v1"
-                                                            'river-xkb-bindings-v1))
-             (setf connected t)))
+           (flet ((bind (interface class)
+                    (let ((proxy (bind-global registry interface class)))
+                      (push proxy bound)
+                      proxy)))
+             (prog1 (make-instance 'wm
+                                   :display display
+                                   :display-name display-name
+                                   :manager (bind "river_window_manager_v1"
+                                                  'river-window-manager-v1)
+                                   :xkb-bindings (bind "river_xkb_bindings_v1"
+                                                       'river-xkb-bindings-v1)
+                                   :compositor (bind "wl_compositor" 'wl-compositor)
+                                   :shm (bind "wl_shm" 'wl-shm))
+               (setf connected t))))
       (unless connected
-        (when manager (river-window-manager-v1-destroy manager))
+        (mapc #'release-global bound)
         (wl-display-disconnect display)))))
 
 ;;; Other threads send to river through the WM's gate. The WM thread closes it
@@ -73,10 +92,14 @@ the connection, and clear *WM* unless another WM has taken its place."
        (loop until (wm-finished-p wm)
              do (wl-display-dispatch (wm-display wm)))
     (close-gate (wm-gate wm))
-    (river-xkb-bindings-v1-destroy (wm-xkb-bindings wm))
-    (river-window-manager-v1-destroy (wm-manager wm))
-    (wl-display-disconnect (wm-display wm))
-    (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil)))
+    ;; The chrome before the globals it was made from; the disconnect and
+    ;; clearing *WM* even when a release fails.
+    (unwind-protect
+         (progn (destroy-all-chrome wm)
+                (mapc #'release-global (list (wm-compositor wm) (wm-shm wm)
+                                             (wm-xkb-bindings wm) (wm-manager wm))))
+      (wl-display-disconnect (wm-display wm))
+      (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY")))
   "Manage the river session on Wayland DISPLAY from a new thread."

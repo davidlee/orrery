@@ -48,7 +48,17 @@ reported closed, in arrival order. Where each one goes is the cell's business.")
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
-                 :documentation "The river_xkb_bindings_v1 global proxy.")))
+                 :documentation "The river_xkb_bindings_v1 global proxy.")
+   (compositor :initarg :compositor :initform nil :accessor wm-compositor
+               :documentation "The wl_compositor global proxy: chrome surfaces.")
+   (shm :initarg :shm :initform nil :accessor wm-shm
+        :documentation "The wl_shm global proxy: chrome buffers.")
+   (chrome :initform (make-hash-table :test 'equal) :reader wm-chrome
+           :documentation "The live chrome table: chrome item key to the
+chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
+   (unmapped :initform '() :accessor wm-unmapped
+             :documentation "Chrome-surfaces taken off screen by a synced null
+attach, destroyed at the start of the next render sequence's chrome step.")))
 
 (defvar *wm* nil
   "The running WM, or NIL.")
@@ -101,6 +111,10 @@ A second call, say from two concurrent STOPs, sends nothing."
 plan with it), then destroy its proxies and forget it in every seat."
   (let ((closed (remove-if-not #'window-closed-p (wm-windows wm))))
     (when closed
+      ;; River has taken the windows and their decorations off screen; their
+      ;; chrome goes before the objects it decorates.
+      (dolist (window closed)
+        (destroy-window-chrome wm window))
       (cell-remove-windows (current-cell wm) closed)
       (dolist (window closed)
         (river-node-v1-destroy (window-node window))
@@ -174,7 +188,14 @@ WM state."
   (values (window-width window) (window-height window)))
 
 (defun render (wm)
-  "Put the current cell's plan on screen."
-  (mapc #'send-operation
-        (render-operations (cell-plan (current-cell wm)) #'window-size
-                           (seat-focus (primary-seat wm)))))
+  "Put the current cell's plan on screen: the window operations; then the
+chrome, first destroying what the last render unmapped; then the tab bars on
+top. The chrome functions are in chrome.lisp."
+  (let ((plan (cell-plan (current-cell wm)))
+        (focused (seat-focus (primary-seat wm))))
+    (mapc #'send-operation (render-operations plan #'window-size focused))
+    (destroy-unmapped-chrome wm)
+    (apply-chrome wm (chrome-operations (live-chrome-items wm)
+                                        (desired-chrome plan #'window-size
+                                                        #'window-label focused)))
+    (raise-tab-bars wm)))

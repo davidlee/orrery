@@ -119,7 +119,9 @@ mailbox and gate locks."))
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-xkb-bindings
+   #:wm-xkb-bindings #:wm-compositor #:wm-shm
+   ;; chrome: buffer release (river) and teardown (session)
+   #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    ;; the style evaluations read
@@ -146,7 +148,14 @@ mailbox and gate locks."))
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
    #:take-hint #:evaluate-cell #:plan-inputs
-   #:seat-bindings #:forget-window #:*seat* #:paint)
+   #:seat-bindings #:forget-window #:*seat* #:paint
+   #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
+   #:apply-chrome #:destroy-window-chrome
+   #:chrome-surface #:make-chrome-surface #:chrome-surface-item
+   #:chrome-surface-surface #:chrome-surface-role #:chrome-surface-node
+   #:chrome-surface-buffer #:chrome-surface-retired
+   #:buffer #:make-buffer #:buffer-proxy #:buffer-pool #:buffer-fd
+   #:buffer-pointer #:buffer-size #:buffer-released-p)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river
@@ -171,6 +180,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1)
+  (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn
    #:bind #:unbind #:defkeymap

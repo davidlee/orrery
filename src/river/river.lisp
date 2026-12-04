@@ -94,6 +94,10 @@
       (setf (seat-removed-p seat) t
             (seat-keymap seat) nil))))
 
+;;; wl_buffer: river no longer reads a chrome buffer.
+
+(defmethod wl-buffer-release ((proxy wl-buffer)) (release-buffer *wm* proxy))
+
 ;;; river_xkb_binding_v1
 ;;;
 ;;; Only pressed is handled: released and stop_repeat keep the generated no-ops.
