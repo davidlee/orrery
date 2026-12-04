@@ -38,7 +38,7 @@
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
-   #:entry-anchor #:tree-move
+   #:entry-anchor #:tree-move #:plan-neighbour
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
    ;; mailbox
@@ -62,7 +62,7 @@
    #:lineage #:replant #:place-child #:move-child
    #:group-children #:side-ordered
    #:*minimum-share* #:master-stack-move-edge
-   #:master-stack-step #:master-stack-beside #:master-stack-entry
+   #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
    #:invalid-placements #:invalid-placements-rule #:active-child
    #:leaf-placement
    #:make-key #:key-p #:invalid-key-text #:invalid-key-token

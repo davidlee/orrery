@@ -166,3 +166,65 @@ or nothing has a place for it; a type error when WINDOW is nil or :root."
                                (climb-beside lineage child side inputs))))
                (and moved (normalise moved))))
         tree)))
+
+;;; Directional focus
+
+(defun side-span (rect side)
+  "The extent of RECT along SIDE's axis as (values near far), signed so that
+towards SIDE is always greater: :right (x, x + width), :left (-(x + width), -x),
+:bottom (y, y + height), :top (-(y + height), -y)."
+  (ecase side
+    (:right (values (rect-x rect) (+ (rect-x rect) (rect-width rect))))
+    (:left (values (- (+ (rect-x rect) (rect-width rect))) (- (rect-x rect))))
+    (:bottom (values (rect-y rect) (+ (rect-y rect) (rect-height rect))))
+    (:top (values (- (+ (rect-y rect) (rect-height rect))) (- (rect-y rect))))))
+
+(defun doubled-centre (rect side)
+  "Twice the coordinate of RECT's centre along SIDE's axis, signed as by
+SIDE-SPAN: an integer when RECT's are, so comparisons need no division."
+  (multiple-value-bind (near far) (side-span rect side)
+    (+ near far)))
+
+(defun beyond-p (rect from side)
+  "True when RECT's centre is strictly past FROM's towards SIDE."
+  (> (doubled-centre rect side) (doubled-centre from side)))
+
+(defun strict-p (rect from side)
+  "True when RECT lies beyond FROM towards SIDE with its near edge at or past
+FROM's far edge."
+  (and (beyond-p rect from side)
+       (>= (side-span rect side) (nth-value 1 (side-span from side)))))
+
+(defun centre-distance-squared (a b)
+  "The squared distance between the doubled centres of rects A and B."
+  (flet ((gap (side) (- (doubled-centre a side) (doubled-centre b side))))
+    (+ (expt (gap :right) 2) (expt (gap :bottom) 2))))
+
+(defun nearest-rect (candidates from)
+  "The first of CANDIDATES, (window . rect) pairs, whose rect's centre is
+nearest FROM's; nil when there are none."
+  (let ((best nil) (best-distance nil))
+    (loop for candidate in candidates
+          for distance = (centre-distance-squared (cdr candidate) from)
+          when (or (null best-distance) (< distance best-distance))
+            do (setf best candidate best-distance distance))
+    (car best)))
+
+(defun plan-neighbour (plan window side)
+  "The visible window nearest WINDOW towards SIDE in PLAN, or nil. WINDOW's own
+rect is read even when it is hidden; with no entry the answer is nil. Of the
+other visible entries, those strictly past WINDOW's far edge form the pool, or
+all those whose centre is past WINDOW's when none is (the diagonal fallback).
+The nearest centre wins, a tie going to the earlier entry; no wrap."
+  (let ((me (plan-placement plan window)))
+    (when me
+      (let* ((from (placement-rect me))
+             (beyond (loop for (other . placed) in plan
+                           when (and (not (eq other window))
+                                     (placement-visible-p placed)
+                                     (beyond-p (placement-rect placed) from side))
+                             collect (cons other (placement-rect placed))))
+             (strict (remove-if-not (lambda (candidate)
+                                      (strict-p (cdr candidate) from side))
+                                    beyond)))
+        (nearest-rect (or strict beyond) from)))))

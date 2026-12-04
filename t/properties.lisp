@@ -932,3 +932,70 @@ the focused one."
                                            (policy-position policy focused hint))))
             "in ~S, with ~S focused, the hint ~S moved the ~S insert"
             form focused hint policy)))))
+
+;;; Directional focus goes beyond (DEC-018)
+
+(defun doubled-centre-towards (side rect)
+  "RECT's centre along SIDE's axis, doubled, by direct arithmetic: it grows
+towards SIDE for the right and bottom, so for left and top it is negated."
+  (ecase side
+    (:right (+ (* 2 (rect-x rect)) (rect-width rect)))
+    (:left (- (+ (* 2 (rect-x rect)) (rect-width rect))))
+    (:bottom (+ (* 2 (rect-y rect)) (rect-height rect)))
+    (:top (- (+ (* 2 (rect-y rect)) (rect-height rect))))))
+
+(defun beyond-p (side tile of)
+  "True when TILE's centre is strictly past the centre of the rect OF towards SIDE."
+  (> (doubled-centre-towards side tile) (doubled-centre-towards side of)))
+
+(defun gen-plan-and-window ()
+  "A generator of (FORM PLAN WINDOW): a tree literal evaluated, with a random
+focus history, in a random area; retried until the plan has a window, WINDOW one
+of its windows."
+  (let ((forms (gen-tree-literal)) (areas (gen-area)) (histories (gen-history)))
+    (lambda ()
+      (loop
+        (let* ((form (funcall forms))
+               (plan (ignore-errors
+                      (evaluate (tree-of form) (funcall areas) (funcall histories)))))
+          (when plan
+            (return (list form plan (car (alexandria:random-elt plan))))))))))
+
+(defun focus-defects (plan window side)
+  "Two values: the answer of PLAN-NEIGHBOUR for WINDOW towards SIDE if it breaks
+the contract, else nil, as a list of reasons (the answer is not visible, not
+beyond, or the window itself; a strict candidate exists yet it is not strict;
+none given yet a candidate is beyond); and whether the answer was a diagonal
+fallback. The checks use the plan's rects directly, not SIDE-SPAN."
+  (let* ((me (placement-rect (plan-placement plan window)))
+         (candidates (loop for (other . placement) in plan
+                           when (and (not (eq other window))
+                                     (placement-visible-p placement)
+                                     (beyond-p side (placement-rect placement) me))
+                             collect (cons other (placement-rect placement))))
+         (strict (remove-if-not (lambda (candidate)
+                                  (on-side-p side (cdr candidate) me))
+                                candidates))
+         (answer (plan-neighbour plan window side))
+         (entry (and answer (assoc answer candidates)))
+         (defects '()))
+    (when (and answer (null entry))
+      (push :not-a-visible-beyond-window defects))
+    (when (and (null answer) candidates)
+      (push :nil-with-a-candidate-beyond defects))
+    (when (and entry strict (not (member entry strict)))
+      (push :not-strict-though-a-strict-candidate-exists defects))
+    (values defects (and entry (null strict)))))
+
+(test directional-focus-goes-beyond
+  (with-fixed-random-state
+    (let ((answers 0) (fallbacks 0))
+      (for-all (((form plan window) (gen-plan-and-window)))
+        (dolist (side '(:left :right :top :bottom))
+          (multiple-value-bind (defects fallback) (focus-defects plan window side)
+            (when (plan-neighbour plan window side) (incf answers))
+            (when fallback (incf fallbacks))
+            (is (null defects) "in ~S, ~S of ~S towards ~S: ~S"
+                form (plan-neighbour plan window side) window side defects))))
+      (is (plusp answers) "no generated focus move found a neighbour")
+      (is (plusp fallbacks) "no generated focus move was a diagonal fallback"))))
