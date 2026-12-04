@@ -86,6 +86,9 @@ caller-owned memory, and shared memory."))
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-keys #:target-kind
+   #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
+   #:parse-exit-rule #:keymap-with-cancel-keys
+   #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
    #:history-raise #:history-remove
    ;; reconciliation

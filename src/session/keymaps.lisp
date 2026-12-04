@@ -34,23 +34,34 @@ parsed as for BIND."
 (defmacro defkeymap (name &body bindings)
   "Define the keymap variable NAME, and set it to exactly BINDINGS. Return NAME.
 
+NAME is a symbol, or (SYMBOL &key EXIT CANCEL EAT) to set the keymap's mode
+options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
+(:release NAME...) list is taken literally, any other form is evaluated;
+CANCEL and EAT are evaluated (default true).
+
 Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
 \"Super+Return\" (see PARSE-KEY for the syntax). TARGET is a symbol, taken
 literally, or any other form, which is evaluated, such as (lambda () ...) or
 #'function. Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys
-bound at the REPL. All keys are parsed when the form is evaluated, before
-anything changes: an invalid key signals INVALID-KEY and leaves an existing
-NAME as it was."
-  (let ((keymap (gensym "KEYMAP")))
-    `(progn
-       (defvar ,name (empty-keymap))
-       (update-keymap ',name
-                      (constantly
-                       (let ((,keymap (empty-keymap)))
-                         ,@(loop for binding in bindings
-                                 collect (destructuring-bind (key target) binding
-                                           `(setf ,keymap (keymap-bind
-                                                           ,keymap (parse-key ,key)
-                                                           ,(if (symbolp target) `',target target)))))
-                         ,keymap)))
-       ',name)))
+bound at the REPL. All keys and options are parsed when the form is evaluated,
+before anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
+INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
+  (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t))
+      (if (listp name) name (list name))
+    (let ((keymap (gensym "KEYMAP"))
+          (exit-form (if (and (consp exit) (eq (first exit) :release))
+                         `',exit
+                         exit)))
+      `(progn
+         (defvar ,name (empty-keymap))
+         (update-keymap ',name
+                        (constantly
+                         (let ((,keymap (empty-keymap :exit ,exit-form
+                                                      :cancel-p ,cancel :eats-p ,eat)))
+                           ,@(loop for binding in bindings
+                                   collect (destructuring-bind (key target) binding
+                                             `(setf ,keymap (keymap-bind
+                                                             ,keymap (parse-key ,key)
+                                                             ,(if (symbolp target) `',target target)))))
+                           ,keymap)))
+         ',name))))

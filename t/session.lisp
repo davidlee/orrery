@@ -5,10 +5,6 @@
 
 (def-suite* session :in :unit)
 
-(defun lookup (keymap string)
-  "The target KEYMAP gives the key spelled STRING, or NIL."
-  (keymap-lookup keymap (parse-key string)))
-
 (defmacro with-fresh-test-keymap (&body body)
   "Run BODY with *TEST-KEYMAP* reset to an empty keymap, and no WM running."
   `(progn (is (null *wm*) "fixture: a WM is running in a unit test")
@@ -44,7 +40,8 @@
             "an invalid key changed the keymap")))))
 
 (defun defkeymap-form (name &rest bindings)
-  "A (defkeymap NAME . BINDINGS) form, for EVAL at run time."
+  "A (defkeymap NAME . BINDINGS) form, for EVAL at run time. NAME may be a
+symbol or a (SYMBOL . OPTIONS) list."
   `(defkeymap ,name ,@bindings))
 
 (test defkeymap-resets-on-reevaluation
@@ -102,3 +99,51 @@ WM. *WM* is bound to a non-WM, so any attempt to post fails differently."
   "Each binding is exactly (KEY TARGET); anything else fails at expansion."
   (signals error (macroexpand-1 '(defkeymap *test-keymap* ("Super+a"))))
   (signals error (macroexpand-1 '(defkeymap *test-keymap* ("Super+a" foo bar)))))
+
+(test defkeymap-option-rows
+  (dolist (row '((()                                          (:one-shot 0 t t))
+                 ((:exit :sticky)                             (:sticky 0 t t))
+                 ((:exit (:release "Super"))                  (:release 64 t t))
+                 ((:exit :sticky :cancel nil :eat nil)        (:sticky 0 nil nil))))
+    (destructuring-bind (options expected) row
+      (let ((name (make-symbol "TEST-DEFKEYMAP-OPTIONS")))
+        (eval (defkeymap-form (cons name options) '("Super+a" foo)))
+        (is (equal expected (keymap-options (symbol-value name)))
+            "defkeymap options ~S gave (exit held cancel-p eats-p) ~S, expected ~S"
+            options (keymap-options (symbol-value name)) expected)
+        (is (eq 'foo (lookup (symbol-value name) "Super+a"))
+            "defkeymap options ~S lost the bindings" options)))))
+
+(test defkeymap-explicit-nil-options
+  (let ((name (make-symbol "TEST-DEFKEYMAP-NIL")))
+    (eval (defkeymap-form (list name :cancel nil)))
+    (is (null (keymap-cancel-p (symbol-value name))) ":cancel nil became true")
+    (is (keymap-eats-p (symbol-value name)) "eating did not default on")
+    (eval (defkeymap-form (list name :eat nil)))
+    (is (null (keymap-eats-p (symbol-value name))) ":eat nil became true")
+    (is (keymap-cancel-p (symbol-value name)) "cancel did not default on")))
+
+(test defkeymap-evaluates-exit-form
+  (let ((name (make-symbol "TEST-DEFKEYMAP-EXIT-FORM"))
+        (rule (make-symbol "TEST-EXIT-RULE")))
+    (set rule :sticky)
+    (eval (defkeymap-form (list name :exit rule)))
+    (is (eq :sticky (keymap-exit (symbol-value name)))
+        ":exit given as a variable was not evaluated: ~S"
+        (keymap-exit (symbol-value name)))))
+
+(test defkeymap-bare-name-defaults
+  (let ((name (make-symbol "TEST-DEFKEYMAP-BARE")))
+    (eval (defkeymap-form name '("Super+a" foo)))
+    (is (equal '(:one-shot 0 t t) (keymap-options (symbol-value name)))
+        "a bare name gave options ~S" (keymap-options (symbol-value name)))))
+
+(test defkeymap-invalid-exit-changes-nothing
+  (let ((name (make-symbol "TEST-DEFKEYMAP-BAD-EXIT")))
+    (eval (defkeymap-form name '("Super+a" foo)))
+    (let ((before (symbol-value name)))
+      (signals invalid-exit-rule
+        (eval (defkeymap-form (list name :exit :toggle) '("Super+b" bar))))
+      (is (eq before (symbol-value name))
+          "an invalid :exit changed the keymap: ~S"
+          (keymap-keys (symbol-value name))))))

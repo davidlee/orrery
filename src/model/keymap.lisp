@@ -7,13 +7,37 @@
 
 (in-package #:orrery.model)
 
-(defstruct (keymap (:constructor %make-keymap (entries)))
-  "Keys and their targets, as an alist in insertion order."
-  (entries '() :type list :read-only t))
+(defstruct (keymap (:constructor %make-keymap
+                       (entries &key (exit :one-shot) (held 0)
+                                     (cancel-p t) (eats-p t))))
+  "Keys and their targets, as an alist in insertion order, with the options
+that say how the keymap behaves as a mode (DEC-054, DEC-056): ignored at root.
 
-(defun empty-keymap ()
-  "A keymap with no bindings."
-  (%make-keymap '()))
+EXIT is :one-shot, :sticky or :release; HELD the modifier bits whose release
+ends an :release mode (nonzero only then; see PARSE-EXIT-RULE); CANCEL-P says
+cancel keys are injected (see KEYMAP-WITH-CANCEL-KEYS); EATS-P that unbound
+keys are eaten."
+  (entries '() :type list :read-only t)
+  (exit :one-shot :type (member :one-shot :sticky :release) :read-only t)
+  (held 0 :type (unsigned-byte 32) :read-only t)
+  (cancel-p t :read-only t)
+  (eats-p t :read-only t))
+
+(defun empty-keymap (&key (exit :one-shot) (cancel-p t) (eats-p t))
+  "A keymap with no bindings and the given mode options. EXIT is an exit-rule
+designator, as for PARSE-EXIT-RULE (which also gives the held modifiers); by
+default the keymap is one-shot, has cancel keys injected and eats unbound
+keys. Signals INVALID-EXIT-RULE for a bad EXIT."
+  (multiple-value-bind (exit held) (parse-exit-rule exit)
+    (%make-keymap '() :exit exit :held held
+                      :cancel-p cancel-p :eats-p eats-p)))
+
+(defun keymap-with-entries (keymap entries)
+  "A keymap with ENTRIES and the options of KEYMAP."
+  (%make-keymap entries
+                :exit (keymap-exit keymap) :held (keymap-held keymap)
+                :cancel-p (keymap-cancel-p keymap)
+                :eats-p (keymap-eats-p keymap)))
 
 (defun keymap-lookup (keymap key)
   "The target KEY is bound to in KEYMAP, or NIL."
@@ -27,13 +51,14 @@
   "A keymap like KEYMAP but with KEY bound to TARGET.
 
 KEY's target is replaced in place when KEY is bound already; a new key is
-appended. KEYMAP itself is unchanged. TARGET must be a non-NIL symbol or a
-function (a symbol whose value is a keymap is a keymap target, any other target
-is a command; DEC-004)."
+appended. KEYMAP itself is unchanged, and the new keymap keeps its options.
+TARGET must be a non-NIL symbol or a function (a symbol whose value is a
+keymap is a keymap target, any other target is a command; DEC-004)."
   (check-type target (and (or symbol function) (not null)))
   (let* ((entries (keymap-entries keymap))
          (bound (assoc key entries :test #'equalp)))
-    (%make-keymap
+    (keymap-with-entries
+     keymap
      (if bound
          (mapcar (lambda (entry)
                    (if (eq entry bound) (cons key target) entry))
@@ -41,11 +66,50 @@ is a command; DEC-004)."
          (append entries (list (cons key target)))))))
 
 (defun keymap-unbind (keymap key)
-  "A keymap like KEYMAP but with KEY unbound; KEYMAP itself when KEY is unbound."
+  "A keymap like KEYMAP but with KEY unbound, keeping its options; KEYMAP itself
+when KEY is unbound."
   (let ((entries (keymap-entries keymap)))
     (if (assoc key entries :test #'equalp)
-        (%make-keymap (remove key entries :test #'equalp :key #'car))
+        (keymap-with-entries keymap (remove key entries :test #'equalp :key #'car))
         keymap)))
+
+(define-condition invalid-exit-rule (error)
+  ((designator :initarg :designator :reader invalid-exit-rule-designator))
+  (:report (lambda (condition stream)
+             (format stream "~S does not name an exit rule: expected :one-shot, ~
+:sticky or (:release MODIFIER...)"
+                     (invalid-exit-rule-designator condition))))
+  (:documentation "A designator that is no exit rule, kept as DESIGNATOR."))
+
+(defun parse-exit-rule (designator)
+  "The exit rule DESIGNATOR names, as two values: :one-shot, :sticky or
+:release, and the modifier bits held (0 unless :release). DESIGNATOR is
+:one-shot, :sticky or (:release NAME...), one or more modifier names matched
+as in PARSE-KEY. Anything else signals INVALID-EXIT-RULE."
+  (flet ((refuse () (error 'invalid-exit-rule :designator designator)))
+    (cond ((member designator '(:one-shot :sticky)) (values designator 0))
+          ((and (consp designator) (eq (first designator) :release)
+                (rest designator) (alexandria:proper-list-p designator))
+           (values :release
+                   (reduce #'logior (rest designator)
+                           :key (lambda (name)
+                                  (or (and (stringp name) (modifier-bits name))
+                                      (refuse))))))
+          (t (refuse)))))
+
+(defun keymap-with-cancel-keys (keymap cancel-keys target)
+  "The keymap a mode actually binds: KEYMAP with each of CANCEL-KEYS bound to
+TARGET, appended after its own keys. Each cancel key has the keymap's held
+modifiers ORed in, because river matches modifiers exactly (DEC-054). A key
+KEYMAP binds already is kept. KEYMAP itself when its CANCEL-P is false."
+  (if (keymap-cancel-p keymap)
+      (let ((held (keymap-held keymap)))
+        (dolist (cancel cancel-keys keymap)
+          (let ((key (make-key (key-keysym cancel)
+                               (logior (key-modifiers cancel) held))))
+            (unless (assoc key (keymap-entries keymap) :test #'equalp)
+              (setf keymap (keymap-bind keymap key target))))))
+      keymap))
 
 (defun target-kind (target)
   "What TARGET is: :keymap for a symbol whose value is a keymap, else :command."

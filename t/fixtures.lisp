@@ -133,3 +133,14 @@ muffled; an error it lets escape is recorded last as (:error text)."
                (funcall thunk))
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
     (nreverse sent)))
+
+;;; Keymap helpers, shared by the keymap and session tests.
+
+(defun lookup (keymap string)
+  "The target KEYMAP gives the key spelled STRING, or NIL."
+  (keymap-lookup keymap (parse-key string)))
+
+(defun keymap-options (keymap)
+  "KEYMAP's mode options as a list (EXIT HELD CANCEL-P EATS-P)."
+  (list (keymap-exit keymap) (keymap-held keymap)
+        (keymap-cancel-p keymap) (keymap-eats-p keymap)))
