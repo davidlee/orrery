@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24212-3f8b-7451-acf7-a7812aa13073"
+recorded_at = "2026-12-04T17:20:21.899796503Z"
+kind = "friction"
+summary = "Mutant controls go stale when containment moves"
+detail = "SL-006 PHASE-05: review F-3 moved error containment from leave-for-stop into cancel-eating; the recorded M-C mutant (leave-for-stop without run-contained) then passed its row. Re-run every negative-control mutant after a review fix that moves containment or guards."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
