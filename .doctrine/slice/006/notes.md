@@ -356,6 +356,12 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-03 · review F2/F3/F6 accepted (discard on every non-release exit and commit from the live history pinned by test; tests call `mark-seat-removed`); F5: `run-target` export dropped, slot readers moved to the test-hooks group · test strength, DRY · decided
 - PHASE-03 · review F4 (wrap case at L2) and F7 (one direct `fresh-plan` call) declined · L1 `switch-forget-cases` pins wrap; VT-2 mandates `fresh-plan` in t/seat.lisp · decided
 - PHASE-03 · DEC-058 text says the effective history is the snapshot raised; design and code use the live stored history · drift between an accepted decision and the locked design · deferred (reconcile)
+- PHASE-04 · ASM-002 validated before any code: seven generated names external and fbound; headless river binds river_xkb_bindings_v1 at v3 · EX-1 · decided
+- PHASE-04 · gate 0 rulings applied to plan.toml: EX-6 and VT-2 reworded to t/fixtures.lisp + `*xkb-requests*`; PHASE-07/EX-1 reworded to the event observer's `modifiers` slot · seat ruling · decided
+- PHASE-04 · sheet D1-D11 ruled as drafted; D1 amended (the applier writes each slot before its request, so PHASE-05's cancel-eating clears the flag before it sends); D5 corrected (get_seat lambda list is `(object id seat)`) · design § Stopping :690-692; generated code · decided
+- PHASE-04 · known-follows-watch row 4 looked up the cancel key as "F12"; fixed to "Super+F12" by the orchestrator · keymap-with-cancel-keys ORs held bits (DEC-054); a test defect, not a code one · decided
+- PHASE-04 · Opus review F-1..F-6 accepted: the bindings-seat is stored before get_seat is sent (a failed send can never cause a second get_seat); applier docstring says callers must not clear eating-p first; three failed-send tests; `kinds` moved to t/fixtures.lisp and used in chrome-applier and cell tests; docstring and blank-line nits · protocol safety; DRY · decided
+- PHASE-04 · for charter D: cancel-eating must call `(apply-xkb-state seat (seat-watched seat) nil)`, not clear eating-p and then call the applier (that sends no cancel); design :690-692's wording reads the other way · review F-2 · deferred (PHASE-05; design wording to reconcile)
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -423,3 +429,33 @@ each new test red before green.
   `reconcile-xkb-seats` writes `watched` and `known` inside orrery.wm.
   `t/commands.lisp`'s key-count test still reads the shipped `*root-keymap*`
   (PHASE-06/EX-4 rewrites it).
+
+## PHASE-04 verification (2026-12-05, charter C)
+
+Commit da0db45d. Gates re-run by the sub-orchestrator: `just gate`
+3192/3192, lint 0 warnings; `just integration` 288/288 (every headless
+session now makes one bindings-seat per seat at its first manage; no lost
+connection). All new test names seen in the output: the six EX-6 names,
+`manage-runs-xkb-seats-between-bindings-and-reap`, `failed-get-seat-not-resent`,
+`failed-cancel-not-resent`, `failed-watch-not-resent`. `doctrine slice
+verify-vt 6`: PHASE-01..03 VTs PASS; PHASE-04 VT-1, VT-2, VT-5 PASS
+(VT-3/VT-4 waived, superseded by PHASE-07).
+
+- **EX-1 / ASM-002:** validated (`doctrine show ASM-002`). Names checked in
+  the loaded image; bound version 3 read on the WM thread in a headless
+  session.
+- **VA-1:** `manage` order in `src/wm/wm.lisp` is mailbox, reap closed,
+  adopt, reconcile-bindings, reconcile-xkb-seats, reap removed seats,
+  arrange, send-focus, inside the stop guard.
+- **Red before green:** the phase sheet records each of the seven first
+  tests red (reconcile-xkb-seats undefined; handlers posting nothing; reap
+  and manage missing the step). `failed-get-seat-not-resent` was red before
+  review F-1. `failed-cancel-not-resent` and `failed-watch-not-resent` passed
+  first. Each failed against a mutant of `apply-xkb-state` that writes slots
+  after sending (setf fdefinition, restored in unwind-protect).
+- **Workers:** one Sonnet capsule-worker drafted the sheet. A second Sonnet
+  capsule-worker wrote the fixtures and red tests; one defect, a wrong cancel-key
+  spelling, surfaced at green. An Opus capsule-worker did green and the review
+  fixes. A fresh Opus capsule-worker reviewed and found six items, no blocker or
+  major; all were accepted (§ Autonomy log).
+
