@@ -1225,3 +1225,4 @@ Design § Verification → Human check; default style (do not edit it first).
 - PHASE-11 · renamed t/chrome-applier.lisp's `error-text` → `escaped-error-text` (own commit) · t/cell.lisp's same-named helper replaced it at load; only-error-p passed by accident · decided (test helper)
 - PHASE-11 · conformance: justfile undeclared (PHASE-02's recipe) and 75 foreign `.doctrine/` paths in recorded ranges; verb refuses until PHASE-11 completes · selectors/ranges are audit's call · deferred (audit)
 - PHASE-11 · left in_progress, VH-1 checklist in § PHASE-11 verification · charter G stops before VH-1 · decided
+- seat · IMP-043 opened: lint drops orrery's own redefinition warnings; caused PHASE-12's accidental pass (`error-text`, fixed 9f2e8d42) · deferred
