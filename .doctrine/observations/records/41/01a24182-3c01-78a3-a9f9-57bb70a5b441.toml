@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24182-3c01-78a3-a9f9-57bb70a5b441"
+recorded_at = "2026-12-04T14:43:03.809451458Z"
+kind = "friction"
+summary = "Test helper name clashes across orrery/tests files are invisible to lint"
+detail = "SL-005 PHASE-12: t/chrome-applier.lisp and t/chrome-headless.lisp both defined live-chrome with different signatures in package orrery/tests. scripts/lint.lisp drops redefinition warnings, so only style-independence (loads both systems) would have exposed it; the headless worker caught it by reading. A worker also reported that a call to an unexported orrery.wm function without its prefix was not flagged by lint (unverified by the orchestrator)."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
