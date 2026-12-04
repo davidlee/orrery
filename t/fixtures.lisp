@@ -107,6 +107,20 @@ REQUESTS-SENT records them under.")
             (:use-ssd . rwm:river-window-v1-use-ssd)))
   "*RENDER-REQUESTS* and the two a window gets when it is adopted.")
 
+(defparameter *manage-requests*
+  (append *xkb-requests* *adoption-requests*
+          '((:get-binding . xkb-bindings:river-xkb-bindings-v1-get-xkb-binding)
+            (:enable-binding . xkb-bindings:river-xkb-binding-v1-enable)
+            (:destroy-binding . xkb-bindings:river-xkb-binding-v1-destroy)
+            (:destroy-seat . rwm:river-seat-v1-destroy)
+            (:destroy-node . rwm:river-node-v1-destroy)
+            (:destroy-window . rwm:river-window-v1-destroy)
+            (:focus . rwm:river-seat-v1-focus-window)
+            (:manage-dirty . rwm:river-window-manager-v1-manage-dirty)
+            (:stop . rwm:river-window-manager-v1-stop)))
+  "Every river request one manage sequence of a WM without chrome can send, by
+the keyword REQUESTS-SENT records them under.")
+
 (defun signal-due-p (keyword count signals)
   "True when the COUNTth call (1-based) of KEYWORD is to signal: SIGNALS has
 KEYWORD, or (KEYWORD COUNT)."

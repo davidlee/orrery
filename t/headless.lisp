@@ -97,15 +97,26 @@ restore runs after orrery has stopped."
                             (get-universal-time) (random 1000000))
                     (uiop:temporary-directory))))
 
+(defun call-with-session-directory (function)
+  "Call FUNCTION, of no arguments, with *SESSION-DIRECTORY* bound to a fresh
+temporary directory, deleted afterwards."
+  (let ((*session-directory* (fresh-session-directory)))
+    (unwind-protect (funcall function)
+      (uiop:delete-directory-tree *session-directory*
+                                  :validate t :if-does-not-exist :ignore))))
+
+(defmacro with-session-directory (&body body)
+  "Run BODY as CALL-WITH-SESSION-DIRECTORY describes. Wrap it around two
+WITH-ORRERY runs to keep recording windows' files across a restart."
+  `(call-with-session-directory (lambda () ,@body)))
+
 (defun call-with-session (function)
   "Call FUNCTION with the display name of a fresh headless river that orrery
-manages, and a fresh temporary *SESSION-DIRECTORY*, deleted afterwards."
+manages, and a fresh temporary *SESSION-DIRECTORY*, deleted afterwards: the
+river, orrery and directory parts, nested."
   (with-headless-river (display)
     (with-orrery (display)
-      (let ((*session-directory* (fresh-session-directory)))
-        (unwind-protect (funcall function display)
-          (uiop:delete-directory-tree *session-directory*
-                                      :validate t :if-does-not-exist :ignore))))))
+      (with-session-directory (funcall function display)))))
 
 (defmacro with-session ((&optional display) &body body)
   "Run BODY as CALL-WITH-SESSION describes, with DISPLAY, when given, bound to
@@ -276,7 +287,8 @@ show it."
 ;;; handler, each size river reports, each manage sequence that finishes, and
 ;;; what river sends a bindings-seat: the modifier bits of each modifiers_update
 ;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
-;;; (OBSERVER-EATEN-COUNT). The test thread reads the record under its lock,
+;;; (OBSERVER-EATEN-COUNT); and whether river sent finished, which ends a
+;;; graceful stop (OBSERVER-FINISHED). The test thread reads the record under its lock,
 ;;; which asks river for nothing. The methods stay defined but record only while
 ;;; an observer is installed.
 
@@ -285,7 +297,8 @@ show it."
   (sizes (make-hash-table :test 'eq))   ; window proxy -> (width height), latest
   (manage-count 0)                      ; manage sequences finished
   (modifiers '())                       ; NEW bits of each modifiers_update, newest first
-  (eaten-count 0))                      ; ate_unbound_key events
+  (eaten-count 0)                       ; ate_unbound_key events
+  (finished nil))                       ; true once river sent finished
 
 (defvar *observer* nil
   "The installed observer, or NIL. Set globally, not bound: the WM thread
@@ -308,6 +321,10 @@ nothing when OBSERVER is NIL."
   ;; After orrery's method, which has sent manage_finish: the sequence is over.
   ;; A sequence an error ended early (skip-event) is not counted.
   (call-observing *observer* (lambda (observer) (incf (observer-manage-count observer)))))
+
+(defmethod rwm:river-window-manager-v1-finished :after
+    ((manager rwm:river-window-manager-v1))
+  (call-observing *observer* (lambda (observer) (setf (observer-finished observer) t))))
 
 (defmethod xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update :after
     ((proxy xkb-bindings:river-xkb-bindings-seat-v1) old new)
@@ -565,6 +582,88 @@ their render brackets."
   (some (lambda (bracket) (member entry bracket :test #'eq))
         (render-brackets entries)))
 
+;;; Stopping: after stop, orrery sends river nothing but the manage_finish that
+;;; closes the stopping sequence and, once river has sent finished, the
+;;; destructors of its teardown (design § Stopping; ISS-005).
+
+;;; The interfaces orrery sends requests on, by class symbol: what an observer
+;;; must wrap for "nothing else was sent" to mean what it says.
+
+(defparameter *render-side-interfaces*
+  '(com.andrewsoutar.cl-wayland-client:wl-surface
+    com.andrewsoutar.cl-wayland-client:wl-buffer
+    com.andrewsoutar.cl-wayland-client:wl-shm-pool
+    com.andrewsoutar.cl-wayland-client:wl-shm
+    com.andrewsoutar.cl-wayland-client:wl-compositor
+    com.andrewsoutar.cl-wayland-client:wl-region
+    rwm:river-window-manager-v1 rwm:river-window-v1
+    rwm:river-decoration-v1 rwm:river-shell-surface-v1
+    rwm:river-node-v1 rwm:river-seat-v1 rwm:river-output-v1)
+  "The window manager and every interface the manage and render steps and the
+chrome send requests on: all but the xkb bindings.")
+
+(defparameter *all-interfaces*
+  (append *render-side-interfaces*
+          '(xkb-bindings:river-xkb-bindings-v1
+            xkb-bindings:river-xkb-bindings-seat-v1
+            xkb-bindings:river-xkb-binding-v1))
+  "Every interface orrery sends requests on.")
+
+(defmacro with-all-requests-observed (&body body)
+  "Run BODY as WITH-REQUEST-OBSERVER does, observing *ALL-INTERFACES*."
+  `(call-with-request-observer *all-interfaces* (lambda () ,@body)))
+
+(defparameter *teardown-requests*
+  '(rwm:river-output-v1-destroy
+    com.andrewsoutar.cl-wayland-client:wl-compositor-release
+    com.andrewsoutar.cl-wayland-client:wl-shm-release
+    xkb-bindings:river-xkb-bindings-v1-destroy
+    rwm:river-window-manager-v1-destroy)
+  "The requests orrery may send after the manage_finish that closes the
+stopping sequence. River announces its outputs removed once the window manager
+has stopped, and the removed handler destroys each one; then RUN releases the
+globals, wl_compositor and wl_shm by their release requests when bound at a
+version that has one. The destructors of the manage steps (a binding, a
+bindings-seat, a seat, a window, a node) are not among them: those steps never
+run after stop. With chrome, RUN's teardown would destroy its surfaces too; no
+stop row has any (the zero style).")
+
+(defun teardown-request-p (entry)
+  "True when ENTRY is one of the *TEARDOWN-REQUESTS*."
+  (member (first entry) *teardown-requests*))
+
+(defun check-quiet-after-stop (entries)
+  "Check that ENTRIES, a request observer's record of a whole orrery run, hold
+exactly one stop, that the next entry is the manage_finish closing its
+sequence, that no render sequence starts after it, and that every later entry
+is a teardown request (TEARDOWN-REQUEST-P)."
+  (let* ((stops (requests-named 'rwm:river-window-manager-v1-stop entries))
+         (after (rest (member (first stops) entries :test #'eq)))
+         (names (mapcar #'first after)))
+    (is (= 1 (length stops)) "~D stop requests were sent" (length stops))
+    (is (eq 'rwm:river-window-manager-v1-manage-finish (first names))
+        "the stopping sequence did not end at stop; after it: ~S" names)
+    (is (not (member :render-start names))
+        "river started a render sequence after stop: ~S" names)
+    (is (every #'teardown-request-p (rest after))
+        "orrery sent more than its teardown after stop: ~S" names)))
+
+(defmacro with-quiet-stop-checked (&body body)
+  "Run BODY, which starts and stops orrery, with every request observed
+\(WITH-ALL-REQUESTS-OBSERVED); then CHECK-QUIET-AFTER-STOP on the record.
+Return the record, oldest first."
+  (let ((entries (gensym "ENTRIES")))
+    `(let ((,entries (with-all-requests-observed
+                       ,@body
+                       (observed-requests))))
+       (check-quiet-after-stop ,entries)
+       ,entries)))
+
+(defun await-wm-thread-end (wm)
+  "Wait until WM's thread has ended; fail the test if it does not."
+  (is (wait-for (lambda () (not (sb-thread:thread-alive-p (wm-thread wm)))))
+      "the WM thread is still alive"))
+
 ;;; A passive observer of wl_buffer.release, which river sends once it no
 ;;; longer reads a buffer: the witness that a buffer was attached and committed
 ;;; (design § Headless river test, step 2). A :before method records the
@@ -645,6 +744,23 @@ Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
     (sb-thread:with-mutex ((car record))
       (reverse (cdr record)))))
 
+;;; A fault in the ordinary steps of a manage sequence, for tests that skip
+;;; the errors it causes.
+
+(defun inject-keymap-failure (not-a-keymap)
+  "Make every manage sequence fail before ARRANGE: set *ROOT-KEYMAP* on the WM
+thread to NOT-A-KEYMAP, which RECONCILE-BINDINGS refuses with a type error.
+It is set directly, as UPDATE-KEYMAP would refuse it. Return a function of no
+arguments that puts the keymap back."
+  (let ((keymap (in-wm (shiftf (symbol-value '*root-keymap*) not-a-keymap))))
+    (lambda () (in-wm (setf (symbol-value '*root-keymap*) keymap)))))
+
+(defun injected-error-p (condition datum)
+  "True when CONDITION is the type error a keymap variable holding DATUM, not
+a keymap, makes RECONCILE-BINDINGS signal."
+  (and (typep condition 'type-error)
+       (eq datum (type-error-datum condition))))
+
 (defun wait-for-seat ()
   "Wait until the WM has a seat; fail the test if none arrives."
   (is-eventually (in-wm (current-seat)) "river announced no seat"))
@@ -674,6 +790,13 @@ more manage sequence, so the one that sent modifiers_watch has ended."
   (is-eventually (eql mask (in-wm (seat-watched (current-seat))))
                  "the seat never watched ~S; it watches ~S"
                  mask (in-wm (seat-watched (current-seat))))
+  (in-wm nil))
+
+(defun await-eating ()
+  "Wait until the primary seat has eating armed, then for one more manage
+sequence, so the one that sent ensure_next_key_eaten has ended."
+  (is-eventually (in-wm (seat-eating-p (current-seat)))
+                 "the seat never armed eating")
   (in-wm nil))
 
 (defun press-and-await-focus-change (display key-string)

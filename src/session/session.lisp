@@ -130,10 +130,11 @@ if the WM has stopped dispatching."
   (request-manage (running-wm)))
 
 (defun stop (&key (timeout 5))
-  "Ask river to end window management, from the WM thread in a manage
-sequence, and wait up to TIMEOUT seconds for the WM thread to end. Called on
-the WM thread itself, as a command would, return without waiting: the thread
-ends once the current manage sequence is over."
+  "Ask orrery to end window management, and wait up to TIMEOUT seconds for the
+WM thread to end. The stop takes two manage sequences: the next one leaves
+every mode and cancels eating, and the one after sends river stop, so no eat
+request outlives orrery. Called on the WM thread itself, as a command would,
+return without waiting: the thread ends once those sequences are over."
   (let ((wm *wm*))
     (when wm
       ;; If river already finished with us, nothing is sent, but the WM

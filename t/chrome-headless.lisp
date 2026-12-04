@@ -717,22 +717,16 @@ and a nested container of c and d, beside a, with b focused."
     (with-session ()
       (with-observer
         (with-release-observer
-          (with-request-observer (com.andrewsoutar.cl-wayland-client:wl-surface
-                                  com.andrewsoutar.cl-wayland-client:wl-buffer
-                                  com.andrewsoutar.cl-wayland-client:wl-shm-pool
-                                  com.andrewsoutar.cl-wayland-client:wl-shm
-                                  com.andrewsoutar.cl-wayland-client:wl-compositor
-                                  com.andrewsoutar.cl-wayland-client:wl-region
-                                  rwm:river-window-manager-v1 rwm:river-window-v1
-                                  rwm:river-decoration-v1 rwm:river-shell-surface-v1
-                                  rwm:river-node-v1 rwm:river-seat-v1 rwm:river-output-v1)
-            (spawn-windows 4)
-            (await-plan-sizes)
-            (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
-              (in-wm-settled
-                (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
-                (focus-window (current-seat) (leaf 'b leaves)))
-              (funcall function leaves))))))))
+          (call-with-request-observer
+           *render-side-interfaces*
+           (lambda ()
+             (spawn-windows 4)
+             (await-plan-sizes)
+             (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
+               (in-wm-settled
+                 (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
+                 (focus-window (current-seat) (leaf 'b leaves)))
+               (funcall function leaves)))))))))
 
 (defmacro with-chrome-session ((leaves) &body body)
   "Run BODY with LEAVES bound as CALL-WITH-CHROME-SESSION describes."

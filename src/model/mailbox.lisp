@@ -18,9 +18,10 @@
     (nreverse (shiftf (mailbox-items mailbox) '()))))
 
 (defun run-contained (thunks)
-  "Call each of THUNKS in order. An error in one is reported as a warning and
-the rest still run."
+  "Call each of THUNKS in order: the mailbox's work, or steps that must not
+fail their caller. An error in one is reported as a warning and the rest still
+run."
   (dolist (thunk thunks)
     (handler-case (funcall thunk)
       (error (condition)
-        (warn "orrery: mailbox item ~S failed: ~A" thunk condition)))))
+        (warn "orrery: ~S failed: ~A" thunk condition)))))

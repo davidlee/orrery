@@ -164,6 +164,7 @@ mailbox and gate locks."))
    #:seat-bindings #:forget-window #:*seat* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
+   #:wm-stopping #:leave-for-stop #:cancel-eating
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item

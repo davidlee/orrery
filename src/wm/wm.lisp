@@ -36,8 +36,11 @@
          :documentation "Other threads send requests through it; it closes
 before the WM thread destroys the proxies and the display.")
    (finished-p :initform nil :accessor wm-finished-p)
-   (stopping-p :initform nil :accessor wm-stopping-p
-               :documentation "True once END-SESSION has asked river to stop.")
+   (stopping :initform nil :accessor wm-stopping
+             :documentation "How far the stop has gone: NIL while running;
+:REQUESTED once END-SESSION has run; :LEAVING once every mode is left and the
+eat cancels are sent, so the next manage sequence stops; :STOPPED once stop is
+sent. Only END-SESSION, LEAVE-FOR-STOP and MANAGE write it.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "Every window river has announced and not yet
@@ -85,25 +88,54 @@ call-in-wm."
 
 ;;; Manage sequence: window management state.
 
+;;; A stop takes two manage sequences (design § Stopping). An eat request lives
+;;; on river's seat, and river makes every seat inert at stop, dropping requests
+;;; buffered in the same sequence. So the first sequence leaves every mode and
+;;; cancels eating, which river applies at its manage_finish; the second sends
+;;; stop and nothing after it, since river leaves objects created after the stop
+;;; uncreated and using them is a protocol error (ISS-005).
+
 (defun end-session (wm)
-  "Ask river to end window management. Call it only in a manage sequence:
-MANAGE then sends nothing more in that sequence, since river leaves objects
-created after the stop uncreated, and using them is a protocol error (ISS-005).
-A second call, say from two concurrent STOPs, sends nothing."
-  (unless (wm-stopping-p wm)
-    (river-window-manager-v1-stop (wm-manager wm))
-    (setf (wm-stopping-p wm) t)))
+  "Ask to end window management: mark WM :REQUESTED. MANAGE does the rest
+over two sequences. A second call, say from two concurrent STOPs, changes
+nothing."
+  (unless (wm-stopping wm)
+    (setf (wm-stopping wm) :requested)))
+
+(defun leave-for-stop (wm)
+  "Return every live seat to root and send the eat cancel each needs. An
+error in either is reported as a warning, never passed on: the stop goes ahead
+whatever fails. Then mark WM :LEAVING and request the sequence that stops."
+  (flet ((leave-modes () (leave-every-mode wm))
+         (cancel () (cancel-eating wm)))
+    ;; Named, so a warning says which step failed.
+    (run-contained (list #'leave-modes #'cancel)))
+  (setf (wm-stopping wm) :leaving)
+  (river-window-manager-v1-manage-dirty (wm-manager wm)))
 
 (defun manage (wm)
-  (run-contained (take-all (wm-mailbox wm)))
-  (unless (wm-stopping-p wm)
-    (reap-closed-windows wm)
-    (adopt-new-windows wm)
-    (reconcile-bindings wm)
-    (reconcile-xkb-seats wm)
-    (reap-removed-seats wm)
-    (arrange wm)
-    (send-focus wm)))
+  "One manage sequence: the mailbox, then what the stop phase the sequence
+started in asks for. :LEAVING sends stop and nothing else; :STOPPED sends
+nothing; otherwise the ordinary steps run, after LEAVE-FOR-STOP when a
+mailbox item has marked WM :REQUESTED, so no failing step can hold up the
+cancel."
+  (let ((phase (wm-stopping wm)))       ; as it was before this sequence
+    (run-contained (take-all (wm-mailbox wm)))
+    (case phase
+      (:leaving
+       (river-window-manager-v1-stop (wm-manager wm))
+       (setf (wm-stopping wm) :stopped))
+      (:stopped)
+      (t                                ; NIL or :REQUESTED
+       (when (eq (wm-stopping wm) :requested)
+         (leave-for-stop wm))
+       (reap-closed-windows wm)
+       (adopt-new-windows wm)
+       (reconcile-bindings wm)
+       (reconcile-xkb-seats wm)
+       (reap-removed-seats wm)
+       (arrange wm)
+       (send-focus wm)))))
 
 ;;; Reap and adopt: the windows river closed leave the tree, new ones enter it.
 

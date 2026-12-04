@@ -25,11 +25,6 @@ protocol error (ISS-005)."
   (prog1 (start :display display)
     (wait-for-seat)))
 
-(defun await-wm-thread-end (wm)
-  "Wait until WM's thread has ended; fail the test if it does not."
-  (is (wait-for (lambda () (not (sb-thread:thread-alive-p (wm-thread wm)))))
-      "the WM thread is still alive"))
-
 (defun end-by-river (wm)
   "End WM's session as river would on its own, and wait for the WM thread to
 end. The stop request bypasses END-SESSION, so orrery sees only river
@@ -75,8 +70,10 @@ finishing with it."
       (is (null *wm*)))))
 
 (test stop-with-new-binding-ends-cleanly
-  ;; ISS-005: a stop in the same manage sequence as a new binding. Creating
-  ;; the binding after the stop would be a protocol error.
+  ;; ISS-005: a stop asked for in the same manage sequence as a new binding.
+  ;; A stop takes two sequences: the binding is created in this one, the
+  ;; first, and stop is sent in the next. Creating the binding after the stop
+  ;; would be a protocol error.
   (with-saved-root-keymap
     (with-headless-river (display)
       (let ((wm (start-settled display)))

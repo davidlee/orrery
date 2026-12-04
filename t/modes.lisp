@@ -158,3 +158,118 @@ observer records what river sends, not what wtype types."
           (is (null (observed #'observer-modifiers))
               "river sent modifiers_update with nothing watched: ~S"
               (observed #'observer-modifiers)))))))
+
+;;; Stopping while eating (design § Stopping). An eat request lives on river's
+;;; seat, so a stop that leaves it armed costs the next window manager its first
+;;; key. Each row stops orrery with eating armed, inside a request observer, and
+;;; checks that nothing but the closing manage_finish and the teardown follows
+;;; stop. The sticky test mode eats unbound keys and watches no modifiers.
+
+(defmacro with-eating-test-mode (&body body)
+  "Run BODY with an empty root keymap, *TEST-STICKY-KEYMAP* an empty sticky
+mode, which eats, and the test cancel keys; all set globally and restored
+after (WITH-SAVED-VALUES)."
+  `(with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys*)
+     (setf *root-keymap* (test-keymap)
+           *test-sticky-keymap* (empty-keymap :exit :sticky)
+           *cancel-keys* (test-cancel-keys))
+     ,@body))
+
+(defun arm-eating ()
+  "Put the primary seat in *TEST-STICKY-KEYMAP* and wait until river has been
+asked to eat its next key."
+  (in-wm (enter-mode (current-seat) '*test-sticky-keymap*))
+  (await-eating))
+
+(defun check-first-key-arrives (display)
+  "Start orrery again on DISPLAY and check that the first key typed into a
+fresh recording window reaches it: no eat request outlived the last orrery."
+  (with-orrery (display)
+    (wait-for-seat)
+    ;; One sequence more, so a window the last orrery left is in the tree
+    ;; before the recording window is looked for beside it.
+    (in-wm nil)
+    (let ((file (spawn-recording-window)))
+      (type-line display "k")
+      (await-text file "k"))))
+
+(test stop-while-eating
+  "Stopping with eating armed cancels it: a second orrery on the same river
+gets the first key typed into a window. The first orrery manages a window, so
+the ordinary steps have a focus and sizes to send around the stop, and the
+quiet check would see them. Control: the one-sequence stop (mutant M-A) loses
+the cancel, so river eats that key."
+  (with-eating-test-mode
+    (with-headless-river (display)
+      (with-session-directory
+        (with-quiet-stop-checked
+          (with-orrery (display)
+            (wait-for-seat)
+            (spawn-recording-window)
+            (arm-eating)))
+        (check-first-key-arrives display)))))
+
+(test stop-while-eating-step-failing
+  "As STOP-WHILE-EATING, with RECONCILE-BINDINGS failing in the stop's first
+sequence (INJECT-KEYMAP-FAILURE) and its errors skipped: the cancel does not
+wait behind the ordinary steps. The seat's mode does not read the root keymap,
+so the failure bites only once the stop has returned the seat to root.
+Control: the cancel behind reconcile (mutant M-B) is never sent, so river eats
+the first key."
+  (with-eating-test-mode
+    (with-skipped-wm-errors
+      (let ((not-a-keymap (make-symbol "NOT-A-KEYMAP")))
+        (with-headless-river (display)
+          (with-session-directory
+            (with-quiet-stop-checked
+              (with-orrery (display)
+                (wait-for-seat)
+                (arm-eating)
+                ;; Its restore runs through IN-WM, which a stopped orrery
+                ;; cannot answer: the keymap is put back below instead.
+                (inject-keymap-failure not-a-keymap)))
+            (is-true (skipped-errors) "the injected failure never bit")
+            (is (every (lambda (condition) (injected-error-p condition not-a-keymap))
+                       (skipped-errors))
+                "an error other than the injected one: ~S" (skipped-errors))
+            ;; orrery is not running: no WM thread reads it.
+            (setf *root-keymap* (test-keymap))
+            (check-first-key-arrives display)))))))
+
+(test stop-with-cancel-failing
+  "A cancel that fails does not hold up the stop: with the seat's bindings-seat
+replaced by NOT-A-PROXY, which no request can be sent on, END-SESSION still
+ends in river's finished, and the error is contained, so none reaches
+skip-event (skipped-errors stays empty). Control: the cancel's error passed on,
+by CANCEL-EATING and LEAVE-FOR-STOP both (mutant M-C), leaves it in
+skipped-errors, and finished never comes."
+  (with-eating-test-mode
+    (with-skipped-wm-errors
+      (with-headless-river (display)
+        ;; Not NIL: NIL means "not yet made", and reconcile would send a second
+        ;; get_seat, which kills the connection.
+        (let* ((not-a-proxy (make-symbol "NOT-A-PROXY"))
+               (entries
+                 (with-quiet-stop-checked
+                   (with-observer
+                     (with-orrery (display)
+                       (wait-for-seat)
+                       (arm-eating)
+                       (let ((wm (in-wm (setf (seat-xkb-seat (current-seat)) not-a-proxy)
+                                        (end-session *wm*)
+                                        *wm*)))
+                         (is-eventually (observed #'observer-finished)
+                                        "river never sent finished")
+                         ;; Torn down, so WITH-ORRERY's own stop sends nothing more.
+                         (await-wm-thread-end wm))))))
+               (cancels (requests-named
+                         'xkb-bindings:river-xkb-bindings-seat-v1-cancel-ensure-next-key-eaten
+                         entries)))
+          ;; The observer records a request before sending it, so the failed
+          ;; cancel is in the record, ahead of the stop.
+          (is (equal (list not-a-proxy) (mapcar #'second cancels))
+              "the stop did not try one cancel, on the stand-in: ~S" cancels)
+          (is-true (requests-named 'rwm:river-window-manager-v1-stop
+                                   (member (first cancels) entries :test #'eq))
+                   "no stop followed the cancel"))
+        (is (null (skipped-errors)) "an error reached skip-event: ~S" (skipped-errors))))))

@@ -73,6 +73,19 @@ and REAP-REMOVED-SEATS destroys it."
                          (watched-modifiers mode (seat-active-keymap seat))
                          (and mode (keymap-eats-p mode)))))))
 
+(defun cancel-eating (wm)
+  "Send the eat cancel for each live seat of WM that has eating armed, through
+APPLY-XKB-STATE, which clears EATING-P before it sends: so a caller must not
+clear it first, and a failed send is not tried again. Each seat is contained
+on its own (RUN-CONTAINED): a failed send is reported as a warning, and every
+other armed seat still gets its cancel."
+  (run-contained
+   (mapcar (lambda (seat)
+             (lambda () (apply-xkb-state seat (seat-watched seat) nil)))
+           (remove-if-not (lambda (seat)
+                            (and (seat-eating-p seat) (not (seat-removed-p seat))))
+                          (wm-seats wm)))))
+
 (defun apply-xkb-state (seat mask eats-p)
   "Bring SEAT's bindings-seat to watch MASK and to eat the next key when EATS-P.
 Sends modifiers_watch only when MASK differs from the mask last sent, narrowing

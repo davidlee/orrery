@@ -221,20 +221,6 @@ rule works again, REFRESH alone lays the rest out (RV-007 F-4)."
             (is-true (wm-alive-p) "river ended the session")
             (check-redefinition-applies rule 'share-h)))))))
 
-(defun inject-keymap-failure (not-a-keymap)
-  "Make every manage sequence fail before ARRANGE: set *ROOT-KEYMAP* on the WM
-thread to NOT-A-KEYMAP, which RECONCILE-BINDINGS refuses with a type error.
-It is set directly, as UPDATE-KEYMAP would refuse it. Return a function of no
-arguments that puts the keymap back."
-  (let ((keymap (in-wm (shiftf (symbol-value '*root-keymap*) not-a-keymap))))
-    (lambda () (in-wm (setf (symbol-value '*root-keymap*) keymap)))))
-
-(defun injected-error-p (condition datum)
-  "True when CONDITION is the type error a keymap variable holding DATUM, not
-a keymap, makes RECONCILE-BINDINGS signal."
-  (and (typep condition 'type-error)
-       (eq datum (type-error-datum condition))))
-
 (test close-before-arrange
   "Closing W while every manage sequence fails before ARRANGE: reap has
 already emptied the plan, so no render sends to W's destroyed proxies, the

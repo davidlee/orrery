@@ -872,19 +872,182 @@ makes requests fail, as for REQUESTS-SENT."
          (rwm:river-seat-v1-unmarshal-modifiers 64)))
       (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
 
+(defun manage-sent (wm &key signals)
+  "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
+fail, as for REQUESTS-SENT."
+  (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals))
+
 (test manage-runs-xkb-seats-between-bindings-and-reap
   ;; design § The bindings-seat: reconcile-bindings, then reconcile-xkb-seats, then
   ;; the reap of removed seats. Every request manage sends is recorded.
   (with-test-root ((test-keymap "Super+x" 'focus-next))
     (let* ((live (make-seat :seat-live))
            (gone (make-seat :seat-gone))
-           (wm (make-test-wm :seats (list live gone)))
-           (recorded (append *xkb-requests* *render-requests*
-                             '((:get-binding . xkb-bindings:river-xkb-bindings-v1-get-xkb-binding)
-                               (:enable-binding . xkb-bindings:river-xkb-binding-v1-enable)
-                               (:destroy-binding . xkb-bindings:river-xkb-binding-v1-destroy)
-                               (:destroy-seat . rwm:river-seat-v1-destroy)
-                               (:focus . rwm:river-seat-v1-focus-window)))))
+           (wm (make-test-wm :seats (list live gone))))
       (mark-seat-removed gone)
       (is (equal '(:get-binding :enable-binding :get-seat :destroy-seat)
-                 (kinds (requests-sent recorded (lambda () (manage wm)))))))))
+                 (kinds (manage-sent wm)))))))
+
+;;; The two-phase stop (design § Stopping): END-SESSION marks :requested; the next
+;;; MANAGE leaves every mode and cancels eating before any ordinary step, then asks
+;;; for another; that one sends stop and nothing after it.
+
+(defun armed-seat (&key (watched 0))
+  "A live seat in *TEST-KEYMAP*, an eating mode, with a bindings-seat and eating
+armed."
+  (let ((seat (seat-in-mode '*test-keymap* :watched watched)))
+    (setf (seat-xkb-seat seat) (fresh-xkb-seat)
+          (seat-eating-p seat) t)
+    seat))
+
+(defun hold-cancel-keys (seat)
+  "Make SEAT hold the binding objects the test cancel keys ask for in a mode, so
+a reconcile of SEAT in its mode creates none; return SEAT."
+  (hold-key (hold-key seat "F12" :held-f12) "Ctrl+F12" :held-ctrl-f12))
+
+(defun wm-with-new-window (seat)
+  "A WM with SEAT, an output river has sized, and one window river has just
+announced, so the ordinary steps of a manage sequence adopt the window, size it
+and send its focus on SEAT."
+  (let ((wm (make-test-wm :seats (list seat) :area '(0 0 100 50))))
+    (push (make-window :window :window-node) (wm-windows wm))
+    wm))
+
+(defun post-end-session (wm)
+  "Post to WM's mailbox the work a stop command does."
+  (post (wm-mailbox wm) (lambda () (end-session wm))))
+
+(test cancel-eating-only-armed-seats
+  (with-test-root ((test-keymap))
+    (let* ((*test-keymap* (test-keymap))
+           (armed (armed-seat :watched 64))
+           (unarmed (seat-in-mode '*test-keymap*))
+           (gone (armed-seat))
+           (wm (make-test-wm :seats (list armed unarmed gone))))
+      (setf (seat-xkb-seat unarmed) (fresh-xkb-seat))
+      (mark-seat-removed gone)
+      ;; exactly one cancel, on the armed seat's bindings-seat, and no watch: the
+      ;; applier clears eating-p itself, so clearing it first would send nothing
+      (is (equal (list (list :cancel-eaten (seat-xkb-seat armed)))
+                 (requests-sent *xkb-requests* (lambda () (cancel-eating wm)))))
+      (is (not (seat-eating-p armed)))
+      (is (eql 64 (seat-watched armed)))
+      (is (seat-eating-p gone) "a removed seat was cancelled")
+      ;; a second call has nothing left to cancel
+      (is (null (requests-sent *xkb-requests* (lambda () (cancel-eating wm))))))
+    ;; a failed send on one seat is contained: a warning, and the next armed seat
+    ;; still gets its cancel; neither is tried again
+    (let* ((failing (armed-seat))
+           (next (armed-seat))
+           (wm (make-test-wm :seats (list failing next)))
+           (sent (requests-sent *xkb-requests* (lambda () (cancel-eating wm))
+                                :signals '((:cancel-eaten 1)))))
+      (is (equal '(:cancel-eaten :warning :cancel-eaten) (kinds sent)))
+      (is (equal (list (seat-xkb-seat failing) (seat-xkb-seat next))
+                 (mapcar #'second (remove :warning sent :key #'first))))
+      (is (notany #'seat-eating-p (list failing next)))
+      (is (null (requests-sent *xkb-requests* (lambda () (cancel-eating wm))))))))
+
+(test end-session-marks-requested
+  (with-test-root ((test-keymap))
+    (let ((wm (make-test-wm)))
+      (is (null (wm-stopping wm)))
+      (is (null (requests-sent *manage-requests* (lambda () (end-session wm)))))
+      (is (eq :requested (wm-stopping wm)))
+      ;; a second call changes nothing, from any phase
+      (end-session wm)
+      (is (eq :requested (wm-stopping wm)))
+      (setf (wm-stopping wm) :leaving)
+      (is (null (requests-sent *manage-requests* (lambda () (end-session wm)))))
+      (is (eq :leaving (wm-stopping wm))))))
+
+(test stop-takes-two-sequences
+  (with-test-root ((test-keymap "Super+x" 'focus-next))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (armed-seat))
+           (wm (wm-with-new-window seat)))
+      (is (null (requests-sent *manage-requests* (lambda () (end-session wm))))
+          "end-session sent a request")
+      (is (eq :requested (wm-stopping wm)))
+      ;; first sequence: the cancel before any ordinary step's request, then the
+      ;; request for the next sequence, and no stop. Then the ordinary steps in
+      ;; their order: adopt the new window, make the seat's root key, size the
+      ;; window, send the seat's focus on it. Reconcile of the bindings-seat sends
+      ;; nothing: the seat is at root and not eating.
+      (is (equal '(:cancel-eaten :manage-dirty
+                   :set-tiled :use-ssd :get-binding :enable-binding
+                   :propose-dimensions :focus)
+                 (kinds (manage-sent wm))))
+      (is (eq :leaving (wm-stopping wm)))
+      (is (eq '*root-keymap* (seat-keymap seat)))
+      (is (not (seat-eating-p seat)))
+      ;; second sequence: stop and nothing after it
+      (is (equal '(:stop) (kinds (manage-sent wm))))
+      (is (eq :stopped (wm-stopping wm)))
+      ;; third: nothing
+      (is (null (manage-sent wm))))))
+
+(test stop-undoes-later-mode-message
+  (with-test-root ((test-keymap))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat))))
+      (setf (seat-xkb-seat seat) (fresh-xkb-seat))
+      (post-end-session wm)
+      (post (wm-mailbox wm) (lambda () (enter-mode seat '*test-keymap*)))
+      (let ((sent (kinds (manage-sent wm))))
+        (is (eq '*root-keymap* (seat-keymap seat)) "the later message left the mode in")
+        (is (eq :leaving (wm-stopping wm)))
+        (is (not (member :ensure-eaten sent)) "the mode reached river: ~S" sent)
+        (is (not (member :stop sent)))))))
+
+(test stopping-sequence-sends-only-stop
+  (with-test-root ((test-keymap "Super+x" 'focus-next))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (make-seat :seat-proxy))
+           (wm (wm-with-new-window seat)))
+      (setf (seat-xkb-seat seat) (fresh-xkb-seat))
+      (post-end-session wm)
+      (manage-sent wm)
+      (is (eq :leaving (wm-stopping wm)))
+      (is (seat-focus seat) "the seat focuses no window, so no step would send")
+      ;; a message may change the seat in the stopping sequence, but no ordinary
+      ;; step runs, so nothing reaches river but the stop: no binding, no size,
+      ;; no focus
+      (post (wm-mailbox wm) (lambda () (enter-mode seat '*test-keymap*)))
+      (is (equal '(:stop) (kinds (manage-sent wm))))
+      (is (eq '*test-keymap* (seat-keymap seat)) "the message did not run")
+      (is (eq :stopped (wm-stopping wm))))))
+
+(test contained-stop-failure
+  ;; (a) the cancel fails: a warning, still :leaving, the ordinary steps still run
+  ;; (reconcile-bindings makes the seat's root key), and the failed cancel is not
+  ;; tried again
+  (with-test-root ((test-keymap "Super+x" 'focus-next))
+    (let* ((*test-keymap* (test-keymap))
+           (seat (armed-seat))
+           (wm (make-test-wm :seats (list seat))))
+      (post-end-session wm)
+      (is (equal '(:cancel-eaten :warning :manage-dirty :get-binding :enable-binding)
+                 (kinds (manage-sent wm :signals '(:cancel-eaten)))))
+      (is (eq :leaving (wm-stopping wm)))
+      (is (eq '*root-keymap* (seat-keymap seat)))
+      (is (null (reconcile-sent wm)))))
+  (with-test-root ((test-keymap))
+    (let ((*test-keymap* (test-keymap)))
+      ;; (b) leave-every-mode fails: the seat stays in its eating mode, so the same
+      ;; sequence's reconcile arms eating again, after the cancel (C-203)
+      (let* ((seat (hold-cancel-keys (armed-seat)))
+             (wm (make-test-wm :seats (list seat))))
+        (post-end-session wm)
+        (call-with-definitions
+         (list (cons 'leave-every-mode
+                     (lambda (wm)
+                       (declare (ignore wm))
+                       (error "orrery test: leave-every-mode was made to fail."))))
+         (lambda ()
+           (is (equal '(:warning :cancel-eaten :manage-dirty :ensure-eaten)
+                      (kinds (manage-sent wm))))))
+        (is (eq :leaving (wm-stopping wm)))
+        (is (eq '*test-keymap* (seat-keymap seat)))
+        (is (seat-eating-p seat))))))
