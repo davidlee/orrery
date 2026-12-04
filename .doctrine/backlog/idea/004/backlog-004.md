@@ -19,3 +19,10 @@ It is state that must be drawn to be usable, like the insertion hint's
 lifetime (DEC-025) and the swap cursor (IDE-002). Design the three together
 once the WM can render markers (IDE-001, borders). DEC-020's single target
 resolver is where "N levels above this window" would be added.
+
+Note 2026-12-04 (SL-005 design): SL-005 builds the drawing pipeline (pictures,
+painter, decoration and shell surfaces; DEC-041, DEC-044) but draws only
+window rings and tab bars. Selection, the swap cursor (IDE-002) and the
+insertion hint (DEC-025) stay deferred so they can be designed together, as
+this idea asks. DEC-037's ring stack already has a place for unreserved focus
+and cursor rings.

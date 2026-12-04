@@ -6,3 +6,6 @@ A frame holds: its container (for reading rule, params and children within this 
 - Chrome reads only the stored plan, in render (DEC-032), never fresh-plan.
 - Visibility and the active child follow the primary seat's history, through SL-004's plan-inputs.
 - Code impact counts every plan reader after SL-004 lands: evaluate-cell, replan, fresh-plan, plan-neighbour, arrange-operations, render-operations, plan-placement, and tests using plan-literal or is-plan.
+
+
+Note 2026-12-04 (later in the same design run): the plan struct gains a third slot, the style it was evaluated with (DEC-041). The frame gains no identity field: tab bars are keyed by ordinal (DEC-042).

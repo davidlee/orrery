@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 49
+slug = "sl-005-governance-adr-004-and-cpt-004-revised-at-reconcile"
+title = "SL-005 governance: ADR-004 §2 and §6 and CPT-004 are revised by one revision at reconcile; the design lists the changes"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-005's decisions change the rule contract (ADR-004 §2: a reserve trait, a tabbed rule, a style input and insets) and the plan (ADR-004 §6 and CPT-004: a struct of windows, frames and style). DEC-025's revisit trigger and IDE-004's markers come into reach. REQ-021 bears on the chrome failure policy."
+choice = "The design lists the changes to ADR-004 §2, ADR-004 §6 and CPT-004. One revision record is written at reconcile, after the code exists. Until then the locked design is the authority for the difference. Dated notes go on DEC-025, DEC-035, DEC-036, DEC-038, IDE-001 and IDE-004 now. REQ-021 is not revised."
+alternatives = ["write and approve the revision before implementation (the ADR and design agree from the start, but a changed detail means revising the ADR twice)"]
+rationale = "The ADR then never describes unbuilt behaviour, and DEC-035 already set this timing for §6."
+consequences = ["reconcile owes: ADR-004 §2 gains the reserve trait, a tabbed row, the style input and insets; the overlay row is unchanged", "reconcile owes: ADR-004 §6 and CPT-004 describe the plan struct of windows, frames and style, against SL-004's revised §6 text", "DEC-045 is the record of how SL-005 meets REQ-021"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

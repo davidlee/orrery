@@ -14,3 +14,6 @@ State: one slot on the cell, three writers: the split command sets it, adopting 
 Deferred (user, 2026-12-04): once hints can be drawn on screen, reconsider a longer life (a hint that stays until its target is focused at an insert, or a timeout).
 
 Rejected for now: the next new window always consumes the hint wherever focus is (A; a forgotten hint acts out of sight); an unused hint persists (C; nothing shows it).
+
+
+Note 2026-12-04 (SL-005 design): SL-005 makes it possible to draw on screen, so the revisit trigger ('when hints are drawn') is in reach, but SL-005 does not draw the hint: it is a non-goal of that slice. The lifetime decided here stands until a slice draws the hint (IDE-004).

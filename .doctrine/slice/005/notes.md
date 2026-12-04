@@ -121,9 +121,18 @@ Disposed at run rev 28 as DEC-048: four levels; user stipulation — "no
 tests must break if I edit the default styles", so every test supplies its
 own style.
 
+## inq-governance settled; inquiry complete (2026-12-04)
+
+Disposed at run rev 29 as DEC-049: ADR-004 §2, §6 and CPT-004 are revised by
+one revision at reconcile. Dated notes added to DEC-025, DEC-035, DEC-036,
+DEC-038, IDE-001, IDE-004. Runbook steps inquire.knowledge and
+inquire.scope attested (rev 30, 31); `slice-005.md` rewritten against
+DEC-035..DEC-049. All 14 questions resolved. Awaiting the user's
+`sufficiency-accepted` to move to drafting.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 28; frontier inq-governance, the last) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 31; inquiry complete, awaiting sufficiency-accepted) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -144,6 +153,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 28; frontier inq-governanc
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-governance — the last open question
+- sufficiency-accepted (user) — then drafting
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

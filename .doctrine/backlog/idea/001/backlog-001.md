@@ -172,3 +172,9 @@ cycling) works with no overlay.
 SL-002 design, Super+Tab MRU example (2026-12-03). Broadened to chrome by
 the rendering prototype (2026-12-04), at the user's request after SL-004's
 design inquiry.
+
+Note 2026-12-04 (SL-005 design): SL-005 delivers window rings, gaps and tab
+bars from this idea, on a general pipeline (a chrome item is an anchor and a
+picture; DEC-041). Still open here: focus rect beyond ring colours, selection,
+switcher, key help. The prototype's buffer handling destroys a buffer before
+its replacement's synced commit lands; DEC-044 replaces it.

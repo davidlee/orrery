@@ -49,32 +49,43 @@ testable without a compositor).
 
 ## Scope & Objectives
 
-- **Borders.** Every visible tiled window gets a border from `set_borders`:
-  one style for the focused window, one for the rest. Width and colours are
-  configuration (Lisp specials, like `*resize-step*`).
-- **Gaps.** Inner gaps (between tiles) and outer gaps (at the area's edge),
-  configurable. The plan insets tiles so a border never overlaps a
-  neighbour, which the prototype showed it does today.
-- **Server-side decorations.** Send `use_ssd` (and `set_tiled`, as now) so
-  clients that support it drop their own title bars. Honour
-  `decoration_hint` for clients that only do CSD.
-- **Container geometry in the plan.** The evaluator publishes container
-  entries (rect, rule, active child) beside window entries, so chrome reads
-  container rects instead of reconstructing them (IDE-001, consequence 1).
-- **Chrome space from the rule.** A rule that draws a bar reserves its strip,
-  from a value the drawing reads too; nothing is measured at draw time
-  (IDE-001, consequence 2; umbriel `tabBarReserve`).
-- **Chrome as data.** A pure function from plan (and titles, focus,
-  configuration) to desired chrome, and a reconcile of desired against live
-  chrome into operations: create, redraw, move, hide, destroy (IDE-001,
-  consequence 3; the `binding-operations` pattern). L2 applies them in the
-  render sequence.
-- **The drawing layer.** wl_shm buffers, cairo through CFFI, shell surfaces
-  and their nodes; `wl_compositor` and `wl_shm` bound at connect. Redraw
-  only when a chrome item's picture changes.
-- **Tab bars** for `overlay` containers (OQ-5): one tab per child, the active one
-  marked, the title of a window child as its label. Window titles are
-  stored on the window (river's `title` event).
+- **Borders.** Every tiled window with area gets a stack of rings, drawn by
+  orrery on four decoration surfaces (DEC-037, DEC-038), not `set_borders`.
+  Each ring has a width and an active and an inactive colour; the default
+  style has an inner and an outer ring.
+- **Gaps.** An inner gap between neighbouring border boxes and a padding per
+  side at the area's edge (DEC-037). The evaluator insets tiles after
+  rounding, so borders never overlap a neighbour.
+- **Server-side decorations.** Send `use_ssd` once at adoption for every
+  window, beside `set_tiled`. `decoration_hint` is not read (DEC-046).
+- **A `tabbed` rule.** `overlay` stays bare (monocle). `tabbed` is a second
+  rule on the same placement function that reserves a tab strip and joins
+  `*rules*` (DEC-039).
+- **Configuration.** One `*style*` value (gap, padding, rings, bar height,
+  tab colours, font) and a `set-style` command that requests a manage
+  sequence (DEC-047).
+- **Container geometry in the plan.** The plan becomes a struct: window
+  entries, container frames (rect, visibility, active child) and the style
+  it was evaluated with (DEC-035, DEC-041). Chrome reads only the plan.
+- **Chrome space from the rule.** A rule may declare a `reserve` trait; the
+  evaluator applies it and records the strip in the frame (DEC-036).
+  Nothing is measured at draw time.
+- **Chrome as data.** A pure `desired-chrome` from the plan, titles and
+  focus to items that each carry an anchor and a picture (a list of fill
+  and text steps), and a pure `chrome-operations` from live and desired
+  items to destroy, create, move and draw (DEC-041, DEC-043). There is no
+  hide operation. L2 applies them in the render sequence, preparing every
+  buffer before any synced commit (DEC-045).
+- **The drawing layer.** Thin cairo and shared-memory bindings in L0; in L2
+  a painter (picture to pixels, no Wayland) and an applier that owns
+  decoration and shell surfaces and their buffers; `wl_compositor` and
+  `wl_shm` bound at connect. A replaced buffer is destroyed once released
+  (DEC-044). Redraw only when an item's size or picture changes.
+- **Tab bars** for `tabbed` containers, on shell surfaces: one equal-width
+  tab per child, three states, always drawn even with one tab. A window
+  child's label is its title; a container child's is its active
+  descendant's title and ` +N`. Nested bars stack; the strip shares the
+  window's rings (DEC-040). Titles and app ids are stored on the window.
 - **Hidden tabs stay mapped** (decided 2026-12-04, user): an inactive tab
   keeps its size, so switching tabs never resizes a window (umbriel's
   choice). Research found this already holds on river: orrery proposes a
@@ -82,9 +93,9 @@ testable without a compositor).
   (`research.md`, cross-thread finding 1). The slice keeps it true under
   the reserved strip and proves it with a test.
 - **Chrome identity without container ids.** Stable ids are deferred
-  (IMP-029, OQ-2), so chrome must find its container again after an edit by
-  other means (for example its place in the tree or the windows it holds).
-  Design chooses; an edit may cost a redraw, never a leaked surface.
+  (IMP-029, OQ-2). Ring strips are keyed by window and edge; tab bars by
+  ordinal, the n-th visible bar in plan order (DEC-042). An edit may cost a
+  redraw, never a leaked surface.
 
 ## Non-Goals
 
@@ -94,7 +105,10 @@ testable without a compositor).
 - Overlays: the switcher carousel and key help (IDE-001's overlay half).
 - Pointer input on chrome: clicking or scrolling tabs, dragging windows into
   tab groups.
-- Per-window title bars on decorations (`get_decoration_above`).
+- Title bars drawn by orrery. Decoration surfaces carry ring strips only.
+- Tab stepping commands (IMP-032) and window rules (IMP-033).
+- Smart gaps (IDE-005), fullscreen kinds (IMP-030), panel-bar space
+  (IMP-031).
 - Stable container ids (IMP-029; OQ-2).
 - Rounded corners (OQ-3).
 - Pango: ellipsis, shaping and font fallback. Labels clip with cairo's toy
@@ -107,20 +121,24 @@ testable without a compositor).
 
 Coarse; design owns the exact set.
 
-- `src/model/plan.lisp` — container entries; chrome as data; chrome
-  operations.
-- `src/model/builtin-rules.lisp`, `src/model/rule.lisp` — gaps, the strip a
-  tabbed rule reserves, hidden-but-mapped tabs.
+- `src/model/plan.lisp` — the plan struct, frames, style; insets and the
+  reserve trait in the evaluator; every plan reader.
+- `src/model/builtin-rules.lisp`, `src/model/rule.lisp` — the `reserve`
+  trait and the `tabbed` rule.
 - `src/model/geometry.lisp` — insets.
-- `src/model/tree.lisp` — container identity (if OQ-2 puts it here).
-- `src/model/chrome.lisp` (new, likely) — desired chrome, reconcile.
+- `src/model/style.lisp` (new, likely) — the style and ring values.
+- `src/model/chrome.lisp` (new) — pictures, `desired-chrome`,
+  `chrome-operations`.
 - `src/foreign/` — cairo and libc (memfd, mmap) bindings.
-- `src/wm/wm.lisp`, `src/wm/chrome.lisp` (new, likely) — surfaces, buffers,
-  the chrome applier in `render`; titles and decoration hints on the window.
-- `src/river/river.lisp` — title and decoration-hint events.
+- `src/wm/paint.lisp`, `src/wm/chrome.lisp` (new) — the painter; surfaces,
+  buffers and the chrome applier in `render`.
+- `src/wm/wm.lisp`, `src/wm/cell.lisp` — title and app-id slots; `use_ssd`
+  at adoption; `*style*`; `tabbed` in `*rules*`.
+- `src/river/river.lisp` — title and app-id events; buffer release.
 - `src/session/session.lisp` — bind `wl_compositor`, `wl_shm`.
+- `src/commands/commands.lisp` — `set-style`.
 - `src/packages.lisp`, `orrery.asd` — exports and components.
-- `t/` — unit tests for the pure parts; a thin headless test.
+- `t/` — unit tests for the pure parts; painter tests; a thin headless test.
 - `README.md` — configuration.
 
 ## Risks, assumptions and open questions
@@ -133,32 +151,36 @@ Coarse; design owns the exact set.
 - **OQ-2 — stable container ids: here or first?** Answered 2026-12-04
   (user): deferred. IMP-029 stays in the backlog; chrome works without them.
 - **OQ-3 — rounded corners.** Answered 2026-12-04 (user): out for now.
-  `set_borders` draws square corners; round needs drawn borders and
-  clipping.
-- **OQ-4 — where does a tab bar go when an `overlay` container's active
-  child is itself a container?** Open; design's. The prototype draws no bar
-  then.
-- **OQ-5 — "tabbed" as a new rule, or `overlay` with a bar?** Answered
-  2026-12-04 (user): `overlay` gets the bar. PRD-001 wants a one-tab
-  container to stay visibly a container (REQ-025's one-member case).
+- **OQ-4 — where does a tab bar go when the active child is itself a
+  container?** Answered in design (DEC-040): the bar belongs to the tabbed
+  frame; nested tabbed frames stack their strips.
+- **OQ-5 — "tabbed" as a new rule, or `overlay` with a bar?** First answered
+  `overlay` gets the bar (DEC-033); revised in design 2026-12-04 (user):
+  `tabbed` is its own rule and `overlay` stays bare (DEC-039).
 - **Risk: protocol errors kill the connection.** A missed commit after
-  `sync_next_commit` is fatal. The applier must hold the ordering, and the
-  headless test must cover it.
+  `sync_next_commit` is fatal. DEC-045 makes one function send sync and
+  commit with no fallible work between; the headless test covers it.
 - **Risk: CSD-only clients.** `use_ssd` has no effect on them; their title
-  bar stays, and borders sit around it.
+  bar stays, and rings sit around it. Accepted (DEC-046).
 - **Evidence and inference:** IDE-001 separates the prototype's observations
   from its inferences; design should treat the inferences as proposals.
 
 ## Verification intent
 
-- L1 unit tests: gaps and insets; container entries in the plan; the reserved
-  strip; desired chrome from a plan; reconcile (create, redraw, move, hide,
-  destroy) over live and desired chrome; hidden tabs keep their size.
-- Property tests where they fit, e.g. chrome reconcile reaches the desired
-  set from any live set.
-- Headless integration, kept thin: borders and a tab bar draw with no
-  protocol error across tab switches and tree edits; a grim screenshot as a
-  by-hand check, like the prototype's.
+Decided in design as DEC-048.
+
+- L1 unit tests and properties: layout with a style (insets, padding, the
+  reserved strip; a zero style reproduces today's plans; neighbouring
+  border boxes are exactly the inner gap apart); frames and style in the
+  plan; desired chrome from a plan; `chrome-operations` (destroy, create,
+  move, draw); a tab switch proposes the same sizes.
+- Painter tests: paint a picture into an in-memory cairo image and read
+  pixels.
+- Headless integration, one test: gaps and a tabbed container through tab
+  switches and tree edits, the WM still connected.
+- One human look at a live session.
+- No test depends on the default style (user, 2026-12-04): each supplies
+  its own.
 - `just` test and lint gates green with zero warnings (POL-001).
 
 ## Summary
