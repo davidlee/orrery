@@ -19,12 +19,17 @@ note = """
 Sequencing pass over SL-006 plan.toml (PHASE-01..06), commitment-ledger.toml needs (scripted check: every need's earliest phase <= its commitment's latest; only deferred C-195 unphased, by design), design.md, and the tree: orrery.asd load order (src and t), justfile/lint.lisp, src/packages.lisp facade and t/layers.lisp *facade-exports*, stopping-p callers (src/wm/wm.lisp only), Super+Tab readers (t/bindings.lisp default-keys, t/commands.lisp:524, both rewritten in PHASE-06 with the rebind), river_xkb_bindings_v1 XML v3 in river 0.5.2 and the generated seat requests present in the ASDF cache (ASM-002 low risk), bind-global caps at XML version, t/fixtures, t/seat, t/cell, t/headless, t/arrangement helpers. Findings F-1..F-5.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-pass after revision: plan.toml (order 01,02,03,04,07,05,06), plan.md, commitment-ledger.toml re-pointing; tree checks: t/tree-literal.lisp recorder mechanism, wm slot types, make-test-wm. F-1..F-5 verified; no new defects."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-006"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-04/EX-6: requests-sent cannot move to t/fixtures.lisp — its macro loads later"
 detail = """
@@ -32,14 +37,27 @@ Expected: PHASE-04/EX-6 and VT-2 (test_file t/fixtures.lisp) can end green with 
 Observed: requests-sent (t/cell.lisp:539-555) is built on the macro WITH-RULE-FUNCTIONS, defined in t/tree-literal.lisp:100 (call-with-rule-functions at :84). orrery.asd loads orrery/tests serially: package, fixtures, layers, tree-literal, ... (orrery.asd, orrery/tests :components). In t/fixtures.lisp the macro is not yet defined, so the form compiles as a function call whose first argument is an illegal function call: compile error, just lint and just test fail. t/fixtures.lisp:1-3 states the constraint: "Loaded first among the unit tests, so it uses no test macro".
 Remedy (pick one in the plan, so the executor does not improvise): move call-with-rule-functions and with-rule-functions into t/fixtures.lisp ahead of requests-sent (they use nothing test-specific), or place the shared recorder in t/tree-literal.lisp or a new file loaded after it and before t/seat.lisp, and update VT-2's test_file to match.
 """
+disposition = "fix-now"
+response = "requests-sent moves to new t/requests.lisp, loaded after t/tree-literal.lisp (PHASE-04/EX-6); PHASE-04/VT-2 now checks that file."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "requests-sent moves to new t/requests.lisp, loaded after t/tree-literal.lisp (PHASE-04/EX-6); PHASE-04/VT-2 now checks that file."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-6 puts requests-sent in new t/requests.lisp loaded right after t/tree-literal.lisp (where with-rule-functions is defined, :100); VT-2 test_file updated. The recorder swaps fdefinitions (call-with-rule-functions, t/tree-literal.lisp:84), so it covers the generated xkb requests as it already covers rwm ones."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-03..05 unit harness: no step gives test WMs a test root keymap, an xkb-bindings value or a manager"
 detail = """
@@ -50,14 +68,27 @@ Observed in the tree:
 3. wm-xkb-bindings (src/wm/wm.lisp:44) and wm-manager (:25) have no initform; make-test-wm (t/fixtures.lisp:25-44) sets neither. reconcile-xkb-seats' get_seat and manage's reconcile-bindings evaluate (wm-xkb-bindings wm) before any recorder intercepts the request, and PHASE-05's stop/manage_dirty need (wm-manager wm): unbound-slot errors. No unit test calls manage today (grep), so this is new ground.
 Remedy: add to PHASE-03 (or PHASE-04) an exit for the fixture change: make-test-wm takes a root keymap (bound around the call or via a with- helper) and placeholder xkb-bindings/manager values; seat-holding gains a root/mode choice. Then PHASE-05/EX-5's recorder covers stop, manage_dirty and the binding requests reconcile-bindings sends.
 """
+disposition = "fix-now"
+response = "PHASE-03/EX-9: seat-holding stays at root, unit tests let-bind *root-keymap*. PHASE-04/EX-12: make-test-wm gains stand-in manager and xkb-bindings (VT-5)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-9: seat-holding stays at root, unit tests let-bind *root-keymap*. PHASE-04/EX-12: make-test-wm gains stand-in manager and xkb-bindings (VT-5)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-9 and VT-4 keep seat-holding at root and let-bind *root-keymap*; PHASE-04/EX-12 and VT-5 give make-test-wm stand-in manager and xkb-bindings. The wm slots are untyped (src/wm/wm.lisp:25,44), and every request on them goes through the recorder, so any stand-in works, provided each test records every request manage sends. PHASE-05/EN-1 gates on EX-12."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/EX-10: wtype-modifiers-update needs an observer of modifiers_update; EX-7's harness has none"
 detail = """
@@ -65,14 +96,27 @@ Expected: the harness pieces a test uses land with or before it (PHASE-04/EX-7 l
 Observed: EX-10 asks the test to see "the seat's modifiers record Super down and then up" from one gesture. EX-7 makes a gesture one wtype run "with no pauses between steps", and the seat's modifiers slot holds only the last update (design sec-03 slot table: "last new bits from modifiers_update"). So reading seat state after the gesture sees only "up"; "down" is observable only by recording each event. The headless observer (t/headless.lisp:246-271) records window dimensions and manage_start only; PHASE-05/EX-6 extends it (finished), PHASE-04 does not.
 Remedy: add to PHASE-04/EX-7 an observer :after method on river-xkb-bindings-seat-v1-modifiers-update recording each new value (the observer's pattern at t/headless.lisp:262-271), or restate EX-10's evidence as something a final read can show.
 """
+disposition = "fix-now"
+response = "PHASE-07/EX-1: the headless observer records each modifiers_update (observer-modifiers); PHASE-07/VT-1, VT-2 check it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-1: the headless observer records each modifiers_update (observer-modifiers); PHASE-07/VT-1, VT-2 check it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-1 adds observer-modifiers recording each modifiers_update; EX-4 reads the observer, and its control checks that nothing is recorded when nothing is watched. Harness and test land in the same phase."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04 is two phases' work: L2 applier + river handlers, then the headless harness and mode tests"
 detail = """
@@ -80,23 +124,49 @@ Expected: each phase executable in one sitting.
 Observed: PHASE-04 has 11 exits spanning: the ASM-002 build check, reconcile-xkb-seats and its shared applier, a manage reorder, reap ordering, two river handlers, a recorder move with a signature change (and its t/cell.lisp callers), seven unit cases, a headless harness rework (gesture replacing press's argument builder, with-saved-values replacing with-saved-root-keymap at its callers), three headless tests each with a mutant-run control, and the ASM-001 settle with a /consult stop. PHASE-03 is large too but one subject.
 Natural seam: PHASE-04a = EX-1..EX-6 (unit-tested; ends green alone since nothing headless changes) and PHASE-04b = EX-7..EX-10 (harness + headless; needs only 04a). The split also lets the ASM-001 /consult stop land on a small phase. Ids are immutable, so this is an append (new phase id), with PHASE-05/EN-1 re-pointed.
 """
+disposition = "fix-now"
+response = "PHASE-04 split: EX-7..10 and VT-3, VT-4 superseded/waived and moved to PHASE-07/EX-1..4, VT-1, VT-2; execution order 01, 02, 03, 04, 07, 05, 06."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04 split: EX-7..10 and VT-3, VT-4 superseded/waived and moved to PHASE-07/EX-1..4, VT-1, VT-2; execution order 01, 02, 03, 04, 07, 05, 06."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Split checked: PHASE-04 keeps EX-1..6, 11 and 12, which are unit-tested; the existing headless suite runs the new manage order under EX-11. PHASE-07 (EN-1: PHASE-04 complete) lands gesture, with-saved-values and the observer (EX-1) with t/modes.lisp (EX-3, EX-4). PHASE-05/EN-1 and PHASE-06/EN-1 name PHASE-07's pieces. The ledger re-points C- satisfied_by and gated_by to PHASE-07, and no live reference to the superseded PHASE-04/EX-7..10 or VT-3/4 remains."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Parallel candidate: PHASE-02's switch.lisp needs nothing from PHASE-01"
 detail = """
 Observed: PHASE-02/EX-4 (src/model/switch.lisp: pending-switch, start-switch, switch-step, switch-forget, effective-history) uses only window lists; PHASE-02/EN-1 gates on PHASE-01's keymap options, which only mode.lisp (EX-1..EX-3) reads. The commitment ledger's needs agree (no C- for the switch needs a keymap commitment). Under /dispatch, switch.lisp can run beside PHASE-01. Serial execution loses nothing; note only.
 """
+disposition = "aligned"
+response = "plan.md already listed switch.lisp as a parallel candidate; PHASE-07's harness is now listed too."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "plan.md already listed switch.lisp as a parallel candidate; PHASE-07's harness is now listed too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "plan.md lists switch.lisp and PHASE-07's harness as parallel candidates."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

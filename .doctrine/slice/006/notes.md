@@ -189,6 +189,24 @@ User rule from this exchange: no test may depend on the default config
   sec-04 `Seat.zig:804` → 807, `Seat.zig:933-965` → ~940-969,
   `KeyboardGroup.zig:339-343` → 354-357 (eaten key). DEC-056's note
   corrected now.
+- Commitment ledger: 203 rows (195 proportionate, 7 deferred to
+  reconcile/close, 1 weak: C-81, no test drives river's event order
+  within one sequence).
+- Plan reviews RV-024 (commitments, 6 findings) and RV-025 (sequencing,
+  5 findings): all integrated, all verified, both concluded. PHASE-04
+  split; PHASE-07 added. Execution order is plan.toml array order:
+  01, 02, 03, 04, 07, 05, 06. Superseded criteria keep their ids
+  (PHASE-04 EX-7..10; VT-3, VT-4 waived).
+- For phase-plan: unit tests that call manage on make-test-wm's stand-in
+  manager/xkb-bindings must record every request manage sends
+  (RV-025 F-2 verify note).
+- Design gaps closed in criteria, not design: defkeymap options test,
+  reap order, watch-on-change; shipped Super+Tab/Super+Escape by VA
+  (PHASE-06/VA-1); one-keyboard-group limit documented in
+  modifiers-changed's docstring; facade names chosen in PHASE-06.
+- Reconcile list: four stale river cites (above); sec-04 manage order
+  omits leave-for-stop (sec-07 authoritative); t/mode.lisp vs
+  t/modes.lisp names are easily confused.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

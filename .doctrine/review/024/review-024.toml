@@ -17,74 +17,157 @@ act = "conclude"
 role = "raiser"
 note = "Commitments pass complete: 202 quotes verified verbatim by script; sec-07, sec-05 and the two review rows read in full against plan criteria; 6 findings (5 minor, 1 nit); no blocker or major."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All six findings verified against the revised plan; quotes verbatim, no dangling or unproven criteria."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-006"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "C-122: second sentence of the quote has no criterion (a mode change in the stopping sequence reaches nothing)"
 detail = "C-122 (sec-07) quotes: 'In the stopping sequence a message may still change a mode, but no reconcile runs, so nothing reaches river.' Satisfied by PHASE-05/EX-5, whose only mode-entering case is 'a message later in the same mailbox than end-session that enters a mode is undone in the first'. That is the first sentence of the quote. No criterion has a message entering a mode during the :leaving (or :stopped) sequence and asserts that nothing is sent after stop. EX-5 says only 'the second sends stop and nothing after it'. Add that case to PHASE-05/EX-5 (and VT-1 expects), or record the second sentence as covered by the 'nothing after stop' assertion with a variance note."
+disposition = "fix-now"
+response = "New test stopping-sequence-sends-only-stop in PHASE-05/EX-5, named in PHASE-05/VT-1."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test stopping-sequence-sends-only-stop in PHASE-05/EX-5, named in PHASE-05/VT-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "C-95: secondary-seat clause is unproven and unstated in any criterion"
 detail = "C-95 (sec-05) quotes: 'A secondary seat's preview moves that seat's focus only (Codex warm-up 4). This slice does not change which seat the plan follows.' The ledger note calls the hidden-tab preview 'essential (F-10)', but PHASE-03/EX-7 tests only the primary seat (fresh plan shows the hidden window; seat-focus returns it). PHASE-03/EX-5 states 'plan-inputs still follows the primary seat' with no test, and PHASE-03/VA-1 does not check it. The secondary-seat half (preview moves that seat's focus and leaves the plan alone) has no test and no wording in any criterion. Add a secondary-seat case to EX-7 or a VA-1 check, or downgrade the claim honestly."
+disposition = "fix-now"
+response = "PHASE-03/EX-10 adds secondary-seat-preview-moves-focus-only; PHASE-03/VT-5 checks it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-10 adds secondary-seat-preview-moves-focus-only; PHASE-03/VT-5 checks it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "C-109: passthrough 'Escape and Ctrl+g reach the window' / 'one binding object' not shown by PHASE-06/EX-6"
 detail = "C-109 (sec-06) quotes: 'In passthrough the seat holds one binding object, Super+Escape. ... Nothing is eaten, and there are no cancel keys, so Escape and Ctrl+g reach the window too. Only Super+Escape leaves.' PHASE-06/EX-6 passthrough test: 'a root-bound test key does not fire, text reaches the window, the toggle key leaves; control: the same key fires at root'. It does not assert that the configured cancel keys (F12 / Ctrl+F12 under with-saved-values, per PHASE-04/EX-8) reach the window and leave the mode untouched in passthrough, which is the one behaviour that distinguishes ':cancel nil' from a default keymap; nor that no other key leaves. PHASE-01/EX-3 covers cancel-p NIL only at the L1 value level. Add to EX-6: type a test cancel key in passthrough, the key reaches the window and the mode persists."
+disposition = "fix-now"
+response = "PHASE-06/EX-6 passthrough: a text *cancel-keys* key reaches the window, seat stays in passthrough, one binding object."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-6 passthrough: a text *cancel-keys* key reaches the window, seat stays in passthrough, one binding object."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "C-174: 'negative control or a reason it needs none' is not met by PHASE-04/EX-10, PHASE-06/EX-3, and the ledger omits PHASE-04/EX-6, PHASE-05/EX-5"
 detail = "C-174 (sec-08) quotes: 'Each new test has a negative control, or a reason it needs none.' satisfied_by lists PHASE-04/EX-9, PHASE-05/EX-7, PHASE-06/EX-6, PHASE-01/EX-5, PHASE-02/EX-5, PHASE-03/EX-6. (1) PHASE-04/EX-10 (wtype-modifiers-update, a new headless test) states neither a control nor a reason it needs none. (2) PHASE-06/EX-3 states 'seen red before green' only; same for PHASE-04/EX-6 and PHASE-05/EX-5, which are new tests but are absent from C-174's satisfied_by. Either add them to satisfied_by (red-before-green is the plan's stated unit-level control) or add the missing reason to EX-10."
+disposition = "fix-now"
+response = "PHASE-07/EX-4 adds the nothing-watched control; PHASE-06/EX-3 states red-first as control; C-174 satisfied_by adds PHASE-04/EX-6, PHASE-05/EX-5, PHASE-06/EX-3, PHASE-07/EX-4."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-4 adds the nothing-watched control; PHASE-06/EX-3 states red-first as control; C-174 satisfied_by adds PHASE-04/EX-6, PHASE-05/EX-5, PHASE-06/EX-3, PHASE-07/EX-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/VT-1, PHASE-04/VT-1, PHASE-05/VT-1 prove a many-commitment exit by API-name keywords, not mandated test names"
 detail = "PHASE-03/EX-6 satisfies 35 commitments and lists about 14 distinct behaviours (one-shot leaves before command, sticky stays, known/unknown on-release entry, fast tap as one batch, rejected enter-keymap at root and in a mode, seat removal drops switch, forget-window, ...). Its proof PHASE-03/VT-1 has 'expects: the EX-6 transitions' and keywords that are function names (enter-mode, leave-mode, unbound-key, ...). A file that merely calls those functions passes the keyword floor without the fast-tap-batch, unknown-stays or dropped-and-rewatched cases. Contrast VT-2/VT-3/VT-4 in the same plan, which mandate test names. Same pattern: PHASE-04/VT-1 (EX-2, EX-6: known four-row table, one watch per mask change) and PHASE-05/VT-1 (EX-5: three manage calls, contained failure). The VA-2 checks 'new test names appear in the output' but does not list the names, and VA-2 proves EX-7/EX-8 only, not EX-6. Mandate the test names in VT-1 keywords (as VT-2 does) or have VA-2 enumerate them."
+disposition = "fix-now"
+response = "Test names mandated: PHASE-03/EX-6 (14), PHASE-04/EX-6 (6), PHASE-05/EX-5 (5); VT keywords are those names. EX-6 not split."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test names mandated: PHASE-03/EX-6 (14), PHASE-04/EX-6 (6), PHASE-05/EX-5 (5); VT keywords are those names. EX-6 not split."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "PHASE-05/EX-6 proof keywords omit the session split; C-125 re-arm outcome and C-85 slot types not stated"
 detail = "Three small wording gaps. (a) PHASE-05/EX-6 asserts 'call-with-session splits into its river, orrery and directory parts' (C-169); its proof PHASE-05/VT-2 keywords are only 'defun inject-keymap-failure' and 'observer-finished', so the split is unproven by the floor. (b) The design after C-125 says 'If leave-every-mode failed for a seat, that seat is still in its eating mode, so reconcile-xkb-seats re-arms eating later in the same sequence. The outcome is the same bounded cost'. No row quotes this, and PHASE-05/EX-5 asserts only 'ordinary steps still run', not that eating is re-armed (the documented bounded cost). (c) C-85 quotes the pending-switch defstruct with ':type list' / ':type (integer 0)' slots and position default 1; PHASE-02/EX-4 says only 'read-only snapshot and position, constructor %make-pending-switch'."
+disposition = "fix-now"
+response = "PHASE-05/EX-6 names call-with-session-directory (VT-2); new row C-203 satisfied by PHASE-05/EX-5 contained-stop-failure; C-85 slot types/defaults in PHASE-02/EX-4."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-6 names call-with-session-directory (VT-2); new row C-203 satisfied by PHASE-05/EX-5 contained-stop-failure; C-85 slot types/defaults in PHASE-02/EX-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked in plan.toml and commitment-ledger.toml."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
