@@ -73,7 +73,7 @@ through ordinary arguments so a deliberately bad one is no compile-time error."
 
 ;;; prepare-buffer's limits
 
-(defun error-text (calls)
+(defun escaped-error-text (calls)
   "The condition text of the error CALLS end with; nil when none escaped."
   (second (first (calls-named :error calls))))
 
@@ -81,7 +81,7 @@ through ordinary arguments so a deliberately bad one is no compile-time error."
   "True when CALLS are one escaped error and nothing else, its text containing
 FRAGMENT."
   (and (= 1 (length calls))
-       (let ((text (error-text calls)))
+       (let ((text (escaped-error-text calls)))
          (and text (search fragment text) t))))
 
 (defun ends-in-error-p (fragment calls)
@@ -118,7 +118,7 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
     (is (null (calls-named :create-pool calls))
         "the failed memfd_create ends the allocation")
     (is (ends-in-error-p "memfd_create" calls)
-        "the failed memfd_create signals: ~S" (error-text calls))))
+        "the failed memfd_create signals: ~S" (escaped-error-text calls))))
 
 ;;; emit-buffer
 
