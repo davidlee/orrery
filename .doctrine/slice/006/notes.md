@@ -210,7 +210,7 @@ User rule from this exchange: no test may depend on the default config
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 45; RV-023 stale, F-4..F-10 answered, awaiting Codex verify) · 49898717
+fresh-as-of: 2026-12-04 · ready (design locked run rev 56; plan 7 phases; RV-023/024/025 concluded) · 93ea9eee
 
 ### Produced
 - design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
@@ -237,13 +237,9 @@ fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 45; RV-023 s
   fails (§ Review pass RV-023 above)
 
 ### Open
-- RV-023 F-4..F-10: Codex (raiser) to verify or contest; then raiser
-  re-concludes the pass (ledger reports it stale against current content)
-- runbook review.passes: notes statement after the last pass
-- section-reviewed (user) for sec-01..sec-09; review-disposed;
-  design-accepted; then the Locked exit (/design residue)
-- ASM-001 — wtype -m yields modifiers_update (first headless run)
-- ASM-002 — generated bindings-seat names (after a build)
+- next: /phase-plan PHASE-01 → /execute (order 01, 02, 03, 04, 07, 05, 06)
+- ASM-001 (PHASE-07/EX-4) and ASM-002 (PHASE-04/EX-1): settle empirically;
+  failure → /consult
+- reconcile list in § Planning (stale river cites, sec-04 manage order)
 - DEC-060 — governance owed at reconcile (PRD-001, PRD-002 revisions;
-  SL-002 DEC-004/005/010 notes, plus a DEC-056 note on X1) and IMP-006 at
-  close
+  SL-002 DEC-004/005/010 notes) and IMP-006 at close
