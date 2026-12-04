@@ -1,0 +1,4355 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "87340051d845"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "a564f6df4935"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "32967b916638"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "56ea02fc627d"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "95aa77156f38"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "881cafc27cb9"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "b67619f15712"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "b45d27fbae77"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "c8fd0850ef37"
+
+[[extracted]]
+section = "sec-10"
+fingerprint = "7be19437caa1"
+
+[[extracted]]
+section = "sec-11"
+fingerprint = "456ef5b9f57e"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **Gaps.** Neighbouring windows are an *inner gap* apart, and a
+  *padding* per side separates them from the edge of the area (DEC-037).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **Borders.** Every tiled window with area has a stack of *rings*,
+  each with a width and a colour for the focused and the unfocused
+  state. orrery draws them (DEC-038).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **No client title bars.** `use_ssd` is sent once when a window is
+  adopted (DEC-046).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **Tabs.** `tabbed` lays its children out as `overlay` does, below a
+  reserved strip that holds one tab per child. `overlay` stays bare
+  (DEC-039, DEC-040).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **Style.** One value, `*style*`, holds every size, colour and font.
+  `set-style` changes it and the change shows at once (DEC-047).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**How it is built.** The layout decides all chrome geometry; nothing is
+measured when drawing. Chrome is then decided as data, compared with
+what is on screen, and only the difference is sent.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **style → evaluate → plan.** The evaluator is the only reader of
+  `*style*`, once per arrange. It insets tiles, reserves tab strips, and
+  publishes the style it used in the plan (DEC-036, DEC-041).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **plan → desired-chrome.** `desired-chrome` reads the stored plan and
+  nothing else about layout. It returns *chrome items*: each has a key,
+  a position, a size and a *picture*, a list of fill and text steps
+  (DEC-041).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **live → chrome-operations.** `chrome-operations` compares the items
+  on screen with the desired ones and returns destroy, create and
+  update operations (DEC-043, DEC-051).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **applier → live.** The applier is the only writer of the live table.
+  It records an item only after its surface has the item's content.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**Boundary.** River owns surfaces, composition and frame timing. It
+moves and hides a window's decorations with the window. orrery owns the
+tree, the plan, the style and the pixels of its chrome surfaces. Every
+decision is a pure function in `orrery.model` (L1, ADR-003).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+`orrery.foreign` (L0) gains thin cairo and shared-memory bindings.
+`orrery.wm` (L2) gains the painter, the chrome applier and its state,
+which belongs to the WM thread (ADR-002). All chrome requests are sent
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+which belongs to the WM thread (ADR-002). All chrome requests are sent
+in the render sequence and take effect with the window positions at
+`render_finish` (REQ-022).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**Not in this slice** (see the slice scope): container selection
+(IDE-004), the swap cursor (IDE-002), drawing the insertion hint
+(DEC-025), overlays such as a switcher, pointer input on chrome, title
+bars drawn by orrery, tab stepping commands (IMP-032), window rules
+(IMP-033), smart gaps (IDE-005), rounded corners, Pango text, floating
+windows, fullscreen, several outputs.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| area | The rect windows are laid out in: the output, as today. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| padding | Space inside the area's edge, one integer per side. It may be negative. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| padded area | The area inset by the padding. The root container is laid out in it. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| tile | The rect a rule gives a child, rounded edge by edge. Tiles partition the padded area. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| inner gap | The distance between neighbouring border boxes, an integer `i`. Each tile gives up `⌊i/2⌋` on its left and top and `⌈i/2⌉` on its right and bottom. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| border box | A window's tile inset by its share of the inner gap. The outside of the window's outermost reserved ring. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| ring | One band of a window's border: a width, an active colour (the window is focused) and an inactive colour. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| reserved ring | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| window rect | The border box inset by the reserved ring widths. The size orrery proposes to the client; the rect of the window's plan entry. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| frame | A container's entry in the plan: its rect, its reserved strip, whether it is visible, and its active child. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| reserved strip | Space a rule takes from its container's rect before the children are laid out. Only `tabbed` reserves one. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| tab bar | The chrome drawn for a visible `tabbed` frame. It is the reserved strip, moved in by the gap share so that it lines up with the border boxes below it. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| tab | One cell of a tab bar; one per child. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| chrome item | One surface's worth of chrome as a value: a key, an anchor, a width, a height and a picture. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| picture | What an item shows: a list of `(:fill …)` and `(:text …)` steps. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| anchor | Where an item sits: at an offset from a window, or at a screen position. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| ring strip | One of the four chrome items that draw a window's rings: top, bottom, left, right. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| live chrome | The items that are on screen now, held by the applier. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| desired chrome | The items the stored plan asks for. |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+Two words are close and mean different things. A **reserved strip** is
+space in the layout. A **ring strip** is a chrome item along one edge of
+a window.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+A style is one immutable value. It is the evaluator's fourth input and
+the only source of chrome sizes, colours and fonts.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+(defstruct ring
+  (width 0)            ; pixels, a non-negative integer
+  (active 0)           ; colour when the window is focused
+  (inactive 0)         ; colour otherwise
+  (reserved-p t))      ; takes space from the window
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+(defstruct style
+  (inner-gap 0)        ; pixels between neighbouring border boxes
+  (padding '(0 0 0 0)) ; top right bottom left; each may be negative
+  (rings '())          ; a window's rings, innermost first
+  (bar-height 0)       ; height of a tabbed container's reserved strip
+  (tab-focused nil)    ; (fill text): the active tab of the frame holding the focus
+  (tab-active nil)     ; (fill text): the active tab of any other frame
+  (tab-inactive nil)   ; (fill text): every other tab
+  (font-family nil)    ; a string, as fontconfig knows it
+  (font-size 0))       ; pixels
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+`(make-style)` is the **zero style**: no gap, no padding, no rings, no
+bar. For a tree that uses only the rules that exist before this slice, a
+plan evaluated with it has the window entries today's evaluator gives.
+That is the regression guard for every existing layout test (DEC-037).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "implicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+bar. For a tree that uses only the rules that exist before this slice, a
+plan evaluated with it has the window entries today's evaluator gives.
+That is the regression guard for every existing layout test (DEC-037).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+`tabbed` is outside that guard: its `:bar-height` param reserves a strip
+under any style.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**A style cannot change after it is made.** Every slot is read-only,
+and `make-ring`, `make-style` and `style-with` are the only ways to get
+a ring or a style. Each one checks its values and copies every list and
+string it is given, as `container` copies its children. The readers
+return the stored values, which are shared with the style and must not
+be modified. So a caller that later changes a list it passed in does
+not change the style, and the style a plan publishes is the style the
+plan was evaluated with.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**Ring order.** Rings are listed innermost first, and every reserved
+ring comes before every unreserved one. A list with a reserved ring
+after an unreserved one is rejected: the reserved ring would lie outside
+the border box.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+- **A colour** is stored as an integer `#xRRGGBBAA`, which compares
+  with `eql`. Alpha 0 is transparent. Where a colour is given, three
+  forms are accepted (the second and third: user, 2026-12-04):
+
+  | form | example | alpha |
+  |---|---|---|
+  | integer `#xRRGGBBAA` | `#xd79921ff` | as given |
+  | string `"#rrggbb"` | `"#d79921"` | `ff` |
+  | string `"#rrggbbaa"` | `"#d7992180"` | as given |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+  The short form is a string because an integer cannot tell `#xRRGGBB`
+  from an `#xRRGGBBAA` with leading zeros. Hex digits may be in either
+  case. Any other value is an error.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+- **A font** is a family string and a size in pixels. Weight and slant
+  are not configurable; labels use the regular face.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+- **Padding** is a list of four integers in the order top, right,
+  bottom, left.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**Derived values.** Layout reads only the last two; colours, fonts and
+unreserved rings never affect a rect (DEC-037).
+
+```lisp
+(colour designator) → integer                ; one of the three forms above, as #xRRGGBBAA
+(gap-shares style) → (values before after)   ; ⌊i/2⌋ and ⌈i/2⌉
+(reserved-width style) → integer             ; the sum of the reserved rings' widths
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**The default style** is the initial value of `*style*`
+(§ Configuration). It is a matter of taste and may change at any time,
+so no test reads it or its values (DEC-048); tests build their own
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+styles. Proposed: an inner gap of 8, a padding of 4 on every side
+(so the edge distance equals the gap), an inner ring 1 wide and an
+outer ring 2 wide, both reserved, a bar height of 22 and the placeholder
+font `Hasklug Nerd Font Propo` at 13 pixels.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**A focus ring** needs no mechanism of its own: it is a ring with
+`reserved-p` false and a transparent inactive colour (DEC-038). The
+default style has none.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+The evaluator gains a style argument and does three new things with it:
+it insets the area, it insets each window's tile, and it applies a
+rule's reserve. Rules themselves do not change and never see the style.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-37"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+(evaluate tree area history style) → plan      ; the plan struct of § The plan
+'''
+satisfied_by = []
+how = ""
+needs = ["C-37"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`evaluate` insets the area by the style's padding and lays the root out
+in the result. Padding adds to the gap share: a window at the edge of
+the area has its border box `padding + ⌊i/2⌋` from the left or top edge
+and `padding + ⌈i/2⌉` from the right or bottom. A negative padding
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+and `padding + ⌈i/2⌉` from the right or bottom. A negative padding
+cancels the share: with `i` = 10 and a padding of −5, edge windows are
+flush with the area.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+Today the leaf step rounds a window's tile. It now also insets it:
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+1. Round the tile edge by edge, as today (`round-rect`).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+2. Inset the rounded tile by the gap share plus the reserved ring width
+   `R`: `⌊i/2⌋ + R` on the left and top, `⌈i/2⌉ + R` on the right and
+   bottom.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+3. The result is the window rect. The entry is visible when the
+   inherited visibility is true and the rect has area.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+The insets are whole pixels applied after rounding, so neighbouring
+border boxes are exactly `i` apart, also for an odd `i` (DEC-037).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+```lisp
+;; geometry.lisp
+(inset-rect rect top right bottom left) → rect
+;; RECT smaller by each amount on its side; a negative amount grows it.
+;; A size that would be negative becomes zero.
+
+;; plan.lisp
+(leaf-placement rect visible-p style) → placement
+(border-box window-rect style) → rect   ; the window rect grown by the reserved ring width
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+An inset larger than the tile gives a rect with no area. Such a window
+is hidden, as any zero-area leaf is (DEC-027), and has no rings. A
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+hidden tab is inset like the visible one, so every tab of a container
+has one size and a tab switch proposes no new size.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+**Worked case.** Area 1000 × 600 at the origin, no padding, `i` = 10,
+an inner ring of 1 and an outer ring of 2 (`R` = 3), root `share-h` with
+windows `a` and `b`:
+
+| | tile | border box | window rect |
+|---|---|---|---|
+| `a` | x 0–500 | x 5–495 | x 8–492 |
+| `b` | x 500–1000 | x 505–995 | x 508–992 |
+
+The border boxes are 505 − 495 = 10 apart. With `i` = 5 the shares are
+2 and 3: `a`'s border box ends at 497, `b`'s starts at 502, 5 apart.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+A rule may declare a fourth kind of trait (ADR-004 §2 has axis,
+transparency and handlers): `reserve`, the name of a function.
+
+```lisp
+(reserve params rect style) → (values strip content)
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-51"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`rect` is the container's rect **after rounding**: the integer rect its
+frame records. `strip` and `content` are integer rects that partition
+it. The evaluator calls the function before the rule, gives the rule
+`content` in place of the container's rect, and records `strip` in the
+frame. The rule then works in exact rationals inside `content`, as
+today.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-64"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+A reserve is a whole number of pixels because it is cut from an integer
+rect. Were it cut from the exact rect, rounding could change its height:
+a 1-pixel strip from y = 100½ would round to rows 100–102, 2 pixels, and
+one from y = 101½ to no rows at all. A container without a reserve is
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "implicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+one from y = 101½ to no rows at all. A container without a reserve is
+not rounded first, so layouts without `tabbed` keep today's arithmetic.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+A reserve is not inset. The tab bar is drawn moved in by the gap share
+(§ Desired chrome), which is a drawing step and does not change the
+layout.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+Gaps do not use the reserve: a reserve per container would double the
+gap wherever containers nest (DEC-036).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+```lisp
+(defun tabbed (children params rect active)
+  (overlay children params rect active))
+
+(defun tab-strip (params rect style) …)   ; → (values strip content)
+
+(setf (rule-traits 'tabbed) (make-rule-traits :reserve 'tab-strip))
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-64"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`tabbed` places its children as `overlay` does and has `overlay`'s
+traits plus the reserve (DEC-039). The strip is the top of `rect`, as
+high as the container's `:bar-height` param, or the style's bar height
+when the param is unset. The bar height is therefore the exact height
+'''
+satisfied_by = []
+how = ""
+needs = ["C-70"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+of the strip in pixels. A rect lower than that is all strip: the content
+has no height and the children are hidden.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`*rules*` becomes `(master-stack share-h share-v overlay tabbed)`, so
+`cycle-rule` reaches it.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-70"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+**Worked case.** The same area and style with a bar height of 20, root
+`tabbed` holding `a` and `b`, `a` active:
+
+| | rect |
+|---|---|
+| root frame | x 0–1000, y 0–600 |
+| reserved strip | x 0–1000, y 0–20 |
+| tile of `a` and of `b` | x 0–1000, y 20–600 |
+| border box of each | x 5–995, y 25–595 |
+| window rect of each | x 8–992, y 28–592 |
+
+`b` is hidden and has the same window rect as `a`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- The zero style gives today's window entries, for trees without
+  `tabbed`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- A window rect with area, grown by its insets, is its tile. A tile too
+  small for its insets gives a window rect without area, and growing
+  that does not give the tile back; such a window is hidden and has no
+  border box.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- Tiles are not changed by the style: in a tree of `share` rules they
+  partition the padded area exactly, whatever the insets.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- Two windows with area whose tiles share an edge have border boxes
+  exactly `i` apart across it.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- A reserved strip is exactly as high as the bar height, or as high as
+  its container's rect when that is lower.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- Layout depends on the style only through the padding, the inner gap,
+  the reserved ring width and the bar height.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+The plan stays the one published geometry (ADR-004 §6). It becomes a
+struct with three parts.
+
+```lisp
+(defstruct plan
+  (windows '())   ; ((window . placement) ...) in tree order: today's alist
+  (frames '())    ; one frame per container with children, in tree pre-order
+  (style nil))    ; the style the plan was evaluated with
+
+'''
+satisfied_by = []
+how = ""
+needs = ["C-37"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+(defstruct frame
+  container       ; the container, for its rule, params and children
+  rect            ; its rect, rounded edge by edge like a tile
+  strip           ; its reserved strip, rounded, or nil
+  visible-p       ; inherited: its parent is visible and placed it visible
+  active)         ; its active child
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+Every slot is read-only. `(make-plan)` is the **empty plan**: no
+windows, no frames, no style. It yields no operations and no chrome.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **A frame's container is not an identity.** Edits replace containers,
+  so the container in a frame is good for reading that plan's tree and
+  for nothing across plans (DEC-035). Chrome keys do not use it
+  (§ Desired chrome).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **Visibility is inherited**, for frames as for windows: a frame is
+  visible when its parent's frame is and its parent's rule placed it
+  visible. The root frame is visible.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **The active child** is the one the evaluator passed to the rule,
+  chosen by the primary seat's focus history, as today.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **An empty container has no frame.** Its rule and its reserve are not
+  called, as today. Only the root can be empty, so an empty desktop
+  shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **No partial plan.** A rule or a reserve whose result cannot be used
+  signals `invalid-placements`; `evaluate-cell` then answers the empty
+  plan, as today. A reserve's result is checked like a rule's: two
+  rects that are sendable and lie in the container's rect.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **The style in the plan** is what chrome reads. A style change between
+  an arrange and the next render cannot draw new widths around old
+  rects (DEC-041).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+Every reader of the plan changes an accessor and nothing else.
+
+| reader | reads |
+|---|---|
+| `plan-placement`, `arrange-operations`, `render-operations`, `plan-neighbour` | `plan-windows` |
+| `desired-chrome` | all three parts |
+| `evaluate-cell`, `replan`, `cell-remove-windows`, `make-cell` | answer or store `(make-plan)` where they have `'()` today |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+`render` remains the stored plan's only production reader (DEC-032).
+`desired-chrome` is called from `render` with the stored plan, never
+with a fresh one.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+The slot is named `frames`, not `containers` as DEC-035 worded it,
+because it holds frames (agent's naming).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+```lisp
+(desired-chrome plan size-of label-of focused) → chrome items
+;; = (append (ring-strips plan size-of focused)
+;;           (tab-bars plan label-of focused))
+
+(defstruct chrome-item key anchor width height picture)
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-81"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+`size-of` maps a window to the size it reported, as for
+`render-operations`. `label-of` maps a window to its label, a string
+(§ Windows). `focused` is the primary seat's focus. The function is
+pure and reads the layout only from the plan.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| part | form | example |
+|---|---|---|
+| key | `(:ring window edge)` or `(:bar n)` | `(:ring #<window> :top)` |
+| anchor | `(:window window dx dy)` or `(:screen x y)` | `(:screen 5 5)` |
+| width, height | positive integers | `990`, `22` |
+| picture | a list of steps, painted in order | below |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+```lisp
+(:fill x y width height colour)
+(:text string x y width height colour family size)
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Step coordinates are integers relative to the item's top-left corner.
+A `:text` step draws `string` on one line, starting at the left of its
+rect, centred vertically, and clipped to the rect.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Items hold only symbols, integers, strings and windows, so two items
+are the same when their parts are `equal`. `equal` compares strings
+with case and windows by identity, which is what redraw detection needs
+(DEC-041's note). An item with no area is never returned.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Every window entry whose rect has area gets four ring strips, visible
+or not. River hides a hidden window's decorations with it (DEC-043).
+'''
+satisfied_by = []
+how = ""
+needs = ["C-81"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Let `T` be the sum of all ring widths, reserved or not. The **ring
+box** is the window rect grown by `T`; when no ring is unreserved it is
+the border box. Reserved rings come first in a style (§ Style), so the
+reserved rings fill the border box exactly and the unreserved ones lie
+outside it. The strips tile the ring box around the window rect:
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- **Picture.** One `:fill` per ring that crosses the strip: the ring's
+  band at its distance from the window, in the ring's active colour
+  when the window is `focused`, else its inactive colour. A ring with
+  zero width or a transparent colour gives no step. With `T` = 0 a
+  window has no strips.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- **Anchor.** A decoration is placed by an offset from the window's
+  top-left corner, and the window is centred in its rect by the size it
+  reported (`align`). The strip must sit on the planned ring box, so its
+  offset is the strip's planned position minus the window's actual
+  position. That is the only use of `size-of` (DEC-050).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+  ```
+  offset of the top strip = (−T − cx, −T − cy)
+  where (cx, cy) is how far align moves the window inside its rect
+  ```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+  A client that took the proposed size has `cx` = `cy` = 0. A smaller
+  one is centred and its rings stay on the planned box, with a band of
+  background between ring and window. A client resize changes anchors
+  only, so it costs moves and no redraw.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Every frame that is visible and has a reserved strip with area gets one
+tab bar, when the bar has area. Let `before` and `after` be the gap shares, `r`
+the width of the innermost ring (the **inner ring**) and `O` the
+reserved ring width outside it (the **outer band**; 2 in the default
+style).
+'''
+satisfied_by = []
+how = ""
+needs = ["C-70", "C-82"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**Rect.** The bar is the reserved strip moved in by the gap shares on
+its left, top and right, and extended at the bottom to the top of the
+inner ring of the windows below:
+
+```
+x: strip left + before   to   strip right − after
+y: strip top + before    to   strip bottom + before + O,
+                              but no lower than frame bottom − after
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+The bar never leaves its own frame's rect inset by the gap shares, so
+it cannot reach a sibling of its container. In a frame only as high as
+its strip, the bar is the strip inset on all four sides, and there is
+no outer band.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**The lower edge** (user, 2026-12-04). The bar is a plain rectangle. It
+takes the outer band along its whole width, also over a gap between two
+windows below it; there its lower edge has no line. The picture does
+not depend on what is under the bar.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**What is under a bar gives way.** Only a bar's own descendants give
+way to it: the windows and the `tabbed` frames inside the bar's
+container. Among them, a window whose border box top lies on the bar's
+`strip bottom + before` draws no reserved ring outside its inner ring
+on its top strip. A descendant bar whose planned top lies there starts
+`O` lower and draws no outer rings on its top. In both cases the upper
+bar fills the band, and one inner-ring line separates the two (DEC-040).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+The test reads only the plan: descent from the frames' containers, and
+position from the rects. A window outside the container never gives
+way, even when its border box happens to start on the same row.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+1. The outer rings along the top, left and right edges, in their active
+   colours when the frame's container holds `focused`, else inactive.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+2. The inner ring along the top, left and right, inside them.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+3. One tab per child, in child order, sharing the remaining width
+   equally. Tab `k` of `n` spans from `⌊k·w/n⌋` to `⌊(k+1)·w/n⌋`. Each
+   tab but the first gives its first `r` columns to a separator in the
+   inner ring's colour.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+4. Each tab is a `:fill` in its state's fill colour and a `:text` of
+   its label in its state's text colour, in the style's font. The text
+   rect is the tab inset by half the font size on the left and right
+   (agent's choice: the style has no slot for it).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| tab state | when | style slot |
+|---|---|---|
+| focused | the frame's active child, and the container holds `focused` | `tab-focused` |
+| active | the frame's active child otherwise | `tab-active` |
+| inactive | every other child | `tab-inactive` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+```lisp
+(tab-label child plan label-of) → string
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A window child's label is `(label-of window)`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A container child's label is the label of its **active descendant**:
+  follow each container's active child, read from that container's
+  frame in this plan, until a window is reached. When the container
+  holds `N` other windows, ` +N` follows.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+A bar is drawn for one tab too (REQ-025 criterion 3).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A ring strip's key is `(:ring window edge)`. A window is a stable
+  identity.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A tab bar's key is `(:bar n)`: it is the `n`-th bar returned, counting
+  from 0 in frame order (DEC-042). Containers have no identity across
+  edits (IMP-029). The key cannot make chrome wrong, because an item is
+  a complete value; it only decides how much an edit redraws.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Area 1000 × 600, no padding, `i` = 10, an inner ring of 1 and an outer
+ring of 2 (`r` = 1, `O` = 2, `T` = 3), bar height 20. `a` is focused.
+
+```
+tabbed
+ ├─ share-h       ← active child
+ │   ├─ a
+ │   └─ b
+ └─ c             ← hidden tab
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| | x | y |
+|---|---|---|
+| reserved strip | 0–1000 | 0–20 |
+| tab bar `(:bar 0)` | 5–995 | 5–27 |
+| border box of `a` | 5–495 | 25–595 |
+| border box of `b` | 505–995 | 25–595 |
+| window rect of `a` | 8–492 | 28–592 |
+| border box of `c` (hidden) | 5–995 | 25–595 |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- The bar has two tabs. The first is in the focused state and reads
+  `a`'s label and ` +1`; the second is inactive and reads `c`'s label.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- `a`, `b` and `c` each have a border box top at y = 25, which is the
+  strip bottom (20) plus `before` (5), so all three give way: their top
+  strips draw only the inner ring, on row 27. Rows 25 and 26 belong to
+  the bar.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- The left outer ring of `a` (columns 5–6) runs from y = 28 down. Above
+  it the bar's own left outer ring covers the same columns from y = 5
+  to 27, so the outline is continuous.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- The right outer ring of `a` and the left outer ring of `b` start at
+  y = 27, below the bar. Over the gap (x 495–505) the bar ends at y = 27
+  with no line.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- Bottom, left and right strips of every window are complete.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**Nested bars.** Were `c` a `tabbed` container and the active child, its
+frame would be x 0–1000, y 20–600 with a strip at y 20–40. Its bar's
+planned top is 25, on the first bar's `strip bottom + before`, so it
+gives way: it spans y 27–47 and draws no outer rings on its top. The
+two bars meet at y = 27 with one inner-ring line between them.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+```lisp
+(chrome-operations live desired) → operations
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-93"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+`live` and `desired` are lists of chrome items; `live` holds the items
+as they were last put on screen. The function is pure, as
+`binding-operations` is for key bindings. It matches items by key.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+| the key is | and | operation |
+|---|---|---|
+| live, not desired | | `(:destroy key)` |
+| desired, not live | | `(:create item)` |
+| both | width, height or picture differs | `(:draw item)` |
+| both | only the anchor differs | `(:move item)` |
+| both | nothing differs | none |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+The result lists the destroys in `live`'s order, then the creates, the
+moves and the draws, each in `desired`'s order.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+- **A draw carries the anchor too.** `(:draw item)` means: make the
+  surface show this item at this item's anchor. The applier never moves
+  a surface without its new content (DEC-051). `:move` is for an item
+  whose content is already right.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+- **There is no hide.** A hidden window keeps its strips desired and
+  live, and river hides them. A tab bar of a frame that is no longer
+  visible is not desired; the later bars take lower ordinals, so the
+  count of bar surfaces falls by one and the rest are redrawn or moved
+  (DEC-042, DEC-043).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+| change | operations |
+|---|---|
+| focus moves from `a` to `b` | draws for the strips of `a` and `b`; a draw for each bar whose focused state changed |
+| tab switch in one `tabbed` container | one draw for its bar; draws for the strips of the two windows whose focus colour changed; no create, no destroy |
+| a client takes a size other than the proposed one | four moves |
+| a window's title changes | one draw per bar that shows it |
+| a window closes | four destroys; draws or moves where rects changed |
+| a `tabbed` container appears before another in tree order | one create; a draw for each later bar |
+| nothing changed | none |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **cairo:** an image surface over caller-owned memory (ARGB32), a
+  context, source colour, rectangle, fill, clip, save and restore, the
+  toy text calls (select font face, set size, font extents, move, show
+  text), flush and destroy, and the status of a surface and of a
+  context.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **shared memory:** `memfd_create`, `ftruncate`, `mmap`, `munmap`,
+  `close`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+Thin, as `xkb.lisp` is: foreign functions and constants, no policy.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+The known traps apply (mem.pattern.cffi.binding-footguns): `ftruncate`
+is a locked CL symbol, CFFI's `:double` refuses integers, and a struct's
+default constructor collides with a same-named function.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+```lisp
+(paint picture pointer width height)
+;; Clear WIDTH × HEIGHT ARGB32 pixels at POINTER to transparent, then
+;; paint PICTURE's steps in order.
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+`paint` is the one interpreter of pictures. It knows `:fill` and `:text`
+and signals an error for any other step. It creates and destroys its
+cairo objects itself, also when a step fails.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Cairo reports failure as a status, not as a null pointer.** An image
+surface that cairo refuses, for example one wider than cairo's limit,
+comes back as a usable-looking object in an error state, and drawing on
+it does nothing. `paint` therefore reads the surface's status after
+creating it, and the context's status after creating it and again after
+the last step, and signals an error unless each is success. A context's
+error is sticky, so the last check covers every step. It can be tested against
+plain foreign memory with no compositor (DEC-048).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+Text uses cairo's toy API: the family and size from the step, the
+regular face, the baseline placed so that the font's ascent and descent
+are centred in the rect, clipped to the rect. There is no ellipsis and
+no fallback font.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+All of it belongs to the WM thread (ADR-002).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+```lisp
+;; wm gains
+compositor   ; the wl_compositor global
+shm          ; the wl_shm global
+chrome       ; key → chrome-surface, an EQUAL hash table: the live table
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+(defstruct chrome-surface
+  item          ; the item it shows: what chrome-operations sees as live
+  surface       ; wl_surface
+  role          ; river_decoration_v1 or river_shell_surface_v1
+  node          ; river_node_v1 of a shell surface, else nil
+  buffer        ; the buffer it shows
+  retired)      ; replaced buffers river has not released yet
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+;; wm also gains
+unmapped     ; chrome-surfaces taken off screen, to be destroyed in the next render
+
+(defstruct buffer proxy pool fd pointer size released-p)
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+A ring strip is a `get_decoration_above` surface of its window. A tab
+bar is a shell surface with a node. `session` binds `wl_compositor` and
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+bar is a shell surface with a node. `session` binds `wl_compositor` and
+`wl_shm` at connect and destroys them at teardown, after the live
+chrome.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+River ends the connection when a `sync_next_commit` is not followed by
+a commit before `render_finish`. `render` always sends `render_finish`,
+so an error between the two would end the session. The applier
+therefore splits a draw (DEC-045):
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+```lisp
+(prepare-buffer wm item) → buffer
+;; Check the size, allocate shared memory, create the wl_buffer, paint
+;; the item's picture. Fallible. Sends no rendering state. On failure
+;; it frees what it allocated and signals.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-141"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+(emit-buffer chrome-surface buffer width height)
+;; attach, damage, sync_next_commit, commit: in that order, with
+;; nothing else between. The only place sync_next_commit is sent.
+;; With no BUFFER it attaches none and sends no damage: the surface
+;; is unmapped when the commit takes effect.
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+`prepare-buffer` checks the item's width and height before it allocates
+or sends anything: positive integers, each within cairo's image limit,
+with a stride and a byte size that fit the pool request's signed 32-bit
+arguments.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+`emit-buffer` checks its arguments before the first request. The sync
+is the third request because the generated request wrappers do work of
+their own, and only the commit may follow the sync.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+```lisp
+(apply-chrome wm operations)
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+| operation | steps |
+|---|---|
+| `(:destroy key)` | unmap: emit with no buffer; drop the key; put the surface on the `unmapped` list |
+| `(:create item)` | prepare; create the surface and its role (a tab bar also gets an empty input region); place it; emit; record |
+| `(:move item)` | place it; record the item |
+| `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
+'''
+satisfied_by = []
+how = ""
+needs = ["C-152", "C-153", "C-132"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Removal is in two steps.** River's protocol makes a surface commit
+part of the frame only through `sync_next_commit`; the destroy requests
+are not rendering state and may take effect at once. A surface destroyed
+in a render sequence could therefore vanish one frame before the windows
+move, which REQ-022 forbids. So a surface that is on screen is first
+unmapped by a synced commit with no buffer, which takes effect with the
+rest of the frame. Its objects and buffers are destroyed at the start of
+the next render sequence's chrome step, when nothing shows them. If no
+render follows, they wait, unmapped; teardown destroys them. A surface
+that never committed a buffer is destroyed at once.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-153"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+"Place" is `set_offset` for a `(:window …)` anchor and `set_position` on
+the node for a `(:screen …)` anchor. "Record" stores the item in the
+live table, and happens last: the table never claims content that was
+not committed.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Failure** (REQ-021, DEC-051). Each operation runs under its own
+handler. **Ownership passes at the commit.** Until `emit-buffer`
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+handler. **Ownership passes at the commit.** Until `emit-buffer`
+returns, the operation owns what it made: the new buffer, and for a
+create the new surface. Nothing else refers to them. When `emit-buffer`
+returns, the applier at once makes the new buffer the surface's current
+buffer and, for a draw, puts the old one on the retired list: slot
+updates only, which cannot fail. Only then is a retired buffer that river
+has already released freed. From then on the surface owns its
+buffers, current and retired, and destroying the surface frees them all.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-157"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+When an operation fails, the applier warns and cleans up by which side
+of the commit it stood:
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+| failed operation | cleanup |
+|---|---|
+| create, before the commit | destroy the new surface and its role at once, then free the new buffer. The surface never committed a buffer, so it was never on screen; destroying it discards an attach that was pending. |
+| draw, before the commit | remove the live item; then free the new buffer |
+| create or draw, after the commit | unmap the surface and put it on the `unmapped` list, as in the removal above; a draw's key also leaves the live table. The surface owns the new buffer and, for a draw, the retired old one; the next render destroys the surface and them with it. |
+| move | remove the live item |
+'''
+satisfied_by = []
+how = ""
+needs = ["C-161", "C-158"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+"Before the commit" means `emit-buffer` did not return. A failure inside
+it after the commit request went out is handled as before the commit,
+which is still safe: a create's surface was not on screen before this
+frame, and a draw's surface is unmapped by the later commit either way.
+Freeing a buffer clears each handle as it releases it, so a free that
+fails part way is finished by the next one and nothing is released
+twice.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+"Remove the live item" is the two-step removal above: an emit with no
+buffer, which also replaces an attach left pending by the failed emit,
+then the `unmapped` list; the key leaves the live table. If that emit
+fails too, the surface is destroyed at once. It may then vanish one
+frame early, which is better than a stale item or a lost session. Other
+operations proceed. The item is then absent, never stale or misplaced.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-158"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+The next render finds it desired and not live, and creates it. orrery
+does not request that render: in an idle session a failed item stays
+absent until something else causes a manage sequence. A fault that
+persists warns on every render.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+Each draw paints a fresh buffer. A buffer is destroyed when it is no
+longer shown and river no longer reads it (DEC-044).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+```mermaid
+stateDiagram-v2
+  [*] --> prepared: prepare-buffer
+  prepared --> current: emit-buffer
+  prepared --> [*]: the operation fails (freed once nothing is pending on it)
+  current --> retired: a newer buffer is emitted
+  current --> [*]: its surface is destroyed
+  retired --> [*]: river sends release
+  retired --> [*]: its surface is destroyed
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-153"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **Release while current.** River may release a buffer it still shows,
+  once it has copied the pixels. The handler sets `released-p`. When
+  that buffer is later replaced it is retired and then freed at once,
+  without waiting for a release (§ Applying operations, failure).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **Release of a retired buffer** frees it and removes it from its
+  surface's retired list.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **A surface destroyed before a release.** The surface is destroyed
+  first, then every buffer it holds, current and retired, released or
+  not. No surface can show them any more. A release that arrives
+  afterwards finds no buffer and is ignored. (Inference from the
+  protocol text, not observed: wl_shm lets a client destroy a buffer and
+  unmap its side of the pool at any time; the server keeps its own
+  mapping while it needs one.)
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+- **A prepared buffer that never commits** may still have been attached:
+  `emit-buffer` attaches first, and an attach is pending surface state
+  until a commit. Such a buffer is freed only after the pending attach
+  is gone, because its surface was destroyed or a later attach replaced
+  it (§ Applying operations, failure). River never showed it.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+Freeing a buffer destroys the wl_buffer and the pool, unmaps the memory
+and closes the descriptor. The release handler is a one-line adapter in
+`river.lisp` that calls `release-buffer` in `chrome.lisp`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+1. The window operations, as today.
+2. The surfaces on the `unmapped` list are destroyed. Then the chrome
+   operations, in the order `chrome-operations` gives them.
+3. Every live tab bar is placed on top, in key order.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-157"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Stacking** (agent's proposal). From the bottom: windows, with the
+focused window above the others, each with its ring strips directly
+above it; then the tab bars, above every window. A window that overflows
+its tile then passes under a bar and leaves it readable. The pixels ring
+strips and bars paint do not overlap, by construction. Step 3 is sent every render,
+because `(:top focused)` is.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Closed windows.** `reap-closed-windows` destroys a closed window's
+ring strips before it destroys the window's own objects, in the manage
+sequence, without unmapping them first: river has already taken the
+window and its decorations off screen. The next render then has nothing
+live for that window.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Tab bars and the pointer.** A bar is display only in this slice, so
+it is created with an empty input region, as the prototype's selection
+frame was. Pointer and touch events pass to what is below, also where a
+bar covers a window that overflows its tile. Clicking tabs later means
+giving the bar an input region again.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+```lisp
+;; src/wm/wm.lisp: window gains
+(title nil)     ; the last title river sent: a string or nil
+(app-id nil)    ; the last app id river sent: a string or nil
+
+(window-label window) → string
+;; the title; without one, the app id; without either, ""
+```
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`river.lisp` gains one-line adapters for `river_window_v1.title` and
+`app_id`. River follows each with a manage sequence, so a new title
+reaches the bar without a request from orrery. River allows a null
+title; the label then falls back as above (agent's proposal).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`render` passes `window-label` to `desired-chrome`, as it passes
+`window-size`.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-93"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`adopt-new-windows` sends `use_ssd` once for every new window, beside
+`set_tiled`. `decoration_hint` is not read. A client that supports only
+client-side decoration keeps its title bar, with rings around it: an
+accepted risk (DEC-046).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+```lisp
+;; src/wm/cell.lisp, beside *rules*
+(defvar *style* (default-style))
+
+;; src/wm/wm.lisp
+(plan-inputs wm) → (values area history style)   ; style is *style*
+
+;; src/model/style.lisp
+(style-with style &rest changes) → style
+;; A copy of STYLE with the slots named by the keyword arguments
+;; replaced. Signals an error, and returns nothing, when a value is
+;; not valid for its slot.
+
+;; src/commands/commands.lisp
+(set-style &rest changes) → style
+```
+'''
+satisfied_by = []
+how = ""
+needs = ["C-37", "C-51"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`plan-inputs` remains the only place that chooses an evaluation's
+inputs, so `arrange` and `fresh-plan` cannot disagree on the style.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+It first checks the changes in the caller's thread, by applying them to
+the zero style; validity depends on each value alone. So an invalid
+value is an error at the REPL and nothing is posted. It then applies the
+'''
+satisfied_by = []
+how = ""
+needs = ["C-182"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+value is an error at the REPL and nothing is posted. It then applies the
+same changes to the current style **on the WM thread**, as `bind`
+updates a keymap (`update-keymap`). Two calls from two threads are thus
+merged one after the other, and neither is lost. While orrery runs, it stores the copy on the WM thread
+'''
+satisfied_by = []
+how = ""
+needs = ["C-182"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+merged one after the other, and neither is lost. While orrery runs, it stores the copy on the WM thread
+and the manage sequence that carries the call arranges with it, so the
+change shows at once. Before orrery runs it only stores the copy, so an
+init file uses the same call.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-185"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+A plain `setf` of `*style*` takes effect at the next manage sequence. A
+value that is not a valid style makes the evaluation fail; `arrange`
+then warns and stores the empty plan, as for a failing rule.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`*style*`, `set-style`, `make-style`, `make-ring` and the style readers
+join the facade's exports. The README gains a section on configuration.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Decision: DEC-048. Four levels; most of the slice is checked without a
+compositor (REQ-024).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+**No test depends on the default style.** Every test builds its own
+style with a test helper; none reads `*style*`, `default-style` or
+their values. Editing the default style must break no test.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `test-style`: builds a style from keywords, with short ring forms.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `plan-literal` and `is-plan` gain a frames part and compare the style.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `chrome-literal` and `is-chrome`: items as readable forms, with
+  windows named as in tree literals.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `painted`: paints a picture into foreign memory and answers a
+  function from (x, y) to a colour.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| leaf step | insets for even and odd gaps; reserved rings; an inset larger than the tile hides the window; a hidden tab has the visible tab's rect |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| padding | positive, zero, negative; a negative padding that cancels the gap share |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| reserve | `tabbed` strip and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| style values | the three colour forms give one integer; a malformed colour signals; a reserved ring after an unreserved one signals; changing a list after passing it to `make-style` or `style-with` leaves the style as it was |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| frames | pre-order; rects; inherited visibility; active child; no frame for an empty root |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| ring strips | sizes and pictures for one and several rings; focused and unfocused colours; a transparent or zero-width ring gives no step; a hidden window with area has strips, a zero-area window has none; offsets for a client that took a smaller size |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| tab bars | rect from the strip; a `tabbed` pane only as high as its strip, above a sibling: the bar stays inside its frame and the sibling's top strip is complete; no bar for a strip without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| giving way | the worked example of § Desired chrome, value for value; nested bars; a window outside the bar's container whose border box starts on the bar's seam row does not give way |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| keys | bar ordinals follow frame order |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| `chrome-operations` | each row of § Reconcile's first table; order of the result; a title that changes only in case gives a draw |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| `style-with` | each slot; an invalid value signals and returns nothing |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| `set-style` | two changes to different slots, queued before the WM thread runs either, both take effect |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **Zero style.** For generated trees without `tabbed`, the window
+  entries under the zero style equal those of the evaluator before this
+  slice. The existing plan properties run under the zero style
+  unchanged.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **Partition.** For generated `share` trees and styles, the window
+  entries under the style pair up with those of the zero style
+  evaluated **in the padded area**: that zero-style rect is the tile.
+  (The zero style has no padding, so the reference must be given the
+  area already inset.) Each styled window rect with area, grown
+  by its insets, equals its tile; each without area belongs to a tile
+  too small for the insets. The tiles partition the padded area.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **Gap.** For generated `share` trees and styles, any two windows with
+  area whose tiles share an edge have border boxes exactly the inner
+  gap apart across it.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **Tab switch.** For a generated tree with `tabbed` containers,
+  changing the focus history changes no `:propose` operation.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **No overlap.** For generated trees and styles without unreserved
+  rings, where every client took the proposed size, no two `:fill`
+  steps of different visible items cover the same screen pixel.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- **Reconcile converges.** `(chrome-operations desired desired)` is
+  empty; applying the operations for `(live, desired)` to `live` as
+  values gives `desired`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+`paint` into foreign memory, then read pixels: a fill colours exactly
+its rect; later steps cover earlier ones; pixels outside every step are
+transparent; a text step changes pixels inside its rect and none
+outside it; an unknown step signals; a size cairo refuses signals and
+is not reported as painted. These tests need cairo and the
+pinned font, which the dev shell provides, and no compositor.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Gaps and a `tabbed` container holding a nested container, driven
+through tab switches and tree edits. It must witness chrome on the real
+connection, since a session that survives with no chrome would
+otherwise pass:
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+1. After the first render the live table holds the expected keys.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+2. A tab switch replaces a bar's buffer, and river then **releases the
+   replaced buffer**. The release is the witness: river sends it only
+   for a buffer that was attached and committed.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-174"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+3. A failure is injected once at each of four points: in
+   `prepare-buffer`; after the attach inside `emit-buffer` on a create;
+   after the attach inside `emit-buffer` on a redraw; after
+   `emit-buffer` returns on a redraw. Each time the item is absent from
+   the live table, the WM warns and stays connected. A live surface is
+'''
+satisfied_by = []
+how = ""
+needs = ["C-163"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+   the live table, the WM warns and stays connected. A live surface is
+   unmapped in that render and destroyed in the next; river accepts
+   both, for a decoration and for a shell surface. The test observes the
+'''
+satisfied_by = []
+how = ""
+needs = ["C-163"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+   both, for a decoration and for a shell surface. The test observes the
+   requests orrery sends and checks that every object the failed
+   operation made is destroyed: the wl_buffer, and on the create the
+   surface and its role, in that render; after the commit, the surface
+   in the next render and both its buffers by then. Absence and a later recreate do
+   not show this: a create that leaked its surface would pass them.
+'''
+satisfied_by = []
+how = ""
+needs = ["C-163"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+4. A later render creates the item again. The test notes that item's
+   buffer, switches tabs so that it is replaced, and waits for the
+   release of **that buffer**.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Stubbing out `emit-buffer` must fail the test at step 2. This test is
+the REQ-021 evidence for chrome.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+Not tested: that a removed surface and the window positions change in
+the same frame. That needs a frame captured while `render_finish` is
+held back, which DEC-048 ruled out with stored screenshots. The claim
+rests on the protocol text for `sync_next_commit`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+A live session with the default style: gaps and rings look even; the
+focused window is distinct; no client title bar on a client that
+supports server-side decoration; a tab bar with readable labels; nested
+bars meet with one line; a tab switch resizes nothing.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+`just` test and lint green with zero warnings (POL-001). The layer
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+check passes with the new files: `style.lisp` and `chrome.lisp` in the
+model use nothing above L0; `paint.lisp` names no Wayland symbol.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/style.lisp` | new: `ring`, `style`, `colour`, `gap-shares`, `reserved-width`, `style-with` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/geometry.lisp` | add `inset-rect` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/rule.lisp` | `rule-traits` gains `reserve`; add a reader for it |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/builtin-rules.lisp` | add `tabbed`, `tab-strip` and the `tabbed` traits |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/plan.lisp` | `plan` and `frame` structs; `evaluate` takes a style, insets the area, applies reserves, collects frames; `leaf-placement` insets; add `border-box`; the readers use `plan-windows` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/direction.lisp` | `plan-neighbour` reads `plan-windows` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/chrome.lisp` | new: `chrome-item`, `desired-chrome`, `ring-strips`, `tab-bars`, `tab-label`, `chrome-operations` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/foreign/cairo.lisp`, `src/foreign/shm.lisp` | new: the bindings |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/paint.lisp` | new: `paint` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, destroying a window's chrome, destroying all chrome |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/cell.lisp` | `*style*`, `default-style`; `tabbed` joins `*rules*`; the empty plan where `'()` stood; `evaluate-cell` and `replan` take a style |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` destroys chrome first; `render` applies chrome and restacks the bars |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/river/river.lisp` | adapters for `title`, `app_id` and `wl_buffer.release` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; destroy chrome and the globals at teardown |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | `set-style` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp`, `orrery.asd` | exports and components; the model loads `style` after `geometry`, and `chrome` after `plan` |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `t/` | new files for style, chrome and the painter; `t/plan.lisp`, `t/rules.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/direction.lisp`, `t/tree-literal.lisp`, `t/fixtures.lisp`, `t/headless.lisp`, `t/layers.lisp` change as § Verification says |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `README.md`, `.doctrine/project-orientation.md` | configuration, the `tabbed` rule, the file map, the restart below |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "implicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+Unchanged: `src/model/tree.lisp`, `src/model/resize.lisp`,
+`src/wm/seat.lisp`, `src/wm/bindings.lisp`, `src/session/keymaps.lisp`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+**Upgrading a running session.** The slice adds slots to `rule-traits`,
+`window` and `cell`'s plan type. SBCL will not redefine a struct while
+instances exist, so a session cannot be carried across this slice by a
+reload. Start a fresh Lisp image once, as for SL-004.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+Binding and followed: ADR-002 (chrome state belongs to the WM thread;
+`set-style` reaches it through a manage sequence), ADR-003 (layout,
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+`set-style` reaches it through a manage sequence), ADR-003 (layout,
+desired chrome and reconcile are L1; the applier decides nothing),
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+ADR-004 (one published plan; chrome derives from it), ADR-005 (the plan
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+ADR-004 (one published plan; chrome derives from it), ADR-005 (the plan
+is per cell; titles are per window), POL-001, REQ-021 (met as
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+is per cell; titles are per window), POL-001, REQ-021 (met as
+§ Drawing's failure rule; DEC-045 is the record), REQ-022 (chrome is
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+§ Drawing's failure rule; DEC-045 is the record), REQ-022 (chrome is
+rendering state sent in the render sequence; removal is unmapped in
+step with the frame), REQ-024.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+step with the frame), REQ-024.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+**REQ-025 criterion 3 is not met as written** (user, 2026-12-04). It
+allows a single-window container only when it is visibly one. A
+`tabbed` container meets it: its bar is drawn for one tab. A bare
+`overlay` that is left with one window does not: SL-004 keeps it, and it
+has no bar (DEC-039). The user accepts that and the criterion is
+revised; `overlay` is not made transparent.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+Text this design makes stale. One revision is written at
+reconciliation, once the code exists; until then this design is the
+authority for the difference (DEC-049).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| ADR-004 §2 | a rule may declare a `reserve` trait; a `tabbed` row; the evaluator takes a style and insets leaves; the `overlay` row is unchanged |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| ADR-004 §6 and CPT-004 | the plan is a struct of window entries, frames and the style, against SL-004's revised text |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| REQ-025 criterion 3 | a single-window `overlay` container may remain without a visible sign; a `tabbed` one shows its one-tab bar |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| PRD-001 §2 | "an `overlay` container shows one child at a time under a tab bar": the bar belongs to `tabbed`; `overlay` has none (DEC-039) |
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+Dated notes already stand on DEC-025, DEC-035, DEC-036, DEC-038,
+IDE-001 and IDE-004. REQ-021 is not revised.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Agent's choices not fixed by a decision,** each cheap to change:
+  the colour, font and padding formats and the default style's values
+  (§ Style); the slot name `plan-frames` and no frame for an empty
+  container (§ The plan); the label inset of half the font size
+  (§ Desired chrome); tab bars stacked above every window (§ Drawing);
+  the label of a window with no title (§ Windows).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Inference to confirm in the headless test:** river releases a
+  replaced wl_shm buffer; a buffer may be destroyed right after its
+  surface; a synced commit with no buffer unmaps a decoration, as the
+  prototype saw it unmap a shell surface (§ Drawing).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Accepted risks:** clients with only client-side decoration keep
+  their title bars (DEC-046). After a drawing fault an item can stay
+  absent in an idle session (DEC-051). A window larger than its tile
+  overflows it, and its rings stay on the planned box (DEC-050).
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Not handled:** output scale. Buffers are drawn at scale 1, as the
+  layout works in logical pixels; on a scaled output chrome is
+  upscaled by river. Not in the slice scope.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { review = "RV-017", finding = "F-3" }
+quote = '''
+Accepted; routed control because the doubt is whether the planned check notices the fault. Prose part fixed in design sec-10 at run revision 50: the recovery step notes the recreated item's buffer, replaces it by a tab switch, and waits for the release of that exact buffer. Not repaired in prose, for planning to place: the control. Incorrect candidate the check must reject: an emit-buffer that sends attach, damage and commit but no sync_next_commit. A second candidate: sync_next_commit sent on a surface with no commit before render_finish in a path that river does not punish in the test. The criterion must assert, by observing the requests orrery sends on the real river connection during the headless test, that every wl_surface commit on a chrome surface inside a render sequence is immediately preceded by sync_next_commit on that surface's role object, and that every sync_next_commit is followed by that commit before render_finish. The control is observed when the test fails with the first candidate installed. Constraint on the host phase: it must be the phase that lands the applier and the headless test together, and it needs a request observer in the test kit beside the existing event observer. This establishes request ordering only. That removal and window positions land in one frame stays untested, as sec-10 says; DEC-048 ruled out stored screenshots.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
