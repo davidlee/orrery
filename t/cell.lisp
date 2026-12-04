@@ -31,6 +31,24 @@
   (is (equal '(master-stack share-h share-v overlay) *rules*))
   (is (eq :after-focused *new-window-position*)))
 
+;;; The insertion hint
+
+(test a-new-cell-has-no-hint-and-set-hint-replaces-it
+  (let ((cell (make-cell)))
+    (is (null (cell-hint cell)))
+    (is (equal '(a :bottom) (set-hint cell 'a :bottom)))
+    (is (equal '(a :bottom) (cell-hint cell)))
+    (set-hint cell 'b :left)
+    (is (equal '(b :left) (cell-hint cell)))))
+
+(test take-hint-returns-the-hint-and-clears-it
+  (let ((cell (make-cell)))
+    (is (null (take-hint cell)))
+    (set-hint cell 'a :bottom)
+    (is (equal '(a :bottom) (take-hint cell)))
+    (is (null (cell-hint cell)))
+    (is (null (take-hint cell)))))
+
 ;;; edit-tree
 
 (test edit-tree-stores-and-returns-the-new-tree
@@ -51,6 +69,23 @@
     (cell-remove-windows cell '(a z))
     (is-tree '(master-stack () b c) (cell-tree cell))
     (is (null (cell-plan cell)) "the stale plan survived the removal")))
+
+;;; cell-remove-windows and the hint
+
+(test cell-remove-windows-clears-a-hint-on-a-removed-window
+  (let ((cell (make-cell :tree (tree-of '(master-stack () a b c))
+                         :plan (stale-plan))))
+    (set-hint cell 'b :bottom)
+    (cell-remove-windows cell '(b z))
+    (is (null (cell-hint cell)) "the hint on a removed window survived")
+    (is (null (cell-plan cell)))
+    (is-tree '(master-stack () a c) (cell-tree cell))))
+
+(test cell-remove-windows-keeps-a-hint-on-a-window-that-stays
+  (let ((cell (make-cell :tree (tree-of '(master-stack () a b c)))))
+    (set-hint cell 'a :bottom)
+    (cell-remove-windows cell '(b))
+    (is (equal '(a :bottom) (cell-hint cell)))))
 
 ;;; reap-closed-windows
 
@@ -113,18 +148,23 @@
 
 ;;; adopt-window
 
-(defun adopt-into (form &key seat-focus (policy :after-focused) windows)
+(defun adopt-into (form &key seat-focus (policy :after-focused) windows hint)
   "Adopt each of WINDOWS, in order, into a cell holding the tree FORM, with
-*NEW-WINDOW-POSITION* bound to POLICY and, when SEAT-FOCUS, one seat focused
-there. Return the tree form, and the seat's focus (NIL without a seat)."
+*NEW-WINDOW-POSITION* bound to POLICY, the cell's hint set to HINT, a list
+\(TARGET SIDE), when given, and, when SEAT-FOCUS, one seat focused there.
+Return the tree form, the seat's focus (NIL without a seat), and, when HINT
+was given, the cell's hint afterwards (NIL: it lapsed)."
   (let ((wm (make-test-wm :tree form
                           :seats (and seat-focus (list (make-seat :seat)))
                           :focus (and seat-focus (list seat-focus))))
         (*new-window-position* policy))
+    (when hint
+      (apply #'set-hint (current-cell wm) hint))
     (dolist (window windows)
       (adopt-window wm window))
     (values (tree-form (cell-tree (current-cell wm)))
-            (seat-focus (first (wm-seats wm))))))
+            (seat-focus (first (wm-seats wm)))
+            (and hint (cell-hint (current-cell wm))))))
 
 (test adopt-window-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
@@ -143,6 +183,39 @@ there. Return the tree form, and the seat's focus (NIL without a seat)."
   (is (equal '(master-stack () a b x)
              (adopt-into '(master-stack () a b) :seat-focus 'a :policy :last
                                                 :windows '(x)))))
+
+;;; adopt-window and the hint
+
+(test adopt-window-uses-a-hint-on-the-focused-window-once
+  (multiple-value-bind (form focus hint)
+      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
+                                    :windows '(x))
+    (is (equal '(share-h () (share-v () a x) b) form))
+    (is (eq 'x focus))
+    (is (null hint) "the hint outlived the adopt")))
+
+(test adopt-window-ignores-a-hint-on-a-window-that-is-not-focused
+  (multiple-value-bind (form focus hint)
+      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(b :bottom)
+                                    :windows '(x))
+    (is (equal '(share-h () a x b) form))
+    (is (eq 'x focus))
+    (is (null hint) "an unused hint survived the adopt")))
+
+(test adopt-window-gives-the-hint-to-the-first-of-several-windows
+  (multiple-value-bind (form focus hint)
+      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
+                                    :windows '(x y))
+    (is (equal '(share-h () (share-v () a x y) b) form))
+    (is (eq 'y focus))
+    (is (null hint) "the hint outlived the first adopt")))
+
+(test adopt-window-without-a-seat-takes-the-hint-and-lands-last
+  (multiple-value-bind (form focus hint)
+      (adopt-into '(master-stack () a b) :hint '(a :bottom) :windows '(x))
+    (is (equal '(master-stack () a b x) form))
+    (is (null focus))
+    (is (null hint) "the hint survived an adopt with no seat")))
 
 ;;; replan
 
@@ -214,6 +287,87 @@ the cell."
           (serious-condition () nil)))
       (is (null (cell-plan cell))
           "the stale plan survived an escaping condition"))))
+
+;;; evaluate-cell: a plan without storing it
+
+(test evaluate-cell-returns-the-plan-of-the-tree-and-stores-nothing
+  (let* ((stale (stale-plan))
+         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
+         (tree (cell-tree cell))
+         (plan (evaluate-cell cell (rect 0 0 100 50) '())))
+    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal plan)))
+    (is (eq stale (cell-plan cell)) "evaluate-cell stored a plan")
+    (is (eq tree (cell-tree cell)))))
+
+(test evaluate-cell-without-an-area-is-empty-and-stores-nothing
+  (let* ((stale (stale-plan))
+         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
+         (plan :unset)
+         (warnings (warnings-from
+                    (lambda () (setf plan (evaluate-cell cell nil '()))))))
+    (is (null plan))
+    (is (null warnings) "evaluate-cell without an area warned: ~S" warnings)
+    (is (eq stale (cell-plan cell)))))
+
+(test evaluate-cell-with-a-failing-rule-warns-and-is-empty
+  (with-rules ((root))
+    (let* ((stale (stale-plan))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale))
+           (plan :unset))
+      (with-rule-functions ((root (lambda (children params rect active)
+                                    (declare (ignore children params rect active))
+                                    (error "orrery-test-rule-boom"))))
+        (let ((warnings (warnings-from
+                         (lambda ()
+                           (setf plan (evaluate-cell cell *replan-area* '()))))))
+          (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+          (is (search "orrery-test-rule-boom" (first warnings)))))
+      (is (null plan))
+      (is (eq stale (cell-plan cell))))))
+
+;;; plan-inputs and fresh-plan
+
+(test plan-inputs-are-the-wms-area-and-the-primary-seats-history
+  (let ((wm (make-test-wm :seats (list (make-seat :one) (make-seat :two))
+                          :focus '(a b)
+                          :area '(0 0 800 600))))
+    (focus-window (second (wm-seats wm)) 'c)
+    (multiple-value-bind (area history) (plan-inputs wm)
+      (is (equalp (rect 0 0 800 600) area))
+      (is (equal '(b a) history)))
+    (setf (seat-removed-p (first (wm-seats wm))) t)
+    (multiple-value-bind (area history) (plan-inputs wm)
+      (is (equalp (rect 0 0 800 600) area))
+      (is (equal '(c) history) "a removed first seat did not yield the primary seat to the second"))))
+
+(test fresh-plan-evaluates-the-cell-and-stores-nothing
+  (let* ((stale (stale-plan))
+         (wm (make-test-wm :tree '(share-h () a b) :plan stale
+                           :area '(0 0 100 50)))
+         (cell (current-cell wm)))
+    (is (equal '((a 0 0 50 50) (b 50 0 50 50)) (plan-literal (fresh-plan wm))))
+    (is (eq stale (cell-plan cell)) "fresh-plan stored a plan")
+    (edit-tree cell (lambda (tree)
+                      (declare (ignore tree))
+                      (tree-of '(share-h () a b c d))))
+    (is (equal '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+               (plan-literal (fresh-plan wm)))
+        "fresh-plan did not see the tree edit")
+    (is (eq stale (cell-plan cell)))
+    (is (equal '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+               (plan-literal (run-command wm #'fresh-plan)))
+        "fresh-plan did not default to *wm*")))
+
+(test fresh-plan-off-the-wm-thread-names-call-in-wm
+  (let ((text (error-text #'fresh-plan (wm-on-another-thread))))
+    (is (and text (search "call-in-wm" text))
+        "fresh-plan off the WM thread signalled ~S" text)))
+
+(test fresh-plan-passes-on-the-wm-thread-or-without-one
+  (let ((wm (make-test-wm :tree '(share-h () a b) :area '(0 0 100 50))))
+    (is (null (error-text #'fresh-plan wm)))
+    (setf (wm-thread wm) sb-thread:*current-thread*)
+    (is (null (error-text #'fresh-plan wm)))))
 
 ;;; arrange: the focus a rule sees
 

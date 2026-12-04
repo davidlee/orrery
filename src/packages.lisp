@@ -85,6 +85,8 @@ mailbox and gate locks."))
    ;; the cell: one tree and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    #:*new-window-position*
+   ;; the cell's insertion hint, and a plan evaluated without storing it
+   #:cell-hint #:set-hint #:fresh-plan
    ;; windows
    #:make-window #:window-proxy #:window-width #:window-height
    #:window-closed-p
@@ -103,6 +105,7 @@ mailbox and gate locks."))
    #:end-session
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
+   #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-focus-history #:seat-bindings #:forget-window #:*seat*)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 

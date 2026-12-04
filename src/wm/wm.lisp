@@ -104,13 +104,15 @@ plan with it), then destroy its proxies and forget it in every seat."
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
 (defun adopt-window (wm window)
-  "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POSITION* puts
-it relative to the primary seat's focus, then give that seat the focus on it.
-Sends nothing and leaves the window struct alone."
+  "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POSITION* and
+the cell's insertion hint put it relative to the primary seat's focus, then give
+that seat the focus on it. The hint is taken, used or not. Sends nothing and
+leaves the window struct alone."
   (let* ((seat (primary-seat wm))
-         (position (policy-position *new-window-position* (seat-focus seat))))
-    (edit-tree (current-cell wm)
-               (lambda (tree) (tree-insert tree window position)))
+         (cell (current-cell wm))
+         (position (policy-position *new-window-position* (seat-focus seat)
+                                    (take-hint cell))))
+    (edit-tree cell (lambda (tree) (tree-insert tree window position)))
     (when seat (focus-window seat window))))
 
 (defun adopt-new-windows (wm)
@@ -127,11 +129,23 @@ it."
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
 
+(defun plan-inputs (wm)
+  "What a plan is evaluated from: (values area focus-history). The only place
+they are chosen."
+  (values (wm-area wm) (seat-focus-history (primary-seat wm))))
+
+(defun fresh-plan (&optional (wm *wm*))
+  "The plan of the current cell's tree as it is now, evaluated without storing.
+On the WM thread only: CURRENT-CELL's guard runs before PLAN-INPUTS reads any
+WM state."
+  (let ((cell (current-cell wm)))
+    (multiple-value-call #'evaluate-cell cell (plan-inputs wm))))
+
 (defun arrange (wm)
   "Replan the current cell in WM's area and propose each window's size."
   (mapc #'send-operation
-        (arrange-operations (replan (current-cell wm) (wm-area wm)
-                                    (seat-focus-history (primary-seat wm))))))
+        (arrange-operations
+         (multiple-value-call #'replan (current-cell wm) (plan-inputs wm)))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
