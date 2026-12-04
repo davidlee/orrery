@@ -368,6 +368,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
 - orchestration.md: /super-orchestrator charters A–G, Anthropic workers only
 - backlog: IDE-005, IMP-029..IMP-033, CHR-007 (mailbox item → message)
 - REV-002 — PRD-001 amended (d5eef78); flake cairo + fonts (f341208, 3f2f27f)
+- PHASE-01 (258ed83d), PHASE-02 (c3630331..4d20dd8a): style values; plan
+  struct, container entries, *style*, zero-style corpus, style-independence
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -386,6 +388,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   036/041 terminology notes (frame, strip, anchor → rev 61 terms)
 - research.md baseline drift (slice-005.md, design.md only); not restamped
 - IMP-029 — stable container ids (deferred)
+- PHASE-11 unchanged-files base: SL-004 `591c9de0` touched src/model/tree.lisp
+  after base `9684f8eb` (Autonomy log)
 
 ## Implementation run (2026-12-04, /super-orchestrator seat)
 
@@ -452,9 +456,56 @@ make-style; copies; derived values; test-style short rings).
   `t/properties.lisp` (wording, a warning text, a test helper rename).
   None is a PHASE-01 file; gates above ran over it.
 
+## PHASE-02 verification (charter A, 2026-12-04)
+
+Commits (own): `c3630331` helper rename (EX-9, first), `e7746250` zero-style
+corpus recorded from the pre-change evaluator (EX-1: 200 cases, seed
+20260101, 175 hidden entries, fractional areas, all four rules),
+`5fb345ec` implementation, `4d20dd8a` review fixes. Delta recorded
+`c3630331^..4d20dd8a`; the range also holds five foreign `.doctrine/`-only
+commits (SL-006, IMP-034, REV-003), visible in conformance's undeclared cell.
+
+- **VA-2 (orchestrator re-run):** `just gate` — unit 2299 checks, 0 fail
+  (PHASE-01 end 2242); lint 0 warnings. `just integration` — 162 checks,
+  0 fail. New tests seen: suite `plan` container-entry tests (pre-order,
+  rects, inherited visibility, root visible, active child via history and
+  via a spy rule, empty root, style carried, reserve nil, empty plan,
+  no writers, literal round trip), `plan-inputs-answer-the-current-style`,
+  `zero-style-matches-recorded`.
+- **VA-3:** `just style-independence` — under the altered default (gap 3,
+  padding (7 1 5 2), rings 5 reserved + 3 unreserved, bar 31, DejaVu Sans
+  17): unit 2299/0 fail, integration 162/0 fail, "both suites passed".
+  Green worker showed it bites: a throwaway test asserting the default's
+  gap passes under the real default and fails under the recipe. Limit
+  (review F-1): run-suite replaces `*style*`, so the recipe catches calls
+  to `default-style`, not load-time captures — those are VA-1 greps.
+- **VA-1 greps:** no `defun plan-windows` under t/; no `'()` in
+  src/wm/cell.lisp; no plan walked as a list (assoc / loop-in / dolist /
+  null over a bare plan) in src/ or t/ outside `plan-windows`. default-style
+  read against EX-5: gap 8, padding 4×4, rings 1 then 2 both reserved, no
+  unreserved ring, bar 22, "Hasklug Nerd Font Propo" 13; gruvbox colours.
+- **Negative controls** (fdefinition swaps, by name, restored; all failed
+  as required, full unit suite green after): container entries out of
+  pre-order → pre-order test fails; style dropped from the plan → style
+  test fails; first window 1 px wider → `zero-style-matches-recorded`
+  fails; `plan-inputs` ignoring `*style*` → plan-inputs test fails;
+  visibility not inherited → inherited-visibility test fails.
+- **Workers:** corpus Sonnet (one pass); red Sonnet (one defective helper:
+  `container-entry-from-form` ran getf over a flags list starting with
+  `:hidden` — found by the green worker, fixed by it under explicit
+  one-function authorisation); green Opus (one pass + that fix); review
+  fresh Opus: 0 blocker/major, 4 minor, 4 nit, all accepted and fixed
+  (Sonnet).
+- **verify-vt:** PHASE-01 VT-1..2 and PHASE-02 VT-1..6 PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · sheet D1-D9 fix names, error kind (plain `error`), slot checks, colour parsing, style-with via make-style · design leaves them open (C-343 agent's choices) · decided
 - PHASE-01 · facade gains exactly make-style, make-ring and the 13 readers (not style-with, colour, predicates) · EX-6 wording · decided
 - PHASE-01 · SL-004 commit `591c9de0` changed `src/model/tree.lisp`, one of the slice's unchanged files (C-244), after the recorded base `9684f8eb` · PHASE-11's unchanged-files check must use `591c9de0` (or later SL-004 commits) as its base, or exclude SL-004's own commits · deferred (seat / charter G)
+- PHASE-02 · sheet D1-D11: corpus format/location, recorder kept uncommitted (re-recording would defeat the guard), full plan literal `(:windows :containers :style)`, is-plan compares named parts, run-suite global setf, style-independence shape · design leaves helper shapes open · decided
+- PHASE-02 · container entry `active` holds the child struct (design: "its active child"), not the bare item as the sheet's D6 said; literal writes the item-form · design wording governs · decided
+- PHASE-02 · green worker allowed to fix one red-test helper (`container-entry-from-form`) after its diagnosis · defective test, not a weakened one · decided
+- PHASE-02 · evaluate-container replaced by a local labels in evaluate; rule-placements takes the active child instead of history (computed once) · same behaviour, one walk (D11) · decided
+- PHASE-02 · review F-1..F-8 all accepted; style-independence keeps setting *style* (EX-10 wording) and its comment states the limit · /feedback · decided
