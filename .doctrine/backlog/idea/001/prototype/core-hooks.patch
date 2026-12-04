@@ -1,0 +1,45 @@
+diff --git a/src/session/session.lisp b/src/session/session.lisp
+index 6a65e8495d..c91293be03 100644
+--- a/src/session/session.lisp
++++ b/src/session/session.lisp
+@@ -52,7 +52,11 @@ (defmethod wl-registry-global ((registry registry) name interface version)
+                                  :display-name display-name
+                                  :manager manager
+                                  :xkb-bindings (bind-global registry "river_xkb_bindings_v1"
+-                                                            'river-xkb-bindings-v1))
++                                                            'river-xkb-bindings-v1)
++                                 ;; PROTOTYPE (render)
++                                 :compositor (bind-global registry "wl_compositor"
++                                                          'com.andrewsoutar.cl-wayland-client.protocol/wayland:wl-compositor)
++                                 :shm (bind-global registry "wl_shm" 'com.andrewsoutar.cl-wayland-client.protocol/wayland:wl-shm))
+              (setf connected t)))
+       (unless connected
+         (when manager (river-window-manager-v1-destroy manager))
+diff --git a/src/wm/wm.lisp b/src/wm/wm.lisp
+index 0a4b46eb26..3ef1e908f0 100644
+--- a/src/wm/wm.lisp
++++ b/src/wm/wm.lisp
+@@ -42,7 +42,14 @@ (defclass wm ()
+           :documentation "Seat records in arrival order: the first live one
+ is the primary seat.")
+    (xkb-bindings :initarg :xkb-bindings :reader wm-xkb-bindings
+-                 :documentation "The river_xkb_bindings_v1 global proxy.")))
++                 :documentation "The river_xkb_bindings_v1 global proxy.")
++   ;; PROTOTYPE (render): the globals drawing needs.
++   (compositor :initarg :compositor :initform nil :reader wm-compositor)
++   (shm :initarg :shm :initform nil :reader wm-shm)))
++
++(defvar *render-extras* '()
++  "PROTOTYPE (render): functions called with the WM at the end of each render
++sequence, after the plan's operations.")
+ 
+ (defvar *wm* nil
+   "The running WM, or NIL.")
+@@ -155,4 +162,6 @@ (defclass wm ()
+   "Put the current cell's plan on screen."
+   (mapc #'send-operation
+         (render-operations (cell-plan (current-cell wm)) #'window-size
+-                           (seat-focus (primary-seat wm)))))
++                           (seat-focus (primary-seat wm))))
++  (dolist (extra *render-extras*)
++    (funcall extra wm)))
