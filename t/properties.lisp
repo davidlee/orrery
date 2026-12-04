@@ -480,6 +480,28 @@ one and a nested one, ROOT-FORM bound to its literal."
         (is (equal (tree-windows tree)
                    (evaluated-windows tree area history)))))))
 
+;;; The zero style gives today's window entries
+
+(defun zero-style-corpus ()
+  "The recorded cases of t/zero-style-corpus.sexp: a list of (TREE-LITERAL
+\(X Y W H) HISTORY WINDOW-ENTRIES), the entries as the evaluator before styles
+produced them."
+  (with-open-file (in (asdf:system-relative-pathname "orrery" "t/zero-style-corpus.sexp"))
+    (let ((*package* (find-package '#:orrery/tests))
+          (*read-eval* nil))
+      (read in))))
+
+(test zero-style-matches-recorded
+  (loop for (form area history recorded) in (zero-style-corpus)
+        for index from 0
+        for actual = (plan-literal
+                      (evaluate (tree-of form) (apply #'rect area) history))
+        unless (equal recorded actual)
+          do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
+                   index form area recorded actual)
+             (return)
+        finally (pass)))
+
 ;;; An edit that changes nothing returns its input
 
 (defun unchanged-but-new-defect (root-form edits)
