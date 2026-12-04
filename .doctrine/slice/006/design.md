@@ -31,7 +31,9 @@ asked for it.
 - Super+Escape enters a passthrough mode in which every other key reaches
   the focused window (DEC-057).
 - Stop takes two manage sequences, so no eat request is left armed in
-  river after orrery ends (DEC-062).
+  river after orrery ends (DEC-062). The one exception is a fault in the
+  stop-time cancel itself: the stop still completes, and river eats one
+  key (§ Stopping).
 
 **Boundary.** Everything stays inside orrery's WM thread and the river
 protocol. The new pure decisions live in L1 (`src/model/`), the state and
@@ -454,7 +456,7 @@ eaten key (`KeyboardGroup.zig:339-343, 406-421`, river 0.5.2). So the key after 
 key is processed only once that sequence has finished: the mode's
 bindings exist and eating is armed. No key slips past a mode change, and
 a fast Super+Tab tap arrives as three sequences, not one. Research X1
-assumed otherwise; DEC-056's note on X1 is annotated at reconcile.
+assumed otherwise; DEC-056 carries a note withdrawing that consequence.
 
 **Boundary conditions.**
 
@@ -661,13 +663,13 @@ over two sequences. A second call changes nothing."
     (setf (wm-stopping wm) :requested)))
 
 (defun leave-for-stop (wm)
-  "Return every live seat to root and send the eat cancel each needs. Then,
-even if that failed, mark WM :leaving and request the sequence that stops."
-  (unwind-protect
-       (progn (leave-every-mode wm)
-              (cancel-eating wm))
-    (setf (wm-stopping wm) :leaving)
-    (river-window-manager-v1-manage-dirty (wm-manager wm))))
+  "Return every live seat to root and send the eat cancel each needs. An
+error in either is reported as a warning. Then mark WM :leaving and request
+the sequence that stops."
+  (run-contained (list (lambda () (leave-every-mode wm))
+                       (lambda () (cancel-eating wm))))
+  (setf (wm-stopping wm) :leaving)
+  (river-window-manager-v1-manage-dirty (wm-manager wm)))
 
 (defun manage (wm)
   (let ((phase (wm-stopping wm)))          ; as it was before this sequence
@@ -685,23 +687,33 @@ even if that failed, mark WM :leaving and request the sequence that stops."
        (reap-removed-seats wm) (arrange wm) (send-focus wm)))))
 ```
 
-`cancel-eating` sends `cancel_ensure_next_key_eaten` for each live seat
-whose `eating-p` is set, through the same applier `reconcile-xkb-seats`
-uses, and clears the flag. Later in the sequence `reconcile-xkb-seats`
-sees every seat at root and not eating, and sends nothing.
+`cancel-eating` clears `eating-p` on each live seat that has it set, then
+sends `cancel_ensure_next_key_eaten` through the same applier
+`reconcile-xkb-seats` uses. The flag is cleared first, so a failed send
+is not tried again. Later in the sequence `reconcile-xkb-seats` sees
+every seat at root and not eating, and sends nothing.
 
 `leave-for-stop` runs after the whole mailbox, so a message later in the
 same mailbox that entered a mode is undone too. In the stopping sequence
 a message may still change a mode, but no reconcile runs, so nothing
 reaches river.
 
-**If the cancel itself fails.** The stop goes ahead and the error is
-reported like any other. The cost is bounded: if a seat had eating armed,
-river eats the next non-modifier key once. Refusing to stop would turn the
-same bug into a stop that never succeeds, and killing orrery to get out
-would leave the flag armed anyway (user, 2026-12-04). This path needs a
-fault in `leave-every-mode` or `cancel-eating` themselves; a failure in
-any ordinary step can no longer skip the cancel.
+**If the cancel itself fails.** The stop goes ahead (user,
+2026-12-04). `leave-for-stop` contains the error with `run-contained`,
+the helper that already contains failing mailbox items. It reports the
+error as a warning and does not pass it on. The error must not reach
+river.lisp's `skip-event` restart: with nobody to pick that restart, the
+WM thread would wait in the debugger and the stop would never arrive.
+The cost is bounded: if a seat had eating armed, river eats the next
+non-modifier key once. Refusing to stop would turn the same bug into a
+stop that never succeeds, and killing orrery to get out would leave the
+flag armed anyway. This path needs a fault in `leave-every-mode` or
+`cancel-eating` themselves; a failure in any ordinary step can no longer
+skip the cancel.
+
+`run-contained` lives in `src/model/mailbox.lisp`. Its warning says
+"mailbox item ~S failed"; it becomes "~S failed", since it now contains
+more than mailbox items.
 
 `manage_dirty` during a manage sequence starts another one when the
 current one finishes (river 0.5.2
@@ -815,6 +827,7 @@ conditions).
 | passthrough | a root-bound test key does not fire; text reaches the window; the toggle key leaves | the same key fires at root |
 | stop while eating | enter an eating mode, stop without typing; start a second orrery on the same river; type into a fresh recording window; the text arrives | without the two-phase stop the first key is eaten |
 | stop while eating, ordinary step failing | as above, with `reconcile-bindings` made to fail during the stop (the `inject-keymap-failure` fixture, `t/arrangement.lisp:166`) and errors skipped; the text still arrives | with the cancel behind reconcile, the first key is eaten |
+| stop with the cancel failing | enter a sticky eating test mode (it watches no modifiers); in one WM call, set the seat's bindings-seat proxy to NIL and call `end-session`. The cancel send fails. orrery still stops, and `skipped-errors` (`t/headless.lisp:380`) is empty: no error reached `skip-event` | with `leave-for-stop` passing the error on, `skipped-errors` holds it |
 
 The first run also confirms that `wtype -m` yields `modifiers_update`
 (ASM-001). The test commands and
@@ -855,6 +868,7 @@ or a reason it needs none.
 | `src/wm/mode.lisp` (new) | L2 | `*cancel-keys*`, `seat-mode-keymap`, `seat-active-keymap`, `enter-mode` (validates first), `leave-mode`, `leave-every-mode`, `unbound-key`, `modifiers-changed`, `step-switch`; commands `enter-keymap`, `leave-keymap` |
 | `src/wm/bindings.lisp` | L2 | reconcile and press read `seat-active-keymap`; `run-target` enters modes and leaves one-shot modes, loses KEY; new `reconcile-xkb-seats`; the "DISABLE is unused" comment goes (DEC-052) |
 | `src/wm/wm.lisp` | L2 | `stopping-p` → `stopping` phase; `end-session`, `leave-for-stop`, `cancel-eating`, two-phase `manage`; `reconcile-xkb-seats` in the manage order |
+| `src/model/mailbox.lisp` | L1 | `run-contained`'s warning no longer says "mailbox item" |
 | `src/river/river.lisp` | L3 | handlers for `ate_unbound_key` and `modifiers_update`; seat removal drops the switch |
 | `src/session/keymaps.lisp` | L4 | `defkeymap` accepts `(name &key exit cancel eat)` |
 | `src/commands/commands.lisp` | L5 | `switch-window` (with trait), `switch-next`, `switch-previous`; `*switcher-keymap*`, `*passthrough-keymap*`; root Super+Tab and Super+Escape |
@@ -871,8 +885,10 @@ existing pattern; ASM-002 is checked after the first build.
 
 **Records this design touches (DEC-060).** Now: RSK-005 (stuck key-eating
 mode), mitigated by cancel injection, the early watch and the two-phase
-stop. At reconcile: a PRD-001 revision moving binding modes out of §2
-*Later*; notes on SL-002 DEC-004, DEC-005 and DEC-010, and on DEC-056 (its research X1 consequence does not hold: river holds input while a manage sequence is pending); a PRD-002 revision
+stop; a note on DEC-056 (done) withdrawing its research X1 consequence,
+since river holds input while a manage sequence is pending. At
+reconcile: a PRD-001 revision moving binding modes out of §2
+*Later*; notes on SL-002 DEC-004, DEC-005 and DEC-010; a PRD-002 revision
 adding the six terms of § Overview and making *focused window* the head
 of the effective history. At close: IMP-006 fulfilled.
 

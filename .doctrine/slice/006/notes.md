@@ -33,7 +33,8 @@ Design run `dr-01a240a6…`.
     next key (research Q4).
   - A second `get_seat` on a live seat kills the connection (research Q2).
   - Keys typed between a mode key and its manage sequence's
-    `manage_finish` miss the mode (research X1). Inherent.
+    `manage_finish` miss the mode (research X1). Inherent. (Refuted:
+    RV-023 F-8; river holds input while a manage sequence is due.)
 - **Assumptions:** generated names for `river_xkb_bindings_seat_v1`
   requests follow the existing pattern (confirm after a build); wtype holds
   a modifier across keys within one run (man page); explicit `-m` produces a

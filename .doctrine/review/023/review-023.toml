@@ -10,12 +10,17 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = "Adversarial source review of the nine SL-006 design sections, with a reread of the revision 41 event and verification changes. Replayed command-entry modifier watching, buffered cancellation and stop, intervening window adoption, and primary-seat preview against the existing Orrery and River v0.5.2 source. Raised F-4 through F-10. The SBCL probe confirmed the cancel-key fixture thread boundary. No compositor or integration suite ran."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Revision 45 repair verification against the original counterexamples, River v0.5.2 source, Orrery dispatch and plan/focus seams, and focused SBCL probes. F-5 through F-7 verified at design level. F-4 returned: ordinary-reconcile ordering is repaired, but the accepted stop-anyway case needs local error containment and consistent scope wording. F-8 returned: the draft queue correction is sound, but the accepted DEC-056 still carries the refuted consequence. F-9 and F-10 have usable proposed controls and stay answered until a phase criterion carries each fault: ignore the test cancel-key setting and use the shipped default for F-9; apply effective history only at commit for F-10. No implementation or compositor verification was performed."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-006"
@@ -137,10 +142,7 @@ title = "Shutdown can advance before key eating is cancelled"
 detail = "sec-07 design.md:595-621 advances to :leaving and requests the follow-up manage sequence before cancellation. In sequence n the cancellation is behind reap-closed-windows, adopt-new-windows and reconcile-bindings. Existing t/arrangement.lisp:166-184 has a reproducible pre-arrange reconcile failure and uses the skip-event restart. An armed seat, this failure in the first shutdown sequence, and skip-event yield manage_finish via src/river/river.lisp:23-26 without a cancellation. In n+1 the phase alone authorizes stop, leaving the server eat flag armed. Put shutdown cancellation on a path independent of ordinary reconcile, and authorize stop only after cancellation was sent and the preceding sequence finished. Exercise a skipped pre-cancel failure while armed in addition to the clean restart case."
 disposition = "fix-now"
 route = "review"
-response = """
-Observation holds and is fixed: in sec-07 the first stop sequence runs leave-for-stop (leave every mode, then cancel-eating through the reconcile applier) before any ordinary step, so a failing ordinary step can no longer skip the cancel. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
-Departure from the prescription, by user ruling 2026-12-04 ("stop anyway"): stop is not gated on the cancel succeeding. leave-for-stop advances to :leaving in an unwind-protect, so a fault inside leave-every-mode or cancel-eating themselves is reported and the stop proceeds. Bounded cost: one key eaten once if a seat had eating armed. Gating would turn the same fault into a stop that never succeeds, and a forced kill leaves the flag armed anyway.
-"""
+response = "Contest holds and is fixed (rev 46). Verified: unwind-protect passes the error on, and dispatch offers only skip-event (src/river/river.lisp:6-12), so a cleanup fault paused the WM thread before the stop sequence. sec-07: leave-for-stop now contains leave-every-mode and cancel-eating with run-contained (the existing mailbox containment helper; its warning text loses 'mailbox item'), reports the error as a warning, then marks :leaving and requests the stopping sequence. cancel-eating clears eating-p before sending, so reconcile-xkb-seats does not retry a failed cancel in the same sequence. sec-08 adds a separate headless test: sticky eating test mode, the seat's bindings-seat proxy set to NIL with end-session in one WM call; orrery stops and skipped-errors is empty; negative control: leave-for-stop passing the error on leaves it in skipped-errors. The one-key residual is now stated in sec-01 and the slice scope (Clean stop). User ruling 'stop anyway' stands; this realises it."
 
 [[finding.turn]]
 act = "raise"
@@ -166,9 +168,21 @@ Observation holds and is fixed: in sec-07 the first stop sequence runs leave-for
 Departure from the prescription, by user ruling 2026-12-04 ("stop anyway"): stop is not gated on the cancel succeeding. leave-for-stop advances to :leaving in an unwind-protect, so a fault inside leave-every-mode or cancel-eating themselves is reported and the stop proceeds. Bounded cost: one key eaten once if a seat had eating armed. Gating would turn the same fault into a stop that never succeeds, and a forced kill leaves the flag armed anyway.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The original ordinary-step counterexample is repaired: cancel-eating sends before reconcile-bindings, and the manage-start cleanup finishes the sequence. The accepted stop-anyway case still fails for a Lisp error in leave-every-mode or cancel-eating. An SBCL probe confirms unwind-protect advances the phase and schedules the follow-up when it unwinds, but propagates the error. src/river/river.lisp:6-12 only offers skip-event, and src/session/session.lisp:69-79 has no recovery around dispatch, so the dispatcher can pause in the debugger or exit before the requested manage sequence (RSK-004). Contain and report the shutdown-cleanup error locally so dispatch reaches the stop sequence without skip-event or a second uncontained attempt at the same cancel. Exercise that fault separately from a failing ordinary reconciliation. Apply the accepted one-key residual to sec-01 and the scope, which still promise unconditional cancellation."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest holds and is fixed (rev 46). Verified: unwind-protect passes the error on, and dispatch offers only skip-event (src/river/river.lisp:6-12), so a cleanup fault paused the WM thread before the stop sequence. sec-07: leave-for-stop now contains leave-every-mode and cancel-eating with run-contained (the existing mailbox containment helper; its warning text loses 'mailbox item'), reports the error as a warning, then marks :leaving and requests the stopping sequence. cancel-eating clears eating-p before sending, so reconcile-xkb-seats does not retry a failed cancel in the same sequence. sec-08 adds a separate headless test: sticky eating test mode, the seat's bindings-seat proxy set to NIL with end-session in one WM call; orrery stops and skipped-errors is empty; negative control: leave-for-stop passing the error on leaves it in skipped-errors. The one-key residual is now stated in sec-01 and the slice scope (Clean stop). User ruling 'stop anyway' stands; this realises it."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The modifier watch mask is treated as a fresh observation"
 detail = "sec-03 design.md:183-220 and sec-04:349-369,417-421 equate bits requested in modifiers_watch with bits whose state the WM knows. River has no initial snapshot (v0.5.2 river/KeyboardGroup.zig:406-421). Example: watch Super and observe it down, enter a sticky map with no Super-dependent binding, release Super with the watch disabled, then return to root so Super is watched again. An enter-keymap call into a Super-release map now sees stale down and can stay in a key-eating mode while Super is physically up. In the reverse direction the initial zero is treated as a known release while Super is physically held. Define observation validity across watch changes, the unknown-state fallback, and table cases for startup and drop/re-add. The early command trait fixes the ordinary watch-coverage omission but cannot turn a subscription into a sample."
@@ -191,9 +205,14 @@ response = """
 Holds. sec-03 adds a seat slot known: a modifiers_update (a full sample) sets it to the mask watched then; a changed watch narrows it to the bits that stay watched. released-p takes known, so an unknown bit is neither up nor down and an on-release mode with an unknown modifier stays until release or cancel. A four-row table covers startup, known down, known up, and drop then re-add. Hand-built seat tests cover the same rows.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the old down, watch off, physical release, re-add sequence. Removing the watch clears its known bit, and adding the watch cannot restore it without an update. Both stale down and the initial zero are ignored by released-p, while observed up still exits immediately. Startup, drop/re-add, and the cancel fallback are explicit in sec-03 and the proposed hand-built cases."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A different keyboard group can commit the pending switch"
 detail = "sec-03 design.md:183-186,230-232 and sec-04:374-385 treat each modifiers_update as the state of the whole seat and use it as a release trigger. River v0.5.2 river/Keyboard.zig:110-129 gives a virtual keyboard its own group, and river/KeyboardGroup.zig:406-421 sends that group's old/new state through the seat object with no group identity. Keep Super held on keyboard A and start the switch. Press and release Super on a second group B on the same seat, and B's new=0 commits A's switch even though its Super is still down. The switcher guarantee must explicitly account for the protocol's inability to identify the source group, including an honest support boundary if the one-group behavior is the intended scope."
@@ -216,9 +235,14 @@ response = """
 Holds (river 0.5.2 Keyboard.zig:110-129, KeyboardGroup.zig handleModifiers: per-group state, no group identity in modifiers_update). Taken as a support boundary, stated in sec-04: the switcher supports one keyboard group holding the modifier; another group's Super release commits; documented, not detected. Headless gestures use one wtype run, so one group.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the stated support boundary against River v0.5.2: the two group instances publish through one seat object with no group identity. sec-04 documents exactly the premature commit in the original counterexample and limits the switcher guarantee to one keyboard group holding the modifier. The usual single-gesture witness uses one virtual keyboard group."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "REPL entry needs validation before changing the active keymap"
 detail = "sec-03 design.md:190-204,278-292 makes enter-keymap a public command but does not put destination validation before discarding the pending switch or writing the active symbol. Currently reconciliation resolves the symbol through symbol-value (src/wm/bindings.lisp:9-18). For example, call enter-keymap from a sticky eating mode with a misspelled symbol. If entry writes the symbol first, the error can reach the REPL while the seat keeps the invalid name, and later reconcile and press lookup can repeatedly fail, disabling the existing keyboard recovery path. Resolve and validate the destination before any mutation, including the live seat and root cases, and assert that rejected entry preserves the active mode and pending preview."
@@ -241,6 +265,11 @@ response = """
 Holds. sec-03: enter-mode signals and changes nothing unless the symbol's value is a keymap (target-kind :keymap), before discarding the switch or writing the seat. Hand-built test: enter-keymap with a non-keymap symbol signals, and the mode and pending switch survive, in a mode and at root.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-03 now checks target-kind before changing the active keymap, switch or history. The existing target-kind rejects an unbound symbol and a bound non-keymap without reading an unbound value. The proposed rejected-entry check observes the original mode and pending switch, and includes root."
+
 [[finding]]
 id = "F-8"
 status = "answered"
@@ -249,9 +278,7 @@ title = "River queues normal gesture input across manage sequences"
 detail = "sec-03 design.md:273-276, sec-04:415-416 and sec-05:530-534 describe ordinary queued presses and subsequent releases as able to bypass the mode change or arrive together. RV-023 F-1 proposes spacing wtype steps to avoid this. In the pinned v0.5.2 river/Keyboard.zig:205-208,226-248 both keys and modifier state changes enter the seat queue. Seat.zig:479-507 drains it only when idle and while scheduled.dirty is false. A matched press calls dirtyWindowing in XkbBinding.zig:138-145; watched modifier changes and eaten keys also mark dirty (KeyboardGroup.zig:339-343,406-421). Thus the next ordinarily queued key or release waits through reconciliation even with no wtype delay. Preserve defensive handling of co-delivered protocol events if wanted, but name it separately and drive it with an explicit batch test. A physical fast tap checks the observable result, while a normal gesture's result cannot establish co-delivery or event order."
 disposition = "fix-now"
 route = "refresh"
-response = """
-Holds, verified in river 0.5.2: Seat.zig:479-505 processes queued input only while no manage sequence is due; a bound press (XkbBinding.zig:138-145), an eaten key and a watched modifier change (KeyboardGroup.zig:339-343, 406-421) schedule one. sec-04 gains the paragraph River holds input; research X1 claims removed from sec-03 and sec-04; F-1's spacing reverted in sec-08; the co-delivered fast tap becomes a hand-built one-mailbox test; sec-05's fast tap is three sequences. DEC-056's X1 consequence is annotated at reconcile (sec-09). Overlaps F-1 (raised by me after this pass began): F-1 reopened and re-disposed.
-"""
+response = "Contest holds and is fixed (rev 46). DEC-056 now carries a dated note (2026-12-04, RV-023 F-8) withdrawing its research X1 consequence, with the river 0.5.2 citations; its structured fields are kept as history. Swept live references: sec-04 and sec-09 no longer postpone the note to reconcile (sec-09 lists it under Now, done); the X1 risk in slice notes is marked refuted. Research and earlier ledger entries stay as history."
 
 [[finding.turn]]
 act = "raise"
@@ -265,6 +292,18 @@ route = "refresh"
 response = """
 Holds, verified in river 0.5.2: Seat.zig:479-505 processes queued input only while no manage sequence is due; a bound press (XkbBinding.zig:138-145), an eaten key and a watched modifier change (KeyboardGroup.zig:339-343, 406-421) schedule one. sec-04 gains the paragraph River holds input; research X1 claims removed from sec-03 and sec-04; F-1's spacing reverted in sec-08; the co-delivered fast tap becomes a hand-built one-mailbox test; sec-05's fast tap is three sequences. DEC-056's X1 consequence is annotated at reconcile (sec-09). Overlaps F-1 (raised by me after this pass began): F-1 reopened and re-disposed.
 """
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Verified the corrected River queue account, the removal of gesture pauses and the separate injected mailbox batch in sec-08. The refresh is incomplete: DEC-056 still says a fast follow-up key misses the mode and its current annotation explicitly leaves the rest of that decision standing. sec-04 and sec-09 postpone correcting that accepted record to reconciliation, so the design and its governing decision currently disagree. Add a dated supersession note to DEC-056 now, preserving its historical structured fields, and sweep live references. Keep the original research and scoping entries as history."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Contest holds and is fixed (rev 46). DEC-056 now carries a dated note (2026-12-04, RV-023 F-8) withdrawing its research X1 consequence, with the river 0.5.2 citations; its structured fields are kept as history. Swept live references: sec-04 and sec-09 no longer postpone the note to reconcile (sec-09 lists it under Now, done); the X1 risk in slice notes is marked refuted. Research and earlier ledger entries stay as history."
 
 [[finding]]
 id = "F-9"

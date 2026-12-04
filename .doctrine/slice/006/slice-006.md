@@ -29,7 +29,8 @@ state, so a mode switch is WM state applied in a manage sequence) and ADR-003
   Super is held, previewing the candidate; release commits, a cancel key
   discards (DEC-058).
 - **Clean stop.** Stopping orrery leaves no eat request armed in river
-  (DEC-062).
+  (DEC-062). Exception: if the stop-time cancel itself fails, the stop
+  still completes and river eats one key.
 - **Eating unbound keys.** While a non-root keymap is active, keys it does not
   bind do not reach the focused window. This uses
   `river_xkb_bindings_seat_v1` (`ensure_next_key_eaten`, `ate_unbound_key`).
