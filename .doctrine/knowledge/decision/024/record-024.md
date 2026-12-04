@@ -47,3 +47,6 @@ Moving out and back returns at weight 1. A swap in which each window takes the o
 ## Not decided here
 
 Capacity and panes (IDE-003): additive later as (:swap X) for an entry answer. Swap cursor: IDE-002.
+
+
+Amended (SL-004, 2026-12-04; user, 2026-12-04): the master's swap partner. "Or the last" is the `:last` entry position. Under `:after-recent` it is the most recently focused stack window, or the first stack window when no stack window is in the history.

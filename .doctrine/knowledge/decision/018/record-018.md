@@ -21,3 +21,6 @@ nearest ancestor whose rule declares that axis, beside the subtree it left
 ADR-004's stated fallback.
 
 Shapes REQ-014.
+
+
+Amended (SL-004, 2026-12-04; REV-004): directional move is answered by the rule's direction handlers (DEC-022, DEC-024), not by the axis alone: step within the container, else enter a container neighbour one level, else climb to the first ancestor with a place beside the subtree. The axis drives the default handlers. The next/previous order fallback applies when a rule declares neither an axis nor a direction handler (for example `overlay`). Directional focus evaluates a fresh plan when it runs, not the stored one (DEC-032).

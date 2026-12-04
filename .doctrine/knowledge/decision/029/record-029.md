@@ -7,3 +7,6 @@ One extra command, cycle-root-rule, passes the :root target of DEC-020. Containe
 The general answer, a per-seat selection raised to ancestors (i3's focus parent), is deferred as IDE-004: it is state that must be drawn to be usable, and belongs with the swap cursor (IDE-002) and selection-then-rule grouping.
 
 The other existing commands need no change on nested trees, to be stated as tests: swap-next, swap-previous and promote reorder within the focused window's container; resize climbs (DEC-028); overlay's active child is derived per container at any depth.
+
+
+Amended (SL-004, 2026-12-04): correction to "the REPL reaches them". The REPL reaches the root by `:root`, and any other container only through a window child. A container below the root whose children are all containers needs a hand-written tree edit.

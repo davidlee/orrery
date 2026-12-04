@@ -906,8 +906,11 @@ then gives the seat the focus on the new window, as now.
 ### Reap
 
 `cell-remove-windows` empties the plan, removes the windows from the
-tree and clears a hint whose target is one of them, in that one call. A
-hint therefore never names a window that has left the cell.
+tree and clears a hint whose target is one of them, in that one call.
+Reap therefore never leaves a hint naming a window it removed. A REPL
+edit that removes the target leaves the hint. That does no harm: the
+next adopted window clears it, and an insert beside a target that is not
+in the tree places at `:last` (§ The insertion hint).
 
 ### Authority
 

@@ -15,7 +15,7 @@ context = "SL-003 reserved the arrows for directional operations. SL-004 adds fo
 choice = "One modifier family per directional operation; focus-next/previous on Super+Next/Prior, swap-next/previous with Shift."
 alternatives = ["B: Super+n / Super+p for tree-order focus", "C: leave swap-next/previous unbound"]
 rationale = "Page Down / Page Up is the usual tab-switching pair and tree-order focus is how hidden tabs are reached; every operation keeps a key (CON-001)."
-consequences = ["default root keymap grows from 17 to 35 bindings", "DEC-011 amended at reconciliation", "README default keys change"]
+consequences = ["default root keymap grows from 17 to 34 bindings", "DEC-011 amended at reconciliation", "README default keys change"]
 decided_by = "user"
 decided_on = "2026-12-04"
 

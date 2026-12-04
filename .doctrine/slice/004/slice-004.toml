@@ -47,10 +47,6 @@ selector = "src/model/resize.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/model/plan.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/model/direction.lisp"
 intent = "design-target"
 

@@ -16,7 +16,7 @@ tags = []
 acceptance_criteria = [
   "Focus moves to the next/previous window.",
   "Focus moves by direction (left, right, up, down) to the nearest visible window in that direction, in any layout.",
-  "A window moves by direction where its container's layout has that direction, and to the next/previous position otherwise.",
+  "A window moves by direction one step within its container where the container's rule has a place on that side; it enters a neighbouring container it meets; otherwise it climbs to the nearest ancestor with a place beside it. A rule with neither an axis nor a direction handler orders by next/previous.",
   "A window can be swapped with its neighbour or promoted to master.",
   "Close asks the client to close; the client may decline.",
 ]

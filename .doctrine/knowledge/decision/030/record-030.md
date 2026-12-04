@@ -2,7 +2,7 @@ Decided in SL-004 design (inq-bindings; user assent 2026-12-04). Amends DEC-011'
 
 New commands, one per direction because bindings cannot carry arguments yet (IMP-019), defined by a macro as the resize commands are: focus-left/right/up/down (DEC-027), move-left/right/up/down (DEC-024), split-left/right/up/down (set the insertion hint, DEC-025), group-left/right/up/down (DEC-026), cycle-root-rule (DEC-029).
 
-Default root keymap, 35 bindings:
+Default root keymap, 34 bindings (corrected at SL-004 reconciliation; the text said 35, the table gives 34):
 
 | keys | command |
 |---|---|

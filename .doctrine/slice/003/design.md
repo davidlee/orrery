@@ -518,6 +518,7 @@ L2. Decisions: `inq-cell`, `inq-applier`.
 | Which windows exist? | `wm-windows`: river proxies, the new and closed flags, the observed size |
 | Which windows are arranged here, and in what order? | the cell's tree |
 | Where is each, and is it shown? | the cell's plan |
+| Where does the next new window go? | the cell's hint, then `*new-window-position*` (added by SL-004) |
 
 A window may exist and be in no tree (ADR-005). Nothing produces that in
 this slice, but no code may assume the two sets are equal. The window
@@ -553,6 +554,8 @@ render sequence, and `render` finds an empty plan and sends nothing.
 
 The plan is not emptied at the start of every manage sequence, because a
 command may read the last plan (directional focus, DEC-018, will).
+Amended by SL-004 (DEC-032): focus and group evaluate a fresh plan when
+they run; `render` is the stored plan's only production reader.
 
 **Adopt** inserts each new window at the position given by the pure
 function `(policy-position policy focused)` (L1, `tree.lisp`):

@@ -18,3 +18,6 @@ Detail for drafting review (agent proposal, not yet put to the user): the group 
 Why not the composition 'set hint, move focus, move window back': a hint is consumed by a new window and only while its target is focused (DEC-025); making moves consume it needs a hint that survives focus changes unseen.
 
 Open, by use not by design (user, 2026-12-04): whether auto-normalisation's different lifecycle for share and overlay containers is pleasing. Transparency is a per-rule trait read in one function, so it can be tried at the REPL and changed cheaply.
+
+
+Amended (SL-004, 2026-12-04; replaces the "detail for drafting review" note above): the signature is `(tree-group tree anchor members rule)`. MEMBERS is an ordered list of windows that contains ANCHOR once, so the order of the group is stated (group-left from b in `a b c` gives `(a b)`). Weights: (1) the group's weight in the anchor's container is the sum of the weights of the members that were children of that container; (2) inside the group, members that were siblings in that container keep their weights (needs two or more of them); (3) every other member has weight 1, including the anchor when no other member came from its container. Rule 3 makes the hint (DEC-025: target and new window at weight 1 each) an instance of the group rule.

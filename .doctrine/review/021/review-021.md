@@ -127,3 +127,33 @@ F-3, from design § Code impact's revision table (C-546):
 - IMP-026: drop its axis part (single-sourced in PHASE-02).
 - RSK-001: update (deferred again, DEC-027).
 - New: IMP-035 (F-9), CHR-010 (F-10).
+
+## Reconciliation Outcome
+
+User agreed the drafted passages on 2026-12-04 (reply: "agreed").
+
+### Direct edits applied
+- F-1: selector `src/model/plan.lisp` (design-target) removed from SL-004.
+  Not re-added: `src/model/**` (scope-relevant) already covers it.
+- F-8: SL-004 design § Reap: the overclaim replaced. Reap never leaves a
+  hint naming a window it removed; a REPL edit can, harmlessly, because
+  the next adopted window clears it and an insert beside a target not in
+  the tree places at `:last`. (The brief's "an absent target is never
+  focused" was not used: a REPL removal leaves the window in the seat, so
+  it can still be focused.)
+- F-3: SL-003 design § Cell: dated amendment after "a command may read the
+  last plan" (DEC-032, fresh plan; `render` the stored plan's only
+  production reader); Authority table gains the next-new-window row.
+
+### REVs completed
+- REV-004 (`reconcile-sl-004`): done. ADR-004 §2, §4, §6 and diagram,
+  Consequences; REQ-014 criterion 3; REQ-025 criteria 1 and 2 (F-3).
+  Rationale in revision-004.md.
+
+### Knowledge records (not REV targets; `doctrine knowledge edit`)
+- DEC-018, DEC-011, DEC-026, DEC-024, DEC-029: dated "Amended (SL-004)"
+  notes. DEC-030: count corrected to 34 (facet and body). (F-3)
+
+### Left to /close
+- Backlog: IMP-009, IMP-021 resolved; IMP-026 drops its axis part;
+  RSK-001 updated; new IMP-035 (F-9), CHR-010 (F-10); CHR-012 noted.
