@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23ff0-1739-7840-b0c7-b19a5beeb94f"
+recorded_at = "2026-12-04T07:23:48.92111451Z"
+kind = "friction"
+summary = "record-delta --commit --force did not prevent a boundary warning at phase completion"
+detail = "SL-004 PHASE-03: after record-delta 4 PHASE-03 --commit 1bd68eee --force, flipping the phase completed warned that the boundary spans the previous phase's notes commit; re-recording with --start 1bd68eee^ --end 1bd68eee cleared it. PHASE-02 did not warn (its in_progress stamp was the source commit's parent)."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
