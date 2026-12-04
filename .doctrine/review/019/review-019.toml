@@ -399,7 +399,7 @@ PHASE-04/EX-6 adds tabbed to the facade and updates t/layers.lisp, checked by VT
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-12 test reach: requests-sent is a five-request recorder local to t/cell.lisp, and the fourth injection point has no function boundary for the kit to wrap"
 detail = """
@@ -430,6 +430,13 @@ role = "responder"
 disposition = "fix-now"
 response = """
 Accepted. PHASE-12/EX-1: recording a chrome item is a named function, record-chrome, called last by each operation. EX-2: requests-sent moves from t/cell.lisp to t/fixtures.lisp and takes the list of request functions to record; the existing t/cell.lisp callers pass today's five. EX-3: the fourth injection wraps record-chrome. VT-2 keywords gain record-chrome.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Checked against plan.toml. PHASE-12/EX-2 moves requests-sent to t/fixtures.lisp and has it take the requests to record, which removes the load-order and coverage problems; the t/cell.lisp callers pass the current five. PHASE-12/EX-1 names record-chrome, called last by each operation. EX-3's fourth injection wraps it, and VT-2 requires the name. Both test files can reach what they need.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
