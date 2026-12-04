@@ -31,7 +31,12 @@
         ]);
 
     # Shared libraries CFFI opens at runtime by soname.
-    nativeLibs = pkgs: with pkgs; [wayland libxkbcommon];
+    # cairo draws WM chrome (tab bars, frames) into shm buffers (IDE-001).
+    nativeLibs = pkgs: with pkgs; [wayland libxkbcommon cairo];
+
+    # The fonts chrome text may name, pinned so jails (no host fonts) and the
+    # host render alike. Hasklug is a placeholder for tab labels.
+    fonts = pkgs: [pkgs.nerd-fonts.hasklug];
 
     # Every tool the project's gate needs. No agents, and no Doctrine: jails and
     # shells use the host's install (DEC-128).
@@ -47,6 +52,8 @@
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
     projectEnv = pkgs: {
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
+      # fontconfig (via cairo, and foot) sees exactly these fonts.
+      FONTCONFIG_FILE = pkgs.makeFontsConf {fontDirectories = fonts pkgs;};
       # Where vendor/cl-wayland-client finds protocol XML (wayland.xml,
       # stable/river-*.xml, the wayland-protocols tree), so bindings match the
       # river in this shell. Named here, not left to XDG_DATA_DIRS.
