@@ -518,7 +518,7 @@ on review: it promotes, as specified. Nothing is open from VH-1.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · PHASE-01..11 completed; RV-010 open (27 fix-now mapped, awaiting raiser verification) · 59abe9d9
+fresh-as-of: 2026-12-04 · slice closed (done); RV-010 concluded; REV-001 done · 6425872c
 
 ### Produced
 
@@ -539,6 +539,10 @@ fresh-as-of: 2026-12-04 · PHASE-01..11 completed; RV-010 open (27 fix-now mappe
 - Refactor commits: PHASE-09 afcbc69b (moves/renames), f19f882c (fixes);
   PHASE-10 e70e3f68 (F-1 applier witness), b0a12e49; notes 860e6a0d, 6be5c8eb;
   PHASE-11 59abe9d9 (test structure)
+- Close-out: RV-010 verified and concluded (446b00ed); reconcile 99db7529
+  (README, bindings comment), 6425872c (design.md, selectors, REV-001,
+  knowledge and backlog prose); REV-001 (ADR-004 modified, REQ-009 →
+  in-progress); IMP-027 raised; CHR-004, IMP-020, IMP-007 resolved
 - t/fixtures.lisp (make-test-wm, sized-output, run-command); t/lists.lisp;
   src/model/{lists,resize,builtin-rules}.lisp
 
@@ -576,14 +580,14 @@ fresh-as-of: 2026-12-04 · PHASE-01..11 completed; RV-010 open (27 fix-now mappe
   ("could not be inlined") even inside one compilation unit, failing
   POL-001's lint; a forward call to a plain defun does not. Hence private
   `seat-%focus-history` + public `seat-focus-history` function.
+- Reconcile write surfaces (REV targets, knowledge edit, backlog prose,
+  locked-design edits): memory `mem.fact.doctrine.reconcile-write-surfaces`.
 
 ### Open
 
-- Verify RV-010's 27 fix-now findings (mapped in § PHASE-11
-  verification), conclude it, `/reconcile` per its brief
-- CHR-004 (landed in PHASE-10) and IMP-020 (landed in PHASE-09/EX-14) to
-  resolve; CHR-005 deferred (src/session/ stays frozen)
-- Facade candidates: export `not-running`, `no-answer` (PHASE-10 note)
+- CHR-005 deferred (src/session/ stays frozen)
+- IMP-027 (facade exports `not-running`, `no-answer`)
 - PHASE-06/VT-2, VT-3 `expects` prose still says cycle-layout/set-layout
-- QUE-006; RSK-001; RSK-003
-- Governance wording: RV-010 Reconciliation Brief (F-43)
+  (append-only criteria; tolerated in RV-010's outcome)
+- REQ-009 criterion 1 (master right or centre) unmet; QUE-006; RSK-001;
+  RSK-003; IMP-021..IMP-026 (audit follow-ups)

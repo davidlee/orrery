@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23e80c9b37e709e019382b7bc5754"
+memory_key = "mem.fact.doctrine.reconcile-write-surfaces"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Reconcile write surfaces: what a REV can target, and what it can't"
+summary = "REV rows target only SPEC/PRD/REQ/ADR/POL/STD; DEC/CPT change via knowledge edit; backlog prose by direct .md edit; a locked design is edited directly at reconcile"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "reconcile"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4028e245ee768cf23c64e09f2715c50e5838a764"
+ref_name = ""
+checkout_state_id = "f828d80a1712dc38d9f18e51e5f864ee05d26d6360815fc4b9605f66c152ec27"
+base_commit = "45f35ec0d17b27ee0728fc1bc5dcde5eb4abfcc6"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "session"
+ref = "SL-003-reconcile"
+
