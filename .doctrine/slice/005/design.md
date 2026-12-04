@@ -21,7 +21,8 @@ dropped.
 - **No client title bars.** `use_ssd` is sent once when a window is
   adopted (DEC-046).
 - **Tabs.** `tabbed` lays its children out as `overlay` does, below a
-  reserved strip that holds one tab per child. `overlay` stays bare
+  *reserve*: space at its top where a tab bar shows one tab per child.
+  `overlay` stays bare
   (DEC-039, DEC-040).
 - **Style.** One value, `*style*`, holds every size, colour and font.
   `set-style` changes it and the change shows at once (DEC-047).
@@ -45,7 +46,7 @@ flowchart LR
   subgraph L1[L1 pure model]
     style[style]
     evaluate[evaluate]
-    plan[plan:<br/>windows, frames, style]
+    plan[plan:<br/>windows, containers, style]
     desired[desired-chrome]
     ops[chrome-operations]
   end
@@ -67,17 +68,22 @@ flowchart LR
 The diagram shows what each part reads. The edges that are not obvious:
 
 - **style → evaluate → plan.** The evaluator is the only reader of
-  `*style*`, once per arrange. It insets tiles, reserves tab strips, and
+  `*style*`, once per arrange. It insets tiles, applies reserves, and
   publishes the style it used in the plan (DEC-036, DEC-041).
 - **plan → desired-chrome.** `desired-chrome` reads the stored plan and
   nothing else about layout. It returns *chrome items*: each has a key,
-  a position, a size and a *picture*, a list of fill and text steps
+  an *origin*, a size and a *picture*, a list of fill and text steps
   (DEC-041).
 - **live → chrome-operations.** `chrome-operations` compares the items
   on screen with the desired ones and returns destroy, create and
   update operations (DEC-043, DEC-051).
-- **applier → live.** The applier is the only writer of the live table.
-  It records an item only after its surface has the item's content.
+- **applier → live.** Three functions of the applier, in
+  `src/wm/chrome.lisp`, write the live table, and nothing else does:
+  `apply-chrome`, `destroy-window-chrome` and `destroy-all-chrome`.
+  `apply-chrome` records a chrome item only after its surface has the
+  item's content. `destroy-window-chrome` removes a window's keys as it
+  destroys their surfaces. `destroy-all-chrome` empties the table at
+  teardown.
 
 **Boundary.** River owns surfaces, composition and frame timing. It
 moves and hides a window's decorations with the window. orrery owns the
@@ -109,7 +115,7 @@ Geometry, from the outside in:
 | tile | The rect a rule gives a child, rounded edge by edge. Tiles partition the padded area. |
 | inner gap | The distance between neighbouring border boxes, an integer `i`. Each tile gives up `⌊i/2⌋` on its left and top and `⌈i/2⌉` on its right and bottom. |
 | border box | A window's tile inset by its share of the inner gap. The outside of the window's outermost reserved ring. |
-| ring | One band of a window's border: a width, an active colour (the window is focused) and an inactive colour. |
+| ring | One band of a window's border: a width, a focused colour (the window is focused) and an unfocused colour. |
 | reserved ring | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
 | window rect | The border box inset by the reserved ring widths. The size orrery proposes to the client; the rect of the window's plan entry. |
 
@@ -130,25 +136,25 @@ Containers and tabs:
 
 | term | meaning |
 |---|---|
-| frame | A container's entry in the plan: its rect, its reserved strip, whether it is visible, and its active child. |
-| reserved strip | Space a rule takes from its container's rect before the children are laid out. Only `tabbed` reserves one. |
-| tab bar | The chrome drawn for a visible `tabbed` frame. It is the reserved strip, moved in by the gap share so that it lines up with the border boxes below it. |
+| container entry | A container's entry in the plan: its rect, its reserve, whether it is visible, and its active child. |
+| reserve | Space a rule takes from its container's rect before the children are laid out. Only `tabbed` reserves any. |
+| tab bar | The chrome drawn for a visible `tabbed` container. It is the container's reserve, moved in by the gap share so that it lines up with the border boxes below it. |
 | tab | One cell of a tab bar; one per child. |
 
 Chrome:
 
 | term | meaning |
 |---|---|
-| chrome item | One surface's worth of chrome as a value: a key, an anchor, a width, a height and a picture. |
-| picture | What an item shows: a list of `(:fill …)` and `(:text …)` steps. |
-| anchor | Where an item sits: at an offset from a window, or at a screen position. |
+| chrome item | One surface's worth of chrome as a value: a key, an origin, a width, a height and a picture. |
+| picture | What a chrome item shows: a list of `(:fill …)` and `(:text …)` steps. |
+| origin | Where a chrome item sits: at an offset from a window, or at a screen position. |
 | ring strip | One of the four chrome items that draw a window's rings: top, bottom, left, right. |
-| live chrome | The items that are on screen now, held by the applier. |
-| desired chrome | The items the stored plan asks for. |
+| live chrome | The chrome items that are on screen now, held by the applier. |
+| desired chrome | The chrome items the stored plan asks for. |
 
-Two words are close and mean different things. A **reserved strip** is
-space in the layout. A **ring strip** is a chrome item along one edge of
-a window.
+Two words are close and mean different things. A **reserve** is space
+in the layout; a tab bar is drawn over it. A **strip** is always a ring
+strip: a chrome item along one edge of a window.
 
 <!-- doctrine:section sec-03 -->
 ## Style
@@ -162,17 +168,17 @@ the only source of chrome sizes, colours and fonts.
 ```lisp
 (defstruct ring
   (width 0)            ; pixels, a non-negative integer
-  (active 0)           ; colour when the window is focused
-  (inactive 0)         ; colour otherwise
+  (focused 0)          ; colour when the window is focused
+  (unfocused 0)        ; colour otherwise
   (reserved-p t))      ; takes space from the window
 
 (defstruct style
   (inner-gap 0)        ; pixels between neighbouring border boxes
   (padding '(0 0 0 0)) ; top right bottom left; each may be negative
   (rings '())          ; a window's rings, innermost first
-  (bar-height 0)       ; height of a tabbed container's reserved strip
-  (tab-focused nil)    ; (fill text): the active tab of the frame holding the focus
-  (tab-active nil)     ; (fill text): the active tab of any other frame
+  (bar-height 0)       ; height of a tabbed container's reserve
+  (tab-focused nil)    ; (fill text): the active child's tab in the container holding the focus
+  (tab-active nil)     ; (fill text): the active child's tab in any other container
   (tab-inactive nil)   ; (fill text): every other tab
   (font-family nil)    ; a string, as fontconfig knows it
   (font-size 0))       ; pixels
@@ -182,7 +188,7 @@ the only source of chrome sizes, colours and fonts.
 bar. For a tree that uses only the rules that exist before this slice, a
 plan evaluated with it has the window entries today's evaluator gives.
 That is the regression guard for every existing layout test (DEC-037).
-`tabbed` is outside that guard: its `:bar-height` param reserves a strip
+`tabbed` is outside that guard: its `:bar-height` param reserves space
 under any style.
 
 **A style cannot change after it is made.** Every slot is read-only,
@@ -237,7 +243,7 @@ outer ring 2 wide, both reserved, a bar height of 22 and the placeholder
 font `Hasklug Nerd Font Propo` at 13 pixels.
 
 **A focus ring** needs no mechanism of its own: it is a ring with
-`reserved-p` false and a transparent inactive colour (DEC-038). The
+`reserved-p` false and a transparent unfocused colour (DEC-038). The
 default style has none.
 
 <!-- doctrine:section sec-04 -->
@@ -260,7 +266,7 @@ flowchart TD
   area[area] -->|inset by padding| padded[padded area]
   padded --> container{container}
   container -->|rule declares reserve| reserve["(reserve params rect style)"]
-  reserve -->|strip| frame[frame]
+  reserve -->|reserve| centry[container entry]
   reserve -->|content| rule[rule places children]
   container -->|no reserve: whole rect| rule
   rule -->|child is a container| container
@@ -325,19 +331,19 @@ A rule may declare a fourth kind of trait (ADR-004 §2 has axis,
 transparency and handlers): `reserve`, the name of a function.
 
 ```lisp
-(reserve params rect style) → (values strip content)
+(reserve params rect style) → (values reserve content)
 ```
 
 `rect` is the container's rect **after rounding**: the integer rect its
-frame records. `strip` and `content` are integer rects that partition
-it. The evaluator calls the function before the rule, gives the rule
-`content` in place of the container's rect, and records `strip` in the
-frame. The rule then works in exact rationals inside `content`, as
-today.
+container entry records. `reserve` and `content` are integer rects that
+partition it. The evaluator calls the function before the rule, gives
+the rule `content` in place of the container's rect, and records
+`reserve` in the container entry. The rule then works in exact
+rationals inside `content`, as today.
 
 A reserve is a whole number of pixels because it is cut from an integer
 rect. Were it cut from the exact rect, rounding could change its height:
-a 1-pixel strip from y = 100½ would round to rows 100–102, 2 pixels, and
+a 1-pixel reserve from y = 100½ would round to rows 100–102, 2 pixels, and
 one from y = 101½ to no rows at all. A container without a reserve is
 not rounded first, so layouts without `tabbed` keep today's arithmetic.
 
@@ -354,17 +360,17 @@ gap wherever containers nest (DEC-036).
 (defun tabbed (children params rect active)
   (overlay children params rect active))
 
-(defun tab-strip (params rect style) …)   ; → (values strip content)
+(defun tab-reserve (params rect style) …)   ; → (values reserve content)
 
-(setf (rule-traits 'tabbed) (make-rule-traits :reserve 'tab-strip))
+(setf (rule-traits 'tabbed) (make-rule-traits :reserve 'tab-reserve))
 ```
 
 `tabbed` places its children as `overlay` does and has `overlay`'s
-traits plus the reserve (DEC-039). The strip is the top of `rect`, as
-high as the container's `:bar-height` param, or the style's bar height
-when the param is unset. The bar height is therefore the exact height
-of the strip in pixels. A rect lower than that is all strip: the content
-has no height and the children are hidden.
+traits plus the reserve (DEC-039). The reserve is the top of `rect`,
+as high as the container's `:bar-height` param, or the style's bar
+height when the param is unset. The bar height is therefore the exact
+height of the reserve in pixels. A rect lower than that is all reserve:
+the content has no height and the children are hidden.
 
 `*rules*` becomes `(master-stack share-h share-v overlay tabbed)`, so
 `cycle-rule` reaches it.
@@ -374,8 +380,8 @@ has no height and the children are hidden.
 
 | | rect |
 |---|---|
-| root frame | x 0–1000, y 0–600 |
-| reserved strip | x 0–1000, y 0–20 |
+| root container entry | x 0–1000, y 0–600 |
+| reserve | x 0–1000, y 0–20 |
 | tile of `a` and of `b` | x 0–1000, y 20–600 |
 | border box of each | x 5–995, y 25–595 |
 | window rect of each | x 8–992, y 28–592 |
@@ -394,8 +400,8 @@ has no height and the children are hidden.
   partition the padded area exactly, whatever the insets.
 - Two windows with area whose tiles share an edge have border boxes
   exactly `i` apart across it.
-- A reserved strip is exactly as high as the bar height, or as high as
-  its container's rect when that is lower.
+- A reserve is exactly as high as the bar height, or as high as its
+  container's rect when that is lower.
 - Layout depends on the style only through the padding, the inner gap,
   the reserved ring width and the bar height.
 
@@ -409,42 +415,44 @@ struct with three parts.
 
 ```lisp
 (defstruct plan
-  (windows '())   ; ((window . placement) ...) in tree order: today's alist
-  (frames '())    ; one frame per container with children, in tree pre-order
-  (style nil))    ; the style the plan was evaluated with
+  (windows '())     ; ((window . placement) ...) in tree order: today's alist
+  (containers '())  ; one container entry per container with children, in tree pre-order
+  (style nil))      ; the style the plan was evaluated with
 
-(defstruct frame
+(defstruct container-entry
   container       ; the container, for its rule, params and children
   rect            ; its rect, rounded edge by edge like a tile
-  strip           ; its reserved strip, rounded, or nil
+  reserve         ; its reserve, rounded, or nil
   visible-p       ; inherited: its parent is visible and placed it visible
   active)         ; its active child
 ```
 
 Every slot is read-only. `(make-plan)` is the **empty plan**: no
-windows, no frames, no style. It yields no operations and no chrome.
+window entries, no container entries, no style. It yields no operations
+and no chrome.
 
 ```
-tabbed                    plan-windows   a → (8 28 984 564) visible
- ├─ a                                    b → (8 28 984 564) hidden
- └─ b                     plan-frames    #<frame tabbed, rect (0 0 1000 600),
-                                           strip (0 0 1000 20), visible,
-                                           active a>
-                          plan-style     the style of § Layout's worked case
+tabbed                    plan-windows     a → (8 28 984 564) visible
+ ├─ a                                      b → (8 28 984 564) hidden
+ └─ b                     plan-containers  #<container-entry tabbed,
+                                             rect (0 0 1000 600),
+                                             reserve (0 0 1000 20),
+                                             visible, active a>
+                          plan-style       the style of § Layout's worked case
 ```
 
-- **A frame's container is not an identity.** Edits replace containers,
-  so the container in a frame is good for reading that plan's tree and
-  for nothing across plans (DEC-035). Chrome keys do not use it
-  (§ Desired chrome).
-- **Visibility is inherited**, for frames as for windows: a frame is
-  visible when its parent's frame is and its parent's rule placed it
-  visible. The root frame is visible.
+- **A container entry's container is not an identity.** Edits replace
+  containers, so the container in a container entry is good for reading
+  that plan's tree and for nothing across plans (DEC-035). Chrome keys
+  do not use it (§ Desired chrome).
+- **Visibility is inherited**, for container entries as for window
+  entries: a container entry is visible when its parent's entry is and
+  its parent's rule placed it visible. The root's entry is visible.
 - **The active child** is the one the evaluator passed to the rule,
   chosen by the primary seat's focus history, as today.
-- **An empty container has no frame.** Its rule and its reserve are not
-  called, as today. Only the root can be empty, so an empty desktop
-  shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
+- **An empty container has no container entry.** Its rule and its
+  reserve are not called, as today. Only the root can be empty, so an
+  empty desktop shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
 - **No partial plan.** A rule or a reserve whose result cannot be used
   signals `invalid-placements`; `evaluate-cell` then answers the empty
   plan, as today. A reserve's result is checked like a rule's: two
@@ -467,8 +475,8 @@ Every reader of the plan changes an accessor and nothing else.
 `desired-chrome` is called from `render` with the stored plan, never
 with a fresh one.
 
-The slot is named `frames`, not `containers` as DEC-035 worded it,
-because it holds frames (agent's naming).
+The slot is named `containers`, as DEC-035 words it. Its elements are
+container entries, not containers.
 
 <!-- doctrine:section sec-06 -->
 ## Desired chrome
@@ -481,7 +489,7 @@ DEC-050. The user chose the bar's lower edge on 2026-12-04 (below).
 ;; = (append (ring-strips plan size-of focused)
 ;;           (tab-bars plan label-of focused))
 
-(defstruct chrome-item key anchor width height picture)
+(defstruct chrome-item key origin width height picture)
 ```
 
 `size-of` maps a window to the size it reported, as for
@@ -494,7 +502,7 @@ pure and reads the layout only from the plan.
 | part | form | example |
 |---|---|---|
 | key | `(:ring window edge)` or `(:bar n)` | `(:ring #<window> :top)` |
-| anchor | `(:window window dx dy)` or `(:screen x y)` | `(:screen 5 5)` |
+| origin | `(:window window dx dy)` or `(:screen x y)` | `(:screen 5 5)` |
 | width, height | positive integers | `990`, `22` |
 | picture | a list of steps, painted in order | below |
 
@@ -503,13 +511,14 @@ pure and reads the layout only from the plan.
 (:text string x y width height colour family size)
 ```
 
-Step coordinates are integers relative to the item's top-left corner.
+Step coordinates are integers relative to the chrome item's top-left
+corner.
 A `:text` step draws `string` on one line, starting at the left of its
 rect, centred vertically, and clipped to the rect.
 
-Items hold only symbols, integers, strings and windows, so two items
-are the same when their parts are `equal`. `equal` compares strings
-with case and windows by identity, which is what redraw detection needs
+Chrome items hold only symbols, integers, strings and windows, so two
+items are the same when their parts are `equal`. `equal` compares
+strings with case and windows by identity, which is what redraw detection needs
 (DEC-041's note). An item with no area is never returned.
 
 ### Ring strips
@@ -533,11 +542,11 @@ outside it. The strips tile the ring box around the window rect:
 ```
 
 - **Picture.** One `:fill` per ring that crosses the strip: the ring's
-  band at its distance from the window, in the ring's active colour
-  when the window is `focused`, else its inactive colour. A ring with
+  band at its distance from the window, in the ring's focused colour
+  when the window is `focused`, else its unfocused colour. A ring with
   zero width or a transparent colour gives no step. With `T` = 0 a
   window has no strips.
-- **Anchor.** A decoration is placed by an offset from the window's
+- **Origin.** A decoration is placed by an offset from the window's
   top-left corner, and the window is centred in its rect by the size it
   reported (`align`). The strip must sit on the planned ring box, so its
   offset is the strip's planned position minus the window's actual
@@ -550,31 +559,31 @@ outside it. The strips tile the ring box around the window rect:
 
   A client that took the proposed size has `cx` = `cy` = 0. A smaller
   one is centred and its rings stay on the planned box, with a band of
-  background between ring and window. A client resize changes anchors
+  background between ring and window. A client resize changes origins
   only, so it costs moves and no redraw.
 
 ### Tab bars
 
-Every frame that is visible and has a reserved strip with area gets one
-tab bar, when the bar has area. Let `before` and `after` be the gap shares, `r`
+Every container entry that is visible and has a reserve with area gets
+one tab bar, when the bar has area. Let `before` and `after` be the gap shares, `r`
 the width of the innermost ring (the **inner ring**) and `O` the
 reserved ring width outside it (the **outer band**; 2 in the default
 style).
 
-**Rect.** The bar is the reserved strip moved in by the gap shares on
-its left, top and right, and extended at the bottom to the top of the
+**Rect.** The bar is the reserve moved in by the gap shares on its
+left, top and right, and extended at the bottom to the top of the
 inner ring of the windows below:
 
 ```
-x: strip left + before   to   strip right − after
-y: strip top + before    to   strip bottom + before + O,
-                              but no lower than frame bottom − after
+x: reserve left + before   to   reserve right − after
+y: reserve top + before    to   reserve bottom + before + O,
+                                but no lower than container bottom − after
 ```
 
-The bar never leaves its own frame's rect inset by the gap shares, so
-it cannot reach a sibling of its container. In a frame only as high as
-its strip, the bar is the strip inset on all four sides, and there is
-no outer band.
+The bar never leaves its container's rect inset by the gap shares, so
+it cannot reach a sibling of that container. In a container only as
+high as its reserve, the bar is the reserve inset on all four sides,
+and there is no outer band.
 
 **The lower edge** (user, 2026-12-04). The bar is a plain rectangle. It
 takes the outer band along its whole width, also over a gap between two
@@ -582,20 +591,22 @@ windows below it; there its lower edge has no line. The picture does
 not depend on what is under the bar.
 
 **What is under a bar gives way.** Only a bar's own descendants give
-way to it: the windows and the `tabbed` frames inside the bar's
-container. Among them, a window whose border box top lies on the bar's
-`strip bottom + before` draws no reserved ring outside its inner ring
-on its top strip. A descendant bar whose planned top lies there starts
+way to it: the windows and the bars of the `tabbed` containers inside
+the bar's container. Among them, a window whose border box top lies on
+the bar's `reserve bottom + before` draws no reserved ring outside its
+inner ring on its top strip. A descendant bar whose planned top lies there starts
 `O` lower and draws no outer rings on its top. In both cases the upper
 bar fills the band, and one inner-ring line separates the two (DEC-040).
-The test reads only the plan: descent from the frames' containers, and
-position from the rects. A window outside the container never gives
-way, even when its border box happens to start on the same row.
+The test reads only the plan: descent from the containers in the
+container entries, and position from the rects. A window outside the
+container never gives way, even when its border box happens to start on
+the same row.
 
 **Picture**, outside in:
 
-1. The outer rings along the top, left and right edges, in their active
-   colours when the frame's container holds `focused`, else inactive.
+1. The outer rings along the top, left and right edges, in their
+   focused colours when the bar's container holds `focused`, else their
+   unfocused colours.
 2. The inner ring along the top, left and right, inside them.
 3. One tab per child, in child order, sharing the remaining width
    equally. Tab `k` of `n` spans from `⌊k·w/n⌋` to `⌊(k+1)·w/n⌋`. Each
@@ -608,8 +619,8 @@ way, even when its border box happens to start on the same row.
 
 | tab state | when | style slot |
 |---|---|---|
-| focused | the frame's active child, and the container holds `focused` | `tab-focused` |
-| active | the frame's active child otherwise | `tab-active` |
+| focused | the container's active child, and the container holds `focused` | `tab-focused` |
+| active | the container's active child otherwise | `tab-active` |
 | inactive | every other child | `tab-inactive` |
 
 **Labels.**
@@ -621,7 +632,7 @@ way, even when its border box happens to start on the same row.
 - A window child's label is `(label-of window)`.
 - A container child's label is the label of its **active descendant**:
   follow each container's active child, read from that container's
-  frame in this plan, until a window is reached. When the container
+  entry in this plan, until a window is reached. When the container
   holds `N` other windows, ` +N` follows.
 
 A bar is drawn for one tab too (REQ-025 criterion 3).
@@ -631,9 +642,10 @@ A bar is drawn for one tab too (REQ-025 criterion 3).
 - A ring strip's key is `(:ring window edge)`. A window is a stable
   identity.
 - A tab bar's key is `(:bar n)`: it is the `n`-th bar returned, counting
-  from 0 in frame order (DEC-042). Containers have no identity across
-  edits (IMP-029). The key cannot make chrome wrong, because an item is
-  a complete value; it only decides how much an edit redraws.
+  from 0 in the order of the container entries (DEC-042). Containers
+  have no identity across edits (IMP-029). The key cannot make chrome
+  wrong, because a chrome item is a complete value; it only decides how
+  much an edit redraws.
 
 ### Worked example
 
@@ -650,7 +662,7 @@ tabbed
 
 | | x | y |
 |---|---|---|
-| reserved strip | 0–1000 | 0–20 |
+| reserve | 0–1000 | 0–20 |
 | tab bar `(:bar 0)` | 5–995 | 5–27 |
 | border box of `a` | 5–495 | 25–595 |
 | border box of `b` | 505–995 | 25–595 |
@@ -668,7 +680,7 @@ y=28  ┃ a                      │gap│ b                      ┃
 - The bar has two tabs. The first is in the focused state and reads
   `a`'s label and ` +1`; the second is inactive and reads `c`'s label.
 - `a`, `b` and `c` each have a border box top at y = 25, which is the
-  strip bottom (20) plus `before` (5), so all three give way: their top
+  reserve bottom (20) plus `before` (5), so all three give way: their top
   strips draw only the inner ring, on row 27. Rows 25 and 26 belong to
   the bar.
 - The left outer ring of `a` (columns 5–6) runs from y = 28 down. Above
@@ -680,8 +692,9 @@ y=28  ┃ a                      │gap│ b                      ┃
 - Bottom, left and right strips of every window are complete.
 
 **Nested bars.** Were `c` a `tabbed` container and the active child, its
-frame would be x 0–1000, y 20–600 with a strip at y 20–40. Its bar's
-planned top is 25, on the first bar's `strip bottom + before`, so it
+container entry would have the rect x 0–1000, y 20–600 and a reserve at
+y 20–40. Its bar's planned top is 25, on the first bar's
+`reserve bottom + before`, so it
 gives way: it spans y 27–47 and draws no outer rings on its top. The
 two bars meet at y = 27 with one inner-ring line between them.
 
@@ -703,19 +716,19 @@ as they were last put on screen. The function is pure, as
 | live, not desired | | `(:destroy key)` |
 | desired, not live | | `(:create item)` |
 | both | width, height or picture differs | `(:draw item)` |
-| both | only the anchor differs | `(:move item)` |
+| both | only the origin differs | `(:move item)` |
 | both | nothing differs | none |
 
 The result lists the destroys in `live`'s order, then the creates, the
 moves and the draws, each in `desired`'s order.
 
-- **A draw carries the anchor too.** `(:draw item)` means: make the
-  surface show this item at this item's anchor. The applier never moves
-  a surface without its new content (DEC-051). `:move` is for an item
-  whose content is already right.
+- **A draw carries the origin too.** `(:draw item)` means: make the
+  surface show this chrome item at this item's origin. The applier
+  never moves a surface without its new content (DEC-051). `:move` is
+  for an item whose content is already right.
 - **There is no hide.** A hidden window keeps its strips desired and
-  live, and river hides them. A tab bar of a frame that is no longer
-  visible is not desired; the later bars take lower ordinals, so the
+  live, and river hides them. A tab bar of a container that is no
+  longer visible is not desired; the later bars take lower ordinals, so the
   count of bar surfaces falls by one and the rest are redrawn or moved
   (DEC-042, DEC-043).
 
@@ -810,7 +823,7 @@ shm          ; the wl_shm global
 chrome       ; key → chrome-surface, an EQUAL hash table: the live table
 
 (defstruct chrome-surface
-  item          ; the item it shows: what chrome-operations sees as live
+  item          ; the chrome item it shows: what chrome-operations sees as live
   surface       ; wl_surface
   role          ; river_decoration_v1 or river_shell_surface_v1
   node          ; river_node_v1 of a shell surface, else nil
@@ -825,8 +838,9 @@ unmapped     ; chrome-surfaces taken off screen, to be destroyed in the next ren
 
 A ring strip is a `get_decoration_above` surface of its window. A tab
 bar is a shell surface with a node. `session` binds `wl_compositor` and
-`wl_shm` at connect and destroys them at teardown, after the live
-chrome.
+`wl_shm` at connect and destroys them at teardown, after
+`destroy-all-chrome` has destroyed the live chrome and the `unmapped`
+list.
 
 ### Two steps: prepare, then emit
 
@@ -844,8 +858,9 @@ therefore splits a draw (DEC-045):
 (emit-buffer chrome-surface buffer width height)
 ;; attach, damage, sync_next_commit, commit: in that order, with
 ;; nothing else between. The only place sync_next_commit is sent.
-;; With no BUFFER it attaches none and sends no damage: the surface
-;; is unmapped when the commit takes effect.
+;; With no BUFFER it sends wl_surface.attach with a null buffer, and no
+;; damage. The null attach unmaps the surface when the commit takes
+;; effect, and it replaces an attach left pending by a failed emit.
 ```
 
 `prepare-buffer` checks the item's width and height before it allocates
@@ -865,7 +880,7 @@ their own, and only the commit may follow the sync.
 
 | operation | steps |
 |---|---|
-| `(:destroy key)` | unmap: emit with no buffer; drop the key; put the surface on the `unmapped` list |
+| `(:destroy key)` | unmap: emit with no buffer, a null attach; drop the key; put the surface on the `unmapped` list |
 | `(:create item)` | prepare; create the surface and its role (a tab bar also gets an empty input region); place it; emit; record |
 | `(:move item)` | place it; record the item |
 | `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
@@ -875,14 +890,14 @@ part of the frame only through `sync_next_commit`; the destroy requests
 are not rendering state and may take effect at once. A surface destroyed
 in a render sequence could therefore vanish one frame before the windows
 move, which REQ-022 forbids. So a surface that is on screen is first
-unmapped by a synced commit with no buffer, which takes effect with the
-rest of the frame. Its objects and buffers are destroyed at the start of
+unmapped by a synced commit of a null attach, which takes effect with
+the rest of the frame. Its objects and buffers are destroyed at the start of
 the next render sequence's chrome step, when nothing shows them. If no
 render follows, they wait, unmapped; teardown destroys them. A surface
 that never committed a buffer is destroyed at once.
 
-"Place" is `set_offset` for a `(:window …)` anchor and `set_position` on
-the node for a `(:screen …)` anchor. "Record" stores the item in the
+"Place" is `set_offset` for a `(:window …)` origin and `set_position` on
+the node for a `(:screen …)` origin. "Record" stores the item in the
 live table, and happens last: the table never claims content that was
 not committed.
 
@@ -915,7 +930,8 @@ fails part way is finished by the next one and nothing is released
 twice.
 
 "Remove the live item" is the two-step removal above: an emit with no
-buffer, which also replaces an attach left pending by the failed emit,
+buffer, whose null attach also replaces an attach left pending by the
+failed emit,
 then the `unmapped` list; the key leaves the live table. If that emit
 fails too, the surface is destroyed at once. It may then vanish one
 frame early, which is better than a stale item or a lost session. Other
@@ -994,11 +1010,13 @@ its tile then passes under a bar and leaves it readable. The pixels ring
 strips and bars paint do not overlap, by construction. Step 3 is sent every render,
 because `(:top focused)` is.
 
-**Closed windows.** `reap-closed-windows` destroys a closed window's
-ring strips before it destroys the window's own objects, in the manage
-sequence, without unmapping them first: river has already taken the
-window and its decorations off screen. The next render then has nothing
-live for that window.
+**Closed windows.** In the manage sequence, `reap-closed-windows` calls
+`destroy-window-chrome` before it destroys the window's own objects.
+`destroy-window-chrome` destroys the window's ring strips without
+unmapping them first: river has already taken the window and its
+decorations off screen. As it destroys each surface, it removes that
+key from the live table. The next render then has nothing live for that
+window.
 
 **Tab bars and the pointer.** A bar is display only in this slice, so
 it is created with an empty input region, as the prototype's selection
@@ -1063,8 +1081,8 @@ inputs, so `arrange` and `fresh-plan` cannot disagree on the style.
 
 ```lisp
 (set-style :inner-gap 12 :padding '(6 6 6 6))
-(set-style :rings (list (make-ring :width 1 :active "#928374" :inactive "#3c3836")
-                        (make-ring :width 2 :active #xd79921ff :inactive "#28282880")))
+(set-style :rings (list (make-ring :width 1 :focused "#928374" :unfocused "#3c3836")
+                        (make-ring :width 2 :focused #xd79921ff :unfocused "#28282880")))
 ```
 
 It first checks the changes in the caller's thread, by applying them to
@@ -1081,8 +1099,9 @@ A plain `setf` of `*style*` takes effect at the next manage sequence. A
 value that is not a valid style makes the evaluation fail; `arrange`
 then warns and stores the empty plan, as for a failing rule.
 
-`*style*`, `set-style`, `make-style`, `make-ring` and the style readers
-join the facade's exports. The README gains a section on configuration.
+`*style*`, `set-style`, `make-style`, `make-ring`, the style readers
+and `tabbed` join the facade's exports. The README gains a section on
+configuration.
 
 <!-- doctrine:section sec-10 -->
 ## Verification
@@ -1097,8 +1116,9 @@ their values. Editing the default style must break no test.
 ### Helpers
 
 - `test-style`: builds a style from keywords, with short ring forms.
-- `plan-literal` and `is-plan` gain a frames part and compare the style.
-- `chrome-literal` and `is-chrome`: items as readable forms, with
+- `plan-literal` and `is-plan` gain a container entries part and
+  compare the style.
+- `chrome-literal` and `is-chrome`: chrome items as readable forms, with
   windows named as in tree literals.
 - `painted`: paints a picture into foreign memory and answers a
   function from (x, y) to a colour.
@@ -1109,13 +1129,13 @@ their values. Editing the default style must break no test.
 |---|---|
 | leaf step | insets for even and odd gaps; reserved rings; an inset larger than the tile hides the window; a hidden tab has the visible tab's rect |
 | padding | positive, zero, negative; a negative padding that cancels the gap share |
-| reserve | `tabbed` strip and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
+| reserve | `tabbed` reserve and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
 | style values | the three colour forms give one integer; a malformed colour signals; a reserved ring after an unreserved one signals; changing a list after passing it to `make-style` or `style-with` leaves the style as it was |
-| frames | pre-order; rects; inherited visibility; active child; no frame for an empty root |
+| container entries | pre-order; rects; inherited visibility; active child; no container entry for an empty root |
 | ring strips | sizes and pictures for one and several rings; focused and unfocused colours; a transparent or zero-width ring gives no step; a hidden window with area has strips, a zero-area window has none; offsets for a client that took a smaller size |
-| tab bars | rect from the strip; a `tabbed` pane only as high as its strip, above a sibling: the bar stays inside its frame and the sibling's top strip is complete; no bar for a strip without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
+| tab bars | rect from the reserve; a `tabbed` pane only as high as its reserve, above a sibling: the bar stays inside its container's rect and the sibling's top strip is complete; no bar for a reserve without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden container |
 | giving way | the worked example of § Desired chrome, value for value; nested bars; a window outside the bar's container whose border box starts on the bar's seam row does not give way |
-| keys | bar ordinals follow frame order |
+| keys | bar ordinals follow the order of the container entries |
 | `chrome-operations` | each row of § Reconcile's first table; order of the result; a title that changes only in case gives a draw |
 | `style-with` | each slot; an invalid value signals and returns nothing |
 | `set-style` | two changes to different slots, queued before the WM thread runs either, both take effect |
@@ -1168,8 +1188,8 @@ otherwise pass:
 3. A failure is injected once at each of four points: in
    `prepare-buffer`; after the attach inside `emit-buffer` on a create;
    after the attach inside `emit-buffer` on a redraw; after
-   `emit-buffer` returns on a redraw. Each time the item is absent from
-   the live table, the WM warns and stays connected. A live surface is
+   `emit-buffer` returns on a redraw. Each time the chrome item is
+   absent from the live table, the WM warns and stays connected. A live surface is
    unmapped in that render and destroyed in the next; river accepts
    both, for a decoration and for a shell surface. The test observes the
    requests orrery sends and checks that every object the failed
@@ -1210,17 +1230,17 @@ model use nothing above L0; `paint.lisp` names no Wayland symbol.
 | `src/model/style.lisp` | new: `ring`, `style`, `colour`, `gap-shares`, `reserved-width`, `style-with` |
 | `src/model/geometry.lisp` | add `inset-rect` |
 | `src/model/rule.lisp` | `rule-traits` gains `reserve`; add a reader for it |
-| `src/model/builtin-rules.lisp` | add `tabbed`, `tab-strip` and the `tabbed` traits |
-| `src/model/plan.lisp` | `plan` and `frame` structs; `evaluate` takes a style, insets the area, applies reserves, collects frames; `leaf-placement` insets; add `border-box`; the readers use `plan-windows` |
+| `src/model/builtin-rules.lisp` | add `tabbed`, `tab-reserve` and the `tabbed` traits |
+| `src/model/plan.lisp` | `plan` and `container-entry` structs; `evaluate` takes a style, insets the area, applies reserves, collects container entries; `leaf-placement` insets; add `border-box`; the readers use `plan-windows` |
 | `src/model/direction.lisp` | `plan-neighbour` reads `plan-windows` |
 | `src/model/chrome.lisp` | new: `chrome-item`, `desired-chrome`, `ring-strips`, `tab-bars`, `tab-label`, `chrome-operations` |
 | `src/foreign/cairo.lisp`, `src/foreign/shm.lisp` | new: the bindings |
 | `src/wm/paint.lisp` | new: `paint` |
-| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, destroying a window's chrome, destroying all chrome |
+| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, `destroy-window-chrome`, `destroy-all-chrome`; the last two and `apply-chrome` are the only writers of the live table |
 | `src/wm/cell.lisp` | `*style*`, `default-style`; `tabbed` joins `*rules*`; the empty plan where `'()` stood; `evaluate-cell` and `replan` take a style |
-| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` destroys chrome first; `render` applies chrome and restacks the bars |
+| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` calls `destroy-window-chrome` first; `render` applies chrome and restacks the bars |
 | `src/river/river.lisp` | adapters for `title`, `app_id` and `wl_buffer.release` |
-| `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; destroy chrome and the globals at teardown |
+| `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; at teardown, `destroy-all-chrome`, then the globals |
 | `src/commands/commands.lisp` | `set-style` |
 | `src/packages.lisp`, `orrery.asd` | exports and components; the model loads `style` after `geometry`, and `chrome` after `plan` |
 | `t/` | new files for style, chrome and the painter; `t/plan.lisp`, `t/rules.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/direction.lisp`, `t/tree-literal.lisp`, `t/fixtures.lisp`, `t/headless.lisp`, `t/layers.lisp` change as § Verification says |
@@ -1259,7 +1279,7 @@ authority for the difference (DEC-049).
 | record | revision |
 |---|---|
 | ADR-004 §2 | a rule may declare a `reserve` trait; a `tabbed` row; the evaluator takes a style and insets leaves; the `overlay` row is unchanged |
-| ADR-004 §6 and CPT-004 | the plan is a struct of window entries, frames and the style, against SL-004's revised text |
+| ADR-004 §6 and CPT-004 | the plan is a struct of window entries, container entries and the style, against SL-004's revised text |
 | REQ-025 criterion 3 | a single-window `overlay` container may remain without a visible sign; a `tabbed` one shows its one-tab bar |
 | PRD-001 §2 | "an `overlay` container shows one child at a time under a tab bar": the bar belongs to `tabbed`; `overlay` has none (DEC-039) |
 
@@ -1270,16 +1290,16 @@ IDE-001 and IDE-004. REQ-021 is not revised.
 
 - **Agent's choices not fixed by a decision,** each cheap to change:
   the colour, font and padding formats and the default style's values
-  (§ Style); the slot name `plan-frames` and no frame for an empty
-  container (§ The plan); the label inset of half the font size
-  (§ Desired chrome); tab bars stacked above every window (§ Drawing);
+  (§ Style); the struct name `container-entry` and no container entry
+  for an empty container (§ The plan); the label inset of half the font
+  size (§ Desired chrome); tab bars stacked above every window (§ Drawing);
   the label of a window with no title (§ Windows).
 - **Inference to confirm in the headless test:** river releases a
   replaced wl_shm buffer; a buffer may be destroyed right after its
-  surface; a synced commit with no buffer unmaps a decoration, as the
+  surface; a synced commit of a null attach unmaps a decoration, as the
   prototype saw it unmap a shell surface (§ Drawing).
 - **Accepted risks:** clients with only client-side decoration keep
-  their title bars (DEC-046). After a drawing fault an item can stay
+  their title bars (DEC-046). After a drawing fault a chrome item can stay
   absent in an idle session (DEC-051). A window larger than its tile
   overflows it, and its rings stay on the planned box (DEC-050).
 - **Not handled:** output scale. Buffers are drawn at scale 1, as the

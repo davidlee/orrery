@@ -51,7 +51,7 @@ testable without a compositor).
 
 - **Borders.** Every tiled window with area gets a stack of rings, drawn by
   orrery on four decoration surfaces (DEC-037, DEC-038), not `set_borders`.
-  Each ring has a width and an active and an inactive colour; the default
+  Each ring has a width and a focused and an unfocused colour; the default
   style has an inner and an outer ring.
 - **Gaps.** An inner gap between neighbouring border boxes and a padding per
   side at the area's edge (DEC-037). The evaluator insets tiles after
@@ -59,20 +59,20 @@ testable without a compositor).
 - **Server-side decorations.** Send `use_ssd` once at adoption for every
   window, beside `set_tiled`. `decoration_hint` is not read (DEC-046).
 - **A `tabbed` rule.** `overlay` stays bare (monocle). `tabbed` is a second
-  rule on the same placement function that reserves a tab strip and joins
+  rule on the same placement function that reserves space for a tab bar and joins
   `*rules*` (DEC-039).
 - **Configuration.** One `*style*` value (gap, padding, rings, bar height,
   tab colours, font) and a `set-style` command that requests a manage
   sequence (DEC-047). A colour is given as `#xRRGGBBAA`, `"#rrggbb"` or
   `"#rrggbbaa"`.
 - **Container geometry in the plan.** The plan becomes a struct: window
-  entries, container frames (rect, visibility, active child) and the style
+  entries, container entries (rect, visibility, active child) and the style
   it was evaluated with (DEC-035, DEC-041). Chrome reads only the plan.
 - **Chrome space from the rule.** A rule may declare a `reserve` trait; the
-  evaluator applies it and records the strip in the frame (DEC-036).
+  evaluator applies it and records the reserve in the container entry (DEC-036).
   Nothing is measured at draw time.
 - **Chrome as data.** A pure `desired-chrome` from the plan, titles and
-  focus to items that each carry an anchor and a picture (a list of fill
+  focus to chrome items that each carry an origin and a picture (a list of fill
   and text steps), and a pure `chrome-operations` from live and desired
   items to destroy, create, move and draw (DEC-041, DEC-043). There is no
   hide operation. L2 applies them in the render sequence, preparing every
@@ -94,7 +94,7 @@ testable without a compositor).
   choice). Research found this already holds on river: orrery proposes a
   hidden child's full size, and river's `hide` is rendering-only
   (`research.md`, cross-thread finding 1). The slice keeps it true under
-  the reserved strip and proves it with a test.
+  the reserve and proves it with a test.
 - **Chrome identity without container ids.** Stable ids are deferred
   (IMP-029, OQ-2). Ring strips are keyed by window and edge; tab bars by
   ordinal, the n-th visible bar in plan order (DEC-042). An edit may cost a
@@ -124,7 +124,7 @@ testable without a compositor).
 
 Coarse; design owns the exact set.
 
-- `src/model/plan.lisp` — the plan struct, frames, style; insets and the
+- `src/model/plan.lisp` — the plan struct, container entries, style; insets and the
   reserve trait in the evaluator; every plan reader.
 - `src/model/builtin-rules.lisp`, `src/model/rule.lisp` — the `reserve`
   trait and the `tabbed` rule.
@@ -156,7 +156,7 @@ Coarse; design owns the exact set.
 - **OQ-3 — rounded corners.** Answered 2026-12-04 (user): out for now.
 - **OQ-4 — where does a tab bar go when the active child is itself a
   container?** Answered in design (DEC-040): the bar belongs to the tabbed
-  frame; nested tabbed frames stack their strips.
+  container; nested tabbed containers stack their reserves.
 - **OQ-5 — "tabbed" as a new rule, or `overlay` with a bar?** First answered
   `overlay` gets the bar (DEC-033); revised in design 2026-12-04 (user):
   `tabbed` is its own rule and `overlay` stays bare (DEC-039).
@@ -181,8 +181,8 @@ Coarse; design owns the exact set.
 Decided in design as DEC-048.
 
 - L1 unit tests and properties: layout with a style (insets, padding, the
-  reserved strip; a zero style reproduces today's plans; neighbouring
-  border boxes are exactly the inner gap apart); frames and style in the
+  reserve; a zero style reproduces today's plans; neighbouring
+  border boxes are exactly the inner gap apart); container entries and style in the
   plan; desired chrome from a plan; `chrome-operations` (destroy, create,
   move, draw); a tab switch proposes the same sizes.
 - Painter tests: paint a picture into an in-memory cairo image and read
