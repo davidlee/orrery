@@ -1,4 +1,4 @@
-# REQ-014: Focus and window order actions
+# REQ-014: Focus and window order commands
 
 ## Statement
 

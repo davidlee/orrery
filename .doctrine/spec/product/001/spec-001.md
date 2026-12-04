@@ -41,7 +41,7 @@ In scope (this spec's requirements):
   a tab bar drawn by the WM; a container with one tab stays visibly a
   container. Window chrome: borders marking focus, gaps between tiles, and
   server-side decorations.
-- A way for external programs to list state, invoke actions and follow
+- A way for external programs to list state, invoke commands and follow
   state changes (bars, usage metrics).
 
 Later (not required for v1; candidates for revision of this spec):
@@ -84,12 +84,12 @@ Boundary assumptions:
 - **Find work by name.** Contexts are named and switched by name; position
   and number are never the only way to reach a task.
 - **Failure pauses; it never destroys.** A bug in user code or in orrery may
-  stop an action, but must not close windows or end the session.
+  stop a command, but must not close windows or end the session.
 - **Policy is pure.** Arrangement decisions are functions of state, testable
   without a compositor; protocol handling stays thin.
 - **Arrangement is kept.** How the user grouped and ordered windows is
   state. Changing a layout, switching context or losing an output never
-  discards it; only an explicit action by the user changes it.
+  discards it; only an explicit command from the user changes it.
 
 ## 4. Requirements
 
@@ -111,10 +111,10 @@ Constraints:
 Invariants:
 
 - Every window river reports is reachable by the user (in some context, as a
-  scratchpad, or by an explicit "show orphaned windows" action) until the
+  scratchpad, or by an explicit "show orphaned windows" command) until the
   client closes it.
 - orrery never closes a client window except through an explicit close
-  action by the user.
+  command from the user.
 - Exactly one context is current at any time while the WM runs.
 - Changing a container's layout never changes which windows it holds, nor
   their order.
@@ -192,16 +192,16 @@ removed output's windows move to remaining outputs in the same context,
 keeping their grouping.
 
 **Live edit.** From an attached REPL, the user redefines a layout, a binding
-or an action; the next arrangement or key press uses the new definition. A
+or a command; the next arrangement or key press uses the new definition. A
 live edit that signals an error leaves the previous behaviour in place.
 
-**Failure.** An error in a handler or action skips that step and reports it.
+**Failure.** An error in an event handler or command skips that step and reports it.
 With a debugger attached, the WM pauses for the developer; river waits; a
 restart resumes the WM. Failure modes that would leave river without a WM
 make river report it rather than hang.
 
 **External control.** A script lists contexts and windows and invokes
-actions; a picker built on that can switch context by fuzzy name. A program
+commands; a picker built on that can switch context by fuzzy name. A program
 that subscribes to the state-change feed is told of each change as it
 happens; a subscriber that stops reading is dropped or skipped, never
 waited for.
@@ -217,15 +217,15 @@ waited for.
   assigned, contexts show and hide the right windows, live redefinitions
   change the arrangement. Responsiveness (REQ-023) is measured in these
   tests.
-- **Invariants by property-style tests.** Sequences of random actions
+- **Invariants by property-style tests.** Random sequences of events and commands
   (open, close, attach, detach, switch, close context, output removal)
   against headless river check that no window becomes unreachable, none is
-  closed without a close action, exactly one context is current, and every
+  closed without a close command, exactly one context is current, and every
   window appears exactly once in each arrangement it belongs to.
 - **State-change feed by integration test.** A test subscriber records the
-  feed while scripted actions run, and the recorded events match the
-  actions (REQ-026).
-- **Error containment by fault injection.** Actions and handlers that signal
+  feed while scripted commands run, and the recorded events match the
+  commands (REQ-026).
+- **Error containment by fault injection.** Commands and event handlers that signal
   errors are run with no debugger attached; the WM must keep managing
   windows (REQ-021).
 - **By hand where tests can't see.** Frame-perfect transitions (REQ-022),

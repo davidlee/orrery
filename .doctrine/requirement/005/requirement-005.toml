@@ -11,7 +11,7 @@ kind = "functional"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "An action runs a shell command as a client of the managed session."
+description = "A command runs a shell command line as a client of the managed session."
 tags = []
 acceptance_criteria = [
   "A spawned program connects to the managed river session and appears as a window.",

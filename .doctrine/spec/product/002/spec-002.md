@@ -176,7 +176,7 @@ They follow that design and are reconciled when SL-005 closes.
 
 | term | meaning |
 |---|---|
-| command | A named function that a key or the user can invoke. |
+| command | A named function that a key binding, the user at the REPL, or an external program can invoke. Never "action". |
 | key binding | A key, identified by its keysym and modifier bits (DEC-003), mapped to a binding target. |
 | binding target | What a key binding invokes: a command or a keymap (DEC-004). |
 | keymap | A table of key bindings. The *active keymap* is the one a seat's keys are looked up in now. |
@@ -207,6 +207,7 @@ Settled records use these older words. Read them as the current term.
 | current window | DEC-027 | focused window |
 | outer gap | DEC-036 | padding |
 | current focus | DEC-008 | focused window |
+| action | DEC-003 | command |
 | wrap (as the edit that makes containers) | SL-004 scope, before DEC-026 | group (wrap is a group of one) |
 | reserved strip, frame, anchor (of a chrome item), active and inactive colour | SL-005 drafts | reserve, container entry, origin, focused and unfocused colour |
 | tile (as exact rationals) | SL-003 design | tile (precision not part of the term) |
@@ -230,8 +231,6 @@ usage finds drift. Each hit is fixed or filed as a backlog item.
 
 ## 8. Open Questions
 
-- **OQ-1: "action".** DEC-003 calls a binding's function an *action*.
-  PRD-001 says external programs "invoke actions". Is an action the same
-  thing as a command, or is it the external form of one? This blocks the
-  wording of PRD-001's external-control requirements (OQ-6 there).
+None open. OQ-1 (is an *action* the same as a *command*?) was settled
+by the user on 2026-12-04: yes, and the word is *command*.
 <!-- Number bare: OQ-1, OQ-2, … (glossary § reference forms). -->

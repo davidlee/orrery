@@ -1,4 +1,4 @@
-# REQ-023: Key actions respond promptly
+# REQ-023: Key-bound commands respond promptly
 
 ## Statement
 

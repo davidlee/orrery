@@ -11,10 +11,10 @@ kind = "quality"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "An error in a WM handler, an action, the init file, or user code does not terminate the WM. Without a debugger attached, the failing step is skipped and reported; with one attached, the WM may pause for the developer and resumes when a restart is chosen."
+description = "An error in a WM event handler, a command, the init file, or user code does not terminate the WM. Without a debugger attached, the failing step is skipped and reported; with one attached, the WM may pause for the developer and resumes when a restart is chosen."
 tags = []
 acceptance_criteria = [
-  "An action that signals an error, run with no debugger attached, leaves the WM managing windows.",
+  "A command that signals an error, run with no debugger attached, leaves the WM managing windows.",
   "The error is reported somewhere the user will see it (log and, later, an on-screen notice).",
   "With a debugger attached, choosing the skip restart resumes normal operation.",
 ]

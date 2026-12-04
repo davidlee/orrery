@@ -3,7 +3,7 @@ version = 1
 
 id = 14
 slug = "focus-and-order"
-title = "Focus and window order actions"
+title = "Focus and window order commands"
 status = "pending"
 kind = "functional"
 
