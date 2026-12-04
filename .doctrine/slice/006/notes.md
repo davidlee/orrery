@@ -54,3 +54,15 @@ Disposed at run rev 14 → DEC-053 (replace, not stack; every exit returns to
 root). User: sticky modes are wanted (resize: tap Left n times, Escape to
 root) but need no stack. REPL `enter-keymap` / `leave-keymap` were stated
 defaults, not objected to.
+
+## inq-exit-rules settled; passthrough added (2026-12-04)
+
+Disposed at run rev 16 → DEC-054 (one exit rule per keymap: one-shot,
+sticky, on modifier release; cancel keys injected, default Escape; held
+modifiers added in on-release keymaps). User chose A (injected).
+
+- User aside: "we probably want a [built-in] mode / binding like Mod+Esc to
+  toggle raw passthrough, with only the same binding to exit it". Taken into
+  scope (slice-006.md) and declared as inq-passthrough (rev 17,
+  user-directed). It needs an opt-out of cancel injection (DEC-054
+  consequence) and of key eating (inq-eating).

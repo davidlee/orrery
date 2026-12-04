@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 54
+slug = "exit-rule-is-one-keymap-property-one-shot-sticky-on-modifier-release-cancel-keys-are-injected-into"
+title = "Exit rule is one keymap property (one-shot, sticky, on modifier release); cancel keys are injected into every non-root keymap"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-002 DEC-004 makes exit behaviour a keymap property; DEC-053 makes every exit return to root. Open: the rules, whether they combine, and where the cancel key comes from. A seat stuck in a key-eating mode leaves the keyboard unusable."
+choice = 'Each non-root keymap has exactly one exit rule: one-shot (leave on the first command, or an unbound key; return to root before the command runs, so the command may enter another mode), sticky (leave only on cancel), or on release of named modifiers (stay while held; leave on release or cancel). Root has none. defkeymap takes the rule as an option; syntax settled in drafting. Cancel keys come from one setting (default ("Escape")) injected into every non-root keymap; a keymap that binds the same key keeps its own binding; in an on-release keymap the held modifiers are added to the injected key (Super+Escape), because river matches modifiers exactly.'
+alternatives = ["declared: each keymap binds its own cancel key to a cancel command", "combinable rules (e.g. one-shot and on-release together)"]
+rationale = "Injection makes every mode escapable by default, the main defence against a stuck mode. The three rules cover prefix keys, resize-style modes and the switcher; no case needs a combination. Matches gliver's injected abort keys."
+consequences = ["a keymap can opt out of cancel injection; the built-in passthrough mode needs it (its only exit is its own toggle key)", "the cancel key carries the held modifiers in on-release keymaps"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

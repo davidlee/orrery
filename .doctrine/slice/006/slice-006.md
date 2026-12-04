@@ -31,6 +31,9 @@ state, so a mode switch is WM state applied in a manage sequence) and ADR-003
 - **Modifier-release exit** through `river_xkb_bindings_seat_v1`'s
   `modifiers_watch` and `modifiers_update` (since v3). `released` on a
   binding cannot detect it (river-xkb-bindings-v1.xml:169-171).
+- **Passthrough mode** (user, 2026-12-04). A built-in binding, Super+Escape,
+  toggles a raw passthrough mode: every other key reaches the focused window,
+  and only the same binding exits it.
 - **Per-seat state.** Each seat's mode is held per seat. A seat that is
   removed leaves no mode state or seat-level protocol objects behind.
 - **Live editing** keeps working: redefining the active keymap from the REPL
