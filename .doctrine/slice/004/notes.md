@@ -393,8 +393,9 @@ Preflight:
 
 ## PHASE-08 human check (VH-1)
 
-Pending: the human's. Record the outcome here (date, pass/fail per step,
-anything surprising). Keys are the default root keymap
+Outcome 2026-12-04: PASS, all 13 steps (user, in session: "Done, all passed" / "VH pass"). Nothing surprising reported.
+
+Checklist as run: Keys are the default root keymap
 (`src/commands/commands.lisp`, `defkeymap`).
 
 Setup:
@@ -447,13 +448,14 @@ Pass: every step shows what it says. A miss is a finding for /audit.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
+fresh-as-of: 2026-12-04 · audit done (RV-021, 10 findings verified, concluded); slice status reconcile
 
 ### Produced
 
 DEC-020, DEC-021, DEC-022, DEC-023, DEC-024, DEC-025, DEC-026, DEC-027,
 DEC-028, DEC-029, DEC-030, DEC-031, DEC-032. IDE-002, IDE-003, IDE-004,
 IMP-028. RSK-001 (updated). Slice scope amended.
+Audit: RV-021; code fixes 591c9de0; CHR-010, IMP-035.
 
 ### Learned
 
@@ -462,10 +464,13 @@ Headless tests: build a known layout by installing a tree literal over the
 real windows (`install-tree`, t/headless.lisp) inside `in-wm-settled`, then
 act and watch only the observer; predict sizes from the literal, not the
 stored plan (§ PHASE-08 verification).
+With another slice committing in the same repo, record each phase's delta as
+`<sha>^..<sha>`; a wider range pulls foreign commits into conformance's
+undeclared cell (RV-021 F-2).
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); PHASE-08 tests done (457718a3), in_progress pending VH-1 (checklist in § PHASE-08 human check); then /audit. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. Stale README § Status and `master-and-stack` omissions (PHASE-07, for /close).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); PHASE-08 done (457718a3; VH-1 passed 2026-12-04). Audit RV-021 done; next /reconcile from its Reconciliation Brief (F-1 selector, F-3 governance REVs + SL-003 design, F-8 design § Reap; backlog moves for /close). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. README § Status fixed in audit (RV-021 F-4); `master-and-stack` is a helper, not a rule (IMP-035).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).

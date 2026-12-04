@@ -1,0 +1,284 @@
+id    = 21
+slug  = "sl-004-audit-reconciliation"
+title = "SL-004 audit (reconciliation)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-004 PHASE-01..08 (bc9e5958..457718a3) against design.md (run rev 74), DEC-018/020..032, ADR-002/003/004, REQ-014/024/025: slice conformance (after boundary fixes), commitment ledger, verify-vt (19/19), just gate, just integration, doctrine check gate, VH-1 (user pass), and an independent Opus read of the full source delta with 20 probed edge cases.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-004"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected every design-target selector delivered; observed src/model/plan.lisp undelivered"
+detail = """`doctrine slice conformance 4`: undelivered (1): src/model/plan.lisp. The design's code-impact row says "no change in behaviour; `most-recent-child` gains a second caller", and PHASE-08/VA-3 confirms 0 changes to plan.lisp across the slice (plan.lisp was frozen for SL-005, DEC-035). So the code is right; the selector declares an edit the design never intended. The `design-target` intent is wrong for this path."""
+disposition = "design-wrong"
+response = 'The code is right and the design prose is right ("no change in behaviour"). The selector intent is wrong. Reconciliation Brief, per-slice: `doctrine slice selector rm 4 src/model/plan.lisp` (design-target), re-add as scope-relevant if the verb allows; design.md § Code impact row stays as its mirror.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = 'The code is right and the design prose is right ("no change in behaviour"). The selector intent is wrong. Reconciliation Brief, per-slice: `doctrine slice selector rm 4 src/model/plan.lisp` (design-target), re-add as scope-relevant if the verb allows; design.md § Code impact row stays as its mirror.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry written in review-021.md"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "Expected PHASE-05's recorded boundary to hold only its own commit; observed foreign SL-005 commit 1417228 inside it"
+detail = "The PHASE-05 boundary cfa82b2d..c2d1dd6e held 1417228 (doctrine(SL-005): DEC-039/040, IMP-032). `slice conformance` therefore reported 11 undeclared .doctrine paths (decision 033/039/040, IMP-032, slice/005/notes.md). PHASE-06 and -07 had been tightened to `<sha>^..<sha>`; PHASE-05 had not. PHASE-08's boundary also spanned 12+ foreign commits at completion."
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 4 PHASE-05 --start c2d1dd6e^ --end c2d1dd6e`, and PHASE-08 the same way (457718a3^..457718a3). A re-run of `slice conformance 4` shows undeclared (0). No source involved."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 4 PHASE-05 --start c2d1dd6e^ --end c2d1dd6e`, and PHASE-08 the same way (457718a3^..457718a3). A re-run of `slice conformance 4` shows undeclared (0). No source involved."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-ran conformance: undeclared (0)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Expected governance to describe the delivered behaviour; observed the design's revision table (C-546, C-413) still owed"
+detail = """
+Commitment ledger: C-546 (design § Code impact, the revision table) and C-413 (§ Cell and adopt, authority table) are `deferred`, "owed at reconciliation". Until they are written, accepted records contradict the code:
+- ADR-004 §2: rules answer direction through handlers; `master-stack` has no axis; an edge-move handler returns nil for "not my edge"; `overlay` passes edge moves up.
+- ADR-004 §4 and Consequences: the next insert takes the hint either way, and uses it only if its target is focused.
+- ADR-004 §6 and diagram: directional focus reads a plan evaluated on demand.
+- DEC-018: handlers replace the axis; entering and climbing; order fallback when a rule has neither axis nor handler.
+- REQ-014 criterion 3, REQ-025 criteria 1 and 2: wording (handler, entering, climbing; a hint makes a container only when there is no place on that side).
+- DEC-011: the default root keymap (34 bindings).
+- DEC-026: `tree-group`'s signature and weight rule.
+- DEC-024: the master's swap partner (`:last`; under `:after-recent` with no stack window in history, the first stack window).
+- DEC-029: the REPL reaches the root by `:root`; other containers only through a window child.
+- DEC-030: count is 34, not 35 (PHASE-07 implemented the 34-row table).
+- SL-003 design § Cell: "a command may read the last plan" no longer holds for focus and group; plus C-413's authority-table row (hint, then `*new-window-position*`).
+- Backlog: IMP-009 and IMP-021 resolved; IMP-026 loses its axis part; RSK-001 updated."""
+disposition = "design-wrong"
+response = "Governance drift by design: the slice deliberately deferred these revisions to reconciliation (C-546, C-413). Each row goes into the Reconciliation Brief under Governance/spec (REV), plus the backlog transitions for /close."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance drift by design: the slice deliberately deferred these revisions to reconciliation (C-546, C-413). Each row goes into the Reconciliation Brief under Governance/spec (REV), plus the backlog transitions for /close."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry written in review-021.md"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected README § Status to describe the tree after SL-004; observed it stops at SL-003's flat root"
+detail = """README.md:13-19 § Status: "Layout (SL-003) is a tree of containers per cell; each container's rule is a function named by a symbol." It does not mention nested containers, the insertion hint, group, or directional focus and move. PHASE-07 deferred this to /close (autonomy log). PHASE-07's other deferred note, "`master-and-stack` missing from the built-in rule lists", is not a README defect: `master-and-stack` is a helper, not a rule (see the separate finding on its export label, if one is raised)."""
+disposition = "fix-now"
+response = "README § Status gains one sentence for SL-004: nested containers, the insertion hint from split, group, and directional focus and move. Committed with the audit's code fixes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "README § Status gains one sentence for SL-004: nested containers, the insertion hint from split, group, and directional focus and move. Committed with the audit's code fixes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "README.md § Status read after the edit."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = 'Expected resize docs to say the step is a share of the container whose edge moves; observed "its container"'
+detail = 'Design § Resize: "`delta` is a fraction of the extent of the container whose edge moves … One press therefore moves an outer edge by more pixels than an inner one." Observed (read): `*resize-step*` and `move-edge` docstrings (src/commands/commands.lisp) and README (keys comment; `*resize-step*` bullet) say "its container". That wording predates the DEC-028 climb; after the edge climbs to an ancestor it is wrong. Source: independent Opus audit read, confirmed by me.'
+disposition = "fix-now"
+response = """Fixed in 591c9de0: `*resize-step*` and `move-edge` docstrings and both README places now say "the container whose edge moves (the focused window's, or the ancestor the edge climbs to)". Gate green (2242 checks, lint 0)."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Fixed in 591c9de0: `*resize-step*` and `move-edge` docstrings and both README places now say "the container whose edge moves (the focused window's, or the ancestor the edge climbs to)". Gate green (2242 checks, lint 0)."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix read in 591c9de0; gate green"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Expected names and docstrings to say what the code does; observed four lapses in direction.lisp, tree.lisp and the tests"
+detail = """
+Confirmed by reading:
+- src/model/direction.lisp header lists handlers, entry-anchor and tree-move, but not directional focus (`side-span`, `plan-neighbour`, PHASE-05).
+- `nearest-rect` returns a window (`(car best)`); its docstring says it returns "the first of CANDIDATES" (a pair).
+- Docstring wrapping broken: `entry-anchor` (line past 80 columns), `group-children` (breaks after "The").
+- t/properties.lisp defines `beyond-p (side tile of)`; the model's internal `beyond-p (rect from side)` has the same name and a different argument order. No clash (not exported), but it misleads a reader moving between the files."""
+disposition = "fix-now"
+response = "Fixed in 591c9de0: direction.lisp header names directional focus and § Directional focus; `nearest-rect` renamed `nearest-window`, docstring says it returns the window; `entry-anchor` and `group-children` docstrings rewrapped; the test oracle is `oracle-beyond-p`."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 591c9de0: direction.lisp header names directional focus and § Directional focus; `nearest-rect` renamed `nearest-window`, docstring says it returns the window; `entry-anchor` and `group-children` docstrings rewrapped; the test oracle is `oracle-beyond-p`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix read in 591c9de0; gate green"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = 'Expected a failed fresh plan to warn in its own terms; observed "orrery: arrange failed" from focus and group too'
+detail = 'Design § The fresh plan: "A failed evaluation warns, as in `arrange`." `evaluate-cell` (src/wm/cell.lisp) is shared by `replan` and `fresh-plan`, and warns "orrery: arrange failed: ~A". When `focus-*` or `group-*` triggers it, the message names `arrange`, which did not run. No test matches the text.'
+disposition = "fix-now"
+response = 'Fixed in 591c9de0: the warning reads "orrery: evaluating the layout failed: ~A", true for both callers. The warning tests check only that a warning is raised, and they pass.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fixed in 591c9de0: the warning reads "orrery: evaluating the layout failed: ~A", true for both callers. The warning tests check only that a warning is raised, and they pass.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix read in 591c9de0; gate green"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Expected design § Reap's hint invariant to hold; observed it holds only through reap, not a REPL edit-tree"
+detail = 'design.md § Reap: "A hint therefore never names a window that has left the cell." `cell-remove-windows` clears the hint, but a REPL `edit-tree` that removes the target window from the tree leaves the hint. Inference (auditor, checked against the code path): behaviour is still correct, because the hint is used only if its target is focused at the next insert (DEC-025), and an absent target is never focused. Only the prose overclaims.'
+disposition = "design-wrong"
+response = 'The code is right (DEC-025: the hint is used only if its target is focused). The prose overclaims. Reconciliation Brief, per-slice: design.md § Reap — "A hint never names a window that reap removed; a REPL edit that removes its target leaves it, harmless, since an absent window is never focused at the next insert."'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = 'The code is right (DEC-025: the hint is used only if its target is focused). The prose overclaims. Reconciliation Brief, per-slice: design.md § Reap — "A hint never names a window that reap removed; a REPL edit that removes its target leaves it, harmless, since an absent window is never focused at the next insert."'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Reconciliation Brief entry written in review-021.md"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Expected one stated rule-author API; observed handler defaults exported from orrery.model but not the facade"
+detail = "src/packages.lisp: `orrery.model` exports `default-move-edge`, `default-step`, `default-beside`, `default-entry`, `rule-handler`, and `master-and-stack` (under the `;; built-in rules` comment, though it is a helper, exported in PHASE-02). The `orrery` facade exports none of them, which matches the design's list (trait readers, `rule-axis`, `axis-step`, `entry-anchor`). So it conforms to the design. But a custom handler that wants a default fallback must reach into `orrery.model:`. The intended API is undecided."
+disposition = "follow-up"
+response = "Conformant to the design. Which package is the rule-author API is a new question, not a defect in this slice: IMP-035 holds it, including relabelling `master-and-stack`'s export."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Conformant to the design. Which package is the rule-author API is a new question, not a defect in this slice: IMP-035 holds it, including relabelling `master-and-stack`'s export."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-035 created with the question"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = 'Expected one helper per pattern; observed "neighbour along axis-step, then a position" three times, and strict-p re-checking beyond-p'
+detail = "The pattern appears in `step-toward` / `toward` (direction.lisp), `trade-edge` (resize.lisp:46-52) and `swap-position` (tree.lisp:67-71). `strict-p` (direction.lisp) calls `beyond-p` again, though its only caller gives it candidates that already passed `beyond-p`."
+disposition = "follow-up"
+response = "Duplication: CHR-010, to pair with CHR-006. Each site builds a different position, so the shared part is small; merging it now would touch three files outside the audit's scope for little gain. `strict-p`: kept as is; it is a self-contained predicate whose docstring states both conditions, and dropping the check would make it correct only for its current caller."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Duplication: CHR-010, to pair with CHR-006. Each site builds a different position, so the shared part is small; merging it now would touch three files outside the audit's scope for little gain. `strict-p`: kept as is; it is a self-contained predicate whose docstring states both conditions, and dropping the check would make it correct only for its current caller."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-010 created"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
