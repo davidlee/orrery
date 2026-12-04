@@ -351,7 +351,7 @@ wording → `slice phases`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases materialised; orchestration sketched) · 5b497d57
+fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 next) · 38189923
 
 ### Produced
 - design run dr-01a23f66…: DEC-035..DEC-051 (DEC-033 superseded by DEC-039);
@@ -383,6 +383,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
 - PHASE-10 (10f1efbd): chrome applier, render wiring, session globals,
   release observer, headless chrome test; RV-017 F-3 and RV-018 F-2 controls
   observed failing (§ PHASE-10 verification)
+- PHASE-12 (38189923): failure rule, cleanup unit tests, headless steps 3–4,
+  RV-017 F-2 teardown witness; RSK-006, IMP-040 filed
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -394,6 +396,9 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
 ### Open
 - execution: /super-orchestrator per orchestration.md (user ruling:
   concurrent with SL-004's audit)
+- RSK-006 (double-fault chrome cleanup), IMP-040 (render's unhandled chrome
+  steps) — from PHASE-12 review, for audit
+- RV-017 F-2: PHASE-12 teardown witness landed (38189923) — ready to verify
 - RV-017 F-3: PHASE-10 landed (10f1efbd); control observed failing, recorded
   in § PHASE-10 verification — ready for the raiser to verify
 - reconcile owes: REQ-025 criterion 3, ADR-004 §2/§6, CPT-004, PRD-001 §2
@@ -432,7 +437,8 @@ facts, per-phase pattern, tripwires). Its "Standing facts" bind here.
 - **Open item:** RV-017 F-3 — PHASE-10/EX-8 control must be observed
   failing and recorded here; the raiser verifies after the phase lands.
 - **Interim (PHASE-10 → PHASE-12):** chrome failures not contained; no
-  daily session on that build.
+  daily session on that build. **Ended at PHASE-12 (38189923):** each chrome
+  operation is contained.
 - **Deferred to reconcile, do not touch:** REQ-025 crit 3, ADR-004 §2/§6,
   CPT-004, PRD-001 §2; dated/terminology notes on DEC-025/035/036/038/041,
   IDE-001, IDE-004.
@@ -961,6 +967,108 @@ bound version).
   declared type in the caller: a stand-in proxy passed through `(and buffer
   (buffer-proxy buffer))` signals; through a variable it does not.
 
+## PHASE-12 verification (charter F, 2026-12-05)
+
+Commit `38189923` (delta recorded, one commit). Sheet decisions D1–D10 (one
+recorder; constructors return their new object; unit WM; containment shape;
+one removal helper; cleanup order; partial free; fault kit; witness; test
+layout).
+
+- **Containment (the PHASE-10 interim ends).** A failing chrome operation is
+  now contained: `apply-chrome` runs each under `handler-case`, warns
+  `orrery: chrome operation ~S on ~S failed: ~A`, and goes on. The headless
+  run kept the session connected through all four injections.
+- **VA-1 (read, src/wm/chrome.lisp against EX-1).** Each operation under its own
+  handler; cleanups run inside the operation, so a cleanup error reaches the
+  same handler. Slot updates after `emit-buffer` (create's `setf`, the
+  `shiftf`/`push` of `replace-buffer`) come straight after the guarded emit
+  and cannot fail; only freeing an already-released old buffer can, and it
+  counts as after the commit. No `manage-dirty` in chrome.lisp (also a unit
+  check). Cleanup: create before the commit → `destroy-chrome-surface` (node,
+  role, surface) then `free-buffer`; draw before → `remove-chrome` (null emit,
+  `unmapped`, key out) then free the new buffer; after the commit and move →
+  `remove-chrome`/`unmap-chrome`; a failing null emit destroys at once. One
+  deviation in wording: a draw whose `prepare-buffer` fails has
+  `prepare-buffer` free its own buffer before the removal (review F-5) —
+  harmless, no attach was sent.
+- **VA-3 (orchestrator re-run).** `just gate` — unit 2884 checks, 0 fail
+  (PHASE-10 end 2780); lint 0 warnings. `just integration` — 288 checks, 0 fail
+  (was 232). `just style-independence` — both suites passed. New tests in the
+  output: unit suite `chrome-applier` (create before the commit for a ring strip
+  and a tab bar; draw before; create after; draw after; move for both kinds;
+  destroy whose unmapping emit fails; draw whose removal emit fails too; draw
+  whose prepare fails; create after the commit whose unmapping emit fails;
+  draw whose freeing of the released old buffer fails; partial free; next
+  operation proceeds); integration `chrome-failures-are-contained`,
+  `fault-cleanup-checks-reject-the-control-candidates`.
+- **verify-vt:** PHASE-01..10 and PHASE-12 all PASS (32). The `requests-sent`
+  move changed no earlier VT (only PHASE-12/VT-1 names it).
+- **Negative controls** (in-image fdefinition swaps,
+  `.doctrine/state/slice/005/nc12.lisp`, `nc12b.lisp`; all failed as required,
+  restored → pass):
+  - C1 create cleanup frees only the buffer (leaks the surface): both
+    create-before unit tests FAIL; headless FAIL: `cleanup of :CREATE-ATTACH:
+    2 problems — RWM:RIVER-DECORATION-V1-DESTROY on #<RIVER-DECORATION-V1 …>
+    was sent 0 times, not once`.
+  - C2 draw frees the new buffer before the removal: unit FAIL; headless FAIL:
+    `cleanup of :RING-REDRAW-ATTACH: 1 problem — WL-BUFFER-DESTROY on
+    #<WL-BUFFER …> comes before (WL-SURFACE-ATTACH …` (freed while its attach
+    was pending).
+  - C3 a failing unmapping emit does not destroy at once: both unit tests FAIL.
+  - C4 a draw failing after the commit keeps its key live: unit FAIL (3 checks);
+    headless FAIL (4 checks).
+  - C5 one handler around all operations: `a-failing-operation-does-not-stop-
+    the-next-one` FAIL (2 of 4).
+  - C6 RV-017 F-3's control over steps 3–4 (emit with no `sync_next_commit`):
+    `chrome-failures-are-contained` FAIL — `sync_next_commit and commit: 79
+    problems`. PHASE-10's control still bites in the new test.
+  - C7 a render requested after a failure (`manage_dirty` from a warning
+    handler): `move-failing-removes-the-live-item` FAIL, `(:MANAGE-DIRTY
+    :MANAGER)` recorded.
+  - The red headless worker's throwaway containment stub (handler, no
+    cleanup) failed only the four cleanup witnesses and the null-attach check.
+- **EX-5: design § Code impact → Open items, inferences — what the run showed.**
+  - River releases a replaced wl_shm buffer: **seen.** Step 2 and step 4 each
+    await `wl_buffer.release` of that exact proxy (step 4: the bar recreated
+    after the `:bar-redraw-record` fault).
+  - A buffer may be destroyed right after its surface: **accepted, seen sent.**
+    `destroy-chrome-surface` sends `wl_surface.destroy` then the buffers'
+    destroys in the same render (unmap-then-destroy; create-before cleanup);
+    river raised no protocol error and the session stayed connected. A release
+    arriving after such a destroy was not observed.
+  - A synced commit of a null attach unmaps a decoration: **only accepted.**
+    River took null-attach commits on decorations (`:prepare` and
+    `:ring-redraw-attach` faults, PHASE-10's reap path) and on a shell surface
+    (`:bar-redraw-record`, PHASE-10's bar removal), then their destroys a
+    render later, with no protocol error. Whether it unmapped on screen is not
+    visible headless (no pixels; DEC-048 ruled out screenshots); VH-1 can look.
+- **Workers:** red unit Sonnet (one pass; one test already green — the partial
+  free, a regression guard: `releasing` already clears each handle). Red
+  headless Opus (one pass; renamed its `live-chrome` to `read-live-chrome` to
+  avoid a clash with the unit file's — redefinitions are invisible to lint but
+  `style-independence` loads both). Green Opus (one pass, no test edits). Review
+  Opus (fresh): F-1..F-8. Review test gaps Sonnet (one pass, no source change).
+- **Review F-1..F-8:** F-1 (minor: a cleanup that fails part way strands what
+  it had not released — double fault only; the draw path may free a buffer
+  whose attach is pending if the removal's destroy also fails) deferred →
+  RSK-006 (design silent past "destroyed at once"). F-2 (minor: the fault chain
+  depends on one render per action) accepted — a precondition assert reports an
+  extra render clearly. F-3 (minor: unit gaps: draw whose prepare fails, create
+  after the commit whose unmapping emit fails, failing free of a released old
+  buffer, no manage_dirty) accepted — four tests/checks. F-4 (render's
+  `destroy-unmapped-chrome`, `raise-tab-bars`, reap's `destroy-window-chrome`
+  unhandled) deferred → IMP-040 (outside EX-1's wording). F-5 (prepare frees
+  before the removal) accepted as wording, above. F-6 (`(:error)` loses the
+  condition) accepted — errors carry their text; tests match the expected one.
+  F-7 (warning text unchecked) accepted — unit and headless check kind and key.
+  F-8 (`operation-key` could escape the handler on a malformed argument)
+  rejected: arguments come from `chrome-operations`.
+- **For charter G (PHASE-11):** docs may describe the failure rule: a failing
+  chrome item warns and stays absent until the next manage sequence recreates
+  it (DEC-051 accepted risk). The headless suite now takes ~21 s. `nc12.lisp`
+  holds the controls. Unchanged-files check: PHASE-12 touched only
+  `src/wm/chrome.lisp` in `src/`.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -1012,3 +1120,9 @@ bound version).
 - PHASE-10 · orchestrator touch-ups from review: run's teardown inner unwind-protect (F-4); release-global for all four globals (F-7); apply-chrome, destroy-window-chrome moved to test-hook exports (F-6) · small, reviewed · decided
 - PHASE-10 · review F-1..F-3 test gaps closed by a Sonnet worker (no source change; nine controls failed as required) · /feedback · decided
 - PHASE-10 · PHASE-12 VT-1/VT-2 report FAIL until PHASE-12 writes their keywords · expected, not a regression · decided
+- PHASE-12 · sheet D1-D10 (one recorder `requests-sent (functions thunk &key results signals)` with nth-call signals and recorded warnings/errors; constructors return their new object; containment shape; one removal helper; cleanup order; fault kit by fdefinition swaps; witness as pure problem functions; steps 3-4 as a second headless test) · design leaves shapes open · decided
+- PHASE-12 · `call-recording` folded into `requests-sent` (deleted); `call-with-rule-functions` renamed `call-with-definitions` (PHASE-09's deferral) · no parallel recorder; the name outgrew rules · decided (orchestrator touch-up, the rename)
+- PHASE-12 · partial-free unit test green before green (`releasing` already met it); kept as a regression guard · not weakened · decided
+- PHASE-12 · a created chrome-surface carries its item from `make-chrome-surface`, before `record-chrome` · a create failing after the commit needs the size for its null emit and `window-chrome-p` reads the key on the unmapped list; the live table still only claims committed items · decided, flag for audit (C-161 wording "record last")
+- PHASE-12 · review F-1 (double-fault cleanup strands leftovers) → RSK-006; F-4 (render's other chrome steps unhandled) → IMP-040 · outside EX-1 / design silent · deferred
+- PHASE-12 · review F-2, F-3, F-6, F-7 closed by a Sonnet worker (tests only); F-5 recorded as wording; F-8 rejected · /feedback · decided
