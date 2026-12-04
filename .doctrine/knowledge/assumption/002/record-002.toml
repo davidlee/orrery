@@ -1,0 +1,30 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 2
+slug = "generated-bindings-seat-names"
+title = "Generated Lisp names for river_xkb_bindings_seat_v1 follow the existing pattern (river-xkb-bindings-v1-get-seat, river-xkb-bindings-seat-v1-…)"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "The ASDF-generated protocol package names river_xkb_bindings_seat_v1 requests and events by the same rule as existing river-xkb-binding-v1 calls (src/wm/bindings.lisp:22)."
+confidence = "high"
+basis = "observation"
+validation_plan = "Confirm against the generated system after a build, before the first phase that calls get_seat."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

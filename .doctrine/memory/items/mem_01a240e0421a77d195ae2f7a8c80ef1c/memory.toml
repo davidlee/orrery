@@ -1,0 +1,46 @@
+memory_uid = "mem_01a240e0421a77d195ae2f7a8c80ef1c"
+memory_key = "mem.fact.river.xkb-seat-eat-flag"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river's key-eating flag: one key, armed at manage_finish, survives destroy and is not cleared by a cancel sent with stop"
+summary = "ensure_next_key_eaten arms one non-modifier key at manage_finish; any bound press disarms it; destroy/inert keeps it armed; stop drops buffered cancel"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/wm/bindings.lisp", "src/wm/seat.lisp", "src/session/session.lisp"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "d839b12cbb9a6c0cec0fe1acc05b1b014b4464f4"
+ref_name = ""
+checkout_state_id = "7e7ab03c701ce1d966ea8ff87e05606c4df959f6316751871b1510a8c2bcde4e"
+base_commit = "a4f431511fa48f4212896d661f8aca80505761c9"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "file"
+ref = "~/.local/src/river/river/XkbBindingsSeat.zig"
+

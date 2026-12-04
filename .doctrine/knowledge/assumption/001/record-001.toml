@@ -1,0 +1,30 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 1
+slug = "wtype-release-yields-modifiers-update"
+title = "wtype's explicit -m release produces a river modifiers_update while the gesture's keyboard still exists"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "One wtype run with -M logo … -m logo makes river send modifiers_update (Super off) before the virtual keyboard is destroyed."
+confidence = "medium"
+basis = "design-inference"
+validation_plan = "First SL-006 headless switcher run; on failure, an on-release headless test is replaced by a manual check (DEC-059)."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

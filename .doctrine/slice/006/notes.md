@@ -125,3 +125,35 @@ User rule from this exchange: no test may depend on the default config
 (memory saved; DEC-059 annotated; existing violations → IMP-036).
 - inq-stop-order disposed at rev 29 → DEC-062 (stop always two-phase). User
   chose B. DEC-056 annotated.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-04 · design inquiring complete (run dr-01a240a6… rev 31, drafting-ready, not advanced) · a4f43151
+
+### Produced
+- design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
+  Ctrl+g; DEC-055, DEC-056, DEC-059 annotated after the Codex warm-up)
+- research/research.md (gitignored runtime evidence; raw/ threads)
+- minted: RSK-005 — stuck key-eating mode; IMP-036 — tests independent of
+  default config; ASM-001, ASM-002 (below)
+- IMP-002 resolved (fulfilled by SL-002)
+- no code; no design.md sections yet
+
+### Learned
+- mem.fact.river.xkb-seat-eat-flag — eat flag semantics; stop drops a
+  buffered cancel
+- user rule: no test depends on the default config (Claude memory
+  tests-independent-of-default-config; IMP-036)
+- linking a record to the slice moves the governance edges and invalidates
+  governance-confirmed; relate assumptions by citation, not link
+
+### Open
+- draft inputs (Codex warm-up 3, 4; § Codex warm-up above): commit raises
+  the candidate in the live stored history; hidden-tab reveal for the
+  primary seat only
+- ASM-001 — wtype -m yields modifiers_update (first headless run)
+- ASM-002 — generated bindings-seat names (after a build)
+- DEC-060 — governance owed at reconcile (PRD-001, PRD-002 revisions;
+  SL-002 DEC-004/005/010 notes) and IMP-006 at close
+- harness: restarting orrery inside one river session for the DEC-062 test
+  (settle in drafting)
