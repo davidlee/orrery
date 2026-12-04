@@ -1,0 +1,96 @@
+id    = 18
+slug  = "plan-review-of-sl-005"
+title = "plan review of SL-005"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Commitments pass. Read design.md sec-06 to sec-10 in full (desired chrome, bar geometry and giving way, reconcile, drawing/failure/cleanup/buffer ownership, windows and configuration, verification) and its default-style text in sec-03; read every phase of plan.toml; compared each sec-06..sec-10 satisfying exit's wording against its design text; checked PHASE-10/EX-8 and VA-1 against RV-017 F-3's response (both assertions, the named incorrect candidate, the control observed by failure) and EX-7 against F-2's teardown witness; reviewed the non-proportionate ledger rows and rows C-10, C-136, C-142, C-153, C-158, C-176, C-190, C-197, C-221, C-264. F-3 transcription found faithful. Raised F-1 (major: reap vs live-table writer), F-2 (major: null attach unspecified and unobserved), F-3 (minor: default-style independence proved by grep only), F-4 (minor: after-emit injection point not pinned after ownership transfer).
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-005"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Reaping a closed window leaves its strips in the live table; EX-3 forbids reap from removing them"
+detail = """
+Expected (design sec-08, "Closed windows", ~line 997): `reap-closed-windows` destroys a closed window's ring strips in the manage sequence, and "The next render then has nothing live for that window." So reap must also drop those four keys from the live table (`wm-chrome`). Design sec-01 line 79 says "The applier is the only writer of the live table"; § Code impact puts "destroying a window's chrome" in src/wm/chrome.lisp, i.e. the applier module.
+
+Observed: PHASE-10/EX-6 says reap destroys the strips "without unmapping them, before it destroys the window's own objects" but never that their keys leave the live table. PHASE-10/EX-3 narrows the design's "the applier" to a function: "apply-chrome is the table's only writer" (ledger C-10 repeats it). Read literally, reap may not remove the keys. The next render then computes (:destroy (:ring w e)) for four keys whose surfaces are already destroyed, and the destroy path emits (attach/sync/commit) on dead proxies: a client-side error or a river protocol error that ends the session. PHASE-07/EX-2's "a closed window four destroys" (pure, correct as a reconcile fact) reinforces the wrong reading for the applier.
+
+The headless test closes a window (EX-7), so it may catch this late, but the criteria as written direct the implementer to the faulty code, and ledger C-176 ("nothing live for that window") is cited as satisfied by EX-6 without EX-6 demanding it.
+
+Proposed: EX-6 adds "and removes their keys from the live table, so the next render has nothing live for that window"; EX-3 says the live table is written only by src/wm/chrome.lisp (apply-chrome, destroying a window's chrome, destroying all chrome), not "apply-chrome is the only writer"; EX-7 step asserts no request is sent on a reaped strip's surface or role after the reap.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = '"With no BUFFER it attaches none" is carried ambiguously; no criterion demands or observes a null attach'
+detail = """
+Expected (design sec-08): emit-buffer "With no BUFFER it attaches none and sends no damage: the surface is unmapped when the commit takes effect", and "Remove the live item" is "an emit with no buffer, which also replaces an attach left pending by the failed emit". In Wayland a commit only removes content after wl_surface.attach with a NULL buffer; a commit with no attach keeps the current buffer and, after a failed emit, commits the pending attach of the new buffer. Both design sentences therefore require attach(NULL), not "no attach request".
+
+Observed: PHASE-10/EX-2 copies "with no BUFFER it attaches none and sends no damage"; EX-3/EX-4 say "emit with no buffer". Nothing says attach a null buffer, and no check observes it: EX-7 step 3 checks destruction of the failed operation's objects; EX-8 checks only sync/commit pairing; EX-10 explicitly accepts "only accepted" rather than unmapped. An emit-buffer that sends no attach when BUFFER is nil passes every criterion, yet (a) removed chrome stays on screen until its surface is destroyed at the next render's start, breaking REQ-022's in-frame removal that sec-08 "Removal is in two steps" exists to give, and (b) in the draw-before-commit failure (injection "after the attach inside emit-buffer on a redraw") the "unmap" commit maps the half-made new buffer, which cleanup then frees while it is shown, the very case RV-017 F-2 was about. Ledger C-153 and C-158 are marked proportionate on this basis.
+
+Proposed: EX-2 says "with no BUFFER it sends attach with a null buffer, no damage, then sync and commit". EX-7 (or EX-8) asserts through the request observer that every unmapping emit (destroy, remove-the-live-item, after-commit failure) sends wl_surface.attach with a null buffer immediately before its sync_next_commit/commit, including in the redraw-after-attach injection.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = '"Editing the default style must break no test" is proved only by a grep; verdict should be weak or gain a control'
+detail = """
+Expected (design sec-10, "No test depends on the default style"): "Every test builds its own style with a test helper; none reads `*style*`, `default-style` or their values. Editing the default style must break no test."
+
+Observed: ledger C-190 is proportionate on PHASE-02/EX-6 and PHASE-11/EX-2, whose proof (PHASE-02/VA-1, PHASE-11/VA-2) is a grep: no file under t/ names default-style, and each named use of *style* binds a test style. A test that reaches *style* implicitly (e.g. calling arrange, replan or plan-inputs on a WM not built by the fixture, or a headless session started outside the kit's binding) names neither symbol and passes the grep while depending on the default's values. The final sentence of the commitment is never exercised.
+
+Proposed: either mark C-190 weak, or add a VA (PHASE-02 and again PHASE-11) that runs just test and just integration once with default-style temporarily returning a deliberately different style (other gap, padding, rings, bar height, font), expects green, and records the run in the slice notes.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "EX-7 does not pin the after-emit redraw injection after the ownership transfer"
+detail = """
+Expected (design sec-08 Failure: "When emit-buffer returns, the applier at once makes the new buffer the surface's current buffer and, for a draw, puts the old one on the retired list: slot updates only, which cannot fail"; sec-10 step 3 "after emit-buffer returns on a redraw" with "both its buffers by then"). RV-017 F-2's verify turn (evidence, tier 5) adds: "The redraw fault after emit-buffer should be injected after the specified ownership transfer, before recording."
+
+Observed: PHASE-10/EX-7 says only "after emit-buffer returns on a redraw". An injection between the return and the slot updates puts the WM in a state the design says cannot occur (new buffer owned by nobody, old one not retired), so "both its buffers by then" either fails for a correct applier or invites cleanup code for an impossible state.
+
+Proposed: EX-7 says the fourth injection is after the new buffer became current and the old one was retired, before the item is recorded.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -1,0 +1,242 @@
+id    = 19
+slug  = "plan-review-of-sl-005"
+title = "plan review of SL-005"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Sequencing pass over plan.toml, plan.md, commitment-ledger.toml (all 29 commitments with needs) and design.md, against the tree: src/, t/, orrery.asd, justfile, scripts/layers.lisp, scripts/lint.lisp, t/layers.lisp and vendor/cl-wayland-client codegen.
+
+Order: every ledger need resolves to the same or an earlier phase. I found no missing need. The entry criteria gate what each phase uses.
+
+Ripple: I enumerated every plan reader and changed-signature caller in src/ and t/. The results are F-1 (the plan-windows clobber, which lint cannot see), F-2 (the style fixture's reach) and F-3 (unlisted callers). Asd order and the layer check hold for each phase: style and chrome go in L1 after geometry and after plan, cairo and shm in L0, paint and the chrome applier in L2, and the integration component depends on headless.
+
+Kit feasibility: the generated requests are plain, non-inline defuns (codegen.lisp:115-118), and the events are generics with default methods (codegen.lisp:234-238). So wrapping requests and an :after release observer both work. The tests already swap request definitions (t/tree-literal.lisp:84; t/cell.lisp:486). The fault injection points can be reached the same way. Render marks: F-5.
+
+Sizing: F-4, a PHASE-10 split that keeps RV-017 F-3. VT reach: F-6. Bindings and exports: F-7, F-8. Cairo and the font are in the dev shell (flake.nix:35-56).
+
+Parallel candidates: PHASE-08 shares only orrery.asd and packages.lisp with the others. PHASE-09 and PHASE-05..07 share only packages.lisp and the asd. Both claims hold.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-005"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "PHASE-02: exporting plan-windows clobbers t/properties.lisp's own plan-windows, and lint will not see it"
+detail = """
+Criterion: PHASE-02/EX-2 (`(defstruct plan windows frames style)`, reader `plan-windows`) and PHASE-02/EX-8 ("Exports follow (plan, frame and their readers …)").
+
+Expected: the new reader can be exported from orrery.model without breaking an existing definition.
+
+Observed:
+- t/properties.lisp:376 already defines `(defun plan-windows (tree &optional (area *conservation-area*) history) …)`, which returns `(mapcar #'car (evaluate tree area history))`. It is called at t/properties.lisp:395 and :481.
+- t/package.lisp:2-3: orrery/tests `:use`s orrery.model. Once orrery.model exports `plan-windows`, that defun reads as orrery.model:plan-windows. It replaces the struct accessor's global function in the test image.
+- scripts/lint.lisp:28 drops every `sb-kernel:redefinition-warning`. So `just lint` stays at 0 warnings, and POL-001 does not catch this.
+- Effect: callers compiled before properties.lisp may inline the accessor and still work. Callers that go through the global function after properties.lisp loads get the tree helper, not the reader. That covers t/headless.lisp's `plan-sizes` (PHASE-02/EX-6 makes it read plan-windows), any `#'plan-windows`, and the REPL image. Depending on compile order, the result is a confusing integration failure or silently wrong data.
+- No other planned export collides: I compared each name the plan introduces with every def* in t/ and scripts/. This is the only hit.
+
+Proposed: PHASE-02/EX-6 (or EX-8) should rename the test helper, e.g. to `evaluated-windows`, and update its two callers.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "PHASE-02/EX-6: make-test-wm cannot bind *style*, so tests that reach plan-inputs outside run-command still run under the default style, and the suite goes red at PHASE-03"
+detail = """
+Criterion: PHASE-02/EX-6 ("the compositor-free WM fixture (t/fixtures.lisp) binds *style* to a style the test built"), together with PHASE-02/EX-5 (plan-inputs reads *style*) and PHASE-03/EX-2 (the evaluator applies it). Checked by PHASE-02/VA-1 and PHASE-11/EX-2, VA-2.
+
+Expected: from PHASE-03 on, every test that evaluates through plan-inputs sees a style the test built.
+
+Observed:
+- t/fixtures.lisp:25-39: `make-test-wm` is a function that returns a WM. It cannot set up a dynamic binding that covers its caller's later calls. Only `run-command` (t/fixtures.lisp:45-48) wraps a body, and it binds only *wm*.
+- These tests call arrange, fresh-plan or plan-inputs directly on a hand-built WM, outside run-command: t/cell.lisp:405, 409, 418, 424 (fresh-plan, exact rects `((a 0 0 50 50) (b 50 0 50 50))`); t/cell.lisp:520-536 render-sends-each-operation (`(arrange wm)`, expects `(:propose-dimensions :w1 800 600)`); t/commands.lisp:238 (`(arrange wm)`); t/commands.lisp:441 (`run-on-stored-plan`, plan-inputs); t/commands.lisp:483 (`fresh-visible-p`).
+- When PHASE-03 lands, these tests evaluate under (default-style): gap 8, padding 4, reserved rings 1 and 2. The exact-rect and exact-proposal assertions fail. The obvious "fix" is to re-baseline the expected values to the default style, which is the dependency the plan wants to forbid (plan.md § Sequencing, "No test runs under the default style").
+- Integration has the same gap. t/shutdown.lisp:14, 25, 73 and 129 call `start` directly, not through with-session/with-orrery. So "the headless kit sets *style* … for each session" does not reach them.
+- The guards cannot detect any of this. PHASE-02/VA-1 and PHASE-11/VA-2 grep for uses of *style* and default-style, and a test that never names *style* passes them while it runs under the default.
+
+Proposed: name a mechanism that reaches every entry point. Options: bind *style* around the whole run in `run-suite` (t/package.lisp:15) for both suites; or a `with-test-style` macro that the fixture tests use, with make-test-wm left alone. The headless setting belongs in `call-with-headless-river` (t/headless.lisp:30), which shutdown.lisp also uses, not in with-session. Separately, add a check that can fail: for example, make `default-style` signal when called inside the test run, or have a test assert that the global value of *style* during the suites is not the default.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "Ripple the criteria leave out: callers of changed signatures and list-shaped plans in t/ (PHASE-02, -03, -04, -10)"
+detail = """
+Expected: each phase's criteria name the existing callers its signature or shape changes break, so the worker's "green" is planned and not discovered.
+
+Observed in the tree, by phase:
+
+PHASE-02 (EX-3, EX-4, EX-6). `evaluate`, `replan` and `evaluate-cell` gain a style argument, and EX-3 does not say it is optional. Direct callers with the old arity:
+- `evaluate`: t/plan.lisp:12, 82, 290, 300, 318-320; t/rules.lisp:582; t/tree.lisp:707-708; t/properties.lisp:379, 597, 604, 840, 960; t/headless.lisp:193, 218.
+- `replan` / `evaluate-cell`: t/cell.lisp:304, 311, 331, 356, 367, 377, 392.
+
+Plan-as-list uses that EX-6 does not name. Only plan-sizes is named:
+- `(null (cell-plan …))`, which is false for (make-plan): t/cell.lisp:30, 71, 81, 103, 325, 333, 345, 358; t/arrangement.lisp:162 `(null (current-plan))`.
+- `(mapcar #'car (current-plan))`: t/arrangement.lisp:14.
+- `plan-sizes-reported-p`: `(and plan (every … plan))`, t/headless.lisp:165-174.
+- `(cdr (second plan))`, `(plan-placement '() 'a)`, `(arrange-operations '())`, `(render-operations '() …)`: t/plan.lisp:334, 337, 364-366.
+- `stale-plan` and make-test-wm's `:plan` literals: t/cell.lisp:330, 365; t/fixtures.lisp:32-33.
+- `equal` against `plan-literal`, which breaks if plan-literal grows a frames part (design line 1100): t/cell.lisp:313, 368, 418, 424, 428; t/tree.lisp:707; t/plan.lisp:310, 328.
+
+EX-6 says only that "plan-literal … gain[s] a frames part". It should fix the literal's shape so that existing window-only literals still compare. One way: `is-plan` treats a missing frames part as "not compared", and a separate reader is added for the window part.
+
+PHASE-03 (EX-2): `leaf-placement` goes from 2 to 3 arguments. Callers: t/plan.lisp:133, 137, 141, 145, 147.
+
+PHASE-04 (EX-4): *rules* gains tabbed. t/cell.lisp:31 asserts the old four-rule list. t/commands.lisp:112 asserts that cycle-rule wraps from overlay to master-stack. VT-3 names only the new keyword.
+
+PHASE-10 (EX-6): render now calls desired-chrome and apply-chrome. The compositor-free render tests t/cell.lisp:482-484 and 518-536 run on a make-test-wm WM with no compositor or shm. With any ring in the fixture style, each create warns, and get_decoration_above is sent to a keyword proxy. Name the expectation: either the fixture's style draws nothing, or requests-sent (t/cell.lisp:488) records chrome requests too.
+
+Each of these will show as a red test, so none blocks. The VA-1 grep catches only list walks.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "PHASE-10 is too large, and the case for keeping it whole rests on a false premise; a split honours RV-017 F-3"
+detail = """
+Criterion: PHASE-10 (EX-1 to EX-10, VA-1 to VA-5); plan.md § Risks, "PHASE-10 is large".
+
+Expected: one worker can land one phase in one sitting. Any reason given against a split holds up against the tree.
+
+Observed:
+- PHASE-10 carries:
+  - new L2 state and two structs;
+  - session binding and teardown;
+  - prepare-buffer and emit-buffer;
+  - a four-operation applier;
+  - a seven-branch failure-cleanup rule (EX-4);
+  - buffer ownership and the release adapter (EX-5);
+  - the render, stacking and reap changes;
+  - a kit release observer;
+  - a headless test with four steps and four fault injections;
+  - two controls and the notes for EX-10.
+  It is the largest phase by a wide margin.
+- plan.md says "the applier has no compositor-free test surface (ADR-003: requests cannot be faked)". The tree contradicts this. t/cell.lisp:486-504 (`requests-sent`) already records river requests without a compositor, by swapping the request functions' global definitions (t/tree-literal.lisp:84-98). The generated requests are plain, non-inline defuns (vendor/cl-wayland-client/codegen.lisp:115-118). So EX-4's cleanup order (which objects are destroyed, in which order, and that the table loses the key) and EX-5's ownership rules can be tested compositor-free, with real memfd and paint and faked wl_* and river requests.
+- RV-017 F-3 requires only that the phase landing the applier also lands the headless test and the ordering check.
+
+Proposed split, which keeps F-3's constraint:
+- PHASE-10a: EX-1, EX-2, EX-3, EX-5, EX-6. The headless test's steps 1 and 2, the F-3 ordering check (EX-8) and its control (VA-1), and the stub control (EX-9, VA-2). The applier and the headless test land together with the check.
+- PHASE-10b: EX-4's failure rule, with compositor-free unit tests of each cleanup branch through request recording. Then steps 3 and 4 and the injections (EX-7 (3) and (4)), and EX-10.
+If the plan keeps one phase, correct the risk text. The real reason a split is hard is F-3, not ADR-003.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "PHASE-09: the request observer's render marks are not exercised until PHASE-10, and the kit's :after pattern would place render_start after render_finish"
+detail = """
+Criterion: PHASE-09/EX-6 (the observer "marks render sequences (render_start received, render_finish sent)"), VT-4 (keywords only), and VT-3 (the self-test is use_ssd only). PHASE-10/EX-8 depends on the marks.
+
+Expected: PHASE-09 delivers render marks that PHASE-10's F-3 check can rely on, and the phase's own test shows they are right.
+
+Observed:
+- src/river/river.lisp:30-32: orrery's primary method on river-window-manager-v1-render-start runs render and then sends render_finish inside unwind-protect.
+- The existing kit observer hooks events with `:after` methods (t/headless.lisp:260-269). If the render_start mark copies that pattern, it is recorded after render_finish was sent, so every render's requests fall outside the bracket.
+- use_ssd is sent in the manage sequence (src/wm/wm.lisp:122-130, beside set_tiled), not in render. So the only PHASE-09 self-test never sees a render mark, and a wrong bracket first appears inside PHASE-10's already-large headless test. There, an "inside a render sequence" check that sees no commits inside any bracket could pass vacuously.
+
+Proposed: PHASE-09/EX-6 states that render_start is marked before orrery's handler runs (a `:before` method). Add a check to VT-4 or VT-3: in an existing headless test, a window's set_position (or place_top) is recorded between a render_start mark and the render_finish after it. Also state that PHASE-10's ordering check fails when it finds no chrome commit inside a render bracket, so it cannot pass vacuously.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = """PHASE-09/VT-1: t/commands.lisp cannot reach set-style's running-WM path, so "queued before the WM thread runs" and "shows at once" go untested"""
+detail = """
+Criterion: PHASE-09/EX-3 and VT-1 (test_file t/commands.lisp, a unit file with no compositor).
+
+Expected: VT-1's file can exercise every case it lists: two queued changes both take effect, an invalid value posts nothing, and before orrery runs only the copy is stored. EX-3's "while orrery runs, the manage sequence carrying the call arranges with it" also needs a test.
+
+Observed:
+- EX-3 routes set-style "as bind updates a keymap (update-keymap)". update-keymap (src/session/keymaps.lisp:8-19) runs its update directly when call-in-wm signals not-running (`running-wm` is `(or *wm* (error 'not-running))`, src/session/session.lisp:90-91). Otherwise call-in-wm (session.lisp:136-169) posts to the mailbox, sends manage_dirty through `request-manage`, and blocks until the WM thread answers.
+- In a unit test, *wm* is either nil, so the update runs directly and nothing is queued, or a make-test-wm WM with no display, manager or thread, so request-manage cannot send and call-in-wm blocks until its timeout. Neither reaches the "queued on the WM thread" case.
+- The keymap equivalents are tested in integration: t/bindings.lisp:100-125 (bind-runs-on-the-wm-thread, update-keymap-refuses-non-keymap-while-running) under with-session. Only the not-running cases are in the unit suite (t/session.lisp:18-30).
+
+Proposed: split VT-1. Keep the caller-thread validation and the not-running store in t/commands.lisp. Add a VT in an integration file (t/bindings.lisp or t/arrangement.lisp) for the running cases: two set-style calls from two threads both take effect, and the next manage sequence's plan carries the new style. The test can see the second through `(plan-style (current-plan))`.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "PHASE-08/EX-1: binding close(2) as `close` in orrery.foreign hits the same CL package lock as ftruncate"
+detail = """
+Criterion: PHASE-08/EX-1. It lists "memfd_create, ftruncate, mmap, munmap and close" and names one trap: "no shadowing of the locked CL symbol ftruncate".
+
+Expected: the criterion names every lock collision the listed bindings will hit.
+
+Observed: orrery.foreign `:use`s CL (src/packages.lisp:8-9). `close` is CL:CLOSE, just as `ftruncate` is CL:FTRUNCATE. A `(defcfun ("close" close) …)` there violates SBCL's package lock on COMMON-LISP at compile time. The criterion names only ftruncate.
+
+Proposed: EX-1 should say that no binding takes the name of a CL symbol (ftruncate, close), and that each foreign name is given a non-CL Lisp name, e.g. %close or close-fd.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "PHASE-04: tabbed is not added to the orrery facade, though the other built-in rules are and PHASE-11 documents it for users"
+detail = """
+Criterion: PHASE-04/EX-6 ("Exports follow (tabbed, tab-strip, rule-reserve)"), PHASE-11/EX-1 (the README documents "the tabbed rule"), and PHASE-01/EX-6 and PHASE-09/EX-5 (the facade changes listed, which leave tabbed out).
+
+Expected: a user at the REPL, in a package that uses orrery, can name the tabbed rule as they name the others.
+
+Observed:
+- The facade exports share-h, share-v, master-stack and overlay (src/packages.lisp:174), and t/layers.lisp:209 pins that list.
+- No phase adds tabbed to the facade. design.md:1084-1085 lists only the style surface for the facade.
+- So `(set-rule 'tabbed)` typed in a user package interns a different symbol, which is not the rule. The README text from PHASE-11 would describe a rule the user cannot name without a package prefix. t/layers.lisp's facade-exports-public-api would also go red if a worker added tabbed to the facade by analogy without updating the list.
+
+Proposed: PHASE-04/EX-6 adds tabbed to the orrery facade and updates t/layers.lisp's *facade-exports*. This departs from the design's facade list, so refer it to the commitments reviewer and the user if it is out of scope.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
