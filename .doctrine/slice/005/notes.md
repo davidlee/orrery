@@ -110,9 +110,14 @@ Disposed at run rev 26 as DEC-046: `use_ssd` once at adoption for every
 window; no `decoration_hint` adapter (drop it from the research hotspot
 list). User: "generally we don't want any SD".
 
+## inq-config settled (2026-12-04)
+
+Disposed at run rev 27 as DEC-047: one `*style*` value and a `set-style`
+command that requests a manage sequence.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 26; frontier inq-config, inq-governance, inq-verification) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 27; frontier inq-governance, inq-verification) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -133,6 +138,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 26; frontier inq-config, i
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-config, inq-governance, inq-verification — the three left, all open
+- inq-governance, inq-verification — the two left, both open
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

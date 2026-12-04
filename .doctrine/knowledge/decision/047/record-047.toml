@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 47
+slug = "configuration-one-style-value-and-a-set-style-command"
+title = "Configuration: one *style* value and a set-style command that replaces it and requests a manage sequence"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Style is one evaluator input read at arrange (DEC-036) and published in the plan (DEC-041). It holds the inner gap, padding per side, the ring stack, bar height, tab colours for three states, and font family and size (DEC-037, DEC-038, DEC-040). Existing settings are one special each (*rules*, *new-window-position*). The REPL runs on another thread; bind hops to the WM thread and requests a manage sequence; a plain setf cannot."
+choice = "One special, *style*, holds one immutable style value. A set-style command taking keyword arguments replaces the value with a changed copy and requests a manage sequence, hopping to the WM thread as bind does. Before the WM runs it only sets the value, so the init file uses the same call. plan-inputs reads *style*."
+alternatives = ["one special per setting changed with setf, gathered by plan-inputs (shows only at the next manage sequence or after a refresh command)", "*style* changed with setf plus a refresh command"]
+rationale = "One value matches what the evaluator takes, so a per-context style (IMP-003) later means a context holding a style. The command gives immediate feedback at the REPL. The per-setting precedent covers settings read by commands, which never needed a redraw."
+consequences = ["a style change, colours included, shows at the arrange the command requests (DEC-041)", "a plain setf of *style* still takes effect at the next manage sequence, without a redraw", "*style* and set-style join the facade export list", "DEC-036's 'today built from specials' becomes 'today read from *style*'"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
