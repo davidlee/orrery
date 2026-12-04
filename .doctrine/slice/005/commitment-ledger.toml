@@ -52,11 +52,11 @@ quote = '''
 - **Gaps.** Neighbouring windows are an *inner gap* apart, and a
   *padding* per side separates them from the edge of the area (DEC-037).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "padding inset and the leaf step's gap share; gap and partition properties"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -68,11 +68,11 @@ quote = '''
   each with a width and a colour for the focused and the unfocused
   state. orrery draws them (DEC-038).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-2", "PHASE-10/EX-6"]
+how = "ring strips for every window with area, drawn by render's chrome step"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -83,11 +83,11 @@ quote = '''
 - **No client title bars.** `use_ssd` is sent once when a window is
   adopted (DEC-046).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-6"]
+how = "use_ssd beside set_tiled at adoption, witnessed once per window by the request observer"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -99,11 +99,11 @@ quote = '''
   reserved strip that holds one tab per child. `overlay` stays bare
   (DEC-039, DEC-040).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3", "PHASE-06/EX-2", "PHASE-04/EX-1"]
+how = "tabbed places as overlay below its reserved strip; one tab per child; overlay declares no reserve"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -114,11 +114,11 @@ quote = '''
 - **Style.** One value, `*style*`, holds every size, colour and font.
   `set-style` changes it and the change shows at once (DEC-047).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-3"]
+how = "*style* is the one value read by plan-inputs; set-style arranges in the manage sequence that carries it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -130,11 +130,11 @@ quote = '''
 measured when drawing. Chrome is then decided as data, compared with
 what is on screen, and only the difference is sent.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5", "PHASE-07/EX-1", "PHASE-10/EX-6"]
+how = "desired-chrome reads only the plan; chrome-operations sends only the difference; render applies it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -146,11 +146,11 @@ quote = '''
   `*style*`, once per arrange. It insets tiles, reserves tab strips, and
   publishes the style it used in the plan (DEC-036, DEC-041).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-04/EX-2"]
+how = "plan-inputs is the only reader of *style*; evaluate insets, reserves and publishes its style"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -163,11 +163,11 @@ quote = '''
   a position, a size and a *picture*, a list of fill and text steps
   (DEC-041).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5", "PHASE-05/EX-1"]
+how = "desired-chrome from the stored plan returns items with key, anchor, size and picture"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -179,11 +179,11 @@ quote = '''
   on screen with the desired ones and returns destroy, create and
   update operations (DEC-043, DEC-051).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1"]
+how = "chrome-operations returns destroy, create, move and draw"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -194,11 +194,11 @@ quote = '''
 - **applier → live.** The applier is the only writer of the live table.
   It records an item only after its surface has the item's content.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "apply-chrome is the live table's only writer and records last"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -211,11 +211,11 @@ moves and hides a window's decorations with the window. orrery owns the
 tree, the plan, the style and the pixels of its chrome surfaces. Every
 decision is a pure function in `orrery.model` (L1, ADR-003).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-5", "PHASE-07/EX-3", "PHASE-10/EX-3"]
+how = "decisions are L1 (layer check); the applier decides nothing"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -227,11 +227,11 @@ quote = '''
 `orrery.wm` (L2) gains the painter, the chrome applier and its state,
 which belongs to the WM thread (ADR-002). All chrome requests are sent
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-10/EX-1"]
+how = "L0 bindings, the painter in L2, applier state on the WM thread"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -243,11 +243,11 @@ which belongs to the WM thread (ADR-002). All chrome requests are sent
 in the render sequence and take effect with the window positions at
 `render_finish` (REQ-022).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-8"]
+how = "chrome operations sent between the window operations and render_finish; ordering checked on the connection"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -262,12 +262,12 @@ bars drawn by orrery, tab stepping commands (IMP-032), window rules
 (IMP-033), smart gaps (IDE-005), rounded corners, Pango text, floating
 windows, fullscreen, several outputs.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-11/EX-2"]
+how = "scope fence checked at the end: empty input region, ring strips only, no set_borders, no hint drawing, no tab stepping"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "the rest of the list (selection, cursor, overlays, window rules, smart gaps, rounded corners, Pango, floating, fullscreen, outputs) has no code to check against"
 
 [[commitment]]
 id = "C-15"
@@ -276,12 +276,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | area | The rect windows are laid out in: the output, as today. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "plan-inputs answers the area as today"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-16"
@@ -290,12 +290,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | padding | Space inside the area's edge, one integer per side. It may be negative. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "padding is four integers, may be negative; evaluate insets the area by it"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-17"
@@ -304,12 +304,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | padded area | The area inset by the padding. The root container is laid out in it. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "root laid out in the area inset by the padding; partition property uses the padded area"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-18"
@@ -318,12 +318,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | tile | The rect a rule gives a child, rounded edge by edge. Tiles partition the padded area. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "partition property: tiles partition the padded area"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-19"
@@ -332,12 +332,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | inner gap | The distance between neighbouring border boxes, an integer `i`. Each tile gives up `⌊i/2⌋` on its left and top and `⌈i/2⌉` on its right and bottom. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "leaf step insets ⌊i/2⌋ left/top and ⌈i/2⌉ right/bottom; i = 5 case"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-20"
@@ -346,12 +346,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | border box | A window's tile inset by its share of the inner gap. The outside of the window's outermost reserved ring. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "border-box is the window rect grown by R, i.e. the tile less its gap share"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-21"
@@ -360,12 +360,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | ring | One band of a window's border: a width, an active colour (the window is focused) and an inactive colour. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1"]
+how = "ring has width, active and inactive"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-22"
@@ -374,12 +374,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | reserved ring | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-4"]
+how = "reserved-p slot; a focus ring lies outside the border box"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-23"
@@ -388,12 +388,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | window rect | The border box inset by the reserved ring widths. The size orrery proposes to the client; the rect of the window's plan entry. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the window rect is the plan entry's rect"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-24"
@@ -402,12 +402,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | frame | A container's entry in the plan: its rect, its reserved strip, whether it is visible, and its active child. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "frame struct with rect, strip, visible-p, active"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-25"
@@ -416,12 +416,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | reserved strip | Space a rule takes from its container's rect before the children are laid out. Only `tabbed` reserves one. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "reserve applied before the rule; only tabbed declares one"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-26"
@@ -430,12 +430,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | tab bar | The chrome drawn for a visible `tabbed` frame. It is the reserved strip, moved in by the gap share so that it lines up with the border boxes below it. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1"]
+how = "bar rect is the strip moved in by the gap shares"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-27"
@@ -444,12 +444,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | tab | One cell of a tab bar; one per child. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "one tab per child"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-28"
@@ -458,12 +458,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | chrome item | One surface's worth of chrome as a value: a key, an anchor, a width, a height and a picture. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = "chrome-item struct"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-29"
@@ -472,12 +472,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | picture | What an item shows: a list of `(:fill …)` and `(:text …)` steps. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = "picture of :fill and :text steps"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-30"
@@ -486,12 +486,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | anchor | Where an item sits: at an offset from a window, or at a screen position. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = "(:window …) and (:screen …) anchors"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-31"
@@ -500,12 +500,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | ring strip | One of the four chrome items that draw a window's rings: top, bottom, left, right. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-2"]
+how = "four strips keyed by edge"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-32"
@@ -514,12 +514,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | live chrome | The items that are on screen now, held by the applier. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "the live table in wm-chrome"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-33"
@@ -528,12 +528,12 @@ source = { section = "sec-02", heading = "Defined terms" }
 quote = '''
 | desired chrome | The items the stored plan asks for. |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "desired-chrome of the stored plan"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "definition"
 
 [[commitment]]
 id = "C-34"
@@ -544,12 +544,12 @@ Two words are close and mean different things. A **reserved strip** is
 space in the layout. A **ring strip** is a chrome item along one edge of
 a window.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-2"]
+how = "frame strip vs (:ring window edge) items: distinct names in code"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "terminology"
 
 [[commitment]]
 id = "C-35"
@@ -559,11 +559,11 @@ quote = '''
 A style is one immutable value. It is the evaluator's fourth input and
 the only source of chrome sizes, colours and fonts.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-3"]
+how = "immutable style value; evaluate's fourth argument"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -577,11 +577,11 @@ quote = '''
   (inactive 0)         ; colour otherwise
   (reserved-p t))      ; takes space from the window
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1"]
+how = "ring slots and defaults as quoted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -600,11 +600,11 @@ quote = '''
   (font-family nil)    ; a string, as fontconfig knows it
   (font-size 0))       ; pixels
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1"]
+how = "style slots and defaults as quoted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -617,11 +617,11 @@ bar. For a tree that uses only the rules that exist before this slice, a
 plan evaluated with it has the window entries today's evaluator gives.
 That is the regression guard for every existing layout test (DEC-037).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-1"]
+how = "(make-style) is the zero style; recorded corpus equals zero-style entries"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -633,11 +633,11 @@ bar. For a tree that uses only the rules that exist before this slice, a
 plan evaluated with it has the window entries today's evaluator gives.
 That is the regression guard for every existing layout test (DEC-037).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-6", "PHASE-03/EX-4"]
+how = "existing layout tests keep expectations under a test-built style; corpus property after each layout phase"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -648,11 +648,11 @@ quote = '''
 `tabbed` is outside that guard: its `:bar-height` param reserves a strip
 under any style.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
+how = ":bar-height reserves a strip, tested under the zero style"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -669,11 +669,11 @@ be modified. So a caller that later changes a list it passed in does
 not change the style, and the style a plan publishes is the style the
 plan was evaluated with.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "read-only slots; checking, copying constructors; mutation-after-pass test"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -686,11 +686,11 @@ ring comes before every unreserved one. A list with a reserved ring
 after an unreserved one is rejected: the reserved ring would lie outside
 the border box.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-3"]
+how = "reserved after unreserved signals"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -708,11 +708,11 @@ quote = '''
   | string `"#rrggbb"` | `"#d79921"` | `ff` |
   | string `"#rrggbbaa"` | `"#d7992180"` | as given |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-2"]
+how = "three colour forms to one integer, compared with eql"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -724,11 +724,11 @@ quote = '''
   from an `#xRRGGBBAA` with leading zeros. Hex digits may be in either
   case. Any other value is an error.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-2"]
+how = "either case of hex; anything else signals"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -739,11 +739,11 @@ quote = '''
 - **A font** is a family string and a size in pixels. Weight and slant
   are not configurable; labels use the regular face.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-08/EX-2"]
+how = "font-family string and font-size; the painter uses the regular face"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -754,11 +754,11 @@ quote = '''
 - **Padding** is a list of four integers in the order top, right,
   bottom, left.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1"]
+how = "padding four integers top right bottom left"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -775,11 +775,11 @@ unreserved rings never affect a rect (DEC-037).
 (reserved-width style) → integer             ; the sum of the reserved rings' widths
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-3", "PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "gap-shares and reserved-width; colours, fonts and unreserved rings change no rect (tested)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -791,11 +791,11 @@ quote = '''
 (§ Configuration). It is a matter of taste and may change at any time,
 so no test reads it or its values (DEC-048); tests build their own
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-11/EX-2"]
+how = "default-style is *style*'s initial value; no test reads it (fixtures bind a test style; grep)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -808,12 +808,12 @@ styles. Proposed: an inner gap of 8, a padding of 4 on every side
 outer ring 2 wide, both reserved, a bar height of 22 and the placeholder
 font `Hasklug Nerd Font Propo` at 13 pixels.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "default-style carries the proposed values; checked by reading, since no test may read it"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "DEC-048 forbids a test; VA reading is the proof"
 
 [[commitment]]
 id = "C-50"
@@ -824,11 +824,11 @@ quote = '''
 `reserved-p` false and a transparent inactive colour (DEC-038). The
 default style has none.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-4", "PHASE-02/EX-5"]
+how = "a focus ring is a plain unreserved ring with transparent inactive colour (tested); default has none"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -840,11 +840,11 @@ The evaluator gains a style argument and does three new things with it:
 it insets the area, it insets each window's tile, and it applies a
 rule's reserve. Rules themselves do not change and never see the style.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-04/EX-1"]
+how = "style argument (PHASE-02), insets (PHASE-03), reserves (PHASE-04); rules never see the style"
 needs = ["C-37"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-02/EN-1", "PHASE-03/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -854,11 +854,11 @@ source = { section = "sec-04", heading = "Layout with a style" }
 quote = '''
 (evaluate tree area history style) → plan      ; the plan struct of § The plan
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3"]
+how = "evaluate takes the style and returns the plan struct"
 needs = ["C-37"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -871,11 +871,11 @@ in the result. Padding adds to the gap share: a window at the edge of
 the area has its border box `padding + ⌊i/2⌋` from the left or top edge
 and `padding + ⌈i/2⌉` from the right or bottom. A negative padding
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "padding inset of the area; edge distance cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -887,11 +887,11 @@ and `padding + ⌈i/2⌉` from the right or bottom. A negative padding
 cancels the share: with `i` = 10 and a padding of −5, edge windows are
 flush with the area.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "i = 10, padding −5 flush case"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -901,11 +901,11 @@ source = { section = "sec-04", heading = "Layout with a style" }
 quote = '''
 Today the leaf step rounds a window's tile. It now also insets it:
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "leaf step rounds then insets"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -915,11 +915,11 @@ source = { section = "sec-04", heading = "Layout with a style" }
 quote = '''
 1. Round the tile edge by edge, as today (`round-rect`).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "round-rect first"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -931,11 +931,11 @@ quote = '''
    `R`: `⌊i/2⌋ + R` on the left and top, `⌈i/2⌉ + R` on the right and
    bottom.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "⌊i/2⌋ + R left/top, ⌈i/2⌉ + R right/bottom"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -946,11 +946,11 @@ quote = '''
 3. The result is the window rect. The entry is visible when the
    inherited visibility is true and the rect has area.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "visible when inherited visibility and area"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -961,11 +961,11 @@ quote = '''
 The insets are whole pixels applied after rounding, so neighbouring
 border boxes are exactly `i` apart, also for an odd `i` (DEC-037).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "i = 5 case and the gap property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -984,11 +984,11 @@ quote = '''
 (border-box window-rect style) → rect   ; the window rect grown by the reserved ring width
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "inset-rect, leaf-placement with style, border-box"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -999,11 +999,11 @@ quote = '''
 An inset larger than the tile gives a rect with no area. Such a window
 is hidden, as any zero-area leaf is (DEC-027), and has no rings. A
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-2"]
+how = "too-small tile hides; zero-area window has no strips"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1014,11 +1014,11 @@ quote = '''
 hidden tab is inset like the visible one, so every tab of a container
 has one size and a tab switch proposes no new size.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-6"]
+how = "hidden tab keeps the visible tab's rect; tab-switch property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1038,11 +1038,11 @@ windows `a` and `b`:
 The border boxes are 505 − 495 = 10 apart. With `i` = 5 the shares are
 2 and 3: `a`'s border box ends at 497, `b`'s starts at 502, 5 apart.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "worked case value for value, with the i = 5 variant"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1057,11 +1057,11 @@ transparency and handlers): `reserve`, the name of a function.
 (reserve params rect style) → (values strip content)
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "reserve trait slot and rule-reserve"
 needs = ["C-51"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1076,11 +1076,11 @@ it. The evaluator calls the function before the rule, gives the rule
 frame. The rule then works in exact rationals inside `content`, as
 today.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2"]
+how = "reserve on the rounded rect; content to the rule; strip to the frame"
 needs = ["C-64"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1093,11 +1093,11 @@ rect. Were it cut from the exact rect, rounding could change its height:
 a 1-pixel strip from y = 100½ would round to rows 100–102, 2 pixels, and
 one from y = 101½ to no rows at all. A container without a reserve is
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
+how = "cut from the rounded rect; 100½ and 101½ tests"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1108,11 +1108,11 @@ quote = '''
 one from y = 101½ to no rows at all. A container without a reserve is
 not rounded first, so layouts without `tabbed` keep today's arithmetic.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-6"]
+how = "containers without a reserve not rounded first; corpus still passes"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1124,11 +1124,11 @@ A reserve is not inset. The tab bar is drawn moved in by the gap share
 (§ Desired chrome), which is a drawing step and does not change the
 layout.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-06/EX-1"]
+how = "reserve not inset; bar moved in at drawing"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1139,11 +1139,11 @@ quote = '''
 Gaps do not use the reserve: a reserve per container would double the
 gap wherever containers nest (DEC-036).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2"]
+how = "gaps come from the leaf step, not reserves"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1160,11 +1160,11 @@ quote = '''
 (setf (rule-traits 'tabbed) (make-rule-traits :reserve 'tab-strip))
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "tabbed, tab-strip and tabbed's traits"
 needs = ["C-64"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1177,11 +1177,11 @@ traits plus the reserve (DEC-039). The strip is the top of `rect`, as
 high as the container's `:bar-height` param, or the style's bar height
 when the param is unset. The bar height is therefore the exact height
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "strip height from param, else style"
 needs = ["C-70"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1192,11 +1192,11 @@ quote = '''
 of the strip in pixels. A rect lower than that is all strip: the content
 has no height and the children are hidden.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
+how = "a rect lower than the bar is all strip; tested"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1207,11 +1207,11 @@ quote = '''
 `*rules*` becomes `(master-stack share-h share-v overlay tabbed)`, so
 `cycle-rule` reaches it.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-4"]
+how = "*rules* gains tabbed; cycle-rule reaches it"
 needs = ["C-70"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1232,11 +1232,11 @@ quote = '''
 
 `b` is hidden and has the same window rect as `a`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-5"]
+how = "worked case value for value"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1247,11 +1247,11 @@ quote = '''
 - The zero style gives today's window entries, for trees without
   `tabbed`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-4", "PHASE-04/EX-6"]
+how = "corpus property passes after each layout phase"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1264,11 +1264,11 @@ quote = '''
   that does not give the tile back; such a window is hidden and has no
   border box.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "partition property: grown rect equals tile; too-small tiles"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1279,11 +1279,11 @@ quote = '''
 - Tiles are not changed by the style: in a tree of `share` rules they
   partition the padded area exactly, whatever the insets.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "tiles partition the padded area"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1294,11 +1294,11 @@ quote = '''
 - Two windows with area whose tiles share an edge have border boxes
   exactly `i` apart across it.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "gap property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1309,11 +1309,11 @@ quote = '''
 - A reserved strip is exactly as high as the bar height, or as high as
   its container's rect when that is lower.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-5"]
+how = "strip exactly the bar height, or the rect when lower"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1324,11 +1324,11 @@ quote = '''
 - Layout depends on the style only through the padding, the inner gap,
   the reserved ring width and the bar height.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-04/EX-3"]
+how = "only padding, gap, reserved width and bar height affect layout; non-layout slots tested to change no rect"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1346,11 +1346,11 @@ struct with three parts.
   (style nil))    ; the style the plan was evaluated with
 
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2"]
+how = "plan struct with windows, frames, style"
 needs = ["C-37"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1366,11 +1366,11 @@ quote = '''
   active)         ; its active child
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-2"]
+how = "frame struct; strip filled by reserves"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1381,11 +1381,11 @@ quote = '''
 Every slot is read-only. `(make-plan)` is the **empty plan**: no
 windows, no frames, no style. It yields no operations and no chrome.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2", "PHASE-06/EX-5"]
+how = "read-only slots; empty plan yields no operations and no chrome"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1398,11 +1398,11 @@ quote = '''
   for nothing across plans (DEC-035). Chrome keys do not use it
   (§ Desired chrome).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "bar keys are ordinals; containers used within one plan only"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1414,11 +1414,11 @@ quote = '''
   visible when its parent's frame is and its parent's rule placed it
   visible. The root frame is visible.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "inherited visibility; tested under a hidden overlay child"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1429,11 +1429,11 @@ quote = '''
 - **The active child** is the one the evaluator passed to the rule,
   chosen by the primary seat's focus history, as today.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "frame active is the child passed to the rule"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1445,11 +1445,11 @@ quote = '''
   called, as today. Only the root can be empty, so an empty desktop
   shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "no frame for an empty root; rule not called"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1462,11 +1462,11 @@ quote = '''
   plan, as today. A reserve's result is checked like a rule's: two
   rects that are sendable and lie in the container's rect.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
+how = "reserve result checked; invalid-placements; empty plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1478,11 +1478,11 @@ quote = '''
   an arrange and the next render cannot draw new widths around old
   rects (DEC-041).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3", "PHASE-06/EX-5"]
+how = "plan carries its style; chrome reads it from the plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1498,11 +1498,11 @@ Every reader of the plan changes an accessor and nothing else.
 | `desired-chrome` | all three parts |
 | `evaluate-cell`, `replan`, `cell-remove-windows`, `make-cell` | answer or store `(make-plan)` where they have `'()` today |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4"]
+how = "readers change accessor; L2 stores (make-plan)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1514,11 +1514,11 @@ quote = '''
 `desired-chrome` is called from `render` with the stored plan, never
 with a fresh one.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4", "PHASE-10/EX-6"]
+how = "render the only production reader; desired-chrome called from render with the stored plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1529,11 +1529,11 @@ quote = '''
 The slot is named `frames`, not `containers` as DEC-035 worded it,
 because it holds frames (agent's naming).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2"]
+how = "slot named frames"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1549,11 +1549,11 @@ quote = '''
 (defstruct chrome-item key anchor width height picture)
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
+how = "chrome-item struct; desired-chrome appends ring strips and bars"
 needs = ["C-81"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-05/EN-1", "PHASE-06/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1566,11 +1566,11 @@ quote = '''
 (§ Windows). `focused` is the primary seat's focus. The function is
 pure and reads the layout only from the plan.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5", "PHASE-05/EX-3"]
+how = "size-of for anchors only; label-of; focused; pure"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1585,11 +1585,11 @@ quote = '''
 | width, height | positive integers | `990`, `22` |
 | picture | a list of steps, painted in order | below |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = "key, anchor, size and picture forms"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1602,11 +1602,11 @@ quote = '''
 (:text string x y width height colour family size)
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = ":fill and :text step forms"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1618,11 +1618,11 @@ Step coordinates are integers relative to the item's top-left corner.
 A `:text` step draws `string` on one line, starting at the left of its
 rect, centred vertically, and clipped to the rect.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1", "PHASE-08/EX-2"]
+how = "integer item-relative coordinates; text one line, left, centred, clipped"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1635,11 +1635,11 @@ are the same when their parts are `equal`. `equal` compares strings
 with case and windows by identity, which is what redraw detection needs
 (DEC-041's note). An item with no area is never returned.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1", "PHASE-07/EX-2"]
+how = "items compare with equal; case-only title change draws; no item without area"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1650,11 +1650,11 @@ quote = '''
 Every window entry whose rect has area gets four ring strips, visible
 or not. River hides a hidden window's decorations with it (DEC-043).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-2"]
+how = "four strips per window with area, hidden included"
 needs = ["C-81"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1668,11 +1668,11 @@ the border box. Reserved rings come first in a style (§ Style), so the
 reserved rings fill the border box exactly and the unreserved ones lie
 outside it. The strips tile the ring box around the window rect:
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-2"]
+how = "ring box is the window rect grown by T; strips tile it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1686,11 +1686,11 @@ quote = '''
   zero width or a transparent colour gives no step. With `T` = 0 a
   window has no strips.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+how = "one fill per ring; focus colours; no step for zero width or transparent; T = 0 no strips"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1704,11 +1704,11 @@ quote = '''
   offset is the strip's planned position minus the window's actual
   position. That is the only use of `size-of` (DEC-050).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "offset = planned position minus actual (align) position"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1721,11 +1721,11 @@ quote = '''
   where (cx, cy) is how far align moves the window inside its rect
   ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "top strip offset (−T − cx, −T − cy)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1738,11 +1738,11 @@ quote = '''
   background between ring and window. A client resize changes anchors
   only, so it costs moves and no redraw.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-07/EX-2"]
+how = "smaller client offsets tested; client resize gives four moves"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1756,11 +1756,11 @@ the width of the innermost ring (the **inner ring**) and `O` the
 reserved ring width outside it (the **outer band**; 2 in the default
 style).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1"]
+how = "one bar per visible frame with a strip with area"
 needs = ["C-70", "C-82"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1778,11 +1778,11 @@ y: strip top + before    to   strip bottom + before + O,
                               but no lower than frame bottom − after
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1"]
+how = "bar rect formula"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1795,11 +1795,11 @@ it cannot reach a sibling of its container. In a frame only as high as
 its strip, the bar is the strip inset on all four sides, and there is
 no outer band.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "bar inside its frame inset by the shares; short-pane test"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1812,11 +1812,11 @@ takes the outer band along its whole width, also over a gap between two
 windows below it; there its lower edge has no line. The picture does
 not depend on what is under the bar.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1"]
+how = "plain rectangle, outer band across the width, picture independent of what is under"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1832,11 +1832,11 @@ on its top strip. A descendant bar whose planned top lies there starts
 `O` lower and draws no outer rings on its top. In both cases the upper
 bar fills the band, and one inner-ring line separates the two (DEC-040).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-4"]
+how = "descendant windows and bars give way"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1848,11 +1848,11 @@ The test reads only the plan: descent from the frames' containers, and
 position from the rects. A window outside the container never gives
 way, even when its border box happens to start on the same row.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = "decided from the plan; outside window does not give way (tested)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1863,11 +1863,11 @@ quote = '''
 1. The outer rings along the top, left and right edges, in their active
    colours when the frame's container holds `focused`, else inactive.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "outer rings top, left, right; colour by container holding focus"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1877,11 +1877,11 @@ source = { section = "sec-06", heading = "Desired chrome" }
 quote = '''
 2. The inner ring along the top, left and right, inside them.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "inner ring inside them"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1894,11 +1894,11 @@ quote = '''
    tab but the first gives its first `r` columns to a separator in the
    inner ring's colour.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "tab spans and separators"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1911,11 +1911,11 @@ quote = '''
    rect is the tab inset by half the font size on the left and right
    (agent's choice: the style has no slot for it).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "fill and text per state; text rect inset by half the font size"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1929,11 +1929,11 @@ quote = '''
 | active | the frame's active child otherwise | `tab-active` |
 | inactive | every other child | `tab-inactive` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "three tab states and their slots"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1945,11 +1945,11 @@ quote = '''
 (tab-label child plan label-of) → string
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "tab-label signature"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1959,11 +1959,11 @@ source = { section = "sec-06", heading = "Desired chrome" }
 quote = '''
 - A window child's label is `(label-of window)`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "window child label"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1976,11 +1976,11 @@ quote = '''
   frame in this plan, until a window is reached. When the container
   holds `N` other windows, ` +N` follows.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "container child: active descendant plus \" +N\""
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1990,11 +1990,11 @@ source = { section = "sec-06", heading = "Desired chrome" }
 quote = '''
 A bar is drawn for one tab too (REQ-025 criterion 3).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
+how = "bar drawn for one tab; tested"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2005,11 +2005,11 @@ quote = '''
 - A ring strip's key is `(:ring window edge)`. A window is a stable
   identity.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "(:ring window edge) keys"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2022,11 +2022,11 @@ quote = '''
   edits (IMP-029). The key cannot make chrome wrong, because an item is
   a complete value; it only decides how much an edit redraws.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "(:bar n) in frame order; ordinals tested"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2045,12 +2045,12 @@ tabbed
  └─ c             ← hidden tab
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "worked example setup"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "worked-example setup; the example's test uses it"
 
 [[commitment]]
 id = "C-123"
@@ -2066,11 +2066,11 @@ quote = '''
 | window rect of `a` | 8–492 | 28–592 |
 | border box of `c` (hidden) | 5–995 | 25–595 |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "worked example table value for value"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2081,11 +2081,11 @@ quote = '''
 - The bar has two tabs. The first is in the focused state and reads
   `a`'s label and ` +1`; the second is inactive and reads `c`'s label.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "two tabs, focused \"a +1\" and inactive c"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2098,11 +2098,11 @@ quote = '''
   strips draw only the inner ring, on row 27. Rows 25 and 26 belong to
   the bar.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "a, b, c give way; top strips inner ring only on row 27"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2114,11 +2114,11 @@ quote = '''
   it the bar's own left outer ring covers the same columns from y = 5
   to 27, so the outline is continuous.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "a's left outer ring from y = 28"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2130,11 +2130,11 @@ quote = '''
   y = 27, below the bar. Over the gap (x 495–505) the bar ends at y = 27
   with no line.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "outer rings of a and b start at y = 27; bar has no line over the gap"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2144,11 +2144,11 @@ source = { section = "sec-06", heading = "Desired chrome" }
 quote = '''
 - Bottom, left and right strips of every window are complete.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "bottom, left, right strips complete"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2162,11 +2162,11 @@ planned top is 25, on the first bar's `strip bottom + before`, so it
 gives way: it spans y 27–47 and draws no outer rings on its top. The
 two bars meet at y = 27 with one inner-ring line between them.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "nested bars case"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2178,11 +2178,11 @@ quote = '''
 (chrome-operations live desired) → operations
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1"]
+how = "chrome-operations signature"
 needs = ["C-93"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2194,11 +2194,11 @@ quote = '''
 as they were last put on screen. The function is pure, as
 `binding-operations` is for key bindings. It matches items by key.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1"]
+how = "pure; matched by key"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2214,11 +2214,11 @@ quote = '''
 | both | only the anchor differs | `(:move item)` |
 | both | nothing differs | none |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "operation table; each row tested"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2229,11 +2229,11 @@ quote = '''
 The result lists the destroys in `live`'s order, then the creates, the
 moves and the draws, each in `desired`'s order.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "result order; tested"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2246,11 +2246,11 @@ quote = '''
   a surface without its new content (DEC-051). `:move` is for an item
   whose content is already right.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1", "PHASE-10/EX-3"]
+how = "draw carries the anchor; the applier places before it emits"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2264,11 +2264,11 @@ quote = '''
   count of bar surfaces falls by one and the rest are redrawn or moved
   (DEC-042, DEC-043).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1", "PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "no hide; hidden frame has no bar; later ordinals shift"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2286,11 +2286,11 @@ quote = '''
 | a `tabbed` container appears before another in tree order | one create; a draw for each later bar |
 | nothing changed | none |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-2"]
+how = "the cost table through desired-chrome"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2304,11 +2304,11 @@ quote = '''
   text), flush and destroy, and the status of a surface and of a
   context.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1"]
+how = "cairo bindings as listed"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2319,11 +2319,11 @@ quote = '''
 - **shared memory:** `memfd_create`, `ftruncate`, `mmap`, `munmap`,
   `close`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shm bindings as listed"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2333,11 +2333,11 @@ source = { section = "sec-08", heading = "Drawing and the render sequence" }
 quote = '''
 Thin, as `xkb.lisp` is: foreign functions and constants, no policy.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1"]
+how = "thin, no policy"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2349,11 +2349,11 @@ The known traps apply (mem.pattern.cffi.binding-footguns): `ftruncate`
 is a locked CL symbol, CFFI's `:double` refuses integers, and a struct's
 default constructor collides with a same-named function.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1"]
+how = "three traps avoided"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2367,11 +2367,11 @@ quote = '''
 ;; paint PICTURE's steps in order.
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2"]
+how = "paint clears then paints in order"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2383,11 +2383,11 @@ quote = '''
 and signals an error for any other step. It creates and destroys its
 cairo objects itself, also when a step fails.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "one interpreter; unknown step signals; objects freed on failure"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2404,11 +2404,11 @@ the last step, and signals an error unless each is success. A context's
 error is sticky, so the last check covers every step. It can be tested against
 plain foreign memory with no compositor (DEC-048).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "statuses checked; refused size signals (tested)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2421,12 +2421,12 @@ regular face, the baseline placed so that the font's ascent and descent
 are centred in the rect, clipped to the rect. There is no ellipsis and
 no fallback font.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2"]
+how = "toy text, centred baseline, clipped, no ellipsis"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "weak"
+note = "text placement is only checked as pixels inside/outside the rect; centring and face are read, not measured"
 
 [[commitment]]
 id = "C-145"
@@ -2435,11 +2435,11 @@ source = { section = "sec-08", heading = "Drawing and the render sequence" }
 quote = '''
 All of it belongs to the WM thread (ADR-002).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "chrome state on the WM thread"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2453,11 +2453,11 @@ compositor   ; the wl_compositor global
 shm          ; the wl_shm global
 chrome       ; key → chrome-surface, an EQUAL hash table: the live table
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "wm gains compositor, shm, chrome"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2473,11 +2473,11 @@ quote = '''
   buffer        ; the buffer it shows
   retired)      ; replaced buffers river has not released yet
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "chrome-surface struct"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2491,11 +2491,11 @@ unmapped     ; chrome-surfaces taken off screen, to be destroyed in the next ren
 (defstruct buffer proxy pool fd pointer size released-p)
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "unmapped slot; buffer struct"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2506,11 +2506,11 @@ quote = '''
 A ring strip is a `get_decoration_above` surface of its window. A tab
 bar is a shell surface with a node. `session` binds `wl_compositor` and
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-1"]
+how = "decoration-above strips; shell-surface bars; session binds globals"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2522,11 +2522,11 @@ bar is a shell surface with a node. `session` binds `wl_compositor` and
 `wl_shm` at connect and destroys them at teardown, after the live
 chrome.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "globals destroyed after the live chrome at teardown"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2539,11 +2539,11 @@ a commit before `render_finish`. `render` always sends `render_finish`,
 so an error between the two would end the session. The applier
 therefore splits a draw (DEC-045):
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2"]
+how = "prepare and emit split"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2557,11 +2557,11 @@ quote = '''
 ;; the item's picture. Fallible. Sends no rendering state. On failure
 ;; it frees what it allocated and signals.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2"]
+how = "prepare-buffer checks, allocates, paints; frees on failure"
 needs = ["C-141"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2576,11 +2576,11 @@ quote = '''
 ;; is unmapped when the commit takes effect.
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-8"]
+how = "emit-buffer order and sole sync sender; ordering checked on the connection"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2593,11 +2593,11 @@ or sends anything: positive integers, each within cairo's image limit,
 with a stride and a byte size that fit the pool request's signed 32-bit
 arguments.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2"]
+how = "size checks before allocation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2609,11 +2609,11 @@ quote = '''
 is the third request because the generated request wrappers do work of
 their own, and only the commit may follow the sync.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-8"]
+how = "argument check before the first request; sync third, commit after"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2625,11 +2625,11 @@ quote = '''
 (apply-chrome wm operations)
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "apply-chrome signature"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2644,11 +2644,11 @@ quote = '''
 | `(:move item)` | place it; record the item |
 | `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "the operation steps"
 needs = ["C-152", "C-153", "C-132"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2667,11 +2667,11 @@ the next render sequence's chrome step, when nothing shows them. If no
 render follows, they wait, unmapped; teardown destroys them. A surface
 that never committed a buffer is destroyed at once.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1", "PHASE-10/EX-7"]
+how = "unmap now, destroy next render, teardown; observed in the headless test"
 needs = ["C-153"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2684,11 +2684,11 @@ the node for a `(:screen …)` anchor. "Record" stores the item in the
 live table, and happens last: the table never claims content that was
 not committed.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "place and record"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2699,11 +2699,11 @@ quote = '''
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
 handler. **Ownership passes at the commit.** Until `emit-buffer`
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4"]
+how = "one handler per operation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2720,11 +2720,11 @@ updates only, which cannot fail. Only then is a retired buffer that river
 has already released freed. From then on the surface owns its
 buffers, current and retired, and destroying the surface frees them all.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4"]
+how = "ownership passes when emit-buffer returns"
 needs = ["C-157"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2735,11 +2735,11 @@ quote = '''
 When an operation fails, the applier warns and cleans up by which side
 of the commit it stood:
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4"]
+how = "warn and clean up by side of the commit"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2754,11 +2754,11 @@ quote = '''
 | create or draw, after the commit | unmap the surface and put it on the `unmapped` list, as in the removal above; a draw's key also leaves the live table. The surface owns the new buffer and, for a draw, the retired old one; the next render destroys the surface and them with it. |
 | move | remove the live item |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
+how = "cleanup table; four injections with objects seen destroyed"
 needs = ["C-161", "C-158"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2774,11 +2774,11 @@ Freeing a buffer clears each handle as it releases it, so a free that
 fails part way is finished by the next one and nothing is released
 twice.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
+how = "failure inside emit as before the commit; handles cleared as freed"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2793,11 +2793,11 @@ fails too, the surface is destroyed at once. It may then vanish one
 frame early, which is better than a stale item or a lost session. Other
 operations proceed. The item is then absent, never stale or misplaced.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4"]
+how = "remove the live item; destroy at once if that emit fails"
 needs = ["C-158"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2810,11 +2810,11 @@ does not request that render: in an idle session a failed item stays
 absent until something else causes a manage sequence. A fault that
 persists warns on every render.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
+how = "no render requested; a later render recreates (step 4)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2825,11 +2825,11 @@ quote = '''
 Each draw paints a fresh buffer. A buffer is destroyed when it is no
 longer shown and river no longer reads it (DEC-044).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-5"]
+how = "fresh buffer per draw; freed when not shown and released"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2848,11 +2848,11 @@ stateDiagram-v2
   retired --> [*]: its surface is destroyed
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-4"]
+how = "buffer state machine"
 needs = ["C-153"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2865,11 +2865,11 @@ quote = '''
   that buffer is later replaced it is retired and then freed at once,
   without waiting for a release (§ Applying operations, failure).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-5"]
+how = "released-p on a current buffer; freed at once when retired"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2880,11 +2880,11 @@ quote = '''
 - **Release of a retired buffer** frees it and removes it from its
   surface's retired list.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-5"]
+how = "release of a retired buffer frees it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2900,12 +2900,12 @@ quote = '''
   unmap its side of the pool at any time; the server keeps its own
   mapping while it needs one.)
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-10"]
+how = "surface first, then its buffers; late release ignored"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "weak"
+note = "a release arriving after destruction is not provoked by the test; the ignore path is read, and the run staying connected is the only evidence"
 
 [[commitment]]
 id = "C-172"
@@ -2918,11 +2918,11 @@ quote = '''
   is gone, because its surface was destroyed or a later attach replaced
   it (§ Applying operations, failure). River never showed it.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4"]
+how = "a never-committed buffer freed only after its pending attach is gone"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2934,11 +2934,11 @@ Freeing a buffer destroys the wl_buffer and the pool, unmaps the memory
 and closes the descriptor. The release handler is a one-line adapter in
 `river.lisp` that calls `release-buffer` in `chrome.lisp`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-5"]
+how = "freeing destroys buffer and pool, unmaps, closes; one-line release adapter"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2951,11 +2951,11 @@ quote = '''
    operations, in the order `chrome-operations` gives them.
 3. Every live tab bar is placed on top, in key order.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6"]
+how = "render steps in order"
 needs = ["C-157"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2970,12 +2970,12 @@ its tile then passes under a bar and leaves it readable. The pixels ring
 strips and bars paint do not overlap, by construction. Step 3 is sent every render,
 because `(:top focused)` is.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6"]
+how = "stacking: strips above their window, bars above all"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "weak"
+note = "stacking is read (VA-3), not asserted on the connection; the human check sees bars readable"
 
 [[commitment]]
 id = "C-176"
@@ -2988,11 +2988,11 @@ sequence, without unmapping them first: river has already taken the
 window and its decorations off screen. The next render then has nothing
 live for that window.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
+how = "reap destroys strips first without unmap; the headless test closes a window"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3006,11 +3006,11 @@ frame was. Pointer and touch events pass to what is below, also where a
 bar covers a window that overflows its tile. Clicking tabs later means
 giving the bar an input region again.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3", "PHASE-11/EX-2"]
+how = "bars created with an empty input region"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3027,11 +3027,11 @@ quote = '''
 ;; the title; without one, the app id; without either, ""
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-1"]
+how = "title and app-id slots; window-label fallback"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3044,11 +3044,11 @@ quote = '''
 reaches the bar without a request from orrery. River allows a null
 title; the label then falls back as above (agent's proposal).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-1"]
+how = "one-line adapters; null title stored as nil"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3059,11 +3059,11 @@ quote = '''
 `render` passes `window-label` to `desired-chrome`, as it passes
 `window-size`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6"]
+how = "render passes window-label to desired-chrome"
 needs = ["C-93"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3076,11 +3076,11 @@ quote = '''
 client-side decoration keeps its title bar, with rings around it: an
 accepted risk (DEC-046).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-6"]
+how = "use_ssd at adoption beside set_tiled; observed once"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3105,11 +3105,11 @@ quote = '''
 (set-style &rest changes) → style
 ```
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-3"]
+how = "*style* and plan-inputs (PHASE-02); set-style (PHASE-09); style-with itself is PHASE-01/EX-4 (C-205)"
 needs = ["C-37", "C-51"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-02/EN-1", "PHASE-09/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3120,11 +3120,11 @@ quote = '''
 `plan-inputs` remains the only place that chooses an evaluation's
 inputs, so `arrange` and `fresh-plan` cannot disagree on the style.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "plan-inputs the only chooser; arrange and fresh-plan use it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3136,11 +3136,11 @@ It first checks the changes in the caller's thread, by applying them to
 the zero style; validity depends on each value alone. So an invalid
 value is an error at the REPL and nothing is posted. It then applies the
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "caller-thread check against the zero style"
 needs = ["C-182"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3153,11 +3153,11 @@ same changes to the current style **on the WM thread**, as `bind`
 updates a keymap (`update-keymap`). Two calls from two threads are thus
 merged one after the other, and neither is lost. While orrery runs, it stores the copy on the WM thread
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "applied on the WM thread like update-keymap; both queued calls take effect"
 needs = ["C-182"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-09/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3170,11 +3170,11 @@ and the manage sequence that carries the call arranges with it, so the
 change shows at once. Before orrery runs it only stores the copy, so an
 init file uses the same call.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "arranges in the carrying manage sequence; before orrery runs only stores"
 needs = ["C-185"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3186,11 +3186,11 @@ A plain `setf` of `*style*` takes effect at the next manage sequence. A
 value that is not a valid style makes the evaluation fail; `arrange`
 then warns and stores the empty plan, as for a failing rule.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-4"]
+how = "plain setf; invalid style makes arrange warn and store the empty plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3201,11 +3201,11 @@ quote = '''
 `*style*`, `set-style`, `make-style`, `make-ring` and the style readers
 join the facade's exports. The README gains a section on configuration.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-5", "PHASE-01/EX-6", "PHASE-11/EX-1"]
+how = "facade exports; README configuration section"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3216,11 +3216,11 @@ quote = '''
 Decision: DEC-048. Four levels; most of the slice is checked without a
 compositor (REQ-024).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3", "PHASE-10/EX-7", "PHASE-11/EX-3"]
+how = "pure tests and properties, painter tests, one headless test, one human check"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3232,11 +3232,11 @@ quote = '''
 style with a test helper; none reads `*style*`, `default-style` or
 their values. Editing the default style must break no test.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-6", "PHASE-11/EX-2"]
+how = "fixtures and the headless kit use test styles; grep at the end"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3246,11 +3246,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 - `test-style`: builds a style from keywords, with short ring forms.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-5"]
+how = "test-style helper"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3260,11 +3260,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 - `plan-literal` and `is-plan` gain a frames part and compare the style.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-6"]
+how = "plan literals gain frames and style"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3275,11 +3275,11 @@ quote = '''
 - `chrome-literal` and `is-chrome`: items as readable forms, with
   windows named as in tree literals.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-5"]
+how = "chrome-literal and is-chrome"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3290,11 +3290,11 @@ quote = '''
 - `painted`: paints a picture into foreign memory and answers a
   function from (x, y) to a colour.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-3"]
+how = "painted helper"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3304,11 +3304,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | leaf step | insets for even and odd gaps; reserved rings; an inset larger than the tile hides the window; a hidden tab has the visible tab's rect |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "leaf step cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3318,11 +3318,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | padding | positive, zero, negative; a negative padding that cancels the gap share |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "padding cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3332,11 +3332,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | reserve | `tabbed` strip and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-5"]
+how = "reserve cases; invalid result gives the empty plan via invalid-placements"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3346,11 +3346,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | style values | the three colour forms give one integer; a malformed colour signals; a reserved ring after an unreserved one signals; changing a list after passing it to `make-style` or `style-with` leaves the style as it was |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "style value cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3360,11 +3360,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | frames | pre-order; rects; inherited visibility; active child; no frame for an empty root |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "frames cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3374,11 +3374,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | ring strips | sizes and pictures for one and several rings; focused and unfocused colours; a transparent or zero-width ring gives no step; a hidden window with area has strips, a zero-area window has none; offsets for a client that took a smaller size |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-4"]
+how = "ring strip cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3388,11 +3388,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | tab bars | rect from the strip; a `tabbed` pane only as high as its strip, above a sibling: the bar stays inside its frame and the sibling's top strip is complete; no bar for a strip without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "tab bar cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3402,11 +3402,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | giving way | the worked example of § Desired chrome, value for value; nested bars; a window outside the bar's container whose border box starts on the bar's seam row does not give way |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "giving-way cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3416,11 +3416,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | keys | bar ordinals follow frame order |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "ordinals follow frame order"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3430,11 +3430,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | `chrome-operations` | each row of § Reconcile's first table; order of the result; a title that changes only in case gives a draw |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-2"]
+how = "chrome-operations cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3444,11 +3444,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | `style-with` | each slot; an invalid value signals and returns nothing |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-4"]
+how = "style-with per slot; invalid signals"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3458,11 +3458,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 | `set-style` | two changes to different slots, queued before the WM thread runs either, both take effect |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "two queued changes both take effect"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3475,12 +3475,12 @@ quote = '''
   slice. The existing plan properties run under the zero style
   unchanged.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-4"]
+how = "recorded-corpus property; existing properties under the zero style"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "the pre-slice evaluator is captured as a committed corpus, since it no longer exists after PHASE-02"
 
 [[commitment]]
 id = "C-208"
@@ -3495,11 +3495,11 @@ quote = '''
   by its insets, equals its tile; each without area belongs to a tile
   too small for the insets. The tiles partition the padded area.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "partition property against the zero style in the padded area"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3511,11 +3511,11 @@ quote = '''
   area whose tiles share an edge have border boxes exactly the inner
   gap apart across it.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "gap property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3526,11 +3526,11 @@ quote = '''
 - **Tab switch.** For a generated tree with `tabbed` containers,
   changing the focus history changes no `:propose` operation.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-6"]
+how = "tab-switch property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3542,11 +3542,11 @@ quote = '''
   rings, where every client took the proposed size, no two `:fill`
   steps of different visible items cover the same screen pixel.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-6"]
+how = "no-overlap property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3558,11 +3558,11 @@ quote = '''
   empty; applying the operations for `(live, desired)` to `live` as
   values gives `desired`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-3"]
+how = "convergence property"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3577,11 +3577,11 @@ outside it; an unknown step signals; a size cairo refuses signals and
 is not reported as painted. These tests need cairo and the
 pinned font, which the dev shell provides, and no compositor.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-3"]
+how = "painter cases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3594,11 +3594,11 @@ through tab switches and tree edits. It must witness chrome on the real
 connection, since a session that survives with no chrome would
 otherwise pass:
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "gaps, tabbed with a nested container, tab switches and tree edits"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3608,11 +3608,11 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 1. After the first render the live table holds the expected keys.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "step 1: expected keys live"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3624,11 +3624,11 @@ quote = '''
    replaced buffer**. The release is the witness: river sends it only
    for a buffer that was attached and committed.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "step 2: the replaced buffer's release"
 needs = ["C-174"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3642,11 +3642,11 @@ quote = '''
    `emit-buffer` returns on a redraw. Each time the item is absent from
    the live table, the WM warns and stays connected. A live surface is
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "step 3: four injection points; absent, warned, connected"
 needs = ["C-163"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3658,11 +3658,11 @@ quote = '''
    unmapped in that render and destroyed in the next; river accepts
    both, for a decoration and for a shell surface. The test observes the
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "unmapped then destroyed, for a decoration and a shell surface (the two redraw injections)"
 needs = ["C-163"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3677,11 +3677,11 @@ quote = '''
    in the next render and both its buffers by then. Absence and a later recreate do
    not show this: a create that leaked its surface would pass them.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "request observer sees each made object destroyed (F-2 teardown witness)"
 needs = ["C-163"]
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3693,11 +3693,11 @@ quote = '''
    buffer, switches tabs so that it is replaced, and waits for the
    release of **that buffer**.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-7"]
+how = "step 4: that buffer's release"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3708,11 +3708,11 @@ quote = '''
 Stubbing out `emit-buffer` must fail the test at step 2. This test is
 the REQ-021 evidence for chrome.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-9"]
+how = "emit-buffer stub fails step 2 (control recorded)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3725,12 +3725,12 @@ the same frame. That needs a frame captured while `render_finish` is
 held back, which DEC-048 ruled out with stored screenshots. The claim
 rests on the protocol text for `sync_next_commit`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-8"]
+how = "the F-3 criterion states ordering only; frame atomicity stays untested"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "an explicit non-test; nothing to prove"
 
 [[commitment]]
 id = "C-223"
@@ -3742,11 +3742,11 @@ focused window is distinct; no client title bar on a client that
 supports server-side decoration; a tab bar with readable labels; nested
 bars meet with one line; a tab switch resizes nothing.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-11/EX-3"]
+how = "VH human check"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3756,12 +3756,12 @@ source = { section = "sec-10", heading = "Verification" }
 quote = '''
 `just` test and lint green with zero warnings (POL-001). The layer
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-5", "PHASE-04/EX-6", "PHASE-05/EX-5", "PHASE-06/EX-6", "PHASE-07/EX-3", "PHASE-08/EX-4", "PHASE-09/EX-7", "PHASE-10/EX-9", "PHASE-11/EX-3"]
+how = "every phase ends on just test and lint with zero warnings"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "each phase's last exit carries the gate"
 
 [[commitment]]
 id = "C-225"
@@ -3771,11 +3771,11 @@ quote = '''
 check passes with the new files: `style.lisp` and `chrome.lisp` in the
 model use nothing above L0; `paint.lisp` names no Wayland symbol.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-5", "PHASE-08/EX-4"]
+how = "layer check for style.lisp, chrome.lisp; paint.lisp names no Wayland symbol"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3785,11 +3785,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/style.lisp` | new: `ring`, `style`, `colour`, `gap-shares`, `reserved-width`, `style-with` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "style.lisp contents"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3799,11 +3799,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/geometry.lisp` | add `inset-rect` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "inset-rect"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3813,11 +3813,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/rule.lisp` | `rule-traits` gains `reserve`; add a reader for it |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "reserve slot and reader"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3827,11 +3827,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/builtin-rules.lisp` | add `tabbed`, `tab-strip` and the `tabbed` traits |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "tabbed, tab-strip, traits"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3841,11 +3841,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/plan.lisp` | `plan` and `frame` structs; `evaluate` takes a style, insets the area, applies reserves, collects frames; `leaf-placement` insets; add `border-box`; the readers use `plan-windows` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-03/EX-2", "PHASE-04/EX-2"]
+how = "plan.lisp changes across three phases"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3855,11 +3855,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/direction.lisp` | `plan-neighbour` reads `plan-windows` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4"]
+how = "plan-neighbour reads plan-windows"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3869,11 +3869,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/model/chrome.lisp` | new: `chrome-item`, `desired-chrome`, `ring-strips`, `tab-bars`, `tab-label`, `chrome-operations` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-5", "PHASE-07/EX-1"]
+how = "chrome.lisp contents"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3883,11 +3883,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/foreign/cairo.lisp`, `src/foreign/shm.lisp` | new: the bindings |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-1"]
+how = "cairo and shm bindings"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3897,11 +3897,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/wm/paint.lisp` | new: `paint` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2"]
+how = "paint"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3911,11 +3911,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, destroying a window's chrome, destroying all chrome |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
+how = "wm/chrome.lisp contents incl. window chrome and all-chrome destruction"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3925,11 +3925,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/wm/cell.lisp` | `*style*`, `default-style`; `tabbed` joins `*rules*`; the empty plan where `'()` stood; `evaluate-cell` and `replan` take a style |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-04/EX-4"]
+how = "cell.lisp: *style*, default-style, tabbed in *rules*, the empty plan, style arguments"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3939,11 +3939,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` destroys chrome first; `render` applies chrome and restacks the bars |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-10/EX-1", "PHASE-10/EX-6"]
+how = "wm.lisp changes"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3953,11 +3953,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/river/river.lisp` | adapters for `title`, `app_id` and `wl_buffer.release` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-1", "PHASE-10/EX-5"]
+how = "title, app_id and release adapters"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3967,11 +3967,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; destroy chrome and the globals at teardown |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1"]
+how = "session binds and tears down"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3981,11 +3981,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/commands/commands.lisp` | `set-style` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "set-style"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3995,11 +3995,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `src/packages.lisp`, `orrery.asd` | exports and components; the model loads `style` after `geometry`, and `chrome` after `plan` |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-5", "PHASE-08/EX-4", "PHASE-09/EX-5"]
+how = "exports and components; style after geometry, chrome after plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4009,11 +4009,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `t/` | new files for style, chrome and the painter; `t/plan.lisp`, `t/rules.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/direction.lisp`, `t/tree-literal.lisp`, `t/fixtures.lisp`, `t/headless.lisp`, `t/layers.lisp` change as § Verification says |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-6", "PHASE-05/EX-5", "PHASE-08/EX-3", "PHASE-10/EX-7"]
+how = "test files new and changed as § Verification says"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4023,11 +4023,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 | `README.md`, `.doctrine/project-orientation.md` | configuration, the `tabbed` rule, the file map, the restart below |
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-11/EX-1"]
+how = "README and orientation docs"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4038,11 +4038,11 @@ quote = '''
 Unchanged: `src/model/tree.lisp`, `src/model/resize.lisp`,
 `src/wm/seat.lisp`, `src/wm/bindings.lisp`, `src/session/keymaps.lisp`.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-11/EX-2"]
+how = "unchanged paths checked by jj diff"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4055,11 +4055,11 @@ quote = '''
 instances exist, so a session cannot be carried across this slice by a
 reload. Start a fresh Lisp image once, as for SL-004.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-11/EX-1"]
+how = "one-time restart documented"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4070,11 +4070,11 @@ quote = '''
 Binding and followed: ADR-002 (chrome state belongs to the WM thread;
 `set-style` reaches it through a manage sequence), ADR-003 (layout,
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-1", "PHASE-09/EX-3"]
+how = "chrome state on the WM thread; set-style through a manage sequence"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4085,11 +4085,11 @@ quote = '''
 `set-style` reaches it through a manage sequence), ADR-003 (layout,
 desired chrome and reconcile are L1; the applier decides nothing),
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3", "PHASE-05/EX-5", "PHASE-07/EX-3"]
+how = "layout, desired chrome and reconcile in L1; the applier decides nothing"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4099,11 +4099,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 ADR-004 (one published plan; chrome derives from it), ADR-005 (the plan
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5", "PHASE-02/EX-2"]
+how = "one plan; chrome derives from it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4114,11 +4114,11 @@ quote = '''
 ADR-004 (one published plan; chrome derives from it), ADR-005 (the plan
 is per cell; titles are per window), POL-001, REQ-021 (met as
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4", "PHASE-09/EX-1"]
+how = "plan per cell; titles on the window"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4129,11 +4129,11 @@ quote = '''
 is per cell; titles are per window), POL-001, REQ-021 (met as
 § Drawing's failure rule; DEC-045 is the record), REQ-022 (chrome is
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7", "PHASE-11/EX-3"]
+how = "POL-001 gate; REQ-021 as the failure rule, shown by the injections"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4145,11 +4145,11 @@ quote = '''
 rendering state sent in the render sequence; removal is unmapped in
 step with the frame), REQ-024.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-8"]
+how = "REQ-022: chrome in the render sequence; ordering checked; removal unmapped"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4159,11 +4159,11 @@ source = { section = "sec-11", heading = "Code impact" }
 quote = '''
 step with the frame), REQ-024.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-3", "PHASE-08/EX-3"]
+how = "REQ-024: most of the slice tested without a compositor"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4178,12 +4178,12 @@ allows a single-window container only when it is visibly one. A
 has no bar (DEC-039). The user accepts that and the criterion is
 revised; `overlay` is not made transparent.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2", "PHASE-04/EX-1"]
+how = "tabbed shows a one-tab bar; overlay stays bare"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "the REQ-025 criterion 3 revision itself is written at reconcile (C-257)"
 
 [[commitment]]
 id = "C-254"
@@ -4195,11 +4195,11 @@ reconciliation, once the code exists; until then this design is the
 authority for the difference (DEC-049).
 '''
 satisfied_by = []
-how = ""
+how = "owed at reconciliation"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "governance revisions are written at /reconcile, once the code exists (DEC-049)"
 
 [[commitment]]
 id = "C-255"
@@ -4209,11 +4209,11 @@ quote = '''
 | ADR-004 §2 | a rule may declare a `reserve` trait; a `tabbed` row; the evaluator takes a style and insets leaves; the `overlay` row is unchanged |
 '''
 satisfied_by = []
-how = ""
+how = "owed at reconciliation"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "ADR-004 §2 revision: written at /reconcile, not in a phase"
 
 [[commitment]]
 id = "C-256"
@@ -4223,11 +4223,11 @@ quote = '''
 | ADR-004 §6 and CPT-004 | the plan is a struct of window entries, frames and the style, against SL-004's revised text |
 '''
 satisfied_by = []
-how = ""
+how = "owed at reconciliation"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "ADR-004 §6 and CPT-004 revision: written at /reconcile, not in a phase"
 
 [[commitment]]
 id = "C-257"
@@ -4237,11 +4237,11 @@ quote = '''
 | REQ-025 criterion 3 | a single-window `overlay` container may remain without a visible sign; a `tabbed` one shows its one-tab bar |
 '''
 satisfied_by = []
-how = ""
+how = "owed at reconciliation"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "REQ-025 criterion 3 revision: written at /reconcile, not in a phase"
 
 [[commitment]]
 id = "C-258"
@@ -4251,11 +4251,11 @@ quote = '''
 | PRD-001 §2 | "an `overlay` container shows one child at a time under a tab bar": the bar belongs to `tabbed`; `overlay` has none (DEC-039) |
 '''
 satisfied_by = []
-how = ""
+how = "owed at reconciliation"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "PRD-001 §2 revision: written at /reconcile, not in a phase"
 
 [[commitment]]
 id = "C-259"
@@ -4266,11 +4266,11 @@ Dated notes already stand on DEC-025, DEC-035, DEC-036, DEC-038,
 IDE-001 and IDE-004. REQ-021 is not revised.
 '''
 satisfied_by = []
-how = ""
+how = "no work: the dated notes already stand"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "checked at /reconcile: the dated notes exist and REQ-021 needs no revision"
 
 [[commitment]]
 id = "C-260"
@@ -4284,11 +4284,11 @@ quote = '''
   (§ Desired chrome); tab bars stacked above every window (§ Drawing);
   the label of a window with no title (§ Windows).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-06/EX-2", "PHASE-09/EX-1", "PHASE-10/EX-6"]
+how = "each agent's choice realised where its section lands"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4301,12 +4301,12 @@ quote = '''
   surface; a synced commit with no buffer unmaps a decoration, as the
   prototype saw it unmap a shell surface (§ Drawing).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-10"]
+how = "notes record what the headless run showed for each inference"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "weak"
+note = "the test sees a null synced commit on a decoration accepted, not seen to unmap; EX-10 records which"
 
 [[commitment]]
 id = "C-262"
@@ -4318,11 +4318,11 @@ quote = '''
   absent in an idle session (DEC-051). A window larger than its tile
   overflows it, and its rings stay on the planned box (DEC-050).
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-2", "PHASE-10/EX-4", "PHASE-05/EX-3"]
+how = "accepted risks realised as designed: use_ssd only; absent after a fault; rings on the planned box"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4334,12 +4334,12 @@ quote = '''
   layout works in logical pixels; on a scaled output chrome is
   upscaled by river. Not in the slice scope.
 '''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-3"]
+how = "buffers drawn at scale 1"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "not handled by design; nothing to test"
 
 [[commitment]]
 id = "C-264"
@@ -4347,9 +4347,201 @@ kind = "explicit"
 source = { review = "RV-017", finding = "F-3" }
 quote = '''
 Accepted; routed control because the doubt is whether the planned check notices the fault. Prose part fixed in design sec-10 at run revision 50: the recovery step notes the recreated item's buffer, replaces it by a tab switch, and waits for the release of that exact buffer. Not repaired in prose, for planning to place: the control. Incorrect candidate the check must reject: an emit-buffer that sends attach, damage and commit but no sync_next_commit. A second candidate: sync_next_commit sent on a surface with no commit before render_finish in a path that river does not punish in the test. The criterion must assert, by observing the requests orrery sends on the real river connection during the headless test, that every wl_surface commit on a chrome surface inside a render sequence is immediately preceded by sync_next_commit on that surface's role object, and that every sync_next_commit is followed by that commit before render_finish. The control is observed when the test fails with the first candidate installed. Constraint on the host phase: it must be the phase that lands the applier and the headless test together, and it needs a request observer in the test kit beside the existing event observer. This establishes request ordering only. That removal and window positions land in one frame stays untested, as sec-10 says; DEC-048 ruled out stored screenshots.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-10/EX-8"]
+how = "criterion cites RV-017 F-3 inline, on the phase that lands the applier and the headless test; the request observer lands in PHASE-09"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "proportionate"
+note = "earliest phase the constraint allows"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-4"
+proves = ["PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-09/EX-5", "PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-7"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-4", "PHASE-10/EX-5", "PHASE-10/EX-6", "PHASE-10/EX-7", "PHASE-10/EX-8"]
+
+[[proof]]
+criterion = "PHASE-10/VT-2"
+proves = ["PHASE-10/EX-7"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-8"]
+
+[[proof]]
+criterion = "PHASE-10/VA-2"
+proves = ["PHASE-10/EX-9"]
+
+[[proof]]
+criterion = "PHASE-10/VA-3"
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
+
+[[proof]]
+criterion = "PHASE-10/VA-4"
+proves = ["PHASE-10/EX-10"]
+
+[[proof]]
+criterion = "PHASE-10/VA-5"
+proves = ["PHASE-10/EX-9"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VA-2"
+proves = ["PHASE-11/EX-2"]
+
+[[proof]]
+criterion = "PHASE-11/VH-1"
+proves = ["PHASE-11/EX-3"]
+
+[[proof]]
+criterion = "PHASE-11/VA-3"
+proves = ["PHASE-11/EX-3"]
