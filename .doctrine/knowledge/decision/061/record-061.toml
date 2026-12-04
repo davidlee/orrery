@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 61
+slug = "a-command-that-enters-a-keymap-declares-it-as-a-trait-on-its-symbol-the-watch-mask-follows-command"
+title = "A command that enters a keymap declares it as a trait on its symbol; the watch mask follows command traits as well as keymap targets"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-055 derives the modifier watch mask from the active keymap and keymaps one key away. DEC-058 binds Super+Tab to the command switch-window, not a keymap target, so the mask cannot see *switcher-keymap*'s on-release Super; with no modifier snapshot, a fast tap is indistinguishable from a hold (Codex warm-up, verified)."
+choice = "A command that enters a keymap declares it as a trait stored on the command's symbol (as rule traits are stored on a rule's symbol, PRD-002). The watch-mask derivation treats a binding to such a command like a binding to the keymap it enters. switch-window declares *switcher-keymap*. Tests use their own commands and keymaps, never the default config."
+alternatives = ["watch every modifier named by any defined on-release keymap (a defkeymap registry)", 'a *watched-modifiers* setting defaulting to ("Super")']
+rationale = "Keeps the derivation local and exact while closing the fast-tap gap for command-driven entry. Documented metadata on a symbol is an extension seam DEC-019 allows; it is not a hook."
+consequences = ["DEC-055's mask now spans command traits", "a command that enters a keymap without declaring it gets no pre-armed watch; documented on the trait", "tests: the derivation over a test command with the trait; a test that switch-window carries it (code, not config)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

@@ -101,3 +101,25 @@ hooks"; ADR-003 likewise); C was offered instead and accepted.
 - RSK-005 created (stuck key-eating mode); SL-006 references it. This moved
   the governance edges, so governance-confirmed needs renewing.
 - Runbook inquire.knowledge and inquire.scope discharged (rev 25–26).
+
+## Codex warm-up on the inquiry (rev 26) — adjudicated (2026-12-04)
+
+The user relayed a Codex warm-up review. Each claim was checked against
+source; all four hold.
+
+1. Root binding does not pre-arm the Super watch (DEC-055 × DEC-058):
+   holds by construction. → inq-command-entry, DEC-061 (command trait).
+2. Cancel just before stop is lost: holds. river 0.5.2
+   `WindowManager.zig:137-170`: `stop` → `handleDestroy` makes seats inert
+   (`:147`) before `manageFinish` (`:156`); inert resets the bindings-seat's
+   buffered requests. → inq-stop-order (open).
+3. Window adopted mid-preview erased by commit: holds (`adopt-window`
+   raises in stored history, `src/wm/wm.lisp:106-110`). Draft: preview and
+   commit raise the candidate in the live stored history; the snapshot fixes
+   only candidate order.
+4. Hidden-tab reveal for a secondary seat: holds (layout reads the primary
+   seat, `src/wm/wm.lisp:132-135`). Draft: reveal applies to the primary
+   seat; a secondary seat's preview moves focus only.
+
+User rule from this exchange: no test may depend on the default config
+(memory saved; DEC-059 annotated; existing violations → IMP-036).
