@@ -1,7 +1,7 @@
 id = 4
 slug = "nested-containers"
 title = "Nested containers: tree edits, collapse, insertion hint and directional move"
-status = "proposed"
+status = "design"
 created = "2026-12-04"
 updated = "2026-12-04"
 tags = []
@@ -37,6 +37,10 @@ intent = "scope-relevant"
 [[relation]]
 label = "fulfils"
 target = "IMP-009"
+
+[[relation]]
+label = "fulfils"
+target = "IMP-021"
 
 [[relation]]
 label = "governed_by"

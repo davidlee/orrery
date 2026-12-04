@@ -39,9 +39,9 @@ compositor).
   - *split*: set a pending insertion hint on a window (target and side);
     the next insert wraps target and new window in a new container whose
     rule follows the side (ADR-004 §4). No structure exists until then.
-  - *move into*: move a window into a neighbouring container.
-  - *move out*: move a window out of its container to the level above,
-    beside the container it left.
+  - *move into* and *move out* are directional move (below), not edits of
+    their own (agreed 2026-12-04; research finding 1, i3 / sway
+    behaviour).
   - *wrap*: give a window's container a non-transparent rule (for example
     `overlay`) so a one-window container persists visibly (REQ-025
     criterion 3). Whether this is a separate edit or `set-rule` on a new
@@ -49,13 +49,21 @@ compositor).
 - **The pending insertion hint** as cell state (ADR-004 §4): set by
   *split*, consumed by the next insert, cleared when its target window
   leaves the cell.
-- **Directional move** (DEC-018, REQ-014 criterion 3): within the parent
-  when its rule declares the matching axis; otherwise out to the nearest
-  ancestor whose rule declares it, beside the subtree it left; under a
-  rule with no axis, next/previous in order.
+- **Directional move** (DEC-018, REQ-014 criterion 3, REQ-025 criterion
+  2): within the parent when its rule declares the matching axis; a
+  sibling container in that direction is entered; at the parent's edge,
+  out to the nearest ancestor whose rule declares the axis, beside the
+  subtree it left; under a rule with no axis, next/previous in order.
+- **Nearest ancestor with an axis**, with a path to rebuild: the shared
+  L1 primitive for directional move and for edge resize's ancestor climb
+  (SL-003 design, already decided).
 - **Directional focus** (DEC-018, REQ-014 criterion 2): a pure function
   `(plan, window, direction) → window` (gliver's algorithm,
-  `docs/GLIVER-VS-ARGEN.md` §5.10). Proposed in scope; see OQ-1.
+  `docs/GLIVER-VS-ARGEN.md` §5.10).
+- **IMP-021 first:** separate whole-tree edits from window-targeted edits;
+  no implicit NIL-means-root.
+- **Axis single-sourced** for `share-h` / `share-v` (the minimal part of
+  IMP-026; the rest of IMP-026 stays in the backlog).
 - **Commands and default bindings** for the above, through SL-002's
   keymaps.
 - **Existing commands on nested trees.** Set-rule, cycle-rule, swap,
@@ -99,24 +107,21 @@ Delivers REQ-025; the directional parts of REQ-014.
 - **Assumes SL-003 closes first.** It is in reconcile (REV-001 approved;
   close pending). This slice builds on its tree and edit API; design
   should read the code as it lands.
-- **OQ-1 — directional focus here?** IMP-009 left this open. It needs no
-  nesting, but directional move without directional focus is awkward to
-  use, and both come from DEC-018. Proposed: in scope.
-- **OQ-2 — fold IMP-021?** IMP-021 (separate whole-tree edits from
-  window-targeted edits; no implicit NIL-means-root) changes the edit API
-  this slice extends. Doing it first, here, avoids building new edits on
-  the shape it replaces. Proposed: in scope, as the first phase.
-- **OQ-3 — IMP-026 axis accessors.** Directional move reads each rule's
-  axis. IMP-026 notes `share-h` / `share-v` state their axis twice (code
-  and traits). Design decides whether to fold the single-source part in.
+- **OQ-1 — directional focus here?** Answered 2026-12-04 (user): in
+  scope.
+- **OQ-2 — fold IMP-021?** Answered 2026-12-04 (user): in scope, first
+  phase.
+- **OQ-3 — IMP-026?** Answered 2026-12-04 (user): only single-sourcing
+  `share-h` / `share-v` axis; the rest stays in the backlog.
 - **Insertion-hint semantics.** What rule the new container gets (by side:
   right/left → `share-h`, below/above → `share-v`?); whether the hint
   survives a focus change; what happens when the target's container
   already has the hinted axis (insert beside, no new container — i3
   behaviour). Research to compare i3 and sway.
-- **"Neighbouring container"** for *move into* needs a definition: the
-  adjacent sibling in order, or the adjacent one by direction in the
-  plan? i3 uses the direction. Research.
+- **Entering a container** by directional move: where the window lands
+  in a parallel container (first or last by direction, i3) and what
+  happens in a perpendicular one (i3 descends into its focused child).
+  Design decides; research.md Thread 3.
 - **Edge resize across levels.** SL-003's edge move edits sibling weights
   in one container. In a nested tree, the edge the user names may belong
   to an ancestor (i3 walks up to the first ancestor with that axis).
