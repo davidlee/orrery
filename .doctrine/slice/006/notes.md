@@ -368,6 +368,19 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-07 · Opus review F-1..F-7 accepted: ASM-001 row records the mode actually entered (record-mode); cancel-keys' Ctrl+F12 pass binds bare F12 in the mode with exact mark counts; unbound-key-eaten asserts river's ate_unbound_key count (observer-eaten-count) before the absence; await-binding readiness for the control; docstring nits; with-saved-style on with-saved-values · each closed a false-pass path (mutants M6-M8) · decided
 - PHASE-07 · review F-8: `stop` joins the WM thread with a 5 s timeout, so on timeout with-saved-values could restore while the thread runs · pre-existing, not this slice's · noted only
 - PHASE-07 · ate_unbound_key / modifiers_update observer `:after` methods plus `record-mode` give PHASE-05/06 headless rows a precise witness; PHASE-05/EX-6's `finished` slot goes on the same observer · gate 0 item 2 · decided
+- PHASE-05 · render-after-stop settled: no render guard. River 0.5.2 (WindowManager.zig :137-171, :344-348, :416-440; the dev env's river is 0.5.2) nulls wm.object on `stop`, so manage_start and render_start are never sent after it. Headless stop rows assert, with the request observer, that nothing but the closing manage_finish and teardown destructors follows `stop` · seat ruling 2 · decided
+- PHASE-05 · cancel-eating calls `(apply-xkb-state seat (seat-watched seat) nil)` and does not pre-clear eating-p; the applier clears it before sending · seat ruling 1; design :690-692 wording · decided (wording deferred to reconcile)
+- PHASE-05 · EX-6 reworded: the event observer (not the request observer) gets a finished slot; ids kept · charter C carry-over · decided
+- PHASE-05 · sheet D1-D16 ruled; D1 `cancel-eating` in bindings.lisp beside apply-xkb-state (design's code-impact table says wm.lisp); D10 helpers in t/headless.lisp, not t/modes.lisp · cohesion · decided (D1 for reconcile)
+- PHASE-05 · in the first stop sequence an on-release eating mode still gets `modifiers_watch` 0 from reconcile-xkb-seats; the design says reconcile "sends nothing" · design wording covers eat requests only · deferred (reconcile)
+- PHASE-05 · after `stop` the observed requests are manage_finish, river-output-v1-destroy (the existing output-removed handler answers river's output.removed), wl-shm-release, river-xkb-bindings-v1-destroy, river-window-manager-v1-destroy; accepted: destructors on objects river already made inert, no render_start after stop · protocol-legal teardown; D12 named only run's teardown · decided
+- PHASE-05 · Opus review F-1 (major) accepted: stop tests had no window, so focus/arrange after stop (mutant M-F) passed all four; unit stop tests now adopt and focus a window, row 1 opens a recording window; M-F now fails three of four (row 3 has no window) · ISS-005 test strength · decided
+- PHASE-05 · review F-3 accepted, reversing sheet D8: cancel-eating contains each seat, so one failed send cannot leave other armed seats to reconcile behind the ordinary steps · design § Stopping "the cancel must not depend on the ordinary steps" · decided (design clarification, for reconcile)
+- PHASE-05 · review F-2, F-4, F-5, F-6, F-7, F-9 accepted (teardown allow-list; row 3 asserts the cancel was attempted on NOT-A-PROXY; await-wm-thread-end and one interface list shared; docstring; named leave-for-stop steps; redundant seat replaced by the two-seat failure case) · test strength, DRY · decided
+- PHASE-05 · mutant M-C redefined after F-3 to the uncontained cancel loop plus leave-for-stop without run-contained (the old M-C no longer reached row 3) · EX-7's control "leave-for-stop passing the error on" keeps its meaning · decided
+- PHASE-05 · review F-8: EX-2 and design :690-692 read as cancel-eating clearing eating-p; the design's stop row cites t/arrangement.lisp:166 for inject-keymap-failure (now t/headless.lisp) · locked design · deferred (reconcile)
+- PHASE-05 · review observations outside the phase: request-manage from other threads after stop; end-by-river sends stop bypassing end-session · pre-existing · deferred (RSK-008)
+- PHASE-05 · stop-with-cancel-failing has no window, so M-F does not reach it; the unit rows and row 1 cover M-F · cost/benefit · noted only
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -502,4 +515,42 @@ VTs PASS (PHASE-04 VT-3/4 waived); PHASE-07 VT-1, VT-2 PASS.
   F-1, a false pass in the ASM-001 row, and six minor issues. All were
   accepted (§ Autonomy log).
 - **Memory:** mem.fact.wayland.bitfield-event-args-are-conses.
+
+## PHASE-05 verification (2026-12-05, charter D)
+
+Commit 8749a915. Gates re-run by the sub-orchestrator after the review fixes:
+`just gate` 3235/3235, lint 0 warnings; `just integration` 355/355 twice (326
+before PHASE-05; 353 before review fixes, also twice; no flake in five runs
+counting the worker's). `doctrine slice verify-vt 6`: PHASE-01..05 and 07 VTs
+PASS (PHASE-04 VT-3/4 waived); PHASE-06 not started.
+
+- **Render after stop (gate 0 open item):** settled, no guard. River 0.5.2
+  (`WindowManager.zig` :137-171 handleDestroy/stop, :344-348 manageStart,
+  :416-440 renderStart) nulls `wm.object` at `stop`, so it sends no
+  manage_start or render_start afterwards; the dev env runs river 0.5.2. The
+  headless rows confirm: no `:render-start` after `stop`, and only the closing
+  manage_finish and teardown destructors follow it (`check-quiet-after-stop`,
+  explicit allow-list).
+- **Red before green:** unit tests red with `cancel-eating`/`wm-stopping`
+  undefined and the old one-sequence stop (phase sheet, Red run T2).
+  stop-while-eating and stop-while-eating-step-failing red against the old
+  source ("k" eaten: river keeps an armed eat across a manager stop).
+  stop-with-cancel-failing cannot be red pre-green; its red is M-C.
+- **VA-2, mutants** (`.doctrine/state/slice/006/phase05-mutants.lisp`, run by
+  the sub-orchestrator; setf fdefinition restored in unwind-protect; every
+  unmutated test PASS): M-A one-sequence stop → stop-while-eating FAIL. M-B
+  cancel behind reconcile → stop-while-eating-step-failing FAIL. M-C error
+  passed on → stop-with-cancel-failing FAIL (finished never arrives, TYPE-ERROR
+  skipped). M-D pre-clearing cancel-eating → cancel-eating-only-armed-seats
+  FAIL. M-E no re-arm (C-203) → contained-stop-failure FAIL. Sanity: S-1
+  cancel-eating no-op passes row 1 (reconcile cancels), S-2 fails row 2. Review
+  mutant M-F (focus/arrange after stop; worker-run) fails the two unit stop
+  tests and row 1.
+- **VA-1:** `stopping-p` gone from src and t; `wm-stopping` touched only in
+  end-session, leave-for-stop and manage; no "mailbox item" warning; stop
+  docstring and shutdown comment say two sequences; manage matches § Stopping.
+- **Workers:** Sonnet drafted the sheet; Sonnet wrote the red unit tests (no
+  defect found; one sheet error caught by it, D4's hold-key note). Opus did
+  harness, headless rows and green; a fresh Opus reviewed (1 major, 2 minor
+  code/test, nits); Opus applied the fixes.
 
