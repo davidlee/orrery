@@ -381,10 +381,15 @@ message, as `pressed` does:
 ```
 
 `unbound-key` and `modifiers-changed` (L2, `src/wm/mode.lisp`) do what the
-event table in § Mode transitions says. Posting keeps river's event order:
-river sends `modifiers_update` before the `pressed` events of the same
-sequence (research, `Seat.zig:807` vs `:941-963`). The headless switcher
-test confirms this order, which the fast tap relies on.
+event table in § Mode transitions says. Posting keeps river's event order.
+At manage start river sends the bindings-seat's `ate_unbound_key` and
+`modifiers_update` before any binding's `pressed`: `Seat.manageStart`
+calls the bindings-seat's `manageStart` (river 0.5.2 `Seat.zig:807`,
+`XkbBindingsSeat.zig:102-118`) before its `pressed` loop
+(`Seat.zig:941-963`). So when Super goes down and Tab is pressed in one
+sequence, the seat records Super down before `switch-window` runs. river
+sends one `modifiers_update` per sequence, carrying the state at manage
+start.
 
 A prefix key, end to end:
 
@@ -692,7 +697,12 @@ seats and binding proxies are made by the existing fixtures
 **Headless river (integration, new `t/modes.lisp`).** One wtype run per
 gesture. A new helper `gesture` takes steps, `(:hold "Super")`,
 `(:key "Tab")`, `(:release "Super")`, and maps them to wtype's `-M`,
-`-k` and `-m`, keeping the leading `-s 100`. `press` becomes a
+`-k` and `-m`, keeping the leading `-s 100`. By default it puts a pause
+(`-s`, a parameter of the helper) between steps, so each step lands in its
+own manage sequence. Without it wtype sends the steps back to back, they
+can share one sequence, and the switcher sees a fast tap: later keys are
+resolved in the keymap that was active when they were pressed. `:pause
+nil` sends a gesture unspaced, for the fast-tap case. `press` becomes a
 one-key gesture, so there is one place that builds wtype arguments.
 
 | test | shows | negative control |
@@ -700,14 +710,14 @@ one-key gesture, so there is one place that builds wtype arguments.
 | prefix key | a command bound in a one-shot mode runs, and the next key goes to the window | the key typed after the mode's command reaches the window |
 | cancel by Escape, and by Ctrl+g | the seat is back at root | a root-bound test key runs afterwards |
 | eating | an unbound key in a mode does not reach the recording window | a bound key in the same mode runs (guards against wtype's dropped first key, SL-002 review) |
-| switcher commit | Super, Tab, Tab, release → the third window in history has focus and is stored first | — |
+| switcher commit | spaced: Super, Tab, Tab, release → the third window in history has focus and is stored first | the fast tap below gives the second window |
+| switcher fast tap | unspaced: Super, Tab, release → the previous window has focus | the spaced commit above gives the third |
 | switcher cancel | Super, Tab, Escape, release → focus unchanged | the commit case above |
 | passthrough | a root-bound test key does not fire; text reaches the window; the toggle key leaves | the same key fires at root |
 | stop while eating | enter an eating mode, stop without typing; start a second orrery on the same river; type into a fresh recording window; the text arrives | without the two-phase stop the first key is eaten |
 
 The first run also confirms that `wtype -m` yields `modifiers_update`
-(ASM-001), and the switcher commit confirms that `modifiers_update`
-arrives before the same sequence's `pressed`. The test commands and
+(ASM-001). The test commands and
 keymaps are the switcher's and passthrough's shapes, built in the test:
 an entry command with the trait, an on-release keymap, and a sticky
 keymap with no cancel keys and no eating.
@@ -753,6 +763,7 @@ or a reason it needs none.
 | `t/keymap.lisp`, `t/mode.lisp`, `t/switch.lisp`, `t/seat.lisp` | unit | § Verification |
 | `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split; mode tests |
 | `t/bindings.lisp`, `t/commands.lisp` | tests | `default-keys` and the key count stop reading the shipped keymap |
+| `t/shutdown.lisp`, `src/session/session.lisp` | tests, L4 | comments and the `stop` docstring that describe a one-sequence stop now say two sequences; the tests' assertions stand |
 
 Generated protocol names (`river-xkb-bindings-v1-get-seat`,
 `river-xkb-bindings-seat-v1-ensure-next-key-eaten`, and so on) follow the

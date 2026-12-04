@@ -1,0 +1,109 @@
+id    = 23
+slug  = "design-review-of-sl-006"
+title = "design review of SL-006"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-006"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Headless switcher gestures can collapse into one manage sequence"
+detail = """
+sec-08 headless switcher tests send a whole gesture in one wtype run with only a leading -s 100. wtype emits the remaining events back to back, so Super down, Tab, Tab and Super up can land in one manage sequence. Then the first Tab enters the switcher with Super already recorded up and commits at once (fast-tap path), and the second Tab was resolved at press time in the root keymap (switch-window again). Expected third window; likely got a toggle. The gesture helper must space steps (wtype -s between steps) so each key lands in its own manage sequence; the fast tap needs its own unspaced case. Also sec-08 says the switcher commit confirms modifiers_update precedes pressed; it does not test that.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Fixed in sec-08: the gesture helper pauses between steps by default (wtype -s, a helper parameter) so each step lands in its own manage sequence; an unspaced mode serves a new fast-tap headless case (Super, Tab, release gives the previous window). The spaced commit and the unspaced fast tap are each other's negative control. The false claim that the commit test confirms event order is removed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Fixed in sec-08: the gesture helper pauses between steps by default (wtype -s, a helper parameter) so each step lands in its own manage sequence; an unspaced mode serves a new fast-tap headless case (Super, Tab, release gives the previous window). The spaced commit and the unspaced fast tap are each other's negative control. The false claim that the commit test confirms event order is removed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Event-order claim cited to a test instead of river source"
+detail = """
+sec-04 and sec-08 lean on the research claim that modifiers_update arrives before the same sequence's pressed events, marked as confirmed by the headless test. Now verified in source: river Seat.manageStart calls xkb_bindings_seat.manageStart (Seat.zig:807), which sends ate_unbound_key and modifiers_update (XkbBindingsSeat.zig:102-118), before the bindings' pressed loop (Seat.zig:941-963); unchanged between v0.5.2 and HEAD. The design should cite the source, not a test that cannot show it.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = """
+River source is right: Seat.manageStart sends the bindings-seat events before pressed (Seat.zig:807, XkbBindingsSeat.zig:102-118, Seat.zig:941-963; unchanged v0.5.2 to HEAD). sec-04 now cites the source and states one modifiers_update per sequence; sec-08 no longer cites a test for it. Swept: sec-05 fast-tap paragraph relies on the same order and stays correct; DEC-055 states the order without a test and needs no change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+River source is right: Seat.manageStart sends the bindings-seat events before pressed (Seat.zig:807, XkbBindingsSeat.zig:102-118, Seat.zig:941-963; unchanged v0.5.2 to HEAD). sec-04 now cites the source and states one modifiers_update per sequence; sec-08 no longer cites a test for it. Swept: sec-05 fast-tap paragraph relies on the same order and stays correct; DEC-055 states the order without a test and needs no change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Code impact omits shutdown tests and stop docstring"
+detail = """
+sec-07 changes stop to two manage sequences, but sec-09 does not list t/shutdown.lisp or session stop. stop-with-new-binding-ends-cleanly (ISS-005) and start-settled document a single-sequence stop, and stop's docstring says the thread ends once the current manage sequence is over. The tests should still pass, but their stated premise and the docstring go stale. Add them to code impact.
+"""
+disposition = "fix-now"
+response = """
+sec-09 now lists t/shutdown.lisp and src/session/session.lisp: comments and the stop docstring describing a one-sequence stop are updated; assertions stand. Both paths added as design-target selectors.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+sec-09 now lists t/shutdown.lisp and src/session/session.lisp: comments and the stop docstring describing a one-sequence stop are updated; assertions stand. Both paths added as design-target selectors.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

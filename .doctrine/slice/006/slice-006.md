@@ -17,13 +17,19 @@ state, so a mode switch is WM state applied in a manage sequence) and ADR-003
 ## Scope & Objectives
 
 - **Switching.** Pressing a key bound to a keymap makes that keymap the
-  seat's active keymap. The existing reconcile step then enables its bindings
-  and disables the rest.
+  seat's active keymap. The existing reconcile step then creates its
+  bindings and destroys the rest (DEC-052).
 - **Exit rules**, a property of the keymap:
   - *one-shot* (prefix key): back to root after one command;
   - *sticky*: stay until cancelled;
   - *on modifier release*: stay while given modifiers are held (e.g. Super).
-  - A cancel key (e.g. Escape) leaves any non-root keymap.
+  - Cancel keys (default Escape and Ctrl+g) leave any non-root keymap that
+    does not opt out (DEC-054).
+- **Switcher.** Super+Tab steps through the seat's focus history while
+  Super is held, previewing the candidate; release commits, a cancel key
+  discards (DEC-058).
+- **Clean stop.** Stopping orrery leaves no eat request armed in river
+  (DEC-062).
 - **Eating unbound keys.** While a non-root keymap is active, keys it does not
   bind do not reach the focused window. This uses
   `river_xkb_bindings_seat_v1` (`ensure_next_key_eaten`, `ate_unbound_key`).
@@ -49,46 +55,44 @@ state, so a mode switch is WM state applied in a manage sequence) and ADR-003
 
 ## Affected surface
 
-- `src/model/keymap.lisp` — exit-rule property on keymaps.
-- `src/model/` — new pure mode-transition decisions (press, unbound key,
-  modifiers update, cancel → next active keymap).
-- `src/model/reconcile.lisp` — binding plan starts using DISABLE.
-- `src/wm/bindings.lisp`, `src/wm/seat.lisp`, `src/wm/wm.lisp` — dispatch of
-  keymap targets; per-seat mode; seat-level bindings object lifecycle.
+- `src/model/keymap.lisp` — mode options on keymaps (exit rule, cancel,
+  eating) and cancel-key injection.
+- `src/model/mode.lisp`, `src/model/switch.lisp` (new) — pure exit
+  predicates, watch mask, eat requests; the pending switch.
+- `src/wm/bindings.lisp`, `src/wm/seat.lisp`, `src/wm/wm.lisp`,
+  `src/wm/mode.lisp` (new) — dispatch of keymap targets; per-seat mode;
+  bindings-seat lifecycle; two-phase stop.
 - `src/river/river.lisp` — handlers for `ate_unbound_key`, `modifiers_update`.
 - `src/session/keymaps.lisp` — keymap definition carries the exit rule.
-- `src/commands/commands.lisp` — Super+Tab placeholder, if the switcher is in
-  scope (Q1).
+- `src/commands/commands.lisp` — switcher commands and keymap, passthrough
+  keymap; root Super+Tab and Super+Escape.
 - `t/` — unit tests for the transitions; headless tests via `wtype`.
 
-## Open questions
+## Settled questions
 
-- **Q1 (boundary): is the Super+Tab MRU switcher in this slice?** IMP-006's
-  worked example: hold Super, Tab steps back through the seat's MRU history
-  (DEC-008), Shift+Tab steps forward, Escape cancels, releasing Super commits.
-  It needs switcher state per seat (history snapshot + position) on top of the
-  mode mechanism. It is the main user of modifier-release exit.
-- **Q2 (research):** `river_xkb_bindings_seat_v1` lifecycle: when to call
-  `get_seat`, the `object_already_created` error on a second call, and
-  destruction on seat removal.
-- **Q3 (research):** whether headless river with `wtype` can test modifier
-  release and key eating (does `wtype` release modifiers as separate events?).
-- **Q4:** whether `ensure_next_key_eaten` must be re-armed after every key
-  while a mode is active. gliver failed to re-arm in nested keymaps.
-- Risk: a bug that leaves a seat stuck in a key-eating mode makes the keyboard
-  unusable. The cancel key and seat removal must always restore root.
-  Research found a second path to it: river sends no modifier snapshot, so a
-  Super released before `modifiers_watch` lands is never reported
-  (research.md X2).
+The design run settled the scoping questions (design.md; DEC-052..DEC-062):
+
+- **Q1** The Super+Tab switcher is in scope (user); DEC-058, DEC-061.
+- **Q2** One bindings-seat per seat, made in reconcile, destroyed in the
+  seat reap (DEC-055).
+- **Q3** wtype holds a modifier within one run; one run per gesture with an
+  explicit release (DEC-059; ASM-001 confirms `modifiers_update`).
+- **Q4** Eating is re-armed in every manage sequence and cancelled on
+  leaving (DEC-056); stop is two-phase so no cancel is lost (DEC-062).
+- Risk: a stuck key-eating mode is tracked as RSK-005, mitigated by
+  injected cancel keys (DEC-054), the early modifier watch (DEC-055,
+  DEC-061) and the two-phase stop (DEC-062).
 - Prior art: gliver (`~/.local/src/gliver`), surveyed in SL-002
   `research/raw/gliver-survey.md`.
 
 ## Verification / closure intent
 
 L1 unit tests for every mode transition (pure). Headless integration with
-`wtype` for switching, one-shot exit, cancel, and unbound-key eating, and for
-modifier-release exit if Q3 allows; otherwise a recorded manual check in a
-nested river. `just test`, `just lint` (0 warnings, POL-001, layer check),
+`wtype` for switching, one-shot exit, cancel, unbound-key eating, the
+switcher, passthrough and stop while eating; a recorded manual check in a
+nested river for switcher feel, the fast tap and stuck-mode recovery
+(DEC-059). No test depends on the default config (IMP-036). Gates:
+`just test`, `just lint` (0 warnings, POL-001, layer check),
 `just integration`.
 
 ## Summary

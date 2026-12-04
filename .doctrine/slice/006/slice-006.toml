@@ -114,6 +114,14 @@ intent = "design-target"
 selector = "t/commands.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-006"
