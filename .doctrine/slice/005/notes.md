@@ -380,6 +380,9 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   painter tests; IMP-037 filed
 - PHASE-09 (c9433099): window labels, use_ssd, set-style, facade style
   exports; request observer (with-request-observer, render brackets)
+- PHASE-10 (10f1efbd): chrome applier, render wiring, session globals,
+  release observer, headless chrome test; RV-017 F-3 and RV-018 F-2 controls
+  observed failing (§ PHASE-10 verification)
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -391,8 +394,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
 ### Open
 - execution: /super-orchestrator per orchestration.md (user ruling:
   concurrent with SL-004's audit)
-- RV-017 F-3: raiser verify after PHASE-10 transcription lands (instrument
-  route)
+- RV-017 F-3: PHASE-10 landed (10f1efbd); control observed failing, recorded
+  in § PHASE-10 verification — ready for the raiser to verify
 - reconcile owes: REQ-025 criterion 3, ADR-004 §2/§6, CPT-004, PRD-001 §2
   revisions; dated notes on DEC-025/035/036/038, IDE-001, IDE-004; DEC-035/
   036/041 terminology notes (frame, strip, anchor → rev 61 terms)
@@ -841,6 +844,123 @@ self-test).
   full and ran its own controls (see Autonomy log).
 - **verify-vt:** PHASE-01..09 all PASS.
 
+## PHASE-10 verification (charter E, 2026-12-05)
+
+Commit `10f1efbd` (delta recorded, one commit). Sheet decisions D1-D14 (file
+order; state slots; size limits; shm failure names the call, no errno; one
+pool per buffer; emit order; place; create/draw/destroy steps; one
+`destroy-chrome-surface`; `release-buffer` search; render order; teardown by
+bound version).
+
+- **VA-3 (read):** `grep -rn sync-next-commit src/` → only `emit-buffer`
+  (chrome.lisp:107-108). Live-table writes: `record-chrome` and `unmap-chrome`
+  (called only from `apply-chrome`'s operations), `destroy-window-chrome`,
+  `destroy-all-chrome` — the three writers by call tree (review F-5; D9 makes
+  `record-chrome` a named function for PHASE-12). The applier decides nothing:
+  it dispatches `chrome-operations`' output. Chrome state is read and written
+  only from render, manage (reap), the release event and `run`'s teardown, all
+  on the WM thread; tests read it through `in-wm`. Release adapter one line
+  (river.lisp). Reap calls `destroy-window-chrome` before `cell-remove-windows`
+  and the window's destroys. Bars get an empty input region before their first
+  commit. No `*style*` in chrome.lisp. `raise-tab-bars` follows the window
+  operations and the chrome operations. Teardown: `destroy-all-chrome`, then
+  `release-global` on compositor, shm, xkb, manager, inside an
+  `unwind-protect` whose cleanup disconnects and clears `*wm*`.
+- **Teardown of the globals vs the build's XML** (wayland-scanner 1.26
+  `wayland.xml`): `wl_compositor` v7 has `release` (since 7); `wl_shm` v3 has
+  `release` (since 2). Generated requests with `since` signal below that
+  version, so `release-global` sends `release` only at a bound version ≥ 7 /
+  ≥ 2, else `wayland-destroy` (client side). Which branch river's versions
+  took was not checked.
+- **VA-5 (orchestrator re-run):** `just gate` — unit 2780 checks, 0 fail
+  (PHASE-09 end 2716); lint 0 warnings. `just integration` — 232 checks,
+  0 fail (was 198). `just style-independence` — both suites passed. New tests:
+  unit suite `chrome-applier` (prepare-buffer limits and cleanup, emit order
+  for both roles and the null attach, release bookkeeping, draws over released
+  and unreleased buffers, destroy-all-chrome order, freeing twice); integration
+  suite `chrome-headless`: `chrome-reaches-river`, `chrome-ordering-checks-
+  reject-the-control-candidates`, `destruction-order-checks-reject-the-control-
+  candidates`.
+- **VA-1 (RV-017 F-3 control), observed.** Installed (in-image fdefinition
+  swap, `.doctrine/state/slice/005/nc10.lisp`) an `emit-buffer` sending
+  attach, damage and commit but no `sync_next_commit`. `chrome-reaches-river`
+  FAILED, 2 of 17 checks; verbatim:
+  `sync_next_commit and commit: 61 problems` — first:
+  `(WL-SURFACE-COMMIT #<WL-SURFACE {120B752D13}>) follows (WL-SURFACE-DAMAGE
+  #<WL-SURFACE {120B752D13}> 0 0 1272 2), not its role's sync_next_commit`
+  (package prefix `COM.ANDREWSOUTAR.CL-WAYLAND-CLIENT.PROTOCOL/WAYLAND:`
+  elided); and `null attach: 1 problem` — `(WL-SURFACE-ATTACH #<WL-SURFACE
+  {120BCC02E3}> NIL 0 0) is followed by (WL-SURFACE-COMMIT …) and
+  (RWM:RIVER-DECORATION-V1-SET-OFFSET …), not its role's sync_next_commit and
+  a commit`. Restored: passes (17/17). The non-vacuity clause was seen failing
+  under VA-2 (below): `no wl_surface.commit on a chrome surface lies in a
+  render bracket`. The pure test also rejects a sync left without its commit
+  and an empty record.
+- **VA-6 (RV-018 F-2 control), observed.** `emit-buffer` sending no attach
+  when BUFFER is nil (still sync and commit): FAILED, 1 of 17:
+  `null attach: 2 problems — no wl_surface.attach with a null buffer was sent;
+  the unmapped surface #<WL-SURFACE {120CE83633}> got no null attach`.
+- **VA-2 (EX-9), observed.** `emit-buffer` stubbed to do nothing: FAILED,
+  3 of 17, first at step 2: `river never released the bar's replaced buffer`;
+  then `no wl_surface.commit on a chrome surface lies in a render bracket` and
+  the null-attach check.
+- **Further controls** (all failed as required; restored, pass):
+  `destroy-window-chrome` a no-op → `sent on the closed window's strips after
+  its reap: ((WL-SURFACE-ATTACH …`; size check removed from `buffer-layout` →
+  the limits test fails 11/11; `replace-buffer` never freeing a released old
+  buffer; `destroy-chrome-surface` skipping retired buffers; `free-buffer` a
+  no-op (prepare cleanup test); `destroy-unmapped-chrome` a no-op → `the
+  removed bar's wl_surface was never destroyed`; unmap destroying in the same
+  render → `the destroy is in render bracket 23, not one after the null
+  attach's 23`.
+- **River, seen on the connection:** no protocol error for destroying a closed
+  window's decorations in the manage sequence before `river_window_v1.destroy`;
+  a null attach on a shell surface and on a decoration; decorations of hidden
+  windows; river released the replaced bar buffer (step 2). The session stayed
+  connected throughout.
+- **Interim state:** a failing chrome operation is not contained until
+  PHASE-12 (it can end the WM connection). No daily session on this build.
+- **Workers:** red unit Sonnet (one pass; one vacuous-while-red test, real
+  after green). Red headless Opus (one pass; red at step 1 on the undefined
+  `wm-chrome`; with throwaway stubs every check ran, 10 failing as intended).
+  Green Opus (one pass, no test edits). Review Opus (fresh): F-1..F-7. Review
+  tests Sonnet (one pass, no source changes).
+- **Review F-1..F-7:** F-1 (major: EX-5 ownership mostly untested) accepted —
+  unit tests for draws over released/unreleased buffers, destroy-all-chrome's
+  order, freeing twice. F-2 (headless sees nothing destroyed) accepted —
+  two-step removal (bar surface destroyed in a later bracket than its null
+  attach, role first) and reap order (strip roles then surfaces, before the
+  window destroy). F-3 (prepare cleanup untested) accepted — ftruncate, mmap,
+  create_buffer failures. F-4 (teardown not protected) accepted — orchestrator
+  touch-up, inner `unwind-protect`. F-5 (writers by function vs call tree)
+  accepted as reading, no change. F-6 (exports) accepted in part — `apply-chrome`
+  and `destroy-window-chrome` moved to test hooks; `record-chrome` kept for
+  PHASE-12. F-7 (release-global uneven) accepted — orchestrator touch-up.
+- **verify-vt:** PHASE-01..10 all PASS. PHASE-12 VT-1/VT-2 now FAIL (keywords
+  `requests-sent`, `prepare-buffer` absent until PHASE-12 writes them; were
+  UNATTRIBUTABLE before the test files existed) — expected.
+- **For charter F (PHASE-12):** in chrome.lisp each operation is its own
+  function: `create-chrome` (prepare → `wl-compositor-create-surface` →
+  `give-chrome-role` [decoration via `river-window-v1-get-decoration-above`;
+  bar via `river-window-manager-v1-get-shell-surface`, `river-shell-surface-v1-get-node`,
+  `clear-input-region`] → `place-chrome` → `emit-buffer` → **ownership passes:**
+  `(setf (chrome-surface-buffer cs) buffer)` → `record-chrome`); `draw-chrome`
+  (prepare → place → emit → **ownership passes:** `replace-buffer` → `record-chrome`);
+  `move-chrome` (place → record); `unmap-chrome` (null emit → remhash → push
+  unmapped; never-committed → destroy at once). `record-chrome (wm cs item)` is
+  the last call of create/draw/move — the fourth injection wraps it.
+  `destroy-chrome-surface` (node, role by `wayland-destroy` → the role's
+  generated destroy, wl_surface, then buffers); `free-buffer` clears each slot
+  (`releasing` macro). Constructors to stub: `wl-shm-create-pool`,
+  `wl-shm-pool-create-buffer`, `wl-compositor-create-surface`,
+  `wl-compositor-create-region`, the two role getters and `get-node` — each
+  called with a fresh `make-instance` proxy as its new_id argument.
+  `t/chrome-applier.lisp`'s `call-recording` / `*applier-calls*` already swap
+  most of these (it supports `:results` and `:signals`); PHASE-12 may fold it
+  into the moved `requests-sent`. SBCL checks a conditional argument's
+  declared type in the caller: a stand-in proxy passed through `(and buffer
+  (buffer-proxy buffer))` signals; through a variable it does not.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -885,3 +1005,10 @@ self-test).
 - PHASE-09 · orchestrator reflowed the pre-wired facade export lines (packages.lisp, layers.lisp) · formatting · decided
 - PHASE-09 · no fresh Opus review of the observer · orchestrator read it in full, six own controls plus three by the worker; charter made it optional · decided
 - PHASE-09 · `call-with-rule-functions` now serves the observer too; renaming it (e.g. call-with-function-definitions) waits until a phase owns t/cell.lisp's callers (PHASE-12 moves requests-sent) · cosmetic · deferred (charter F)
+- PHASE-10 · sheet D1-D14 (state slots, limits, one pool per buffer, emit order, place, create/draw/destroy steps, record-chrome named, release search, render order, teardown by bound version) · design leaves shapes open · decided
+- PHASE-10 · D4: shm failures name the call and byte size, no errno (PHASE-08 review F-6) · errno needs a binding change, out of scope · decided
+- PHASE-10 · green: destroy-window-chrome also destroys the window's strips on the unmapped list; emit-buffer refuses a freed buffer · nothing may be sent on a strip after its window's destroy; a freed buffer would silently become a null attach · decided
+- PHASE-10 · live-table writers read by call tree: record-chrome and unmap-chrome are apply-chrome's helpers (review F-5) · D9 mandates record-chrome for PHASE-12; EX-3/VA-3 name functions · decided, flag for audit (wording)
+- PHASE-10 · orchestrator touch-ups from review: run's teardown inner unwind-protect (F-4); release-global for all four globals (F-7); apply-chrome, destroy-window-chrome moved to test-hook exports (F-6) · small, reviewed · decided
+- PHASE-10 · review F-1..F-3 test gaps closed by a Sonnet worker (no source change; nine controls failed as required) · /feedback · decided
+- PHASE-10 · PHASE-12 VT-1/VT-2 report FAIL until PHASE-12 writes their keywords · expected, not a regression · decided

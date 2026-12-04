@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24161-30dd-7231-8b4e-215b007310e5"
+recorded_at = "2026-12-04T14:06:58.269508492Z"
+kind = "friction"
+summary = "SBCL checks a generated request's declared arg type in the caller when the arg is a conditional"
+detail = "SL-005 PHASE-10: (wl-surface-attach s (and buffer (buffer-proxy buffer)) 0 0) signalled on a test stand-in proxy; passing a variable did not. Fakes for generated Wayland requests must reach them through variables or separate call sites. Candidate addition to mem.pattern.cffi.binding-footguns."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
