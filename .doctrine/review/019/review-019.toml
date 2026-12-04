@@ -29,12 +29,19 @@ Sizing: F-4, a PHASE-10 split that keeps RV-017 F-3. VT reach: F-6. Bindings and
 Parallel candidates: PHASE-08 shares only orrery.asd and packages.lisp with the others. PHASE-09 and PHASE-05..07 share only packages.lisp and the asd. Both claims hold.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Second pass at commit fe96bd14. I verified F-1 to F-8 against plan.toml (PHASE-02 EX-4, EX-6, EX-9, EX-10; PHASE-03/EX-2; PHASE-04 EX-4, EX-6, VT-5; PHASE-08/EX-1; PHASE-09 EX-3, EX-6, VT-3 to VT-5; PHASE-10; PHASE-12; PHASE-11/EN-1) and against the tree. At the new PHASE-10/PHASE-12 boundary, the order and entry gates are sound, and PHASE-10 ends green, because the suite's zero style draws no chrome and no fault is injected there. One new minor finding, F-9: PHASE-12's test reach (the requests-sent helper and the fourth injection point).
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-005"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-02: exporting plan-windows clobbers t/properties.lisp's own plan-windows, and lint will not see it"
 detail = """
@@ -51,14 +58,33 @@ Observed:
 
 Proposed: PHASE-02/EX-6 (or EX-8) should rename the test helper, e.g. to `evaluated-windows`, and update its two callers.
 """
+disposition = "fix-now"
+response = """
+Accepted. New PHASE-02/EX-9 renames the test helper to evaluated-windows before the plan-windows reader is exported.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. New PHASE-02/EX-9 renames the test helper to evaluated-windows before the plan-windows reader is exported.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-9 renames the helper to evaluated-windows before the export, and adds a name check (no defun of plan-windows under t/). That is sufficient.
+"""
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-02/EX-6: make-test-wm cannot bind *style*, so tests that reach plan-inputs outside run-command still run under the default style, and the suite goes red at PHASE-03"
 detail = """
@@ -75,14 +101,33 @@ Observed:
 
 Proposed: name a mechanism that reaches every entry point. Options: bind *style* around the whole run in `run-suite` (t/package.lisp:15) for both suites; or a `with-test-style` macro that the fixture tests use, with make-test-wm left alone. The headless setting belongs in `call-with-headless-river` (t/headless.lisp:30), which shutdown.lisp also uses, not in with-session. Separately, add a check that can fail: for example, make `default-style` signal when called inside the test run, or have a test assert that the global value of *style* during the suites is not the default.
 """
+disposition = "fix-now"
+response = """
+Accepted. The make-test-wm wording is dropped. PHASE-02/EX-6: run-suite sets the global style for each suite run and restores it, which reaches WM-thread tests (headless, shutdown, commands). Proven by the style-independence recipe (PHASE-02/EX-10, VA-3), shared with RV-018 F-3.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The make-test-wm wording is dropped. PHASE-02/EX-6: run-suite sets the global style for each suite run and restores it, which reaches WM-thread tests (headless, shutdown, commands). Proven by the style-independence recipe (PHASE-02/EX-10, VA-3), shared with RV-018 F-3.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-6 now has run-suite (t/package.lisp:15) set the global *style* to the zero style for each suite run. A global value reaches the test thread and the WM thread, including fresh-plan and arrange on make-test-wm and start in shutdown.lisp. EX-10/VA-3 makes independence from the default executable (just style-independence), run in PHASE-02 and PHASE-11. The grep gap is closed.
+"""
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Ripple the criteria leave out: callers of changed signatures and list-shaped plans in t/ (PHASE-02, -03, -04, -10)"
 detail = """
@@ -112,14 +157,33 @@ PHASE-10 (EX-6): render now calls desired-chrome and apply-chrome. The composito
 
 Each of these will show as a red test, so none blocks. The VA-1 grep catches only list walks.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-02/EX-4 and EX-6, PHASE-03/EX-2, PHASE-04/EX-4 and PHASE-10/EX-6 name the callers each phase breaks: the style argument callers, list-shaped plan tests, leaf-placement, rules-pinning tests, compositor-free render tests.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-02/EX-4 and EX-6, PHASE-03/EX-2, PHASE-04/EX-4 and PHASE-10/EX-6 name the callers each phase breaks: the style argument callers, list-shaped plan tests, leaf-placement, rules-pinning tests, compositor-free render tests.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The callers are now named: PHASE-02/EX-4 and EX-6 (arity, list-shaped uses, plan-literal compatibility through window-only literals), PHASE-03/EX-2 (leaf-placement), PHASE-04/EX-4 (*rules* pins at t/cell.lisp:31 and t/commands.lisp:112) and PHASE-10/EX-6 (requests-sent render tests under the zero style). Checked against the tree.
+"""
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-10 is too large, and the case for keeping it whole rests on a false premise; a split honours RV-017 F-3"
 detail = """
@@ -148,14 +212,33 @@ Proposed split, which keeps F-3's constraint:
 - PHASE-10b: EX-4's failure rule, with compositor-free unit tests of each cleanup branch through request recording. Then steps 3 and 4 and the injections (EX-7 (3) and (4)), and EX-10.
 If the plan keeps one phase, correct the risk text. The real reason a split is hard is F-3, not ADR-003.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-10 keeps the applier, render wiring, headless steps 1 and 2, and the RV-017 F-3 ordering criterion (EX-8) with its controls; F-3's constraint still holds because the applier and the headless test land together. New PHASE-12: the failure rule, compositor-free tests of each cleanup branch, steps 3 and 4 with the F-2 teardown witness. PHASE-10/EX-4, EX-10 and VA-4 removed in place (no phase materialised yet); ids not reused. PHASE-11/EN-1 waits for PHASE-12.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-10 keeps the applier, render wiring, headless steps 1 and 2, and the RV-017 F-3 ordering criterion (EX-8) with its controls; F-3's constraint still holds because the applier and the headless test land together. New PHASE-12: the failure rule, compositor-free tests of each cleanup branch, steps 3 and 4 with the F-2 teardown witness. PHASE-10/EX-4, EX-10 and VA-4 removed in place (no phase materialised yet); ids not reused. PHASE-11/EN-1 waits for PHASE-12.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-10 keeps the applier, render wiring, steps 1 and 2 and EX-8 with its controls, so RV-017 F-3's constraint holds. PHASE-12 takes the failure rule, the compositor-free branch tests and steps 3 and 4. Entry gates chain correctly: PHASE-12/EN-1 requires PHASE-10, and PHASE-11/EN-1 requires PHASE-12. PHASE-10 ends green without containment, because no fault is injected there and existing integration runs under the zero style (no chrome). One new reach issue at the boundary is raised separately.
+"""
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-09: the request observer's render marks are not exercised until PHASE-10, and the kit's :after pattern would place render_start after render_finish"
 detail = """
@@ -170,14 +253,33 @@ Observed:
 
 Proposed: PHASE-09/EX-6 states that render_start is marked before orrery's handler runs (a `:before` method). Add a check to VT-4 or VT-3: in an existing headless test, a window's set_position (or place_top) is recorded between a render_start mark and the render_finish after it. Also state that PHASE-10's ordering check fails when it finds no chrome commit inside a render bracket, so it cannot pass vacuously.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/EX-6 marks render_start with a before method and checks the render bracket in that phase (VT-3, VT-4). PHASE-10/EX-8 fails when no chrome commit falls inside a render bracket, so it cannot pass vacuously.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/EX-6 marks render_start with a before method and checks the render bracket in that phase (VT-3, VT-4). PHASE-10/EX-8 fails when no chrome commit falls inside a render bracket, so it cannot pass vacuously.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-09/EX-6 marks render_start with a :before method. VT-3 checks that a render request falls inside the bracket in t/arrangement.lisp. PHASE-10/EX-8 fails when no chrome commit falls inside any render bracket. Not vacuous.
+"""
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = """PHASE-09/VT-1: t/commands.lisp cannot reach set-style's running-WM path, so "queued before the WM thread runs" and "shows at once" go untested"""
 detail = """
@@ -192,14 +294,33 @@ Observed:
 
 Proposed: split VT-1. Keep the caller-thread validation and the not-running store in t/commands.lisp. Add a VT in an integration file (t/bindings.lisp or t/arrangement.lisp) for the running cases: two set-style calls from two threads both take effect, and the next manage sequence's plan carries the new style. The test can see the second through `(plan-style (current-plan))`.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/EX-3 reworded; new VT-5 tests the running-WM cases (queued, shows at once) in t/bindings.lisp.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/EX-3 reworded; new VT-5 tests the running-WM cases (queued, shows at once) in t/bindings.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+The running cases move to PHASE-09/VT-5 in t/bindings.lisp, under a headless session (two threads posting while the WM thread is held; plan-style of the current plan). Unit VT-1 keeps the caller-thread and not-running cases. The test file can reach both.
+"""
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-08/EX-1: binding close(2) as `close` in orrery.foreign hits the same CL package lock as ftruncate"
 detail = """
@@ -211,14 +332,33 @@ Observed: orrery.foreign `:use`s CL (src/packages.lisp:8-9). `close` is CL:CLOSE
 
 Proposed: EX-1 should say that no binding takes the name of a CL symbol (ftruncate, close), and that each foreign name is given a non-CL Lisp name, e.g. %close or close-fd.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-08/EX-1: no binding takes a CL symbol's name, naming ftruncate and close.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-08/EX-1: no binding takes a CL symbol's name, naming ftruncate and close.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-08/EX-1 now forbids any binding that takes a CL symbol's name, and names ftruncate and close.
+"""
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04: tabbed is not added to the orrery facade, though the other built-in rules are and PHASE-11 documents it for users"
 detail = """
@@ -233,10 +373,64 @@ Observed:
 
 Proposed: PHASE-04/EX-6 adds tabbed to the orrery facade and updates t/layers.lisp's *facade-exports*. This departs from the design's facade list, so refer it to the commitments reviewer and the user if it is out of scope.
 """
+disposition = "fix-now"
+response = """
+Accepted. Design rev 61 sec-09 adds tabbed to the facade exports (ledger C-351). PHASE-04/EX-6 exports it; new VT-5 checks it in t/layers.lisp.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Design rev 61 sec-09 adds tabbed to the facade exports (ledger C-351). PHASE-04/EX-6 exports it; new VT-5 checks it in t/layers.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-04/EX-6 adds tabbed to the facade and updates t/layers.lisp, checked by VT-5. The design (rev 61, C-351) now covers it.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PHASE-12 test reach: requests-sent is a five-request recorder local to t/cell.lisp, and the fourth injection point has no function boundary for the kit to wrap"
+detail = """
+Criterion: PHASE-12/EX-2 and VT-1 (t/chrome-applier.lisp, keyword `requests-sent`), and PHASE-12/EX-3 (the fourth injection: "on a redraw after emit-buffer returned and the new buffer became current and the old one was retired, before the chrome item is recorded"). New with the PHASE-10/PHASE-12 split.
+
+Expected: each VT's test file can reach the helpers and the injection points it names.
+
+Observed:
+1. `requests-sent` (t/cell.lisp:488-504) records exactly five river window and node requests. Their names are fixed in its body. It cannot record wl_surface, wl_shm, wl_buffer, river_decoration or shell-surface requests. It is also defined in t/cell.lisp, so t/chrome-applier.lisp must load after cell in the serial unit component list. EX-2 says neither, but VT-1 requires the name.
+2. The kit injects faults by wrapping global functions. After emit-buffer returns, a draw only updates slots (current, retired) and then records. PHASE-12/VA-1 says these slot updates "cannot fail", and no request lies between them and the record, unless a retired buffer is freed. So the fourth injection point exists only if the record step (or something between it and the slot updates) is a named global function. No criterion requires that. The earlier wording, "after emit-buffer returns", could be reached by wrapping emit-buffer. The new wording cannot.
+
+Proposed:
+- EX-2: generalise requests-sent to take the request symbols (or interfaces) to record, move it to t/fixtures.lisp, and update its callers in t/cell.lisp.
+- EX-3, or PHASE-10/EX-3: name the step the kit wraps for the fourth injection. For example, recording is a function `record-chrome`, the slot updates happen before it is called, and the kit signals on entry to it.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-1: recording a chrome item is a named function, record-chrome, called last by each operation. EX-2: requests-sent moves from t/cell.lisp to t/fixtures.lisp and takes the list of request functions to record; the existing t/cell.lisp callers pass today's five. EX-3: the fourth injection wraps record-chrome. VT-2 keywords gain record-chrome.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-1: recording a chrome item is a named function, record-chrome, called last by each operation. EX-2: requests-sent moves from t/cell.lisp to t/fixtures.lisp and takes the list of request functions to record; the existing t/cell.lisp callers pass today's five. EX-3: the fourth injection wraps record-chrome. VT-2 keywords gain record-chrome.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

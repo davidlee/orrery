@@ -24,7 +24,7 @@ ref   = "SL-005"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Reaping a closed window leaves its strips in the live table; EX-3 forbids reap from removing them"
 detail = """
@@ -36,14 +36,33 @@ The headless test closes a window (EX-7), so it may catch this late, but the cri
 
 Proposed: EX-6 adds "and removes their keys from the live table, so the next render has nothing live for that window"; EX-3 says the live table is written only by src/wm/chrome.lisp (apply-chrome, destroying a window's chrome, destroying all chrome), not "apply-chrome is the only writer"; EX-7 step asserts no request is sent on a reaped strip's surface or role after the reap.
 """
+disposition = "fix-now"
+response = """
+Accepted. Also a design wording gap: design rev 61 sec-01 names the three live-table writers (apply-chrome, destroy-window-chrome, destroy-all-chrome) and sec-08 says destroy-window-chrome removes the window's keys. Plan (fe96bd14): PHASE-10/EX-3 names the three writers; EX-6 requires destroy-window-chrome to remove the keys on reap; EX-7 closes a window and checks no key remains and no request is sent on its strips. Ledger C-268, C-327 remapped; C-346, C-347, C-349, C-352 satisfied.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Also a design wording gap: design rev 61 sec-01 names the three live-table writers (apply-chrome, destroy-window-chrome, destroy-all-chrome) and sec-08 says destroy-window-chrome removes the window's keys. Plan (fe96bd14): PHASE-10/EX-3 names the three writers; EX-6 requires destroy-window-chrome to remove the keys on reap; EX-7 closes a window and checks no key remains and no request is sent on its strips. Ledger C-268, C-327 remapped; C-346, C-347, C-349, C-352 satisfied.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against design rev 61 sec-01 (lines 82-85: three named live-table writers; destroy-window-chrome removes the window's keys) and plan PHASE-10/EX-3 (the three writers), EX-6 (destroy-window-chrome removes each key as it destroys the surface; the next render has nothing live for that window) and EX-7 (a closed window leaves no key and the request observer sees no request on its strips' surfaces or roles), with VT-1 naming that check.
+"""
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = '"With no BUFFER it attaches none" is carried ambiguously; no criterion demands or observes a null attach'
 detail = """
@@ -53,14 +72,33 @@ Observed: PHASE-10/EX-2 copies "with no BUFFER it attaches none and sends no dam
 
 Proposed: EX-2 says "with no BUFFER it sends attach with a null buffer, no damage, then sync and commit". EX-7 (or EX-8) asserts through the request observer that every unmapping emit (destroy, remove-the-live-item, after-commit failure) sends wl_surface.attach with a null buffer immediately before its sync_next_commit/commit, including in the redraw-after-attach injection.
 """
+disposition = "fix-now"
+response = """
+Accepted. Design rev 61 sec-08: emit-buffer with no buffer sends wl_surface.attach with a null buffer; the destroy row and the two-step removal read the same. Plan: PHASE-10/EX-2 states the null attach; new PHASE-10/EX-11 asserts it on the connection through the request observer, with VA-6 as its control (an emit without the attach must fail); PHASE-12/EX-3 extends it to the failure unmaps.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Design rev 61 sec-08: emit-buffer with no buffer sends wl_surface.attach with a null buffer; the destroy row and the two-step removal read the same. Plan: PHASE-10/EX-2 states the null attach; new PHASE-10/EX-11 asserts it on the connection through the request observer, with VA-6 as its control (an emit without the attach must fail); PHASE-12/EX-3 extends it to the failure unmaps.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified: design rev 61 sec-08 lines 861-863, 883, 893 and 933 require a null attach. PHASE-10/EX-2 and EX-3 state it. PHASE-10/EX-11 asserts it on the connection and fails when no such emit is seen, so the check is not vacuous; EX-7 forces a :destroy. VA-6 is a control: an emit with no attach must fail the test. PHASE-12/EX-3 covers the failure unmaps, including the redraw-after-attach case, and PHASE-12/EX-2 checks the null attach per cleanup branch in unit tests.
+"""
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = '"Editing the default style must break no test" is proved only by a grep; verdict should be weak or gain a control'
 detail = """
@@ -70,14 +108,33 @@ Observed: ledger C-190 is proportionate on PHASE-02/EX-6 and PHASE-11/EX-2, whos
 
 Proposed: either mark C-190 weak, or add a VA (PHASE-02 and again PHASE-11) that runs just test and just integration once with default-style temporarily returning a deliberately different style (other gap, padding, rings, bar height, font), expects green, and records the run in the slice notes.
 """
+disposition = "fix-now"
+response = """
+Accepted, with the stronger remedy. PHASE-02/EX-6: run-suite sets the global style to the zero style for each suite run (VT-5). New PHASE-02/EX-10: a just style-independence recipe runs both suites under a deliberately different default style (VT-6 for the recipe, VA-3 runs it). PHASE-11/EX-2 and VA-2 run the recipe instead of a grep.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, with the stronger remedy. PHASE-02/EX-6: run-suite sets the global style to the zero style for each suite run (VT-5). New PHASE-02/EX-10: a just style-independence recipe runs both suites under a deliberately different default style (VT-6 for the recipe, VA-3 runs it). PHASE-11/EX-2 and VA-2 run the recipe instead of a grep.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified: PHASE-02/EX-6 makes run-suite set a suite-wide test style, and EX-10 adds just style-independence, which runs both suites under a deliberately different default style (VT-6, VA-3). PHASE-11/EX-2 and VA-2 rerun it. PHASE-11 is the last phase, after PHASE-12, so this run is on the finished slice. That exercises "editing the default style must break no test" directly instead of with a grep.
+"""
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "EX-7 does not pin the after-emit redraw injection after the ownership transfer"
 detail = """
@@ -87,10 +144,29 @@ Observed: PHASE-10/EX-7 says only "after emit-buffer returns on a redraw". An in
 
 Proposed: EX-7 says the fourth injection is after the new buffer became current and the old one was retired, before the item is recorded.
 """
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-3 pins the fourth injection point after the ownership transfer (new buffer current, old retired) and before the record.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-12/EX-3 pins the fourth injection point after the ownership transfer (new buffer current, old retired) and before the record.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified: PHASE-12/EX-3 places the fourth injection on a redraw, after emit-buffer returned, the new buffer became current and the old one was retired, and before the chrome item is recorded. This matches design sec-08's ownership transfer.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
