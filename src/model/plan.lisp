@@ -128,7 +128,8 @@ invalid-placements."
 (defun evaluate (tree area history style)
   "The plan of TREE in AREA, a rect, evaluated with STYLE. HISTORY lists
 windows, most recent first, and picks each container's active child. An empty
-container has no container entry and its rule is not called. Signals
+container has no container entry and its rule is not called. The plan records
+STYLE. Signals
 invalid-placements when a rule's result cannot be used."
   (let ((windows '())
         (containers '()))

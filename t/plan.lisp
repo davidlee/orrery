@@ -455,6 +455,21 @@ for the duration as the rule function of RESULT-FN."
                           (evaluated-plan (list 'share-h nil 'a (list spy nil))))))))
       (is (zerop calls) "the rule was called ~D times" calls))))
 
+(test the-active-child-of-an-entry-is-the-one-passed-to-the-rule
+  (with-rules ((spy))
+    (let ((received :never-called))
+      (with-rule-functions ((spy (lambda (children params rect active)
+                                   (declare (ignore params))
+                                   (setf received active)
+                                   (whole-rect-placements children rect))))
+        (let* ((tree (tree-of (list spy nil 'a 'b)))
+               (plan (evaluate tree *tile* '(b) (make-style)))
+               (entry-active (container-entry-active (first (plan-containers plan)))))
+          (is (eq (second (container-children tree)) received)
+              "the rule got ~S, not the second child" received)
+          (is (eq entry-active received)
+              "the entry holds ~S, the rule got ~S" entry-active received))))))
+
 (test evaluation-puts-the-style-it-was-given-in-the-plan
   (let ((style (test-style :inner-gap 2)))
     (is (eq style (plan-style (evaluated-plan '(share-h () a b) :style style))))

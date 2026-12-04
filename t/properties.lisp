@@ -492,15 +492,17 @@ produced them."
       (read in))))
 
 (test zero-style-matches-recorded
-  (loop for (form area history recorded) in (zero-style-corpus)
-        for index from 0
-        for actual = (windows-literal
-                      (evaluate (tree-of form) (apply #'rect area) history (make-style)))
-        unless (equal recorded actual)
-          do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
-                   index form area recorded actual)
-             (return)
-        finally (pass)))
+  (let ((corpus (zero-style-corpus)))
+    (is (= 200 (length corpus)) "the corpus holds ~D cases, not 200" (length corpus))
+    (loop for (form area history recorded) in corpus
+          for index from 0
+          for actual = (windows-literal
+                        (evaluate (tree-of form) (apply #'rect area) history (make-style)))
+          unless (equal recorded actual)
+            do (fail "case ~D, ~S in ~S: recorded ~S, got ~S"
+                     index form area recorded actual)
+               (return)
+          finally (pass))))
 
 ;;; An edit that changes nothing returns its input
 

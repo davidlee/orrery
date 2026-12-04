@@ -116,11 +116,14 @@ which get their old definition back."
   "The rect the rule and plan tests lay out: an offset origin catches a rule
 that forgets x or y.")
 
+(defun rect-form (rect)
+  "RECT as (x y width height)."
+  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
+
 (defun placement-form (placement)
   "PLACEMENT as data: (x y width height), plus :hidden when not visible."
-  (let ((rect (placement-rect placement)))
-    (append (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect))
-            (unless (placement-visible-p placement) '(:hidden)))))
+  (append (rect-form (placement-rect placement))
+          (unless (placement-visible-p placement) '(:hidden))))
 
 ;;; A plan literal is either window-only, ((window x y width height [:hidden])
 ;;; ...), or full: (:windows W :containers C :style S), W a window-only literal,
@@ -137,10 +140,6 @@ that forgets x or y.")
   "The window entries of PLAN as a window-only literal, in plan order."
   (loop for (window . placement) in (plan-windows plan)
         collect (cons window (placement-form placement))))
-
-(defun rect-form (rect)
-  "RECT as (x y width height)."
-  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
 
 (defun container-entry-form (entry)
   "ENTRY as a container form of a full plan literal."
@@ -183,39 +182,42 @@ out is empty (the style nil)."
      :style style)))
 
 (defun plan-difference (expected-form actual-form)
-  "NIL when the two lists of entries are equal, else (KEY EXPECTED-ENTRY
+  "NIL when the two lists of entries are equal, else (INDEX KEY EXPECTED-ENTRY
 ACTUAL-ENTRY) for the first position where they differ, KEY the first element of
 the entry; an entry is NIL where one list is shorter."
   (let ((expected-rest expected-form)
         (actual-rest actual-form))
-    (loop while (or expected-rest actual-rest)
+    (loop for index from 0
+          while (or expected-rest actual-rest)
           do (let ((expected (pop expected-rest))
                    (actual (pop actual-rest)))
                (unless (equal expected actual)
-                 (return (list (car (or expected actual)) expected actual)))))))
+                 (return (list index (car (or expected actual)) expected actual)))))))
 
-(defun is-plan (expected-form actual-plan)
+(defun is-plan (expected-form actual-plan &optional reason)
   "Check that ACTUAL-PLAN reads as EXPECTED-FORM, a window-only or full plan
 literal: its window entries (all of them, for a window-only literal), and
 each of :windows, :containers and :style that a full literal gives, the style
-by EQ.
+by EQ. REASON, a string, is prepended to each failure message.
 Report the first entry that differs."
   (destructuring-bind (&key (windows nil windows-p) (containers nil containers-p)
                          (style nil style-p))
       (if (full-literal-p expected-form) expected-form (list :windows expected-form))
     (when windows-p
       (let ((difference (plan-difference windows (windows-literal actual-plan))))
-        (is (null difference) "plan differs at window ~S: expected ~S, got ~S"
-            (first difference) (second difference) (third difference))))
+        (is (null difference) "~@[~A: ~]plan differs at window ~D (~S): expected ~S, got ~S"
+            reason (first difference) (second difference)
+            (third difference) (fourth difference))))
     (when containers-p
       (let ((difference (plan-difference
                          containers
                          (mapcar #'container-entry-form (plan-containers actual-plan)))))
-        (is (null difference) "plan differs at container ~S: expected ~S, got ~S"
-            (first difference) (second difference) (third difference))))
+        (is (null difference) "~@[~A: ~]plan differs at container ~D (~S): expected ~S, got ~S"
+            reason (first difference) (second difference)
+            (third difference) (fourth difference))))
     (when style-p
-      (is (eq style (plan-style actual-plan)) "the plan's style is ~S, not ~S"
-          (plan-style actual-plan) style))))
+      (is (eq style (plan-style actual-plan)) "~@[~A: ~]the plan's style is ~S, not ~S"
+          reason (plan-style actual-plan) style))))
 
 (defun multiset-remove (items from)
   "FROM without one occurrence (by EQUAL) of each of ITEMS."

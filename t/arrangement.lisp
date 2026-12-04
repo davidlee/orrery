@@ -10,12 +10,12 @@
     (is-true (wait-for (lambda () (in-wm (wm-area *wm*)))) "river reported no area")
     (spawn-windows 3)
     (await-plan-sizes)
-    (multiple-value-bind (plan-windows tree-windows)
+    (multiple-value-bind (planned tree-windows)
         (in-wm (values (mapcar #'car (plan-windows (current-plan)))
                        (tree-windows (current-tree))))
-      (is (= 3 (length plan-windows)))
-      (is (null (set-exclusive-or plan-windows tree-windows))
-          "the plan names ~S, the tree holds ~S" plan-windows tree-windows))))
+      (is (= 3 (length planned)))
+      (is (null (set-exclusive-or planned tree-windows))
+          "the plan names ~S, the tree holds ~S" planned tree-windows))))
 
 (defun check-redefinition-applies (rule new-rule)
   "Redefine RULE, the root's rule, as NEW-RULE's function, call REFRESH, and

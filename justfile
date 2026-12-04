@@ -19,6 +19,10 @@ integration:
 # orrery/tests) first, so no recompile can undo what follows; then redefines
 # orrery.wm:default-style to answer a deliberately different style, sets
 # orrery.wm:*style* to it, and runs both suites. Fails when either fails.
+# Limit: run-suite replaces *style* with the zero style for each suite, so the
+# check bites only on a test (or code run during the suites) that calls
+# default-style. Values captured from the default at load time are outside it;
+# grepping covers those (DEC-048).
 style-independence:
     {{sbcl}} --eval '(asdf:load-system "orrery/integration")' \
       --eval '(in-package #:orrery.model)' \

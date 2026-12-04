@@ -446,10 +446,10 @@ the cell."
                       (declare (ignore tree))
                       (tree-of '(share-h () a b c d))))
     (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-             (fresh-plan wm))
+             (fresh-plan wm) "fresh-plan did not see the tree edit")
     (is (eq stale (cell-plan cell)))
     (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-             (run-command wm #'fresh-plan))))
+             (run-command wm #'fresh-plan) "fresh-plan did not default to *wm*")))
 
 (test fresh-plan-off-the-wm-thread-names-call-in-wm
   (let ((text (error-text #'fresh-plan (wm-on-another-thread))))
