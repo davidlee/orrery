@@ -54,51 +54,36 @@ against SL-004's design (`lineage`, targets, `plan-neighbour`, fresh plan).
   IDE-002, IDE-004 stay non-goals — governance notes only; DEC-026's
   auto-normalisation doubt is weighed under bar content.
 
-## Inquiry in flight: inq-bar-content (2026-12-04, not yet disposed)
+## inq-bar-content settled (2026-12-04)
 
-User answers to the agent's points (agent numbering; the user's words in
-quotes where they shape the record):
+Disposed at run rev 20. Two records hold the content; nothing is restated
+here.
 
-1. **Open — supersede DEC-033?** User: overlay means tabbed, monocle and
-   free-floating stack, so tabbed needs differentiating. Agent proposed
-   (i) two rule names on one placement function: `overlay` stays
-   monocle as SL-004 has it; `tabbed` = overlay's function and traits +
-   `:reserve 'tab-strip`; a new DEC supersedes DEC-033. Rejected
-   alternative (ii): a `:tabs` param on overlay (cycle-rule can't reach
-   it). Free-floating is outside the tree (ADR-004 §7). Not proposed: a
-   transparent one-child monocle (changes SL-004; DEC-026 by use).
-   Awaiting the user's answer; user wants to weigh it with Fable.
-2. Agreed: tabs one per child, child order, equal widths, toy-text
-   clipping; three tab states (active+focused, active, inactive) coloured
-   from style.
-3. Container-child label: agent proposed (a) the active descendant's
-   title with a rule tag (`[h]`/`[v]`/`[m]`/`[t]` for share-h, share-v,
-   master-stack, tabbed). User asked what the tags mean; agent offered
-   glyphs or no tag. Unsettled.
-4. Agreed: only visible overlay (→ tabbed) frames draw a bar; nested bars
-   stack "flush with shared border (not doubled)". OQ-4 dissolves.
-5. Agreed: one-tab bar always drawn; no hide_when_single; DEC-026 stays
-   open by use.
-6. Agreed, user's model: "the tab's border == the attached window's inner
-   border; and the attached window's outer border draws around the tab;
-   inner border thickness separators separate the tabs". Consequence: the
-   strip occupies the active child's top outer-ring band; that child draws
-   no top outer ring; stacked strips share one inner-ring line.
-7. Agreed: window gains `title`, `app-id` slots via one-line adapters;
-   river follows each with a manage sequence.
-8. Agreed: style holds font family and size; default the Hasklug
-   placeholder.
+- DEC-039 — `tabbed` is its own rule on overlay's placement function, with
+  the reserve trait; `overlay` stays bare (monocle). Supersedes DEC-033.
+  User chose A (`overlay` + `tabbed`) over B (`monocle` + `tabbed`) because
+  "it's TBD whether a master-stack layout really ends up being composed of
+  an overlay + container(s)".
+- DEC-040 — bar content: tabs, the container-child label (active
+  descendant's title, ` +N`), nesting, the one-tab bar, ring sharing, title
+  and app-id slots, font in style. SL-005 OQ-4 dissolves.
+- The user declined a rule tag for a one-window container tab: a tabbed
+  child shows its own bar; an overlay child is told apart by `+N` and no bar.
+- IMP-032 — tab stepping is a separate bindable action (user), not a
+  direction handler; not in this slice.
+- Owed in drafting: read DEC-036 with `tabbed` declaring reserve; ADR-004 §2
+  gains a `tabbed` row (inq-governance).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 19; inq-bar-content in flight) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 20; next inq-desired-chrome, inq-ssd) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
   trait + style), DEC-037 (gaps, padding, ring stack; amended in-session),
   DEC-038 (ring strips on decoration surfaces)
 - backlog: IDE-005 (smart gaps), IMP-030 (fullscreen kinds), IMP-031
-  (panel-bar reservation)
+  (panel-bar reservation), IMP-032 (tab stepping)
 - SL-005 scoped; OQ-1, OQ-2, OQ-3, OQ-5 answered (commits 9df77e9, d5eef78)
 - IDE-001 broadened: prototype, prior-art surveys (commits 3825aff, 90fecb1, 0f44adc)
 - minted: IMP-029 — stable container ids, deferred
@@ -111,8 +96,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 19; inq-bar-content in fli
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-bar-content — in flight; see § Inquiry in flight (DEC-033 supersede?)
-- DEC-033 — overlay draws the tab bar (likely superseded: tabbed vs monocle)
+- inq-desired-chrome, inq-ssd — open on the frontier; 7 more blocked behind them
 - DEC-034 — hidden overlay tabs stay mapped
-- SL-005 OQ-4 — bar placement when the active child is a container
 - IMP-029 — stable container ids (deferred)

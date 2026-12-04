@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 40
+slug = "tab-bar-content-tabs-labels-nesting-rings-titles"
+title = "Tab bar content: one equal-width tab per child, labelled by the active descendant; strips share the window's rings; titles kept on the window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-005 draws tab bars on tabbed containers (DEC-039). Open: what a tab shows, the label of a container child, nested bars (SL-005 OQ-4), the one-tab case (DEC-026), how the strip meets the ring stack (DEC-037, DEC-038), and where titles are kept."
+choice = "One tab per child, in child order, equal widths, text clipped. Three tab states coloured from style: active and focused, active, inactive. A window child's label is its title. A container child's label is its active descendant's title (the window reached by following each container's active child), followed by ' +N' when the container holds N other windows; no rule tag. Only visible tabbed frames draw a bar; nested bars stack flush and share one border line, not doubled. A one-tab bar is always drawn. The tab's border is the attached window's inner ring; the window's outer ring draws around the tab; separators of inner-ring thickness divide tabs. window gains title and app-id slots set by one-line adapters. style holds the tab font family and size."
+alternatives = ["container label: the active descendant's title alone", "container label: a rule tag such as [h] before the title (needs a legend; the rule shows once the tab is selected)", "container label: B plus a rule tag when the container holds one window (user considered and declined)", "hide the bar when there is one tab (hide_when_single)", "a bar for hidden or nested-inactive tabbed frames"]
+rationale = "The count is the one fact not visible while a tab is inactive. A one-window tabbed child shows its own bar once selected; a one-window overlay child is no less informative than a six-window overlay, which the +5 with no bar lets the user work out (user). The always-drawn one-tab bar keeps a one-tab container visibly a container (REQ-025 AC3). Sharing the window's rings makes tab and window read as one object and keeps stacked strips from doubling borders."
+consequences = ["SL-005 OQ-4 dissolves: the bar belongs to the tabbed frame, and nested tabbed frames stack their strips", "the strip occupies the active child's top outer-ring band; that child draws no top outer ring; stacked strips share one inner-ring line", "the label is one pure function from child to string", "river follows title and app-id with a manage sequence, so a title change needs no manage_dirty", "DEC-026's doubt about auto-normalisation stays open by use", "the default font is the Hasklug placeholder"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

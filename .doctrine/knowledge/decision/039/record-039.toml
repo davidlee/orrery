@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 39
+slug = "tabbed-is-its-own-rule-overlay-stays-bare"
+title = "tabbed is its own rule: overlay's placement function plus a reserve trait; overlay stays bare"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-033 made overlay draw the tab bar. The user objected in SL-005 inq-bar-content: overlay is a family (tabbed; monocle; a free-floating stack) so a bar on overlay leaves monocle inexpressible. Traits are keyed by rule symbol (rule.lisp); the reserved strip is a trait (DEC-036); cycle-rule sets only the rule symbol and never params."
+choice = "Two rule symbols on one placement function. overlay stays as SL-004 has it: opaque with no bar (monocle). tabbed is overlay's function and traits plus :reserve for the tab strip. *rules* gains tabbed after overlay. Only tabbed frames draw a bar."
+alternatives = ["B: rules monocle and tabbed with overlay only the shared placement function", "C: keep DEC-033 (monocle not expressible)", "a :tabs param on overlay (cycle-rule cannot reach it; a second switch beside the reserve trait)", "a transparent one-child monocle (changes SL-004; DEC-026 stays open by use)"]
+rationale = "tabbed and monocle differ in exactly one trait and traits are keyed by rule symbol, so the model already makes them two rules. A over B (user): it is still to be decided whether a master-stack layout ends up composed of an overlay plus containers (IDE-003), so overlay keeps its general name. A leaves SL-004 and the ADR-004 §2 overlay row unchanged."
+consequences = ["DEC-036 is read with tabbed (not overlay) declaring the reserve trait", "ADR-004 §2 gains a tabbed row and the overlay row is not revised", "DEC-034 covers both rules unchanged", "tabbed keeps overlay's default direction handlers; stepping between tabs is a separate bindable action (user) outside this decision", "a free-floating stack is outside the tree (ADR-004 §7)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-033"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
