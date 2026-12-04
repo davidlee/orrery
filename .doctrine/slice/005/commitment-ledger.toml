@@ -2,47 +2,47 @@ schema = "commitment-ledger/1"
 
 [[extracted]]
 section = "sec-01"
-fingerprint = "87340051d845"
+fingerprint = "6e36830a0b52"
 
 [[extracted]]
 section = "sec-02"
-fingerprint = "a564f6df4935"
+fingerprint = "d36117050ec7"
 
 [[extracted]]
 section = "sec-03"
-fingerprint = "32967b916638"
+fingerprint = "4c94f7bc7796"
 
 [[extracted]]
 section = "sec-04"
-fingerprint = "56ea02fc627d"
+fingerprint = "3856fc301cde"
 
 [[extracted]]
 section = "sec-05"
-fingerprint = "95aa77156f38"
+fingerprint = "4cb4f1964cec"
 
 [[extracted]]
 section = "sec-06"
-fingerprint = "881cafc27cb9"
+fingerprint = "b3d1078e87c2"
 
 [[extracted]]
 section = "sec-07"
-fingerprint = "b67619f15712"
+fingerprint = "151e268c2df0"
 
 [[extracted]]
 section = "sec-08"
-fingerprint = "b45d27fbae77"
+fingerprint = "2e9a5b7bac07"
 
 [[extracted]]
 section = "sec-09"
-fingerprint = "c8fd0850ef37"
+fingerprint = "555e70b51605"
 
 [[extracted]]
 section = "sec-10"
-fingerprint = "7be19437caa1"
+fingerprint = "1c2d442afa77"
 
 [[extracted]]
 section = "sec-11"
-fingerprint = "456ef5b9f57e"
+fingerprint = "c94657c501ab"
 
 [[commitment]]
 id = "C-01"
@@ -842,7 +842,7 @@ rule's reserve. Rules themselves do not change and never see the style.
 '''
 satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-04/EX-1"]
 how = "style argument (PHASE-02), insets (PHASE-03), reserves (PHASE-04); rules never see the style"
-needs = ["C-37"]
+needs = ["C-280"]
 gated_by = ["PHASE-02/EN-1", "PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -856,7 +856,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-02/EX-3"]
 how = "evaluate takes the style and returns the plan struct"
-needs = ["C-37"]
+needs = ["C-280"]
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1078,7 +1078,7 @@ today.
 '''
 satisfied_by = ["PHASE-04/EX-2"]
 how = "reserve on the rounded rect; content to the rule; strip to the frame"
-needs = ["C-64"]
+needs = ["C-283"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -1162,7 +1162,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-04/EX-3"]
 how = "tabbed, tab-strip and tabbed's traits"
-needs = ["C-64"]
+needs = ["C-283"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -1179,7 +1179,7 @@ when the param is unset. The bar height is therefore the exact height
 '''
 satisfied_by = ["PHASE-04/EX-3"]
 how = "strip height from param, else style"
-needs = ["C-70"]
+needs = ["C-286"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -1209,7 +1209,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-04/EX-4"]
 how = "*rules* gains tabbed; cycle-rule reaches it"
-needs = ["C-70"]
+needs = ["C-286"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -1348,7 +1348,7 @@ struct with three parts.
 '''
 satisfied_by = ["PHASE-02/EX-2"]
 how = "plan struct with windows, frames, style"
-needs = ["C-37"]
+needs = ["C-280"]
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1551,7 +1551,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
 how = "chrome-item struct; desired-chrome appends ring strips and bars"
-needs = ["C-81"]
+needs = ["C-291"]
 gated_by = ["PHASE-05/EN-1", "PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1652,7 +1652,7 @@ or not. River hides a hidden window's decorations with it (DEC-043).
 '''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "four strips per window with area, hidden included"
-needs = ["C-81"]
+needs = ["C-291"]
 gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1758,7 +1758,7 @@ style).
 '''
 satisfied_by = ["PHASE-06/EX-1"]
 how = "one bar per visible frame with a strip with area"
-needs = ["C-70", "C-82"]
+needs = ["C-286", "C-292"]
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -2180,7 +2180,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-07/EX-1"]
 how = "chrome-operations signature"
-needs = ["C-93"]
+needs = ["C-298"]
 gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -2646,7 +2646,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-10/EX-3"]
 how = "the operation steps"
-needs = ["C-152", "C-153", "C-132"]
+needs = ["C-152", "C-322", "C-317"]
 gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -2669,7 +2669,7 @@ that never committed a buffer is destroyed at once.
 '''
 satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1", "PHASE-10/EX-7"]
 how = "unmap now, destroy next render, teardown; observed in the headless test"
-needs = ["C-153"]
+needs = ["C-322"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -2722,7 +2722,7 @@ buffers, current and retired, and destroying the surface frees them all.
 '''
 satisfied_by = ["PHASE-10/EX-4"]
 how = "ownership passes when emit-buffer returns"
-needs = ["C-157"]
+needs = ["C-323"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -2756,7 +2756,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
 how = "cleanup table; four injections with objects seen destroyed"
-needs = ["C-161", "C-158"]
+needs = ["C-161", "C-324"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -2795,7 +2795,7 @@ operations proceed. The item is then absent, never stale or misplaced.
 '''
 satisfied_by = ["PHASE-10/EX-4"]
 how = "remove the live item; destroy at once if that emit fails"
-needs = ["C-158"]
+needs = ["C-324"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -2850,7 +2850,7 @@ stateDiagram-v2
 '''
 satisfied_by = ["PHASE-10/EX-5", "PHASE-10/EX-4"]
 how = "buffer state machine"
-needs = ["C-153"]
+needs = ["C-322"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -2953,7 +2953,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-10/EX-6"]
 how = "render steps in order"
-needs = ["C-157"]
+needs = ["C-323"]
 gated_by = []
 verdict = "proportionate"
 note = ""
@@ -3061,7 +3061,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-10/EX-6"]
 how = "render passes window-label to desired-chrome"
-needs = ["C-93"]
+needs = ["C-298"]
 gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -3107,7 +3107,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-3"]
 how = "*style* and plan-inputs (PHASE-02); set-style (PHASE-09); style-with itself is PHASE-01/EX-4 (C-205)"
-needs = ["C-37", "C-51"]
+needs = ["C-280", "C-51"]
 gated_by = ["PHASE-02/EN-1", "PHASE-09/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -4353,6 +4353,2224 @@ needs = []
 gated_by = []
 verdict = "proportionate"
 note = "earliest phase the constraint allows"
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **Tabs.** `tabbed` lays its children out as `overlay` does, below a
+  *reserve*: space at its top where a tab bar shows one tab per child.
+  `overlay` stays bare
+  (DEC-039, DEC-040).
+'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-06/EX-2", "PHASE-04/EX-1"]
+how = "tabbed places as overlay below its reserved strip; one tab per child; overlay declares no reserve"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **style → evaluate → plan.** The evaluator is the only reader of
+  `*style*`, once per arrange. It insets tiles, applies reserves, and
+  publishes the style it used in the plan (DEC-036, DEC-041).
+'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-04/EX-2"]
+how = "plan-inputs is the only reader of *style*; evaluate insets, reserves and publishes its style"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **plan → desired-chrome.** `desired-chrome` reads the stored plan and
+  nothing else about layout. It returns *chrome items*: each has a key,
+  an *origin*, a size and a *picture*, a list of fill and text steps
+  (DEC-041).
+'''
+satisfied_by = ["PHASE-06/EX-5", "PHASE-05/EX-1"]
+how = "desired-chrome from the stored plan returns items with key, anchor, size and picture"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **applier → live.** Three functions of the applier, in
+  `src/wm/chrome.lisp`, write the live table, and nothing else does:
+  `apply-chrome`, `destroy-window-chrome` and `destroy-all-chrome`.
+  `apply-chrome` records a chrome item only after its surface has the
+  item's content. `destroy-window-chrome` removes a window's keys as it
+  destroys their surfaces. `destroy-all-chrome` empties the table at
+  teardown.
+'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "apply-chrome is the live table's only writer and records last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| ring | One band of a window's border: a width, a focused colour (the window is focused) and an unfocused colour. |
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "ring has width, active and inactive"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| container entry | A container's entry in the plan: its rect, its reserve, whether it is visible, and its active child. |
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "frame struct with rect, strip, visible-p, active"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| reserve | Space a rule takes from its container's rect before the children are laid out. Only `tabbed` reserves any. |
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "reserve applied before the rule; only tabbed declares one"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| tab bar | The chrome drawn for a visible `tabbed` container. It is the container's reserve, moved in by the gap share so that it lines up with the border boxes below it. |
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "bar rect is the strip moved in by the gap shares"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| chrome item | One surface's worth of chrome as a value: a key, an origin, a width, a height and a picture. |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "chrome-item struct"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| picture | What a chrome item shows: a list of `(:fill …)` and `(:text …)` steps. |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "picture of :fill and :text steps"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| origin | Where a chrome item sits: at an offset from a window, or at a screen position. |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "(:window …) and (:screen …) anchors"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| live chrome | The chrome items that are on screen now, held by the applier. |
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "the live table in wm-chrome"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+| desired chrome | The chrome items the stored plan asks for. |
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "desired-chrome of the stored plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "definition"
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-02", heading = "Defined terms" }
+quote = '''
+Two words are close and mean different things. A **reserve** is space
+in the layout; a tab bar is drawn over it. A **strip** is always a ring
+strip: a chrome item along one edge of a window.
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-2"]
+how = "frame strip vs (:ring window edge) items: distinct names in code"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "terminology"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+(defstruct ring
+  (width 0)            ; pixels, a non-negative integer
+  (focused 0)          ; colour when the window is focused
+  (unfocused 0)        ; colour otherwise
+  (reserved-p t))      ; takes space from the window
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "ring slots and defaults as quoted"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+(defstruct style
+  (inner-gap 0)        ; pixels between neighbouring border boxes
+  (padding '(0 0 0 0)) ; top right bottom left; each may be negative
+  (rings '())          ; a window's rings, innermost first
+  (bar-height 0)       ; height of a tabbed container's reserve
+  (tab-focused nil)    ; (fill text): the active child's tab in the container holding the focus
+  (tab-active nil)     ; (fill text): the active child's tab in any other container
+  (tab-inactive nil)   ; (fill text): every other tab
+  (font-family nil)    ; a string, as fontconfig knows it
+  (font-size 0))       ; pixels
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "style slots and defaults as quoted"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+`tabbed` is outside that guard: its `:bar-height` param reserves space
+under any style.
+'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
+how = ":bar-height reserves a strip, tested under the zero style"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-03", heading = "Style" }
+quote = '''
+**A focus ring** needs no mechanism of its own: it is a ring with
+`reserved-p` false and a transparent unfocused colour (DEC-038). The
+default style has none.
+'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-02/EX-5"]
+how = "a focus ring is a plain unreserved ring with transparent inactive colour (tested); default has none"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+A rule may declare a fourth kind of trait (ADR-004 §2 has axis,
+transparency and handlers): `reserve`, the name of a function.
+
+```lisp
+(reserve params rect style) → (values reserve content)
+```
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "reserve trait slot and rule-reserve"
+needs = ["C-51"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`rect` is the container's rect **after rounding**: the integer rect its
+container entry records. `reserve` and `content` are integer rects that
+partition it. The evaluator calls the function before the rule, gives
+the rule `content` in place of the container's rect, and records
+`reserve` in the container entry. The rule then works in exact
+rationals inside `content`, as today.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "reserve on the rounded rect; content to the rule; strip to the frame"
+needs = ["C-283"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+A reserve is a whole number of pixels because it is cut from an integer
+rect. Were it cut from the exact rect, rounding could change its height:
+a 1-pixel reserve from y = 100½ would round to rows 100–102, 2 pixels, and
+one from y = 101½ to no rows at all. A container without a reserve is
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
+how = "cut from the rounded rect; 100½ and 101½ tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+```lisp
+(defun tabbed (children params rect active)
+  (overlay children params rect active))
+
+(defun tab-reserve (params rect style) …)   ; → (values reserve content)
+
+(setf (rule-traits 'tabbed) (make-rule-traits :reserve 'tab-reserve))
+```
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "tabbed, tab-strip and tabbed's traits"
+needs = ["C-283"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+`tabbed` places its children as `overlay` does and has `overlay`'s
+traits plus the reserve (DEC-039). The reserve is the top of `rect`,
+as high as the container's `:bar-height` param, or the style's bar
+height when the param is unset. The bar height is therefore the exact
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "strip height from param, else style"
+needs = ["C-286"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+height of the reserve in pixels. A rect lower than that is all reserve:
+the content has no height and the children are hidden.
+'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
+how = "a rect lower than the bar is all strip; tested"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+**Worked case.** The same area and style with a bar height of 20, root
+`tabbed` holding `a` and `b`, `a` active:
+
+| | rect |
+|---|---|
+| root container entry | x 0–1000, y 0–600 |
+| reserve | x 0–1000, y 0–20 |
+| tile of `a` and of `b` | x 0–1000, y 20–600 |
+| border box of each | x 5–995, y 25–595 |
+| window rect of each | x 8–992, y 28–592 |
+
+`b` is hidden and has the same window rect as `a`.
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "worked case value for value"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-04", heading = "Layout with a style" }
+quote = '''
+- A reserve is exactly as high as the bar height, or as high as its
+  container's rect when that is lower.
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "strip exactly the bar height, or the rect when lower"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+The plan stays the one published geometry (ADR-004 §6). It becomes a
+struct with three parts.
+
+```lisp
+(defstruct plan
+  (windows '())     ; ((window . placement) ...) in tree order: today's alist
+  (containers '())  ; one container entry per container with children, in tree pre-order
+  (style nil))      ; the style the plan was evaluated with
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "plan struct with windows, frames, style"
+needs = ["C-280"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+(defstruct container-entry
+  container       ; the container, for its rule, params and children
+  rect            ; its rect, rounded edge by edge like a tile
+  reserve         ; its reserve, rounded, or nil
+  visible-p       ; inherited: its parent is visible and placed it visible
+  active)         ; its active child
+```
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-04/EX-2"]
+how = "frame struct; strip filled by reserves"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+Every slot is read-only. `(make-plan)` is the **empty plan**: no
+window entries, no container entries, no style. It yields no operations
+and no chrome.
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-06/EX-5"]
+how = "read-only slots; empty plan yields no operations and no chrome"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **A container entry's container is not an identity.** Edits replace
+  containers, so the container in a container entry is good for reading
+  that plan's tree and for nothing across plans (DEC-035). Chrome keys
+  do not use it (§ Desired chrome).
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "bar keys are ordinals; containers used within one plan only"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **Visibility is inherited**, for container entries as for window
+  entries: a container entry is visible when its parent's entry is and
+  its parent's rule placed it visible. The root's entry is visible.
+'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "inherited visibility; tested under a hidden overlay child"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+- **An empty container has no container entry.** Its rule and its
+  reserve are not called, as today. Only the root can be empty, so an
+  empty desktop shows no tab bar. (Agent's choice; DEC-035 says only "root included".)
+'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "no frame for an empty root; rule not called"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-05", heading = "The plan" }
+quote = '''
+The slot is named `containers`, as DEC-035 words it. Its elements are
+container entries, not containers.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "slot named frames"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+```lisp
+(desired-chrome plan size-of label-of focused) → chrome items
+;; = (append (ring-strips plan size-of focused)
+;;           (tab-bars plan label-of focused))
+
+(defstruct chrome-item key origin width height picture)
+```
+'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-5"]
+how = "chrome-item struct; desired-chrome appends ring strips and bars"
+needs = ["C-291"]
+gated_by = ["PHASE-05/EN-1", "PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| part | form | example |
+|---|---|---|
+| key | `(:ring window edge)` or `(:bar n)` | `(:ring #<window> :top)` |
+| origin | `(:window window dx dy)` or `(:screen x y)` | `(:screen 5 5)` |
+| width, height | positive integers | `990`, `22` |
+| picture | a list of steps, painted in order | below |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "key, anchor, size and picture forms"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Step coordinates are integers relative to the chrome item's top-left
+corner.
+A `:text` step draws `string` on one line, starting at the left of its
+rect, centred vertically, and clipped to the rect.
+'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-08/EX-2"]
+how = "integer item-relative coordinates; text one line, left, centred, clipped"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Chrome items hold only symbols, integers, strings and windows, so two
+items are the same when their parts are `equal`. `equal` compares
+strings with case and windows by identity, which is what redraw detection needs
+(DEC-041's note). An item with no area is never returned.
+'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-07/EX-2"]
+how = "items compare with equal; case-only title change draws; no item without area"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- **Picture.** One `:fill` per ring that crosses the strip: the ring's
+  band at its distance from the window, in the ring's focused colour
+  when the window is `focused`, else its unfocused colour. A ring with
+  zero width or a transparent colour gives no step. With `T` = 0 a
+  window has no strips.
+'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+how = "one fill per ring; focus colours; no step for zero width or transparent; T = 0 no strips"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- **Origin.** A decoration is placed by an offset from the window's
+  top-left corner, and the window is centred in its rect by the size it
+  reported (`align`). The strip must sit on the planned ring box, so its
+  offset is the strip's planned position minus the window's actual
+  position. That is the only use of `size-of` (DEC-050).
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "offset = planned position minus actual (align) position"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+  A client that took the proposed size has `cx` = `cy` = 0. A smaller
+  one is centred and its rings stay on the planned box, with a band of
+  background between ring and window. A client resize changes origins
+  only, so it costs moves and no redraw.
+'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-07/EX-2"]
+how = "smaller client offsets tested; client resize gives four moves"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+Every container entry that is visible and has a reserve with area gets
+one tab bar, when the bar has area. Let `before` and `after` be the gap shares, `r`
+the width of the innermost ring (the **inner ring**) and `O` the
+reserved ring width outside it (the **outer band**; 2 in the default
+style).
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "one bar per visible frame with a strip with area"
+needs = ["C-286", "C-292"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**Rect.** The bar is the reserve moved in by the gap shares on its
+left, top and right, and extended at the bottom to the top of the
+inner ring of the windows below:
+
+```
+x: reserve left + before   to   reserve right − after
+y: reserve top + before    to   reserve bottom + before + O,
+                                but no lower than container bottom − after
+```
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "bar rect formula"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+The bar never leaves its container's rect inset by the gap shares, so
+it cannot reach a sibling of that container. In a container only as
+high as its reserve, the bar is the reserve inset on all four sides,
+and there is no outer band.
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "bar inside its frame inset by the shares; short-pane test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**What is under a bar gives way.** Only a bar's own descendants give
+way to it: the windows and the bars of the `tabbed` containers inside
+the bar's container. Among them, a window whose border box top lies on
+the bar's `reserve bottom + before` draws no reserved ring outside its
+inner ring on its top strip. A descendant bar whose planned top lies there starts
+`O` lower and draws no outer rings on its top. In both cases the upper
+bar fills the band, and one inner-ring line separates the two (DEC-040).
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "descendant windows and bars give way"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+The test reads only the plan: descent from the containers in the
+container entries, and position from the rects. A window outside the
+container never gives way, even when its border box happens to start on
+the same row.
+'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = "decided from the plan; outside window does not give way (tested)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+1. The outer rings along the top, left and right edges, in their
+   focused colours when the bar's container holds `focused`, else their
+   unfocused colours.
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "outer rings top, left, right; colour by container holding focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| tab state | when | style slot |
+|---|---|---|
+| focused | the container's active child, and the container holds `focused` | `tab-focused` |
+| active | the container's active child otherwise | `tab-active` |
+| inactive | every other child | `tab-inactive` |
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "three tab states and their slots"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A container child's label is the label of its **active descendant**:
+  follow each container's active child, read from that container's
+  entry in this plan, until a window is reached. When the container
+  holds `N` other windows, ` +N` follows.
+'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "container child: active descendant plus \" +N\""
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- A tab bar's key is `(:bar n)`: it is the `n`-th bar returned, counting
+  from 0 in the order of the container entries (DEC-042). Containers
+  have no identity across edits (IMP-029). The key cannot make chrome
+  wrong, because a chrome item is a complete value; it only decides how
+  much an edit redraws.
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "(:bar n) in frame order; ordinals tested"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+| | x | y |
+|---|---|---|
+| reserve | 0–1000 | 0–20 |
+| tab bar `(:bar 0)` | 5–995 | 5–27 |
+| border box of `a` | 5–495 | 25–595 |
+| border box of `b` | 505–995 | 25–595 |
+| window rect of `a` | 8–492 | 28–592 |
+| border box of `c` (hidden) | 5–995 | 25–595 |
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "worked example table value for value"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+- `a`, `b` and `c` each have a border box top at y = 25, which is the
+  reserve bottom (20) plus `before` (5), so all three give way: their top
+  strips draw only the inner ring, on row 27. Rows 25 and 26 belong to
+  the bar.
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "a, b, c give way; top strips inner ring only on row 27"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-06", heading = "Desired chrome" }
+quote = '''
+**Nested bars.** Were `c` a `tabbed` container and the active child, its
+container entry would have the rect x 0–1000, y 20–600 and a reserve at
+y 20–40. Its bar's planned top is 25, on the first bar's
+`reserve bottom + before`, so it
+gives way: it spans y 27–47 and draws no outer rings on its top. The
+two bars meet at y = 27 with one inner-ring line between them.
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "nested bars case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+| the key is | and | operation |
+|---|---|---|
+| live, not desired | | `(:destroy key)` |
+| desired, not live | | `(:create item)` |
+| both | width, height or picture differs | `(:draw item)` |
+| both | only the origin differs | `(:move item)` |
+| both | nothing differs | none |
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "operation table; each row tested"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+- **A draw carries the origin too.** `(:draw item)` means: make the
+  surface show this chrome item at this item's origin. The applier
+  never moves a surface without its new content (DEC-051). `:move` is
+  for an item whose content is already right.
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-10/EX-3"]
+how = "draw carries the anchor; the applier places before it emits"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reconcile" }
+quote = '''
+- **There is no hide.** A hidden window keeps its strips desired and
+  live, and river hides them. A tab bar of a container that is no
+  longer visible is not desired; the later bars take lower ordinals, so the
+  count of bar surfaces falls by one and the rest are redrawn or moved
+  (DEC-042, DEC-043).
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "no hide; hidden frame has no bar; later ordinals shift"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+(defstruct chrome-surface
+  item          ; the chrome item it shows: what chrome-operations sees as live
+  surface       ; wl_surface
+  role          ; river_decoration_v1 or river_shell_surface_v1
+  node          ; river_node_v1 of a shell surface, else nil
+  buffer        ; the buffer it shows
+  retired)      ; replaced buffers river has not released yet
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "chrome-surface struct"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+bar is a shell surface with a node. `session` binds `wl_compositor` and
+`wl_shm` at connect and destroys them at teardown, after
+`destroy-all-chrome` has destroyed the live chrome and the `unmapped`
+list.
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "globals destroyed after the live chrome at teardown"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+(emit-buffer chrome-surface buffer width height)
+;; attach, damage, sync_next_commit, commit: in that order, with
+;; nothing else between. The only place sync_next_commit is sent.
+;; With no BUFFER it sends wl_surface.attach with a null buffer, and no
+;; damage. The null attach unmaps the surface when the commit takes
+;; effect, and it replaces an attach left pending by a failed emit.
+```
+'''
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-8"]
+how = "emit-buffer order and sole sync sender; ordering checked on the connection"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+| operation | steps |
+|---|---|
+| `(:destroy key)` | unmap: emit with no buffer, a null attach; drop the key; put the surface on the `unmapped` list |
+| `(:create item)` | prepare; create the surface and its role (a tab bar also gets an empty input region); place it; emit; record |
+| `(:move item)` | place it; record the item |
+| `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
+'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "the operation steps"
+needs = ["C-152", "C-322", "C-317"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Removal is in two steps.** River's protocol makes a surface commit
+part of the frame only through `sync_next_commit`; the destroy requests
+are not rendering state and may take effect at once. A surface destroyed
+in a render sequence could therefore vanish one frame before the windows
+move, which REQ-022 forbids. So a surface that is on screen is first
+unmapped by a synced commit of a null attach, which takes effect with
+the rest of the frame. Its objects and buffers are destroyed at the start of
+the next render sequence's chrome step, when nothing shows them. If no
+render follows, they wait, unmapped; teardown destroys them. A surface
+that never committed a buffer is destroyed at once.
+'''
+satisfied_by = ["PHASE-10/EX-3", "PHASE-10/EX-6", "PHASE-10/EX-1", "PHASE-10/EX-7"]
+how = "unmap now, destroy next render, teardown; observed in the headless test"
+needs = ["C-322"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+"Place" is `set_offset` for a `(:window …)` origin and `set_position` on
+the node for a `(:screen …)` origin. "Record" stores the item in the
+live table, and happens last: the table never claims content that was
+not committed.
+'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "place and record"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+"Remove the live item" is the two-step removal above: an emit with no
+buffer, whose null attach also replaces an attach left pending by the
+failed emit,
+then the `unmapped` list; the key leaves the live table. If that emit
+fails too, the surface is destroyed at once. It may then vanish one
+frame early, which is better than a stale item or a lost session. Other
+operations proceed. The item is then absent, never stale or misplaced.
+'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "remove the live item; destroy at once if that emit fails"
+needs = ["C-324"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+**Closed windows.** In the manage sequence, `reap-closed-windows` calls
+`destroy-window-chrome` before it destroys the window's own objects.
+`destroy-window-chrome` destroys the window's ring strips without
+unmapping them first: river has already taken the window and its
+decorations off screen. As it destroys each surface, it removes that
+key from the live table. The next render then has nothing live for that
+window.
+'''
+satisfied_by = ["PHASE-10/EX-6", "PHASE-10/EX-7"]
+how = "reap destroys strips first without unmap; the headless test closes a window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+`*style*`, `set-style`, `make-style`, `make-ring`, the style readers
+and `tabbed` join the facade's exports. The README gains a section on
+configuration.
+'''
+satisfied_by = ["PHASE-09/EX-5", "PHASE-01/EX-6", "PHASE-11/EX-1"]
+how = "facade exports; README configuration section"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `plan-literal` and `is-plan` gain a container entries part and
+  compare the style.
+- `chrome-literal` and `is-chrome`: chrome items as readable forms, with
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "plan literals gain frames and style"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+- `plan-literal` and `is-plan` gain a container entries part and
+  compare the style.
+- `chrome-literal` and `is-chrome`: chrome items as readable forms, with
+  windows named as in tree literals.
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "chrome-literal and is-chrome"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| reserve | `tabbed` reserve and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "reserve cases; invalid result gives the empty plan via invalid-placements"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| container entries | pre-order; rects; inherited visibility; active child; no container entry for an empty root |
+'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "frames cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| tab bars | rect from the reserve; a `tabbed` pane only as high as its reserve, above a sibling: the bar stays inside its container's rect and the sibling's top strip is complete; no bar for a reserve without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden container |
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "tab bar cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+| keys | bar ordinals follow the order of the container entries |
+'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "ordinals follow frame order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+3. A failure is injected once at each of four points: in
+   `prepare-buffer`; after the attach inside `emit-buffer` on a create;
+   after the attach inside `emit-buffer` on a redraw; after
+   `emit-buffer` returns on a redraw. Each time the chrome item is
+   absent from the live table, the WM warns and stays connected. A live surface is
+'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "step 3: four injection points; absent, warned, connected"
+needs = ["C-163"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-10", heading = "Verification" }
+quote = '''
+   absent from the live table, the WM warns and stays connected. A live surface is
+   unmapped in that render and destroyed in the next; river accepts
+   both, for a decoration and for a shell surface. The test observes the
+'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "unmapped then destroyed, for a decoration and a shell surface (the two redraw injections)"
+needs = ["C-163"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/builtin-rules.lisp` | add `tabbed`, `tab-reserve` and the `tabbed` traits |
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "tabbed, tab-strip, traits"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/model/plan.lisp` | `plan` and `container-entry` structs; `evaluate` takes a style, insets the area, applies reserves, collects container entries; `leaf-placement` insets; add `border-box`; the readers use `plan-windows` |
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-03/EX-2", "PHASE-04/EX-2"]
+how = "plan.lisp changes across three phases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, `destroy-window-chrome`, `destroy-all-chrome`; the last two and `apply-chrome` are the only writers of the live table |
+'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5", "PHASE-10/EX-6"]
+how = "wm/chrome.lisp contents incl. window chrome and all-chrome destruction"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` calls `destroy-window-chrome` first; `render` applies chrome and restacks the bars |
+'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-10/EX-1", "PHASE-10/EX-6"]
+how = "wm.lisp changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; at teardown, `destroy-all-chrome`, then the globals |
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "session binds and tears down"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+| ADR-004 §6 and CPT-004 | the plan is a struct of window entries, container entries and the style, against SL-004's revised text |
+'''
+satisfied_by = []
+how = "owed at reconciliation"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "ADR-004 §6 and CPT-004 revision: written at /reconcile, not in a phase"
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Agent's choices not fixed by a decision,** each cheap to change:
+  the colour, font and padding formats and the default style's values
+  (§ Style); the struct name `container-entry` and no container entry
+  for an empty container (§ The plan); the label inset of half the font
+  size (§ Desired chrome); tab bars stacked above every window (§ Drawing);
+  the label of a window with no title (§ Windows).
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-06/EX-2", "PHASE-09/EX-1", "PHASE-10/EX-6"]
+how = "each agent's choice realised where its section lands"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Inference to confirm in the headless test:** river releases a
+  replaced wl_shm buffer; a buffer may be destroyed right after its
+  surface; a synced commit of a null attach unmaps a decoration, as the
+  prototype saw it unmap a shell surface (§ Drawing).
+'''
+satisfied_by = ["PHASE-10/EX-10"]
+how = "notes record what the headless run showed for each inference"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "the test sees a null synced commit on a decoration accepted, not seen to unmap; EX-10 records which"
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+- **Accepted risks:** clients with only client-side decoration keep
+  their title bars (DEC-046). After a drawing fault a chrome item can stay
+  absent in an idle session (DEC-051). A window larger than its tile
+  overflows it, and its rings stay on the planned box (DEC-050).
+'''
+satisfied_by = ["PHASE-09/EX-2", "PHASE-10/EX-4", "PHASE-05/EX-3"]
+how = "accepted risks realised as designed: use_ssd only; absent after a fault; rings on the planned box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+`destroy-window-chrome` removes a window's keys as it
+  destroys their surfaces. `destroy-all-chrome` empties the table at
+  teardown.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- **applier → live.** Three functions of the applier, in
+  `src/wm/chrome.lisp`, write the live table, and nothing else does:
+  `apply-chrome`, `destroy-window-chrome` and `destroy-all-chrome`.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+;; With no BUFFER it sends wl_surface.attach with a null buffer, and no
+;; damage. The null attach unmaps the surface when the commit takes
+;; effect, and it replaces an attach left pending by a failed emit.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+As it destroys each surface, it removes that
+key from the live table.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-08", heading = "Drawing and the render sequence" }
+quote = '''
+`destroy-all-chrome` has destroyed the live chrome and the `unmapped`
+list.
+'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-351"
+kind = "explicit"
+source = { section = "sec-09", heading = "Windows and configuration" }
+quote = '''
+and `tabbed` join the facade's exports.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-11", heading = "Code impact" }
+quote = '''
+the last two and `apply-chrome` are the only writers of the live table'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "added by the design revision (run rev 61); the planner fills it"
+
+[[variance]]
+commitment = "C-04"
+class = "intent"
+change = "reserved strip → reserve; tab bar shows one tab per child"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-265"
+
+[[variance]]
+commitment = "C-07"
+class = "intent"
+change = "reserves tab strips → applies reserves"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-266"
+
+[[variance]]
+commitment = "C-08"
+class = "intent"
+change = "rename anchor → origin (position → origin)"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-267"
+
+[[variance]]
+commitment = "C-10"
+class = "intent"
+change = "restated: three named writers of the live table (apply-chrome, destroy-window-chrome, destroy-all-chrome); destroy-* effects added"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-268"
+
+[[variance]]
+commitment = "C-21"
+class = "intent"
+change = "ring colours active/inactive → focused/unfocused"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-269"
+
+[[variance]]
+commitment = "C-24"
+class = "intent"
+change = "rename frame → container entry and rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-270"
+
+[[variance]]
+commitment = "C-25"
+class = "intent"
+change = "rename frame → container entry and rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-271"
+
+[[variance]]
+commitment = "C-26"
+class = "intent"
+change = "rename frame → container entry and rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-272"
+
+[[variance]]
+commitment = "C-28"
+class = "intent"
+change = "rename anchor → origin; item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-273"
+
+[[variance]]
+commitment = "C-29"
+class = "intent"
+change = "rename anchor → origin; item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-274"
+
+[[variance]]
+commitment = "C-30"
+class = "intent"
+change = "rename anchor → origin; item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-275"
+
+[[variance]]
+commitment = "C-32"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-276"
+
+[[variance]]
+commitment = "C-33"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-277"
+
+[[variance]]
+commitment = "C-34"
+class = "intent"
+change = "reserved strip → reserve; strip now always means ring strip"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-278"
+
+[[variance]]
+commitment = "C-36"
+class = "intent"
+change = "ring slots active/inactive → focused/unfocused"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-279"
+
+[[variance]]
+commitment = "C-37"
+class = "intent"
+change = "reserved strip → reserve; tab slot comments say container, not frame"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-280"
+
+[[variance]]
+commitment = "C-40"
+class = "intent"
+change = "reserves a strip → reserves space"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-50"
+class = "intent"
+change = "inactive → unfocused colour"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-282"
+
+[[variance]]
+commitment = "C-64"
+class = "intent"
+change = "strip → reserve in the reserve trait signature"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-283"
+
+[[variance]]
+commitment = "C-65"
+class = "intent"
+change = "frame → container entry; strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-284"
+
+[[variance]]
+commitment = "C-66"
+class = "intent"
+change = "1-pixel strip → 1-pixel reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-285"
+
+[[variance]]
+commitment = "C-70"
+class = "intent"
+change = "tab-strip → tab-reserve; strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-286"
+
+[[variance]]
+commitment = "C-71"
+class = "intent"
+change = "rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-287"
+
+[[variance]]
+commitment = "C-72"
+class = "intent"
+change = "rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-288"
+
+[[variance]]
+commitment = "C-74"
+class = "intent"
+change = "root frame → root container entry; reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-289"
+
+[[variance]]
+commitment = "C-79"
+class = "intent"
+change = "rename reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-290"
+
+[[variance]]
+commitment = "C-81"
+class = "intent"
+change = "plan slot frames → containers; frame → container entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-291"
+
+[[variance]]
+commitment = "C-82"
+class = "intent"
+change = "struct frame → container-entry; slot strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-292"
+
+[[variance]]
+commitment = "C-83"
+class = "intent"
+change = "frames → container entries; windows → window entries"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-293"
+
+[[variance]]
+commitment = "C-84"
+class = "intent"
+change = "rename frame → container entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-294"
+
+[[variance]]
+commitment = "C-85"
+class = "intent"
+change = "rename frame → container entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-295"
+
+[[variance]]
+commitment = "C-87"
+class = "intent"
+change = "rename frame → container entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-296"
+
+[[variance]]
+commitment = "C-92"
+class = "intent"
+change = "slot name: frames → containers, as DEC-035 words it (repair)"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-297"
+
+[[variance]]
+commitment = "C-93"
+class = "intent"
+change = "chrome-item slot anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-298"
+
+[[variance]]
+commitment = "C-95"
+class = "intent"
+change = "rename anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-299"
+
+[[variance]]
+commitment = "C-97"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-300"
+
+[[variance]]
+commitment = "C-98"
+class = "intent"
+change = "items → chrome items"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-301"
+
+[[variance]]
+commitment = "C-101"
+class = "intent"
+change = "ring colours active/inactive → focused/unfocused"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-302"
+
+[[variance]]
+commitment = "C-102"
+class = "intent"
+change = "rename anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-303"
+
+[[variance]]
+commitment = "C-104"
+class = "intent"
+change = "anchors → origins"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-304"
+
+[[variance]]
+commitment = "C-105"
+class = "intent"
+change = "frame → container entry; reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-305"
+
+[[variance]]
+commitment = "C-106"
+class = "intent"
+change = "strip → reserve; frame → container"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-306"
+
+[[variance]]
+commitment = "C-107"
+class = "intent"
+change = "frame → container; strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-307"
+
+[[variance]]
+commitment = "C-109"
+class = "intent"
+change = "strip → reserve; descendant frames → bars of tabbed containers"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-308"
+
+[[variance]]
+commitment = "C-110"
+class = "intent"
+change = "frames → container entries"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-309"
+
+[[variance]]
+commitment = "C-111"
+class = "intent"
+change = "active/inactive → focused/unfocused colours"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-310"
+
+[[variance]]
+commitment = "C-115"
+class = "intent"
+change = "frame → container"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-311"
+
+[[variance]]
+commitment = "C-118"
+class = "intent"
+change = "frame → entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-312"
+
+[[variance]]
+commitment = "C-121"
+class = "intent"
+change = "frame order → order of the container entries; item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-313"
+
+[[variance]]
+commitment = "C-123"
+class = "intent"
+change = "reserved strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-314"
+
+[[variance]]
+commitment = "C-125"
+class = "intent"
+change = "strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-315"
+
+[[variance]]
+commitment = "C-129"
+class = "intent"
+change = "frame → container entry; strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-316"
+
+[[variance]]
+commitment = "C-132"
+class = "intent"
+change = "rename anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-317"
+
+[[variance]]
+commitment = "C-134"
+class = "intent"
+change = "rename anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-318"
+
+[[variance]]
+commitment = "C-135"
+class = "intent"
+change = "frame → container"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-319"
+
+[[variance]]
+commitment = "C-147"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-320"
+
+[[variance]]
+commitment = "C-150"
+class = "intent"
+change = "teardown order: wl_compositor and wl_shm destroyed after destroy-all-chrome has destroyed the live chrome and the unmapped list"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-321"
+
+[[variance]]
+commitment = "C-153"
+class = "intent"
+change = "emit-buffer with no buffer sends wl_surface.attach with a null buffer; replaces a pending attach (repair)"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-322"
+
+[[variance]]
+commitment = "C-157"
+class = "intent"
+change = "destroy step: emit with no buffer, a null attach"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-323"
+
+[[variance]]
+commitment = "C-158"
+class = "intent"
+change = "unmapped by a synced commit of a null attach"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-324"
+
+[[variance]]
+commitment = "C-159"
+class = "intent"
+change = "rename anchor → origin"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-325"
+
+[[variance]]
+commitment = "C-165"
+class = "intent"
+change = "null attach replaces a pending attach (wording)"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-326"
+
+[[variance]]
+commitment = "C-176"
+class = "intent"
+change = "closed windows: reap-closed-windows calls destroy-window-chrome, which removes keys from the live table (repair)"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-327"
+
+[[variance]]
+commitment = "C-188"
+class = "intent"
+change = "tabbed joins the facade's exports"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-328"
+
+[[variance]]
+commitment = "C-192"
+class = "intent"
+change = "frames part → container entries part"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-329"
+
+[[variance]]
+commitment = "C-193"
+class = "intent"
+change = "items → chrome items"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-330"
+
+[[variance]]
+commitment = "C-197"
+class = "intent"
+change = "strip → reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-331"
+
+[[variance]]
+commitment = "C-199"
+class = "intent"
+change = "frames → container entries"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-332"
+
+[[variance]]
+commitment = "C-201"
+class = "intent"
+change = "strip → reserve; frame → container"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-333"
+
+[[variance]]
+commitment = "C-203"
+class = "intent"
+change = "frame order → order of the container entries"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-334"
+
+[[variance]]
+commitment = "C-217"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-335"
+
+[[variance]]
+commitment = "C-218"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-336"
+
+[[variance]]
+commitment = "C-229"
+class = "intent"
+change = "tab-strip → tab-reserve"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-337"
+
+[[variance]]
+commitment = "C-230"
+class = "intent"
+change = "frame → container-entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-338"
+
+[[variance]]
+commitment = "C-235"
+class = "intent"
+change = "names destroy-window-chrome and destroy-all-chrome; the last two and apply-chrome are the only live-table writers"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-339"
+
+[[variance]]
+commitment = "C-237"
+class = "intent"
+change = "reap-closed-windows calls destroy-window-chrome first"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-340"
+
+[[variance]]
+commitment = "C-239"
+class = "intent"
+change = "teardown: destroy-all-chrome, then the globals"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-341"
+
+[[variance]]
+commitment = "C-256"
+class = "intent"
+change = "frames → container entries"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-342"
+
+[[variance]]
+commitment = "C-260"
+class = "intent"
+change = "slot name plan-frames → struct name container-entry; frame → container entry"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-343"
+
+[[variance]]
+commitment = "C-261"
+class = "intent"
+change = "synced commit with no buffer → commit of a null attach"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-344"
+
+[[variance]]
+commitment = "C-262"
+class = "intent"
+change = "item → chrome item"
+basis = "design revision, run rev 61: terminology (user-agreed 2026-12-04) and RV-018 F-1, F-2, RV-019 F-8 wording"
+phase = "plan"
+retires = true
+successor = "C-345"
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
