@@ -588,6 +588,84 @@ work, NIL when the key had none."
       (is (null (seat-switch seat)))
       (is (equal '(a b c) (seat-focus-history seat))))))
 
+;;; The switcher commands. *SWITCHER-KEYMAP* is bound to a test keymap; only
+;;; the trait test reads the shipped trait.
+
+(defmacro with-test-switcher (&body body)
+  "Run BODY with the test cancel keys, a test root and *SWITCHER-KEYMAP* bound to
+an on-release keymap, never the shipped ones (the root is let-bound as the
+neighbouring tests do)."
+  `(with-test-cancel-keys
+     (let ((*root-keymap* (test-keymap))
+           (*switcher-keymap* (empty-keymap :exit '(:release "Super"))))
+       ,@body)))
+
+(test switch-window-declares-switcher-keymap
+  "The one test about code, not config: the symbol the trait names (DEC-061)."
+  (is (eq '*switcher-keymap* (entered-keymap 'switch-window))))
+
+(test switch-window-with-fewer-than-two-windows-changes-nothing
+  (with-test-switcher
+    (dolist (history '(() (a)))
+      (let ((seat (apply #'make-focused-seat :seat-proxy history)))
+        (let ((*seat* seat))
+          (is (null (switch-window))))
+        (is (eq '*root-keymap* (seat-keymap seat)) "history ~S left root" history)
+        (is (null (seat-switch seat)))
+        (is (equal history (seat-focus-history seat)))))
+    (is (null (run-command (make-test-wm :seats '()) #'switch-window)))))
+
+(test switch-window-enters-the-switcher-with-a-pending-switch
+  (with-test-switcher
+    (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
+      (let ((*seat* seat))
+        (switch-window))
+      (is (eq '*switcher-keymap* (seat-keymap seat)))
+      (is (eq 'b (switch-candidate (seat-switch seat))))
+      (is (eq 'b (seat-focus seat)))
+      (is (equal '(b a c) (seat-focus-history seat)))
+      ;; the stored history was never written
+      (leave-mode seat)
+      (is (equal '(a b c) (seat-focus-history seat))))))
+
+(test switch-window-fast-tap-toggles
+  "Super known and already up: SWITCH-WINDOW enters and commits at once, so the
+seat is back at root with the previous window stored first."
+  (with-test-switcher
+    (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
+      (setf (seat-known seat) *super*
+            (seat-modifiers seat) 0)
+      (let ((*seat* seat))
+        (switch-window))
+      (is (eq '*root-keymap* (seat-keymap seat)))
+      (is (null (seat-switch seat)))
+      (is (equal '(b a c) (seat-focus-history seat)) "the toggle was not stored"))))
+
+(test switch-next-and-switch-previous-move-the-pending-switch
+  (with-test-cancel-keys
+    (let* ((seat (seat-in-mode '*test-keymap* :history '(a b c)
+                                              :switch (start-switch '(a b c))))
+           (*seat* seat))
+      (switch-next)
+      (is (eq 'c (switch-candidate (seat-switch seat))))
+      (is (eq 'c (seat-focus seat)))
+      (switch-previous)
+      (is (eq 'b (switch-candidate (seat-switch seat))))
+      (switch-previous)
+      (is (eq 'a (switch-candidate (seat-switch seat))) "the newest is position 0"))))
+
+(test switch-next-and-switch-previous-do-nothing-without-a-pending-switch
+  (with-test-cancel-keys
+    (let* ((seat (seat-in-mode '*test-keymap* :history '(a b c)))
+           (*seat* seat))
+      (is (null (switch-next)))
+      (is (null (switch-previous)))
+      (is (null (seat-switch seat)))
+      (is (equal '(a b c) (seat-focus-history seat))))
+    (let ((wm (make-test-wm :seats '())))
+      (is (null (run-command wm #'switch-next)))
+      (is (null (run-command wm #'switch-previous))))))
+
 (test leave-every-mode-returns-to-root
   (with-test-cancel-keys
     (let* ((*root-keymap* (test-keymap))

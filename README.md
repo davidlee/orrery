@@ -71,7 +71,12 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    orrery:*rules*
 ;;   Shift+w          cycle-root-rule: the same, for the root container
 ;;   Return           spawn-terminal (foot)
-;;   Tab              focus-last: the last-focused window (most recently used)
+;;   Tab              switch-window: hold Super, Tab steps back through the
+;;                    focus history, Shift+Tab forward, release commits (a tap
+;;                    toggles to the previous window)
+;;   Escape           passthrough: every key reaches the window until
+;;                    Super+Escape
+;;   (focus-last stays a command, unbound)
 ;;   Shift+q          close-window
 ;;   Shift+Return     promote: the focused window to first place
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind

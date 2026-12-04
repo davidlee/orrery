@@ -517,26 +517,25 @@ primary seat invokes); check the stored plan is the same object afterwards."
     ("Super+Next" focus-next) ("Super+Prior" focus-previous)
     ("Super+Shift+Next" swap-next) ("Super+Shift+Prior" swap-previous)
     ("Super+w" cycle-rule) ("Super+Shift+w" cycle-root-rule)
-    ("Super+Return" spawn-terminal) ("Super+Tab" focus-last)
+    ("Super+Return" spawn-terminal) ("Super+Tab" switch-window)
+    ("Super+Escape" *passthrough-keymap*)
     ("Super+Shift+q" close-window) ("Super+Shift+Return" promote))
-  "The design's default root keymap: (KEY-STRING COMMAND) for each binding.")
+  "The design's default root keymap: (KEY-STRING TARGET) for each binding, a
+command or a keymap variable.")
 
-(test default-keymap-is-the-designs-table
-  (let ((expected (mapcar (lambda (row) (cons (parse-key (first row)) (second row)))
-                          *default-bindings*)))
-    (is (= 34 (length expected)))
-    (is (= 34 (length (remove-duplicates (mapcar #'car expected) :test #'equalp)))
-        "the table binds a key twice")
-    (is (= 34 (length (keymap-keys *root-keymap*))))
-    (loop for (key . command) in expected
-          do (is (eq command (keymap-lookup *root-keymap* key))
-                 "~A should run ~S, not ~S" (key-string key) command
-                 (keymap-lookup *root-keymap* key)))
-    (dolist (key (keymap-keys *root-keymap*))
-      (is (member key expected :key #'car :test #'equalp)
-          "~A is bound but not in the table" (key-string key)))
-    (dolist (row *default-bindings*)
-      (is (fboundp (second row)) "~S is not a command" (second row)))))
+(test default-table-names-commands
+  "The table, built into a keymap of the test's own (as defkeymap or bind
+would), has 35 distinct keys, each looking up its row's target, and each target
+is a command or a defined variable. No shipped keymap is read."
+  (let ((keymap (apply #'test-keymap (apply #'append *default-bindings*))))
+    (is (= 35 (length *default-bindings*)))
+    (is (= 35 (length (keymap-keys keymap))) "the table binds a key twice")
+    (loop for (key-string target) in *default-bindings*
+          do (is (eq target (lookup keymap key-string))
+                 "~A should run ~S, not ~S" key-string target
+                 (lookup keymap key-string))
+             (is (or (fboundp target) (boundp target))
+                 "~S is neither a command nor a defined variable" target))))
 
 ;;; set-style, with orrery not running
 

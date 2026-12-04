@@ -243,18 +243,23 @@ takes effect without waiting on the mailbox."
         (is (equal (list (current-seat-proxy)) (recorded-seats))
             "recorded ~S" (recorded-seats))))))
 
-;;; The default root keymap, as the commands file installs it: no bind calls
-;;; here, so a missing or wrong default shows as a missing effect.
+;;; The commands the defaults bind, on keys this test sets itself: it does not
+;;; read the shipped root keymap (that table is checked by reading the commands
+;;; file). Super+Tab runs focus-last by name, which no shipped key reaches.
 
 (test default-keys
-  "The default bindings: Super+Return spawns a window (foot, counted: the
-window count is the one thing orrery can see of it); Super+Tab focuses the
-previous window; Super+Shift+q closes the focused one and focus falls back.
+  "The commands the defaults bind, on the test's own keys: Super+Return spawns
+a window (foot, counted: the window count is the one thing orrery can see of
+it); Super+Tab focuses the previous window; Super+Shift+q closes the focused
+one and focus falls back.
 
 Windows, oldest first: A and B record typed text; Super+Return adds the shell
 window C, which takes focus. History C B A. Super+Tab goes to B, a second
 Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
-  (with-saved-root-keymap
+  (with-saved-values (*root-keymap*)
+    (setf *root-keymap* (test-keymap "Super+Return" 'spawn-terminal
+                                     "Super+Tab" 'focus-last
+                                     "Super+Shift+q" 'close-window))
     (with-session (display)
       (wait-for-seat)
       (let ((file-a (spawn-recording-window))

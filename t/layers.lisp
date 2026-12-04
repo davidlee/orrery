@@ -197,8 +197,9 @@ reference in a higher layer's file, and files directly under src/, are not."
 (defparameter *facade-exports*
   '(start stop refresh call-in-wm spawn *wm*
     bind unbind defkeymap *root-keymap* parse-key invalid-key
-    enter-keymap leave-keymap *cancel-keys*
+    enter-keymap leave-keymap *cancel-keys* entered-keymap
     spawn-terminal close-window focus-last focus-next focus-previous
+    switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
     focus focus-left focus-right focus-up focus-down
     *entry-position* move move-left move-right move-up move-down

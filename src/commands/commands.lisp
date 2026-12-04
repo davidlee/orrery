@@ -56,6 +56,29 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
         (when window
           (focus-window seat window))))))
 
+(defun switch-window ()
+  "Start a pending switch on the current seat at its previous window, and
+enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
+  (let ((seat (current-seat)))
+    (when seat
+      (let ((switch (start-switch (seat-focus-history seat))))
+        (when switch
+          (enter-mode seat '*switcher-keymap* switch))))))
+
+(setf (entered-keymap 'switch-window) '*switcher-keymap*)
+
+(defun switch-next ()
+  "Move the current seat's pending switch to the next older window."
+  (let ((seat (current-seat)))
+    (when seat
+      (step-switch seat :next))))
+
+(defun switch-previous ()
+  "Move the current seat's pending switch one place newer, wrapping."
+  (let ((seat (current-seat)))
+    (when seat
+      (step-switch seat :previous))))
+
 (defun focus-next ()
   "Focus the window after the focused one in tree order, wrapping."
   (focus-in-tree-order :next))
@@ -213,7 +236,13 @@ DOCSTRING describes the family in terms of SIDE."
   "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
-;; Super+Tab is a placeholder: IMP-006's MRU switcher takes it over.
+(defkeymap (*switcher-keymap* :exit (:release "Super"))
+  ("Super+Tab" switch-next)
+  ("Super+Shift+Tab" switch-previous))
+
+(defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
+  ("Super+Escape" leave-keymap))
+
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
@@ -246,6 +275,7 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+Return" spawn-terminal)
-  ("Super+Tab" focus-last)
+  ("Super+Tab" switch-window)
   ("Super+Shift+q" close-window)
-  ("Super+Shift+Return" promote))
+  ("Super+Shift+Return" promote)
+  ("Super+Escape" *passthrough-keymap*))

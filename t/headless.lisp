@@ -861,6 +861,17 @@ its window. Return FILE, which gets typed text, and the window."
                 (error "No recording window appeared: the tree still holds ~D window~:P."
                        (length before))))))
 
+
+(defun spawn-recording-windows (count)
+  "Spawn COUNT recording windows, one after another, and wait until the last
+has the focus. Return ((file . window) ...), oldest first."
+  (let ((spawned (loop repeat count
+                       collect (multiple-value-bind (file window) (spawn-recording-window)
+                                 (cons file window)))))
+    (is-eventually (eq (cdr (car (last spawned))) (in-wm (seat-focus (current-seat))))
+                   "the newest window never took the focus")
+    spawned))
+
 (defun typed-text (file)
   "What has been typed into FILE so far, or \"\" when there is no file yet."
   (if (probe-file file) (uiop:read-file-string file) ""))

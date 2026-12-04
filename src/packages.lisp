@@ -215,6 +215,9 @@ mailbox and gate locks."))
    #:spawn-terminal #:close-window
    ;; focus
    #:focus-last #:focus-next #:focus-previous
+   ;; the switcher and passthrough
+   #:switch-window #:switch-next #:switch-previous
+   #:*switcher-keymap* #:*passthrough-keymap*
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
@@ -243,7 +246,9 @@ mailbox and gate locks."))
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; modes
-   #:enter-keymap #:leave-keymap #:*cancel-keys*
+   #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
+   #:switch-window #:switch-next #:switch-previous
+   #:*switcher-keymap* #:*passthrough-keymap*
    ;; rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
