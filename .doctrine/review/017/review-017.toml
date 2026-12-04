@@ -8,9 +8,169 @@ title = "design review of SL-005"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-005"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Cairo can fail while preparation appears to succeed"
+detail = """
+Raised by Codex (advisory read of sec-05..11 at run revision 46; relayed by the user). The draft lists the cairo drawing calls but no status checks. Codex called the pinned cairo with a 40000 x 1 image and a valid stride: it returned a non-null surface and context, both with INVALID_SIZE status. Without checking, the applier can commit blank pixels and record the item as live instead of taking the failure path. Proposed: check surface and context status during preparation; validate shared-memory dimensions and stride before the pool and buffer requests. Cites design sec-08 (painter, preparation).
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. Not reproduced here; the observation matches how cairo reports errors (a status on a non-null object), and Codex ran it against the pinned library. Design sec-08 at run revision 50: the bindings gain the surface and context status calls; paint reads the surface status after creation and the context status after creation and after the last step, and signals unless each is success; prepare-buffer checks width, height, stride and byte size before it allocates or sends anything. Sec-10 gains a painter case: a size cairo refuses signals and is not reported as painted.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. Not reproduced here; the observation matches how cairo reports errors (a status on a non-null object), and Codex ran it against the pinned library. Design sec-08 at run revision 50: the bindings gain the surface and context status calls; paint reads the surface status after creation and the context status after creation and after the last step, and signals unless each is success; prepare-buffer checks width, height, stride and byte size before it allocates or sends anything. Sec-10 gains a painter case: a size cairo refuses signals and is not reported as painted.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Buffer ownership skips a buffer attached before a failed commit"
+detail = """
+Raised by Codex (advisory read at run revision 46; relayed by the user). emit-buffer attaches before damage, sync and commit. A failure after attach leaves pending surface state, yet the ownership section says a buffer that never committed was never attached. On create, the surface and buffer may exist before there is a live-table entry. Proposed: the operation owns them explicitly until commit and recording succeed; test a failure after attach on create and on redraw. Cites design sec-08 (emission, ownership) and wl_surface.attach in wayland.xml.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. The sentence that a buffer which never committed was never attached was false for a failure inside emit-buffer. Design sec-08 at run revision 50: an operation owns the new buffer, and for a create the new surface, until it records; a cleanup table covers a failed create at any step, a draw failing before emit, a draw failing inside emit, and a move; a buffer attached but not committed is freed only after the pending attach is gone (surface destroyed, or replaced by the unmapping attach). If the unmapping emit also fails the surface is destroyed at once. Sec-10: the headless test injects a failure after the attach on a create and on a redraw.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted. The sentence that a buffer which never committed was never attached was false for a failure inside emit-buffer. Design sec-08 at run revision 50: an operation owns the new buffer, and for a create the new surface, until it records; a cleanup table covers a failed create at any step, a draw failing before emit, a draw failing inside emit, and a move; a buffer attached but not committed is freed only after the pending attach is gone (surface destroyed, or replaced by the unmapping attach). If the unmapping emit also fails the surface is destroyed at once. Sec-10: the headless test injects a failure after the attach on a create and on a redraw.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The headless test can pass with sync_next_commit omitted"
+detail = """
+Raised by Codex (advisory read at run revision 46; relayed by the user). Keeping attach and commit while dropping sync_next_commit can still produce buffer releases and leave the WM connected. The proposed negative control removes all of emit-buffer, so it misses this fault. The recovery step waits for a release without requiring the recreated buffer to be replaced or unmapped. Proposed: track the exact buffer, explicitly retire it, and check the sync and commit pairs on the real connection. That establishes request ordering; frame atomicity would still need a separate observation. Cites design sec-10 (headless river test).
+"""
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted; routed control because the doubt is whether the planned check notices the fault. Prose part fixed in design sec-10 at run revision 50: the recovery step notes the recreated item's buffer, replaces it by a tab switch, and waits for the release of that exact buffer. Not repaired in prose, for planning to place: the control. Incorrect candidate the check must reject: an emit-buffer that sends attach, damage and commit but no sync_next_commit. A second candidate: sync_next_commit sent on a surface with no commit before render_finish in a path that river does not punish in the test. The criterion must assert, by observing the requests orrery sends on the real river connection during the headless test, that every wl_surface commit on a chrome surface inside a render sequence is immediately preceded by sync_next_commit on that surface's role object, and that every sync_next_commit is followed by that commit before render_finish. The control is observed when the test fails with the first candidate installed. Constraint on the host phase: it must be the phase that lands the applier and the headless test together, and it needs a request observer in the test kit beside the existing event observer. This establishes request ordering only. That removal and window positions land in one frame stays untested, as sec-10 says; DEC-048 ruled out stored screenshots.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted; routed control because the doubt is whether the planned check notices the fault. Prose part fixed in design sec-10 at run revision 50: the recovery step notes the recreated item's buffer, replaces it by a tab switch, and waits for the release of that exact buffer. Not repaired in prose, for planning to place: the control. Incorrect candidate the check must reject: an emit-buffer that sends attach, damage and commit but no sync_next_commit. A second candidate: sync_next_commit sent on a surface with no commit before render_finish in a path that river does not punish in the test. The criterion must assert, by observing the requests orrery sends on the real river connection during the headless test, that every wl_surface commit on a chrome surface inside a render sequence is immediately preceded by sync_next_commit on that surface's role object, and that every sync_next_commit is followed by that commit before render_finish. The control is observed when the test fails with the first candidate installed. Constraint on the host phase: it must be the phase that lands the applier and the headless test together, and it needs a request observer in the test kit beside the existing event observer. This establishes request ordering only. That removal and window positions land in one frame stays untested, as sec-10 says; DEC-048 ruled out stored screenshots.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "An undersized tabbed pane can take its sibling's border"
+detail = """
+Raised by Codex (advisory read at run revision 46; relayed by the user). In a vertical split, give the upper tabbed pane 10 px. Its strip uses all 10 px. With a gap share of 4 and an outer band of 2 the bar draws through y=16 while the lower sibling's border box starts at y=14. The geometric giving-way rule then makes that unrelated sibling give way. The same formula draws a 2 px bar from a zero-height strip. Proposed: require positive strip area; apply the shared seam only to the bar's own visible descendants. Cites design sec-04 (reserve clamp) and sec-06 (bar geometry).
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted; the arithmetic was checked by hand against sec-06: bar bottom 10 + 4 + 2 = 16, sibling border box top 10 + 4 = 14, and the sibling matched the geometric seam test. Design sec-06 at run revision 50: a bar needs a reserved strip with area; its lower edge is no lower than the frame bottom minus the gap share, so a bar never leaves its own frame; only descendants of the bar's container give way, windows and nested tabbed frames alike. Sec-10 gains the undersized pane above a sibling, the strip without area, and a window outside the container on the seam row.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted; the arithmetic was checked by hand against sec-06: bar bottom 10 + 4 + 2 = 16, sibling border box top 10 + 4 = 14, and the sibling matched the geometric seam test. Design sec-06 at run revision 50: a bar needs a reserved strip with area; its lower edge is no lower than the frame bottom minus the gap share, so a bar never leaves its own frame; only descendants of the bar's container give way, windows and nested tabbed frames alike. Sec-10 gains the undersized pane above a sibling, the strip without area, and a window outside the container on the seam row.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "A display-only tab bar intercepts pointer input"
+detail = """
+Raised by Codex (advisory read at run revision 46; relayed by the user). The default input region covers the surface, so a bar drawn above an overflowing client takes pointer and touch events in the overlap. River routes them to the bar although orrery ignores them. The IDE-001 prototype already sets an empty input region for passive chrome. Cites design sec-08 (tab bars and the pointer) and prototype/render.lisp.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Design sec-08 at run revision 50: a tab bar is created with an empty input region, as the prototype's selection frame was, so pointer and touch events pass to what is below. Clicking tabs later means restoring a region.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Design sec-08 at run revision 50: a tab bar is created with an empty input region, as the prototype's selection frame was, so pointer and touch events pass to what is below. Clicking tabs later means restoring a region.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Partition property: the zero-style reference must use the padded area"
+detail = """
+Raised by Codex (advisory read at run revision 46; relayed by the user). The revised partition property pairs styled window entries with zero-style entries as tiles, but the zero-style reference must be evaluated over the already padded area. On a 100 px row with 10 px padding on each side the first equal tile is 40 px wide; the zero style over the original area gives 50 px. Reproduced by Codex in SBCL. Cites design sec-10 (properties).
+"""
+disposition = "fix-now"
+response = """
+Accepted. The zero style has no padding, so the reference evaluation must be given the padded area. Design sec-10 at run revision 50 says so in the partition property.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The zero style has no padding, so the reference evaluation must be given the padded area. Design sec-10 at run revision 50 says so in the partition property.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

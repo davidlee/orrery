@@ -555,8 +555,8 @@ outside it. The strips tile the ring box around the window rect:
 
 ### Tab bars
 
-Every frame that is visible and has a reserved strip gets one tab bar,
-when the bar has area. Let `before` and `after` be the gap shares, `r`
+Every frame that is visible and has a reserved strip with area gets one
+tab bar, when the bar has area. Let `before` and `after` be the gap shares, `r`
 the width of the innermost ring (the **inner ring**) and `O` the
 reserved ring width outside it (the **outer band**; 2 in the default
 style).
@@ -567,20 +567,30 @@ inner ring of the windows below:
 
 ```
 x: strip left + before   to   strip right − after
-y: strip top + before    to   strip bottom + before + O
+y: strip top + before    to   strip bottom + before + O,
+                              but no lower than frame bottom − after
 ```
+
+The bar never leaves its own frame's rect inset by the gap shares, so
+it cannot reach a sibling of its container. In a frame only as high as
+its strip, the bar is the strip inset on all four sides, and there is
+no outer band.
 
 **The lower edge** (user, 2026-12-04). The bar is a plain rectangle. It
 takes the outer band along its whole width, also over a gap between two
 windows below it; there its lower edge has no line. The picture does
 not depend on what is under the bar.
 
-**What is under a bar gives way.** A window whose border box top lies
-on a bar's `strip bottom + before`, within the bar's width, draws no
-reserved ring outside its inner ring on its top strip. A bar in that
-position starts `O` lower and draws no outer rings on its top. In both
-cases the upper bar fills the band, and one inner-ring line separates
-the two (DEC-040). The test is geometric and reads only the plan.
+**What is under a bar gives way.** Only a bar's own descendants give
+way to it: the windows and the `tabbed` frames inside the bar's
+container. Among them, a window whose border box top lies on the bar's
+`strip bottom + before` draws no reserved ring outside its inner ring
+on its top strip. A descendant bar whose planned top lies there starts
+`O` lower and draws no outer rings on its top. In both cases the upper
+bar fills the band, and one inner-ring line separates the two (DEC-040).
+The test reads only the plan: descent from the frames' containers, and
+position from the rects. A window outside the container never gives
+way, even when its border box happens to start on the same row.
 
 **Picture**, outside in:
 
@@ -754,7 +764,8 @@ Thin, as `xkb.lisp` is: foreign functions and constants, no policy.
 - **cairo:** an image surface over caller-owned memory (ARGB32), a
   context, source colour, rectangle, fill, clip, save and restore, the
   toy text calls (select font face, set size, font extents, move, show
-  text), flush and destroy.
+  text), flush and destroy, and the status of a surface and of a
+  context.
 - **shared memory:** `memfd_create`, `ftruncate`, `mmap`, `munmap`,
   `close`.
 
@@ -772,7 +783,15 @@ default constructor collides with a same-named function.
 
 `paint` is the one interpreter of pictures. It knows `:fill` and `:text`
 and signals an error for any other step. It creates and destroys its
-cairo objects itself, also when a step fails. It can be tested against
+cairo objects itself, also when a step fails.
+
+**Cairo reports failure as a status, not as a null pointer.** An image
+surface that cairo refuses, for example one wider than cairo's limit,
+comes back as a usable-looking object in an error state, and drawing on
+it does nothing. `paint` therefore reads the surface's status after
+creating it, and the context's status after creating it and again after
+the last step, and signals an error unless each is success. A context's
+error is sticky, so the last check covers every step. It can be tested against
 plain foreign memory with no compositor (DEC-048).
 
 Text uses cairo's toy API: the family and size from the step, the
@@ -818,9 +837,9 @@ therefore splits a draw (DEC-045):
 
 ```lisp
 (prepare-buffer wm item) → buffer
-;; Allocate shared memory, create the wl_buffer, paint the item's
-;; picture. Fallible. Sends no rendering state. On failure it frees
-;; what it allocated and signals.
+;; Check the size, allocate shared memory, create the wl_buffer, paint
+;; the item's picture. Fallible. Sends no rendering state. On failure
+;; it frees what it allocated and signals.
 
 (emit-buffer chrome-surface buffer width height)
 ;; attach, damage, sync_next_commit, commit: in that order, with
@@ -828,6 +847,11 @@ therefore splits a draw (DEC-045):
 ;; With no BUFFER it attaches none and sends no damage: the surface
 ;; is unmapped when the commit takes effect.
 ```
+
+`prepare-buffer` checks the item's width and height before it allocates
+or sends anything: positive integers, each within cairo's image limit,
+with a stride and a byte size that fit the pool request's signed 32-bit
+arguments.
 
 `emit-buffer` checks its arguments before the first request. The sync
 is the third request because the generated request wrappers do work of
@@ -842,7 +866,7 @@ their own, and only the commit may follow the sync.
 | operation | steps |
 |---|---|
 | `(:destroy key)` | unmap: emit with no buffer; drop the key; put the surface on the `unmapped` list |
-| `(:create item)` | prepare; create the surface and its role; place it; emit; record |
+| `(:create item)` | prepare; create the surface and its role (a tab bar also gets an empty input region); place it; emit; record |
 | `(:move item)` | place it; record the item |
 | `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
 
@@ -863,9 +887,24 @@ live table, and happens last: the table never claims content that was
 not committed.
 
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
-handler. When one fails, the applier warns, removes that item's surface
-if it has one (unmapped in step with the frame, as any removal), and
-drops its key from the live table. Other operations proceed. The item is then absent, never stale or misplaced.
+handler, and **owns what it made until it records**: the new buffer,
+and for a create the new surface. Nothing else refers to them before
+then. When an operation fails, the applier warns and cleans up by where
+the item stood:
+
+| failed operation | cleanup |
+|---|---|
+| create, at any step | destroy the new surface and its role at once, then free the new buffer. The surface never committed a buffer, so it was never on screen; destroying it discards an attach that was pending. |
+| draw, before `emit-buffer` | free the new buffer; remove the live item |
+| draw, inside `emit-buffer` | remove the live item; then free the new buffer |
+| move | remove the live item |
+
+"Remove the live item" is the two-step removal above: an emit with no
+buffer, which also replaces an attach left pending by the failed emit,
+then the `unmapped` list; the key leaves the live table. If that emit
+fails too, the surface is destroyed at once. It may then vanish one
+frame early, which is better than a stale item or a lost session. Other
+operations proceed. The item is then absent, never stale or misplaced.
 The next render finds it desired and not live, and creates it. orrery
 does not request that render: in an idle session a failed item stays
 absent until something else causes a manage sequence. A fault that
@@ -880,7 +919,7 @@ longer shown and river no longer reads it (DEC-044).
 stateDiagram-v2
   [*] --> prepared: prepare-buffer
   prepared --> current: emit-buffer
-  prepared --> [*]: the operation fails before emit (freed at once)
+  prepared --> [*]: the operation fails (freed once nothing is pending on it)
   current --> retired: a newer buffer is emitted
   current --> [*]: its surface is destroyed
   retired --> [*]: river sends release
@@ -899,8 +938,11 @@ stateDiagram-v2
   protocol text, not observed: wl_shm lets a client destroy a buffer and
   unmap its side of the pool at any time; the server keeps its own
   mapping while it needs one.)
-- **A prepared buffer that never commits** was never attached, so river
-  never saw it. It is freed at once.
+- **A prepared buffer that never commits** may still have been attached:
+  `emit-buffer` attaches first, and an attach is pending surface state
+  until a commit. Such a buffer is freed only after the pending attach
+  is gone, because its surface was destroyed or a later attach replaced
+  it (§ Applying operations, failure). River never showed it.
 
 Freeing a buffer destroys the wl_buffer and the pool, unmaps the memory
 and closes the descriptor. The release handler is a one-line adapter in
@@ -942,9 +984,11 @@ sequence, without unmapping them first: river has already taken the
 window and its decorations off screen. The next render then has nothing
 live for that window.
 
-**Tab bars and the pointer.** A bar keeps the default input region. Its
-pointer events and river's `shell_surface_interaction` are ignored in
-this slice.
+**Tab bars and the pointer.** A bar is display only in this slice, so
+it is created with an empty input region, as the prototype's selection
+frame was. Pointer and touch events pass to what is below, also where a
+bar covers a window that overflows its tile. Clicking tabs later means
+giving the bar an input region again.
 
 <!-- doctrine:section sec-09 -->
 ## Windows and configuration
@@ -1053,8 +1097,8 @@ their values. Editing the default style must break no test.
 | style values | the three colour forms give one integer; a malformed colour signals; a reserved ring after an unreserved one signals; changing a list after passing it to `make-style` or `style-with` leaves the style as it was |
 | frames | pre-order; rects; inherited visibility; active child; no frame for an empty root |
 | ring strips | sizes and pictures for one and several rings; focused and unfocused colours; a transparent or zero-width ring gives no step; a hidden window with area has strips, a zero-area window has none; offsets for a client that took a smaller size |
-| tab bars | rect from the strip; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
-| giving way | the worked example of § Desired chrome, value for value; nested bars |
+| tab bars | rect from the strip; a `tabbed` pane only as high as its strip, above a sibling: the bar stays inside its frame and the sibling's top strip is complete; no bar for a strip without area; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
+| giving way | the worked example of § Desired chrome, value for value; nested bars; a window outside the bar's container whose border box starts on the bar's seam row does not give way |
 | keys | bar ordinals follow frame order |
 | `chrome-operations` | each row of § Reconcile's first table; order of the result; a title that changes only in case gives a draw |
 | `style-with` | each slot; an invalid value signals and returns nothing |
@@ -1067,8 +1111,10 @@ their values. Editing the default style must break no test.
   slice. The existing plan properties run under the zero style
   unchanged.
 - **Partition.** For generated `share` trees and styles, the window
-  entries under the style and under the zero style pair up: the
-  zero-style rect is the tile. Each styled window rect with area, grown
+  entries under the style pair up with those of the zero style
+  evaluated **in the padded area**: that zero-style rect is the tile.
+  (The zero style has no padding, so the reference must be given the
+  area already inset.) Each styled window rect with area, grown
   by its insets, equals its tile; each without area belongs to a tile
   too small for the insets. The tiles partition the padded area.
 - **Gap.** For generated `share` trees and styles, any two windows with
@@ -1088,7 +1134,8 @@ their values. Editing the default style must break no test.
 `paint` into foreign memory, then read pixels: a fill colours exactly
 its rect; later steps cover earlier ones; pixels outside every step are
 transparent; a text step changes pixels inside its rect and none
-outside it; an unknown step signals. These tests need cairo and the
+outside it; an unknown step signals; a size cairo refuses signals and
+is not reported as painted. These tests need cairo and the
 pinned font, which the dev shell provides, and no compositor.
 
 ### Headless river test (one)
@@ -1102,12 +1149,16 @@ otherwise pass:
 2. A tab switch replaces a bar's buffer, and river then **releases the
    replaced buffer**. The release is the witness: river sends it only
    for a buffer that was attached and committed.
-3. `prepare-buffer` is made to fail once. The item is absent from the
-   live table, the WM warns and stays connected. Its surface is
-   unmapped in that render and destroyed in the next; river accepts
-   both, for a decoration and for a shell surface.
-4. A later render creates the item again, and a further release
-   arrives.
+3. A failure is injected once at each of three points: in
+   `prepare-buffer`; after the attach inside `emit-buffer` on a create;
+   after the attach inside `emit-buffer` on a redraw. Each time the
+   item is absent from the live table, the WM warns and stays
+   connected. A live surface is unmapped in that render and destroyed
+   in the next; river accepts both, for a decoration and for a shell
+   surface.
+4. A later render creates the item again. The test notes that item's
+   buffer, switches tabs so that it is replaced, and waits for the
+   release of **that buffer**.
 
 Stubbing out `emit-buffer` must fail the test at step 2. This test is
 the REQ-021 evidence for chrome.

@@ -294,9 +294,18 @@ from Codex's second read (sec-05..11) were given to this session.
   review.scope, review.selectors, review.passes; then the lock,
   `doctrine slice status 5 plan`, and `/plan`.
 
+## Codex's read of sec-05..11 on RV-017 (2026-12-04)
+
+Six findings raised on RV-017 for Codex (the user pasted them) and all
+answered `fix-now`; the ledger holds the detail. Design at rev 51. F-3 is
+routed `control`: its criterion (request order on the real connection) is
+on the ledger for `/plan`, not in the design. The findings await the
+raiser's verify. Codex's remark that the bare-overlay question is open
+refers to rev 46; the user settled it at rev 48.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, drafting (reviewing, rev 49; RV-017 empty) · 54f4544e
+fresh-as-of: 2026-12-04 · design, drafting (reviewing, rev 51; RV-017 F-1..F-6 answered) · 61db4ac6
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
