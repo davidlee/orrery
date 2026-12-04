@@ -351,7 +351,7 @@ wording → `slice phases`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 next) · 38189923
+fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 in_progress, VH-1 pending) · 9f2e8d42
 
 ### Produced
 - design run dr-01a23f66…: DEC-035..DEC-051 (DEC-033 superseded by DEC-039);
@@ -385,6 +385,9 @@ fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 next
   observed failing (§ PHASE-10 verification)
 - PHASE-12 (38189923): failure rule, cleanup unit tests, headless steps 3–4,
   RV-017 F-2 teardown witness; RSK-006, IMP-040 filed
+- PHASE-11 (d6cba355 docs, 9f2e8d42 test helper fix): README configuration
+  and tabbed, orientation file map, restart notes; unchanged-files check
+  empty; VH-1 checklist (§ PHASE-11 verification)
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -406,8 +409,9 @@ fresh-as-of: 2026-12-05 · in progress (PHASE-01..10, 12 complete; PHASE-11 next
   036/041 terminology notes (frame, strip, anchor → rev 61 terms)
 - research.md baseline drift (slice-005.md, design.md only); not restamped
 - IMP-029 — stable container ids (deferred)
-- PHASE-11 unchanged-files base: SL-004 `591c9de0` touched src/model/tree.lisp
-  after base `9684f8eb` (Autonomy log)
+- VH-1 (human, § PHASE-11 verification checklist); then PHASE-11
+  `completed`, `doctrine slice conformance 5` (justfile selector; foreign
+  `.doctrine/` paths in recorded ranges), `/audit`
 
 ## Implementation run (2026-12-04, /super-orchestrator seat)
 
@@ -1069,6 +1073,96 @@ layout).
   holds the controls. Unchanged-files check: PHASE-12 touched only
   `src/wm/chrome.lisp` in `src/`.
 
+## PHASE-11 verification (charter G, 2026-12-05)
+
+Status: **in_progress, VH-1 pending (the human's).** Commits `d6cba355`
+(docs) and `9f2e8d42` (test helper fix); delta recorded as the range
+`b02ccccf..9f2e8d42`.
+
+- **EX-1 / VA-1 (read against design § Style, § `tabbed`, § Windows and
+  configuration, § Code impact).** README gains § Configuration (`*style*`,
+  `set-style` with the design's two examples, slot table, `make-ring`, ring
+  order, the three colour forms, padding order top right bottom left, border
+  box and gap, a focus-ring recipe, `use_ssd`, the failure rule: a failing
+  chrome item warns and stays absent until the next manage sequence
+  recreates it, DEC-051) and § Tabbed; `tabbed` in the Design rule list;
+  layer diagram and file table gain the six new files; "Once, after SL-005"
+  restart note. `.doctrine/project-orientation.md`: Structure gains the six
+  files with layers; reload passage gains SL-005. `src/packages.lisp` facade
+  docstring: restart note (`rule-traits`, `window`, the cell's plan).
+  Orchestrator fixes to the draft: border box is the outside of the
+  outermost **reserved** ring (design § Defined terms); a ring is drawn in
+  the window's four ring strips. Orientation lists no test files (it lists
+  none individually); the README's file table is src-only as before.
+- **EX-2 / VA-2 unchanged files (seat ruling, Autonomy log).** For each of
+  `src/model/tree.lisp`, `src/model/resize.lisp`, `src/wm/seat.lisp`,
+  `src/wm/bindings.lisp`, `src/session/keymaps.lisp`:
+  `jj log -r '9684f8eb::@ & description(glob:"*SL-005*") & files("<file>")'`
+  → **empty for all five** (re-run after the PHASE-11 commits). Positive
+  control: the same revset finds 36 SL-005 commits in range, 2 touching
+  `src/wm/chrome.lisp`. The only commit touching any of the five since the
+  base is SL-004's `591c9de0` (tree.lisp), not a finding.
+- **EX-2 out of scope (grep src/, protocols excluded).** No `set_borders` /
+  `set-borders`. The one input-region use is `clear-input-region`, called
+  only for `:bar` roles (an empty region). Decorations (`get-decoration-above`)
+  are made only for `:ring` keys. "hint" hits are the insertion hint's data
+  and `decoration_hint` (not read); no hint drawing. No tab-stepping command
+  (`bar-tab-steps` is the painter's step list).
+- **EX-2 style-independence (finished slice):** `just style-independence` →
+  "both suites passed".
+- **EX-3 / VA-3 gates (orchestrator re-run, after the commits):** `just gate`
+  — unit 2884 checks, 0 fail; lint 0 warnings. `just integration` — 288
+  checks, 0 fail. No new test names this phase (docs only).
+- **Test helper clash found and fixed (`9f2e8d42`).** The unit run printed
+  `WARNING: redefining ORRERY/TESTS::ERROR-TEXT` (lint drops it, RV-019
+  F-1). `t/cell.lisp` loads after `t/chrome-applier.lisp`, so the applier's
+  `(error-text calls)` called cell's `(error-text function &rest args)`,
+  which caught the "not a function" error on the calls list and returned
+  its text; `only-error-p` then found its fragment in the printed calls and
+  passed by accident. Renamed the applier's helper `escaped-error-text`;
+  gate re-run green, the warning gone; no other duplicate `defun`/`defmacro`/
+  `defvar`/`defparameter` names across `t/*.lisp`.
+- **verify-vt:** PHASE-01..10, 12 all PASS (32); PHASE-11 has no VT.
+- **Slice checks.** `doctrine slice status 5`: started, phases 11/12.
+  `doctrine slice conformance 5` before PHASE-11's delta: 39 conformant;
+  undelivered README.md, `.doctrine/project-orientation.md` (PHASE-11's
+  targets, now committed); **undeclared 76**: `justfile` (PHASE-02's
+  `style-independence` recipe — SL-005's own, missing from the selectors)
+  and 75 `.doctrine/` paths from other writers' commits inside recorded
+  multi-commit ranges (knowledge decisions, backlog, slice/004, slice/006,
+  revisions, spec/tech). After recording PHASE-11's delta the verb refuses
+  ("recorded row for PHASE-11, which is not a completed phase") until
+  PHASE-11 completes. For audit: re-run after VH-1; add `justfile` to the
+  selectors or accept it; the `.doctrine/` noise needs the ranges narrowed
+  or accepting.
+
+### VH-1 checklist (the human's; record the outcome here)
+
+Design § Verification → Human check; default style (do not edit it first).
+
+1. `direnv exec . just nested` — start a nested river with orrery.
+2. Open three or four foot terminals.
+3. Make a `tabbed` container holding a nested split, e.g.
+   `(orrery:call-in-wm (lambda () (orrery:group :right 'orrery:tabbed)))`
+   (as README's `overlay` example), then split inside one tab and open a
+   terminal there.
+4. Look, and tick each:
+   - [ ] gaps and rings look even (edge distance equals the inner gap)
+   - [ ] the focused window is distinct (focused ring colour)
+   - [ ] no client title bar on foot (foot supports server-side decoration)
+   - [ ] the tab bar's labels are readable (title, else app id)
+   - [ ] nested bars meet with one line (no doubled border where a bar
+         sits on a bar)
+   - [ ] a tab switch resizes nothing (no client reflow)
+   - [ ] (from PHASE-12 EX-5) a decoration unmapped by a null attach really
+         disappears: close a window, or switch tabs, and check no stale ring
+         strip or bar stays on screen. River accepted it headless; only a
+         human can see it.
+5. Not in VH-1: ISS-006 (a tab bar overlapping an item whose top lies in
+   its outer band) is deferred to audit; do not build a 1-px tile case.
+6. On a pass: record it here, flip PHASE-11 `completed`, re-run
+   `doctrine slice conformance 5`, then `/audit`.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -1126,3 +1220,8 @@ layout).
 - PHASE-12 · a created chrome-surface carries its item from `make-chrome-surface`, before `record-chrome` · a create failing after the commit needs the size for its null emit and `window-chrome-p` reads the key on the unmapped list; the live table still only claims committed items · decided, flag for audit (C-161 wording "record last")
 - PHASE-12 · review F-1 (double-fault cleanup strands leftovers) → RSK-006; F-4 (render's other chrome steps unhandled) → IMP-040 · outside EX-1 / design silent · deferred
 - PHASE-12 · review F-2, F-3, F-6, F-7 closed by a Sonnet worker (tests only); F-5 recorded as wording; F-8 rejected · /feedback · decided
+- PHASE-11 · orchestrator corrected two README sentences of the Sonnet draft (border box = outside of the outermost reserved ring; a ring is drawn in four ring strips) · design § Defined terms · decided
+- PHASE-11 · orientation's file map gains the six src files only, no test files · the orientation lists no test files individually · decided
+- PHASE-11 · renamed t/chrome-applier.lisp's `error-text` → `escaped-error-text` (own commit) · t/cell.lisp's same-named helper replaced it at load; only-error-p passed by accident · decided (test helper)
+- PHASE-11 · conformance: justfile undeclared (PHASE-02's recipe) and 75 foreign `.doctrine/` paths in recorded ranges; verb refuses until PHASE-11 completes · selectors/ranges are audit's call · deferred (audit)
+- PHASE-11 · left in_progress, VH-1 checklist in § PHASE-11 verification · charter G stops before VH-1 · decided
