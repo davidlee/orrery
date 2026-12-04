@@ -378,6 +378,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   chrome-operations-converge
 - PHASE-08 (64d8d9a1): cairo and shm bindings, paint, argb32-stride,
   painter tests; IMP-037 filed
+- PHASE-09 (c9433099): window labels, use_ssd, set-style, facade style
+  exports; request observer (with-request-observer, render brackets)
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -768,6 +770,77 @@ save/clip/baseline/restore; plain `error`; `paint` a wm test-hook export;
   `+prot-write+`, `+map-shared+`.
 - **verify-vt:** PHASE-01..08 all PASS.
 
+## PHASE-09 verification (charter D2, 2026-12-05)
+
+Commit `c9433099` (delta recorded, one commit). Sheet decisions D1-D10
+(names; one-line adapters; use_ssd beside set_tiled; set-style shape of
+`update-keymap`; EX-4 as a characterisation; tests set and restore the
+global `*style*` via `with-saved-style`; request observer API, marks,
+queries; `sizes-reach-clients` as the witness and the not-inlined
+self-test).
+
+- **VA-1:** `src/wm/wm.lisp` — `window` gains `title`, `app-id`;
+  `window-label`; `use_ssd` beside `set_tiled` in `adopt-new-windows`.
+  `src/river/river.lisp` — two one-line adapters, no manage request.
+  `grep -rn decoration.hint src/` → only the comment saying it is not read.
+  `src/packages.lisp` — wm exports `window-title`, `window-app-id`,
+  `window-label`; commands exports `set-style`; facade `*style*`,
+  `set-style`. src/ has no observer hook (the observer swaps fdefinitions
+  from t/ only). Unchanged files untouched.
+- **VA-2 (orchestrator re-run):** `just gate` — unit 2716 checks, 0 fail
+  (PHASE-08 end 2694); lint 0 warnings. `just integration` — 198 checks,
+  0 fail (was 162). `just style-independence` — both suites passed.
+  New tests: window-label-is-the-title-else-the-app-id-else-empty,
+  arrange-warns-and-stores-the-empty-plan-when-the-style-is-not-a-style
+  (characterisation: green before the green step), adopt-new-windows-sends-
+  use-ssd-once-beside-set-tiled, set-style-stores-a-changed-copy-and-
+  returns-it, set-style-with-an-invalid-value-signals-and-leaves-the-style,
+  set-style-with-an-invalid-value-posts-nothing, set-style-from-two-threads-
+  posted-before-the-wm-thread-runs-both-apply, set-style-shows-in-the-plan-
+  at-once, window-app-id-is-the-one-river-announced, request-observer-wraps-
+  each-request-function-of-an-interface, request-observer-records-and-
+  restores-definitions, render-brackets-hold-what-lies-between-a-start-and-
+  its-finish; `sizes-reach-clients` gained the observer assertions.
+- **Negative controls** (in-image swaps, by name, restored; all failed as
+  required; tests green after): window-label ignoring the title; set-style
+  without the caller-thread check (posts, then fails); set-style storing in
+  the caller's thread while running (both running tests fail — the
+  two-thread test only after the orchestrator added "no call returns while
+  the WM thread is held"); adoption without use_ssd (unit test and
+  `sizes-reach-clients`: "received use_ssd 0 times"); `plan-inputs`
+  ignoring `*style*` (EX-4 test fails); render-start mark as `:after`
+  (`sizes-reach-clients`: "sent inside a render bracket"). Observer worker
+  also ran: use_ssd twice; a restore that does nothing.
+- **Request observer, for charters E and F** (t/headless.lisp):
+  `(with-request-observer (interface…) body…)` / `call-with-request-observer`;
+  interfaces are class symbols (`rwm:river-window-v1`, core `wl-surface`…).
+  Wraps every request function of each interface, read from the loaded
+  `wl_interface` struct (name, method_count, methods[i].name → the
+  generator's `lispify` name), plus the synthesized `<interface>-destroy`
+  when there is no destroy request, plus render_finish always. Events are
+  never wrapped (a generic function there signals). Entries, oldest first,
+  under one lock, recorded before the original is called:
+  `(REQUEST PROXY . ARGUMENTS)` (new_id objects are arguments; return values
+  not kept) and the mark `(:render-start MANAGER)`; the render-finish mark is
+  the render_finish entry itself. Thread not recorded. Queries:
+  `observed-requests`, `requests-named`, `render-mark-p`, `render-brackets`,
+  `in-render-bracket-p`, `observed-request-functions`. Not seen: generic
+  `wayland-destroy` on an interface without a destroy request (calls
+  `destroy-proxy` directly); requests on interfaces not named.
+- **Learned:** with an `:after` (shifted) mark, "every placement lies in a
+  bracket" still passed — each pseudo-bracket ran from one finish to the
+  next. Pair every "inside a bracket" check with an "outside" one
+  (manage-only requests lie in no bracket). "Immediately precedes" holds
+  only among wrapped requests: PHASE-10's F-3 check must name every
+  interface that could interleave, and map role object → surface.
+- **Workers:** red Sonnet (one pass; one defective assertion — `simple-error`
+  for an unknown keyword, which SBCL signals as `program-error`; the
+  orchestrator changed it to `error`, as `t/style.lisp`'s sibling test
+  does). Green Sonnet (one pass). Observer Opus (tests + code, one pass,
+  three controls). No separate review: the orchestrator read the kit in
+  full and ran its own controls (see Autonomy log).
+- **verify-vt:** PHASE-01..09 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -806,3 +879,9 @@ save/clip/baseline/restore; plain `error`; `paint` a wm test-hook export;
 - PHASE-08 · prepare-buffer's limits stay in PHASE-10/EX-2 though the charter listed them under PHASE-08 · plan of record places prepare-buffer in chrome.lisp; PHASE-08 supplies `argb32-stride` and the shm bindings · decided (carried to charter E)
 - PHASE-08 · orchestrator added test `a-step-cairo-fails-signals` (lone surrogate → cairo UTF-8 error) and, from review, `text-clip-ends-with-its-step` and the cause-matching `painter-refusal`; moved the shm test's munmap into cleanup · strengthening tests, none weakened · decided
 - PHASE-08 · review F-1, F-2, F-4, F-5, F-7, F-8 accepted; F-3 → IMP-037; F-6 (errno) → PHASE-10 · /feedback · decided / deferred
+- PHASE-09 · sheet D1-D10 (names, adapters, set-style shape, EX-4 characterisation, with-saved-style, observer API/marks/queries, witness test) · design leaves shapes open · decided
+- PHASE-09 · set-style repeats update-keymap's call-in-wm-or-here shape rather than sharing it · keymaps.lisp is an unchanged file (C-244); a shared helper would edit it · decided, flag for audit (duplication)
+- PHASE-09 · orchestrator fixed one defective red assertion (`simple-error` → `error` for an unknown keyword) and strengthened the two-thread set-style test (setters must still be blocked while the WM thread is held), after a control showed it passed with caller-thread storage · defective / weak test, none weakened · decided
+- PHASE-09 · orchestrator reflowed the pre-wired facade export lines (packages.lisp, layers.lisp) · formatting · decided
+- PHASE-09 · no fresh Opus review of the observer · orchestrator read it in full, six own controls plus three by the worker; charter made it optional · decided
+- PHASE-09 · `call-with-rule-functions` now serves the observer too; renaming it (e.g. call-with-function-definitions) waits until a phase owns t/cell.lisp's callers (PHASE-12 moves requests-sent) · cosmetic · deferred (charter F)
