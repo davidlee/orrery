@@ -70,10 +70,13 @@ skipped.
   Run `jj st` before each commit and commit only this phase's paths.
   Commit each phase promptly.
 - **SL-004 is not closed** (VH-1 and `/audit` pending). PHASE-01/EN-1
-  accepts "code landed, gates green". If SL-004's audit or reconcile runs
-  during this run and edits `src/` or `t/`, that is another writer in
-  files SL-005 owns (notably `src/model/plan.lisp`, `t/headless.lisp`,
-  `t/properties.lisp`): halt the phase and escalate.
+  accepts "code landed, gates green". **User ruling (2026-12-04): run
+  SL-005 concurrently with SL-004's audit.** If SL-004's audit or
+  reconcile edits `src/` or `t/` files the current SL-005 phase owns
+  (notably `src/model/plan.lisp`, `t/headless.lisp`, `t/properties.lisp`),
+  halt that phase and escalate; edits elsewhere are an ordinary other
+  writer. Before each charter, `jj log` for SL-004 commits since the last
+  one and re-run the gates if any touched `src/` or `t/`.
 - **Phase boundary:** flipping a phase `in_progress` stamps HEAD. For a
   one-commit phase: `doctrine slice record-delta 5 PHASE-NN --commit <sha>
   --force`, then `doctrine slice verify-vt 5`.
