@@ -469,7 +469,7 @@ non-local exit, uninstall it and restore every original definition."
   (when *request-observer*
     (error "A request observer is already installed."))
   (let ((wrapped (observed-request-functions interfaces)))
-    (call-with-rule-functions
+    (call-with-definitions
      (loop for request in wrapped
            collect (cons request (recording-request request (fdefinition request))))
      (lambda ()
@@ -502,15 +502,18 @@ under its lock."
   "The render brackets of ENTRIES, in order: for each render-start mark that
 a render-finish follows before the next render-start, the list of entries
 between the two, in order. A render-finish no start opened, and the entries of
-a sequence no render-finish closed, are in no bracket."
+a sequence no render-finish closed, are in no bracket. Second value: the
+render-finish entry that closes each bracket, in the same order."
   (let ((brackets '())
+        (closes '())
         (open nil))
-    (dolist (entry entries (nreverse brackets))
+    (dolist (entry entries (values (nreverse brackets) (nreverse closes)))
       (case (first entry)
         (:render-start (setf open (list '())))
         (rwm:river-window-manager-v1-render-finish
          (when open
            (push (nreverse (car open)) brackets)
+           (push entry closes)
            (setf open nil)))
         (t (when open (push entry (car open))))))))
 

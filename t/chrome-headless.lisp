@@ -255,6 +255,198 @@ strips over ENTRIES."
   (check-no-problems (two-step-removal-problems entries bar-surface) "two-step removal")
   (check-no-problems (reap-destroy-problems window-proxy entries) "reap destroy order"))
 
+;;; Cleanup after a failed chrome operation (design § Applying operations,
+;;; Failure; RV-017 F-2's teardown witness). The fault kit below marks the
+;;; record where it made an operation fail, with an entry
+;;;
+;;;   (:FAULT NAME POINT OPERATION KEY SURFACE)
+;;;
+;;; NAME the fault's, POINT where it fired (:paint inside prepare-buffer after
+;;; the wl_buffer exists, :attach after an attach inside emit-buffer, :record
+;;; instead of record-chrome, after the commit), OPERATION :create or :draw,
+;;; KEY the item's, SURFACE the wl_surface the operation drew on (nil for a
+;;; create that had made none). The witness reads everything else from the
+;;; requests the constructors were sent with, not from the live table: the
+;;; new wl_buffer is the last one created before the mark.
+
+(defparameter *create-buffer* 'com.andrewsoutar.cl-wayland-client:wl-shm-pool-create-buffer)
+
+(defparameter *create-surface* 'com.andrewsoutar.cl-wayland-client:wl-compositor-create-surface)
+
+(defparameter *buffer-destroy* 'com.andrewsoutar.cl-wayland-client:wl-buffer-destroy)
+
+(defparameter *pool-destroy* 'com.andrewsoutar.cl-wayland-client:wl-shm-pool-destroy)
+
+(defparameter *role-destroys*
+  '((rwm:river-window-v1-get-decoration-above . rwm:river-decoration-v1-destroy)
+    (rwm:river-window-manager-v1-get-shell-surface . rwm:river-shell-surface-v1-destroy))
+  "Each chrome role's constructor, and the request that destroys the role.")
+
+(defun fault-mark (name entries)
+  "The mark of the fault NAME in ENTRIES, or nil."
+  (find-if (lambda (entry) (and (eq :fault (first entry)) (eq name (second entry)))) entries))
+
+(defun removes-surface-p (point operation)
+  "True when the cleanup of an operation failing at POINT unmaps its surface
+and destroys it a render later: a draw's, and any after the commit."
+  (or (eq operation :draw) (eq point :record)))
+
+(defun removed-surfaces (entries)
+  "The wl_surfaces of the faults marked in ENTRIES whose cleanup unmaps them."
+  (loop for (kind nil point operation nil surface) in entries
+        when (and (eq kind :fault) surface (removes-surface-p point operation))
+          collect surface))
+
+(defun entries-before (entry entries)
+  "The entries of ENTRIES before ENTRY, one of them."
+  (ldiff entries (member entry entries :test #'eq)))
+
+(defun attach-of-p (entry surface)
+  "True when ENTRY records an attach on SURFACE."
+  (and (eq *attach* (first entry)) (eq surface (second entry))))
+
+(defun buffer-objects (made)
+  "The destroys that free the wl_buffer the entry MADE created: the wl_buffer's,
+then its pool's, each (REQUEST PROXY)."
+  (list (list *buffer-destroy* (third made)) (list *pool-destroy* (second made))))
+
+(defun surface-objects (surface entries)
+  "The destroys that take down the chrome wl_surface SURFACE, in their order:
+its node's, if it has one, its role's, then its own, each (REQUEST PROXY). The
+role and node are the ones ENTRIES made for it."
+  (let* ((made (find-if (lambda (entry)
+                          (and (member (first entry) *chrome-role-requests*)
+                               (eq surface (fourth entry))))
+                        entries))
+         (role (third made))
+         (node (third (find-if (lambda (entry)
+                                 (request-on-p entry 'rwm:river-shell-surface-v1-get-node role))
+                               entries))))
+    (append (when node (list (list 'rwm:river-node-v1-destroy node)))
+            (when made (list (list (cdr (assoc (first made) *role-destroys*)) role)))
+            (list (list *surface-destroy* surface)))))
+
+(defun destroy-problems (objects entries &key in by after)
+  "What breaks the destruction of OBJECTS, each (REQUEST PROXY), in ENTRIES:
+each is sent exactly once, in the order of OBJECTS and after the entry AFTER
+when given; in render bracket IN when given; no later than the end of render
+bracket BY when given. Second value: the last of those entries sent, else
+AFTER."
+  (let ((close (and by (nth by (nth-value 1 (render-brackets entries)))))
+        (previous after)
+        (problems '()))
+    (flet ((problem (control &rest arguments)
+             (push (apply #'format nil control arguments) problems)))
+      (loop for (request proxy) in objects
+            for sent = (remove-if-not (lambda (entry) (request-on-p entry request proxy)) entries)
+            do (if (/= 1 (length sent))
+                   (problem "~S on ~S was sent ~D times, not once" request proxy (length sent))
+                   (let* ((entry (first sent))
+                          (position (entry-position entry entries))
+                          (bracket (bracket-index entry entries)))
+                     (when (and in (not (eql in bracket)))
+                       (problem "~S on ~S is in render bracket ~S, not ~S" request proxy bracket in))
+                     (when (and by (not (and close (< position (entry-position close entries)))))
+                       (problem "~S on ~S comes after render bracket ~S" request proxy by))
+                     (when (and previous (< position (entry-position previous entries)))
+                       (problem "~S on ~S comes before ~S" request proxy previous))
+                     (setf previous entry)))))
+    (values (nreverse problems) previous)))
+
+(defun removal-problems (surface mark bracket entries)
+  "What breaks the removal of SURFACE after the fault MARK in render bracket
+BRACKET: a null attach after MARK in that bracket, then its node, role and
+surface destroyed in the next. Second value: the surface's destroy entry."
+  (let ((attach (find-if (lambda (entry) (and (attach-of-p entry surface) (null (third entry))))
+                         (member mark entries :test #'eq))))
+    (multiple-value-bind (problems destroy)
+        (destroy-problems (surface-objects surface entries) entries :in (1+ bracket) :after attach)
+      (values (append (unless (and attach (eql bracket (bracket-index attach entries)))
+                        (list (format nil "~S got no null attach in render bracket ~S after the fault"
+                                      surface bracket)))
+                      problems)
+              destroy
+              attach))))
+
+(defun shown-before (surface new mark entries)
+  "The entry that created the buffer SURFACE showed before the wl_buffer NEW:
+the last buffer other than NEW attached to SURFACE before MARK, or nil."
+  (let* ((before (entries-before mark entries))
+         (old (third (find-if (lambda (entry)
+                                (and (attach-of-p entry surface) (third entry)
+                                     (not (eq new (third entry)))))
+                              before :from-end t))))
+    (and old (find-if (lambda (entry) (and (eq *create-buffer* (first entry)) (eq old (third entry))))
+                      before))))
+
+(defun failed-create-problems (surface new bracket entries)
+  "What breaks the cleanup of a create that failed before the commit in render
+bracket BRACKET of ENTRIES: SURFACE, when it made one, was created in that
+bracket and its node, role and itself are destroyed in it; then NEW, the
+destroys of its new wl_buffer and pool (BUFFER-OBJECTS), are sent in it."
+  (if surface
+      (multiple-value-bind (problems destroy)
+          (destroy-problems (surface-objects surface entries) entries :in bracket)
+        (append (unless (find-if (lambda (entry)
+                                   (and (eq *create-surface* (first entry))
+                                        (eq surface (third entry))
+                                        (eql bracket (bracket-index entry entries))))
+                                 entries)
+                  (list (format nil "~S was not created in render bracket ~S" surface bracket)))
+                problems
+                (destroy-problems new entries :in bracket :after destroy)))
+      (destroy-problems new entries :in bracket)))
+
+(defun fault-cleanup-problems (name entries)
+  "What breaks the cleanup of the operation the fault NAME made fail, in the
+request record ENTRIES. The fault lies in a render bracket, after the new
+wl_buffer was created in it. Before the commit: a create's node, role and
+wl_surface are destroyed in that bracket, then the new wl_buffer and pool; a
+draw's surface is removed (a null attach in that bracket, the destroys in the
+next) and the new wl_buffer and pool are destroyed in that bracket, after the
+null attach when the buffer was attached. After the commit: the surface is
+removed, the new wl_buffer and pool destroyed after it. A draw's old buffer and
+pool are destroyed by the end of the next bracket. Each destroy is sent once."
+  (let* ((entries (wm-thread-requests entries))
+         (mark (fault-mark name entries)))
+    (unless mark
+      (return-from fault-cleanup-problems (list (format nil "the fault ~S never fired" name))))
+    (destructuring-bind (point operation key surface) (cddr mark)
+      (let* ((bracket (bracket-index mark entries))
+             (made (find *create-buffer* (entries-before mark entries) :key #'first :from-end t))
+             (new (buffer-objects made)))
+        (unless (and bracket made (eql bracket (bracket-index made entries)))
+          (return-from fault-cleanup-problems
+            (list (format nil "the fault ~S on ~S is in render bracket ~S, after no wl_buffer ~
+                               created in it" name key bracket))))
+        (flet ((old-buffer ()
+                 (let ((old (shown-before surface (third made) mark entries)))
+                   (if old
+                       (destroy-problems (buffer-objects old) entries :by (1+ bracket))
+                       (list (format nil "~S showed no buffer before the fault" surface))))))
+          (cond ((not (removes-surface-p point operation))
+                 ;; A create before the commit.
+                 (failed-create-problems surface new bracket entries))
+                ((not (eq point :record))
+                 ;; A draw before the commit.
+                 (multiple-value-bind (problems destroy attach)
+                     (removal-problems surface mark bracket entries)
+                   (declare (ignore destroy))
+                   (append problems
+                           (destroy-problems new entries :in bracket
+                                                         :after (and (eq point :attach) attach))
+                           (old-buffer))))
+                (t
+                 ;; After the commit.
+                 (multiple-value-bind (problems destroy) (removal-problems surface mark bracket entries)
+                   (append problems
+                           (destroy-problems new entries :in (1+ bracket) :after destroy)
+                           (when (eq operation :draw) (old-buffer)))))))))))
+
+(defun check-fault-cleanup (name entries)
+  "Check the cleanup of the fault NAME over ENTRIES (FAULT-CLEANUP-PROBLEMS)."
+  (check-no-problems (fault-cleanup-problems name entries) (format nil "cleanup of ~S" name)))
+
 ;;; The pure checks against hand-written records: each accepts a well-ordered
 ;;; record and rejects the candidates of the negative controls. No river.
 
@@ -351,6 +543,107 @@ window; DESTROY-SURFACES nil leaves out the surface destroys."
   (is (reap-destroy-problems :window (reap-record :destroy-surfaces nil))
       "a strip whose surface is never destroyed passes"))
 
+(defun bracketed (&rest renders)
+  "A record of RENDERS, each a list of entries, each between a render-start
+and a render-finish mark."
+  (loop for render in renders
+        append (append (list (list :render-start :manager))
+                       render
+                       (list (list 'rwm:river-window-manager-v1-render-finish :manager)))))
+
+(defun repeated (count entry)
+  "A list of COUNT copies of ENTRY."
+  (loop repeat count collect entry))
+
+(defun failed-create-record (&key (cleanup-render 0) (surface-destroy t) (buffer-destroys 1))
+  "A record of a tab bar's create whose attach fails in render 0: the fault :F
+is marked after the new wl_buffer :W (pool :POOL) is attached to the new
+wl_surface :S, whose shell surface :ROLE has the node :NODE. Render
+CLEANUP-RENDER (0 or 1) destroys the node, the role and the wl_surface (none
+with SURFACE-DESTROY nil: a leak), then :W BUFFER-DESTROYS times, then :POOL."
+  (let ((cleanup (append (list (list 'rwm:river-node-v1-destroy :node)
+                               (list 'rwm:river-shell-surface-v1-destroy :role))
+                         (when surface-destroy (list (list *surface-destroy* :s)))
+                         (repeated buffer-destroys (list *buffer-destroy* :w))
+                         (list (list *pool-destroy* :pool)))))
+    (bracketed (append (list (list *create-buffer* :pool :w 0 4 4 16 :argb8888)
+                             (list *create-surface* :compositor :s)
+                             (list 'rwm:river-window-manager-v1-get-shell-surface :manager :role :s)
+                             (list 'rwm:river-shell-surface-v1-get-node :role :node)
+                             (list *attach* :s :w 0 0)
+                             (list :fault :f :attach :create '(:bar 0) :s))
+                       (when (eql cleanup-render 0) cleanup))
+               (when (eql cleanup-render 1) cleanup))))
+
+(defun failed-redraw-record (&key (point :record) (cleanup-render 2) (buffer-destroys 1)
+                                  (old-destroys 1) free-before-unmap)
+  "A record in which render 0 shows the wl_buffer :OLD (pool :OLD-POOL) on the
+ring strip :S (decoration :ROLE) and render 1 redraws it with :W (pool :POOL),
+failing at POINT. :attach marks the fault :F after the attach of :W, then
+unmaps :S by a null attach and destroys :W and :POOL (in the other order with
+FREE-BEFORE-UNMAP true: freed while attached). :record marks it after the
+commit, then unmaps :S. Render CLEANUP-RENDER (1 or 2) destroys the role and
+:S, then (for :record) :W BUFFER-DESTROYS times and :POOL, then :OLD
+OLD-DESTROYS times and :OLD-POOL."
+  (let* ((key '(:ring :window :top))
+         (sync (list 'rwm:river-decoration-v1-sync-next-commit :role))
+         (commit (list *commit* :s))
+         (unmap (list (list *attach* :s nil 0 0) sync commit))
+         (frees (append (repeated buffer-destroys (list *buffer-destroy* :w))
+                        (list (list *pool-destroy* :pool))))
+         (cleanup (append (list (list 'rwm:river-decoration-v1-destroy :role)
+                                (list *surface-destroy* :s))
+                          (when (eq point :record) frees)
+                          (repeated old-destroys (list *buffer-destroy* :old))
+                          (list (list *pool-destroy* :old-pool))))
+         (redraw (append (list (list *create-buffer* :pool :w 0 4 4 16 :argb8888)
+                               (list 'rwm:river-decoration-v1-set-offset :role 0 0)
+                               (list *attach* :s :w 0 0))
+                         (ecase point
+                           (:attach (append (list (list :fault :f :attach :draw key :s))
+                                            (if free-before-unmap
+                                                (append frees unmap)
+                                                (append unmap frees))))
+                           (:record (append (list (list 'com.andrewsoutar.cl-wayland-client:wl-surface-damage
+                                                        :s 0 0 4 4)
+                                                  sync commit
+                                                  (list :fault :f :record :draw key :s))
+                                            unmap))))))
+    (bracketed (list (list *create-buffer* :old-pool :old 0 4 4 16 :argb8888)
+                     (list *create-surface* :compositor :s)
+                     (list 'rwm:river-window-v1-get-decoration-above :window :role :s)
+                     (list *attach* :s :old 0 0)
+                     sync commit)
+               (append redraw (when (eql cleanup-render 1) cleanup))
+               (when (eql cleanup-render 2) cleanup))))
+
+(test fault-cleanup-checks-reject-the-control-candidates
+  (is (null (fault-cleanup-problems :f (failed-create-record))))
+  (is (fault-cleanup-problems :f (failed-create-record :surface-destroy nil))
+      "a create that leaks its surface passes")
+  (is (fault-cleanup-problems :f (failed-create-record :buffer-destroys 0))
+      "a buffer never destroyed passes")
+  (is (fault-cleanup-problems :f (failed-create-record :buffer-destroys 2))
+      "a buffer destroyed twice passes")
+  (is (fault-cleanup-problems :f (failed-create-record :cleanup-render 1))
+      "a create cleaned up a render late passes")
+  (is (null (fault-cleanup-problems :f (failed-redraw-record))))
+  (is (null (fault-cleanup-problems :f (failed-redraw-record :point :attach))))
+  (is (fault-cleanup-problems :f (failed-redraw-record :cleanup-render 1))
+      "a surface destroyed in its null attach's render passes")
+  (is (fault-cleanup-problems :f (failed-redraw-record :buffer-destroys 0))
+      "a new buffer never destroyed passes")
+  (is (fault-cleanup-problems :f (failed-redraw-record :old-destroys 0))
+      "an old buffer never destroyed passes")
+  (is (fault-cleanup-problems :f (failed-redraw-record :old-destroys 2))
+      "an old buffer destroyed twice passes")
+  (is (fault-cleanup-problems :f (failed-redraw-record :point :attach :free-before-unmap t))
+      "a buffer freed while its attach was pending passes")
+  (is (fault-cleanup-problems :f (bracketed '()))
+      "a record without the fault passes")
+  (is (equal '(:s) (removed-surfaces (failed-redraw-record))))
+  (is (null (removed-surfaces (failed-create-record)))))
+
 ;;; The headless test.
 
 (defun chrome-test-style ()
@@ -391,7 +684,7 @@ fixture check that the literal's keys are the model's, not the evidence."
   "The keys of the live chrome table, read on the WM thread."
   (in-wm (loop for key being the hash-keys of (wm-chrome *wm*) collect key)))
 
-(defun live-chrome (key reader)
+(defun read-live-chrome (key reader)
   "READER called on the WM thread on the live chrome-surface of KEY, or nil
 when the live table has none."
   (in-wm (let ((chrome-surface (gethash key (wm-chrome *wm*))))
@@ -399,7 +692,7 @@ when the live table has none."
 
 (defun bar-buffer-proxy (n)
   "The wl_buffer proxy the live tab bar (:bar N) shows, or nil."
-  (live-chrome (list :bar n)
+  (read-live-chrome (list :bar n)
                (lambda (chrome-surface)
                  (let ((buffer (chrome-surface-buffer chrome-surface)))
                    (and buffer (buffer-proxy buffer))))))
@@ -412,21 +705,18 @@ when the live table has none."
         (named-keys (set-difference expected live :test #'equal) leaves)
         (named-keys (set-difference live expected :test #'equal) leaves))))
 
-(test chrome-reaches-river
-  "Chrome on a real connection: a tabbed container holding a window and a
-nested container, under the test's style. After the first render the live
-table holds each window's four ring strips and one bar; a tab switch redraws
-the bar and river releases its replaced buffer; an edit removing the tabbed
-container unmaps the bar; a closed window's chrome goes with it and nothing is
-sent to it after the reap. Over the whole record, every chrome commit in a
-render sequence is synced and every unmapping emit is a null attach."
+(defun call-with-chrome-session (function)
+  "Call FUNCTION with LEAVES, the alist naming the windows a to d, in a fresh
+session under the test's style, with the observers installed (sizes, releases,
+and the requests of every interface the WM thread could send between an
+emit's requests, so \"straight after\" means what it says), once the four
+windows have their planned sizes and the tree is a tabbed container holding b
+and a nested container of c and d, beside a, with b focused."
   (with-saved-style
     (setf *style* (chrome-test-style))
     (with-session ()
       (with-observer
         (with-release-observer
-          ;; Every interface whose requests the WM thread could send between
-          ;; an emit's requests, so "straight after" means what it says.
           (with-request-observer (com.andrewsoutar.cl-wayland-client:wl-surface
                                   com.andrewsoutar.cl-wayland-client:wl-buffer
                                   com.andrewsoutar.cl-wayland-client:wl-shm-pool
@@ -438,41 +728,291 @@ render sequence is synced and every unmapping emit is a null attach."
                                   rwm:river-node-v1 rwm:river-seat-v1 rwm:river-output-v1)
             (spawn-windows 4)
             (await-plan-sizes)
-            (let* ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree)))))
-                   (windows (mapcar #'cdr leaves))
-                   (a (leaf 'a leaves)))
+            (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
               (in-wm-settled
                 (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
                 (focus-window (current-seat) (leaf 'b leaves)))
-              ;; Step 1. Every window has area, hidden tabs too, so each has
-              ;; four strips; the tabbed container is the only one with a bar.
-              (let ((expected (append (ring-keys windows) (list (list :bar 0)))))
-                (is (null (set-exclusive-or expected (desired-chrome-keys) :test #'equal))
-                    "fixture: the model desires other keys than the literal's")
-                (check-live-keys expected leaves))
-              ;; Step 2. Focusing c makes the nested container the active tab,
-              ;; which redraws the bar.
-              (let ((old (bar-buffer-proxy 0)))
-                (is-true old "the bar shows no buffer")
-                (in-wm-settled (focus-window (current-seat) (leaf 'c leaves)))
-                (let ((new (bar-buffer-proxy 0)))
-                  (is (and new (not (eq new old))) "the tab switch left the bar's buffer ~S" new))
-                (is-true (and old (await-release-of old))
-                         "river never released the bar's replaced buffer"))
-              ;; A tree edit that removes the tabbed container, so its bar is
-              ;; destroyed: unmapped by a null attach.
-              (let ((bar-surface (live-chrome (list :bar 0) #'chrome-surface-surface)))
-                (is-true bar-surface "the bar has no surface")
-                (in-wm-settled (install-tree '(share-h () a b (share-v () c d)) leaves))
-                (check-live-keys (ring-keys windows) leaves)
-                ;; Close a and wait for the reap; settle, so a render follows.
-                (in-wm (request-close a))
-                (is-eventually (in-wm (not (member a (wm-windows *wm*)))) "a was never reaped")
-                (in-wm-settled nil)
-                (check-live-keys (ring-keys (remove a windows)) leaves)
-                (let ((entries (observed-requests)))
-                  (check-nothing-sent-after-reap (window-proxy a) entries)
-                  (check-destruction-order (window-proxy a) bar-surface entries)
-                  (check-syncs-pair-with-commits entries)
-                  (check-null-attaches entries (list bar-surface))))
-              (is-true (wm-alive-p) "river ended the session"))))))))
+              (funcall function leaves))))))))
+
+(defmacro with-chrome-session ((leaves) &body body)
+  "Run BODY with LEAVES bound as CALL-WITH-CHROME-SESSION describes."
+  `(call-with-chrome-session (lambda (,leaves) ,@body)))
+
+(defun focus-leaf (name leaves)
+  "Focus the window LEAVES names NAME; return once the WM is quiet."
+  (in-wm-settled (focus-window (current-seat) (leaf name leaves))))
+
+(test chrome-reaches-river
+  "Chrome on a real connection: a tabbed container holding a window and a
+nested container, under the test's style. After the first render the live
+table holds each window's four ring strips and one bar; a tab switch redraws
+the bar and river releases its replaced buffer; an edit removing the tabbed
+container unmaps the bar; a closed window's chrome goes with it and nothing is
+sent to it after the reap. Over the whole record, every chrome commit in a
+render sequence is synced and every unmapping emit is a null attach."
+  (with-chrome-session (leaves)
+    (let* ((windows (mapcar #'cdr leaves))
+           (a (leaf 'a leaves)))
+      ;; Step 1. Every window has area, hidden tabs too, so each has
+      ;; four strips; the tabbed container is the only one with a bar.
+      (let ((expected (append (ring-keys windows) (list (list :bar 0)))))
+        (is (null (set-exclusive-or expected (desired-chrome-keys) :test #'equal))
+            "fixture: the model desires other keys than the literal's")
+        (check-live-keys expected leaves))
+      ;; Step 2. Focusing c makes the nested container the active tab,
+      ;; which redraws the bar.
+      (let ((old (bar-buffer-proxy 0)))
+        (is-true old "the bar shows no buffer")
+        (focus-leaf 'c leaves)
+        (let ((new (bar-buffer-proxy 0)))
+          (is (and new (not (eq new old))) "the tab switch left the bar's buffer ~S" new))
+        (is-true (and old (await-release-of old))
+                 "river never released the bar's replaced buffer"))
+      ;; A tree edit that removes the tabbed container, so its bar is
+      ;; destroyed: unmapped by a null attach.
+      (let ((bar-surface (read-live-chrome (list :bar 0) #'chrome-surface-surface)))
+        (is-true bar-surface "the bar has no surface")
+        (in-wm-settled (install-tree '(share-h () a b (share-v () c d)) leaves))
+        (check-live-keys (ring-keys windows) leaves)
+        ;; Close a and wait for the reap; settle, so a render follows.
+        (in-wm (request-close a))
+        (is-eventually (in-wm (not (member a (wm-windows *wm*)))) "a was never reaped")
+        (in-wm-settled nil)
+        (check-live-keys (ring-keys (remove a windows)) leaves)
+        (let ((entries (observed-requests)))
+          (check-nothing-sent-after-reap (window-proxy a) entries)
+          (check-destruction-order (window-proxy a) bar-surface entries)
+          (check-syncs-pair-with-commits entries)
+          (check-null-attaches entries (list bar-surface))))
+      (is-true (wm-alive-p) "river ended the session"))))
+
+;;; The fault kit (PHASE-12 D8): it makes one chrome operation fail at a chosen
+;;; point, from the test thread, with no hook in src/. While installed it swaps
+;;; global definitions (as the request observer does, inside which it is
+;;; installed): create-chrome and draw-chrome bind *CHROME-OPERATION*; paint
+;;; (inside prepare-buffer, after the wl_buffer exists), wl-surface-attach
+;;; (inside emit-buffer) and record-chrome (after emit-buffer returned and
+;;; the slots changed) can fire an armed fault; apply-chrome records and
+;;; muffles each warning it signals, and the live table's keys when a fault
+;;; fired in it. A fault fires once: firing disarms it. The kit's state is
+;;; read and written under its lock, from both threads.
+
+(defvar *chrome-operation* nil
+  "On the WM thread, while a create or a draw runs under the fault kit:
+\(OPERATION ITEM), OPERATION :create or :draw.")
+
+(defstruct (fault-kit (:constructor make-fault-kit ()))
+  (lock (sb-thread:make-mutex :name "orrery fault kit"))
+  (armed nil)                           ; (name point operation kind), or nil
+  (fired '())                           ; names of the faults fired, newest first
+  (unsettled nil)                       ; a fault fired in the apply-chrome under way
+  (keys-after '())                      ; (name . live keys after its apply-chrome)
+  (warnings '()))                       ; texts of apply-chrome's warnings, newest first
+
+(defvar *fault-kit* nil
+  "The installed fault kit, or NIL. Set globally, not bound: the WM thread
+reads it.")
+
+(defun in-fault-kit (function)
+  "FUNCTION called on the installed fault kit under its lock; nil when none
+is installed."
+  (let ((kit *fault-kit*))
+    (when kit
+      (sb-thread:with-mutex ((fault-kit-lock kit))
+        (funcall function kit)))))
+
+(defun arm-fault (name point &key operation kind)
+  "Arm the fault NAME: the next time POINT (:paint, :attach or :record) is
+reached in a chrome OPERATION (:create or :draw; nil for either) on an item of
+KIND (:ring or :bar; nil for either), it fails, once."
+  (in-fault-kit (lambda (kit) (setf (fault-kit-armed kit) (list name point operation kind)))))
+
+(defun claim-fault (point)
+  "On the WM thread: the name of the armed fault POINT reached now fires, which
+disarms it; nil if none."
+  (destructuring-bind (&optional operation item) *chrome-operation*
+    (in-fault-kit
+     (lambda (kit)
+       (destructuring-bind (&optional name at wanted-operation kind) (fault-kit-armed kit)
+         (when (and name operation (eq at point)
+                    (member wanted-operation (list nil operation))
+                    (member kind (list nil (first (chrome-item-key item)))))
+           (setf (fault-kit-armed kit) nil
+                 (fault-kit-unsettled kit) name)
+           (push name (fault-kit-fired kit))
+           name))))))
+
+(defun fire-fault (name point surface)
+  "Mark the request record with the fault NAME, fired at POINT in the current
+operation on SURFACE, and signal it."
+  (destructuring-bind (operation item) *chrome-operation*
+    (record-request (list :fault name point operation (chrome-item-key item) surface)))
+  (error "orrery test: fault ~S injected at ~S." name point))
+
+(defun operation-surface ()
+  "The wl_surface the current operation draws on: in a draw, its key's live
+chrome-surface's; nil in a create."
+  (destructuring-bind (operation item) *chrome-operation*
+    (when (eq operation :draw)
+      (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome *wm*))))
+        (and chrome-surface (chrome-surface-surface chrome-surface))))))
+
+(defun operation-swap (symbol operation)
+  "SYMBOL's definition, a chrome operation (WM ITEM), wrapped to bind
+*CHROME-OPERATION* to OPERATION and the item."
+  (let ((original (fdefinition symbol)))
+    (cons symbol (lambda (wm item)
+                   (let ((*chrome-operation* (list operation item)))
+                     (funcall original wm item))))))
+
+(defun fault-swap (symbol point timing surface-of &key (only-if (constantly t)))
+  "SYMBOL's definition wrapped to fire a fault armed for POINT, :before or
+:after (TIMING) the original, when ONLY-IF holds for the call's arguments;
+SURFACE-OF gives the mark's wl_surface from them."
+  (let ((original (fdefinition symbol)))
+    (cons symbol
+          (lambda (&rest arguments)
+            (flet ((fault ()
+                     (let ((name (and (funcall only-if arguments) (claim-fault point))))
+                       (when name
+                         (fire-fault name point (funcall surface-of arguments))))))
+              (ecase timing
+                (:before (fault) (apply original arguments))
+                (:after (multiple-value-prog1 (apply original arguments) (fault)))))))))
+
+(defun settling-swap ()
+  "apply-chrome wrapped to record and muffle each warning it signals and, once
+it ends however it ends, the live table's keys if a fault fired in it."
+  (let ((original (fdefinition 'apply-chrome)))
+    (cons 'apply-chrome
+          (lambda (wm operations)
+            (unwind-protect
+                 (handler-bind ((warning (lambda (condition)
+                                           (let ((text (princ-to-string condition)))
+                                             (in-fault-kit (lambda (kit)
+                                                             (push text (fault-kit-warnings kit)))))
+                                           (muffle-warning condition))))
+                   (funcall original wm operations))
+              (let ((keys (loop for key being the hash-keys of (wm-chrome wm) collect key)))
+                (in-fault-kit (lambda (kit)
+                                (let ((name (shiftf (fault-kit-unsettled kit) nil)))
+                                  (when name
+                                    (push (cons name keys) (fault-kit-keys-after kit))))))))))))
+
+(defun fault-swaps ()
+  "The definitions the fault kit installs, (SYMBOL . FUNCTION)."
+  (list (operation-swap 'orrery.wm::create-chrome :create)
+        (operation-swap 'orrery.wm::draw-chrome :draw)
+        (fault-swap 'paint :paint :after (lambda (arguments)
+                                           (declare (ignore arguments))
+                                           (operation-surface)))
+        (fault-swap *attach* :attach :after #'first :only-if #'second)
+        (fault-swap 'record-chrome :record :before
+                    (lambda (arguments) (chrome-surface-surface (second arguments))))
+        (settling-swap)))
+
+(defun call-with-fault-kit (thunk)
+  "Call THUNK with a fresh fault kit installed; afterwards, also on a non-local
+exit, restore every definition and uninstall it. Install it inside the request
+observer, so the attach it wraps is the observer's."
+  (when *fault-kit*
+    (error "A fault kit is already installed."))
+  (setf *fault-kit* (make-fault-kit))
+  (unwind-protect (call-with-definitions (fault-swaps) thunk)
+    (setf *fault-kit* nil)))
+
+(defmacro with-fault-kit (&body body)
+  "Run BODY with the fault kit installed (CALL-WITH-FAULT-KIT)."
+  `(call-with-fault-kit (lambda () ,@body)))
+
+(defun fault-count (name)
+  "How many times the fault NAME fired."
+  (in-fault-kit (lambda (kit) (count name (fault-kit-fired kit)))))
+
+(defun chrome-warnings ()
+  "The texts of the warnings apply-chrome signalled, oldest first."
+  (in-fault-kit (lambda (kit) (reverse (fault-kit-warnings kit)))))
+
+(defun keys-after-fault (name)
+  "(NAME . KEYS): the live table's keys once the apply-chrome the fault NAME
+fired in ended; nil if none did."
+  (in-fault-kit (lambda (kit) (assoc name (fault-kit-keys-after kit)))))
+
+(defun check-fault-contained (name warnings skipped)
+  "Check what the test thread sees of the fault NAME, armed after apply-chrome
+had warned WARNINGS times and the WM thread had skipped SKIPPED errors: it
+fired once; apply-chrome warned once more; the live table lacked the item's key
+when that apply-chrome ended; no error escaped render; the WM is connected."
+  (let ((key (fifth (fault-mark name (observed-requests))))
+        (after (keys-after-fault name))
+        (escaped (nthcdr skipped (skipped-errors))))
+    (is (= 1 (fault-count name)) "fault ~S fired ~D times, not once" name (fault-count name))
+    (let ((operation (format nil "~S" (fourth (fault-mark name (observed-requests)))))
+          (text (or (nth warnings (chrome-warnings)) "")))
+      (is (search operation text)
+          "fault ~S: the warning does not name the operation ~A: ~A" name operation text))
+    (is (= (1+ warnings) (length (chrome-warnings)))
+        "fault ~S: apply-chrome warned ~D times, not once: ~S"
+        name (- (length (chrome-warnings)) warnings) (nthcdr warnings (chrome-warnings)))
+    (is-true after "fault ~S: no apply-chrome ended after it fired" name)
+    (is (not (member key (rest after) :test #'equal))
+        "fault ~S: the live table still held ~S" name key)
+    (is (null escaped) "fault ~S: errors escaped render: ~{~A~^; ~}" name escaped)
+    (is-true (wm-alive-p) "fault ~S: river ended the session" name)))
+
+(defun inject (name point action &key operation kind)
+  "Arm the fault NAME (ARM-FAULT with POINT, OPERATION, KIND), call ACTION,
+which causes the render it fires in, and check it was contained."
+  (let ((warnings (length (chrome-warnings)))
+        (skipped (length (skipped-errors))))
+    (arm-fault name point :operation operation :kind kind)
+    (funcall action)
+    (check-fault-contained name warnings skipped)))
+
+(defparameter *chrome-faults* '(:prepare :create-attach :ring-redraw-attach :bar-redraw-record)
+  "The faults CHROME-FAILURES-ARE-CONTAINED injects, in order.")
+
+(test chrome-failures-are-contained
+  "Steps 3 and 4 of the headless test (design § Headless river test; PHASE-12
+EX-3, EX-4). A fault is injected once at each of four points: in prepare-buffer
+after the wl_buffer exists (a tab switch's redraws); after the attach in a
+create (the next render recreates the item the first fault removed); after the
+attach in a ring strip's redraw (a focus change); in record-chrome on the tab
+bar's redraw (a tab switch), after the commit. Each is contained: one
+warning, the item absent, the session alive, every object the failed operation
+made destroyed (wl-buffer-destroy, and wl-surface-destroy with the role), in
+the render or the next as the side of the commit decides. orrery requests no
+render after a failure: the test causes each next one. Then a render recreates
+the bar; a tab switch replaces its buffer and river sends wl-buffer-release
+for it. Over the whole record, syncs pair with commits and every unmapping
+emit is a null attach."
+  (with-skipped-wm-errors
+    (with-chrome-session (leaves)
+      (with-fault-kit
+        (flet ((focus-on (name) (lambda () (focus-leaf name leaves))))
+          ;; Step 3.
+          (inject :prepare :paint (focus-on 'c))
+          (let ((removed (fifth (fault-mark :prepare (observed-requests)))))
+            (is (not (member removed (live-chrome-keys) :test #'equal))
+                "an extra render recreated ~S after the :prepare fault removed it" removed))
+          (inject :create-attach :attach (lambda () (in-wm-settled nil)) :operation :create)
+          (inject :ring-redraw-attach :attach (focus-on 'b) :operation :draw :kind :ring)
+          (inject :bar-redraw-record :record (focus-on 'c) :operation :draw :kind :bar))
+        ;; Step 4. A render recreates the bar on a new surface; a tab switch
+        ;; replaces its buffer, which river then releases.
+        (in-wm-settled nil)
+        (let ((failed-surface (sixth (fault-mark :bar-redraw-record (observed-requests))))
+              (surface (read-live-chrome (list :bar 0) #'chrome-surface-surface))
+              (buffer (bar-buffer-proxy 0)))
+          (is-true buffer "the bar was not created again")
+          (is (not (eq surface failed-surface)) "the bar is still on the surface that failed")
+          (focus-leaf 'b leaves)
+          (is (not (eq buffer (bar-buffer-proxy 0))) "the tab switch left the bar's buffer")
+          (is-true (and buffer (await-release-of buffer))
+                   "river never released the recreated bar's replaced buffer"))
+        (let ((entries (observed-requests)))
+          (dolist (name *chrome-faults*)
+            (check-fault-cleanup name entries))
+          (check-syncs-pair-with-commits entries)
+          (check-null-attaches entries (removed-surfaces entries)))
+        (is-true (wm-alive-p) "river ended the session")))))

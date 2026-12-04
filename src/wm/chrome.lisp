@@ -26,6 +26,14 @@ non-nil: each handle is released at most once, also when BODY fails."
   `(let ((,var (shiftf ,place nil)))
      (when ,var ,@body)))
 
+(defmacro on-failure ((&rest cleanup) &body body)
+  "Run BODY and return its values. If BODY does not complete, an error or other
+non-local exit, run CLEANUP as the exit passes."
+  (let ((completed (gensym "COMPLETED")))
+    `(let ((,completed nil))
+       (unwind-protect (multiple-value-prog1 (progn ,@body) (setf ,completed t))
+         (unless ,completed ,@cleanup)))))
+
 ;;; Buffers
 
 (deftype chrome-side ()
@@ -69,27 +77,23 @@ clearing each slot as it goes: a second call frees nothing twice."
 create the wl_buffer through WM's wl_shm, paint. Sends no rendering state. On
 failure it frees what it allocated and signals."
   (multiple-value-bind (width height stride size) (buffer-layout item)
-    (let ((buffer (make-buffer :size size))
-          (prepared nil))
-      (unwind-protect
-           (let ((fd (memfd-create "orrery-chrome" +mfd-cloexec+)))
-             (when (minusp fd) (shm-failure "memfd_create" size))
-             (setf (buffer-fd buffer) fd)
-             (when (minusp (%ftruncate fd size)) (shm-failure "ftruncate" size))
-             (let ((address (mmap (cffi:null-pointer) size (logior +prot-read+ +prot-write+)
-                                  +map-shared+ fd 0)))
-               (when (map-failed-p address) (shm-failure "mmap" size))
-               (setf (buffer-pointer buffer) address))
-             (setf (buffer-pool buffer)
-                   (wl-shm-create-pool (wm-shm wm) (make-instance 'wl-shm-pool) fd size))
-             (setf (buffer-proxy buffer)
-                   (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
-                                              0 width height stride :argb8888))
-             (paint (chrome-item-picture item) (buffer-pointer buffer) width height)
-             (setf prepared t)
-             buffer)
-        (unless prepared
-          (free-buffer buffer))))))
+    (let ((buffer (make-buffer :size size)))
+      (on-failure ((free-buffer buffer))
+        (let ((fd (memfd-create "orrery-chrome" +mfd-cloexec+)))
+          (when (minusp fd) (shm-failure "memfd_create" size))
+          (setf (buffer-fd buffer) fd)
+          (when (minusp (%ftruncate fd size)) (shm-failure "ftruncate" size))
+          (let ((address (mmap (cffi:null-pointer) size (logior +prot-read+ +prot-write+)
+                               +map-shared+ fd 0)))
+            (when (map-failed-p address) (shm-failure "mmap" size))
+            (setf (buffer-pointer buffer) address))
+          (setf (buffer-pool buffer)
+                (wl-shm-create-pool (wm-shm wm) (make-instance 'wl-shm-pool) fd size))
+          (setf (buffer-proxy buffer)
+                (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
+                                           0 width height stride :argb8888))
+          (paint (chrome-item-picture item) (buffer-pointer buffer) width height)
+          buffer)))))
 
 (defun emit-buffer (chrome-surface buffer width height)
   "Show BUFFER, WIDTH by HEIGHT, on CHROME-SURFACE with the next render_finish:
@@ -194,8 +198,14 @@ chrome-surface holds, its surface destroyed, is ignored."
              (return (free-retired chrome-surface retired)))))))
 
 ;;; Applying operations. Each operation is a function of its own, recording
-;;; last. Until emit-buffer returns, an operation owns what it made; when it
-;;; returns, the surface does: the slot updates follow at once.
+;;; last, and apply-chrome runs each under its own handler: a failure warns and
+;;; the next operation proceeds. Until emit-buffer returns, an operation owns
+;;; what it made, and a failure cleans that up: a create destroys the new
+;;; surface, a draw removes its live item, then each frees the new buffer. When
+;;; emit-buffer returns, the surface owns the buffer, by slot updates that
+;;; cannot fail and come at once; a failure after that, or in a move, removes
+;;; the item (unmap-chrome). Nothing here requests a render: a failed item is
+;;; absent until the next render creates it again.
 
 (defun record-chrome (wm chrome-surface item)
   "Record that CHROME-SURFACE shows ITEM in WM's live table. The last step of
@@ -240,22 +250,47 @@ is made."
                (river-shell-surface-v1-get-node role (make-instance 'river-node-v1))))
        (clear-input-region wm surface)))))
 
+(defun unmap-chrome (wm chrome-surface)
+  "Take CHROME-SURFACE, which no live table entry names, off screen with the
+frame by a null attach, and leave it on the unmapped list for the next render
+to destroy. One that never committed a buffer was never on screen, and one
+whose null attach fails may still show: each is destroyed at once."
+  (let ((item (chrome-surface-item chrome-surface)))
+    (cond ((chrome-surface-buffer chrome-surface)
+           (on-failure ((destroy-chrome-surface chrome-surface))
+             (emit-buffer chrome-surface nil (chrome-item-width item) (chrome-item-height item)))
+           (push chrome-surface (wm-unmapped wm)))
+          (t
+           (destroy-chrome-surface chrome-surface)))))
+
+(defun remove-chrome (wm key)
+  "Remove the live chrome item of KEY: its chrome-surface leaves the live table
+and is unmapped (unmap-chrome)."
+  (let ((chrome-surface (gethash key (wm-chrome wm))))
+    (remhash key (wm-chrome wm))
+    (unmap-chrome wm chrome-surface)))
+
 (defun create-chrome (wm item)
   "Show ITEM on a new chrome-surface: prepare, create the surface and its role,
-place, emit, record."
-  (let* ((buffer (prepare-buffer wm item))
-         (chrome-surface (make-chrome-surface
-                          :surface (wl-compositor-create-surface (wm-compositor wm)
-                                                                 (make-instance 'wl-surface)))))
-    (give-chrome-role wm chrome-surface (chrome-item-key item))
-    (place-chrome chrome-surface (chrome-item-origin item))
-    (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item))
+place, emit, record. On a failure before the commit the new surface and its
+role are destroyed, then the new buffer freed; after it, the surface is
+unmapped. The chrome-surface carries ITEM from the start, for its unmapping."
+  (let ((buffer (prepare-buffer wm item))
+        (chrome-surface (make-chrome-surface :item item)))
+    (on-failure ((destroy-chrome-surface chrome-surface) (free-buffer buffer))
+      (setf (chrome-surface-surface chrome-surface)
+            (wl-compositor-create-surface (wm-compositor wm) (make-instance 'wl-surface)))
+      (give-chrome-role wm chrome-surface (chrome-item-key item))
+      (place-chrome chrome-surface (chrome-item-origin item))
+      (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
     (setf (chrome-surface-buffer chrome-surface) buffer)
-    (record-chrome wm chrome-surface item)))
+    (on-failure ((unmap-chrome wm chrome-surface))
+      (record-chrome wm chrome-surface item))))
 
 (defun replace-buffer (chrome-surface buffer)
-  "Make BUFFER CHROME-SURFACE's current buffer and retire the old one; then free
-the old one if river has already released it."
+  "Make BUFFER CHROME-SURFACE's current buffer and retire the old one, slot
+updates that cannot fail; then free the old one if river has already released
+it."
   (let ((old (shiftf (chrome-surface-buffer chrome-surface) buffer)))
     (when old
       (push old (chrome-surface-retired chrome-surface))
@@ -264,44 +299,46 @@ the old one if river has already released it."
 
 (defun draw-chrome (wm item)
   "Show ITEM, whose picture or size changed, on its live chrome-surface: prepare,
-place, emit, replace the buffer, record."
-  (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome wm)))
-        (buffer (prepare-buffer wm item)))
-    (place-chrome chrome-surface (chrome-item-origin item))
-    (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item))
-    (replace-buffer chrome-surface buffer)
-    (record-chrome wm chrome-surface item)))
+place, emit, replace the buffer, record. On a failure the live item is removed;
+before the commit the new buffer is then freed, after it the surface owns it."
+  (let* ((key (chrome-item-key item))
+         (chrome-surface (gethash key (wm-chrome wm)))
+         (buffer nil))
+    (on-failure ((unwind-protect (remove-chrome wm key)
+                   (when buffer (free-buffer buffer))))
+      (setf buffer (prepare-buffer wm item))
+      (place-chrome chrome-surface (chrome-item-origin item))
+      (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
+    (on-failure ((remove-chrome wm key))
+      (replace-buffer chrome-surface buffer)
+      (record-chrome wm chrome-surface item))))
 
 (defun move-chrome (wm item)
-  "Move ITEM's live chrome-surface to ITEM's origin, and record ITEM."
+  "Move ITEM's live chrome-surface to ITEM's origin, and record ITEM. On a
+failure the live item is removed."
   (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome wm))))
-    (place-chrome chrome-surface (chrome-item-origin item))
-    (record-chrome wm chrome-surface item)))
+    (on-failure ((remove-chrome wm (chrome-item-key item)))
+      (place-chrome chrome-surface (chrome-item-origin item))
+      (record-chrome wm chrome-surface item))))
 
-(defun unmap-chrome (wm key)
-  "Take the live chrome-surface of KEY off screen with the frame, by a null
-attach, and leave it on the unmapped list for the next render to destroy. One
-that never committed a buffer was never on screen: it is destroyed at once."
-  (let* ((chrome (wm-chrome wm))
-         (chrome-surface (gethash key chrome))
-         (item (chrome-surface-item chrome-surface)))
-    (cond ((chrome-surface-buffer chrome-surface)
-           (emit-buffer chrome-surface nil (chrome-item-width item) (chrome-item-height item))
-           (remhash key chrome)
-           (push chrome-surface (wm-unmapped wm)))
-          (t
-           (remhash key chrome)
-           (destroy-chrome-surface chrome-surface)))))
+(defun operation-key (kind argument)
+  "The chrome key the operation (KIND ARGUMENT) acts on."
+  (if (eq kind :destroy) argument (chrome-item-key argument)))
 
 (defun apply-chrome (wm operations)
-  "Carry out OPERATIONS, from chrome-operations, in order."
+  "Carry out OPERATIONS, from chrome-operations, in order, each under its own
+handler: one that fails, its cleanup included, warns and the next proceeds."
   (dolist (operation operations)
     (destructuring-bind (kind argument) operation
-      (ecase kind
-        (:destroy (unmap-chrome wm argument))
-        (:create (create-chrome wm argument))
-        (:move (move-chrome wm argument))
-        (:draw (draw-chrome wm argument))))))
+      (handler-case
+          (ecase kind
+            (:destroy (remove-chrome wm argument))
+            (:create (create-chrome wm argument))
+            (:move (move-chrome wm argument))
+            (:draw (draw-chrome wm argument)))
+        (error (condition)
+          (warn "orrery: chrome operation ~S on ~S failed: ~A"
+                kind (operation-key kind argument) condition))))))
 
 (defun raise-tab-bars (wm)
   "Place every live tab bar on top, in ascending key order: above every window."

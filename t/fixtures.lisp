@@ -77,3 +77,59 @@ element of RINGS is a ring, or a short form (width focused unfocused
                               ring))
                         rings)
          keys))
+
+;;; Request recording
+
+(defparameter *render-requests*
+  '((:propose-dimensions . rwm:river-window-v1-propose-dimensions)
+    (:show . rwm:river-window-v1-show)
+    (:hide . rwm:river-window-v1-hide)
+    (:set-position . rwm:river-node-v1-set-position)
+    (:place-top . rwm:river-node-v1-place-top))
+  "The five river requests that arrange and render send, by the keyword
+REQUESTS-SENT records them under.")
+
+(defparameter *adoption-requests*
+  (append *render-requests*
+          '((:set-tiled . rwm:river-window-v1-set-tiled)
+            (:use-ssd . rwm:river-window-v1-use-ssd)))
+  "*RENDER-REQUESTS* and the two a window gets when it is adopted.")
+
+(defun signal-due-p (keyword count signals)
+  "True when the COUNTth call (1-based) of KEYWORD is to signal: SIGNALS has
+KEYWORD, or (KEYWORD COUNT)."
+  (some (lambda (signal)
+          (if (consp signal)
+              (and (eq keyword (first signal)) (eql count (second signal)))
+              (eq keyword signal)))
+        signals))
+
+(defun requests-sent (functions thunk &key results signals)
+  "Call THUNK with each function of FUNCTIONS recording instead of doing its
+work; return the requests, oldest first, each (KEYWORD . ARGUMENTS).
+FUNCTIONS is a list of (KEYWORD . SYMBOL). A call returns what RESULTS, an
+alist of KEYWORD and a function of the call's arguments, gives for its
+keyword, else NIL. A call that SIGNALS names is recorded, then signals an
+error: SIGNALS holds KEYWORD (every call) or (KEYWORD N) (the Nth call only).
+A warning THUNK signals is recorded as (:warning text) in sequence and
+muffled; an error it lets escape is recorded last as (:error text)."
+  (let ((sent '())
+        (counts (make-hash-table)))
+    (flet ((recorder (keyword)
+             (lambda (&rest arguments)
+               (push (cons keyword arguments) sent)
+               (when (signal-due-p keyword (incf (gethash keyword counts 0)) signals)
+                 (error "orrery test: ~S was made to fail." keyword))
+               (let ((result (cdr (assoc keyword results))))
+                 (and result (apply result arguments))))))
+      (call-with-definitions
+       (loop for (keyword . symbol) in functions
+             collect (cons symbol (recorder keyword)))
+       (lambda ()
+         (handler-case
+             (handler-bind ((warning (lambda (warning)
+                                       (push (list :warning (princ-to-string warning)) sent)
+                                       (muffle-warning warning))))
+               (funcall thunk))
+           (error (condition) (push (list :error (princ-to-string condition)) sent))))))
+    (nreverse sent)))

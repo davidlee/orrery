@@ -567,28 +567,6 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
 
 ;;; The appliers: the river requests arrange and render send
 
-(defun requests-sent (thunk &key adoption)
-  "Call THUNK with the five river requests SEND-OPERATION makes recording
-instead of sending; return the requests, oldest first, each as
-\(REQUEST TARGET . ARGUMENTS). With ADOPTION true, set_tiled and use_ssd are
-recorded too (as :set-tiled and :use-ssd)."
-  (let ((sent '()))
-    (flet ((recorder (request)
-             (lambda (target &rest arguments)
-               (push (list* request target arguments) sent))))
-      (call-with-rule-functions
-       (append
-        (list (cons 'rwm:river-window-v1-propose-dimensions (recorder :propose-dimensions))
-              (cons 'rwm:river-window-v1-show (recorder :show))
-              (cons 'rwm:river-window-v1-hide (recorder :hide))
-              (cons 'rwm:river-node-v1-set-position (recorder :set-position))
-              (cons 'rwm:river-node-v1-place-top (recorder :place-top)))
-        (when adoption
-          (list (cons 'rwm:river-window-v1-set-tiled (recorder :set-tiled))
-                (cons 'rwm:river-window-v1-use-ssd (recorder :use-ssd)))))
-       thunk))
-    (nreverse sent)))
-
 (defun sized-window (proxy node width height)
   "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
   (let ((window (make-window proxy node)))
@@ -612,24 +590,24 @@ recorded too (as :set-tiled and :use-ssd)."
                        '((:show :w1) (:set-position :w1-node 100 50)
                          (:hide :w2) (:hide :w3)
                          (:place-top :w1-node)))
-               (requests-sent (lambda () (arrange wm) (render wm)))))
+               (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
     (focus-window (first (wm-seats wm)) w2)
     (is (equal (append proposals
                        '((:hide :w1)
                          (:show :w2) (:set-position :w2-node 300 200)
                          (:hide :w3)
                          (:place-top :w2-node)))
-               (requests-sent (lambda () (arrange wm) (render wm)))))))
+               (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))))
 
 (test adopt-new-windows-sends-use-ssd-once-beside-set-tiled
   (let* ((a (make-window :a-proxy :a-node))
          (b (make-window :b-proxy :b-node))
          (wm (make-test-wm :seats '())))
     (setf (wm-windows wm) (list a b))
-    (let ((adopted (requests-sent (lambda () (orrery.wm::adopt-new-windows wm))
-                                :adoption t))
-          (again (requests-sent (lambda () (orrery.wm::adopt-new-windows wm))
-                                 :adoption t)))
+    (let ((adopted (requests-sent *adoption-requests*
+                                  (lambda () (orrery.wm::adopt-new-windows wm))))
+          (again (requests-sent *adoption-requests*
+                                (lambda () (orrery.wm::adopt-new-windows wm)))))
       (is (equal '(:use-ssd :use-ssd)
                  (mapcar #'first (remove :set-tiled adopted :key #'first)))
           "use_ssd requests: ~S" adopted)

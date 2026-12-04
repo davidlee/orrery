@@ -2,52 +2,54 @@
 
 (def-suite* chrome-applier :in :unit)
 
-;;; Helpers. The applier's allocation and request functions are replaced with
-;;; recorders, so no test needs a compositor or touches shared memory.
+;;; Helpers. The applier's request functions are replaced with recorders
+;;; (REQUESTS-SENT), so no test needs a compositor. The shared-memory calls are
+;;; recorded only by the tests of prepare-buffer's allocation; the ones that
+;;; run apply-chrome use real shared memory and paint.
 
-(defparameter *applier-calls*
+(defparameter *shm-calls*
   '((:memfd-create . memfd-create)
     (:ftruncate . %ftruncate)
     (:mmap . mmap)
     (:munmap . munmap)
-    (:close . %close)
-    (:create-pool . com.andrewsoutar.cl-wayland-client:wl-shm-create-pool)
+    (:close . %close))
+  "The shared-memory functions the applier's buffer code calls.")
+
+(defparameter *applier-requests*
+  '((:create-pool . com.andrewsoutar.cl-wayland-client:wl-shm-create-pool)
     (:create-buffer . com.andrewsoutar.cl-wayland-client:wl-shm-pool-create-buffer)
+    (:create-surface . com.andrewsoutar.cl-wayland-client:wl-compositor-create-surface)
+    (:create-region . com.andrewsoutar.cl-wayland-client:wl-compositor-create-region)
+    (:get-decoration . rwm:river-window-v1-get-decoration-above)
+    (:get-shell-surface . rwm:river-window-manager-v1-get-shell-surface)
+    (:get-node . rwm:river-shell-surface-v1-get-node)
+    (:set-input-region . com.andrewsoutar.cl-wayland-client:wl-surface-set-input-region)
+    (:destroy-region . com.andrewsoutar.cl-wayland-client:wl-region-destroy)
     (:destroy-buffer . com.andrewsoutar.cl-wayland-client:wl-buffer-destroy)
     (:destroy-pool . com.andrewsoutar.cl-wayland-client:wl-shm-pool-destroy)
     (:attach . com.andrewsoutar.cl-wayland-client:wl-surface-attach)
     (:damage . com.andrewsoutar.cl-wayland-client:wl-surface-damage)
     (:commit . com.andrewsoutar.cl-wayland-client:wl-surface-commit)
+    (:manage-dirty . rwm:river-window-manager-v1-manage-dirty)
     (:decoration-sync . rwm:river-decoration-v1-sync-next-commit)
     (:shell-sync . rwm:river-shell-surface-v1-sync-next-commit)
+    (:set-offset . rwm:river-decoration-v1-set-offset)
     (:set-position . rwm:river-node-v1-set-position)
     (:destroy-node . rwm:river-node-v1-destroy)
     (:destroy-decoration . rwm:river-decoration-v1-destroy)
     (:destroy-shell-surface . rwm:river-shell-surface-v1-destroy)
     (:destroy-surface . com.andrewsoutar.cl-wayland-client:wl-surface-destroy))
-  "The functions the applier's buffer code calls, by the keyword a recording
+  "The wl_* and river requests the applier sends, by the keyword a recording
 names them with.")
 
-(defun call-recording (thunk &key results signals)
-  "Call THUNK with every function of *APPLIER-CALLS* recording instead of doing
-its work; return the calls, oldest first, each (KEYWORD . ARGUMENTS). A call
-returns what RESULTS, an alist of keyword and value, gives for its keyword,
-else NIL; a call whose keyword is in SIGNALS is recorded, then signals an
-error. An error THUNK signals is returned as the last call, (:error)."
-  (let ((calls '()))
-    (call-with-rule-functions
-     (loop for (keyword . symbol) in *applier-calls*
-           collect (let ((keyword keyword))
-                     (cons symbol
-                           (lambda (&rest arguments)
-                             (push (cons keyword arguments) calls)
-                             (when (member keyword signals)
-                               (error "orrery test: ~S was made to fail." keyword))
-                             (cdr (assoc keyword results))))))
-     (lambda ()
-       (handler-case (funcall thunk)
-         (error () (push (list :error) calls)))))
-    (nreverse calls)))
+(defparameter *applier-functions* (append *shm-calls* *applier-requests*)
+  "Everything the applier calls: the requests and the shared-memory functions.")
+
+(defun constant-results (alist)
+  "ALIST of keyword and value as the RESULTS of REQUESTS-SENT: each call
+returns its value."
+  (loop for (keyword . value) in alist
+        collect (cons keyword (constantly value))))
 
 (defun calls-named (keyword calls)
   "The calls of CALLS recorded under KEYWORD."
@@ -71,6 +73,22 @@ through ordinary arguments so a deliberately bad one is no compile-time error."
 
 ;;; prepare-buffer's limits
 
+(defun error-text (calls)
+  "The condition text of the error CALLS end with; nil when none escaped."
+  (second (first (calls-named :error calls))))
+
+(defun only-error-p (fragment calls)
+  "True when CALLS are one escaped error and nothing else, its text containing
+FRAGMENT."
+  (and (= 1 (length calls))
+       (let ((text (error-text calls)))
+         (and text (search fragment text) t))))
+
+(defun ends-in-error-p (fragment calls)
+  "True when the last of CALLS is an escaped error whose text contains FRAGMENT."
+  (let ((last (car (last calls))))
+    (and (eq :error (first last)) (search fragment (second last)) t)))
+
 (defparameter *refused-sizes*
   '((0 10) (10 0) (-1 10) (10 -1) (1.5 10) (10 1.5) (nil 10) (10 nil)
     (32768 10) (10 32768)
@@ -82,29 +100,32 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
 (test prepare-buffer-refuses-each-bad-size-before-allocating-or-sending
   (let ((wm (make-test-wm)))
     (loop for (width height) in *refused-sizes*
-          do (is (equal '((:error))
-                        (call-recording
-                         (lambda () (prepare-buffer wm (sized-item width height)))))
-                 "~Sx~S: expected an error and no allocation or request"
+          do (is (only-error-p "cannot be drawn"
+                               (requests-sent
+                                *applier-functions*
+                                (lambda () (prepare-buffer wm (sized-item width height)))))
+                 "~Sx~S: expected the size refusal and no allocation or request"
                  width height))))
 
 (test prepare-buffer-lets-the-largest-width-through-to-allocation
   (let* ((wm (make-test-wm))
-         (calls (call-recording
+         (calls (requests-sent
+                 *applier-functions*
                  (lambda () (prepare-buffer wm (sized-item 32767 1)))
-                 :results '((:memfd-create . -1)))))
+                 :results (constant-results '((:memfd-create . -1))))))
     (is (= 1 (length (calls-named :memfd-create calls)))
         "a 32767x1 item reaches memfd_create")
     (is (null (calls-named :create-pool calls))
         "the failed memfd_create ends the allocation")
-    (is (equal '(:error) (car (last calls)))
-        "the failed memfd_create signals")))
+    (is (ends-in-error-p "memfd_create" calls)
+        "the failed memfd_create signals: ~S" (error-text calls))))
 
 ;;; emit-buffer
 
 (defun emitted (role buffer width height)
   "The calls emit-buffer makes for a chrome-surface of surface :SURFACE and ROLE."
-  (call-recording
+  (requests-sent
+   *applier-functions*
    (lambda ()
      (emit-buffer (make-chrome-surface :surface :surface :role role)
                   buffer width height))))
@@ -136,19 +157,28 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
 (test emit-buffer-refuses-a-bad-size-before-sending-anything
   (let ((role (make-instance 'rwm:river-decoration-v1)))
     (loop for (width height) in '((0 10) (10 0) (-1 10) (1.5 10) (nil 10))
-          do (is (equal '((:error)) (emitted role (a-buffer) width height))
-                 "~Sx~S: expected an error and no request" width height))))
+          do (is (only-error-p "cannot emit" (emitted role (a-buffer) width height))
+                 "~Sx~S: expected the size refusal and no request" width height))))
 
 ;;; release-buffer
 
+(defun chrome-test-wm ()
+  "A test WM whose compositor, shm and manager are stand-ins: the request
+recorders ignore them."
+  (let ((wm (make-test-wm)))
+    (setf (wm-compositor wm) :compositor
+          (wm-shm wm) :shm
+          (wm-manager wm) :manager)
+    wm))
+
 (defun wm-with-chrome (&key (key (list :bar 0)) current retired unmapped
-                         (role :role) node)
-  "A test WM whose live table holds a chrome-surface under KEY, of ROLE and
-NODE, with the buffers CURRENT and RETIRED; with UNMAPPED true the
+                         (role :role) node item (surface :surface))
+  "A test WM whose live table holds a chrome-surface under KEY, of ROLE, NODE,
+SURFACE and ITEM, with the buffers CURRENT and RETIRED; with UNMAPPED true the
 chrome-surface is on the unmapped list instead. Two values: the WM and the
 chrome-surface."
-  (let ((wm (make-test-wm))
-        (chrome (make-chrome-surface :surface :surface :role role :node node
+  (let ((wm (chrome-test-wm))
+        (chrome (make-chrome-surface :surface surface :role role :node node :item item
                                      :buffer current :retired retired)))
     (if unmapped
         (push chrome (wm-unmapped wm))
@@ -157,7 +187,8 @@ chrome-surface."
 
 (defun released (wm buffer)
   "The calls release-buffer makes for the proxy of BUFFER."
-  (call-recording (lambda () (release-buffer wm (buffer-proxy buffer)))))
+  (requests-sent *applier-functions*
+                 (lambda () (release-buffer wm (buffer-proxy buffer)))))
 
 (test releasing-a-current-buffer-marks-it-and-frees-nothing
   (let ((buffer (a-buffer)))
@@ -203,10 +234,11 @@ chrome-surface."
 
 (defun prepare-failing (&key results signals)
   "The calls prepare-buffer makes for a 4x4 item, with RESULTS and SIGNALS as
-CALL-RECORDING takes them."
+REQUESTS-SENT takes them (RESULTS as constants)."
   (let ((wm (make-test-wm)))
-    (call-recording (lambda () (prepare-buffer wm (sized-item 4 4)))
-                    :results results :signals signals)))
+    (requests-sent *applier-functions*
+                   (lambda () (prepare-buffer wm (sized-item 4 4)))
+                   :results (constant-results results) :signals signals)))
 
 (defun map-failed-pointer ()
   "mmap's failure value, as the pointer it returns."
@@ -256,9 +288,10 @@ and the item."
         (wm-with-chrome :key key :current old
                         :role (make-instance 'rwm:river-shell-surface-v1)
                         :node :node)
-      (let ((calls (call-recording
+      (let ((calls (requests-sent
+                    *applier-functions*
                     (lambda ()
-                      (call-with-rule-functions
+                      (call-with-definitions
                        (list (cons 'prepare-buffer (lambda (wm item)
                                                      (declare (ignore wm item))
                                                      new)))
@@ -303,7 +336,7 @@ and the item."
       (let ((unmapped (make-chrome-surface :surface :unmapped-surface :role shell
                                            :node :node :buffer unmapped-buffer)))
         (push unmapped (wm-unmapped wm))
-        (let ((calls (call-recording (lambda () (destroy-all-chrome wm)))))
+        (let ((calls (requests-sent *applier-functions* (lambda () (destroy-all-chrome wm)))))
           (is (equal '(:destroy-decoration :destroy-surface
                        :destroy-buffer :destroy-pool :munmap :close
                        :destroy-buffer :destroy-pool :munmap :close
@@ -324,13 +357,473 @@ and the item."
 
 (test freeing-a-buffer-twice-frees-nothing-twice
   (let* ((buffer (a-buffer))
-         (calls (call-recording (lambda () (orrery.wm::free-buffer buffer) (orrery.wm::free-buffer buffer)))))
+         (calls (requests-sent *applier-functions*
+                               (lambda ()
+                                 (orrery.wm::free-buffer buffer)
+                                 (orrery.wm::free-buffer buffer)))))
     (is (frees-p calls) "calls were ~S" calls)))
 
 (test destroying-a-surface-whose-buffer-was-freed-frees-nothing-more
   (let ((buffer (a-buffer)))
-    (call-recording (lambda () (orrery.wm::free-buffer buffer)))
+    (requests-sent *applier-functions* (lambda () (orrery.wm::free-buffer buffer)))
     (let ((wm (wm-with-chrome :current buffer
                               :role (make-instance 'rwm:river-decoration-v1))))
       (is (equal '(:destroy-decoration :destroy-surface)
-                 (mapcar #'first (call-recording (lambda () (destroy-all-chrome wm)))))))))
+                 (mapcar #'first (requests-sent *applier-functions* (lambda () (destroy-all-chrome wm)))))))))
+
+;;; apply-chrome's failure rule (EX-1, EX-2). These tests run apply-chrome over
+;;; real shared memory and paint; only the wl_* and river requests are recorded.
+;;; A constructor's recording returns its new object (the call's second
+;;; argument), so each test names the objects apply-chrome made and compares
+;;; them by identity.
+
+(defun new-object (parent new &rest more)
+  "What a constructor's recording returns: the fresh proxy it was given."
+  (declare (ignore parent more))
+  new)
+
+(defparameter *constructor-results*
+  (loop for keyword in '(:create-pool :create-buffer :create-surface :create-region
+                         :get-decoration :get-shell-surface :get-node)
+        collect (cons keyword #'new-object))
+  "REQUESTS-SENT results that make the applier's constructors return real
+proxies.")
+
+(defun refused-record (&rest arguments)
+  "A stand-in for record-chrome that fails."
+  (declare (ignore arguments))
+  (error "orrery test: record-chrome was made to fail."))
+
+(defun applied (wm operations &key signals failing-record)
+  "The requests apply-chrome sends for OPERATIONS on WM, recorded, with the
+shared memory real. SIGNALS as REQUESTS-SENT takes it; with FAILING-RECORD true
+record-chrome fails, a failure after the commit."
+  (requests-sent *applier-requests*
+                 (lambda ()
+                   (call-with-definitions
+                    (when failing-record
+                      (list (cons 'orrery.wm::record-chrome #'refused-record)))
+                    (lambda () (apply-chrome wm operations))))
+                 :results *constructor-results* :signals signals))
+
+(defun bar-item (&key (n 0) (width 4) (height 4))
+  "A tab bar item with an empty picture."
+  (make-chrome-item :key (list :bar n) :origin (list :screen 0 0)
+                    :width width :height height :picture '()))
+
+(defun ring-item (window)
+  "A ring strip item of WINDOW with an empty picture."
+  (make-chrome-item :key (list :ring window :top) :origin (list :window window 0 0)
+                    :width 4 :height 4 :picture '()))
+
+(defun redrawn (item)
+  "A new item at ITEM's key, origin and size."
+  (make-chrome-item :key (chrome-item-key item) :origin (chrome-item-origin item)
+                    :width (chrome-item-width item) :height (chrome-item-height item)
+                    :picture '()))
+
+(defun a-real-buffer ()
+  "A buffer prepare-buffer made over real shared memory; its wl objects are
+stand-ins."
+  (let ((buffer nil)
+        (wm (chrome-test-wm)))
+    (requests-sent *applier-requests*
+                   (lambda () (setf buffer (prepare-buffer wm (bar-item))))
+                   :results *constructor-results*)
+    buffer))
+
+(defun release-real-buffers (&rest buffers)
+  "Free BUFFERS (NIL ones are skipped), real memory and descriptors included;
+their wl objects are recorded and dropped. A freed buffer frees nothing more."
+  (requests-sent *applier-requests*
+                 (lambda () (mapc #'orrery.wm::free-buffer (remove nil buffers)))))
+
+(defun live-chrome (kind)
+  "A WM whose live table shows a 4x4 item of KIND, :bar or :ring, on a
+chrome-surface holding a real buffer. Four values: the WM, the chrome-surface,
+its buffer and its item."
+  (let* ((item (ecase kind
+                 (:bar (bar-item))
+                 (:ring (ring-item (make-window :window-proxy :window-node)))))
+         (buffer (a-real-buffer)))
+    (multiple-value-bind (wm chrome)
+        (wm-with-chrome :key (chrome-item-key item) :current buffer :item item
+                        :surface (make-instance 'com.andrewsoutar.cl-wayland-client:wl-surface)
+                        :role (make-instance (ecase kind
+                                               (:bar 'rwm:river-shell-surface-v1)
+                                               (:ring 'rwm:river-decoration-v1)))
+                        :node (when (eq kind :bar) (make-instance 'rwm:river-node-v1)))
+      (values wm chrome buffer item))))
+
+(defun kind-sync (kind)
+  "The recording keyword of the sync_next_commit request of a KIND surface."
+  (ecase kind (:bar :shell-sync) (:ring :decoration-sync)))
+
+(defun kind-place (kind)
+  "The recording keyword of the request that places a KIND surface."
+  (ecase kind (:bar :set-position) (:ring :set-offset)))
+
+(defparameter *destroy-keywords*
+  '(:destroy-node :destroy-decoration :destroy-shell-surface :destroy-surface
+    :destroy-buffer :destroy-pool)
+  "The recording keywords of the requests that release an object.")
+
+(defun destroyed (calls)
+  "The destroy requests among CALLS, in order."
+  (remove-if-not (lambda (call) (member (first call) *destroy-keywords*)) calls))
+
+(defun made (keyword calls)
+  "The object the first KEYWORD constructor call of CALLS returned."
+  (third (first (calls-named keyword calls))))
+
+(defun made-fd (calls)
+  "The descriptor the first create-pool call of CALLS was given."
+  (fourth (first (calls-named :create-pool calls))))
+
+(defun fd-open-p (fd)
+  "True when the descriptor FD is open in this process."
+  (/= -1 (cffi:foreign-funcall "fcntl" :int fd :int 1 :int)))
+
+(defun null-emit-p (calls surface sync role)
+  "True when CALLS hold an emit with no buffer on SURFACE: a null attach, SYNC
+of ROLE, then the commit, in a row."
+  (let ((tail (member (list :attach surface nil 0 0) calls :test #'equal)))
+    (and (equal (list sync role) (second tail))
+         (equal (list :commit surface) (third tail)))))
+
+(defun before-p (earlier later calls)
+  "True when the call EARLIER comes before the call LATER in CALLS."
+  (let ((i (position earlier calls :test #'equal))
+        (j (position later calls :test #'equal)))
+    (and i j (< i j))))
+
+(defun contained-p (calls)
+  "True when CALLS hold one warning, no escaped error and no request for a
+render: a failed item is absent until the next render, which something else
+causes."
+  (and (= 1 (length (calls-named :warning calls)))
+       (null (calls-named :error calls))
+       (null (calls-named :manage-dirty calls))))
+
+(defun warning-names-p (calls &rest fragments)
+  "True when the one warning of CALLS contains each of FRAGMENTS: the operation
+kind and the key it failed on."
+  (let ((text (second (first (calls-named :warning calls)))))
+    (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
+
+(defun held-buffer (chrome)
+  "CHROME's current buffer; NIL for no chrome-surface."
+  (and chrome (chrome-surface-buffer chrome)))
+
+;;; FiveAM's IS evaluates the arguments of a macro form such as AND before
+;;; testing them, so a test that must tolerate a missing chrome-surface asks
+;;; one of these.
+
+(defun holds-buffer-p (chrome proxy)
+  "True when CHROME's current buffer is the wl_buffer PROXY."
+  (let ((buffer (held-buffer chrome)))
+    (and buffer (eq proxy (buffer-proxy buffer)))))
+
+(defun shows-p (chrome item)
+  "True when CHROME shows ITEM."
+  (and chrome (eq item (chrome-surface-item chrome))))
+
+(defun on-surface-p (chrome surface)
+  "True when CHROME is the chrome-surface of the wl_surface SURFACE."
+  (and chrome (eq surface (chrome-surface-surface chrome))))
+
+;;; Create, before the commit
+
+(defun check-create-failing-before-the-commit (item role-keyword role-destroy &optional node)
+  "Apply a create of ITEM whose attach fails: the role (ROLE-KEYWORD names the
+constructor, ROLE-DESTROY the destroy) and NODE (a constructor keyword or nil)
+and the wl_surface are destroyed at once, then the new wl_buffer and pool."
+  (let* ((wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item)) :signals '(:attach))))
+    (is (= 1 (length (calls-named :attach calls))) "the attach failed: ~S" calls)
+    (is (equal (append (when node
+                         (list (list :destroy-node (made node calls))))
+                       (list (list role-destroy (made role-keyword calls))
+                             (list :destroy-surface (made :create-surface calls))
+                             (list :destroy-buffer (made :create-buffer calls))
+                             (list :destroy-pool (made :create-pool calls))))
+               (destroyed calls))
+        "destroyed: ~S" (destroyed calls))
+    (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+    (is (null (wm-unmapped wm)))
+    (is (not (fd-open-p (made-fd calls))) "the descriptor was closed")
+    (is (contained-p calls) "calls were ~S" calls)
+    (is (warning-names-p calls ":CREATE" (format nil "~S" (first (chrome-item-key item))))
+        "the warning names the operation and key: ~S" (calls-named :warning calls))))
+
+(test create-failing-before-the-commit-destroys-a-ring-strip-then-its-buffer
+  (check-create-failing-before-the-commit (ring-item (make-window :window-proxy :window-node))
+                                          :get-decoration :destroy-decoration))
+
+(test create-failing-before-the-commit-destroys-a-tab-bar-then-its-buffer
+  (check-create-failing-before-the-commit (bar-item) :get-shell-surface :destroy-shell-surface
+                                          :get-node))
+
+;;; Draw, before the commit
+
+(test draw-failing-before-the-commit-removes-the-live-item-then-frees-the-new-buffer
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (unwind-protect
+         (let* ((surface (chrome-surface-surface chrome))
+                (role (chrome-surface-role chrome))
+                (calls (applied wm (list (list :draw (redrawn item))) :signals '((:attach 1))))
+                (new-buffer (list :destroy-buffer (made :create-buffer calls))))
+           (is (null-emit-p calls surface :shell-sync role) "calls were ~S" calls)
+           (is (equal (list new-buffer (list :destroy-pool (made :create-pool calls)))
+                      (destroyed calls))
+               "only the new buffer is freed: ~S" (destroyed calls))
+           (is (before-p (list :attach surface nil 0 0) new-buffer calls)
+               "the new buffer is freed after the null attach")
+           (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+           (is (equal (list chrome) (wm-unmapped wm)))
+           (is (eq old (chrome-surface-buffer chrome)) "the old buffer is still the surface's")
+           (is (not (buffer-cleared-p old)))
+           (is (not (fd-open-p (made-fd calls))) "the new descriptor was closed")
+           (is (contained-p calls) "calls were ~S" calls)
+           (is (warning-names-p calls ":DRAW" ":BAR")
+               "the warning names the operation and key: ~S" (calls-named :warning calls)))
+      (release-real-buffers old))))
+
+(test draw-whose-prepare-fails-removes-the-live-item-and-frees-only-its-own-pool
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (unwind-protect
+         (let* ((surface (chrome-surface-surface chrome))
+                (role (chrome-surface-role chrome))
+                (calls (applied wm (list (list :draw (redrawn item)))
+                                :signals '((:create-buffer 1)))))
+           (is (null-emit-p calls surface :shell-sync role) "calls were ~S" calls)
+           (is (equal (list (list :destroy-pool (made :create-pool calls))) (destroyed calls))
+               "only the failed prepare's pool is destroyed: ~S" (destroyed calls))
+           (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+           (is (equal (list chrome) (wm-unmapped wm)))
+           (is (eq old (chrome-surface-buffer chrome)) "the old buffer is still the surface's")
+           (is (not (buffer-cleared-p old)))
+           (is (not (fd-open-p (made-fd calls))) "the new descriptor was closed")
+           (is (contained-p calls) "calls were ~S" calls))
+      (release-real-buffers old))))
+
+;;; After the commit
+
+(test create-failing-after-the-commit-unmaps-the-surface-and-keeps-its-objects
+  (let* ((item (bar-item))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item)) :failing-record t))
+         (chrome (first (wm-unmapped wm)))
+         (buffer (held-buffer chrome)))
+    (unwind-protect
+         (progn
+           (is (null-emit-p calls (made :create-surface calls) :shell-sync
+                            (made :get-shell-surface calls))
+               "calls were ~S" calls)
+           (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+           (is (= 1 (length (wm-unmapped wm))))
+           (is (on-surface-p chrome (made :create-surface calls)))
+           (is (holds-buffer-p chrome (made :create-buffer calls))
+               "the surface owns the new buffer")
+           (is (null (destroyed calls)) "nothing is destroyed yet: ~S" (destroyed calls))
+           (is (fd-open-p (made-fd calls)) "the new descriptor is still open")
+           (is (contained-p calls) "calls were ~S" calls))
+      (release-real-buffers buffer))))
+
+(test draw-failing-after-the-commit-unmaps-the-surface-and-retires-the-old-buffer
+  (multiple-value-bind (wm chrome old item) (live-chrome :ring)
+    (let* ((surface (chrome-surface-surface chrome))
+           (role (chrome-surface-role chrome))
+           (calls (applied wm (list (list :draw (redrawn item))) :failing-record t))
+           (new (chrome-surface-buffer chrome)))
+      (unwind-protect
+           (progn
+             (is (null-emit-p calls surface :decoration-sync role) "calls were ~S" calls)
+             (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+             (is (equal (list chrome) (wm-unmapped wm)))
+             (is (holds-buffer-p chrome (made :create-buffer calls))
+                 "the new buffer is current")
+             (is (equal (list old) (chrome-surface-retired chrome)) "the old one is retired")
+             (is (not (buffer-cleared-p old)) "river has not released it")
+             (is (null (destroyed calls)) "nothing is destroyed yet: ~S" (destroyed calls))
+             (is (contained-p calls) "calls were ~S" calls))
+        (release-real-buffers old new)))))
+
+;;; Move
+
+(test move-failing-removes-the-live-item
+  (dolist (kind '(:bar :ring))
+    (multiple-value-bind (wm chrome old item) (live-chrome kind)
+      (unwind-protect
+           (let* ((surface (chrome-surface-surface chrome))
+                  (role (chrome-surface-role chrome))
+                  (calls (applied wm (list (list :move (redrawn item)))
+                                  :signals (list (kind-place kind)))))
+             (is (= 1 (length (calls-named (kind-place kind) calls)))
+                 "~S: the placement failed" kind)
+             (is (null-emit-p calls surface (kind-sync kind) role)
+                 "~S: calls were ~S" kind calls)
+             (is (null (gethash (chrome-item-key item) (wm-chrome wm))) "~S" kind)
+             (is (equal (list chrome) (wm-unmapped wm)) "~S" kind)
+             (is (null (destroyed calls)) "~S: nothing is destroyed yet" kind)
+             (is (eq old (chrome-surface-buffer chrome)) "~S" kind)
+             (is (contained-p calls) "~S: calls were ~S" kind calls))
+        (release-real-buffers old)))))
+
+;;; A failing unmapping emit
+
+(test destroy-whose-unmapping-emit-fails-destroys-the-surface-at-once
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (unwind-protect
+         (let* ((surface (chrome-surface-surface chrome))
+                (node (chrome-surface-node chrome))
+                (role (chrome-surface-role chrome))
+                (proxy (buffer-proxy old))
+                (pool (buffer-pool old))
+                (calls (applied wm (list (list :destroy (chrome-item-key item)))
+                                :signals '(:attach))))
+           (is (member (list :attach surface nil 0 0) calls :test #'equal)
+               "the null attach was sent: ~S" calls)
+           (is (equal (list (list :destroy-node node)
+                            (list :destroy-shell-surface role)
+                            (list :destroy-surface surface)
+                            (list :destroy-buffer proxy)
+                            (list :destroy-pool pool))
+                      (destroyed calls))
+               "destroyed: ~S" (destroyed calls))
+           (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+           (is (null (wm-unmapped wm)))
+           (is (buffer-cleared-p old))
+           (is (contained-p calls) "calls were ~S" calls))
+      (release-real-buffers old))))
+
+(test draw-whose-removal-emit-fails-too-destroys-the-surface-then-frees-the-new-buffer
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (unwind-protect
+         (let* ((surface (chrome-surface-surface chrome))
+                (node (chrome-surface-node chrome))
+                (role (chrome-surface-role chrome))
+                (proxy (buffer-proxy old))
+                (pool (buffer-pool old))
+                (calls (applied wm (list (list :draw (redrawn item)))
+                                :signals '((:attach 1) (:attach 2))))
+                (released (destroyed calls)))
+           (is (= 2 (length (calls-named :attach calls))) "both attaches were sent")
+           (is (equal (list (list :destroy-node node)
+                            (list :destroy-shell-surface role)
+                            (list :destroy-surface surface)
+                            (list :destroy-buffer proxy)
+                            (list :destroy-pool pool)
+                            (list :destroy-buffer (made :create-buffer calls))
+                            (list :destroy-pool (made :create-pool calls)))
+                      released)
+               "destroyed: ~S" released)
+           (is (= (length released) (length (remove-duplicates released :test #'equal)))
+               "nothing is released twice")
+           (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+           (is (null (wm-unmapped wm)))
+           (is (buffer-cleared-p old))
+           (is (not (fd-open-p (made-fd calls))) "the new descriptor was closed")
+           (is (contained-p calls) "calls were ~S" calls))
+      (release-real-buffers old))))
+
+(test create-after-the-commit-whose-unmapping-emit-fails-destroys-the-surface-at-once
+  (let* ((item (bar-item))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))
+                         :failing-record t :signals '((:attach 2))))
+         (released (destroyed calls)))
+    (is (= 2 (length (calls-named :attach calls))) "both attaches were sent")
+    (is (equal (list (list :destroy-node (made :get-node calls))
+                     (list :destroy-shell-surface (made :get-shell-surface calls))
+                     (list :destroy-surface (made :create-surface calls))
+                     (list :destroy-buffer (made :create-buffer calls))
+                     (list :destroy-pool (made :create-pool calls)))
+               released)
+        "destroyed: ~S" released)
+    (is (= (length released) (length (remove-duplicates released :test #'equal)))
+        "nothing is released twice")
+    (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+    (is (null (wm-unmapped wm)))
+    (is (not (fd-open-p (made-fd calls))) "the new descriptor was closed")
+    (is (contained-p calls) "calls were ~S" calls)))
+
+;;; A release that fails inside replace-buffer
+
+(test draw-whose-freeing-of-the-released-old-buffer-fails-leaves-the-rest-to-the-next-render
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (setf (buffer-released-p old) t)
+    (let* ((old-proxy (buffer-proxy old))
+           (old-pool (buffer-pool old))
+           (node (chrome-surface-node chrome))
+           (role (chrome-surface-role chrome))
+           (surface (chrome-surface-surface chrome))
+           (calls (applied wm (list (list :draw (redrawn item)))
+                           :signals '((:destroy-buffer 1))))
+           (new (chrome-surface-buffer chrome)))
+      (unwind-protect
+           (progn
+             (is (equal (list (list :destroy-buffer old-proxy)) (destroyed calls))
+                 "the old wl_buffer's destroy was attempted once: ~S" (destroyed calls))
+             (is (null (gethash (chrome-item-key item) (wm-chrome wm))))
+             (is (equal (list chrome) (wm-unmapped wm)))
+             (is (holds-buffer-p chrome (made :create-buffer calls)) "the new buffer is current")
+             (is (equal (list old) (chrome-surface-retired chrome)))
+             (is (contained-p calls) "calls were ~S" calls)
+             (let ((later (requests-sent *applier-requests*
+                                         (lambda () (orrery.wm::destroy-unmapped-chrome wm)))))
+               (is (equal (list (list :destroy-node node)
+                                (list :destroy-shell-surface role)
+                                (list :destroy-surface surface)
+                                (list :destroy-buffer (made :create-buffer calls))
+                                (list :destroy-pool (made :create-pool calls))
+                                (list :destroy-pool old-pool))
+                          (destroyed later))
+                   "destroyed: ~S" (destroyed later))
+               (is (buffer-cleared-p old) "the old buffer's free was finished")
+               (is (null (chrome-surface-retired chrome)))
+               (is (null (wm-unmapped wm)))))
+        (release-real-buffers old new)))))
+
+;;; A free that fails part way
+
+(test a-free-that-fails-part-way-is-finished-by-the-next-one
+  (let* ((buffer (a-real-buffer))
+         (proxy (buffer-proxy buffer))
+         (pool (buffer-pool buffer))
+         (fd (buffer-fd buffer)))
+    (unwind-protect
+         (let ((first-try (requests-sent *applier-requests*
+                                         (lambda () (orrery.wm::free-buffer buffer))
+                                         :signals '((:destroy-pool 1)))))
+           (is (ends-in-error-p "DESTROY-POOL" first-try) "the pool's destroy failed")
+           (is (and (null (buffer-proxy buffer)) (null (buffer-pool buffer)))
+               "each handle is cleared as it is released")
+           (is (and (buffer-pointer buffer) (buffer-fd buffer) (fd-open-p fd))
+               "the memory and descriptor are not yet released")
+           (let ((second-try (requests-sent *applier-requests*
+                                            (lambda () (orrery.wm::free-buffer buffer)))))
+             (is (null (calls-named :error second-try)))
+             (is (equal (list (list :destroy-buffer proxy) (list :destroy-pool pool))
+                        (destroyed (append first-try second-try)))
+                 "each wl object is destroyed once across both frees")
+             (is (buffer-cleared-p buffer))
+             (is (not (fd-open-p fd)))))
+      (release-real-buffers buffer))))
+
+;;; Other operations proceed
+
+(test a-failing-operation-does-not-stop-the-next-one
+  (let* ((first-item (bar-item :n 0))
+         (second-item (bar-item :n 1))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create first-item) (list :create second-item))
+                         :signals '((:attach 1))))
+         (live (gethash (chrome-item-key second-item) (wm-chrome wm))))
+    (unwind-protect
+         (progn
+           (is (null (gethash (chrome-item-key first-item) (wm-chrome wm))))
+           (is (shows-p live second-item) "the second item is live")
+           (is (= 1 (length (calls-named :commit calls))) "the second item was committed")
+           (is (contained-p calls) "calls were ~S" calls))
+      (release-real-buffers (held-buffer live)))))

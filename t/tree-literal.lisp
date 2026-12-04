@@ -81,7 +81,7 @@ their old traits back."
                   collect `(cons ,symbol (make-rule-traits ,@initargs))))
     (lambda () ,@body)))
 
-(defun call-with-rule-functions (definitions thunk)
+(defun call-with-definitions (definitions thunk)
   "Call THUNK with each (SYMBOL . FUNCTION) of DEFINITIONS installed as the
 global function of its symbol, then restore the old definition (or leave the
 symbol unbound if it had none)."
@@ -101,7 +101,7 @@ symbol unbound if it had none)."
   "For the extent of BODY, give each symbol a rule function: BINDINGS are
 (SYMBOL-FORM FUNCTION-FORM). Works on WITH-RULES symbols and on global rules,
 which get their old definition back."
-  `(call-with-rule-functions
+  `(call-with-definitions
     (list ,@(loop for (symbol function) in bindings
                   collect `(cons ,symbol ,function)))
     (lambda () ,@body)))
