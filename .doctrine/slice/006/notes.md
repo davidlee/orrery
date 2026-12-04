@@ -81,3 +81,8 @@ state were stated defaults.
 Disposed at run rev 20 → DEC-056 (eating is a keymap property, default on
 for non-root; re-arm every sequence; cancel on leaving and before stop). User
 accepted the proposal as presented.
+
+## inq-passthrough settled (2026-12-04)
+
+Disposed at run rev 21 → DEC-057 (Super+Escape toggles
+`*passthrough-keymap*`: sticky, no cancel keys, no eating). User accepted.

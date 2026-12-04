@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 57
+slug = "built-in-passthrough-superescape-toggles-passthrough-keymap-a-sticky-keymap-with-no-cancel-keys-and"
+title = "Built-in passthrough: Super+Escape toggles *passthrough-keymap*, a sticky keymap with no cancel keys and no eating"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "User: a built-in mode bound to Mod+Esc toggles raw passthrough, and only the same binding exits it."
+choice = "The root defaults bind Super+Escape to *passthrough-keymap*. *passthrough-keymap* is sticky, opts out of cancel injection and of eating (DEC-054, DEC-056), and binds only Super+Escape to leave-keymap. Both live in src/commands/commands.lisp beside the root defaults, as ordinary keymaps the user may rebind or redefine."
+alternatives = ["a special-cased passthrough flag on the seat"]
+rationale = "Expressed with ordinary keymap options, so mode logic has no special case. Super+Escape is also the switcher's injected cancel, but only inside the switcher keymap; keys are looked up in the active keymap only."
+consequences = ["passthrough proves the opt-outs for cancel injection and eating"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"
