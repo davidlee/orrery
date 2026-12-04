@@ -243,3 +243,98 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 56; plan 7 phases; RV-02
 - reconcile list in § Planning (stale river cites, sec-04 manage order)
 - DEC-060 — governance owed at reconcile (PRD-001, PRD-002 revisions;
   SL-002 DEC-004/005/010 notes) and IMP-006 at close
+
+## Implementation run (2026-12-05, /super-orchestrator seat)
+
+Plan of record: `orchestration.md` (gate 0, worker table, standing facts,
+per-phase pattern, charters A–E, tripwires). Its § Standing facts bind
+every charter; this section adds only what preflight learned.
+
+- **Gate 0 met.** `doctrine slice status 5`: 12/12 phases; PHASE-11
+  completed with VH-1 passed (commit b7a0ed5). Only SL-005's /audit is left.
+  SL-005's audit may run during this run: never touch `.doctrine/slice/005/*`.
+- **Workers:** Anthropic only (user). No quotient pi; the quotient probe was
+  skipped. Sub-orchestrators (Opus) spawn `capsule-worker` with a `model`
+  override, one at a time, each with a stated reason. "Sonnet for ledger
+  work, Opus for brains."
+- **Baseline (PHASE-01/EN-1), host:** `direnv exec . just gate`: 2884/2884
+  checks, lint 0 warnings, 3.1 s (fasls warm). `direnv exec . just
+  integration`: 288/288, 21.4 s. The `WARNING:` lines in the gate log come
+  from dependency loads (cl-wayland-client redefinitions, closure/cxml), not
+  from orrery.
+- **Foreign dirty paths at start:** `AGENTS.md` (user's; leave it).
+- **Preflight warnings:** background tasks are enabled (spawns notify
+  asynchronously). Permission mode is auto. Spawn depth is unset (≥ 2).
+- **User ruling, RV-023 F-4 (2026-12-04):** stop proceeds even if the
+  stop-time cancel fails. Never gate stop on the cancel.
+
+### Gate 0 plan refresh (Sonnet grep, seat rulings)
+
+Tree at b7a0ed5. Each item is logged in § Autonomy log.
+
+1. `requests-sent` is at `t/fixtures.lisp:107`, with the signature
+   `(functions thunk &key results signals)`. FUNCTIONS is an alist of
+   `(KEYWORD . SYMBOL)` built on `call-with-definitions`
+   (`t/tree-literal.lisp:84`; `with-rule-functions` is at :100). Request
+   alists such as `*render-requests*` sit beside it. **Ruling:** PHASE-04/EX-6
+   adds `*xkb-requests*` there; there is no `t/requests.lisp` and no asd
+   entry. PHASE-04/VT-2: `test_file = "t/fixtures.lisp"` and keywords
+   `["defun requests-sent", "call-with-definitions", "*xkb-requests*"]`.
+   Charter C edits plan.toml (keep the ids; reword the text).
+2. There are two observers in `t/headless.lisp`. The event `observer`
+   (defstruct :254, `*observer*`, `call-observing`, `with-observer`, with
+   `:after` methods on dimensions and manage-start) and SL-005's
+   `request-observer` (:385, `with-request-observer` :480, which wraps
+   request functions). **Ruling:** PHASE-07 and PHASE-05 extend the event
+   `observer` with the slots `modifiers` (newest first) and `finished`, and
+   readers `observer-modifiers` and `observer-finished`. Each gets an
+   `:after` method using `call-observing`. Don't build a third observer.
+   xkb requests can be observed through `with-request-observer` for free.
+   PHASE-07/EX-1 and PHASE-05/EX-6 text gets reworded at their charters.
+3. `manage` (`src/wm/wm.lisp:97-105`) and `end-session` (:88-95) are
+   unchanged by SL-005. SL-005's chrome steps live in `render` and inside
+   `reap-closed-windows`, not in `manage`'s step list. **Ruling: no conflict**
+   with design § Stopping's form. **Open for charter D (PHASE-05):** `render`
+   has no stopping guard and now creates chrome surfaces. Does river send
+   `render_start` after `stop`? If it does, chrome requests after `stop` are
+   an ISS-005-class tripwire. Settle it with evidence. A render guard on the
+   stop phase would be an in-envelope fix if needed; log it.
+4. `make-test-wm` (`t/fixtures.lisp:25`) has the same keywords as before.
+   The `wm` class already has the `:manager` and `:xkb-bindings` initargs.
+   **Ruling:** PHASE-04/EX-12 adds keyword defaults that pass both. Folding
+   `chrome-test-wm` (`t/chrome-applier.lisp:165`) into it is an allowed
+   adjacent refactor.
+5. Style: `run-suite` runs with the zero style, and `just
+   style-independence` (justfile:26) reruns with a non-zero style. No SL-006
+   test needs chrome. **Ruling:** headless rows assert focus and recorded
+   text, never sizes. `with-saved-global` (`t/headless.lisp:60`) is new:
+   PHASE-07's `with-saved-values` builds on it.
+6. Premise grep: about 20 path and line cites checked, 9 stale. All
+   missing symbols are planned new names. Stale design cites, **deferred to
+   reconcile** (the locked design is not edited): wm.lisp:77-83 → 88-105;
+   106-110 → adopt-window :126; 132-135 → plan-inputs :154;
+   t/arrangement.lisp:166-184 → `inject-keymap-failure` :224;
+   t/headless.lisp:380 → `skipped-errors` :600; t/headless.lisp:249 →
+   observer :254.
+   Helper locations now: `run-command` fixtures:49, `make-focused-seat`
+   fixtures:54, `tree-of` tree-literal:28, `with-session` headless:100,
+   `with-skipped-wm-errors` headless:589, `with-saved-root-keymap`
+   headless:69, `seat-holding` t/seat.lisp:160.
+7. Other: SL-005 did not touch seat.lisp, bindings.lisp or keymaps.lisp.
+   asd unit tests are serial; place new test files after keymap and
+   focus-history; `t/modes.lisp` goes in `orrery/integration` with
+   `:depends-on ("headless")`. src/wm module order: paint, cell, wm,
+   chrome, seat, bindings; `src/wm/mode.lisp` goes after seat.
+   `*facade-exports*` is at `t/layers.lisp:197`. The `mailbox item ~S
+   failed` text is still at `src/model/mailbox.lisp:26`.
+
+## Autonomy log
+
+One line per envelope decision: phase · what · why · tier.
+
+- gate0 · PHASE-04/EX-6, VT-2 retarget to `t/fixtures.lisp` + `*xkb-requests*` · SL-005 PHASE-12 already moved `requests-sent` · decided
+- gate0 · PHASE-07/EX-1, PHASE-05/EX-6 extend the event `observer`, not the request observer · reader names fit it; one observer per concern · decided
+- gate0 · no manage-order conflict with SL-005 · chrome is in render and reap, not manage · decided
+- gate0 · render-after-stop question handed to charter D · possible ISS-005-class exposure · deferred (to PHASE-05)
+- gate0 · `make-test-wm` gains `:manager`/`:xkb-bindings`; may absorb `chrome-test-wm` · EX-12; DRY · decided
+- gate0 · nine stale design line cites · locked design; reconcile owns it · deferred (reconcile)
