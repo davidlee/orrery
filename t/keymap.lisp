@@ -211,3 +211,15 @@ TARGET). EXIT is an exit-rule designator."
     (is (equal (keymap-options km) (keymap-options out))
         "injection changed the options: ~S -> ~S"
         (keymap-options km) (keymap-options out))))
+
+(test empty-keymap-options-from-designator
+  (let ((km (empty-keymap :exit '(:release "Super" "Alt")))
+        (bad :toggle))                  ; through a variable: no compile-time fold
+    (is (eq :release (keymap-exit km)) "exit was ~S" (keymap-exit km))
+    (is (= 72 (keymap-held km)) "held bits were ~S" (keymap-held km))
+    (is (eq :sticky (keymap-exit (empty-keymap :exit :sticky))))
+    (is (null (keymap-cancel-p (empty-keymap :cancel-p nil)))
+        ":cancel-p nil was not kept")
+    (is (null (keymap-eats-p (empty-keymap :eats-p nil)))
+        ":eats-p nil was not kept")
+    (signals invalid-exit-rule (empty-keymap :exit bad))))
