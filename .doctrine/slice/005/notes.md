@@ -87,9 +87,14 @@ bars by ordinal (a pool). Drafting note from the user's side question on
 window rules (IMP-033): read a window's style through one accessor on the
 plan, so per-window style can later replace the single plan style.
 
+## inq-reconcile settled (2026-12-04)
+
+Disposed at run rev 23 as DEC-043: pure `chrome-operations`; no `:hide`;
+hidden windows keep their strips (refines DEC-038's wording).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 22; frontier inq-reconcile, inq-config, inq-drawing, inq-ssd) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 23; frontier inq-config, inq-drawing, inq-ssd) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -110,6 +115,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 22; frontier inq-reconcile
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-reconcile, inq-config, inq-drawing, inq-ssd — open on the frontier; 3 more blocked behind them
+- inq-config, inq-drawing, inq-ssd — open on the frontier; 3 more blocked behind them
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

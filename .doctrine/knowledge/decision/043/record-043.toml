@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 43
+slug = "chrome-reconcile-destroy-create-move-draw-hidden-windows-keep-strips"
+title = "Chrome reconcile: a pure chrome-operations (live desired) giving destroy, create, move and draw; hidden windows keep their ring strips"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Desired chrome is a keyed list of complete items (DEC-041, DEC-042). The applier holds the live items. binding-operations (live desired) is the precedent for a pure reconcile. River hides a window's decorations with the window; hidden tabs stay mapped at full size (DEC-034)."
+choice = "chrome-operations (live desired) is pure and compares items by key: a key live and not desired gives :destroy; desired and not live gives :create; a differing anchor gives :move; a differing size or picture gives :draw. There is no :hide operation. A hidden window that has area keeps its four ring strips desired and live; a zero-area window has none."
+alternatives = ["hidden windows' strips not desired, so destroyed on hide and created on show (four destroys and four creates per tab switch)", "an explicit :hide operation for chrome"]
+rationale = "Hidden tabs keep their size, so their strips stay valid and river hides them for free; a tab switch then costs at most the redraws for the focus colour change. Bars need no hide either: a bar of a hidden frame is not desired and the ordinal pool absorbs it."
+consequences = ["refines DEC-038: 'hidden windows draw nothing' holds because river hides the decorations, not because the strips are destroyed", "the order of chrome operations among window operations in a render sequence is inq-render-order's", "the applier keeps a key to (surface, item) table as WM-thread state (ADR-002)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
