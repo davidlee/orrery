@@ -1713,7 +1713,7 @@ quote = '''
 satisfied_by = []
 how = "the authority table is design text"
 verdict = "deferred"
-note = "documentation of authority only; the behaviour is PHASE-06/EX-4. Carried into the SL-003 design revision at reconciliation"
+note = "documentation of authority only; the behaviour is PHASE-06/EX-4. Not in the design's revision table (C-546): add it at reconciliation as a revision of the SL-003 design's authority table (RV-015 F-6)"
 
 [[commitment]]
 id = "C-414"
@@ -2698,6 +2698,10 @@ criterion = "PHASE-07/VT-1"
 proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5"]
 
 [[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
 criterion = "PHASE-07/VA-1"
 proves = ["PHASE-07/EX-3", "PHASE-07/EX-6"]
 
@@ -2707,7 +2711,11 @@ proves = ["PHASE-07/EX-6"]
 
 [[proof]]
 criterion = "PHASE-08/VT-1"
-proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-3"]
 
 [[proof]]
 criterion = "PHASE-08/VA-1"
@@ -2724,3 +2732,21 @@ proves = ["PHASE-08/EX-5"]
 [[proof]]
 criterion = "PHASE-08/VH-1"
 proves = ["PHASE-08/EX-6"]
+
+[[variance]]
+commitment = "C-507"
+class = "realisation"
+change = "axis-step is tested in t/rules.lisp (PHASE-02, where it lands with rule.lisp), not t/direction.lisp, which PHASE-03 creates"
+basis = "RV-015 F-5"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-536"
+class = "realisation"
+change = "the three headless tests are split by suite: split and move out in t/arrangement.lisp, the Super+Right binding in t/bindings.lisp; t/headless.lisp keeps only helpers"
+basis = "RV-016 F-3"
+phase = "plan"
+retires = false
+successor = ""

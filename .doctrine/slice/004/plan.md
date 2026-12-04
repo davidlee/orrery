@@ -59,13 +59,26 @@ work, and the "later selection" sentence names future work.
 - **PHASE-06 needs PHASE-04** (`policy-position` with a hint) and **PHASE-07
   needs 05 and 06** (`plan-neighbour`, `fresh-plan`, the hint writers).
 - **The hint scenarios live in PHASE-07, not PHASE-06.** The design asks
-  them to run the real split path, and `split` is a command. PHASE-06 tests
-  the cell writers and adopt directly.
+  them to run the real split path, and `split` is a command. They still
+  live in `t/cell.lisp`, where the design's decision table puts them.
+  PHASE-06 tests the cell writers, adopt and `fresh-plan` directly.
+- **Hinted inserts in the L1 properties** (PHASE-04) model the hint as
+  sequence state in the property runner, because `set-hint` and adopt only
+  arrive in PHASE-06. The runner inserts exactly as `adopt-window` will:
+  `policy-position` with the hint, then `tree-insert`.
+- **Mandated names.** Property VTs name the test or predicate the phase
+  must add (`canonical-form-p`, `edge-move-climbs`, …), because the obvious
+  keywords already occur in `t/properties.lisp` and would pass vacuously.
 - **PHASE-08 last.** The headless tests need the default keymap and every
   command. `Super+Right` changes meaning in PHASE-07; no existing headless
   test binds it (checked: `t/` uses only `Super+x/y/z/e` in `bindings.lisp`).
 
 ## Notes
+
+- Plan review: RV-015 (commitments) and RV-016 (sequencing), fresh Opus
+  reviewers. 15 of 16 findings were applied. RV-016 F-9 (PHASE-01 and
+  PHASE-07 are large) is tolerated: their exits are small each, and the
+  phase sheet can order the tasks.
 
 - Routed findings: RV-014 has none (every finding is route `review`), so the
   plan transcribes no review criterion.

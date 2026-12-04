@@ -1,0 +1,132 @@
+id    = 15
+slug  = "sl-004-plan-review-commitments"
+title = "SL-004 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-004"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "One-time restart note omits project-orientation.md (C-538)"
+detail = "Design § Code impact row for README.md and .doctrine/project-orientation.md lists 'default keys, the new commands, the file map; the one-time restart below'. PHASE-02/EX-5 puts the restart note only in README's reload section and the facade docstring; PHASE-07/EX-6 updates project-orientation.md for keys, commands and file map but not the restart. C-538's how ('restart note in PHASE-02') therefore over-claims. project-orientation.md lines 73-78 already carry the parallel note for the layer split ('Once, after the layer split, start a fresh Lisp image'), so leaving it stale leaves agents reading orientation with a wrong reload story. Fix: add project-orientation.md's reload paragraph to PHASE-02/EX-5 (and PHASE-02/VA-1's read)."
+disposition = "fix-now"
+response = "Verified: project-orientation.md:73-77 has the reload passage. PHASE-02/EX-5 and VA-1 now include .doctrine/project-orientation.md."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: project-orientation.md:73-77 has the reload passage. PHASE-02/EX-5 and VA-1 now include .doctrine/project-orientation.md."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "Direction answers following a changed axis trait is unclaimed (C-205)"
+detail = "Design § Rules and direction → Traits (DEC-021): 'the default handlers read the same trait. Changing the trait at the REPL changes placement and every direction answer together.' C-205 is satisfied only by PHASE-02/EX-2, which lands before any direction handler exists and asserts placement only. PHASE-03/EX-1 says the defaults answer 'per the design's default-answers table for rules with an axis and with none' but never that they read the axis through rule-axis on the container's rule, and PHASE-03/VT-1 tests only the nominal traits. A default-step that derives the axis any other way (e.g. by rule name) would pass every listed test while breaking the single source. Fix: add to PHASE-03/EX-1 'default handlers read the axis via rule-axis' and to PHASE-03/VT-1 a case with share-h's axis trait changed (e.g. to :vertical) showing step/beside/entry answers change with it; add PHASE-03/EX-1 to C-205's satisfied_by."
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now requires the default handlers to read the axis through rule-axis, with a test that a changed axis trait changes their answers along with placement. C-205 is covered by PHASE-02/EX-2 and PHASE-03/EX-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now requires the default handlers to read the axis through rule-axis, with a test that a changed axis trait changes their answers along with placement. C-205 is covered by PHASE-02/EX-2 and PHASE-03/EX-1."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Group's default params when the edit goes ahead are unclaimed (C-316)"
+detail = "Design § Making containers → tree-group, whole-container bullet: 'With a member from elsewhere as well, a changed order or another rule, the edit goes ahead and the new group has the rule's default params.' PHASE-04/EX-2 claims only the eq case ('keeping its params'); it is silent on the params of the new group when a transparent container collapses into it, and no tree-group table row checks params on that path. A worker following 'the group takes the container's place and weight' could plausibly also carry the collapsed container's params onto the group. Fix: add to PHASE-04/EX-2 'otherwise the new group has RULE's default params (not the replaced container's)' and a VT-1 case, e.g. column-in-row with params set on the column, anchor c, members (c b), share-v."
+disposition = "fix-now"
+response = "PHASE-04/EX-2: when the edit goes ahead, the new group has the rule's default params (none)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-2: when the edit goes ahead, the new group has the rule's default params (none)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Hinted-insert property names set-hint two phases before it exists; real path never joins properties"
+detail = "Design § Verification → Properties: 'A hinted insert is two edits in the sequence, set-hint then insert' and 'Generation is biased towards ... hint-then-adopt pairs'. PHASE-04/EX-5 copies 'set the hint, then insert', but set-hint/take-hint/adopt-window land in PHASE-06 (L2), and t/properties.lisp is pure today (no cell use). No later phase (PHASE-06/EX-5, PHASE-07) extends the properties to the real set-hint → adopt path, so C-518's hinted-insert clause and C-526's 'hint-then-adopt' bias are satisfied only by whatever a PHASE-04 worker improvises. Fix: either state in PHASE-04/EX-5 that the pure property models the hint as a pending (target side) in the sequence state consumed by policy-position + tree-insert (a one-shot, cleared by the insert), or add a PHASE-06 exit extending the conservation and unfocused-hint properties through set-hint and adopt-window."
+disposition = "fix-now"
+response = "PHASE-04/EX-5 now keeps the pending hint and focus as state in the L1 property runner. Its insert does what adopt-window will do: policy-position with the hint, then tree-insert. The real set-hint/adopt path is covered by the PHASE-07 scenarios in t/cell.lisp. Same as RV-016 F-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-5 now keeps the pending hint and focus as state in the L1 property runner. Its insert does what adopt-window will do: policy-position with the hint, then tree-insert. The real set-hint/adopt path is covered by the PHASE-07 scenarios in t/cell.lisp. Same as RV-016 F-7."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "nit"
+title = "Test-file placement departs from design's decision table (C-507)"
+detail = "Design § Verification → Decision tables assigns 'the hint as cell state (below)' to t/cell.lisp and axis-step to t/direction.lisp. The plan puts the hint scenarios in t/commands.lisp (PHASE-07/EX-4, VT-1) and axis-step in t/rules.lisp (PHASE-02/VT-1). Both moves are defensible (split is a PHASE-07 command; t/direction.lisp does not exist in PHASE-02), but C-507 cites PHASE-06/EX-1 for the t/cell.lisp row as if it carried the scenarios. Fix: either record the relocation in the plan (and in C-507's how/note) so audit does not flag it, or move the tests to the design's files once they exist."
+disposition = "fix-now"
+response = "Hint scenarios moved to t/cell.lisp, as the design table says (new PHASE-07/VT-2). axis-step stays in t/rules.lisp because it lands in PHASE-02, before t/direction.lisp exists. Recorded as a realisation variance on C-507."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Hint scenarios moved to t/cell.lisp, as the design table says (new PHASE-07/VT-2). axis-step stays in t/rules.lisp because it lands in PHASE-02, before t/direction.lisp exists. Recorded as a realisation variance on C-507."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "nit"
+title = "C-413 deferral points at a reconciliation item the design does not list"
+detail = "C-413 (§ Cell and adopt → Authority: 'SL-003's table gains one row ... the cell's hint, then *new-window-position*') is deferred with note 'Carried into the SL-003 design revision at reconciliation'. The design's reconciliation table (§ Code impact → Governance, C-546) lists only 'SL-003 design, § Cell: a command may read the last plan', not the authority row. Nothing therefore guarantees /reconcile carries it. Fix: name the authority-row addition in the slice notes' reconciliation carry list (or extend C-546's note) so the deferral has a landing place."
+disposition = "fix-now"
+response = "C-413 note corrected: the item is not in C-546's revision table, so add it at reconciliation as a revision of the SL-003 design's authority table."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-413 note corrected: the item is not in C-546's revision table, so add it at reconciliation as a revision of the SL-003 design's authority table."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
