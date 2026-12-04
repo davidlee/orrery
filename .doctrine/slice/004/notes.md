@@ -188,9 +188,33 @@ bind, these do not. Verify against the code before writing them down.
 - `AGENTS.md` is modified in the working copy from before this session;
   not this slice's. Commit `.doctrine` with `jj split .doctrine -m ...`.
 
+## Draft status (2026-12-04, second session)
+
+- All twelve sections declared and materialised (run rev 50, stage
+  drafting; `drafting→reviewing` is ready but not taken: the user has not
+  read the draft). Section ids are in lexical order, not numeric: reading
+  order is sec-1, sec-10, sec-11, sec-12, sec-2 … sec-9 (the engine sorts
+  ids as text; ids cannot be removed once declared).
+- Where the draft departs from the drafting notes above:
+  - `edge-direction` becomes `axis-step` in `rule.lisp`, not
+    `direction.lisp`: `resize.lisp` loads before `plan.lisp`, and
+    `direction.lisp` must load after it (`most-recent-child`).
+  - Handlers take `&rest inputs`; `entry-anchor` is the only reader of
+    `:history` and `:entry-position`.
+  - `rule-handler (rule question)` is one lookup for four slots and
+    replaces `move-edge-handler`.
+  - Group weights: the notes' rule contradicts DEC-025 when the anchor's
+    weight is not 1 (the hint's container holds target and newcomer at 1
+    each). Drafted rule: an anchor with no sibling in the group gets
+    weight 1 inside. Open for the user.
+  - `fresh-plan` rests on `plan-inputs` (wm.lisp) and `evaluate-cell`
+    (cell.lisp).
+- Found: DEC-030 says 35 bindings; its own table gives 34. Listed in the
+  design's revision table.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design run, stage drafting (rev 44, no sections yet) · d0b1d73e
+fresh-as-of: 2026-12-04 · design run, stage drafting (rev 50, twelve sections materialised) · 3825afff
 
 ### Produced
 
@@ -204,6 +228,6 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-DEC-026's group weight rule (unreviewed detail). The reconciliation
+DEC-026's group weight rule (drafted in design § Making containers; awaiting the user). DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
 RSK-001 (deferred). Auto-normalisation doubt (DEC-026, by use).

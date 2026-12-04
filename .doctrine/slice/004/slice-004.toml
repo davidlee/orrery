@@ -28,11 +28,59 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/builtin-rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/resize.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+
+[[selector]]
+selector = ".doctrine/project-orientation.md"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"
