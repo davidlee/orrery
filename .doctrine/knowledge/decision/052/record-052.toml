@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 52
+slug = "mode-switches-reuse-reconciles-destroycreate-no-disableenable"
+title = "Mode switches reuse reconcile's destroy/create; no disable/enable"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-006 lets a seat switch its active keymap. Reconcile (SL-002 DEC-006) creates and destroys river binding objects so a seat holds exactly its active keymap's keys. river also offers disable/enable on a binding (research X5)."
+choice = "A mode switch only changes the seat's active keymap; the existing reconcile step destroys bindings the new keymap lacks and creates the ones it adds. No disable/enable operation is added; binding-operations stays :destroy/:create."
+alternatives = ["disable/enable: keep objects alive across switches, adding a live-but-disabled state and a rule for when disabled objects are destroyed"]
+rationale = "No reconcile change; a key present in both keymaps keeps its object either way (DEC-003). Destroying a held binding drops its release silently (research, XkbBinding.zig:100-110), which costs nothing while released is a no-op (DEC-010). A few dozen requests per switch in one manage sequence is negligible."
+consequences = ["releases of a key held across a switch are lost; revisit with disable/enable if key repeat or release actions arrive", "the 'DISABLE is unused until modes' comment in src/wm/bindings.lisp is removed"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

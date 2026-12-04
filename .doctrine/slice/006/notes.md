@@ -38,3 +38,12 @@ Design run `dr-01a240a6…`.
   requests follow the existing pattern (confirm after a build); wtype holds
   a modifier across keys within one run (man page); explicit `-m` produces a
   `modifiers_update` (to confirm in the first headless run).
+
+## inq-switch-bindings settled (2026-12-04)
+
+Disposed at run rev 12 → DEC-052 (destroy/create, no disable/enable). User
+chose A as presented.
+
+- Side note from the user: PRD-002's *command* entry now reads "A named
+  function that a key binding, the user at the REPL, or an external program
+  can invoke. Never 'action'." SL-006 records say *command*, not *action*.
