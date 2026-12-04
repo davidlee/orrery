@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 53
+slug = "a-seats-mode-is-its-active-keymap-symbol-entering-a-keymap-replaces-it-every-exit-returns-to-root"
+title = "A seat's mode is its active keymap symbol; entering a keymap replaces it, every exit returns to root"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-006 lets a seat enter a keymap (SL-002 DEC-004 keymap targets). Open: what a seat records, what a keymap target pressed inside a mode does, where exits return, how the REPL switches."
+choice = "Replace. A seat's mode is the existing active-keymap symbol slot (DEC-005); no other mode state. Pressing a keymap target sets the seat's active keymap to that keymap, from root or from inside a mode. Every exit (one-shot, cancel, modifier release) sets it back to root. Sticky modes (e.g. resize: tap Left n times, Escape to root) are an exit rule (inq-exit-rules), not a stack. REPL entry points enter-keymap (a keymap name) and leave-keymap act on the current seat (the primary seat at the REPL) through call-in-wm, as bind does."
+alternatives = ["stack: a seat holds a stack of keymaps and exits pop to the previous mode"]
+rationale = "Sticky modes need no stack (user). One field keeps the transitions trivially pure and seat removal trivial. Matches Emacs prefix keys and StumpWM: C-x 4 f returns to root, not C-x."
+consequences = ["a prefix nested inside a sticky mode returns to root, not to the sticky mode", "REPL names enter-keymap / leave-keymap were agent defaults stated with the question; the user did not object"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-006"

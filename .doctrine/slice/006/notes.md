@@ -47,3 +47,10 @@ chose A as presented.
 - Side note from the user: PRD-002's *command* entry now reads "A named
   function that a key binding, the user at the REPL, or an external program
   can invoke. Never 'action'." SL-006 records say *command*, not *action*.
+
+## inq-mode-state settled (2026-12-04)
+
+Disposed at run rev 14 → DEC-053 (replace, not stack; every exit returns to
+root). User: sticky modes are wanted (resize: tap Left n times, Escape to
+root) but need no stack. REPL `enter-keymap` / `leave-keymap` were stated
+defaults, not objected to.
