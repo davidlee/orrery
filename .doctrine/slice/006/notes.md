@@ -362,6 +362,12 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-04 · known-follows-watch row 4 looked up the cancel key as "F12"; fixed to "Super+F12" by the orchestrator · keymap-with-cancel-keys ORs held bits (DEC-054); a test defect, not a code one · decided
 - PHASE-04 · Opus review F-1..F-6 accepted: the bindings-seat is stored before get_seat is sent (a failed send can never cause a second get_seat); applier docstring says callers must not clear eating-p first; three failed-send tests; `kinds` moved to t/fixtures.lisp and used in chrome-applier and cell tests; docstring and blank-line nits · protocol safety; DRY · decided
 - PHASE-04 · for charter D: cancel-eating must call `(apply-xkb-state seat (seat-watched seat) nil)`, not clear eating-p and then call the applier (that sends no cancel); design :690-692's wording reads the other way · review F-2 · deferred (PHASE-05; design wording to reconcile)
+- PHASE-07 · sheet D1-D11 ruled as drafted; D4 amended to the plan's shape `(with-saved-values (names…) body)` (the body sets with setf) · plan EX-1 is the authority over the proposed (symbol form) pairs · decided
+- PHASE-07 · PHASE-04 defect fixed here: modifiers_update's bitfield arrives as (bits . keywords); the handler passed the cons, so modifiers-changed failed (contained). Handler now passes (car new); the unit handler test feeds the generated unmarshaller's output · in-scope defect of this slice's EX-5; found by the ASM-001 row · decided
+- PHASE-07 · `test-cancel-keys` (t/fixtures.lisp) is the one F12/Ctrl+F12 list for unit and headless tests · DRY · decided
+- PHASE-07 · Opus review F-1..F-7 accepted: ASM-001 row records the mode actually entered (record-mode); cancel-keys' Ctrl+F12 pass binds bare F12 in the mode with exact mark counts; unbound-key-eaten asserts river's ate_unbound_key count (observer-eaten-count) before the absence; await-binding readiness for the control; docstring nits; with-saved-style on with-saved-values · each closed a false-pass path (mutants M6-M8) · decided
+- PHASE-07 · review F-8: `stop` joins the WM thread with a 5 s timeout, so on timeout with-saved-values could restore while the thread runs · pre-existing, not this slice's · noted only
+- PHASE-07 · ate_unbound_key / modifiers_update observer `:after` methods plus `record-mode` give PHASE-05/06 headless rows a precise witness; PHASE-05/EX-6's `finished` slot goes on the same observer · gate 0 item 2 · decided
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -458,4 +464,42 @@ verify-vt 6`: PHASE-01..03 VTs PASS; PHASE-04 VT-1, VT-2, VT-5 PASS
   spelling, surfaced at green. An Opus capsule-worker did green and the review
   fixes. A fresh Opus capsule-worker reviewed and found six items, no blocker or
   major; all were accepted (§ Autonomy log).
+
+## PHASE-07 verification (2026-12-05, charter C)
+
+Commit 7c12ee3a; delta recorded with `--commit`. Gates re-run by the
+sub-orchestrator: `just gate` 3192/3192, lint 0 warnings; `just integration`
+326/326 (288 before; two worker runs and one orchestrator run, no flake).
+New names seen in the output: `gesture-arguments-build-one-wtype-run`,
+`prefix-key`, `cancel-keys`, `unbound-key-eaten`, `wtype-modifiers-update`,
+`wtype-modifiers-update-control`. `doctrine slice verify-vt 6`: PHASE-01..04
+VTs PASS (PHASE-04 VT-3/4 waived); PHASE-07 VT-1, VT-2 PASS.
+
+- **ASM-001 / EX-4:** validated (`doctrine show ASM-001`). With Super watched,
+  one wtype run (-M logo -k x -m logo) yields Super down then up, recorded
+  `(0 64)` newest first; the release ends the entered on-release mode. The
+  control (nothing watched) records no update.
+- **VA-1:** no headless test let-binds `*cancel-keys*` (grep of t/modes.lisp,
+  t/headless.lisp, t/bindings.lisp, t/shutdown.lisp: none).
+- **VA-2, negative controls against mutants** (`.doctrine/state/slice/006/
+  phase07-mutants.lisp`, setf fdefinition restored in unwind-protect, run by
+  the sub-orchestrator; each FAILED, all unmutated PASS):
+  M1 `leaves-on-command-p` → nil: prefix-key. M2 `leave-keymap` no-op:
+  cancel-keys. M3 ensure-next-key-eaten no-op: unbound-key-eaten. M4
+  modifiers-watch no-op and M4b `modifiers-changed` no-op:
+  wtype-modifiers-update. M5 `watched-modifiers` → 64:
+  wtype-modifiers-update-control. Review mutants: M6 `enter-keymap` no-op:
+  wtype-modifiers-update. M7 Ctrl dropped from the gesture: cancel-keys. M8
+  `u` dropped from the gesture: unbound-key-eaten.
+- **Red before green:** `gesture-arguments-build-one-wtype-run` was red with the
+  function undefined. The five headless rows test code that landed in PHASE-04,
+  so their red is the mutant run above. The changed `xkb-seat-handlers-only-post`
+  was red against the old handler with `(64 :MOD4)` not EQL 64.
+- **Workers:** a Sonnet capsule-worker drafted the sheet. One Opus
+  capsule-worker wrote the harness and tests, the handler fix and the
+  review fixes. It stopped correctly at the src defect and asked for a
+  ruling. A fresh Opus capsule-worker reviewed and found one major issue,
+  F-1, a false pass in the ASM-001 row, and six minor issues. All were
+  accepted (§ Autonomy log).
+- **Memory:** mem.fact.wayland.bitfield-event-args-are-conses.
 

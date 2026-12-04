@@ -1,0 +1,46 @@
+memory_uid = "mem_01a241ebccda7f53b7942e9545e1c965"
+memory_key = "mem.fact.wayland.bitfield-event-args-are-conses"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "cl-wayland-client delivers enum and bitfield event arguments as (value . keywords) conses"
+summary = "Event handlers receive enum/bitfield args unmarshalled as (integer . keywords); take the CAR before passing bits on. Requests accept a plain integer."
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/river/river.lisp", "vendor/cl-wayland-client/codegen.lisp"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "aaa2b01fc50cc4737f6406af91c2b89bf29cb439"
+ref_name = ""
+checkout_state_id = "57e04fbf0bcaf0b82c69ddcdc385ec40dd330407cf1d77d3eb680e8bed59278e"
+base_commit = "7c12ee3a32584efb9a545970ae90adb973d2ed37"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "commit"
+ref = "7c12ee3a"
+
