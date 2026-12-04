@@ -237,7 +237,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 56; plan 7 phases; RV-02
   fails (§ Review pass RV-023 above)
 
 ### Open
-- next: /phase-plan PHASE-01 → /execute (order 01, 02, 03, 04, 07, 05, 06)
+- next: charter B, PHASE-03 (PHASE-01 3f31c315+d27dc001, PHASE-02 c39594ee done; order 03, 04, 07, 05, 06)
+- reconcile: defkeymap takes `(:release …)` literally (design says :exit is evaluated); pending-switch BOA makes EX-4's slot defaults unused
 - ASM-001 (PHASE-07/EX-4) and ASM-002 (PHASE-04/EX-1): settle empirically;
   failure → /consult
 - reconcile list in § Planning (stale river cites, sec-04 manage order)
@@ -343,6 +344,9 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-01 · `empty-keymap` takes `&key exit cancel-p eats-p` (EXIT is a designator) so L4 defkeymap does not reach the private `%make-keymap` · first green used `orrery.model::%make-keymap` from orrery.session · decided
 - PHASE-01 · `lookup` and `keymap-options` test helpers moved to t/fixtures.lisp · shared by keymap and session tests · decided
 - PHASE-01 · two commits (3f31c315, d27dc001), delta recorded as the range · VT-1's `keymap-held` keyword was lost in the refactor; one test was added after green · decided
+- PHASE-02 · D1-D8 ruled as proposed; D5: effective-history returns HISTORY eq when the candidate is absent · forget-window keeps the snapshot and the history in step from PHASE-03 · decided
+- PHASE-02 · the design's BOA `%make-pending-switch (snapshot position)` leaves EX-4's slot defaults unused; struct kept as the design writes it · locked design · deferred (reconcile)
+- PHASE-02 · `test-keymap` moved from t/seat.lisp to t/fixtures.lisp; t/mode.lisp's duplicate deleted · DRY · decided
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -356,4 +360,15 @@ added after green for a VT keyword. Workers: one Sonnet capsule-worker
 drafted the sheets for both phases; a second wrote the red tests, green
 and refactor, and needed two corrective passes (cross-layer private
 constructor; a dropped VT keyword). No Opus.
+
+## PHASE-02 verification (2026-12-05, charter A)
+
+Commit c39594ee; delta recorded with `--commit`. Gates were re-run by the
+sub-orchestrator: `just test` 3000/3000, `just lint` 0 warnings, `just
+integration` 288/288. All 12 new test names appear in the output. `doctrine
+slice verify-vt 6`: PHASE-01 VT-1/VT-2 and PHASE-02 VT-1/VT-2 PASS. VA-1:
+the `entered-keymap` docstring states DEC-061, and neither new file names a
+package above orrery.model. The phase sheet records red before green for
+all 12 tests. Worker: the same Sonnet capsule-worker; its red tests were
+accepted with one DRY fix (a duplicate keymap helper). No Opus.
 
