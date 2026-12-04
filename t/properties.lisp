@@ -104,9 +104,10 @@ at least one."
       (subseq windows 0 (random-between 0 8)))))
 
 (defun random-position ()
-  "An insert position: :first, :last or after a pool window."
+  "An insert position: :first, :last, or before or after a pool window."
   (alexandria:random-elt
-   (list :first :last (list :after (alexandria:random-elt *window-pool*)))))
+   (list :first :last (list :before (alexandria:random-elt *window-pool*))
+         (list :after (alexandria:random-elt *window-pool*)))))
 
 (defun random-windows ()
   "One to three pool windows, possibly repeated."
@@ -114,7 +115,8 @@ at least one."
         collect (alexandria:random-elt *window-pool*)))
 
 (defun random-edit ()
-  "One edit as data, naming pool windows (nil for the root where allowed)."
+  "One edit as data, naming pool windows (:root for the root where a container
+is targeted)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :promote :set-rule :set-param
@@ -123,10 +125,10 @@ at least one."
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
       (:promote (list :promote window))
-      (:set-rule (list :set-rule (alexandria:random-elt (cons nil *window-pool*))
+      (:set-rule (list :set-rule (alexandria:random-elt (cons :root *window-pool*))
                        (alexandria:random-elt *built-in-rules*)))
       (:set-param (list :set-param
-                        (alexandria:random-elt (cons nil *window-pool*))
+                        (alexandria:random-elt (cons :root *window-pool*))
                         (alexandria:random-elt '(:ratio :k))
                         (alexandria:random-elt '(1/4 1/2 3/4))))
       (:set-weight (list :set-weight window (random-weight)))
@@ -193,17 +195,85 @@ before: only an insert adds one and only a remove drops those it lists."
     (:remove (set-difference windows (second edit)))
     (t windows)))
 
-(defun edit-sequence-defect (root-form edits)
+(defun literal-windows (form)
+  "The windows of the container literal FORM, in order, by a walk of the data:
+independent of the tree structs and of tree-windows."
+  (loop for child-form in (cddr form)
+        for item = (if (weighted-form-p child-form) (first child-form) child-form)
+        append (if (consp item) (literal-windows item) (list item))))
+
+(defun leaf-ids (container)
+  "The windows of CONTAINER by a recursive walk of its children."
+  (loop for child in (container-children container)
+        for item = (child-item child)
+        append (if (container-p item) (leaf-ids item) (list item))))
+
+(defparameter *conservation-area* (rect 0 0 1000 800)
+  "The area the conservation property evaluates in.")
+
+(defun plan-windows (tree &optional (area *conservation-area*) history)
+  "The windows of the plan of TREE in AREA, hidden entries included, in plan
+order. The one place that reads a plan's window ids."
+  (mapcar #'car (evaluate tree area history)))
+
+(defun same-windows-p (windows expected)
+  "True when WINDOWS and EXPECTED, lists of integers, hold the same windows."
+  (equal (sort (copy-list windows) #'<) (sort (copy-list expected) #'<)))
+
+(defun conservation-defect (root-form edits)
   "NIL, or (EDIT TREE-FORM EXPECTED) for the first of EDITS after which the
-windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
+leaves of the tree, or the windows of its plan, started from ROOT-FORM, are not
+exactly EXPECTED: the windows of the literal, changed only by inserts and
+removes."
   (loop with tree = (tree-of root-form)
-        with expected = (tree-windows tree)
+        with expected = (literal-windows root-form)
         for edit in edits
         do (setf tree (apply-edit tree edit)
                  expected (windows-after expected edit))
-        unless (equal (sort (copy-list (tree-windows tree)) #'<)
-                      (sort (copy-list expected) #'<))
+        unless (and (same-windows-p (leaf-ids tree) expected)
+                    (same-windows-p (plan-windows tree) expected))
           return (list edit (tree-form tree) expected)))
+
+(defun canonical-form-p (tree)
+  "True when TREE is in canonical form, by the definition (ADR-004 section 4):
+no container but the root without children, and none but the root with a
+transparent rule and exactly one child. Does not call normalise."
+  (labels ((canonical-container-p (container root-p)
+             (let ((children (container-children container)))
+               (and (or root-p
+                        (and children
+                             (not (and (null (rest children))
+                                       (rule-traits-transparent-p
+                                        (rule-traits (container-rule container)))))))
+                    (every (lambda (child)
+                             (let ((item (child-item child)))
+                               (or (not (container-p item))
+                                   (canonical-container-p item nil))))
+                           children)))))
+    (canonical-container-p tree t)))
+
+(defun canonical-defect (root-form edits)
+  "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
+ROOT-FORM made canonical, after which the tree is not in canonical form. The
+start is normalised because generated literals are not canonical, and an edit
+that changes nothing keeps its input as it is."
+  (loop with tree = (normalise (tree-of root-form))
+        for edit in edits
+        do (setf tree (apply-edit tree edit))
+        unless (canonical-form-p tree)
+          return (list edit (tree-form tree))))
+
+(defmacro for-all-edit-sequences ((root-form edits) &body body)
+  "Run BODY for random EDITS from each kind of root: an empty root, a flat
+one and a nested one, ROOT-FORM bound to its literal."
+  `(progn
+     (for-all ((,edits (gen-edit-sequence)))
+       (let ((,root-form '(master-stack ())))
+         ,@body))
+     (dolist (roots (list (gen-edit-root) (gen-nested-edit-root)))
+       (for-all ((,root-form roots)
+                 (,edits (gen-edit-sequence)))
+         ,@body))))
 
 ;;; Properties
 
@@ -216,18 +286,29 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
         (is-tree (tree-form once) (normalise once))
         (is (equal (tree-windows tree) (tree-windows once)))))))
 
-(test edits-leave-each-window-in-the-tree-once
+(test canonical-form-p-follows-the-definition
+  (with-rules ((op) (tr :transparent-p t))
+    (is-true (canonical-form-p (tree-of `(,op () a (,op () b) (,tr () c d)))))
+    ;; the root is excepted from both rules
+    (is-true (canonical-form-p (tree-of `(,tr ()))))
+    (is-true (canonical-form-p (tree-of `(,tr () a))))
+    (is-false (canonical-form-p (tree-of `(,op () a (,op ())))))
+    (is-false (canonical-form-p (tree-of `(,op () a (,tr () b)))))
+    (is-false (canonical-form-p (tree-of `(,op () (,op () (,tr () a))))))))
+
+(test edits-keep-canonical-form
   (with-fixed-random-state
-    (for-all ((edits (gen-edit-sequence)))
-      (let ((defect (edit-sequence-defect '(master-stack ()) edits)))
-        (is (null defect) "from an empty root, the edit ~S left ~S; expected windows ~S"
-            (first defect) (second defect) (third defect))))
-    (dolist (roots (list (gen-edit-root) (gen-nested-edit-root)))
-      (for-all ((root roots)
-                (edits (gen-edit-sequence)))
-        (let ((defect (edit-sequence-defect root edits)))
-          (is (null defect) "the edit ~S left ~S; expected windows ~S"
-              (first defect) (second defect) (third defect)))))))
+    (for-all-edit-sequences (root edits)
+      (let ((defect (canonical-defect root edits)))
+        (is (null defect) "from ~S, the edit ~S left ~S not canonical"
+            root (first defect) (second defect))))))
+
+(test windows-conserved
+  (with-fixed-random-state
+    (for-all-edit-sequences (root edits)
+      (let ((defect (conservation-defect root edits)))
+        (is (null defect) "from ~S, the edit ~S left ~S; expected windows ~S"
+            root (first defect) (second defect) (third defect))))))
 
 (test evaluation-has-one-plan-entry-per-window
   (with-fixed-random-state
@@ -236,7 +317,7 @@ windows of the tree, started from ROOT-FORM, are not exactly EXPECTED."
               (history (gen-history)))
       (let ((tree (tree-of form)))
         (is (equal (tree-windows tree)
-                   (mapcar #'car (evaluate tree area history))))))))
+                   (plan-windows tree area history)))))))
 
 ;;; An edit that changes nothing returns its input
 

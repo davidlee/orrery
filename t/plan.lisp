@@ -316,8 +316,8 @@ for the duration as the rule function of RESULT-FN."
   ;; (82 20 48 60) split 2:1 in height: b is 40 high, c 20.
   (let* ((tree (tree-of '(master-stack (:ratio 3/5) a (b 2) c)))
          (before (evaluate tree *tile* nil))
-         (overlaid (evaluate (tree-set-rule tree nil 'overlay) *tile* nil))
-         (after (evaluate (tree-set-rule (tree-set-rule tree nil 'overlay) nil
+         (overlaid (evaluate (tree-set-rule tree :root 'overlay) *tile* nil))
+         (after (evaluate (tree-set-rule (tree-set-rule tree :root 'overlay) :root
                                          'master-stack)
                           *tile* nil)))
     (is-plan '((a 10 20 72 60) (b 82 20 48 40) (c 82 60 48 20)) before)

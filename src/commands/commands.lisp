@@ -72,19 +72,24 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
   "Move the focused window to first place among its siblings."
   (edit-focused-window #'tree-promote))
 
-(defun set-rule (rule)
-  "Set the rule of the container holding the focused window (the root without a
-focus) to RULE, so the container takes the layout RULE supplies."
-  (let ((window (seat-focus (current-seat))))
-    (edit-tree (current-cell)
-               (lambda (tree) (tree-set-rule tree window rule)))))
+(defun focused-target ()
+  "The focused window, or :root without a focus."
+  (or (seat-focus (current-seat)) :root))
 
-(defun cycle-rule ()
-  "Set the rule of the container holding the focused window (the root without a
-focus) to the one after its rule in *RULES*."
-  (let ((tree (cell-tree (current-cell)))
-        (window (seat-focus (current-seat))))
-    (set-rule (next-rule (container-rule (tree-container-of tree window))))))
+(defun set-rule (rule &optional (target (focused-target)))
+  "Set the rule of the container TARGET names (:root, or the container holding
+a window; by default the focused window, or :root without a focus) to RULE, so
+the container takes the layout RULE supplies. Nothing changes when TARGET is a
+window not in the tree."
+  (edit-tree (current-cell)
+             (lambda (tree) (tree-set-rule tree target rule))))
+
+(defun cycle-rule (&optional (target (focused-target)))
+  "Set the rule of the container TARGET names, as for SET-RULE, to the one after
+its rule in *RULES*. Nothing changes when TARGET is a window not in the tree."
+  (let ((container (tree-container-of (cell-tree (current-cell)) target)))
+    (when container
+      (set-rule (next-rule (container-rule container)) target))))
 
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the focused window by DELTA, a

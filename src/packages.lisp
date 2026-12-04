@@ -52,6 +52,7 @@
    #:rule-traits-transparent-p #:rule-traits-move-edge
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
+   #:lineage #:replant #:place-child #:move-child
    #:*minimum-share* #:master-stack-move-edge #:ignore-move-edge
    #:invalid-placements #:invalid-placements-rule #:active-child
    #:leaf-placement

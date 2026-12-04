@@ -348,8 +348,12 @@ indices into them."
       (is-edge-move-noop (list rule () 'a 'b 'c) 'b edge 1/10))))
 
 (test edge-move-of-an-unknown-window-changes-nothing
-  (is-edge-move-noop '(share-h () a b c) 'absent :right 1/10)
-  (is-edge-move-noop '(share-h () a b c) nil :right 1/10))
+  (is-edge-move-noop '(share-h () a b c) 'absent :right 1/10))
+
+(test edge-move-of-nil-is-a-type-error
+  (let ((window nil))
+    (signals type-error
+      (tree-move-edge (tree-of '(share-h () a b c)) window :right 1/10))))
 
 (test edge-move-changes-only-the-two-traded-weights
   (is (equal '(1 27/10 23/10 1)

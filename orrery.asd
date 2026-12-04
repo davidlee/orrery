@@ -60,6 +60,7 @@
                (:file "fixtures")
                (:file "layers")
                (:file "tree-literal")
+               (:file "named-trees")
                (:file "lists")
                (:file "geometry")
                (:file "rules")

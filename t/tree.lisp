@@ -62,7 +62,7 @@
   (let ((tree (tree-of '(outer () a (inner () b)))))
     (dolist (rule (list #'identity "outer"))
       (signals type-error (container rule))
-      (dolist (window '(nil a b absent))
+      (dolist (window '(:root a b absent))
         (signals type-error (tree-set-rule tree window rule))))))
 
 ;;; queries
@@ -81,10 +81,244 @@
     (is (eq tree (tree-container-of tree 'a)))
     (is (eq 'deep (container-rule (tree-container-of deep-tree 'c))))))
 
-(test tree-container-of-defaults-to-the-root
-  (let ((tree (tree-of '(outer () a (inner () b)))))
-    (is (eq tree (tree-container-of tree nil)))
-    (is (eq tree (tree-container-of tree 'absent)))))
+;;; targets (DEC-020): :root, a window in the tree, an absent window, nil
+
+(defun nested-item (container &rest indexes)
+  "The item reached from CONTAINER by taking the INDEXES-th child at each step."
+  (let ((item container))
+    (dolist (index indexes item)
+      (setf item (child-item (nth index (container-children item)))))))
+
+(test tree-container-of-resolves-a-target
+  (let* ((tree (named-tree :column-in-row))
+         (column (nested-item tree 1)))
+    (is (eq tree (tree-container-of tree :root)))
+    (is (eq tree (tree-container-of tree 'a)))
+    (is (eq column (tree-container-of tree 'b)))
+    (is (eq column (tree-container-of tree 'c)))
+    (is (null (tree-container-of tree 'absent)))))
+
+(test tree-container-of-signals-a-type-error-for-nil
+  (let ((tree (named-tree :flat-row))
+        (target nil))
+    (signals type-error (tree-container-of tree target))))
+
+(test tree-set-rule-and-set-param-resolve-a-target
+  (let ((tree (named-tree :column-in-row)))
+    (is-tree '(overlay () a ((share-v () (b 2) c) 3) d)
+             (tree-set-rule tree :root 'overlay))
+    (is-tree '(share-h () a ((overlay () (b 2) c) 3) d)
+             (tree-set-rule tree 'c 'overlay))
+    (is-tree '(share-h (:k 1) a ((share-v () (b 2) c) 3) d)
+             (tree-set-param tree :root :k 1))
+    (is-tree '(share-h () a ((share-v (:k 1) (b 2) c) 3) d)
+             (tree-set-param tree 'b :k 1))
+    (is (eq tree (tree-set-rule tree 'absent 'overlay)))
+    (is (eq tree (tree-set-param tree 'absent :k 1)))))
+
+(test tree-set-rule-and-set-param-do-not-normalise-for-an-absent-window
+  (let ((tree (tree-of '(outer () (inner ()) a))))
+    (is (eq tree (tree-set-rule tree 'absent 'overlay)))
+    (is (eq tree (tree-set-param tree 'absent :k 1)))))
+
+(test tree-set-rule-and-set-param-signal-a-type-error-for-nil
+  (let ((tree (named-tree :flat-row))
+        (target nil))
+    (signals type-error (tree-set-rule tree target 'overlay))
+    (signals type-error (tree-set-param tree target :k 1))))
+
+(defparameter *window-level-edits*
+  (list (lambda (tree window) (tree-swap tree window :next))
+        (lambda (tree window) (tree-swap tree window :previous))
+        #'tree-promote
+        (lambda (tree window) (tree-set-weight tree window 3))
+        (lambda (tree window) (tree-move-edge tree window :right 1/10)))
+  "Each edit that names a window, as a function of a tree and that window.")
+
+(test window-level-edits-signal-a-type-error-for-nil-and-for-root
+  (let ((tree (named-tree :column-in-row)))
+    (dolist (edit *window-level-edits*)
+      (dolist (target (list nil :root))
+        (signals type-error (funcall edit tree target))))))
+
+(test window-level-edits-return-their-input-for-an-absent-window
+  (let ((tree (named-tree :column-in-row)))
+    (dolist (edit *window-level-edits*)
+      (is (eq tree (funcall edit tree 'absent))))))
+
+(test tree-insert-signals-a-type-error-for-nil-and-for-root-as-the-window
+  (let ((tree (named-tree :flat-row)))
+    (dolist (window (list nil :root))
+      (signals type-error (tree-insert tree window :last)))))
+
+;;; lineage and replant
+
+(test lineage-of-a-top-level-window-is-the-window-and-the-root
+  (let ((tree (named-tree :column-in-row)))
+    (is (equal (list 'a tree) (lineage tree 'a)))
+    (is (equal (list 'd tree) (lineage tree 'd)))))
+
+(test lineage-of-a-nested-window-runs-innermost-first
+  (let* ((tree (named-tree :column-in-row))
+         (column (nested-item tree 1))
+         (deep (named-tree :three-deep)))
+    (is (equal (list 'c column tree) (lineage tree 'c)))
+    (is (equal (list 'd (nested-item deep 1 1) (nested-item deep 1) deep)
+               (lineage deep 'd)))))
+
+(test lineage-of-an-absent-window-or-of-root-is-nil
+  (let ((tree (named-tree :column-in-row)))
+    (is (null (lineage tree 'absent)))
+    (is (null (lineage tree :root)))))
+
+(test any-tail-of-a-lineage-starts-at-a-container-and-ends-at-the-root
+  (let* ((tree (named-tree :column-in-row))
+         (column (nested-item tree 1))
+         (tail (rest (lineage tree 'c))))
+    (is (equal (list column tree) tail))
+    (is (equal tail (lineage tree column)))))
+
+(test replant-rebuilds-the-lineage-keeping-rules-params-and-weights
+  (let* ((tree (tree-of '(share-h (:k 1) a ((share-v (:j 2) (b 2) c) 3) d)))
+         (result (replant (lineage tree 'c) 'x)))
+    (is-tree '(share-h (:k 1) a ((share-v (:j 2) (b 2) x) 3) d) result)
+    (is-tree '(share-h (:k 1) a ((share-v (:j 2) (b 2) c) 3) d) tree)))
+
+(test replant-from-a-tail-replaces-a-container-and-keeps-its-weight
+  (let* ((tree (named-tree :column-in-row))
+         (column (nested-item tree 1))
+         (new (container 'overlay :children (container-children column))))
+    (is-tree '(share-h () a ((overlay () (b 2) c) 3) d)
+             (replant (rest (lineage tree 'c)) new))))
+
+(test replant-shares-every-subtree-off-the-lineage
+  (let* ((tree (named-tree :centred))
+         (result (replant (lineage tree 'r2) 'x)))
+    (is-tree '(share-h () (share-v () l1 l2) m (share-v () r1 x r3)) result)
+    (dolist (index '(0 1))
+      (is (eq (nth index (container-children tree))
+              (nth index (container-children result)))))
+    (is (not (eq (nested-item tree 2) (nested-item result 2))))))
+
+(test replant-with-the-item-it-replaces-returns-the-input
+  (let ((tree (named-tree :column-in-row)))
+    (dolist (window '(a c d))
+      (let ((lineage (lineage tree window)))
+        (is (eq tree (replant lineage (first lineage))))))
+    (let ((tail (rest (lineage tree 'c))))
+      (is (eq tree (replant tail (first tail)))))))
+
+;;; place-child and move-child: container positions name child structs
+
+(defun children-of-weights (&rest items-and-weights)
+  "A children list: one child per (ITEM WEIGHT) pair of ITEMS-AND-WEIGHTS."
+  (loop for (item weight) on items-and-weights by #'cddr
+        collect (child item weight)))
+
+(test place-child-puts-a-new-child-at-each-position
+  (let* ((children (children-of-weights 'a 2 'b 3 'c 4))
+         (new (child 'x))
+         (a (first children)) (b (second children)) (c (third children)))
+    (is (equal (list new a b c) (place-child children new :first)))
+    (is (equal (list a b c new) (place-child children new :last)))
+    (is (equal (list new a b c) (place-child children new (list :before a))))
+    (is (equal (list a new b c) (place-child children new (list :before b))))
+    (is (equal (list a new b c) (place-child children new (list :after a))))
+    (is (equal (list a b c new) (place-child children new (list :after c))))))
+
+(test place-child-keeps-the-new-childs-weight
+  (let* ((children (children-of-weights 'a 2 'b 3))
+         (new (child 'x 5))
+         (result (place-child children new (list :after (first children)))))
+    (is (eq new (second result)))
+    (is (eql 5 (child-weight (second result))))))
+
+(test move-child-moves-a-member-to-each-position
+  (let* ((children (children-of-weights 'a 1 'b 2 'c 3 'd 4))
+         (a (first children)) (b (second children)) (c (third children))
+         (d (fourth children)))
+    (is (equal (list c a b d) (move-child children c :first)))
+    (is (equal (list b c d a) (move-child children a :last)))
+    (is (equal (list a c b d) (move-child children b (list :after c))))
+    (is (equal (list b a c d) (move-child children a (list :after b))))
+    (is (equal (list a d b c) (move-child children d (list :before b))))
+    (is (equal (list a b d c) (move-child children d (list :before c))))))
+
+(test move-child-swaps-two-members
+  (let* ((children (children-of-weights 'a 1 'b 2 'c 3 'd 4))
+         (a (first children)) (b (second children)) (c (third children))
+         (d (fourth children)))
+    (is (equal (list b a c d) (move-child children a (list :swap b))))
+    (is (equal (list c b a d) (move-child children a (list :swap c))))
+    (is (equal (list a b d c) (move-child children d (list :swap c))))))
+
+(test move-child-keeps-the-moved-childs-weight
+  (let* ((children (children-of-weights 'a 1 'b 2 'c 3))
+         (b (second children)))
+    (dolist (position (list :first :last (list :before (first children))
+                            (list :after (third children))
+                            (list :swap (third children))))
+      (let ((moved (find b (move-child children b position))))
+        (is (eq b moved) "~S did not keep the child struct" position)
+        (is (eql 2 (child-weight moved)))))))
+
+;;; tree-insert at (:before w)
+
+(test tree-insert-before-goes-into-the-container-holding-the-window
+  (let ((tree (tree-of '(outer () a (inner () b c) d))))
+    (is-tree '(outer () a (inner () x b c) d) (tree-insert tree 'x '(:before b)))
+    (is-tree '(outer () x a (inner () b c) d) (tree-insert tree 'x '(:before a)))
+    (is-tree '(outer () a (inner () b x c) d) (tree-insert tree 'x '(:before c)))))
+
+(test tree-insert-before-in-a-nested-container-keeps-the-other-weights
+  (let ((result (tree-insert (named-tree :column-in-row) 'x '(:before c))))
+    (is-tree '(share-h () a ((share-v () (b 2) x c) 3) d) result)
+    (is (eql 1 (child-weight (second (container-children
+                                      (nested-item result 1))))))))
+
+(test tree-insert-before-or-after-an-absent-window-goes-last-with-weight-one
+  (dolist (position '((:before absent) (:after absent)))
+    (let ((result (tree-insert (named-tree :column-in-row) 'x position)))
+      (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x) result)
+      (is (eql 1 (child-weight (car (last (container-children result)))))))))
+
+(test resolve-position-sends-an-absent-before-window-last
+  (let ((tree (named-tree :column-in-row)))
+    (is (eq :last (resolve-position tree '(:before absent))))
+    (is (equal '(:before c) (resolve-position tree '(:before c))))))
+
+;;; tree-swap and tree-promote reorder within the window's own container
+
+(test tree-swap-reorders-a-window-nested-in-a-column-in-a-row
+  (let ((tree (named-tree :column-in-row)))
+    ;; the weights travel with the children; column and row keep theirs
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'b :next))
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'c :previous))
+    (is (eq tree (tree-swap tree 'c :next)))
+    (is (eq tree (tree-swap tree 'b :previous)))))
+
+(test tree-swap-reorders-a-window-nested-three-deep
+  (let ((tree (named-tree :three-deep)))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-swap tree 'c :next))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-swap tree 'd :previous))
+    (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-swap tree 'b :next))
+    (is (eq tree (tree-swap tree 'd :next)))))
+
+(test tree-promote-reorders-a-window-nested-in-a-column-in-a-row
+  (let ((tree (named-tree :column-in-row)))
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-promote tree 'c))
+    ;; the first child toggles with the second
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-promote tree 'b))))
+
+(test tree-promote-moves-a-window-to-the-front-of-a-container-of-three
+  (is-tree '(share-h () (share-v () l1 l2) m (share-v () r3 r1 r2))
+           (tree-promote (named-tree :centred) 'r3)))
+
+(test tree-promote-reorders-a-window-nested-three-deep
+  (let ((tree (named-tree :three-deep)))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-promote tree 'd))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-promote tree 'c))
+    (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-promote tree 'b))))
 
 ;;; policy-position
 
@@ -240,26 +474,26 @@
 
 (test tree-set-rule-keeps-params-children-and-weights
   (is-tree '(stack (:ratio 3/5) (a 2) b)
-           (tree-set-rule (tree-of '(outer (:ratio 3/5) (a 2) b)) nil 'stack)))
+           (tree-set-rule (tree-of '(outer (:ratio 3/5) (a 2) b)) :root 'stack)))
 
-(test tree-set-rule-addresses-the-root-for-nil-and-the-holder-otherwise
+(test tree-set-rule-addresses-the-root-for-root-target-and-the-holder-otherwise
   (let ((tree (tree-of '(outer () a (inner (:k 1) b (c 2))))))
-    (is-tree '(stack () a (inner (:k 1) b (c 2))) (tree-set-rule tree nil 'stack))
+    (is-tree '(stack () a (inner (:k 1) b (c 2))) (tree-set-rule tree :root 'stack))
     (is-tree '(stack () a (inner (:k 1) b (c 2))) (tree-set-rule tree 'a 'stack))
     (is-tree '(outer () a (stack (:k 1) b (c 2))) (tree-set-rule tree 'c 'stack))))
 
 (test tree-set-rule-works-on-an-empty-root
-  (is-tree '(stack ()) (tree-set-rule (tree-of '(outer ())) nil 'stack)))
+  (is-tree '(stack ()) (tree-set-rule (tree-of '(outer ())) :root 'stack)))
 
 (test tree-set-rule-to-the-current-rule-returns-its-input
   (let ((tree (tree-of '(outer () a (inner () b)))))
-    (is (eq tree (tree-set-rule tree nil 'outer)))
+    (is (eq tree (tree-set-rule tree :root 'outer)))
     (is (eq tree (tree-set-rule tree 'b 'inner)))))
 
 ;;; tree-set-param
 
-(test tree-set-param-sets-a-param-on-the-root-for-nil
-  (let ((result (tree-set-param (tree-of '(outer () a b)) nil :ratio 1/2)))
+(test tree-set-param-sets-a-param-on-the-root-for-root-target
+  (let ((result (tree-set-param (tree-of '(outer () a b)) :root :ratio 1/2)))
     (is (eql 1/2 (getf (container-params result) :ratio)))
     (is (equal '(a b) (tree-windows result)))))
 
@@ -268,15 +502,15 @@
     (is-tree '(outer () a (inner (:side :left) b c)) result)))
 
 (test tree-set-param-converts-a-float-to-a-rational
-  (let ((result (tree-set-param (tree-of '(outer ())) nil :ratio 0.25)))
+  (let ((result (tree-set-param (tree-of '(outer ())) :root :ratio 0.25)))
     (is (eql 1/4 (getf (container-params result) :ratio))))
-  (is (eql 2 (getf (container-params (tree-set-param (tree-of '(outer ())) nil :n 2.0))
+  (is (eql 2 (getf (container-params (tree-set-param (tree-of '(outer ())) :root :n 2.0))
                    :n))))
 
 (test tree-set-param-replaces-an-existing-key-and-keeps-the-rest
   (let ((params (container-params
                  (tree-set-param (tree-of '(outer (:ratio 1/2 :side :left)))
-                                 nil :ratio 3/4))))
+                                 :root :ratio 3/4))))
     (is (eql 3/4 (getf params :ratio)))
     (is (eq :left (getf params :side)))
     ;; replaced, not shadowed: one entry per key
@@ -284,8 +518,8 @@
 
 (test tree-set-param-to-the-current-value-returns-its-input
   (let ((tree (tree-of '(outer (:side :left :ratio 1/2) a (inner (:k 1) b)))))
-    (is (eq tree (tree-set-param tree nil :ratio 1/2)))
-    (is (eq tree (tree-set-param tree nil :ratio 0.5)))
+    (is (eq tree (tree-set-param tree :root :ratio 1/2)))
+    (is (eq tree (tree-set-param tree :root :ratio 0.5)))
     (is (eq tree (tree-set-param tree 'b :k 1)))))
 
 ;;; tree-set-weight

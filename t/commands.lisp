@@ -108,6 +108,23 @@ changes nothing may still rebuild the tree."
                (form-after '(master-stack () a (share-v () b c)) focus
                            (lambda () (set-rule 'overlay)))))))
 
+;;; An explicit target, and a focus outside the tree (D7)
+
+(test set-rule-and-cycle-rule-take-an-explicit-target
+  (let ((form '(master-stack () a (share-v () b c))))
+    ;; the focus is nested; the target names the root all the same
+    (is (equal '(overlay () a (share-v () b c))
+               (form-after form 'c (lambda () (set-rule 'overlay :root)))))
+    (is (equal '(share-h () a (share-v () b c))
+               (form-after form 'c (lambda () (cycle-rule :root)))))
+    (is (equal '(master-stack () a (overlay () b c))
+               (form-after form 'a (lambda () (set-rule 'overlay 'b)))))))
+
+(test set-rule-and-cycle-rule-ignore-a-focus-outside-the-tree
+  ;; no fallback to the root: the focused window is not in the tree
+  (dolist (command (list (lambda () (set-rule 'overlay)) #'cycle-rule))
+    (is-command-noop '(master-stack () a (share-v () b c)) 'elsewhere command)))
+
 ;;; move-edge, grow-*, shrink-*
 
 (defparameter *three-across* '(share-h () (a 2) (b 1) (c 3))

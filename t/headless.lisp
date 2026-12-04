@@ -189,7 +189,7 @@ every window has reported the size its entry gives it."
 gives them. Pure: it reads nothing from the WM. It evaluates with an empty
 focus history and is meant for flat trees; overlay or nested trees can differ
 from what arrange computes."
-  (plan-sizes (evaluate (tree-set-rule tree nil rule) area '())))
+  (plan-sizes (evaluate (tree-set-rule tree :root rule) area '())))
 
 (defun wm-alive-p ()
   "True while orrery is running and river has not finished with it. Reads a

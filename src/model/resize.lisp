@@ -122,14 +122,10 @@ the window above or below. Every other edge, and a lone child, do nothing."
 (defun tree-move-edge (tree window edge delta)
   "TREE with EDGE (:left, :right, :top or :bottom) of WINDOW's tile moved by
 DELTA, a fraction of the container's extent: positive grows the window. The
-rule's edge-move handler decides what that changes. Unchanged when WINDOW is nil
-or absent, or the move does nothing."
-  (if window
-      (let ((delta (rational delta)))
-        (edit-container
-         tree window
-         (lambda (container)
-           (funcall (move-edge-handler container) container
-                    (find-child (container-children container) window)
-                    edge delta))))
-      tree))
+rule's edge-move handler decides what that changes. Unchanged when WINDOW is
+absent or the move does nothing; a type error when WINDOW is nil or :root."
+  (let ((delta (rational delta)))
+    (edit-holder tree window
+                 (lambda (container child)
+                   (funcall (move-edge-handler container) container child
+                            edge delta)))))

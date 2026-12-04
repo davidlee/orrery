@@ -46,7 +46,7 @@ connection through the hides and shows."
   (with-session ()
     (with-observer
       (spawn-windows 3)
-      (in-wm (edit-tree (current-cell) (lambda (tree) (tree-set-param tree nil :ratio 1/3))))
+      (in-wm (edit-tree (current-cell) (lambda (tree) (tree-set-param tree :root :ratio 1/3))))
       (await-plan-sizes)
       (let* ((before (in-wm (plan-sizes (current-plan))))
              (area (in-wm (wm-area *wm*)))
