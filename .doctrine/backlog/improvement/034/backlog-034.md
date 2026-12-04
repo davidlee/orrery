@@ -32,8 +32,7 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    is cited, not anchored (user): settle at item 3. `style.lisp` and the
    container entry's `reserve` are marked planned (SL-005). Requirements
    REQ-034..038 (rule contract, handler contract, edit targets, canonical
-   form, plan complete and exact), pending, to be validated against tests
-   as item 7 does for SPEC-001. No new PRD-002 terms. Stale settled text
+   form, plan complete and exact), pending; validating them is item 8. No new PRD-002 terms. Stale settled text
    (CPT-003, CPT-004, ADR-004 §2, DEC-018) is listed in SPEC-002 § Concerns
    and is owed at SL-004's reconcile.
 3. **SPEC "Input: seats, focus and key bindings"**, C4 component level,
@@ -60,6 +59,19 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    set the status with `doctrine spec req status`. Criteria with no test
    (likely: REQ-029 after a failed render step, REQ-031 closing windows in
    any order) become test work or stay pending.
+8. **Validate SPEC-002's requirements** (follow-up, 2026-12-04). REQ-034
+   to REQ-038 state arrangement contracts the code already ships. They are
+   `pending` for the same reason as item 7. Check each acceptance criterion
+   against a test (`t/tree.lisp`, `t/rules.lisp`, `t/direction.lisp`,
+   `t/plan.lisp`, `t/properties.lisp`, `t/named-trees.lisp`), record the
+   evidence with `doctrine coverage`, and set the status with
+   `doctrine spec req status`. Criteria that no unit test can show are
+   checked by agent review (VA) or stay pending. Likely: REQ-034's "a rule
+   reads no focus, WM state or policy variable" and REQ-035's "no handler
+   tests whether a sibling is a container". Also check REQ-034's REPL
+   redefinition and REQ-038's "same inputs give the same entries"; they
+   may have no test yet. Wait for SL-005 to reconcile first if it changes
+   `evaluate` (REQ-038).
 
 All three specs descend from PRD-001. None of them needs a new PRD.
 
