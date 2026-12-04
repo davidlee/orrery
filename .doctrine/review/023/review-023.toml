@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = false
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Adversarial source review of the nine SL-006 design sections, with a reread of the revision 41 event and verification changes. Replayed command-entry modifier watching, buffered cancellation and stop, intervening window adoption, and primary-seat preview against the existing Orrery and River v0.5.2 source. Raised F-4 through F-10. The SBCL probe confirmed the cancel-key fixture thread boundary. No compositor or integration suite ran."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-006"
@@ -22,10 +28,10 @@ title = "Headless switcher gestures can collapse into one manage sequence"
 detail = """
 sec-08 headless switcher tests send a whole gesture in one wtype run with only a leading -s 100. wtype emits the remaining events back to back, so Super down, Tab, Tab and Super up can land in one manage sequence. Then the first Tab enters the switcher with Super already recorded up and commits at once (fast-tap path), and the second Tab was resolved at press time in the root keymap (switch-window again). Expected third window; likely got a toggle. The gesture helper must space steps (wtype -s between steps) so each key lands in its own manage sequence; the fast tap needs its own unspaced case. Also sec-08 says the switcher commit confirms modifiers_update precedes pressed; it does not test that.
 """
-disposition = "fix-now"
+disposition = "aligned"
 route = "review"
 response = """
-Fixed in sec-08: the gesture helper pauses between steps by default (wtype -s, a helper parameter) so each step lands in its own manage sequence; an unspaced mode serves a new fast-tap headless case (Super, Tab, release gives the previous window). The spaced commit and the unspaced fast tap are each other's negative control. The false claim that the commit test confirms event order is removed.
+Premise refuted by F-8: river holds queued keyboard input until the pending manage sequence is over, so wtype steps never share a sequence. The pause machinery added for F-1 is removed from sec-08. One surviving point stands: the switcher commit test cannot show event order (now cited to river source under F-2), and the negative control for the commit is one Tab versus two.
 """
 
 [[finding.turn]]
@@ -39,6 +45,24 @@ disposition = "fix-now"
 route = "review"
 response = """
 Fixed in sec-08: the gesture helper pauses between steps by default (wtype -s, a helper parameter) so each step lands in its own manage sequence; an unspaced mode serves a new fast-tap headless case (Super, Tab, release gives the previous window). The spaced commit and the unspaced fast tap are each other's negative control. The false claim that the commit test confirms event order is removed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "F-8 (Codex, verified in river 0.5.2 Seat.zig:479-505) shows river holds queued input while a manage sequence is due, so gesture steps cannot collapse into one sequence. F-1's premise is false."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = """
+Premise refuted by F-8: river holds queued keyboard input until the pending manage sequence is over, so wtype steps never share a sequence. The pause machinery added for F-1 is removed from sec-08. One surviving point stands: the switcher commit test cannot show event order (now cited to river source under F-2), and the negative control for the commit is one Tab versus two.
 """
 
 [[finding.turn]]
@@ -104,6 +128,181 @@ sec-09 now lists t/shutdown.lisp and src/session/session.lisp: comments and the 
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "blocker"
+title = "Shutdown can advance before key eating is cancelled"
+detail = "sec-07 design.md:595-621 advances to :leaving and requests the follow-up manage sequence before cancellation. In sequence n the cancellation is behind reap-closed-windows, adopt-new-windows and reconcile-bindings. Existing t/arrangement.lisp:166-184 has a reproducible pre-arrange reconcile failure and uses the skip-event restart. An armed seat, this failure in the first shutdown sequence, and skip-event yield manage_finish via src/river/river.lisp:23-26 without a cancellation. In n+1 the phase alone authorizes stop, leaving the server eat flag armed. Put shutdown cancellation on a path independent of ordinary reconcile, and authorize stop only after cancellation was sent and the preceding sequence finished. Exercise a skipped pre-cancel failure while armed in addition to the clean restart case."
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-07: end-session only marks :requested; at the start of the next manage sequence's steps, leave-for-stop leaves every mode, sends cancel-eating (the same applier reconcile-xkb-seats uses) and only then marks :leaving and requests the stopping sequence. An ordinary step failing later in that sequence cannot skip the cancel. If the cancel itself fails the phase stays :requested and no stop is requested: stop times out, orrery keeps running with the error reported, and the next sequence retries. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-07: end-session only marks :requested; at the start of the next manage sequence's steps, leave-for-stop leaves every mode, sends cancel-eating (the same applier reconcile-xkb-seats uses) and only then marks :leaving and requests the stopping sequence. An ordinary step failing later in that sequence cannot skip the cancel. If the cancel itself fails the phase stays :requested and no stop is requested: stop times out, orrery keeps running with the error reported, and the next sequence retries. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "The modifier watch mask is treated as a fresh observation"
+detail = "sec-03 design.md:183-220 and sec-04:349-369,417-421 equate bits requested in modifiers_watch with bits whose state the WM knows. River has no initial snapshot (v0.5.2 river/KeyboardGroup.zig:406-421). Example: watch Super and observe it down, enter a sticky map with no Super-dependent binding, release Super with the watch disabled, then return to root so Super is watched again. An enter-keymap call into a Super-release map now sees stale down and can stay in a key-eating mode while Super is physically up. In the reverse direction the initial zero is treated as a known release while Super is physically held. Define observation validity across watch changes, the unknown-state fallback, and table cases for startup and drop/re-add. The early command trait fixes the ordinary watch-coverage omission but cannot turn a subscription into a sample."
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-03 adds a seat slot known: a modifiers_update (a full sample) sets it to the mask watched then; a changed watch narrows it to the bits that stay watched. released-p takes known, so an unknown bit is neither up nor down and an on-release mode with an unknown modifier stays until release or cancel. A four-row table covers startup, known down, known up, and drop then re-add. Hand-built seat tests cover the same rows.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-03 adds a seat slot known: a modifiers_update (a full sample) sets it to the mask watched then; a changed watch narrows it to the bits that stay watched. released-p takes known, so an unknown bit is neither up nor down and an on-release mode with an unknown modifier stays until release or cancel. A four-row table covers startup, known down, known up, and drop then re-add. Hand-built seat tests cover the same rows.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "A different keyboard group can commit the pending switch"
+detail = "sec-03 design.md:183-186,230-232 and sec-04:374-385 treat each modifiers_update as the state of the whole seat and use it as a release trigger. River v0.5.2 river/Keyboard.zig:110-129 gives a virtual keyboard its own group, and river/KeyboardGroup.zig:406-421 sends that group's old/new state through the seat object with no group identity. Keep Super held on keyboard A and start the switch. Press and release Super on a second group B on the same seat, and B's new=0 commits A's switch even though its Super is still down. The switcher guarantee must explicitly account for the protocol's inability to identify the source group, including an honest support boundary if the one-group behavior is the intended scope."
+disposition = "fix-now"
+route = "review"
+response = """
+Holds (river 0.5.2 Keyboard.zig:110-129, KeyboardGroup.zig handleModifiers: per-group state, no group identity in modifiers_update). Taken as a support boundary, stated in sec-04: the switcher supports one keyboard group holding the modifier; another group's Super release commits; documented, not detected. Headless gestures use one wtype run, so one group.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Holds (river 0.5.2 Keyboard.zig:110-129, KeyboardGroup.zig handleModifiers: per-group state, no group identity in modifiers_update). Taken as a support boundary, stated in sec-04: the switcher supports one keyboard group holding the modifier; another group's Super release commits; documented, not detected. Headless gestures use one wtype run, so one group.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "REPL entry needs validation before changing the active keymap"
+detail = "sec-03 design.md:190-204,278-292 makes enter-keymap a public command but does not put destination validation before discarding the pending switch or writing the active symbol. Currently reconciliation resolves the symbol through symbol-value (src/wm/bindings.lisp:9-18). For example, call enter-keymap from a sticky eating mode with a misspelled symbol. If entry writes the symbol first, the error can reach the REPL while the seat keeps the invalid name, and later reconcile and press lookup can repeatedly fail, disabling the existing keyboard recovery path. Resolve and validate the destination before any mutation, including the live seat and root cases, and assert that rejected entry preserves the active mode and pending preview."
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-03: enter-mode signals and changes nothing unless the symbol's value is a keymap (target-kind :keymap), before discarding the switch or writing the seat. Hand-built test: enter-keymap with a non-keymap symbol signals, and the mode and pending switch survive, in a mode and at root.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Holds. sec-03: enter-mode signals and changes nothing unless the symbol's value is a keymap (target-kind :keymap), before discarding the switch or writing the seat. Hand-built test: enter-keymap with a non-keymap symbol signals, and the mode and pending switch survive, in a mode and at root.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "River queues normal gesture input across manage sequences"
+detail = "sec-03 design.md:273-276, sec-04:415-416 and sec-05:530-534 describe ordinary queued presses and subsequent releases as able to bypass the mode change or arrive together. RV-023 F-1 proposes spacing wtype steps to avoid this. In the pinned v0.5.2 river/Keyboard.zig:205-208,226-248 both keys and modifier state changes enter the seat queue. Seat.zig:479-507 drains it only when idle and while scheduled.dirty is false. A matched press calls dirtyWindowing in XkbBinding.zig:138-145; watched modifier changes and eaten keys also mark dirty (KeyboardGroup.zig:339-343,406-421). Thus the next ordinarily queued key or release waits through reconciliation even with no wtype delay. Preserve defensive handling of co-delivered protocol events if wanted, but name it separately and drive it with an explicit batch test. A physical fast tap checks the observable result, while a normal gesture's result cannot establish co-delivery or event order."
+disposition = "fix-now"
+route = "refresh"
+response = """
+Holds, verified in river 0.5.2: Seat.zig:479-505 processes queued input only while no manage sequence is due; a bound press (XkbBinding.zig:138-145), an eaten key and a watched modifier change (KeyboardGroup.zig:339-343, 406-421) schedule one. sec-04 gains the paragraph River holds input; research X1 claims removed from sec-03 and sec-04; F-1's spacing reverted in sec-08; the co-delivered fast tap becomes a hand-built one-mailbox test; sec-05's fast tap is three sequences. DEC-056's X1 consequence is annotated at reconcile (sec-09). Overlaps F-1 (raised by me after this pass began): F-1 reopened and re-disposed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Holds, verified in river 0.5.2: Seat.zig:479-505 processes queued input only while no manage sequence is due; a bound press (XkbBinding.zig:138-145), an eaten key and a watched modifier change (KeyboardGroup.zig:339-343, 406-421) schedule one. sec-04 gains the paragraph River holds input; research X1 claims removed from sec-03 and sec-04; F-1's spacing reverted in sec-08; the co-delivered fast tap becomes a hand-built one-mailbox test; sec-05's fast tap is three sequences. DEC-056's X1 consequence is annotated at reconcile (sec-09). Overlaps F-1 (raised by me after this pass began): F-1 reopened and re-disposed.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Headless cancel-key fixtures can silently read the shipped setting"
+detail = "sec-02 design.md:131-138 and sec-08:657-662 say each test dynamically binds *cancel-keys* with LET. Headless tests normally call start on the test thread and run the WM in a new SBCL thread (src/session/session.lisp:81-87). A direct SBCL probe confirmed a spawned thread sees the global special value, not the caller's LET binding. The Escape and Ctrl+g headless tests can therefore pass using the shipped defaults while never using their declared fixture data. Install and restore an explicit setting visible to the WM thread, and exercise a non-default cancel key so the test distinguishes the fixture from the shipped setting."
+disposition = "fix-now"
+route = "control"
+response = """
+Holds: SBCL threads see the global value, and the WM runs on its own thread (session.lisp:81-87). sec-02 and sec-08: unit tests may let-bind; headless tests use with-saved-values (generalising with-saved-root-keymap) to set and restore the global, with non-default test cancel keys (F12, Ctrl+F12, Super+F12 in the switcher), so a pass cannot come from the shipped setting.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Holds: SBCL threads see the global value, and the WM runs on its own thread (session.lisp:81-87). sec-02 and sec-08: unit tests may let-bind; headless tests use with-saved-values (generalising with-saved-root-keymap) to set and restore the global, with non-default test cancel keys (F12, Ctrl+F12, Super+F12 in the switcher), so a pass cannot come from the shipped setting.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "The switcher tests can pass with no visible preview"
+detail = "sec-05 design.md:460-465,480-484 makes hidden-tab preview essential for the primary seat. The headless commit/cancel checks in sec-08:698-709 inspect only final focus and committed order; the L1 effective-history table never exercises its consumers. A mutant that applies effective history on commit only, with both plan and focus reading stored history while Super is down, can pass those observations. Observe the candidate while the switch is pending using a hidden-tab fixture, checking the plan/render visibility and focus independently from the stored MRU. Keep the fixture independent of shipped keymaps."
+disposition = "fix-now"
+route = "control"
+response = """
+Holds. sec-08 adds a hand-built test: a test WM with an output and a tabbed container whose second window is hidden; a pending switch to it makes the fresh plan show it and seat-focus return it, while the stored history is unchanged. The commit-only mutant fails it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Holds. sec-08 adds a hand-built test: a test WM with an output and a tabbed container whose second window is hidden; a pending switch to it makes the fresh plan show it and seat-focus return it, while the stored history is unchanged. The commit-only mutant fails it.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

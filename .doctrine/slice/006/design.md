@@ -56,7 +56,7 @@ flowchart TB
     H3["bindings-seat modifiers_update"]
   end
   subgraph L2["L2 state and appliers (src/wm/)"]
-    S["seat: keymap, switch, modifiers,<br/>watched, eating-p, xkb-seat"]
+    S["seat: keymap, switch, modifiers,<br/>watched, known, eating-p, xkb-seat"]
     T["enter-mode / leave-mode"]
     R["reconcile-bindings<br/>reconcile-xkb-seats"]
   end
@@ -131,7 +131,9 @@ removed.")
 The injected target is `leave-keymap` (§ Mode transitions).
 `*cancel-keys*` holds parsed keys, not strings: reconcile runs inside a
 manage sequence, and an unparseable cancel key there would break every
-mode's escape route. A test binds it with `let`.
+mode's escape route. A unit test binds it with `let`. A headless test
+cannot: the WM runs on its own thread, which sees the global value, not
+the test's binding. It sets the global and restores it (§ Verification).
 
 `reconcile-bindings` uses `(keymap-keys (seat-active-keymap seat))`
 where it now reads the seat's keymap directly. `press-binding` uses
@@ -184,6 +186,7 @@ the WM thread:
 | `switch` | the pending switch, or NIL (§ The switcher) | `enter-mode`, `leave-mode`, seat removal |
 | `modifiers` | last `new` bits from `modifiers_update`; starts 0 | the modifiers message |
 | `watched` | the mask last sent with `modifiers_watch`; starts 0 | `reconcile-xkb-seats` |
+| `known` | the bits whose state `modifiers` can vouch for; starts 0 | the modifiers message; `reconcile-xkb-seats` |
 | `eating-p` | whether the last eat request sent was `ensure` | `reconcile-xkb-seats` |
 | `xkb-seat` | the `river_xkb_bindings_seat_v1` proxy, or NIL | `reconcile-xkb-seats`, `reap-removed-seats` |
 
@@ -191,9 +194,10 @@ the WM thread:
 
 ```lisp
 (defun enter-mode (seat keymap-symbol &optional switch)
-  "Make KEYMAP-SYMBOL SEAT's mode. A pending switch is discarded first;
-SWITCH, when given, becomes the new one. When the new mode exits on
-release of modifiers SEAT already knows are up, leave at once, committing.")
+  "Make KEYMAP-SYMBOL SEAT's mode. Signal an error, changing nothing, when
+KEYMAP-SYMBOL is not a symbol whose value is a keymap. A pending switch is
+discarded first; SWITCH, when given, becomes the new one. When the new mode
+exits on release of modifiers SEAT knows are up, leave at once, committing.")
 
 (defun leave-mode (seat &key commit)
   "Return SEAT to root. With COMMIT, store SEAT's effective history;
@@ -203,21 +207,46 @@ otherwise drop the pending switch. Does nothing at root.")
 Every way out of a mode calls `leave-mode`, so the pending switch is
 settled in one place (DEC-058). Only release passes `:commit t`.
 
+`enter-mode` validates first (`target-kind` is `:keymap`) because the
+seat's symbol is read by every later reconcile and press. An invalid
+symbol stored there would make each manage sequence fail and take away
+the cancel keys. A key binding's keymap target passes by construction;
+the check guards `enter-keymap` at the REPL. A rejected entry leaves the
+mode and any pending switch as they were.
+
 **The decisions (L1, new `src/model/mode.lisp`).** Each takes the mode
 keymap value, or NIL for root, so root needs no special case:
 
 ```lisp
 (defun leaves-on-command-p (mode-keymap))  ; one-shot: leave before the target runs
 (defun leaves-on-unbound-p (mode-keymap))  ; one-shot: leave on ate_unbound_key
-(defun released-p (mode-keymap modifiers watched)
+(defun released-p (mode-keymap modifiers known)
   "True when MODE-KEYMAP exits on release, every held modifier is in
-WATCHED (so its state is known), and one of them is up in MODIFIERS.")
+KNOWN, and one of them is up in MODIFIERS.")
 ```
 
-The `watched` guard keeps a mode whose modifier orrery cannot see from
-exiting at once. River sends no snapshot when a watch starts, so an
-unwatched bit in `modifiers` means "unknown", not "up". Such a mode
-leaves only by a cancel key (DEC-055 consequence).
+**What orrery knows about modifiers.** A watch is a subscription, not a
+sample: river sends no snapshot when it starts (river 0.5.2 `KeyboardGroup.zig:406-421`).
+Each `modifiers_update` is a sample: its `new` carries every modifier bit
+as it is at that moment. A bit stays true to the sample while it is
+watched, because river reports its next change. So:
+
+- a `modifiers_update` sets `known` to the mask watched then;
+- a changed watch narrows `known` to the bits that stay watched. A bit
+  that is dropped and later watched again stays unknown until the next
+  update.
+
+An unknown bit is neither up nor down. `released-p` needs every held
+modifier known, so an on-release mode whose modifier is unknown stays,
+and leaves by its release (once watched, the next change is reported) or
+by a cancel key (DEC-055).
+
+| case | `known` has Super? | entering a Super-release mode |
+|---|---|---|
+| startup, no update yet | no | stays; the release is reported once watched |
+| Super watched since root, update said down | yes, down | stays |
+| Super watched, update said up | yes, up | leaves at once, committing |
+| Super dropped by a sticky mode, released, watched again in root | no | stays; leaves by a cancel key (an update arrives only on the next change) |
 
 **Events and what they do.** One row per path into or out of a mode.
 The press rows run as the message that `pressed` posts today; the river
@@ -270,10 +299,10 @@ becomes:
       (:command (let ((*seat* seat)) (funcall target))))))
 ```
 
-The one-shot check reads the seat's mode when the message runs, not when
-the key was pressed. Two keys of one prefix typed before one manage
-sequence both resolve in the prefix; the second runs at root. This is the
-press-to-mode race research X1 describes, and it is accepted.
+The one-shot check reads the seat's mode when the message runs. River
+does not let a second key overtake the first: after a bound press it
+holds further input until the manage sequence is over
+(§ The bindings-seat, *River holds input*).
 
 **Commands (L2, `src/wm/mode.lisp`).** Commands are WM-thread functions,
 called at the REPL through `call-in-wm` like every other command:
@@ -381,15 +410,17 @@ message, as `pressed` does:
 ```
 
 `unbound-key` and `modifiers-changed` (L2, `src/wm/mode.lisp`) do what the
-event table in § Mode transitions says. Posting keeps river's event order.
+event table in § Mode transitions says; `modifiers-changed` also sets
+`known` to the seat's `watched`. `reconcile-xkb-seats` narrows `known`
+with `logand` when it sends a new mask. Posting keeps river's event order.
 At manage start river sends the bindings-seat's `ate_unbound_key` and
 `modifiers_update` before any binding's `pressed`: `Seat.manageStart`
-calls the bindings-seat's `manageStart` (river 0.5.2 `Seat.zig:807`,
+calls the bindings-seat's `manageStart` (river 0.5.2 `Seat.zig:804`,
 `XkbBindingsSeat.zig:102-118`) before its `pressed` loop
-(`Seat.zig:941-963`). So when Super goes down and Tab is pressed in one
-sequence, the seat records Super down before `switch-window` runs. river
-sends one `modifiers_update` per sequence, carrying the state at manage
-start.
+(`Seat.zig:933-965`). River also holds input between sequences (below),
+so a modifier change and a press rarely share one; if they do, the seat
+records the modifiers before the press runs. river sends at most one
+`modifiers_update` per sequence.
 
 A prefix key, end to end:
 
@@ -415,17 +446,31 @@ Purpose: the order of requests around one mode. The eat flag is armed and
 cancelled in the same sequences that create and destroy the mode's
 bindings.
 
+**River holds input while a manage sequence is pending.** River queues
+keyboard events per seat and processes them only while no manage sequence
+is due (river 0.5.2 `Seat.zig:479-505`). A bound press schedules one
+(`XkbBinding.zig:138-145`), and so do a watched modifier change and an
+eaten key (`KeyboardGroup.zig:339-343, 406-421`, river 0.5.2). So the key after a mode
+key is processed only once that sequence has finished: the mode's
+bindings exist and eating is armed. No key slips past a mode change, and
+a fast Super+Tab tap arrives as three sequences, not one. Research X1
+assumed otherwise; DEC-056's note on X1 is annotated at reconcile.
+
 **Boundary conditions.**
 
-- A key typed between the mode key and its sequence's `manage_finish` is
-  not eaten and misses the mode (research X1). Documented, not fixed.
-- A watch that starts while its modifier is held cannot know it is held.
-  `modifiers` still says 0 for that bit, so an on-release mode entered
-  then exits at once. For the switcher that is a commit, a toggle to the
-  previous window. This happens at startup with Super held, or after a
-  live edit first adds an on-release keymap one key from the mode.
+- An unknown modifier (§ Mode transitions) keeps an on-release mode until
+  release or cancel. This happens at startup, or after a mode drops the
+  bit from the watch.
 - A command that enters an on-release keymap without declaring the trait
   gets no early watch. The trait's docstring says so (DEC-061).
+- **One keyboard group per seat.** River gives each virtual keyboard, and
+  each physical keyboard with its own configuration, its own keyboard
+  group with its own modifier state (`Keyboard.zig:110-129`).
+  `modifiers_update` does not say which group changed. orrery treats the
+  last update as the seat's state. With Super held on one keyboard,
+  pressing and releasing Super on another commits the switch. The
+  switcher supports one keyboard group holding the modifier; this is
+  documented, not detected.
 
 <!-- doctrine:section sec-05 -->
 ## The switcher
@@ -532,11 +577,14 @@ Purpose: what the user sees at each step. With a cancel key instead of
 the release, `leave-mode` drops the switch and the stored (A B C) shows
 again: focus returns to A.
 
-**Fast tap.** Super down, Tab, Super up, all before one manage sequence:
-the `modifiers_update` message runs first and records Super up. Then
-`switch-window` enters the switcher, `enter-mode` sees `released-p`, and
-leaves at once with a commit. The result is a toggle to the previous
-window, as `focus-last` gives today (DEC-055, DEC-058).
+**Fast tap.** River holds input while a sequence is pending
+(§ The bindings-seat), so Super down, Tab and Super up arrive in three
+sequences: Super is recorded down, Tab enters the switcher at position
+1, and the release commits. The result is a toggle to the previous
+window, as `focus-last` gives today (DEC-055, DEC-058). Should a release
+and a press ever arrive in one sequence, the release message runs first
+(river sends `modifiers_update` before `pressed`), `enter-mode` sees
+`released-p`, and commits at once: the same result.
 
 <!-- doctrine:section sec-06 -->
 ## Passthrough mode and the defaults
@@ -583,9 +631,17 @@ manager's first key is eaten. A cancel sent in the same manage sequence as
 0.5.2 `WindowManager.zig:137-170`; Codex warm-up 2).
 
 **The rule (DEC-062).** Every stop takes two manage sequences. The first
-returns every seat to root, so reconcile sends the cancel and it lands at
-that sequence's `manage_finish`. The second sends `stop` and nothing
-after it (ISS-005).
+returns every seat to root and sends the cancel where eating was armed;
+the cancel lands at that sequence's `manage_finish`. The second sends
+`stop` and nothing after it (ISS-005).
+
+The cancel must not depend on the ordinary steps. A step before
+`reconcile-xkb-seats` can fail: `t/arrangement.lisp:166-184` makes
+`reconcile-bindings` fail on purpose, and river.lisp's `skip-event`
+restart still sends `manage_finish`. If the cancel waited behind that
+step, the sequence would finish without it and the next would stop with
+eating armed. So the first stop sequence leaves every mode and cancels
+eating *before* any ordinary step, and only then asks for the second.
 
 **State (L2, `src/wm/wm.lisp`).** The boolean `stopping-p` becomes a
 phase:
@@ -593,37 +649,57 @@ phase:
 | `stopping` | meaning |
 |---|---|
 | NIL | running |
-| `:leaving` | `end-session` has run; modes are being left |
+| `:requested` | `end-session` has run; modes are not yet left |
+| `:leaving` | modes left and cancels sent; the next sequence stops |
 | `:stopped` | `stop` has been sent; nothing more is sent |
 
 ```lisp
 (defun end-session (wm)
-  "Begin ending window management: mark WM :leaving and request another
-manage sequence. A second call sends nothing."
+  "Ask to end window management: mark WM :requested. MANAGE does the rest
+over two sequences. A second call changes nothing."
   (unless (wm-stopping wm)
-    (setf (wm-stopping wm) :leaving)
-    (river-window-manager-v1-manage-dirty (wm-manager wm))))
+    (setf (wm-stopping wm) :requested)))
+
+(defun leave-for-stop (wm)
+  "Return every live seat to root, send the eat cancel each needs, mark WM
+:leaving and request the sequence that stops."
+  (leave-every-mode wm)
+  (cancel-eating wm)
+  (setf (wm-stopping wm) :leaving)
+  (river-window-manager-v1-manage-dirty (wm-manager wm)))
 
 (defun manage (wm)
   (let ((phase (wm-stopping wm)))          ; as it was before this sequence
     (run-contained (take-all (wm-mailbox wm)))
-    (ecase phase
-      ((nil)
-       (when (wm-stopping wm)              ; end-session ran in this mailbox
-         (leave-every-mode wm))
-       (reap-closed-windows wm) (adopt-new-windows wm)
-       (reconcile-bindings wm) (reconcile-xkb-seats wm)
-       (reap-removed-seats wm) (arrange wm) (send-focus wm))
+    (case phase
       (:leaving
        (river-window-manager-v1-stop (wm-manager wm))
        (setf (wm-stopping wm) :stopped))
-      (:stopped))))
+      (:stopped)
+      (t                                   ; NIL or :requested
+       (when (eq (wm-stopping wm) :requested)
+         (leave-for-stop wm))
+       (reap-closed-windows wm) (adopt-new-windows wm)
+       (reconcile-bindings wm) (reconcile-xkb-seats wm)
+       (reap-removed-seats wm) (arrange wm) (send-focus wm)))))
 ```
 
-`leave-every-mode` calls `leave-mode` on each live seat after the whole
-mailbox has run. A message later in the same mailbox that entered a mode
-is therefore undone too. In the second sequence a message may still
-change a mode, but no reconcile runs, so nothing reaches river.
+`cancel-eating` sends `cancel_ensure_next_key_eaten` for each live seat
+whose `eating-p` is set, through the same applier `reconcile-xkb-seats`
+uses, and clears the flag. Later in the sequence `reconcile-xkb-seats`
+sees every seat at root and not eating, and sends nothing.
+
+`leave-for-stop` runs after the whole mailbox, so a message later in the
+same mailbox that entered a mode is undone too. In the stopping sequence
+a message may still change a mode, but no reconcile runs, so nothing
+reaches river.
+
+**If the cancel itself fails.** The phase stays `:requested` and no
+second sequence is requested. The failure is reported, `stop` times out
+and returns, and orrery keeps managing with its keyboard intact. The next
+manage sequence, whatever starts it, tries again. A stop that hangs is
+preferred to one that leaves a key-eating flag behind, because the
+session stays usable and the error is visible.
 
 `manage_dirty` during a manage sequence starts another one when the
 current one finishes (river 0.5.2
@@ -636,17 +712,18 @@ sequenceDiagram
   participant O as orrery
   participant R as river
   R->>O: manage_start (n)
-  O->>O: message: end-session → :leaving, manage_dirty
-  O->>O: leave-every-mode
-  O->>R: reconcile: root keys, cancel_ensure_next_key_eaten
-  O->>R: manage_finish (cancel applied)
+  O->>O: message: end-session → :requested
+  O->>O: leave-for-stop: leave every mode
+  O->>R: cancel_ensure_next_key_eaten, manage_dirty
+  O->>R: ordinary steps (reconcile: root keys), manage_finish (cancel applied)
   R->>O: manage_start (n+1)
   O->>R: stop, manage_finish
   R->>O: finished
 ```
 
-Purpose: why the cancel survives. It is applied at sequence *n*'s
-`manage_finish`, before `stop` makes the seats inert in *n+1*.
+Purpose: why the cancel survives. It is sent before any ordinary step
+and applied at sequence *n*'s `manage_finish`, before `stop` makes the
+seats inert in *n+1*.
 
 **Who else reads the flag.** Only `end-session` and `manage` read
 `stopping-p` today (`src/wm/wm.lisp:77-83`). The rename touches nothing
@@ -660,8 +737,13 @@ L1. River is needed only for the protocol objects, eating, modifier
 release and stop (DEC-059).
 
 **Rule: no test depends on the default config** (user, DEC-059 note;
-IMP-036). Every test below builds its own keymaps and commands and binds
-`*cancel-keys*` with `let`. None reads `*root-keymap*`,
+IMP-036). Every test below builds its own keymaps and commands. Unit
+tests bind `*cancel-keys*` with `let`. Headless tests cannot, because
+the WM thread sees only the global value. They use a fixture,
+`with-saved-values`, which generalises `with-saved-root-keymap`: it sets
+named globals and restores them after orrery has stopped. Their cancel
+key is a non-default key (F12), so a pass cannot come from the shipped
+setting. None reads `*root-keymap*`,
 `*switcher-keymap*` or `*passthrough-keymap*` as shipped. The one
 exception is code, not config: a test that `switch-window` declares the
 keymap it enters (DEC-061).
@@ -671,7 +753,7 @@ keymap it enters (DEC-061).
 | file | cases |
 |---|---|
 | `t/keymap.lisp` | `bind`/`unbind` keep every option; `parse-exit-rule` for `:one-shot`, `:sticky`, `(:release "Super")`, `(:release "Super" "Alt")` and the refusals (unknown modifier, unknown keyword, empty release list); `keymap-with-cancel-keys`: keys injected, held bits ORed in, the mode's own binding of a cancel key kept, `cancel-p` NIL injects nothing |
-| `t/mode.lisp` (new) | `leaves-on-command-p` and `leaves-on-unbound-p` per exit rule and for root (NIL); `released-p` per exit rule × held up/down × watched/unwatched; `watched-modifiers` from a keymap target, from a test command with the trait, from a function target (none), and in root; `eat-request` over its four inputs |
+| `t/mode.lisp` (new) | `leaves-on-command-p` and `leaves-on-unbound-p` per exit rule and for root (NIL); `released-p` per exit rule × held up/down × known/unknown; `watched-modifiers` from a keymap target, from a test command with the trait, from a function target (none), and in root; `eat-request` over its four inputs |
 | `t/switch.lisp` (new) | `start-switch` with 0, 1, 2 and 3 windows; `switch-step` both ways with wrap; `switch-forget` of a window before the position, of the candidate, after it, and of the last one; `effective-history` with NIL, and with a window adopted mid-switch kept second |
 
 **L2 on hand-built seats (unit, `t/seat.lisp` style).** No compositor;
@@ -687,34 +769,50 @@ seats and binding proxies are made by the existing fixtures
 - *an unbound key ends a one-shot mode, not a sticky one*.
 - *modifier release ends an on-release mode and commits the switch*.
 - *a cancel key and leave-keymap discard the switch*.
-- *entering an on-release mode whose watched modifier is up leaves at
-  once*; *an unwatched one stays*.
+- *entering an on-release mode whose known modifier is up leaves at
+  once*; *an unknown one stays*.
+- *`known`*: startup (nothing known); an update makes the watched bits
+  known; dropping a bit from the watch and adding it back leaves it
+  unknown, so a stale "down" cannot hold a mode (the four rows of the
+  table in § Mode transitions).
+- *fast tap as one batch*: a modifiers message reporting Super up and a
+  press of the entry command posted to one mailbox commit at once. This
+  drives the co-delivered path directly; river's input holding makes it
+  rare in practice.
+- *enter-keymap with a symbol that is not a keymap signals and changes
+  nothing*: the mode and a pending switch survive, at a live seat in a
+  mode and at root.
+- *preview while pending*: on a test WM with an output and a tabbed
+  container whose second window is hidden, a pending switch to that
+  window makes the fresh plan show it and `seat-focus` return it, while
+  the stored history is unchanged. A mutant that applies the effective
+  history only on commit fails this test.
 - *seat removal drops a pending switch*.
 - *forget-window removes a closing window from the switch*.
-- *leave-every-mode returns each live seat to root*.
+- *leave-every-mode returns each live seat to root*; *cancel-eating sends
+  a cancel only for seats with eating armed*.
 - *switch-window declares *switcher-keymap** (DEC-061).
 
 **Headless river (integration, new `t/modes.lisp`).** One wtype run per
 gesture. A new helper `gesture` takes steps, `(:hold "Super")`,
 `(:key "Tab")`, `(:release "Super")`, and maps them to wtype's `-M`,
-`-k` and `-m`, keeping the leading `-s 100`. By default it puts a pause
-(`-s`, a parameter of the helper) between steps, so each step lands in its
-own manage sequence. Without it wtype sends the steps back to back, they
-can share one sequence, and the switcher sees a fast tap: later keys are
-resolved in the keymap that was active when they were pressed. `:pause
-nil` sends a gesture unspaced, for the fast-tap case. `press` becomes a
-one-key gesture, so there is one place that builds wtype arguments.
+`-k` and `-m`, keeping the leading `-s 100`. It needs no pauses between
+steps: river holds each step until the manage sequence the previous one
+started is over (§ The bindings-seat). `press` becomes a one-key gesture,
+so there is one place that builds wtype arguments. Every gesture is one
+wtype run, so one keyboard group (§ The bindings-seat, boundary
+conditions).
 
 | test | shows | negative control |
 |---|---|---|
 | prefix key | a command bound in a one-shot mode runs, and the next key goes to the window | the key typed after the mode's command reaches the window |
-| cancel by Escape, and by Ctrl+g | the seat is back at root | a root-bound test key runs afterwards |
+| cancel by two test cancel keys (F12, Ctrl+F12) | the seat is back at root | a root-bound test key runs afterwards |
 | eating | an unbound key in a mode does not reach the recording window | a bound key in the same mode runs (guards against wtype's dropped first key, SL-002 review) |
-| switcher commit | spaced: Super, Tab, Tab, release → the third window in history has focus and is stored first | the fast tap below gives the second window |
-| switcher fast tap | unspaced: Super, Tab, release → the previous window has focus | the spaced commit above gives the third |
-| switcher cancel | Super, Tab, Escape, release → focus unchanged | the commit case above |
+| switcher commit | Super, Tab, Tab, release → the third window in history has focus and is stored first | one Tab gives the second window |
+| switcher cancel | Super, Tab, the test cancel key (Super+F12), release → focus unchanged | the commit case above |
 | passthrough | a root-bound test key does not fire; text reaches the window; the toggle key leaves | the same key fires at root |
 | stop while eating | enter an eating mode, stop without typing; start a second orrery on the same river; type into a fresh recording window; the text arrives | without the two-phase stop the first key is eaten |
+| stop while eating, ordinary step failing | as above, with `reconcile-bindings` made to fail during the stop (the `inject-keymap-failure` fixture, `t/arrangement.lisp:166`) and errors skipped; the text still arrives | with the cancel behind reconcile, the first key is eaten |
 
 The first run also confirms that `wtype -m` yields `modifiers_update`
 (ASM-001). The test commands and
@@ -751,17 +849,17 @@ or a reason it needs none.
 | `src/model/keymap.lisp` | L1 | keymap options (`exit`, `held`, `cancel-p`, `eats-p`); `bind`/`unbind` keep them; `parse-exit-rule`; `keymap-with-cancel-keys` |
 | `src/model/mode.lisp` (new) | L1 | `leaves-on-command-p`, `leaves-on-unbound-p`, `released-p`, `watched-modifiers`, `entered-keymap` trait, `eat-request` |
 | `src/model/switch.lisp` (new) | L1 | pending switch: `start-switch`, `switch-step`, `switch-candidate`, `switch-forget`, `effective-history` |
-| `src/wm/seat.lisp` | L2 | seat slots `switch`, `modifiers`, `watched`, `eating-p`, `xkb-seat`; `seat-focus-history` reads the effective history; `forget-window` updates the switch; `reap-removed-seats` destroys the bindings-seat first |
-| `src/wm/mode.lisp` (new) | L2 | `*cancel-keys*`, `seat-mode-keymap`, `seat-active-keymap`, `enter-mode`, `leave-mode`, `leave-every-mode`, `unbound-key`, `modifiers-changed`, `step-switch`; commands `enter-keymap`, `leave-keymap` |
+| `src/wm/seat.lisp` | L2 | seat slots `switch`, `modifiers`, `watched`, `known`, `eating-p`, `xkb-seat`; `seat-focus-history` reads the effective history; `forget-window` updates the switch; `reap-removed-seats` destroys the bindings-seat first |
+| `src/wm/mode.lisp` (new) | L2 | `*cancel-keys*`, `seat-mode-keymap`, `seat-active-keymap`, `enter-mode` (validates first), `leave-mode`, `leave-every-mode`, `unbound-key`, `modifiers-changed`, `step-switch`; commands `enter-keymap`, `leave-keymap` |
 | `src/wm/bindings.lisp` | L2 | reconcile and press read `seat-active-keymap`; `run-target` enters modes and leaves one-shot modes, loses KEY; new `reconcile-xkb-seats`; the "DISABLE is unused" comment goes (DEC-052) |
-| `src/wm/wm.lisp` | L2 | `stopping-p` → `stopping` phase; two-phase `end-session` and `manage`; `reconcile-xkb-seats` in the manage order |
+| `src/wm/wm.lisp` | L2 | `stopping-p` → `stopping` phase; `end-session`, `leave-for-stop`, `cancel-eating`, two-phase `manage`; `reconcile-xkb-seats` in the manage order |
 | `src/river/river.lisp` | L3 | handlers for `ate_unbound_key` and `modifiers_update`; seat removal drops the switch |
 | `src/session/keymaps.lisp` | L4 | `defkeymap` accepts `(name &key exit cancel eat)` |
 | `src/commands/commands.lisp` | L5 | `switch-window` (with trait), `switch-next`, `switch-previous`; `*switcher-keymap*`, `*passthrough-keymap*`; root Super+Tab and Super+Escape |
 | `src/packages.lisp`, `t/layers.lisp` | — | new exports, and the facade list (`*facade-exports*`) for the REPL-facing names |
 | `orrery.asd` | — | new source and test files |
 | `t/keymap.lisp`, `t/mode.lisp`, `t/switch.lisp`, `t/seat.lisp` | unit | § Verification |
-| `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split; mode tests |
+| `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split, `with-saved-values` (generalising `with-saved-root-keymap`); mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`) |
 | `t/bindings.lisp`, `t/commands.lisp` | tests | `default-keys` and the key count stop reading the shipped keymap |
 | `t/shutdown.lisp`, `src/session/session.lisp` | tests, L4 | comments and the `stop` docstring that describe a one-sequence stop now say two sequences; the tests' assertions stand |
 
@@ -772,7 +870,7 @@ existing pattern; ASM-002 is checked after the first build.
 **Records this design touches (DEC-060).** Now: RSK-005 (stuck key-eating
 mode), mitigated by cancel injection, the early watch and the two-phase
 stop. At reconcile: a PRD-001 revision moving binding modes out of §2
-*Later*; notes on SL-002 DEC-004, DEC-005 and DEC-010; a PRD-002 revision
+*Later*; notes on SL-002 DEC-004, DEC-005 and DEC-010, and on DEC-056 (its research X1 consequence does not hold: river holds input while a manage sequence is pending); a PRD-002 revision
 adding the six terms of § Overview and making *focused window* the head
 of the effective history. At close: IMP-006 fulfilled.
 

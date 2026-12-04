@@ -8,9 +8,283 @@ title = "SL-004 design-quality code review (post-audit)"
 facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+SL-004 src/t diff 223eb868..591c9de0 (26 files), read from a plain snapshot of 591c9de0 whose unit suite ran green (1966). Three lanes: blind Opus on src/** (cohesion, size, purity, naming, coupling, ADR-002/003 layering, package surface), blind Opus on t/** (helpers, fixtures, generators, brittleness, theatre, default-config independence), quotient pi census (duplicated shapes, dead code, export census, vocabulary). One Sonnet verifier checked all 17 consolidated candidates (V1-V17): 14 confirmed, 3 partly, none refuted; default-config dependence and ignore-errors checked by execution. Orchestrator read tree.lisp, direction.lisp, commands.lisp and the packages/cell/wm/rule diffs, and judged the design calls. Do-not-report list honoured (RV-021 F-5..F-10, CHR-006, CHR-010, IMP-035, RSK-001, opaque rule nesting).
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-004"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "Expected no test to depend on default config; observed 10 new unit tests and 2 new headless tests that do"
+detail = """
+Expected: owner rule (IMP-036, 2026-12-04): no test depends on default variable values or the default keymap.
+Observed (verified by execution in a copy of 591c9de0, one default changed per run, 1966 checks each):
+- `*entry-position*` → :last fails new tests t/commands.lisp `move-enters-a-container-after-its-recent-child`, `move-takes-the-history-of-the-invoking-seat`, `a-move-between-overlays-shows-the-moved-window-and-the-next-recent-tab`. `entry-position-defaults-to-after-recent` also fails, legitimately (it asserts the default).
+- `*new-window-position*` → :last fails new t/cell.lisp `a-hint-is-taken-once`, `a-hint-from-another-seats-focus-is-not-honoured-and-lapses`, `an-unused-hint-lapses-at-the-next-adopt`. Their helpers `split-wm` (t/cell.lisp:223) and `form-after-adopting` (:230) never bind the policy; the existing `adopt-into` (:151) does.
+- `*rules*` reordered fails new t/commands.lisp `cycle-root-rule-changes-the-root-without-a-focus`, `cycle-root-rule-changes-only-the-root-with-a-focus`, `cycle-rule-changes-only-the-column-holding-the-focus`, `set-rule-and-cycle-rule-take-an-explicit-target` (plus pre-existing cycle-rule tests, already IMP-036 territory).
+- Headless, by reading: t/arrangement.lisp:114 `move-right-takes-the-window-out-of-its-column` presses shipped "Super+Shift+Right" (:131); t/bindings.lisp:291 `super-right-focuses-the-window-on-the-right-in-column-in-row` presses shipped "Super+Right" (:308). Neither uses the existing `with-saved-root-keymap` / `bind-and-wait` (t/headless.lisp:60, :419).
+Cost: changing a default turns these red; IMP-036's sweep list does not name them.
+Refactoring (S; t/cell.lisp, t/commands.lisp, t/arrangement.lisp, t/bindings.lisp): let-bind the variable each test relies on (or route through `adopt-into`); headless tests bind their own key and are named after the command.
+Source: lane B (B-1, B-2); verifier V9, V10.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "Expected properties to drive the real adopt/hint/remove code; observed step-run reimplements it in test code and diverges"
+detail = """
+Expected: no parallel implementation; a property explores the system's state space.
+Observed (verified by reading both sides): t/properties.lisp:289-324 `step-run` / `run-steps` / `run-state` re-implement `adopt-window` (src/wm/wm.lisp:106), `take-hint` and the hint clearing in `cell-remove-windows` (src/wm/cell.lisp:73). Two divergences:
+(a) after :remove the model sets focus to nil; real `forget-window` (src/wm/seat.lisp:39) falls back to the next window in history;
+(b) after an adopt that leaves the tree unchanged, the model keeps the old focus; real `adopt-window` always focuses the new window.
+`run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves` (:334) exercises only this model (tree-insert, policy-position), never orrery's wm code. Its scenarios repeat t/cell.lisp `a-hint-is-taken-once` and `removing-the-split-target-clears-the-hint`, which test the real code.
+Cost: the property gives confidence about a model that already differs from src and can drift further unnoticed.
+Refactoring (M; t/properties.lisp): run state = a `make-test-wm`; map :focus → `focus-window`, :hint → `set-hint`, :adopt → `adopt-window` (policy let-bound), :remove → `cell-remove-windows` + `forget-window`; delete `run-state`.
+Source: lane B (B-3); verifier V11.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "Expected direction.lisp to hold one concept; observed tree moves and plan-geometry focus share a file with no link between them"
+detail = """
+Expected: one module per concept (precedent RV-010 F-6, resize carved out of tree.lisp).
+Observed (verified by grep both ways): src/model/direction.lisp:170-231 (`side-span`, `doubled-centre`, `beyond-p`, `strict-p`, `centre-distance-squared`, `nearest-window`, `plan-neighbour`) read only a plan and rects. Nothing in lines 1-169 (handlers, `take-step`, `climb-beside`, `tree-move`) calls them or is called by them. The header (lines 3-5) lists three topics.
+Evidence of coupling elsewhere: SL-005 has already edited `plan-neighbour` to follow its new plan struct (`plan-windows`), a plan.lisp concern, in direction.lisp.
+Cost: a change to focus geometry touches the tree-edit protocol file and vice versa.
+Refactoring (S, move only; direction.lisp, a new file after plan.lisp e.g. `plan-neighbour.lisp`, orrery.asd). Sequence after SL-005 lands (SL-005 owns direction.lisp).
+Source: lane A (A-2), orchestrator hotspot; verifier V2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "Expected the side/axis vocabulary in one place with distinct names; observed it in three files, with side-order and side-ordered meaning different things"
+detail = """
+Observed (verified by reading): `axis-step` src/model/rule.lisp:47; `side-rule` tree.lisp:206, `side-ordered` tree.lisp:211; `side-order` direction.lisp:16, `side-span` direction.lisp:173.
+- `side-order` returns :next/:previous/nil; `side-ordered` returns a two-element list in screen order. Names differ by "-ed".
+- `side-ordered` receives child structs at tree.lisp:268 and windows at commands.lisp:156.
+- `axis-step` does not match rule.lisp's header; `side-rule`/`side-ordered` do not match tree.lisp's ("immutable values, queries, edits and normalise").
+Cost: "what does :left mean" needs three files; near-homonyms invite mis-calls.
+Refactoring (S; rule.lisp, tree.lisp, direction.lisp, new `side.lisp`, orrery.asd): gather the side vocabulary in one file; rename `side-order` (e.g. `side-direction`) and `side-ordered` (e.g. `in-side-order`). Exports unchanged except renamed symbols.
+Source: lane A (A-1); verifier V1.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Expected one meaning per name; observed position, anchor, members and entry each naming both a window form and a child-struct form"
+detail = """
+Observed (verified by reading; place-child behaviour by execution):
+- Two position languages of the same shape: window-anchored (`tree-insert` tree.lisp:245, `resolve-position` :237, `policy-position` :193: (:before W) (:after W) (:beside W SIDE)) and child-anchored (`place-child` :50, `move-child` :60, `swap-position` :67, `toward` direction.lisp:25, every step/beside handler: (:before C) (:after C) (:swap C)). tree-insert translates at tree.lisp:276. Both docstrings say "position". Passing a window position to `place-child` signals "NIL is not of type NUMBER".
+- `tree-group`'s ANCHOR and MEMBERS are windows (tree.lisp:311); `group-children`'s ANCHOR and MEMBERS are child structs (:218).
+- `entry` is a child in `group-children` (tree.lisp:224-235) and an entry position in `take-step` (direction.lisp:121).
+Cost: a reader or rule author cannot tell from the name which kind a function takes; errors surface as unrelated type errors.
+Refactoring (S; tree.lisp, direction.lisp docstrings and local names): name the two kinds (e.g. "insert position" vs "child position") in docstrings; rename child-level parameters (`anchor-child`, `member-children`, `entry` → `member`). No behaviour change.
+Source: lane A (A-3), lane C vocabulary census; verifier V3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "Expected tests to pin behaviour; observed tests asserting which handler symbol a rule's traits name, and internal steps re-tested beside their public behaviour"
+detail = """
+Observed (verified by reading):
+- Handler-name assertions (eq on symbols): t/rules.lisp:189 (master-stack traits move-edge slot), :503 (direction slots default to nil, i.e. defstruct readers), :525-531 (default handler names), :540 (`master-stack-move-edge`), :543 (overlay's `default-move-edge`); t/direction.lisp:176-181 `master-stack-names-its-direction-handlers`. Behaviour is already pinned by `is-answers` (t/direction.lisp) and `handler-result` (t/rules.lisp).
+- `resolve-position` tests (t/tree.lisp:285, :354, :712) each pair with a tree-insert test for the same absent-target case (:279, :350, :769).
+Cost: renaming or inlining a handler breaks up to six tests with no behaviour change.
+Refactoring (S; t/rules.lisp, t/direction.lisp, t/tree.lisp): keep one dispatch test (override applies to its own question only, rules.lisp:533-538); drop the name assertions and the duplicated resolve-position cases.
+Not raised: direct tests of pure helpers such as `group-children` — consistent with the project's pure-tests preference.
+Source: lane B (B-4, B-8); verifier V12, V16.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "Expected one test helper per idea in a shared fixture file; observed parallel handler helpers and fixtures shared across test files by load order"
+detail = """
+Observed (verified by reading/grep):
+- `handler-result` (t/rules.lisp:604, move-edge) and `direction-answer`/`answer-data` (t/direction.lisp:13-29, step/beside/entry) both build a container from a literal, find the child, call the handler. The move-edge handler suite in rules.lisp is named `direction-handlers`, while step/beside/entry live in direction.lisp's `direction-answers`.
+- Cross-file fixtures that work only by `:serial t` load order: `*share-axes*` (rules.lisp:51) used at direction.lisp:44, 56, 61, 70, 83; `child-items` (direction.lisp:365) and `answer-data` used in properties.lisp:754, :809.
+- The four-sides list written inline 14 times in t/ (9 added by this diff) beside `*sides*` (direction.lisp:39) and `random-side` (properties.lisp:121).
+- Placement: `named-windows` in t/arrangement.lisp:84 while its siblings `leaf`, `install-tree`, `literal-sizes` are in t/headless.lisp; `literal-sizes` ≈ `sizes-under`.
+Refactoring (S-M; t/fixtures.lisp or t/tree-literal.lisp, rules.lisp, direction.lisp, properties.lisp): move shared fixtures to a fixture file; one `handler-answer` helper; use `*sides*`.
+Source: lane B (B-5, B-10); verifier V13.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "Expected a property to explore what examples cannot; observed unfocused-hint-is-ignored randomises a tree the decision never reads"
+detail = """
+Observed (verified by reading): t/properties.lisp:923 `unfocused-hint-is-ignored` (with `gen-unfocused-hint`). `policy-position` (src/model/tree.lisp:193) reads only policy, focused and hint, so both sides of the property pass the same position to the same `tree-insert`; the random tree cannot affect the outcome. It reduces to t/tree.lisp:894 `policy-position-ignores-a-hint-on-another-window` (which fixes :bottom where the property also varies side and policy). The rule is further covered in t/cell.lisp and by `adopt-hint-outcomes :unfocused`.
+Cost: slow theatre; inflates apparent coverage.
+Refactoring (S; t/properties.lisp, t/tree.lisp): delete the property and generator; if side/policy variation matters, make the example test a table over them.
+Source: lane B (B-6); verifier V14.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "Expected oracles to fail loudly; observed ignore-errors around evaluate silently skips trials"
+detail = """
+Observed (verified by reading; lane B executed 300 seeded sequences and 1000 generator draws with no signal): t/properties.lisp:840 `focused-window-defect` and :959 `gen-plan-and-window` wrap `evaluate` in `ignore-errors`. At :840 an error makes the plan nil and the `(and plan …)` guard skips the step; at :959 the generator retries. Neither can fail a property.
+Cost: if an edit ever produced a tree that cannot be evaluated, `focused-window-stays-visible` would pass silently. The guard is dead today.
+Refactoring (S; t/properties.lisp): remove both `ignore-errors`, or count skipped trials and assert zero.
+Source: lane B (B-7); verifier V15.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "Expected tree-insert and climb-beside decomposed like their helpers; observed several decisions packed per body and a repeated re-entry expression"
+detail = """
+Observed (verified by reading):
+- `tree-insert` (src/model/tree.lisp:245-279): two local functions, a three-way cond, and the tagged position decoded by hand at :254 (second), :274/:276 (first), :275 (third).
+- `climb-beside` (src/model/direction.lisp:130-148): `ldiff`, a replant of the vacated subtree and a replant of the ancestor in one let*, needing an inline comment for an ordering dependency.
+- "Re-enter CHILD's item at weight 1 at a handler's position", `(place-child (container-children X) (child (child-item child)) POSITION)`, appears in `take-step` (direction.lisp:125-127) and `climb-beside` (:140-141).
+- `climb-beside`'s vacate step removes by child identity; `remove-window` (tree.lisp:281-290) removes by window — similar, not identical (verifier V7 partly).
+Cost: these are the two hardest functions in scope to verify by reading.
+Refactoring (S-M; tree.lisp, direction.lisp): top-level `insert-at`/`insert-beside`, destructure the resolved position once; a named helper for re-entry at weight 1 (pairs naturally with CHR-010's neighbour helper).
+Source: lane A (A-7), lane C duplicated shapes; verifier V7.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "nit"
+title = "Expected cell-hint filed with the test hooks; observed it exported as public wm surface though only tests read it"
+detail = """
+Observed (verified by grep): `#:cell-hint` at src/packages.lisp:89 under ";; the cell's insertion hint…", not the test-hooks block (:106). Only its definition (src/wm/cell.lisp:44) is in src; tests use it 11 times. `adopt-window` uses `take-hint`.
+Related (verified): the test-hook block gained `lineage replant place-child move-child group-children side-span master-stack-step master-stack-beside master-stack-entry` (packages.lisp:62-65); every src use is inside orrery.model, so these exports exist only for tests. Filed correctly; noted for surface size, not raised separately.
+Refactoring (S; packages.lisp): move `cell-hint` to the hooks block, or test the hint through where the next window lands.
+Source: lane A (A-4), lane C export census; verifier V4, V16.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "nit"
+title = "Expected the hint's shape owned in one layer; observed the bare list (target side) built in wm, read in wm, destructured in model"
+detail = """
+Observed (verified by reading): `set-hint` builds it (src/wm/cell.lisp:50); `cell-remove-windows` reads `(first …)` (cell.lisp:77); `policy-position` destructures `(&optional target side)` in orrery.model (src/model/tree.lisp:199).
+Cost: changing the hint (e.g. adding a rule) touches wm and model together; a small leak across ADR-003's layering.
+Refactoring (S; tree.lisp, wm.lisp, cell.lisp): `policy-position` takes target and side as separate arguments, or the model owns a hint constructor/readers.
+Source: lane A (A-5); verifier V5.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "nit"
+title = "Expected one reader of the focused window in commands.lisp; observed the let/when-window pattern six times, three added by this diff"
+detail = """
+Observed (verified against the diff): `(let ((window (seat-focus (current-seat)))) (when window …))` or equivalent at src/commands/commands.lisp:27, 40, 69 (pre-existing) and 87 `focused-target`, 121 `focused-neighbour`, 143 `split` (new).
+Refactoring (S; commands.lisp): `focused-window` plus a `when-let`-style form; `focused-target` = `(or (focused-window) :root)`.
+Source: lane A (A-6); verifier V6.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-14"
+status = "open"
+severity = "nit"
+title = "Expected move-window to name what it does; observed it reorders within a container beside tree-move, the directional move"
+detail = """
+Observed (verified by reading): `move-window` (src/model/tree.lisp:178) reorders a window's child within its container; callers `tree-swap`, `tree-promote`. The same package has `tree-move` (direction.lisp:150, directional, crosses containers) and `move-child`.
+Refactoring (S; tree.lisp): rename, e.g. `reorder-window`.
+Source: lane A (A-8); verifier V8.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-15"
+status = "open"
+severity = "nit"
+title = "Expected tests to assert behaviour; observed tree-move-has-sixteen-worked-cases asserts the size of its own table"
+detail = """
+Observed (verified by reading): t/direction.lisp:302-303 asserts `(= 16 (length *worked-moves*))` (table at :253). Adding a case breaks it; it guards nothing about orrery.
+Refactoring (S): delete, or assert the table covers each move kind (step, enter, climb) if that is the intent.
+Source: lane B (B-9); verifier V17.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

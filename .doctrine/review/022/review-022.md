@@ -61,3 +61,18 @@ resize.lisp are free, but their tests live in `t/**`: ask the user.
 
 Output: raised findings and a refactoring map (themes by payoff/cost) in the
 synthesis, presented to the user for dispositions before any refactoring.
+
+## Refactoring map (proposed, awaiting the user's dispositions)
+
+Themes ordered by payoff/cost. Every theme touches files SL-005 owns
+(t/**, direction.lisp, packages.lisp, cell.lisp, wm.lisp, commands.lisp),
+so none can land before SL-005 without conflicting with its working copy.
+
+| # | theme | findings | size | files |
+|---|---|---|---|---|
+| 1 | Tests independent of default config | F-1 | S | t/cell, t/commands, t/arrangement, t/bindings |
+| 2 | Properties drive the real WM; drop theatre | F-2, F-8, F-9 | M | t/properties, t/tree |
+| 3 | Test fixtures: one helper per idea, behaviour not names | F-6, F-7, F-15 | S-M | t/fixtures or t/tree-literal, t/rules, t/direction, t/tree, t/properties |
+| 4 | Model module shape: plan-neighbour out of direction.lisp; one side vocabulary | F-3, F-4 | S (moves, renames) | direction, tree, rule, new files, orrery.asd |
+| 5 | Tree-edit naming and decomposition (with CHR-006, CHR-010) | F-5, F-10, F-14 | S-M | tree, direction |
+| 6 | Surface and layering tidy | F-11, F-12, F-13 | S | packages, cell, wm, tree, commands |
