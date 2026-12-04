@@ -370,6 +370,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
 - REV-002 — PRD-001 amended (d5eef78); flake cairo + fonts (f341208, 3f2f27f)
 - PHASE-01 (258ed83d), PHASE-02 (c3630331..4d20dd8a): style values; plan
   struct, container entries, *style*, zero-style corpus, style-independence
+- PHASE-03 (38f113fd): gaps, padding, inset-rect, border-box; PHASE-04
+  (9d4cbf78): reserve trait, tabbed, tab-reserve
 
 ### Learned
 - mem.fact.river.hide-keeps-size
