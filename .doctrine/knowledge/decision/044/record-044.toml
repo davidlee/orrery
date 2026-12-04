@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 44
+slug = "drawing-layer-thin-bindings-painter-and-applier-in-wm-buffers-destroyed-once-released"
+title = "Drawing layer: thin cairo and shm bindings below, a Wayland-free painter and a surface applier in the WM layer; a replaced buffer is destroyed once released"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Chrome pictures are produced in the model (DEC-041) and must become pixels on river decoration and shell surfaces. The IDE-001 prototype has cairo bindings, memfd and mmap wl_shm buffers, and toy text. Layers: foreign 0, model 1, WM 2; a layer uses only those below. wl_buffer.release is sent when the compositor no longer uses a buffer (wayland.xml). The prototype destroys the old buffer right after committing its replacement, while the synced commit has not yet taken effect."
+choice = "Foreign layer: thin cairo and shared-memory bindings only. Model: the picture vocabulary. WM layer: paint.lisp turns a picture into pixels with cairo and knows no Wayland; chrome.lisp owns surfaces and buffers and applies chrome operations. Text uses cairo's toy text API, clipped to its rect. Each draw paints a fresh ARGB wl_shm buffer; a replaced buffer is destroyed once it is both replaced and released."
+alternatives = ["the picture interpreter in the foreign layer, which would then define the vocabulary", "destroy the old buffer right after committing the new one (the prototype; relies on the compositor keeping a copy)", "one buffer per surface repainted in place once released (fewest allocations; needs a fallback buffer)"]
+rationale = "The vocabulary is defined by its producer and consumed above it; the foreign layer stays thin as xkb.lisp is. Painting and surface management change for different reasons, and the painter can be tested against an in-memory cairo image with no compositor. Waiting for release is correct by the protocol at the cost of one handler and a small retired set, which suits REQ-021."
+consequences = ["session binds wl_compositor and wl_shm", "a wl_buffer release handler and a per-surface set of retired buffers, WM-thread state (ADR-002)", "in-place buffer reuse stays available as an optimisation", "the cffi footguns in mem.pattern.cffi.binding-footguns apply to the new bindings"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

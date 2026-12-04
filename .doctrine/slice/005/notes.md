@@ -92,9 +92,16 @@ plan, so per-window style can later replace the single plan style.
 Disposed at run rev 23 as DEC-043: pure `chrome-operations`; no `:hide`;
 hidden windows keep their strips (refines DEC-038's wording).
 
+## inq-drawing settled (2026-12-04)
+
+Disposed at run rev 24 as DEC-044: thin L0 bindings; `paint.lisp` and
+`chrome.lisp` in L2; a replaced buffer is destroyed once released. Finding:
+the prototype destroys the old buffer before the synced commit lands
+(`prototype/render.lisp:144`), contrary to its own comment; do not copy it.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 23; frontier inq-config, inq-drawing, inq-ssd) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 24; frontier inq-render-order, inq-config, inq-ssd) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -115,6 +122,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 23; frontier inq-config, i
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-config, inq-drawing, inq-ssd — open on the frontier; 3 more blocked behind them
+- inq-render-order, inq-config, inq-ssd — open on the frontier; inq-governance, inq-verification blocked behind inq-render-order
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)
