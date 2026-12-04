@@ -151,9 +151,24 @@ User rule from this exchange: no test may depend on the default config
   count in t/commands.lisp; the draft rewrites those two (IMP-036 rule);
   the other IMP-036 violations stay there.
 
+## Review pass RV-023 (2026-12-04)
+
+- Run in reviewing (rev 37). review.scope, review.selectors discharged.
+- Own pass F-1..F-3; Codex pass F-4..F-10 (started before mine, so F-8
+  overlaps F-1). All integrated at rev 42-43; F-4..F-10 await Codex's
+  verify. F-1 reopened and re-disposed aligned: its premise was false.
+- Verified in river 0.5.2: queued keyboard input is held while a manage
+  sequence is due (Seat.zig:479-505); bound press, eaten key and watched
+  modifier change each schedule one. Research X1 is wrong; DEC-056's X1
+  consequence gets a note at reconcile (added to sec-09's records).
+- Agent choice to confirm with the user (F-4): if the stop-time cancel
+  itself fails, stop does not proceed (times out, orrery keeps running,
+  retries next sequence) rather than stopping with eating armed.
+- review.passes not yet written: waits for Codex's verify round.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design drafted (run dr-01a240a6… rev 36, reviewing ready, not advanced) · a4f43151
+fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 43; RV-023 F-4..F-10 await Codex verify) · a4f43151
 
 ### Produced
 - design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
@@ -165,6 +180,8 @@ fresh-as-of: 2026-12-04 · design drafted (run dr-01a240a6… rev 36, reviewing 
 - design.md: nine sections (sec-01..sec-09), materialised rev 35; no code
 
 ### Learned
+- river holds queued keyboard input while a manage sequence is due (v0.5.2
+  Seat.zig:479-505); research X1 refuted (RV-023 F-8)
 - mem.fact.river.xkb-seat-eat-flag — eat flag semantics; stop drops a
   buffered cancel
 - user rule: no test depends on the default config (Claude memory
