@@ -36,6 +36,8 @@
    #:share-h #:share-v #:master-stack #:overlay #:master-and-stack
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
+   ;; direction
+   #:entry-anchor #:tree-move
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
    ;; mailbox
@@ -58,6 +60,7 @@
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
    #:*minimum-share* #:master-stack-move-edge
+   #:master-stack-step #:master-stack-beside #:master-stack-entry
    #:invalid-placements #:invalid-placements-rule #:active-child
    #:leaf-placement
    #:make-key #:key-p #:invalid-key-text #:invalid-key-token
@@ -167,6 +170,7 @@ mailbox and gate locks."))
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step
+   #:entry-anchor
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement

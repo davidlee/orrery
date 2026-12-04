@@ -74,6 +74,8 @@ a lone child gets all of RECT."
       (rule-traits 'share-v)
       (make-rule-traits :axis :vertical :transparent-p t)
       (rule-traits 'master-stack)
-      (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge)
+      (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge
+                        :step 'master-stack-step :beside 'master-stack-beside
+                        :entry 'master-stack-entry)
       (rule-traits 'overlay)
       (make-rule-traits))

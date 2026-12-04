@@ -114,13 +114,17 @@ at least one."
   (loop repeat (random-between 1 3)
         collect (alexandria:random-elt *window-pool*)))
 
+(defun random-pool-history ()
+  "A focus history of one to three distinct pool windows, most recent first."
+  (subseq (alexandria:shuffle (copy-list *window-pool*)) 0 (random-between 1 3)))
+
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
 is targeted)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :promote :set-rule :set-param
-                                    :set-weight :move-edge))
+                                    :set-weight :move-edge :move :move :move))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
@@ -134,7 +138,11 @@ is targeted)."
       (:set-weight (list :set-weight window (random-weight)))
       (:move-edge (list :move-edge window
                         (alexandria:random-elt '(:left :right :top :bottom))
-                        (random-delta))))))
+                        (random-delta)))
+      (:move (list :move :nth (random 1000)
+                   (alexandria:random-elt '(:left :right :top :bottom))
+                   :history (random-pool-history)
+                   :entry-position (alexandria:random-elt '(:after-recent :last)))))))
 
 (defun gen-edit-sequence ()
   "A generator of lists of up to 30 edits as data."
@@ -175,17 +183,34 @@ master-stack root of 1 to 5 children and an edge move of one of its windows."
 
 ;;; Edits as data
 
+(defun nth-window (tree index)
+  "The window of TREE at INDEX modulo their number: a random move draws its
+window from the tree it is applied to. Nil when TREE has none."
+  (let ((windows (tree-windows tree)))
+    (and windows (nth (mod index (length windows)) windows))))
+
+(defun apply-move (tree index side &key history entry-position)
+  "TREE with the window at INDEX (see NTH-WINDOW) moved towards SIDE; TREE
+itself when it has no window."
+  (let ((window (nth-window tree index)))
+    (if window
+        (tree-move tree window side :history history :entry-position entry-position)
+        tree)))
+
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
-of the tree function of that kind."
+of the tree function of that kind, but a move, (:MOVE :NTH INDEX SIDE . INPUTS),
+names its window by its INDEX among the windows of TREE."
   (destructuring-bind (kind . arguments) edit
-    (apply (ecase kind
-             (:insert 'tree-insert) (:remove 'tree-remove-windows)
-             (:swap 'tree-swap)
-             (:promote 'tree-promote) (:set-rule 'tree-set-rule)
-             (:set-param 'tree-set-param)
-             (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
-           tree arguments)))
+    (if (eq kind :move)
+        (apply #'apply-move tree (rest arguments))
+        (apply (ecase kind
+                 (:insert 'tree-insert) (:remove 'tree-remove-windows)
+                 (:swap 'tree-swap)
+                 (:promote 'tree-promote) (:set-rule 'tree-set-rule)
+                 (:set-param 'tree-set-param)
+                 (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
+               tree arguments))))
 
 (defun windows-after (windows edit)
   "The set of windows that should be in the tree after EDIT, given those in it
@@ -572,3 +597,120 @@ to depth 2, none empty, and an edge move of one of its windows."
                        (not (eq (car (first changed)) (second (lineage before window)))))
               (incf climbs)))))
       (is (plusp climbs) "no random edge move climbed in ~D trials" *property-trials*))))
+
+;;; Directional move
+
+(defun edit-with-history (edit history)
+  "EDIT, with HISTORY as the :history input when it is a move."
+  (if (eq (first edit) :move)
+      (destructuring-bind (nth index side &key entry-position &allow-other-keys)
+          (rest edit)
+        (list :move nth index side :history history :entry-position entry-position))
+      edit))
+
+(defun move-kind (before after window)
+  "How WINDOW moved from the tree BEFORE to the tree AFTER: :unchanged,
+:within (its container holds the same items, reordered), :enter (it is deeper)
+or :climb (it is shallower); nil for the rest."
+  (let ((old (lineage before window))
+        (new (lineage after window)))
+    (cond ((eq before after) :unchanged)
+          ((null (and old new)) nil)
+          ((null (set-exclusive-or (child-items (second old)) (child-items (second new))))
+           :within)
+          ((> (length new) (length old)) :enter)
+          ((< (length new) (length old)) :climb))))
+
+(test move-generator-includes-steps-enters-and-climbs
+  ;; guards the move properties against passing for want of real moves
+  (with-fixed-random-state
+    (let ((roots (gen-nested-edit-root))
+          (sequences (gen-edit-sequence))
+          (kinds '()))
+      (dotimes (trial *property-trials*)
+        (let ((tree (tree-of (funcall roots))))
+          (dolist (edit (funcall sequences))
+            (let ((moved (apply-edit tree edit)))
+              (when (eq (first edit) :move)
+                (pushnew (move-kind tree moved (nth-window tree (third edit))) kinds))
+              (setf tree moved)))))
+      (dolist (kind '(:within :enter :climb))
+        (is (member kind kinds) "no generated move was a ~S in ~D trials"
+            kind *property-trials*)))))
+
+;;; Handlers agree with geometry (DEC-022)
+
+(defun on-side-p (side tile of)
+  "True when TILE lies wholly on SIDE of the rect OF, by direct comparison."
+  (ecase side
+    (:right (>= (rect-x tile) (+ (rect-x of) (rect-width of))))
+    (:left (<= (+ (rect-x tile) (rect-width tile)) (rect-x of)))
+    (:bottom (>= (rect-y tile) (+ (rect-y of) (rect-height of))))
+    (:top (<= (+ (rect-y tile) (rect-height tile)) (rect-y of)))))
+
+(defun step-geometry-defects (form inputs)
+  "Two values: the (WINDOW SIDE ANSWER) of every step answer in the container
+FORM, with INPUTS, whose sibling's unrounded tile is not on that side of the
+child's, and how many answers there were."
+  (let* ((container (tree-of form))
+         (children (container-children container))
+         (tiles (mapcar #'placement-rect
+                        (funcall (container-rule container) children
+                                 (container-params container) *tile*
+                                 (first children))))
+         (handler (rule-handler (container-rule container) :step))
+         (defects '())
+         (answers 0))
+    (loop for child in children
+          for tile in tiles
+          do (dolist (side '(:left :right :top :bottom))
+               (let ((answer (apply handler container child side inputs)))
+                 (when answer
+                   (incf answers)
+                   (let ((sibling-tile (nth (position (second answer) children) tiles)))
+                     (unless (on-side-p side sibling-tile tile)
+                       (push (list (child-item child) side (answer-data answer))
+                             defects)))))))
+    (values defects answers)))
+
+(test handlers-agree-with-geometry
+  (with-fixed-random-state
+    (dolist (rule '(share-h share-v master-stack))
+      (let ((answers 0))
+        (for-all ((form (gen-tree-literal :rules (list rule) :max-depth 0
+                                          :max-children 5 :allow-empty nil))
+                  (history (gen-history)))
+          (let ((inputs (list :history history :entry-position
+                              (alexandria:random-elt '(:after-recent :last)))))
+            (multiple-value-bind (defects count) (step-geometry-defects form inputs)
+              (incf answers count)
+              (is (null defects) "in ~S with ~S, a step answer is off its side: ~S"
+                  form inputs defects))))
+        (is (plusp answers) "~S gave no step answer to check" rule)))))
+
+;;; The focused window stays visible
+
+(defun focused-window-defect (root-form edits history)
+  "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
+ROOT-FORM with HISTORY as every move's input, after which evaluating the tree
+with HISTORY succeeds, the tree holds the window HISTORY starts with, and that
+window is missing from the plan or hidden though its rounded rect has area."
+  (loop with focused = (first history)
+        with tree = (tree-of root-form)
+        for edit in edits
+        do (setf tree (apply-edit tree (edit-with-history edit history)))
+        do (let ((plan (ignore-errors (evaluate tree *conservation-area* history))))
+             (when (and plan (member focused (tree-windows tree)))
+               (let ((placement (plan-placement plan focused)))
+                 (unless (and placement
+                              (or (placement-visible-p placement)
+                                  (not (has-area-p (placement-rect placement)))))
+                   (return (list edit (tree-form tree)))))))))
+
+(test focused-window-stays-visible
+  (with-fixed-random-state
+    (for-all-edit-sequences (root edits)
+      (let* ((history (random-pool-history))
+             (defect (focused-window-defect root edits history)))
+        (is (null defect) "from ~S with history ~S, the edit ~S left ~S"
+            root history (first defect) (second defect))))))

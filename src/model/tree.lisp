@@ -43,6 +43,10 @@ The weight belongs to the place in the parent, not to the item."
       child
       (child item (child-weight child))))
 
+(defun with-item (children child item)
+  "CHILDREN with their member CHILD holding ITEM, at CHILD's weight."
+  (substitute (reitem child item) child children))
+
 (defun place-child (children new position)
   "CHILDREN with NEW, not a member, placed at POSITION: :first or :last, or
 \(:before C) or (:after C) next to the member C."
@@ -96,8 +100,22 @@ the item it replaces."
                (child (find-child children old)))
           (replant (cons parent above)
                    (replace-children parent
-                                     (substitute (reitem child new) child children))))
+                                     (with-item children child new))))
         new)))
+
+(defun climb-answer (lineage question &rest arguments)
+  "The first answer up LINEAGE, (X G . above): each G's QUESTION handler is
+asked about X's child in it, with ARGUMENTS, until one answers non-nil.
+Returns that answer and the tail (X G . above) where it came; nil when no
+container answers. Edge moves and directional moves climb by it."
+  (loop for tail on lineage
+        for (x g) = tail
+        while g
+        do (let ((answer (apply (rule-handler (container-rule g) question)
+                                g (find-child (container-children g) x)
+                                arguments)))
+             (when answer
+               (return (values answer tail))))))
 
 (defun replant-with (lineage fn)
   "Like REPLANT, with LINEAGE's first item replaced by FN applied to it."

@@ -103,15 +103,10 @@ the window above or below. Every other edge, and a lone child, are nil."
 nearest container that has it: G's handler answers nil to pass the edge up, a
 container to settle it, the container itself (eq) meaning it cannot move.
 Nil when no container has the edge, or the one that has it cannot move it."
-  (loop for tail on lineage
-        for (x g) = tail
-        while g
-        do (let ((answer (funcall (rule-handler (container-rule g) :move-edge)
-                                  g (find-child (container-children g) x)
-                                  edge delta)))
-             (when answer
-               (return (and (not (eq answer g))
-                          (normalise (replant (rest tail) answer))))))))
+  (multiple-value-bind (answer tail) (climb-answer lineage :move-edge edge delta)
+    (and answer
+         (not (eq answer (second tail)))
+         (normalise (replant (rest tail) answer)))))
 
 (defun tree-move-edge (tree window edge delta)
   "TREE with EDGE (:left, :right, :top or :bottom) of WINDOW's tile moved by
