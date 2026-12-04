@@ -173,9 +173,38 @@ points 3–5 and 1b are recorded as dated notes on DEC-040, DEC-041, DEC-043,
 DEC-045 and DEC-048. All 16 questions resolved; awaiting the user's
 `sufficiency-accepted`.
 
+## Drafting entered (2026-12-04)
+
+User replied "agreed" to the sufficiency summary; `sufficiency-accepted`
+recorded (rev 35); stage moved to drafting (rev 36). Nothing drafted yet.
+
+For the drafter (fresh context: `doctrine design resume SL-005`):
+
+- The decisions are DEC-035..DEC-051 minus none; DEC-033 is superseded by
+  DEC-039. Read each with `doctrine show`, bodies included: DEC-035, 036,
+  038, 040, 041, 043, 045 and 048 carry dated notes that amend their facet
+  text.
+- Owed by the agent before reviewing: `drafting-ready` (its own claim), the
+  sections through the run, `doctrine design materialise`, and
+  `doctrine slice selector add … --intent design-target` (runbook
+  draft.selectors).
+- To propose in the draft, for the user's section review (not yet put to
+  them): colour and font value formats; the stacking order of bars, windows
+  and rings; the label for a null title (empty, or the app id); the exact
+  operation order (DEC-045 gave destroy, create, move, draw; DEC-051 makes
+  move and draw one update).
+- Worked example owed (DEC-040 note): a tab whose active child holds two
+  side-by-side windows, showing which top outer rings are suppressed.
+- Buffer ownership transitions owed in full (DEC-045 note).
+- SL-004's design (`.doctrine/slice/004/design.md`) is the model for
+  section shape; its code is landing in `src/` in another session.
+- User conduct preferences seen this session: one question per turn with a
+  recommendation; print `doctrine design tree SL-005` instead of pasting
+  the map; no test may depend on the default style.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 34; inquiry complete, awaiting sufficiency-accepted) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, drafting (run rev 36; nothing drafted) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -196,6 +225,5 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 34; inquiry complete, awai
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- sufficiency-accepted (user) — then drafting
-- DEC-034 — hidden overlay tabs stay mapped
+- drafting: drafting-ready, sections, materialise, selectors — see § Drafting entered
 - IMP-029 — stable container ids (deferred)
