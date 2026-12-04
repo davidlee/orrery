@@ -100,7 +100,7 @@ note = "Verified the revision 54 design against the prior contest. Section 08 gi
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The headless test can pass with sync_next_commit omitted"
 detail = """
@@ -124,6 +124,11 @@ route = "control"
 response = """
 Accepted; routed control because the doubt is whether the planned check notices the fault. Prose part fixed in design sec-10 at run revision 50: the recovery step notes the recreated item's buffer, replaces it by a tab switch, and waits for the release of that exact buffer. Not repaired in prose, for planning to place: the control. Incorrect candidate the check must reject: an emit-buffer that sends attach, damage and commit but no sync_next_commit. A second candidate: sync_next_commit sent on a surface with no commit before render_finish in a path that river does not punish in the test. The criterion must assert, by observing the requests orrery sends on the real river connection during the headless test, that every wl_surface commit on a chrome surface inside a render sequence is immediately preceded by sync_next_commit on that surface's role object, and that every sync_next_commit is followed by that commit before render_finish. The control is observed when the test fails with the first candidate installed. Constraint on the host phase: it must be the phase that lands the applier and the headless test together, and it needs a request observer in the test kit beside the existing event observer. This establishes request ordering only. That removal and window positions land in one frame stays untested, as sec-10 says; DEC-048 ruled out stored screenshots.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control observed. Placed at SL-005 PHASE-10/EX-8 (VA-1), landed 10f1efbd; check is sync-commit-problems in t/chrome-headless.lisp, asserted by chrome-reaches-river on the real river connection. Re-run by the raiser at b7a0ed5 (all phases landed): with emit-buffer swapped for attach+damage+commit and no sync_next_commit (.doctrine/state/slice/005/nc10.lisp, VA-1 form only), chrome-reaches-river FAILED 2 of 19 — 'sync_next_commit and commit: 61 problems', first 'WL-SURFACE-COMMIT … follows WL-SURFACE-DAMAGE …, not its role's sync_next_commit' (plus the null-attach check); restored, PASS 19/19. Second clause (a sync left without its commit) and non-vacuity (no bracketed chrome commit) are rejected by the pure test chrome-ordering-checks-reject-the-control-candidates (lines 479, 483). Matches the PHASE-10 record in notes.md. Ordering only; same-frame atomicity stays untested per design sec-10 / DEC-048."
 
 [[finding]]
 id = "F-4"
