@@ -498,6 +498,37 @@ commits (SL-006, IMP-034, REV-003), visible in conformance's undeclared cell.
   (Sonnet).
 - **verify-vt:** PHASE-01 VT-1..2 and PHASE-02 VT-1..6 PASS.
 
+## PHASE-03 verification (charter B, 2026-12-04)
+
+Commit `38f113fd` (delta recorded `74adc911..38f113fd`, one commit). Sheet
+decisions D1-D12 (inset-rect origin moves by left/top when a size clamps;
+padding order top right bottom left; leaf step round then inset; border-box
+grows by R only; style generator; property shapes).
+
+- **VA-1 (orchestrator re-run):** `just gate` — unit 2368 checks, 0 fail
+  (PHASE-02 end 2299); lint 0 warnings. `just integration` — 162 checks, 0
+  fail. `just style-independence` — both suites passed. New tests seen:
+  suite `geometry` inset-rect (5), suite `evaluation` leaf-placement (6),
+  border-box, worked case, i = 5 variant, padding (7 11 13 17 / 0 / −1 −2 −3
+  −4), −5 flush, reserved/unreserved rings, too-small tile, hidden tab,
+  non-layout slots; suite `properties` `styled-tiles-partition`,
+  `border-boxes-gap-apart` (both with non-vacuity counters).
+  `zero-style-matches-recorded` passes unchanged.
+- **Expected values** in the red tests checked by hand against design
+  § The leaf step (worked case, i = 5) and the padding arithmetic.
+- **Negative controls** (fdefinition swaps, tests by name, restored; all
+  failed as required; suite `properties` green after): inset-rect swapping
+  left/right → per-side test fails; leaf step swapping floor/ceiling shares →
+  i = 5 variant and `styled-tiles-partition` fail; insetting before rounding
+  → rounds-first test and `styled-tiles-partition` fail; evaluate ignoring
+  padding → padding test and `styled-tiles-partition` fail; border-box
+  ignoring rings → border-box test and `border-boxes-gap-apart` fail.
+- **Workers:** red Sonnet (one pass; corrected the sheet's D10 to a strict
+  inequality — a tile exactly as wide as its insets also gives no area);
+  green Sonnet (one pass). Orchestrator tidied whitespace and two
+  docstrings the green worker left loose (`split-weighted(` lost its space).
+- **verify-vt:** PHASE-01 VT-1..2, PHASE-02 VT-1..6, PHASE-03 VT-1..3 PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -511,3 +542,6 @@ commits (SL-006, IMP-034, REV-003), visible in conformance's undeclared cell.
 - PHASE-02 · review F-1..F-8 all accepted; style-independence keeps setting *style* (EX-10 wording) and its comment states the limit · /feedback · decided
 - seat · ruling on PHASE-11 unchanged-files base · SL-004 commit 591c9de0 (audit fixes) edited `src/model/tree.lisp` after base 9684f8eb. The check asks "did SL-005 change these files", so PHASE-11 runs it over SL-005's own commits only (`jj log -r '9684f8eb::@ & description(glob:"*SL-005*") & files(<file>)'` must be empty for each unchanged file), not a whole-tree diff from the base · decided
 - seat · SL-004 is in reconcile (9f897c64); its edits to `src/`/`t/` may continue. Before each charter the seat lists SL-004 commits touching `src/`/`t/`; charters keep the halt-on-owned-file tripwire · decided
+- PHASE-03 · sheet D1 inset-rect moves the origin by left/top even when a size clamps; D2 padding order (top right bottom left) · design leaves the clamped origin open; only hidden windows carry it · decided
+- PHASE-03 · D10 "too small" read strictly (area iff tile > insets on each axis) · red worker's correction; exact arithmetic · decided
+- PHASE-03 · orchestrator fixed whitespace/docstring formatting in the green diff rather than re-spawning · cosmetic, no behaviour · decided
