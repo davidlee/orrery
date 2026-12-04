@@ -262,6 +262,26 @@ Preflight:
 
 ## Autonomy log
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · named trees as a keyword-keyed plist (`named-form`/`named-tree`), not variables · avoids shadowing the `master-stack` rule and FiveAM exports · decided
+- PHASE-01 · `:root` reserved by a window type: nil and `:root` are type errors for window-level edits and `tree-insert`'s window; `lineage` of `:root` is nil · design says `:root` is never a window but gives no row for it; a type error keeps it out of every tree · decided
+- PHASE-01 · container positions name child structs, tree positions name windows · design § The four questions (handler answers name child structs) · decided
+- PHASE-01 · `windows-conserved` replaces `edits-leave-each-window-in-the-tree-once` · strictly stronger (literal-seeded expectation, independent walk, plan ids); keeping both duplicates · decided
+- PHASE-01 · plan ids read through one test helper `plan-windows` · DEC-035 makes the plan a struct in SL-005; one place to change · decided
+- PHASE-01 · property generator `random-position` also draws `(:before w)` (orchestrator edit after red) · exercises the new tree position in every edit property · decided
+
+- PHASE-01 · t/rules.lisp `edge-move-of-an-unknown-window-changes-nothing`: its nil row became `edge-move-of-nil-is-a-type-error` (orchestrator edit) · the red sweep missed it; DEC-020 makes nil a type error · decided
+- PHASE-01 · fresh Opus review: F-1..F-8, F-10 accepted and fixed; F-9 (opaque error for a non-member anchor) tolerated, outside documented preconditions; F-11 (canonical property bites only from nested roots until PHASE-04 adds tree-group) noted; `literal-windows` sharing `weighted-form-p` with `tree-of` tolerated (literal syntax, not traversal) · /feedback on evidence · decided
+- PHASE-01 · `edit-container` no longer normalises when the target is an absent window (returns input eq; pinned by a test) · DEC-020 table "its input, eq"; review F-1 · decided
+
+## PHASE-01 verification (2026-12-04)
+
+- Commit bc9e5958 `feat(SL-004): PHASE-01 targets, lineage and positions (IMP-021)`; record-delta done.
+- Gates (host, after review fixes): `just test` 1132 checks, 0 fail (baseline 1016); `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests: all 36 new test names from the diff found by `fiveam:get-test` and passed by `fiveam:run!` by name (plus 2 added by review fixes, in the 1132).
+- Negative controls (loaded-image fdefinition swaps, restored in unwind-protect; all pass after): `normalise`→identity fails `edits-keep-canonical-form`; `tree-insert`→no-op fails `windows-conserved`; `evaluate` dropping its last entry fails `windows-conserved` (plan ids are checked); `target-lineage` with the old root fallback fails `tree-container-of-resolves-a-target` and `set-rule-and-cycle-rule-ignore-a-focus-outside-the-tree`; `replant` copying everything fails `replant-shares-every-subtree-off-the-lineage` and `replant-with-the-item-it-replaces-returns-the-input`. Reviewer separately: `tree-windows`→nil leaves `windows-conserved` passing (independent walk).
+- VA-1: grep of src/ and t/ finds no `update-container-of`, `update-child`, no nil-root call of `tree-set-rule`/`tree-set-param`/`tree-container-of`, no `(cons nil *window-pool*)`.
+- `verify-vt 4`: PHASE-01 VT-1..4 PASS (later phases FAIL/UNATTRIBUTABLE as expected).
+- Workers: Sonnet red tests (1 miss: t/rules.lisp nil row); Opus green (clean, flagged the miss); Opus fresh review (0 blocker/major, 5 minor, 6 nit); Sonnet review fixes (clean).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
@@ -278,6 +298,8 @@ IMP-028. RSK-001 (updated). Slice scope amended.
 See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
+
+PHASE-01 done (bc9e5958); next PHASE-02. Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
