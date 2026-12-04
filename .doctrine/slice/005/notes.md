@@ -202,9 +202,34 @@ For the drafter (fresh context: `doctrine design resume SL-005`):
   recommendation; print `doctrine design tree SL-005` instead of pasting
   the map; no test may depend on the default style.
 
+## Drafting: foundation sections (2026-12-04)
+
+Fresh context. `drafting-ready` recorded (rev 37). Sections sec-01 Overview,
+sec-02 Defined terms, sec-03 Style, sec-04 Layout with a style declared
+(rev 38) and materialised (rev 39). Awaiting the user's read of these four
+before the rest is drafted on them.
+
+- Section ids are zero-padded (`sec-01`): the document orders sections by
+  id as text, so `sec-10` would sort before `sec-2`.
+- Planned next: sec-05 The plan, sec-06 Desired chrome, sec-07 Reconcile,
+  sec-08 Drawing and the render sequence, sec-09 Windows and configuration,
+  sec-10 Verification, sec-11 Code impact and governance.
+- Agent's proposals in sec-03, flagged there: colour as `#xRRGGBBAA`
+  integer, font as family and pixel size, padding as a four-integer list,
+  the default style's values, flat `tab-focused`/`tab-active`/`tab-inactive`
+  slots.
+- Agent's reading in sec-04: the reserve is not inset; the tab bar is the
+  reserved strip moved in by the gap share at draw time (sec-06 owns it).
+- Open for sec-06, to put to the user as one question: how the bar meets
+  the rings of the windows below it (how far the bar extends into the top
+  ring band, and what shows over the gap between two windows under one
+  bar). The worked example DEC-040's note owes depends on it.
+- Still owed before reviewing: the remaining sections, materialise,
+  selectors (runbook draft.selectors).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, drafting (run rev 36; nothing drafted) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, drafting (run rev 39; sec-01..04 drafted) · 7394bf98
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -225,5 +250,5 @@ fresh-as-of: 2026-12-04 · design, drafting (run rev 36; nothing drafted) · 0b2
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- drafting: drafting-ready, sections, materialise, selectors — see § Drafting entered
+- drafting: sec-05..11, materialise, selectors — see § Drafting: foundation sections
 - IMP-029 — stable container ids (deferred)
