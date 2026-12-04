@@ -529,6 +529,50 @@ grows by R only; style generator; property shapes).
   docstrings the green worker left loose (`split-weighted(` lost its space).
 - **verify-vt:** PHASE-01 VT-1..2, PHASE-02 VT-1..6, PHASE-03 VT-1..3 PASS.
 
+## PHASE-04 verification (charter B, 2026-12-04)
+
+Commit `9d4cbf78` (delta recorded `3a0f8940..9d4cbf78`, one commit). Sheet
+decisions D1-D11 (reserve slot nil = none; reserve step on the rounded rect,
+content to the rule, checked before the rule; check = rects, integer,
+sendable, within the rounded rect; tab-reserve bar = param else style, capped
+at the rect; *rules* order; tab-switch property over its own rule list,
+`*built-in-rules*` unchanged).
+
+- **VA-1 (orchestrator re-run):** `just gate` — unit 2509 checks, 0 fail
+  (PHASE-03 end 2368); lint 0 warnings. `just integration` — 162 checks, 0
+  fail. `just style-independence` — both suites passed. New tests seen:
+  suite `rules` rule-reserve (3), tabbed places as overlay, tabbed traits,
+  tab-reserve (4); suite `evaluation` tabbed worked case, 201/2 and 203/2,
+  param over style under the zero style, rect lower than the bar, six
+  invalid-reserve tests, fill-the-rect acceptance, reserve/rule arguments,
+  empty tabbed root, exact rect without a reserve, reserves recorded; suite
+  `cell` invalid reserve → empty plan and warning; suite `properties`
+  `tab-switch-proposes-nothing-new` (43 of 300 trials switch a tab, per the
+  reviewer). `zero-style-matches-recorded` passes unchanged.
+- **Negative controls** (fdefinition swaps, by name, restored; all failed
+  as required; unit suite green after): tab-reserve ignoring the param →
+  two param tests fail; reserve result unchecked → out-of-rect, non-integer
+  and unsendable tests fail; every container rounded first → corpus and
+  exact-rect tests fail; reserve cut from the exact rect (run before the
+  F-3 refactor, which moved rounding into evaluate) → 201/2 and 203/2 tests
+  fail; hidden tabs not inset → tab-switch property fails.
+- **Workers:** red Sonnet (two defective tests, found by green: an
+  unexported `integer-rect-p` and an assertion expecting no entry for a
+  non-empty share-h root — orchestrator fixed both); green Sonnet (one
+  pass); review fresh Opus: 0 blocker/major, 3 minor, 3 nit; fixes Sonnet.
+- **Review (fresh Opus):** F-1 minor, untested range-check sides → three
+  rows added (accepted). F-2 minor, a malformed `:bar-height` (−5, nil)
+  raises a type error, not invalid-placements → rejected: a rule's own
+  errors propagate the same way (`evaluation-lets-a-negative-size-fail-
+  inside-the-rule`) and evaluate-cell contains any error, so the cell still
+  answers the empty plan with a warning. F-3 minor, `setf` on visit's
+  parameter and triple rounding → one `rounded`, `layout-rect` let
+  (accepted). F-4 nit, redundant `integer-rect-p` assertion and its export →
+  both removed (accepted). F-5 nit, test lines over 80 columns → rewrapped
+  (five test names stay long). F-6 nit, README lists the rules without
+  `tabbed` → deferred to PHASE-11 (README is foreign-dirty; charter G).
+- **verify-vt:** PHASE-01..04 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -545,3 +589,8 @@ grows by R only; style generator; property shapes).
 - PHASE-03 · sheet D1 inset-rect moves the origin by left/top even when a size clamps; D2 padding order (top right bottom left) · design leaves the clamped origin open; only hidden windows carry it · decided
 - PHASE-03 · D10 "too small" read strictly (area iff tile > insets on each axis) · red worker's correction; exact arithmetic · decided
 - PHASE-03 · orchestrator fixed whitespace/docstring formatting in the green diff rather than re-spawning · cosmetic, no behaviour · decided
+- PHASE-04 · sheet D1-D11 (reserve slot, check shape, tab-reserve capping, tab-switch property over its own rule list leaving `*built-in-rules*` unchanged) · design leaves helper and check shapes open · decided
+- PHASE-04 · a zero-height reserve is recorded as a rect, not nil · tab-reserve cuts `(rect x y w 0)`; PHASE-06 draws no bar for a reserve without area · decided
+- PHASE-04 · orchestrator fixed two defective red tests (unexported `integer-rect-p`; wrong expectation for a non-empty share-h root) · defective tests, not weakened ones · decided
+- PHASE-04 · review F-2 rejected: malformed `:bar-height` raises a type error like a rule's own error; evaluate-cell contains it · consistent with existing rule behaviour · decided
+- PHASE-04 · review F-6 (README omits `tabbed`) → PHASE-11 docs · README foreign-dirty · deferred (charter G)
