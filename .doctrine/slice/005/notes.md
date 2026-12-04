@@ -386,3 +386,43 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   036/041 terminology notes (frame, strip, anchor → rev 61 terms)
 - research.md baseline drift (slice-005.md, design.md only); not restamped
 - IMP-029 — stable container ids (deferred)
+
+## Implementation run (2026-12-04, /super-orchestrator seat)
+
+Governs every charter; charters cite this section rather than restate it.
+Plan of record: `orchestration.md` (charters A–G, worker table, standing
+facts, per-phase pattern, tripwires). Its "Standing facts" bind here.
+
+- **Workers: Anthropic only** (user, 2026-12-04). `capsule-worker` with a
+  `model` override; no quotient pi. Quotient probe skipped.
+- **Order:** PHASE-01..10, PHASE-12, PHASE-11. Halt before VH-1 and /audit.
+- **Base revision** for PHASE-11's unchanged-files check: `9684f8eb`
+  (jj `qtnxoqzw`).
+- **Baseline (PHASE-01/EN-1):** `direnv exec . just gate` green — 1966
+  checks, lint 0 warnings; `direnv exec . just integration` green — 162
+  checks, ~14 s. Wrap every command in `direnv exec .`.
+- **Foreign uncommitted paths at start** — never touch or commit:
+  `AGENTS.md`, `README.md`, `.doctrine/slice/004/*`, `.doctrine/review/021*`
+  (SL-004's audit, running now). Another session is committing SL-006
+  design work (`.doctrine/` only) concurrently. Run `jj st` before every
+  commit; commit named paths only.
+- **User ruling (2026-12-04):** run concurrently with SL-004's audit. An
+  SL-004 edit to `src/`/`t/` files the current phase owns halts that phase
+  (escalate). Before each charter the seat checks `jj log` for SL-004
+  commits touching `src/` or `t/` and re-runs gates if any.
+- **README.md is dirty from another writer.** PHASE-11 edits README; if it
+  is still foreign-dirty then, charter G escalates rather than mixing edits.
+- **Open item:** RV-017 F-3 — PHASE-10/EX-8 control must be observed
+  failing and recorded here; the raiser verifies after the phase lands.
+- **Interim (PHASE-10 → PHASE-12):** chrome failures not contained; no
+  daily session on that build.
+- **Deferred to reconcile, do not touch:** REQ-025 crit 3, ADR-004 §2/§6,
+  CPT-004, PRD-001 §2; dated/terminology notes on DEC-025/035/036/038/041,
+  IDE-001, IDE-004.
+- **Seat environment warnings:** background tasks enabled (spawns notify
+  asynchronously); spawn depth unset (≥ 2, fine); permission prompts may
+  stall unattended runs.
+
+## Autonomy log
+
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
