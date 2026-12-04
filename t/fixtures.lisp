@@ -56,3 +56,20 @@ output river has sized."
 press."
   (let ((*seat* seat))
     (apply #'run-command wm command arguments)))
+
+(defun test-style (&rest keys &key rings &allow-other-keys)
+  "A style built with MAKE-STYLE from KEYS; with none, the zero style. Each
+element of RINGS is a ring, or a short form (width focused unfocused
+[reserved-p]) for MAKE-RING, where reserved-p defaults to true."
+  (apply #'make-style
+         :rings (mapcar (lambda (ring)
+                          (if (listp ring)
+                              (destructuring-bind (width focused unfocused
+                                                   &optional (reserved-p t))
+                                  ring
+                                (make-ring :width width :focused focused
+                                           :unfocused unfocused
+                                           :reserved-p reserved-p))
+                              ring))
+                        rings)
+         keys))

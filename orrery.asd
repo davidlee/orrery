@@ -18,6 +18,7 @@
                 :serial t
                 :components ((:file "lists")
                              (:file "geometry")
+                             (:file "style")
                              (:file "rule")
                              (:file "tree")
                              (:file "builtin-rules")
@@ -64,6 +65,7 @@
                (:file "named-trees")
                (:file "lists")
                (:file "geometry")
+               (:file "style")
                (:file "rules")
                (:file "tree")
                (:file "plan")

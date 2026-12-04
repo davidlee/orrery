@@ -1,0 +1,379 @@
+;;;; Style values: rings, styles, colours, gap-shares, reserved-width,
+;;;; style-with. See design § Style.
+
+(in-package #:orrery/tests)
+
+(def-suite* style :in :unit)
+
+;;; defaults
+
+(test make-ring-defaults
+  (let ((ring (make-ring)))
+    (is (ring-p ring))
+    (is (eql 0 (ring-width ring)))
+    (is (eql 0 (ring-focused ring)))
+    (is (eql 0 (ring-unfocused ring)))
+    (is (eq t (ring-reserved-p ring)))))
+
+(test make-ring-stores-what-it-is-given
+  (let ((ring (make-ring :width 3 :focused #xd79921ff :unfocused "#112233"
+                         :reserved-p nil)))
+    (is (eql 3 (ring-width ring)))
+    (is (eql #xd79921ff (ring-focused ring)))
+    (is (eql #x112233ff (ring-unfocused ring)))
+    (is (null (ring-reserved-p ring)))))
+
+(test the-zero-style-has-every-slot-at-its-default
+  ;; (make-style) is the zero style
+  (let ((style (make-style)))
+    (is (style-p style))
+    (is (eql 0 (style-inner-gap style)))
+    (is (equal '(0 0 0 0) (style-padding style)))
+    (is (null (style-rings style)))
+    (is (eql 0 (style-bar-height style)))
+    (is (null (style-tab-focused style)))
+    (is (null (style-tab-active style)))
+    (is (null (style-tab-inactive style)))
+    (is (null (style-font-family style)))
+    (is (eql 0 (style-font-size style)))))
+
+(test make-style-stores-what-it-is-given
+  (let* ((ring (make-ring :width 2))
+         (style (make-style :inner-gap 8 :padding '(1 -2 3 -4) :rings (list ring)
+                            :bar-height 22
+                            :tab-focused '(#xff0000ff "#00ff00")
+                            :tab-active '("#0000ff80" "#ffffff")
+                            :tab-inactive '(0 1)
+                            :font-family "Some Font" :font-size 13)))
+    (is (eql 8 (style-inner-gap style)))
+    (is (equal '(1 -2 3 -4) (style-padding style)))
+    (is (equal (list ring) (style-rings style)))
+    (is (eql 22 (style-bar-height style)))
+    (is (equal '(#xff0000ff #x00ff00ff) (style-tab-focused style)))
+    (is (equal '(#x0000ff80 #xffffffff) (style-tab-active style)))
+    (is (equal '(0 1) (style-tab-inactive style)))
+    (is (string= "Some Font" (style-font-family style)))
+    (is (eql 13 (style-font-size style)))))
+
+;;; colour
+
+(test colour-forms-give-one-integer
+  ;; integer, "#rrggbb" (alpha ff) and "#rrggbbaa" are the three forms
+  (is (eql #xd79921ff (colour #xd79921ff)))
+  (is (eql #xd79921ff (colour "#d79921")))
+  (is (eql #xd79921ff (colour "#D79921")))
+  (is (eql #xd79921ff (colour "#d79921ff")))
+  (is (eql #xd7992180 (colour "#d7992180")))
+  (is (eql #xd79921aa (colour "#D79921aA")))
+  (is (eql #xd79921aa (colour "#d79921AA"))))
+
+(test colour-integer-bounds-are-inclusive
+  (is (eql 0 (colour 0)))
+  (is (eql #xFFFFFFFF (colour #xFFFFFFFF)))
+  (is (eql #x000000ff (colour "#000000"))))
+
+(test colour-rejects-malformed-designators
+  (dolist (bad (list "#d7992" "#d799211" "#d799211ff" "d79921" "d79921ff"
+                     "#d7992g" "#d79 21" "#-d7992" "#+d7992" "" "#"
+                     -1 (1+ #xFFFFFFFF) nil 'red :red 1.5 1.0d0 1/2
+                     '(1 2 3) #\a))
+    (let ((designator bad))
+      (signals error (colour designator)))))
+
+;;; rings
+
+(test make-ring-rejects-bad-slots
+  (let ((negative -1) (fraction 1.5) (word "3") (text "oops") (symbol 'yes)
+        (bad-colour "#12"))
+    (signals error (make-ring :width negative))
+    (signals error (make-ring :width fraction))
+    (signals error (make-ring :width word))
+    (signals error (make-ring :focused bad-colour))
+    (signals error (make-ring :unfocused negative))
+    (signals error (make-ring :reserved-p text))
+    (signals error (make-ring :reserved-p symbol))
+    (signals error (make-ring :reserved-p 1))))
+
+;;; style slot checks
+
+(test make-style-rejects-bad-numbers
+  (let ((negative -1) (fraction 1/2) (word "8"))
+    (signals error (make-style :inner-gap negative))
+    (signals error (make-style :inner-gap fraction))
+    (signals error (make-style :inner-gap word))
+    (signals error (make-style :bar-height negative))
+    (signals error (make-style :bar-height fraction))
+    (signals error (make-style :font-size negative))
+    (signals error (make-style :font-size word))))
+
+(test make-style-rejects-bad-padding
+  (let ((three '(1 2 3)) (five '(1 2 3 4 5)) (fraction '(1 2 3 1/2))
+        (word '(1 2 3 "4")) (atom 4) (dotted (cons 1 (cons 2 (cons 3 4)))))
+    (signals error (make-style :padding three))
+    (signals error (make-style :padding five))
+    (signals error (make-style :padding fraction))
+    (signals error (make-style :padding word))
+    (signals error (make-style :padding atom))
+    (signals error (make-style :padding dotted))))
+
+(test make-style-allows-negative-padding
+  (is (equal '(-5 -5 -5 -5) (style-padding (make-style :padding '(-5 -5 -5 -5))))))
+
+(test make-style-rejects-bad-rings
+  (let ((short-form '((1 "#000000" "#ffffff"))) (not-a-list (make-ring))
+        (mixed (list (make-ring) 3)) (dotted (cons (make-ring) (make-ring))))
+    (signals error (make-style :rings short-form))
+    (signals error (make-style :rings not-a-list))
+    (signals error (make-style :rings mixed))
+    (signals error (make-style :rings dotted))))
+
+(test make-style-rejects-a-reserved-ring-after-an-unreserved-one
+  (let ((reserved (make-ring :width 1))
+        (unreserved (make-ring :width 1 :reserved-p nil)))
+    ;; reserved first, then unreserved, is the legal order
+    (is (= 2 (length (style-rings (make-style :rings (list reserved unreserved))))))
+    (is (= 2 (length (style-rings (make-style :rings (list unreserved unreserved))))))
+    (let ((bad (list unreserved reserved)))
+      (signals error (make-style :rings bad)))
+    (let ((bad (list reserved unreserved reserved)))
+      (signals error (make-style :rings bad)))))
+
+(test make-style-rejects-bad-tab-colours
+  (dolist (slot '(:tab-focused :tab-active :tab-inactive))
+    (let ((one '("#000000")) (three '("#000000" "#111111" "#222222"))
+          (bad-colour '("#000000" "#12")) (atom "#000000") (empty '(0 1 . 2)))
+      (signals error (make-style slot one))
+      (signals error (make-style slot three))
+      (signals error (make-style slot bad-colour))
+      (signals error (make-style slot atom))
+      (signals error (make-style slot empty)))))
+
+(test make-style-rejects-bad-font-family
+  (let ((symbol 'monospace) (number 12) (list '("Mono")))
+    (signals error (make-style :font-family symbol))
+    (signals error (make-style :font-family number))
+    (signals error (make-style :font-family list))))
+
+;;; ring order and derived values
+
+(test gap-shares-split-the-gap-in-two
+  ;; the first share is the floor, the second the ceiling
+  (is (equal '(4 4) (multiple-value-list (gap-shares (make-style :inner-gap 8)))))
+  (is (equal '(2 3) (multiple-value-list (gap-shares (make-style :inner-gap 5)))))
+  (is (equal '(0 1) (multiple-value-list (gap-shares (make-style :inner-gap 1)))))
+  (is (equal '(0 0) (multiple-value-list (gap-shares (make-style :inner-gap 0)))))
+  (is (equal '(0 0) (multiple-value-list (gap-shares (make-style))))))
+
+(test reserved-width-sums-the-reserved-rings
+  (is (eql 0 (reserved-width (make-style))))
+  (is (eql 3 (reserved-width (make-style :rings (list (make-ring :width 1)
+                                                       (make-ring :width 2)))))))
+
+(test reserved-width-ignores-unreserved-rings
+  (is (eql 1 (reserved-width
+              (make-style :rings (list (make-ring :width 1)
+                                       (make-ring :width 5 :reserved-p nil))))))
+  (is (eql 0 (reserved-width
+              (make-style :rings (list (make-ring :width 5 :reserved-p nil)))))))
+
+;;; style-with
+
+(test style-with-no-changes-is-an-equal-style
+  (let* ((style (test-style :inner-gap 3 :padding '(1 2 3 4)
+                            :rings '((2 "#000000" "#ffffff")
+                                     (1 0 0 nil))
+                            :bar-height 20 :font-family "F" :font-size 9
+                            :tab-focused '(1 2)))
+         (same (style-with style)))
+    (is (style-p same))
+    (is (eql 3 (style-inner-gap same)))
+    (is (equal '(1 2 3 4) (style-padding same)))
+    (is (= 2 (length (style-rings same))))
+    (is (eql 20 (style-bar-height same)))
+    (is (equal '(1 2) (style-tab-focused same)))
+    (is (string= "F" (style-font-family same)))
+    (is (eql 9 (style-font-size same)))))
+
+(test style-with-changes-each-slot-and-keeps-the-rest
+  (let* ((base (test-style :inner-gap 3 :padding '(1 2 3 4)
+                           :rings '((2 "#000000" "#ffffff"))
+                           :bar-height 20 :font-family "F" :font-size 9
+                           :tab-focused '(1 2) :tab-active '(3 4)
+                           :tab-inactive '(5 6)))
+         (ring (make-ring :width 7 :unfocused "#d79921")))
+    (flet ((same-but (slot style)
+             ;; every slot but SLOT, as in BASE
+             (dolist (other '(:inner-gap :padding :bar-height :font-family
+                              :font-size :tab-focused :tab-active
+                              :tab-inactive))
+               (unless (eq other slot)
+                 (is (equal (slot-of base other) (slot-of style other))
+                     "~S changed with ~S" other slot)))
+             (unless (eq slot :rings)
+               (is (equal (style-rings base) (style-rings style))
+                   "rings changed with ~S" slot))))
+      (let ((new (style-with base :inner-gap 9)))
+        (is (eql 9 (style-inner-gap new)))
+        (same-but :inner-gap new))
+      (let ((new (style-with base :padding '(-1 -2 -3 -4))))
+        (is (equal '(-1 -2 -3 -4) (style-padding new)))
+        (same-but :padding new))
+      (let ((new (style-with base :rings (list ring))))
+        (is (equal (list ring) (style-rings new)))
+        (same-but :rings new))
+      (let ((new (style-with base :bar-height 30)))
+        (is (eql 30 (style-bar-height new)))
+        (same-but :bar-height new))
+      (let ((new (style-with base :tab-focused '("#010203" "#040506"))))
+        (is (equal '(#x010203ff #x040506ff) (style-tab-focused new)))
+        (same-but :tab-focused new))
+      (let ((new (style-with base :tab-active '(7 8))))
+        (is (equal '(7 8) (style-tab-active new)))
+        (same-but :tab-active new))
+      (let ((new (style-with base :tab-inactive nil)))
+        (is (null (style-tab-inactive new)))
+        (same-but :tab-inactive new))
+      (let ((new (style-with base :font-family "Other")))
+        (is (string= "Other" (style-font-family new)))
+        (same-but :font-family new))
+      (let ((new (style-with base :font-size 11)))
+        (is (eql 11 (style-font-size new)))
+        (same-but :font-size new))
+      (let ((new (style-with base :inner-gap 1 :bar-height 2)))
+        (is (eql 1 (style-inner-gap new)))
+        (is (eql 2 (style-bar-height new)))))))
+
+(defun slot-of (style slot)
+  "The value of SLOT, a keyword naming one of STYLE's slots other than :rings."
+  (ecase slot
+    (:inner-gap (style-inner-gap style))
+    (:padding (style-padding style))
+    (:bar-height (style-bar-height style))
+    (:font-family (style-font-family style))
+    (:font-size (style-font-size style))
+    (:tab-focused (style-tab-focused style))
+    (:tab-active (style-tab-active style))
+    (:tab-inactive (style-tab-inactive style))))
+
+(test style-with-an-invalid-value-signals-and-changes-nothing
+  (let* ((style (make-style :inner-gap 3 :padding '(1 2 3 4)))
+         (negative -1) (short '(1 2 3)) (text "x") (bad-colours '("#12" "#34"))
+         (unreserved (make-ring :reserved-p nil)) (reserved (make-ring)))
+    (dolist (changes (list (list :inner-gap negative)
+                           (list :padding short)
+                           (list :rings (list unreserved reserved))
+                           (list :bar-height negative)
+                           (list :tab-focused bad-colours)
+                           (list :tab-active bad-colours)
+                           (list :tab-inactive bad-colours)
+                           (list :font-family 12)
+                           (list :font-size text)
+                           ;; one good change does not rescue a bad one
+                           (list :inner-gap 4 :bar-height negative)))
+      (let ((result :untouched))
+        (signals error (setf result (apply #'style-with style changes)))
+        (is (eq :untouched result) "~S returned ~S" changes result)))
+    (is (eql 3 (style-inner-gap style)))
+    (is (equal '(1 2 3 4) (style-padding style)))))
+
+(test style-with-an-unknown-keyword-signals
+  (let ((style (make-style)))
+    (signals error (style-with style :no-such-slot 1))
+    (signals error (style-with style :inner-gap 1 :no-such-slot 1))))
+
+;;; values do not change
+
+(test style-slots-have-no-writer
+  ;; a style and a ring are values: no (setf style-padding) and the like
+  (dolist (writer '((setf ring-width) (setf ring-focused) (setf ring-unfocused)
+                    (setf ring-reserved-p)
+                    (setf style-inner-gap) (setf style-padding)
+                    (setf style-rings) (setf style-bar-height)
+                    (setf style-tab-focused) (setf style-tab-active)
+                    (setf style-tab-inactive) (setf style-font-family)
+                    (setf style-font-size)))
+    (is-false (fboundp writer) "~S exists" writer)))
+
+(test style-and-ring-have-no-copier
+  (is-false (fboundp 'copy-style))
+  (is-false (fboundp 'copy-ring)))
+
+(test make-style-copies-the-lists-and-strings-it-is-given
+  (let* ((padding (list 1 2 3 4))
+         (ring (make-ring :width 1))
+         (rings (list ring))
+         (tab (list "#000000" "#ffffff"))
+         (family (copy-seq "Some Font"))
+         (style (make-style :padding padding :rings rings :tab-focused tab
+                            :tab-active tab :tab-inactive tab
+                            :font-family family)))
+    (setf (first padding) 99
+          (first rings) nil
+          (first tab) 99
+          (char family 0) #\X)
+    (is (equal '(1 2 3 4) (style-padding style)))
+    (is (equal (list ring) (style-rings style)))
+    (is (equal '(#x000000ff #xffffffff) (style-tab-focused style)))
+    (is (equal '(#x000000ff #xffffffff) (style-tab-active style)))
+    (is (equal '(#x000000ff #xffffffff) (style-tab-inactive style)))
+    (is (string= "Some Font" (style-font-family style)))))
+
+(test style-with-copies-the-lists-and-strings-it-is-given
+  (let* ((padding (list 1 2 3 4))
+         (ring (make-ring :width 1))
+         (rings (list ring))
+         (tab (list 1 2))
+         (family (copy-seq "Some Font"))
+         (style (style-with (make-style) :padding padding :rings rings
+                                         :tab-focused tab :font-family family)))
+    (setf (first padding) 99
+          (first rings) nil
+          (first tab) 99
+          (char family 0) #\X)
+    (is (equal '(1 2 3 4) (style-padding style)))
+    (is (equal (list ring) (style-rings style)))
+    (is (equal '(1 2) (style-tab-focused style)))
+    (is (string= "Some Font" (style-font-family style)))))
+
+(test style-with-leaves-the-old-style-unchanged
+  (let* ((old (make-style :inner-gap 3))
+         (new (style-with old :inner-gap 5)))
+    (is (eql 3 (style-inner-gap old)))
+    (is (eql 5 (style-inner-gap new)))
+    (is (not (eq old new)))))
+
+;;; test-style (fixtures)
+
+(test test-style-with-no-arguments-is-the-zero-style
+  (let ((style (test-style)))
+    (is (style-p style))
+    (is (null (style-rings style)))
+    (is (eql 0 (style-inner-gap style)))
+    (is (equal '(0 0 0 0) (style-padding style)))
+    (is (eql 0 (reserved-width style)))))
+
+(test test-style-passes-keys-to-make-style
+  (let ((style (test-style :inner-gap 6 :font-size 12)))
+    (is (eql 6 (style-inner-gap style)))
+    (is (eql 12 (style-font-size style)))))
+
+(test test-style-turns-short-ring-forms-into-rings
+  ;; (width focused unfocused [reserved-p]); reserved-p defaults to true
+  (let* ((style (test-style :rings '((2 "#112233" "#445566")
+                                     (1 #xff0000ff 0 nil))))
+         (inner (first (style-rings style)))
+         (outer (second (style-rings style))))
+    (is (ring-p inner))
+    (is (eql 2 (ring-width inner)))
+    (is (eql #x112233ff (ring-focused inner)))
+    (is (eql #x445566ff (ring-unfocused inner)))
+    (is (eq t (ring-reserved-p inner)))
+    (is (eql 1 (ring-width outer)))
+    (is (eql #xff0000ff (ring-focused outer)))
+    (is (eql 0 (ring-unfocused outer)))
+    (is (null (ring-reserved-p outer)))))
+
+(test test-style-passes-ring-structs-through
+  (let* ((ring (make-ring :width 4 :reserved-p nil))
+         (style (test-style :rings (list ring))))
+    (is (equal (list ring) (style-rings style)))))

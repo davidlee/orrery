@@ -1,0 +1,155 @@
+;;;; Styles: rings, styles, colours and the derived values the layout reads.
+;;;; See design § Style.
+
+(in-package #:orrery.model)
+
+;;; Rings
+
+(defstruct (ring (:constructor %make-ring (width focused unfocused reserved-p))
+                 (:copier nil))
+  "One band of chrome around a window. Immutable: make one with
+`make-ring`. Readers return the stored values."
+  (width 0 :type (integer 0) :read-only t)
+  (focused 0 :type (unsigned-byte 32) :read-only t)
+  (unfocused 0 :type (unsigned-byte 32) :read-only t)
+  (reserved-p t :type boolean :read-only t))
+
+;;; Styles
+
+(defstruct (style (:constructor %make-style
+                      (inner-gap padding rings bar-height tab-focused tab-active
+                       tab-inactive font-family font-size))
+                  (:copier nil))
+  "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
+or `style-with`. Readers return the stored values, which are shared with
+the style and must not be modified."
+  (inner-gap 0 :read-only t)
+  (padding '(0 0 0 0) :read-only t)
+  (rings '() :read-only t)
+  (bar-height 0 :read-only t)
+  (tab-focused nil :read-only t)
+  (tab-active nil :read-only t)
+  (tab-inactive nil :read-only t)
+  (font-family nil :read-only t)
+  (font-size 0 :read-only t))
+
+;;; Checks. Each returns the value to store, or signals an error naming
+;;; the slot and the value.
+
+(defun bad-value (slot value expected)
+  "Signal an error: the value VALUE given for SLOT is not EXPECTED."
+  (error "~S must be ~A, not ~S" slot expected value))
+
+(defun colour (designator)
+  "The colour DESIGNATOR as an integer #xRRGGBBAA. A designator is an
+integer in [0, #xFFFFFFFF], taken as given; or a string \"#rrggbb\"
+(alpha ff) or \"#rrggbbaa\", with hex digits in either case. Any other
+value signals an error."
+  (flet ((hex-p (string)
+           (every (lambda (char) (digit-char-p char 16)) (subseq string 1))))
+    (cond ((typep designator '(integer 0 #xFFFFFFFF)) designator)
+          ((and (stringp designator)
+                (member (length designator) '(7 9))
+                (char= #\# (char designator 0))
+                (hex-p designator))
+           (let ((rgba (parse-integer designator :start 1 :radix 16)))
+             (if (= 7 (length designator)) (+ (* rgba 256) 255) rgba)))
+          (t (bad-value 'colour designator
+                        "an integer in [0, #xFFFFFFFF] or a string \"#rrggbb[aa]\"")))))
+
+(defun checked-count (slot value)
+  "VALUE, which must be a non-negative integer, given for SLOT."
+  (if (typep value '(integer 0))
+      value
+      (bad-value slot value "a non-negative integer")))
+
+(defun checked-colour (slot value)
+  "The colour designator VALUE given for SLOT, as an integer."
+  (handler-case (colour value)
+    (error () (bad-value slot value "a colour designator"))))
+
+(defun checked-colour-pair (slot value)
+  "VALUE, given for SLOT, as a fresh list of two colour integers, or nil."
+  (cond ((null value) nil)
+        ((and (alexandria:proper-list-p value) (= 2 (length value)))
+         (mapcar (lambda (designator) (checked-colour slot designator)) value))
+        (t (bad-value slot value "nil or a list of two colour designators"))))
+
+(defun checked-padding (value)
+  "VALUE, given for :padding, as a fresh list of four integers."
+  (if (and (alexandria:proper-list-p value) (= 4 (length value)) (every #'integerp value))
+      (copy-list value)
+      (bad-value :padding value "a list of four integers")))
+
+(defun checked-rings (value)
+  "VALUE, given for :rings, as a fresh list of rings, reserved before unreserved."
+  (unless (and (alexandria:proper-list-p value) (every #'ring-p value))
+    (bad-value :rings value "a list of rings"))
+  (let ((first-unreserved (position nil value :key #'ring-reserved-p)))
+    (when (and first-unreserved
+               (find t value :key #'ring-reserved-p :start first-unreserved))
+      (bad-value :rings value "reserved rings before unreserved ones")))
+  (copy-list value))
+
+(defun checked-font-family (value)
+  "VALUE, given for :font-family, as a fresh string, or nil."
+  (cond ((null value) nil)
+        ((stringp value) (copy-seq value))
+        (t (bad-value :font-family value "nil or a string"))))
+
+;;; Constructors
+
+(defun make-ring (&key (width 0) (focused 0) (unfocused 0) (reserved-p t))
+  "A ring WIDTH pixels wide, coloured FOCUSED or UNFOCUSED (colour
+designators) by the window's focus. RESERVED-P: it takes space from the
+window. Signals an error on an invalid value."
+  (unless (typep reserved-p 'boolean)
+    (bad-value :reserved-p reserved-p "t or nil"))
+  (%make-ring (checked-count :width width)
+              (checked-colour :focused focused)
+              (checked-colour :unfocused unfocused)
+              reserved-p))
+
+(defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
+                     (bar-height 0) tab-focused tab-active tab-inactive
+                     font-family (font-size 0))
+  "A style; with no arguments, the zero style. PADDING is (top right bottom
+left); RINGS are `ring`s, innermost first, reserved before unreserved; each
+TAB-* is nil or (fill text) colour designators. Lists and strings are
+copied. Signals an error on an invalid value."
+  (%make-style (checked-count :inner-gap inner-gap)
+               (checked-padding padding)
+               (checked-rings rings)
+               (checked-count :bar-height bar-height)
+               (checked-colour-pair :tab-focused tab-focused)
+               (checked-colour-pair :tab-active tab-active)
+               (checked-colour-pair :tab-inactive tab-inactive)
+               (checked-font-family font-family)
+               (checked-count :font-size font-size)))
+
+(defun style-with (style &rest changes)
+  "A style like STYLE with the slots named in the keyword plist CHANGES
+replaced. Checked as by `make-style`; an unknown keyword signals an error."
+  (apply #'make-style
+         (append changes
+                 (list :inner-gap (style-inner-gap style)
+                       :padding (style-padding style)
+                       :rings (style-rings style)
+                       :bar-height (style-bar-height style)
+                       :tab-focused (style-tab-focused style)
+                       :tab-active (style-tab-active style)
+                       :tab-inactive (style-tab-inactive style)
+                       :font-family (style-font-family style)
+                       :font-size (style-font-size style)))))
+
+;;; Derived values
+
+(defun gap-shares (style)
+  "The inner gap of STYLE split in two: (values floor ceiling)."
+  (let ((gap (style-inner-gap style)))
+    (values (floor gap 2) (ceiling gap 2))))
+
+(defun reserved-width (style)
+  "The summed widths of STYLE's reserved rings."
+  (loop for ring in (style-rings style)
+        when (ring-reserved-p ring) sum (ring-width ring)))

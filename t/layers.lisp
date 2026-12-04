@@ -216,7 +216,11 @@ reference in a higher layer's file, and files directly under src/, are not."
     clamp-transfer trade-weight
     current-cell cell-tree cell-plan edit-tree *rules* *new-window-position*
     container child tree-windows tree-set-rule tree-set-param
-    wm-windows wm-area window-width window-height)
+    wm-windows wm-area window-width window-height
+    make-style make-ring ring-width ring-focused ring-unfocused
+    ring-reserved-p style-inner-gap style-padding style-rings
+    style-bar-height style-tab-focused style-tab-active
+    style-tab-inactive style-font-family style-font-size)
   "The curated facade API: every name is an external symbol of ORRERY.")
 
 (defun external-symbol-names (package)

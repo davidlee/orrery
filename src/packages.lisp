@@ -16,6 +16,13 @@
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
+   ;; style
+   #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
+   #:ring-reserved-p
+   #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
+   #:style-bar-height #:style-tab-focused #:style-tab-active
+   #:style-tab-inactive #:style-font-family #:style-font-size
+   #:colour #:gap-shares #:reserved-width #:style-with
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p
    #:rule-traits #:make-rule-traits #:rule-traits-axis
@@ -56,7 +63,7 @@
    #:binding-operations
    ;; test hooks: used only by the tests
    #:has-area-p #:align #:sendable-rect-p
-   #:placement-p #:rule-traits-p
+   #:placement-p #:rule-traits-p #:ring-p #:style-p
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
@@ -181,6 +188,11 @@ mailbox and gate locks."))
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step
    #:entry-anchor
+   ;; styles
+   #:make-style #:make-ring #:ring-width #:ring-focused #:ring-unfocused
+   #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
+   #:style-bar-height #:style-tab-focused #:style-tab-active
+   #:style-tab-inactive #:style-font-family #:style-font-size
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement
