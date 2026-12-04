@@ -1,0 +1,83 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 1
+slug = "wm-process"
+title = "orrery WM process"
+status = "draft"
+kind = "tech"
+category = "runtime"
+c4_level = "container"
+descends_from = "PRD-001"
+tags = ["runtime", "threads", "layers", "river"]
+responsibilities = [
+  "Connect to river, bind window management, and run one WM thread that owns all WM state until river finishes with it.",
+  "Give other threads one way in: a message on the mailbox, run in the next manage sequence (call-in-wm, refresh).",
+  "Run the manage sequence and the render sequence in a fixed order of steps.",
+  "Keep decisions pure (L1) and appliers thin (L2): steps turn operations into river requests and decide nothing.",
+  "Contain failures: always answer river, report and skip a failing message or evaluation, and offer skip-event on every event.",
+  "Hold the source to six layers and a facade, enforced by packages and the layer lint.",
+  "Tear down in an order that no other thread can race: close the gate, destroy proxies, disconnect.",
+]
+
+# Code this spec governs. Component specs (arrangement engine, input) anchor
+# their own files; this spec cites them only where the manage sequence calls
+# into them.
+
+[[source]]
+language = "lisp"
+identifier = "src/packages.lisp"
+module = "orrery"
+
+[[source]]
+language = "lisp"
+identifier = "orrery.asd"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/mailbox.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/gate.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/wm.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/wm/cell.lisp"
+module = "orrery.wm"
+
+[[source]]
+language = "lisp"
+identifier = "src/river/river.lisp"
+module = "orrery.river"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/session.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "scripts/layers.lisp"
+module = "orrery/layers"
+
+[[source]]
+language = "lisp"
+identifier = "scripts/lint.lisp"
+
+[[source]]
+language = "lisp"
+identifier = "vendor/cl-wayland-client"
+module = "com.andrewsoutar.cl-wayland-client"
+
+[[source]]
+language = "lisp"
+identifier = "vendor/asdf-generated-system"
+module = "com.andrewsoutar.asdf-generated-system"
