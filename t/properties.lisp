@@ -118,13 +118,34 @@ at least one."
   "A focus history of one to three distinct pool windows, most recent first."
   (subseq (alexandria:shuffle (copy-list *window-pool*)) 0 (random-between 1 3)))
 
+(defun random-side ()
+  (alexandria:random-elt '(:left :right :top :bottom)))
+
+(defun random-policy ()
+  (alexandria:random-elt '(:first :last :after-focused)))
+
+(defun random-adopt-window ()
+  "The window an adopt brings: often one never in the tree, so that the adopt
+changes it, sometimes a pool window, which may be there already."
+  (if (chance-p 4)
+      (alexandria:random-elt *window-pool*)
+      (random-between 100 104)))
+
+(defun random-group-others ()
+  "Where the other members of a group come from: indices, drawn into the tree's
+windows when the group is applied, and sometimes :ghost, a window in no tree."
+  (loop repeat (random-between 0 3)
+        collect (if (chance-p 8) :ghost (random 1000))))
+
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
-is targeted)."
+is targeted). The run state's steps name windows by their index (see
+STEP-RUN)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :promote :set-rule :set-param
-                                    :set-weight :move-edge :move :move :move))
+                                    :set-weight :move-edge :move :move :move
+                                    :adopt :group :group :focus :hint))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
@@ -142,12 +163,34 @@ is targeted)."
       (:move (list :move :nth (random 1000)
                    (alexandria:random-elt '(:left :right :top :bottom))
                    :history (random-pool-history)
-                   :entry-position (alexandria:random-elt '(:after-recent :last)))))))
+                   :entry-position (alexandria:random-elt '(:after-recent :last))))
+      (:adopt (list :adopt (random-adopt-window) (random-policy)))
+      (:group (list :group :nth (random 1000) (random-group-others) (random 10)
+                    (alexandria:random-elt *built-in-rules*)))
+      (:focus (list :focus :nth (random 1000)))
+      (:hint (list :hint :nth (random 1000) (random-side))))))
+
+(defun random-edits ()
+  "One draw of an edit sequence: one edit, or a short run that exercises the
+insertion hint, a hinted adopt (the hint is honoured) or an unfocused one (it
+is not)."
+  (let ((index (random 1000))
+        (other (random 1000)))
+    (case (random 6)
+      (0 (list (list :focus :nth index) (list :hint :nth index (random-side))
+               (list :adopt (random-adopt-window) (random-policy))))
+      (1 (list (list :hint :nth index (random-side)) (list :focus :nth other)
+               (list :adopt (random-adopt-window) (random-policy))))
+      (t (list (random-edit))))))
 
 (defun gen-edit-sequence ()
   "A generator of lists of up to 30 edits as data."
   (lambda ()
-    (loop repeat (random-between 0 30) collect (random-edit))))
+    (let ((size (random-between 0 30))
+          (edits '()))
+      (loop while (< (length edits) size)
+            do (setf edits (append edits (random-edits))))
+      (subseq edits 0 size))))
 
 (defun gen-edit-root ()
   "A generator of root literals for edit sequences: a flat tree, windows from
@@ -200,7 +243,8 @@ itself when it has no window."
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
 of the tree function of that kind, but a move, (:MOVE :NTH INDEX SIDE . INPUTS),
-names its window by its INDEX among the windows of TREE."
+names its window by its INDEX among the windows of TREE. The kinds that change
+nothing but the tree; STEP-RUN takes the others."
   (destructuring-bind (kind . arguments) edit
     (if (eq kind :move)
         (apply #'apply-move tree (rest arguments))
@@ -212,11 +256,104 @@ names its window by its INDEX among the windows of TREE."
                  (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
                tree arguments))))
 
+;;; The run: a tree with the state an adopting cell keeps beside it
+
+(defstruct (run-state (:constructor run-state (tree &optional focused hint)))
+  "An edit sequence's state: the TREE, the FOCUSED window (or nil) and the
+pending insertion HINT, nil or (TARGET SIDE). Immutable: STEP-RUN builds the
+next one."
+  (tree nil :read-only t)
+  (focused nil :read-only t)
+  (hint nil :read-only t))
+
+(defun group-windows (tree edit)
+  "Two values for the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied to
+TREE: its anchor, the window at INDEX (see NTH-WINDOW; nil when TREE has none),
+and the members: the anchor placed at AT (modulo) among OTHERS, drawn into the
+windows of TREE (an integer is an index, any other member is itself), each once."
+  (destructuring-bind (index others at rule) (cddr edit)
+    (declare (ignore rule))
+    (let* ((anchor (nth-window tree index))
+           (others (remove anchor
+                           (remove-duplicates
+                            (remove nil (mapcar (lambda (other)
+                                                  (if (integerp other)
+                                                      (nth-window tree other)
+                                                      other))
+                                                others))
+                            :from-end t)))
+           (place (mod at (1+ (length others)))))
+      (values anchor
+              (append (subseq others 0 place) (list anchor) (nthcdr place others))))))
+
+(defun step-run (state edit)
+  "The run state after EDIT, a list (KIND . ARGUMENTS), taken from STATE: a
+tree edit as APPLY-EDIT does it, or one of the kinds that use the rest of the
+state, which name windows by their index among the tree's, drawn when applied.
+  (:focus :nth INDEX)               focused := that window
+  (:hint :nth INDEX SIDE)           hint := (that window SIDE)
+  (:adopt WINDOW POLICY)            insert WINDOW where POLICY and the focused
+                                    window and hint say; when it went in,
+                                    focused := WINDOW; the hint lapses
+  (:remove WINDOWS)                 remove them; a hint on one of them is
+                                    cleared, and focused becomes nil if removed
+  (:group :nth INDEX OTHERS AT RULE) TREE-GROUP of that window with OTHERS
+This is how the adopting cell will treat the state."
+  (let ((tree (run-state-tree state))
+        (focused (run-state-focused state))
+        (hint (run-state-hint state)))
+    (case (first edit)
+      (:focus (run-state tree (nth-window tree (third edit)) hint))
+      (:hint (run-state tree focused
+                        (list (nth-window tree (third edit)) (fourth edit))))
+      (:adopt (destructuring-bind (window policy) (rest edit)
+                (let ((inserted (tree-insert tree window
+                                             (policy-position policy focused hint))))
+                  (run-state inserted
+                             (if (eq inserted tree) focused window)
+                             nil))))
+      (:remove (let ((windows (second edit)))
+                 (run-state (tree-remove-windows tree windows)
+                            (unless (member focused windows) focused)
+                            (unless (member (first hint) windows) hint))))
+      (:group (multiple-value-bind (anchor members) (group-windows tree edit)
+                (run-state (if anchor
+                               (tree-group tree anchor members (sixth edit))
+                               tree)
+                           focused hint)))
+      (t (run-state (apply-edit tree edit) focused hint)))))
+
+(defun run-steps (state edits)
+  "The steps EDITS take from STATE, in order: a list of (EDIT BEFORE AFTER), the
+run states either side of each. The one fold the properties share."
+  (loop for edit in edits
+        for after = (step-run state edit)
+        collect (list edit state after)
+        do (setf state after)))
+
+(test run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves
+  (flet ((final-tree (root edits)
+           (run-state-tree (third (car (last (run-steps (run-state (tree-of root))
+                                                        edits)))))))
+    ;; the first adopt uses the hint; refocusing its target does not revive it
+    (is-tree '(share-h () (share-v () a x) y)
+             (final-tree '(share-h () a)
+                         '((:focus :nth 0) (:hint :nth 0 :bottom)
+                           (:adopt x :last) (:focus :nth 0) (:adopt y :last))))
+    ;; a hint on a removed window is cleared with it: the window comes back
+    ;; and is focused again, and the hint does not revive
+    (is-tree '(share-h () x b a)
+             (final-tree '(share-h () a b)
+                         '((:focus :nth 0) (:hint :nth 0 :bottom)
+                           (:remove (a)) (:insert a :last) (:focus :nth 1)
+                           (:adopt x :first))))))
+
 (defun windows-after (windows edit)
   "The set of windows that should be in the tree after EDIT, given those in it
-before: only an insert adds one and only a remove drops those it lists."
+before: only an insert or an adopt adds one and only a remove drops those it
+lists."
   (case (first edit)
-    (:insert (adjoin (second edit) windows))
+    ((:insert :adopt) (adjoin (second edit) windows))
     (:remove (set-difference windows (second edit)))
     (t windows)))
 
@@ -250,11 +387,10 @@ order. The one place that reads a plan's window ids."
 leaves of the tree, or the windows of its plan, started from ROOT-FORM, are not
 exactly EXPECTED: the windows of the literal, changed only by inserts and
 removes."
-  (loop with tree = (tree-of root-form)
-        with expected = (literal-windows root-form)
-        for edit in edits
-        do (setf tree (apply-edit tree edit)
-                 expected (windows-after expected edit))
+  (loop with expected = (literal-windows root-form)
+        for (edit nil after) in (run-steps (run-state (tree-of root-form)) edits)
+        for tree = (run-state-tree after)
+        do (setf expected (windows-after expected edit))
         unless (and (same-windows-p (leaf-ids tree) expected)
                     (same-windows-p (plan-windows tree) expected))
           return (list edit (tree-form tree) expected)))
@@ -282,9 +418,9 @@ transparent rule and exactly one child. Does not call normalise."
 ROOT-FORM made canonical, after which the tree is not in canonical form. The
 start is normalised because generated literals are not canonical, and an edit
 that changes nothing keeps its input as it is."
-  (loop with tree = (normalise (tree-of root-form))
-        for edit in edits
-        do (setf tree (apply-edit tree edit))
+  (loop for (edit nil after)
+          in (run-steps (run-state (normalise (tree-of root-form))) edits)
+        for tree = (run-state-tree after)
         unless (canonical-form-p tree)
           return (list edit (tree-form tree))))
 
@@ -349,13 +485,12 @@ one and a nested one, ROOT-FORM bound to its literal."
 (defun unchanged-but-new-defect (root-form edits)
   "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
 ROOT-FORM, whose result prints as its input yet is not its input."
-  (loop with tree = (tree-of root-form)
-        for edit in edits
-        for result = (apply-edit tree edit)
+  (loop for (edit before after) in (run-steps (run-state (tree-of root-form)) edits)
+        for tree = (run-state-tree before)
+        for result = (run-state-tree after)
         when (and (not (eq result tree))
                   (equal (tree-form result) (tree-form tree)))
-          return (list edit (tree-form tree))
-        do (setf tree result)))
+          return (list edit (tree-form tree))))
 
 (test an-edit-that-changes-nothing-returns-its-input
   (with-fixed-random-state
@@ -628,12 +763,14 @@ or :climb (it is shallower); nil for the rest."
           (sequences (gen-edit-sequence))
           (kinds '()))
       (dotimes (trial *property-trials*)
-        (let ((tree (tree-of (funcall roots))))
-          (dolist (edit (funcall sequences))
-            (let ((moved (apply-edit tree edit)))
-              (when (eq (first edit) :move)
-                (pushnew (move-kind tree moved (nth-window tree (third edit))) kinds))
-              (setf tree moved)))))
+        (loop for (edit before after)
+                in (run-steps (run-state (tree-of (funcall roots)))
+                              (funcall sequences))
+              for tree = (run-state-tree before)
+              when (eq (first edit) :move)
+                do (pushnew (move-kind tree (run-state-tree after)
+                                       (nth-window tree (third edit)))
+                            kinds)))
       (dolist (kind '(:within :enter :climb))
         (is (member kind kinds) "no generated move was a ~S in ~D trials"
             kind *property-trials*)))))
@@ -696,9 +833,10 @@ ROOT-FORM with HISTORY as every move's input, after which evaluating the tree
 with HISTORY succeeds, the tree holds the window HISTORY starts with, and that
 window is missing from the plan or hidden though its rounded rect has area."
   (loop with focused = (first history)
-        with tree = (tree-of root-form)
-        for edit in edits
-        do (setf tree (apply-edit tree (edit-with-history edit history)))
+        for (edit nil after)
+          in (run-steps (run-state (tree-of root-form))
+                        (mapcar (lambda (edit) (edit-with-history edit history)) edits))
+        for tree = (run-state-tree after)
         do (let ((plan (ignore-errors (evaluate tree *conservation-area* history))))
              (when (and plan (member focused (tree-windows tree)))
                (let ((placement (plan-placement plan focused)))
@@ -714,3 +852,83 @@ window is missing from the plan or hidden though its rounded rect has area."
              (defect (focused-window-defect root edits history)))
         (is (null defect) "from ~S with history ~S, the edit ~S left ~S"
             root history (first defect) (second defect))))))
+
+;;; Groups and hints reach the paths the properties are for
+
+(defun cross-container-group-p (tree edit)
+  "True when the group EDIT, applied to TREE, has a member held by a container
+other than the anchor's."
+  (multiple-value-bind (anchor members) (group-windows tree edit)
+    (and anchor
+         (some (lambda (member)
+                 (let ((holder (tree-container-of tree member)))
+                   (and holder (not (eq holder (tree-container-of tree anchor))))))
+               members))))
+
+(defun adopt-hint-outcomes (before after)
+  "How the adopt that took the run state BEFORE to AFTER met its hint: (:UNFOCUSED)
+when the hint's target was not the focused window; (:MADE-CONTAINER) or
+\(:BESIDE-POSITION) when it was and the tree changed, by a new container or by a
+position next to the target; else nil."
+  (let ((target (first (run-state-hint before)))
+        (old (run-state-tree before))
+        (new (run-state-tree after)))
+    (cond ((null target) '())
+          ((not (eq target (run-state-focused before))) '(:unfocused))
+          ((or (eq old new) (not (member target (tree-windows old)))) '())
+          ((> (length (tree-containers new)) (length (tree-containers old)))
+           '(:made-container))
+          (t '(:beside-position)))))
+
+(test group-and-hint-generators-reach-their-paths
+  ;; guards the properties against passing for want of real groups and hints
+  (with-fixed-random-state
+    (let ((roots (gen-nested-edit-root))
+          (sequences (gen-edit-sequence))
+          (reached '()))
+      (dotimes (trial *property-trials*)
+        (loop for (edit before after)
+                in (run-steps (run-state (tree-of (funcall roots)))
+                              (funcall sequences))
+              do (case (first edit)
+                   (:group
+                    (when (and (not (eq (run-state-tree before) (run-state-tree after)))
+                               (cross-container-group-p (run-state-tree before) edit))
+                      (pushnew :cross-container-group reached)))
+                   (:adopt
+                    (dolist (outcome (adopt-hint-outcomes before after))
+                      (pushnew outcome reached))))))
+      (dolist (path '(:cross-container-group :made-container :beside-position
+                      :unfocused))
+        (is (member path reached) "no generated sequence reached ~S in ~D trials"
+            path *property-trials*)))))
+
+;;; A hint whose target is not focused does not change where the window lands
+
+(defun gen-unfocused-hint ()
+  "A generator of (FORM FOCUSED TARGET SIDE POLICY): a nested root literal, a
+focused window of it or nil, and a hint target that is a window of it other than
+the focused one."
+  (let ((roots (gen-nested-edit-root)))
+    (lambda ()
+      (loop
+        (let* ((form (funcall roots))
+               (windows (literal-windows form))
+               (focused (alexandria:random-elt (cons nil windows)))
+               (others (remove focused windows)))
+          (when others
+            (return (list form focused (alexandria:random-elt others)
+                          (random-side) (random-policy)))))))))
+
+(test unfocused-hint-is-ignored
+  (with-fixed-random-state
+    (for-all (((form focused target side policy) (gen-unfocused-hint)))
+      (let ((tree (tree-of form))
+            (hint (list target side))
+            (new-window 1000))
+        (is (equal (tree-form (tree-insert tree new-window
+                                           (policy-position policy focused)))
+                   (tree-form (tree-insert tree new-window
+                                           (policy-position policy focused hint))))
+            "in ~S, with ~S focused, the hint ~S moved the ~S insert"
+            form focused hint policy)))))

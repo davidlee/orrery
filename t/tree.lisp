@@ -622,3 +622,289 @@
     ;; changing a weight inside `right` leaves `left` alone
     (is (eq left (child-item (second (container-children
                                       (tree-set-weight tree 'd 2))))))))
+
+;;; side-rule and side-ordered (DEC-025)
+
+(test side-rule-is-the-split-that-puts-a-window-on-that-side
+  (is (eq 'share-h (side-rule :left)))
+  (is (eq 'share-h (side-rule :right)))
+  (is (eq 'share-v (side-rule :top)))
+  (is (eq 'share-v (side-rule :bottom))))
+
+(test side-ordered-puts-the-item-before-the-anchor-on-the-near-sides
+  (dolist (side '(:left :top))
+    (is (equal '(item anchor) (side-ordered side 'item 'anchor))))
+  (dolist (side '(:right :bottom))
+    (is (equal '(anchor item) (side-ordered side 'item 'anchor)))))
+
+;;; group-children: the shared core of the hint and tree-group
+
+(defun grouped-forms (children anchor members rule)
+  "The child forms of (GROUP-CHILDREN CHILDREN ANCHOR MEMBERS RULE)."
+  (mapcar #'child-form (group-children children anchor members rule)))
+
+(test group-children-siblings-keep-their-weights-and-the-group-takes-their-sum
+  ;; weights table, row 1
+  (let* ((children (children-of-weights 'a 2 'b 1 'c 1))
+         (a (first children)) (b (second children)))
+    (is (equal '(((share-v () (a 2) b) 3) c)
+               (grouped-forms children a (list a b) 'share-v)))))
+
+(test group-children-the-hint-group-holds-the-target-and-a-new-window-at-weight-one
+  ;; weights table, row 2: the hint is an instance of the group rule
+  (let* ((children (children-of-weights 'a 1 'target 3))
+         (target (second children)))
+    (is (equal '(a ((share-v () new target) 3))
+               (grouped-forms children target
+                              (side-ordered :top (child 'new) target)
+                              'share-v)))))
+
+(test group-children-a-member-from-elsewhere-has-weight-one-and-the-anchor-too
+  ;; weights table, row 3: the anchor is the only sibling, so it drops to 1
+  (let* ((children (children-of-weights 'a 2 'b 1))
+         (a (first children)))
+    (is (equal '(((share-v () a x) 2) b)
+               (grouped-forms children a (list a (child 'x)) 'share-v)))))
+
+(test group-children-siblings-and-a-member-from-elsewhere
+  ;; weights table, row 4
+  (let* ((children (children-of-weights 'a 2 'b 1 'c 1))
+         (a (first children)) (b (second children)))
+    (is (equal '(((share-v () (a 2) b x) 3) c)
+               (grouped-forms children a (list a b (child 'x)) 'share-v)))))
+
+(test group-children-an-anchor-alone-keeps-its-weight-in-the-parent-only
+  ;; weights table, row 5
+  (let* ((children (children-of-weights 'a 2 'b 1))
+         (a (first children)))
+    (is (equal '(((overlay () a) 2) b)
+               (grouped-forms children a (list a) 'overlay)))))
+
+(test group-children-a-new-member-has-weight-one-whatever-it-carries
+  (let* ((children (children-of-weights 'a 2 'b 1))
+         (a (first children)))
+    (is (equal '(((share-v () a x) 2) b)
+               (grouped-forms children a (list a (child 'x 5)) 'share-v)))))
+
+(test group-children-takes-the-anchors-place-and-leaves-the-rest-as-they-were
+  (let* ((children (children-of-weights 'a 1 'b 1 'c 1 'd 1))
+         (b (second children)) (d (fourth children))
+         (result (group-children children d (list d b) 'share-v)))
+    ;; the anchor's place: d's, with b gone
+    (is (equal '(a c ((share-v () d b) 2)) (mapcar #'child-form result)))
+    (is (eq (first children) (first result)))
+    (is (eq (third children) (second result)))
+    (is (container-p (child-item (third result))))
+    (is (null (container-params (child-item (third result)))))))
+
+;;; Tile stability: the one geometry guarantee of a group (EX-1)
+
+(test grouping-a-run-of-adjacent-siblings-under-their-own-rule-keeps-every-tile
+  (let* ((tree (tree-of '(share-h () a (b 2) c d e)))
+         (grouped (tree-group tree 'b '(b c) 'share-h))
+         (area (rect 0 0 120 60)))
+    (is-tree '(share-h () a ((share-h () (b 2) c) 3) d e) grouped)
+    (is (equal (plan-literal (evaluate tree area '()))
+               (plan-literal (evaluate grouped area '()))))))
+
+;;; tree-insert at (:beside target side) (DEC-025)
+
+(test resolve-position-sends-an-absent-beside-target-last
+  (let ((tree (named-tree :flat-row)))
+    (is (eq :last (resolve-position tree '(:beside absent :right))))
+    (is (equal '(:beside b :right) (resolve-position tree '(:beside b :right))))))
+
+(test tree-insert-beside-along-the-axis-places-the-window-next-to-the-target
+  (let ((tree (named-tree :flat-row)))
+    (is-tree '(share-h () a b x c) (tree-insert tree 'x '(:beside b :right)))
+    (is-tree '(share-h () a x b c) (tree-insert tree 'x '(:beside b :left)))
+    (is-tree '(share-h () x a b c) (tree-insert tree 'x '(:beside a :left)))
+    (is-tree '(share-h () a b c x) (tree-insert tree 'x '(:beside c :right)))))
+
+(test tree-insert-beside-across-the-axis-makes-a-container
+  (let ((tree (named-tree :flat-row)))
+    (is-tree '(share-h () a (share-v () b x) c)
+             (tree-insert tree 'x '(:beside b :bottom)))
+    (is-tree '(share-h () a (share-v () x b) c)
+             (tree-insert tree 'x '(:beside b :top)))
+    (is-tree '(share-v () a (share-h () x b) c)
+             (tree-insert (tree-of '(share-v () a b c)) 'x '(:beside b :left)))
+    (is-tree '(share-v () a (share-h () b x) c)
+             (tree-insert (tree-of '(share-v () a b c)) 'x '(:beside b :right)))))
+
+(test tree-insert-beside-a-weighted-target-gives-the-group-the-targets-weight
+  ;; weights table, the hint row: the group takes 3, inside 1 and 1
+  (let ((result (tree-insert (tree-of '(share-h () a (target 3)))
+                             'x '(:beside target :bottom))))
+    (is-tree '(share-h () a ((share-v () target x) 3)) result)
+    (is (equal '(1 1) (mapcar #'child-weight
+                              (container-children (nested-item result 1)))))))
+
+(test tree-insert-beside-a-target-in-a-nested-container
+  (let ((tree (tree-of '(share-h () a (share-v () b c) d))))
+    ;; along the column's axis: a position in the column
+    (is-tree '(share-h () a (share-v () b c x) d)
+             (tree-insert tree 'x '(:beside c :bottom)))
+    ;; across it: a group in the column
+    (is-tree '(share-h () a (share-v () b (share-h () c x)) d)
+             (tree-insert tree 'x '(:beside c :right)))))
+
+(test tree-insert-beside-in-a-container-with-no-axis-makes-a-container
+  (let ((tree (named-tree :tabs-in-row)))
+    (is-tree '(share-h () a (overlay () (share-h () b x) c) d)
+             (tree-insert tree 'x '(:beside b :right)))
+    (is-tree '(share-h () a (overlay () b (share-v () c x)) d)
+             (tree-insert tree 'x '(:beside c :bottom)))))
+
+(test tree-insert-beside-follows-the-containers-own-beside-handler
+  (let ((tree (named-tree :master-stack)))
+    (is-tree '(master-stack () m x s1 s2 s3) (tree-insert tree 'x '(:beside m :right)))
+    (is-tree '(master-stack () (share-v () m x) s1 s2 s3)
+             (tree-insert tree 'x '(:beside m :bottom)))
+    (is-tree '(master-stack () m (share-h () x s1) s2 s3)
+             (tree-insert tree 'x '(:beside s1 :left)))
+    (is-tree '(master-stack () m s1 s2 x s3)
+             (tree-insert tree 'x '(:beside s2 :bottom)))))
+
+(test tree-insert-beside-an-absent-target-goes-last-in-the-root
+  (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x)
+           (tree-insert (named-tree :column-in-row) 'x '(:beside absent :bottom))))
+
+(test tree-insert-beside-of-a-window-already-present-is-unchanged
+  (let ((tree (named-tree :column-in-row)))
+    (dolist (position '((:beside b :right) (:beside c :bottom) (:beside a :top)))
+      (dolist (window '(a b c d))
+        (is (eq tree (tree-insert tree window position)))))))
+
+(test tree-insert-beside-shares-the-subtrees-it-does-not-touch
+  (let* ((tree (tree-of '(share-h () (left () p q) a (right () r s))))
+         (result (tree-insert tree 'x '(:beside a :bottom))))
+    (is-tree '(share-h () (left () p q) (share-v () a x) (right () r s)) result)
+    (is (eq (nested-item tree 0) (nested-item result 0)))
+    (is (eq (nested-item tree 2) (nested-item result 2)))))
+
+;;; tree-group
+
+(defparameter *tree-group-rows*
+  '(((share-h () a b c) b (a b) share-v
+     (share-h () ((share-v () a b) 2) c))
+    ((share-h () a (share-v () b c) d) a (a b) share-h
+     (share-h () (share-h () a b) c d))
+    ((share-h () a b) a (a b) overlay
+     (share-h () ((overlay () a b) 2)))
+    ((share-h () a b) a (a) overlay
+     (share-h () (overlay () a) b))
+    ((share-h () a b) a (a) share-v
+     :unchanged)
+    ((share-h () a (share-v () b c) d) c (b c) share-v
+     :unchanged)
+    ((share-h () a (share-v () b c) d) c (b c) overlay
+     (share-h () a (overlay () b c) d))
+    ((share-h () a (share-v () b c) d) c (b c d) share-v
+     (share-h () a (share-v () b c d)))
+    ((share-h () a (master-stack (:ratio 2/3) b c)) b (b c) master-stack
+     :unchanged)
+    ((share-h () a b) a (a b) share-h
+     (share-h () ((share-h () a b) 2))))
+  "The design's table of tree-group: (FORM ANCHOR MEMBERS RULE EXPECTED), EXPECTED
+a result literal or :UNCHANGED for the input itself.")
+
+(defun check-group (form anchor members rule expected)
+  "Check (TREE-GROUP (TREE-OF FORM) ANCHOR MEMBERS RULE) against EXPECTED: a
+result literal, or :UNCHANGED for the very tree it was given."
+  (let* ((tree (tree-of form))
+         (result (tree-group tree anchor members rule)))
+    (if (eq expected :unchanged)
+        (is (eq tree result) "grouping ~S in ~S under ~S gave ~S, not its input"
+            members form rule (tree-form result))
+        (is (equal expected (tree-form result))
+            "grouping ~S in ~S under ~S: expected ~S, got ~S"
+            members form rule expected (tree-form result)))))
+
+(test tree-group-follows-the-design-table
+  (dolist (row *tree-group-rows*)
+    (apply #'check-group row)))
+
+(test tree-group-of-an-absent-anchor-is-unchanged
+  (check-group '(share-h () a b) 'absent '(absent a) 'share-v :unchanged)
+  (check-group '(share-h () a b) 'absent '(absent) 'overlay :unchanged))
+
+(test tree-group-ignores-absent-members
+  ;; the first row of the table with an absent member: the same result
+  (check-group '(share-h () a b c) 'b '(a b absent) 'share-v
+               '(share-h () ((share-v () a b) 2) c))
+  ;; the unchanged rows stay unchanged with an extra absent member
+  (check-group '(share-h () a (share-v () b c) d) 'c '(b absent c) 'share-v
+               :unchanged)
+  (check-group '(share-h () a (master-stack (:ratio 2/3) b c)) 'b
+               '(absent b c) 'master-stack :unchanged)
+  ;; one member left under a transparent rule: nothing to wrap
+  (check-group '(share-h () a b) 'a '(a absent) 'share-v :unchanged))
+
+(test tree-group-signals-a-type-error-for-nil-and-for-root-as-the-anchor
+  (let ((tree (named-tree :flat-row)))
+    (dolist (anchor (list nil :root))
+      (signals type-error (tree-group tree anchor (list anchor 'a) 'share-v)))))
+
+(test tree-group-signals-an-error-for-members-without-the-anchor
+  (let ((tree (named-tree :flat-row)))
+    (signals simple-error (tree-group tree 'b '(a c) 'share-v))
+    (signals simple-error (tree-group tree 'b '() 'share-v))
+    ;; checked before the anchor is looked for
+    (signals simple-error (tree-group tree 'absent '(a b) 'share-v))))
+
+(test tree-group-signals-an-error-for-a-repeated-member
+  (let ((tree (named-tree :flat-row)))
+    (signals simple-error (tree-group tree 'a '(a b a) 'share-v))
+    (signals simple-error (tree-group tree 'a '(a b b) 'share-v))
+    (signals simple-error (tree-group tree 'a '(a absent absent) 'share-v))))
+
+(test tree-group-makes-a-group-with-no-params
+  ;; the order differs, so the edit goes ahead: the old container's ratio is
+  ;; not carried over
+  (let ((result (tree-group (tree-of '(share-h () a (master-stack (:ratio 2/3) b c)))
+                            'b '(c b) 'master-stack)))
+    (is-tree '(share-h () a (master-stack () c b)) result)))
+
+(test tree-group-keeps-the-weights-of-siblings-and-the-groups-place
+  (check-group '(share-h () (a 2) b c) 'a '(a b) 'share-v
+               '(share-h () ((share-v () (a 2) b) 3) c))
+  ;; a member from another container: the anchor drops to weight 1, the
+  ;; emptied column collapses into its remaining window
+  (check-group '(share-h () (a 2) (share-v () b c) d) 'a '(a b) 'share-h
+               '(share-h () ((share-h () a b) 2) c d)))
+
+(test tree-group-prunes-a-container-its-members-leave-empty
+  (check-group '(outer () a (inner () b) c) 'a '(a b) 'share-v
+               '(outer () (share-v () a b) c)))
+
+(test tree-group-shares-the-subtrees-it-does-not-touch
+  (let* ((tree (tree-of '(outer () a b (left () p q))))
+         (result (tree-group tree 'a '(a b) 'share-v)))
+    (is-tree '(outer () ((share-v () a b) 2) (left () p q)) result)
+    (is (eq (nested-item tree 2) (nested-item result 1)))))
+
+;;; policy-position with a hint (DEC-025)
+
+(test policy-position-with-a-hint-on-the-focused-window-goes-beside-it
+  (dolist (policy '(:first :last :after-focused))
+    (is (equal '(:beside w :bottom) (policy-position policy 'w '(w :bottom))))
+    (is (equal '(:beside w :left) (policy-position policy 'w '(w :left))))))
+
+(test policy-position-ignores-a-hint-on-another-window
+  (dolist (policy '(:first :last :after-focused))
+    (is (equal (policy-position policy 'w)
+               (policy-position policy 'w '(x :bottom))))))
+
+(test policy-position-with-nothing-focused-ignores-the-hint
+  (dolist (policy '(:first :last :after-focused))
+    (is (equal (policy-position policy nil)
+               (policy-position policy nil '(x :bottom))))
+    (is (equal (policy-position policy nil)
+               (policy-position policy nil '(nil :bottom))))))
+
+(test policy-position-with-no-hint-is-as-without-one
+  (dolist (policy '(:first :last :after-focused))
+    (dolist (focused '(nil w))
+      (is (equal (policy-position policy focused)
+                 (policy-position policy focused nil))))))

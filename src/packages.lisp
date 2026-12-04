@@ -31,6 +31,7 @@
    #:child #:child-item #:child-weight
    #:tree-windows #:tree-container-of #:policy-position
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
+   #:tree-group #:side-rule
    #:tree-set-rule #:tree-set-param
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:master-and-stack
@@ -59,6 +60,7 @@
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
+   #:group-children #:side-ordered
    #:*minimum-share* #:master-stack-move-edge
    #:master-stack-step #:master-stack-beside #:master-stack-entry
    #:invalid-placements #:invalid-placements-rule #:active-child

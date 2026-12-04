@@ -190,17 +190,55 @@ nil."
 
 ;;; Edits
 
-(defun policy-position (policy focused)
+(defun policy-position (policy focused &optional hint)
   "The tree-insert position POLICY gives a new window when FOCUSED, a window
 or NIL, is in focus: :first and :last as they are, :after-focused as (:after
-FOCUSED), or :last when nothing is focused."
-  (ecase policy
-    ((:first :last) policy)
-    (:after-focused (if focused (list :after focused) :last))))
+FOCUSED), or :last when nothing is focused. HINT, nil or (TARGET SIDE), wins
+when TARGET is FOCUSED: (:beside TARGET SIDE). A hint on any other window
+lapses."
+  (destructuring-bind (&optional target side) hint
+    (if (and target (eq target focused))
+        (list :beside target side)
+        (ecase policy
+          ((:first :last) policy)
+          (:after-focused (if focused (list :after focused) :last))))))
+
+(defun side-rule (side)
+  "The rule of a container made beside a window on SIDE: share-h for :left and
+:right, share-v for :top and :bottom."
+  (ecase side ((:left :right) 'share-h) ((:top :bottom) 'share-v)))
+
+(defun side-ordered (side item anchor)
+  "ITEM and ANCHOR in the order they take in a container made on SIDE of
+ANCHOR: ITEM first for :left and :top."
+  (ecase side
+    ((:left :top) (list item anchor))
+    ((:right :bottom) (list anchor item))))
+
+(defun group-children (children anchor members rule)
+  "CHILDREN with their member ANCHOR replaced by a child holding a container of
+RULE over MEMBERS, in order, and the other members of CHILDREN removed. ANCHOR
+is one of MEMBERS and one of CHILDREN. The
+group takes the summed weight of the siblings (the members that were in
+CHILDREN). Inside, siblings keep their weights when there are two or more;
+every other member has weight 1. The group has no params."
+  (let* ((siblings (remove-if-not (lambda (entry) (member entry children))
+                                  members))
+         (inside (mapcar (lambda (entry)
+                           (if (and (rest siblings) (member entry siblings))
+                               entry
+                               (child (child-item entry))))
+                         members))
+         (group (child (container rule :children inside)
+                       (reduce #'+ siblings :key #'child-weight))))
+    (loop for entry in children
+          if (eq entry anchor) collect group
+          else unless (member entry siblings) collect entry)))
 
 (defun resolve-position (tree position)
-  "POSITION as tree-insert places by it in TREE: (:before OTHER) or (:after
-OTHER) becomes :last when OTHER is not in TREE; any other POSITION is itself."
+  "POSITION as tree-insert places by it in TREE: (:before OTHER), (:after
+OTHER) or (:beside OTHER SIDE) becomes :last when OTHER is not in TREE; any
+other POSITION is itself."
   (if (and (consp position) (not (lineage tree (second position))))
       :last
       position))
@@ -208,20 +246,35 @@ OTHER) becomes :last when OTHER is not in TREE; any other POSITION is itself."
 (defun tree-insert (tree window position)
   "TREE with WINDOW, a TREE-WINDOW, added with weight 1 at POSITION: :first or
 :last in the root, or (:before other) or (:after other) in the container
-holding OTHER (:last if OTHER is absent). Unchanged when WINDOW is already in
-TREE."
+holding OTHER (:last if OTHER is absent); or (:beside target side), where the
+beside handler of the target's container gives a position, or nil, and then
+WINDOW and the target are grouped on SIDE (see GROUP-CHILDREN). Unchanged when
+WINDOW is already in TREE."
   (check-type window tree-window)
   (let* ((resolved (resolve-position tree position))
-         (other (and (consp resolved) (second resolved))))
-    (flet ((insert-at (container position)
-             (replace-children container
-                               (place-child (container-children container)
-                                            (child window) position))))
+         (other (and (consp resolved) (second resolved)))
+         (new (child window)))
+    (labels ((insert-at (container position)
+               (replace-children container
+                                 (place-child (container-children container)
+                                              new position)))
+             (insert-beside (container anchor side)
+               (let ((place (funcall (rule-handler (container-rule container) :beside)
+                                     container anchor side)))
+                 (if place
+                     (insert-at container place)
+                     (replace-children
+                      container
+                      (group-children (container-children container) anchor
+                                      (side-ordered side new anchor)
+                                      (side-rule side)))))))
       (cond ((lineage tree window) tree)
             (other
              (edit-holder tree other
                           (lambda (container anchor)
-                            (insert-at container (list (first resolved) anchor)))))
+                            (if (eq (first resolved) :beside)
+                                (insert-beside container anchor (third resolved))
+                                (insert-at container (list (first resolved) anchor))))))
             (t (edit-container tree :root
                                (lambda (container)
                                  (insert-at container resolved))))))))
@@ -241,6 +294,57 @@ TREE."
   "TREE without any of WINDOWS, normalised once. Windows not in TREE are
 ignored."
   (normalise (reduce #'remove-window windows :initial-value tree)))
+
+(defun already-grouped-p (members rule parent parent-is-root-p)
+  "True when grouping MEMBERS, windows of the tree, under RULE would change
+nothing. That needs a transparent RULE (see RULE-TRAITS) and either a single
+member, or MEMBERS being exactly PARENT's children, in order, with PARENT a
+container of RULE that is not the root (PARENT-IS-ROOT-P false). PARENT is the
+container holding the group's anchor."
+  (and (rule-traits-transparent-p (rule-traits rule))
+       (or (null (rest members))
+           (and (not parent-is-root-p)
+                (eq rule (container-rule parent))
+                (= (length members) (length (container-children parent)))
+                (every #'eq members
+                       (mapcar #'child-item (container-children parent)))))))
+
+(defun tree-group (tree anchor members rule)
+  "TREE with ANCHOR, a TREE-WINDOW, replaced by a new container of RULE (no
+params) holding MEMBERS, windows in order that include ANCHOR once; the other
+members move there from where they were (see GROUP-CHILDREN for weights). A
+caller's mistake (MEMBERS without ANCHOR or with a repeat) is an error. Members
+not in TREE are ignored. TREE itself when ANCHOR is absent or the edit would
+change nothing (see ALREADY-GROUPED-P)."
+  (check-type anchor tree-window)
+  (unless (and (= 1 (count anchor members :test #'eq))
+               (= (length members)
+                  (length (remove-duplicates members :test #'eq))))
+    (error "Group members must hold the anchor once and no window twice: ~S"
+           members))
+  (let* ((members (remove-if-not (lambda (window) (lineage tree window)) members))
+         (lineage (lineage tree anchor))
+         (parent (second lineage)))
+    (if (or (null lineage)
+            (already-grouped-p members rule parent (null (cddr lineage))))
+        tree
+        (let* ((others (remove-if (lambda (window)
+                                    (find-child (container-children parent) window))
+                                  members))
+               (removed (reduce #'remove-window others :initial-value tree)))
+          (normalise
+           (replant-with (rest (lineage removed anchor))
+                         (lambda (container)
+                           (let ((children (container-children container)))
+                             (replace-children
+                              container
+                              (group-children
+                               children (find-child children anchor)
+                               (mapcar (lambda (window)
+                                         (or (find-child children window)
+                                             (child window)))
+                                       members)
+                               rule))))))))))
 
 (defun tree-swap (tree window direction)
   "TREE with WINDOW exchanged with its :next or :previous sibling, each keeping
