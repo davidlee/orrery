@@ -165,9 +165,17 @@ Disposed at run rev 33 as DEC-050: chrome follows the planned border box;
 `desired-chrome` takes `size-of` only to place strips. Follow-up named, not
 filed: clip oversized windows (beside IMP-010).
 
+## inq-stale-chrome settled; inquiry complete again (2026-12-04)
+
+Disposed at run rev 34 as DEC-051: a failed update destroys the item; move
+and redraw are one update; the retry waits for the next render. Review
+points 3–5 and 1b are recorded as dated notes on DEC-040, DEC-041, DEC-043,
+DEC-045 and DEC-048. All 16 questions resolved; awaiting the user's
+`sufficiency-accepted`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 33; inq-stale-chrome open) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 34; inquiry complete, awaiting sufficiency-accepted) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -188,6 +196,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 33; inq-stale-chrome open)
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-stale-chrome — open; then DEC notes for review points 3–5, then sufficiency-accepted (user)
+- sufficiency-accepted (user) — then drafting
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

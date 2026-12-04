@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 51
+slug = "a-chrome-item-whose-update-fails-is-destroyed-never-left-stale"
+title = "A chrome item whose update fails to prepare is destroyed, never left stale; move and redraw are one update"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-045 skipped a failing item and let it keep its old content. Tab bars are keyed by ordinal (DEC-042), so a surface can pass to another container; a failed redraw then shows the old container's tabs, possibly already moved, or leaves the old tab highlighted. Raised by a Codex review of the SL-005 inquiry."
+choice = "A move and a redraw of one item are prepared as one update; a surface is never moved without its new content. When preparing an update fails, the item's surface is destroyed and dropped from the live table, with a warning; the next render creates it again. The rule is the same for tab bars and ring strips. The retry waits for the next render and orrery does not request one."
+alternatives = ["keep the old content and position (DEC-045 as first worded; a bar can show another container's labels)", "destroy bars but let ring strips keep old content (a rule per chrome kind)", "request another sequence at once to retry (a persistent fault would loop without pause)"]
+rationale = "Missing chrome is visibly a fault; wrong chrome is not. A stale ring strip is also wrong, with the old size or focus colour. One rule for every kind."
+consequences = ["amends DEC-045: a failed item is absent, not stale", "chrome may be absent after a fault, and in an idle session the retry can wait indefinitely; the design says so", "a failed create needs no destroy; a failed update of a live item costs a destroy now and a create on retry"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

@@ -3,3 +3,6 @@
 <!-- Knowledge record body — context, detail, links. The structured, queried
      fields live in the sister `record-NNN.toml`; this prose is free-form and is
      never structurally parsed (the storage rule). -->
+
+
+Note 2026-12-04 (Codex review of the inquiry, accepted): item comparison is case-sensitive (see DEC-041's note). A move and a redraw of one item form one update, and a failed update destroys the item (DEC-051).

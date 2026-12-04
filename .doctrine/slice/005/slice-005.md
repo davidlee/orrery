@@ -75,7 +75,9 @@ testable without a compositor).
   and text steps), and a pure `chrome-operations` from live and desired
   items to destroy, create, move and draw (DEC-041, DEC-043). There is no
   hide operation. L2 applies them in the render sequence, preparing every
-  buffer before any synced commit (DEC-045).
+  buffer before any synced commit (DEC-045). A failed update destroys its
+  item (DEC-051). Chrome follows the planned border box, not the size a
+  client took (DEC-050).
 - **The drawing layer.** Thin cairo and shared-memory bindings in L0; in L2
   a painter (picture to pixels, no Wayland) and an applier that owns
   decoration and shell surfaces and their buffers; `wl_compositor` and
@@ -177,7 +179,8 @@ Decided in design as DEC-048.
 - Painter tests: paint a picture into an in-memory cairo image and read
   pixels.
 - Headless integration, one test: gaps and a tabbed container through tab
-  switches and tree edits, the WM still connected.
+  switches and tree edits, the WM still connected; it must witness a chrome
+  commit, one injected preparation failure and a later successful update.
 - One human look at a live session.
 - No test depends on the default style (user, 2026-12-04): each supplies
   its own.
