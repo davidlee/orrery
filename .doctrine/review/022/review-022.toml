@@ -24,7 +24,7 @@ ref   = "SL-004"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Expected no test to depend on default config; observed 10 new unit tests and 2 new headless tests that do"
 detail = """
@@ -38,14 +38,31 @@ Cost: changing a default turns these red; IMP-036's sweep list does not name the
 Refactoring (S; t/cell.lisp, t/commands.lisp, t/arrangement.lisp, t/bindings.lisp): let-bind the variable each test relies on (or route through `adopt-into`); headless tests bind their own key and are named after the command.
 Source: lane B (B-1, B-2); verifier V9, V10.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 1, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)"). Do it together with the IMP-036 sweep; IMP-036 does not yet list these tests.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 1, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)"). Do it together with the IMP-036 sweep; IMP-036 does not yet list these tests.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 1"
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Expected properties to drive the real adopt/hint/remove code; observed step-run reimplements it in test code and diverges"
 detail = """
@@ -58,14 +75,31 @@ Cost: the property gives confidence about a model that already differs from src 
 Refactoring (M; t/properties.lisp): run state = a `make-test-wm`; map :focus → `focus-window`, :hint → `set-hint`, :adopt → `adopt-window` (policy let-bound), :remove → `cell-remove-windows` + `forget-window`; delete `run-state`.
 Source: lane B (B-3); verifier V11.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 2"
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected direction.lisp to hold one concept; observed tree moves and plan-geometry focus share a file with no link between them"
 detail = """
@@ -76,14 +110,31 @@ Cost: a change to focus geometry touches the tree-edit protocol file and vice ve
 Refactoring (S, move only; direction.lisp, a new file after plan.lisp e.g. `plan-neighbour.lisp`, orrery.asd). Sequence after SL-005 lands (SL-005 owns direction.lisp).
 Source: lane A (A-2), orchestrator hotspot; verifier V2.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 4, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 4, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 4"
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected the side/axis vocabulary in one place with distinct names; observed it in three files, with side-order and side-ordered meaning different things"
 detail = """
@@ -95,14 +146,31 @@ Cost: "what does :left mean" needs three files; near-homonyms invite mis-calls.
 Refactoring (S; rule.lisp, tree.lisp, direction.lisp, new `side.lisp`, orrery.asd): gather the side vocabulary in one file; rename `side-order` (e.g. `side-direction`) and `side-ordered` (e.g. `in-side-order`). Exports unchanged except renamed symbols.
 Source: lane A (A-1); verifier V1.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 4, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 4, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 4"
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected one meaning per name; observed position, anchor, members and entry each naming both a window form and a child-struct form"
 detail = """
@@ -114,14 +182,31 @@ Cost: a reader or rule author cannot tell from the name which kind a function ta
 Refactoring (S; tree.lisp, direction.lisp docstrings and local names): name the two kinds (e.g. "insert position" vs "child position") in docstrings; rename child-level parameters (`anchor-child`, `member-children`, `entry` → `member`). No behaviour change.
 Source: lane A (A-3), lane C vocabulary census; verifier V3.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 5"
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected tests to pin behaviour; observed tests asserting which handler symbol a rule's traits name, and internal steps re-tested beside their public behaviour"
 detail = """
@@ -133,14 +218,31 @@ Refactoring (S; t/rules.lisp, t/direction.lisp, t/tree.lisp): keep one dispatch 
 Not raised: direct tests of pure helpers such as `group-children` — consistent with the project's pure-tests preference.
 Source: lane B (B-4, B-8); verifier V12, V16.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 3"
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected one test helper per idea in a shared fixture file; observed parallel handler helpers and fixtures shared across test files by load order"
 detail = """
@@ -152,14 +254,31 @@ Observed (verified by reading/grep):
 Refactoring (S-M; t/fixtures.lisp or t/tree-literal.lisp, rules.lisp, direction.lisp, properties.lisp): move shared fixtures to a fixture file; one `handler-answer` helper; use `*sides*`.
 Source: lane B (B-5, B-10); verifier V13.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 3"
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected a property to explore what examples cannot; observed unfocused-hint-is-ignored randomises a tree the decision never reads"
 detail = """
@@ -168,14 +287,31 @@ Cost: slow theatre; inflates apparent coverage.
 Refactoring (S; t/properties.lisp, t/tree.lisp): delete the property and generator; if side/policy variation matters, make the example test a table over them.
 Source: lane B (B-6); verifier V14.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 2"
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected oracles to fail loudly; observed ignore-errors around evaluate silently skips trials"
 detail = """
@@ -184,14 +320,31 @@ Cost: if an edit ever produced a tree that cannot be evaluated, `focused-window-
 Refactoring (S; t/properties.lisp): remove both `ignore-errors`, or count skipped trials and assert zero.
 Source: lane B (B-7); verifier V15.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 2, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 2"
+
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected tree-insert and climb-beside decomposed like their helpers; observed several decisions packed per body and a repeated re-entry expression"
 detail = """
@@ -204,14 +357,31 @@ Cost: these are the two hardest functions in scope to verify by reading.
 Refactoring (S-M; tree.lisp, direction.lisp): top-level `insert-at`/`insert-beside`, destructure the resolved position once; a named helper for re-entry at weight 1 (pairs naturally with CHR-010's neighbour helper).
 Source: lane A (A-7), lane C duplicated shapes; verifier V7.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 5"
+
 [[finding]]
 id = "F-11"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Expected cell-hint filed with the test hooks; observed it exported as public wm surface though only tests read it"
 detail = """
@@ -220,14 +390,31 @@ Related (verified): the test-hook block gained `lineage replant place-child move
 Refactoring (S; packages.lisp): move `cell-hint` to the hooks block, or test the hint through where the next window lands.
 Source: lane A (A-4), lane C export census; verifier V4, V16.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 6"
+
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Expected the hint's shape owned in one layer; observed the bare list (target side) built in wm, read in wm, destructured in model"
 detail = """
@@ -236,14 +423,31 @@ Cost: changing the hint (e.g. adding a rule) touches wm and model together; a sm
 Refactoring (S; tree.lisp, wm.lisp, cell.lisp): `policy-position` takes target and side as separate arguments, or the model owns a hint constructor/readers.
 Source: lane A (A-5); verifier V5.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 6"
+
 [[finding]]
 id = "F-13"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Expected one reader of the focused window in commands.lisp; observed the let/when-window pattern six times, three added by this diff"
 detail = """
@@ -251,14 +455,31 @@ Observed (verified against the diff): `(let ((window (seat-focus (current-seat))
 Refactoring (S; commands.lisp): `focused-window` plus a `when-let`-style form; `focused-target` = `(or (focused-window) :root)`.
 Source: lane A (A-6); verifier V6.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 6, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 6"
+
 [[finding]]
 id = "F-14"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Expected move-window to name what it does; observed it reorders within a container beside tree-move, the directional move"
 detail = """
@@ -266,14 +487,31 @@ Observed (verified by reading): `move-window` (src/model/tree.lisp:178) reorders
 Refactoring (S; tree.lisp): rename, e.g. `reorder-window`.
 Source: lane A (A-8); verifier V8.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 5, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 5"
+
 [[finding]]
 id = "F-15"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Expected tests to assert behaviour; observed tree-move-has-sixteen-worked-cases asserts the size of its own table"
 detail = """
@@ -281,10 +519,27 @@ Observed (verified by reading): t/direction.lisp:302-303 asserts `(= 16 (length 
 Refactoring (S): delete, or assert the table covers each move kind (step, enter, climb) if that is the intent.
 Source: lane B (B-9); verifier V17.
 """
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Follow-up: CHR-012 theme 3, sequenced after SL-005 lands (every theme touches files SL-005 owns). The user routed all six themes to one chore, 2026-12-04 (answer: "Follow-up chore (Recommended)").
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-012 created with this finding under theme 3"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

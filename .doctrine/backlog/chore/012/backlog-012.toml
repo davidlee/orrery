@@ -1,0 +1,38 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 12
+slug = "sl-004-code-review-refactor-rv-022-test-independence-real-wm-properties-fixtures-module-shape-naming"
+title = "SL-004 code-review refactor (RV-022): test independence, real-WM properties, fixtures, module shape, naming"
+kind = "chore"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "IMP-036"
+
+[[relation]]
+label = "related"
+target = "CHR-006"
+
+[[relation]]
+label = "related"
+target = "CHR-010"
+
+[[relation]]
+label = "related"
+target = "SL-004"

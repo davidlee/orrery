@@ -15,7 +15,19 @@ Kept per `quotient help leash`. Tune later briefs from these.
   requests each, about $0.06 in all. Ten spot-checked citations were all
   accurate.
 
+- **Review census lane (RV-022, 2026-12-04).** `judgement` profile,
+  `requests: 50`, `wall_clock_s: 900`, cwd a plain snapshot under
+  `.worktrees/`. 22 requests, 130 s, about $0.05. Four asked-for lists
+  (duplicated shapes, dead code, export census, vocabulary drift), each with
+  file:line. Citations were accurate. About half the duplicate and vocabulary
+  leads were not real on reading (e.g. `direction` vs `side` are distinct
+  concepts); the export census was exact. Treat its judgement as leads, and
+  its counts as facts.
+
 ## Traps
+
+- `wall_clock_s` above 900 is refused (`ceiling-above-maximum`) under the
+  current policy.
 
 - `.doctrine/slice/NNN-slug` are symlinks to `.doctrine/slice/NNN`. Name the
   numeric dirs in briefs, or a recursive grep reports everything twice.

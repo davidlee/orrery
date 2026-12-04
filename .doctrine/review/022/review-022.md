@@ -76,3 +76,54 @@ so none can land before SL-005 without conflicting with its working copy.
 | 4 | Model module shape: plan-neighbour out of direction.lisp; one side vocabulary | F-3, F-4 | S (moves, renames) | direction, tree, rule, new files, orrery.asd |
 | 5 | Tree-edit naming and decomposition (with CHR-006, CHR-010) | F-5, F-10, F-14 | S-M | tree, direction |
 | 6 | Surface and layering tidy | F-11, F-12, F-13 | S | packages, cell, wm, tree, commands |
+
+**Dispositions (user, 2026-12-04):** all six themes go to one follow-up chore,
+CHR-012, sequenced after SL-005 lands. Every finding is `follow-up` and
+verified. SL-004 can reconcile and close without waiting for it.
+
+## Synthesis
+
+**Overall:** acceptable.
+
+**Synopsis.** SL-004 added directional focus, move, split and group, and
+the rule-handler protocol behind them. The source is in good shape:
+- one traversal (`lineage`, `replant`, `climb-answer`) serves every edit and
+  retired five single-purpose walkers;
+- every rule question goes through `rule-handler` with a default, which
+  removed the `ignore-move-edge` special case;
+- each edit returns its input when nothing changes;
+- commands only gather inputs and apply a pure model answer (ADR-003);
+- `plan-inputs` is the one place that chooses what a plan is evaluated from.
+
+The source findings are about cohesion and naming. `direction.lisp` holds two
+unrelated concepts (F-3). The side vocabulary is in three files (F-4). Four
+names each cover both a window form and a child-struct form (F-5).
+`tree-insert` and `climb-beside` are dense (F-10). None of these is a defect
+in behaviour.
+
+The two majors are in the tests:
+- ten new unit tests and two new headless tests depend on default config,
+  which the user's rule forbids (F-1, shown by execution);
+- one property suite runs a test-side copy of the adopt / hint / remove
+  protocol that already differs from src in two ways (F-2).
+
+The tests are otherwise strong. They have reach guards that prove each
+generator reaches its path, oracles written independently of the code, and
+literal-in / literal-out tree tests that read as data.
+
+**Standing risks until CHR-012 lands:**
+- a default-config change breaks those tests;
+- the run-steps property can pass while the real adopt path regresses.
+
+**Accepted:** direct tests of pure helpers (`group-children`) and the
+test-hook export block. Both follow the project's pure-tests preference.
+
+**Method.** Three blind lanes (Opus on src/**, Opus on t/**, pi census for
+about $0.05). One Sonnet verifier: 14 of 17 candidates confirmed, 3 partly,
+none refuted. The orchestrator read the hotspot files.
+
+**Haiku**
+
+    One walk climbs the tree;
+    the tests keep a second map —
+    defaults hold them up.
