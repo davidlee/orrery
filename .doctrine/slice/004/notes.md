@@ -290,6 +290,9 @@ Preflight:
 - PHASE-04 · absent members are dropped before tree-group's eq checks (an extra absent member does not defeat an eq row) · design "absent members are ignored" · decided
 - PHASE-04 · property runner: immutable `run-state` (tree, focused, hint) and one fold `run-steps`; steps `:focus`, `:hint`, `:adopt`, `:group` drawn at apply time; adopt focuses the inserted window, the hint lapses on every adopt and when its target is removed · EX-5 "as adopt-window will"; review F-1 · decided
 - PHASE-04 · fresh Opus review F-1..F-8: F-1..F-6 accepted and fixed (runner models adopt focus and hint clearing; hint-lifetime test, made to bite on clearing by the orchestrator; lineage computed once; one edit-holder branch in tree-insert; docstrings; `simple-error` replaces the `caller-error` type); F-7 (remove-without-normalise not observable) noted; F-8 (opaque rules always nest, e.g. grouping an overlay's tabs under overlay) design-conformant, flagged for PHASE-07 · /feedback on evidence · decided
+- PHASE-05 · exports: `plan-neighbour` real (PHASE-07 commands), `side-span` test hook · design § Code impact · decided
+- PHASE-05 · plan entries walked in one loop in `plan-neighbour` (L1); the new property walks entries directly in the test too, alongside `plan-windows` · DEC-035: SL-005 changes these two spots · decided
+- PHASE-05 · review skipped (discretionary): small, fully specified phase; every contract has a biting negative control · decided
 
 ## PHASE-01 verification (2026-12-04)
 
@@ -330,6 +333,15 @@ Preflight:
 - `verify-vt 4`: PHASE-01..04 VTs all PASS.
 - Workers: Sonnet red tests (clean); Sonnet green (clean, one pass); Opus fresh review (0 blocker/major, 2 minor, 4 nit, 2 observations); Sonnet review fixes (clean; F-2's remove case did not bite, orchestrator fixed).
 
+## PHASE-05 verification (2026-12-04)
+
+- Commit c2d1dd6e `feat(SL-004): PHASE-05 directional focus over a plan`; record-delta done.
+- Gates (host): `just test` 1613 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests ran by name: `side-span-is-the-extent-along-the-side-signed-towards-it`, the ten `plan-neighbour-*` tests (design figure laid out as a(0 0 100 50) b(120 0 100 50) c(0 70 140 50) d(160 70 60 50)), `directional-focus-goes-beyond` (with guards: some answers, some diagonal fallbacks).
+- Negative controls (fdefinition swaps, restored; all pass after): no strict preference fails the farther-strict test and the property; tie to the later entry fails the tie test; wrap fails the no-wrap test and the property; hidden entries treated as visible fail the hidden test and the property; a hidden current window without neighbours fails its test and the property; beyond as `>=` fails the property. (Swapping the `placement-visible-p` accessor had no effect: struct accessors are inlined; redone by wrapping `plan-neighbour`.)
+- `verify-vt 4`: PHASE-01..05 VTs all PASS.
+- Workers: Sonnet red tests (clean); Sonnet green (clean, one pass).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -346,7 +358,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); next PHASE-05. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); next PHASE-06 (charter D). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
