@@ -138,7 +138,8 @@ detail = "sec-07 design.md:595-621 advances to :leaving and requests the follow-
 disposition = "fix-now"
 route = "review"
 response = """
-Holds. sec-07: end-session only marks :requested; at the start of the next manage sequence's steps, leave-for-stop leaves every mode, sends cancel-eating (the same applier reconcile-xkb-seats uses) and only then marks :leaving and requests the stopping sequence. An ordinary step failing later in that sequence cannot skip the cancel. If the cancel itself fails the phase stays :requested and no stop is requested: stop times out, orrery keeps running with the error reported, and the next sequence retries. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+Observation holds and is fixed: in sec-07 the first stop sequence runs leave-for-stop (leave every mode, then cancel-eating through the reconcile applier) before any ordinary step, so a failing ordinary step can no longer skip the cancel. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+Departure from the prescription, by user ruling 2026-12-04 ("stop anyway"): stop is not gated on the cancel succeeding. leave-for-stop advances to :leaving in an unwind-protect, so a fault inside leave-every-mode or cancel-eating themselves is reported and the stop proceeds. Bounded cost: one key eaten once if a seat had eating armed. Gating would turn the same fault into a stop that never succeeds, and a forced kill leaves the flag armed anyway.
 """
 
 [[finding.turn]]
@@ -152,6 +153,17 @@ disposition = "fix-now"
 route = "review"
 response = """
 Holds. sec-07: end-session only marks :requested; at the start of the next manage sequence's steps, leave-for-stop leaves every mode, sends cancel-eating (the same applier reconcile-xkb-seats uses) and only then marks :leaving and requests the stopping sequence. An ordinary step failing later in that sequence cannot skip the cancel. If the cancel itself fails the phase stays :requested and no stop is requested: stop times out, orrery keeps running with the error reported, and the next sequence retries. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "user chose stop anyway over gating stop on the cancel"
+disposition = "fix-now"
+route = "review"
+response = """
+Observation holds and is fixed: in sec-07 the first stop sequence runs leave-for-stop (leave every mode, then cancel-eating through the reconcile applier) before any ordinary step, so a failing ordinary step can no longer skip the cancel. Test: stop while eating with reconcile-bindings failing via inject-keymap-failure and skipped errors; text reaches the window; negative control is the cancel placed behind reconcile.
+Departure from the prescription, by user ruling 2026-12-04 ("stop anyway"): stop is not gated on the cancel succeeding. leave-for-stop advances to :leaving in an unwind-protect, so a fault inside leave-every-mode or cancel-eating themselves is reported and the stop proceeds. Bounded cost: one key eaten once if a seat had eating armed. Gating would turn the same fault into a stop that never succeeds, and a forced kill leaves the flag armed anyway.
 """
 
 [[finding]]

@@ -161,9 +161,11 @@ User rule from this exchange: no test may depend on the default config
   sequence is due (Seat.zig:479-505); bound press, eaten key and watched
   modifier change each schedule one. Research X1 is wrong; DEC-056's X1
   consequence gets a note at reconcile (added to sec-09's records).
-- Agent choice to confirm with the user (F-4): if the stop-time cancel
-  itself fails, stop does not proceed (times out, orrery keeps running,
-  retries next sequence) rather than stopping with eating armed.
+- F-4 ruling (user, "stop anyway"): if the stop-time cancel itself fails,
+  the stop proceeds (unwind-protect in leave-for-stop); bounded cost is one
+  key eaten once. Gating stop on the cancel was rejected: a deterministic
+  fault would make stop never succeed. Departs from Codex's prescription;
+  recorded on F-4 by amend.
 - review.passes not yet written: waits for Codex's verify round.
 
 ## Harvest

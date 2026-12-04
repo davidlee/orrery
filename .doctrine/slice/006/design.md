@@ -641,7 +641,7 @@ The cancel must not depend on the ordinary steps. A step before
 restart still sends `manage_finish`. If the cancel waited behind that
 step, the sequence would finish without it and the next would stop with
 eating armed. So the first stop sequence leaves every mode and cancels
-eating *before* any ordinary step, and only then asks for the second.
+eating *before* any ordinary step, then asks for the second.
 
 **State (L2, `src/wm/wm.lisp`).** The boolean `stopping-p` becomes a
 phase:
@@ -650,7 +650,7 @@ phase:
 |---|---|
 | NIL | running |
 | `:requested` | `end-session` has run; modes are not yet left |
-| `:leaving` | modes left and cancels sent; the next sequence stops |
+| `:leaving` | modes left and cancels sent (or attempted); the next sequence stops |
 | `:stopped` | `stop` has been sent; nothing more is sent |
 
 ```lisp
@@ -661,12 +661,13 @@ over two sequences. A second call changes nothing."
     (setf (wm-stopping wm) :requested)))
 
 (defun leave-for-stop (wm)
-  "Return every live seat to root, send the eat cancel each needs, mark WM
-:leaving and request the sequence that stops."
-  (leave-every-mode wm)
-  (cancel-eating wm)
-  (setf (wm-stopping wm) :leaving)
-  (river-window-manager-v1-manage-dirty (wm-manager wm)))
+  "Return every live seat to root and send the eat cancel each needs. Then,
+even if that failed, mark WM :leaving and request the sequence that stops."
+  (unwind-protect
+       (progn (leave-every-mode wm)
+              (cancel-eating wm))
+    (setf (wm-stopping wm) :leaving)
+    (river-window-manager-v1-manage-dirty (wm-manager wm))))
 
 (defun manage (wm)
   (let ((phase (wm-stopping wm)))          ; as it was before this sequence
@@ -694,12 +695,13 @@ same mailbox that entered a mode is undone too. In the stopping sequence
 a message may still change a mode, but no reconcile runs, so nothing
 reaches river.
 
-**If the cancel itself fails.** The phase stays `:requested` and no
-second sequence is requested. The failure is reported, `stop` times out
-and returns, and orrery keeps managing with its keyboard intact. The next
-manage sequence, whatever starts it, tries again. A stop that hangs is
-preferred to one that leaves a key-eating flag behind, because the
-session stays usable and the error is visible.
+**If the cancel itself fails.** The stop goes ahead and the error is
+reported like any other. The cost is bounded: if a seat had eating armed,
+river eats the next non-modifier key once. Refusing to stop would turn the
+same bug into a stop that never succeeds, and killing orrery to get out
+would leave the flag armed anyway (user, 2026-12-04). This path needs a
+fault in `leave-every-mode` or `cancel-eating` themselves; a failure in
+any ordinary step can no longer skip the cancel.
 
 `manage_dirty` during a manage sequence starts another one when the
 current one finishes (river 0.5.2
