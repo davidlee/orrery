@@ -303,9 +303,13 @@ Gaps, as evidence against REQ-021 and the protocol rules:
 - **The cell's storage rules live here.** `src/wm/cell.lisp` is anchored
   to this spec, not the arrangement engine's, because the stored-plan
   invariant is a manage-sequence invariant.
-- **No requirement entities yet.** The contracts above are stated as prose
-  and verified by the tests named in § Verification. Whether to raise any
-  of them as REQ entities is left to review.
+- **Contracts that later slices must keep are requirements** (user,
+  2026-12-04): WM state only on the WM thread (REQ-027), the `call-in-wm`
+  contract (REQ-028), river always answered (REQ-029), contained steps
+  (REQ-030), the stored plan names only live windows (REQ-031), nothing
+  sent after the session ends (REQ-032), and the layer rule (REQ-033).
+  The manage step order stays prose: it is the current design, and a
+  slice may reorder it with reason.
 
 Project-global decisions are in ADR-001 (language and client), ADR-002
 (threads), ADR-003 (layers); slice decisions in DEC-009 (presses), DEC-014

@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 32
+slug = "no-send-after-teardown"
+title = "Nothing is sent after the session ends"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Once the session is ending, orrery sends nothing river would refuse: after end-session the manage sequence sends no further requests, and after the gate closes no thread sends on the connection."
+tags = []
+acceptance_criteria = [
+  "A command that stops the session ends its manage sequence without sending more requests.",
+  "After stop, or after river finishes the session, refresh and call-in-wm signal not-running and send nothing.",
+  "The gate closes before any proxy is destroyed or the display disconnected.",
+]

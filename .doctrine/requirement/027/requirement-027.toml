@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 27
+slug = "wm-thread-owns-state"
+title = "WM state changes only on the WM thread"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Only the WM thread reads or changes WM state. Another thread reaches it by posting a message to the mailbox (call-in-wm, refresh); the message runs in the next manage sequence (ADR-002)."
+tags = []
+acceptance_criteria = [
+  "A guarded reader (current-cell, current-seat, fresh-plan) called off the WM thread signals an error that names call-in-wm.",
+  "A change made from the REPL through call-in-wm reaches river in the same manage sequence that runs it.",
+  "The mailbox and the gate are the only state shared between threads.",
+]

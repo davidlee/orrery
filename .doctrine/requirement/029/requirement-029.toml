@@ -1,0 +1,19 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 29
+slug = "river-always-answered"
+title = "river is always answered"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Every manage_start is answered with manage_finish and every render_start with render_finish, even when a step fails, so river never stalls waiting for orrery."
+tags = []
+acceptance_criteria = [
+  "A step that signals an error inside a manage or render sequence still lets the finishing request be sent.",
+  "After a failed sequence, river starts the next manage and render sequences normally.",
+]

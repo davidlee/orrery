@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 28
+slug = "call-in-wm-contract"
+title = "call-in-wm runs a message once, in a manage sequence, and returns its outcome"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "call-in-wm runs its function on the WM thread inside a manage sequence, at most once, and returns its values or signals its error again in the caller. A call the caller has abandoned never runs."
+tags = []
+acceptance_criteria = [
+  "The caller receives the function's values; an error the function signals is signalled in the caller.",
+  "A call not started within its timeout signals no-answer, and the function never runs afterwards.",
+  "A pending call fails promptly with not-running when the WM stops.",
+  "Called on the WM thread, call-in-wm runs the function directly.",
+]

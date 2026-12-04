@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 30
+slug = "contained-steps"
+title = "A failing message or evaluation does not stop the manage sequence"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A message that signals an error, or a plan evaluation that fails, is reported and skipped; the rest of the manage sequence still runs."
+tags = []
+acceptance_criteria = [
+  "Of three messages where the second signals an error, the first and third run and one warning names the failure.",
+  "A rule that signals an error leaves the stored plan empty, is reported, and send focus still runs.",
+  "Every protocol event dispatch offers a skip-event restart.",
+]

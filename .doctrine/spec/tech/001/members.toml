@@ -1,3 +1,37 @@
+[[member]]
+requirement = "REQ-027"
+label = "FR-001"
+order = 1
+
+[[member]]
+requirement = "REQ-028"
+label = "FR-002"
+order = 2
+
+[[member]]
+requirement = "REQ-029"
+label = "NF-001"
+order = 3
+
+[[member]]
+requirement = "REQ-030"
+label = "NF-002"
+order = 4
+
+[[member]]
+requirement = "REQ-031"
+label = "NF-003"
+order = 5
+
+[[member]]
+requirement = "REQ-032"
+label = "NF-004"
+order = 6
+
+[[member]]
+requirement = "REQ-033"
+label = "NF-005"
+order = 7
 # Members — the requirements this spec is woven from.
 # Seeded empty; `spec req add` appends rows edit-preservingly:
 #   [[member]]

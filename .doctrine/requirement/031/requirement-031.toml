@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 31
+slug = "plan-names-live-windows"
+title = "The stored plan names only windows whose proxies are live"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "At every exit from a manage sequence, the stored plan names only windows whose proxies are live, because the render sequence sends a request for every window it names."
+tags = []
+acceptance_criteria = [
+  "Reaping empties the stored plan before it destroys the first window proxy.",
+  "replan empties the stored plan before evaluating, so a condition escaping evaluation leaves it empty.",
+  "Closing windows in any order never yields a request to a destroyed proxy.",
+]
