@@ -233,6 +233,36 @@ bind, these do not. Verify against the code before writing them down.
 - The Codex companion (`codex:ask --resume`) stalls when the user has
   the same Codex thread open in a terminal; ask before resuming.
 
+## Implementation run (2026-12-04, /super-orchestrator seat)
+
+Working plan: `orchestration.md` (charters A–E, worker table, per-phase
+pattern, risks, tripwires, standing facts). Charters point here and there
+instead of restating.
+
+Preflight:
+- Plan: design locked (run rev 74); plan reviews RV-015, RV-016 concluded;
+  phase sheets 01–08 materialised (stubs; each charter phase-plans them).
+- quotient probe: skipped. Workers are Anthropic only (user direction):
+  `capsule-worker` with a `model` override, Sonnet or Opus per
+  orchestration.md; a struggling Sonnet worker is replaced by Opus.
+- Background tasks: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset, so spawns
+  run in the background and notify. Spawn depth: unset (OK).
+- Permission mode: no `defaultMode` in settings; launch mode not visible.
+  In `default` mode child prompts stall the run.
+- Baseline (host): `direnv exec . just gate` green, 1016 checks, lint 0
+  warnings (~2 s); `direnv exec . just integration` 151 checks green
+  (~11 s).
+- Base revision for PHASE-08/VA-3: fd768057 (orchestration sketch; parent
+  14e63f85, last pre-implementation commit).
+- Other writers: uncommitted SL-005 design work in the working copy
+  (`.doctrine/slice/005/`, `.doctrine/knowledge/decision/035..038*`,
+  `.doctrine/backlog/idea/005*`, `.doctrine/backlog/improvement/029..031*`)
+  and the user's `AGENTS.md`. Never touch or commit them; commit only
+  named paths; `jj st` before each commit.
+
+## Autonomy log
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
