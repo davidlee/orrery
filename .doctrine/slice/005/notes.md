@@ -575,6 +575,30 @@ at the rect; *rules* order; tab-switch property over its own rule list,
   `tabbed` → deferred to PHASE-11 (README is foreign-dirty; charter G).
 - **verify-vt:** PHASE-01..04 all PASS.
 
+## PHASE-05 verification (charter C1, 2026-12-04)
+
+Commit `2ff39a69` (delta recorded `bfa993ea..2ff39a69`, one commit). Sheet
+decisions D1-D9 (struct; ring geometry as runs and corner legs; no step for
+zero-width/transparent, strips kept with an empty picture; colour by `eq`
+focus; order windows then top/bottom/left/right; origin via `align`; style
+from the plan only; literals reuse `plan-difference`).
+
+- **VA-1 (orchestrator re-run):** `just test` — 2558 checks, 0 fail
+  (PHASE-04 end 2509); lint 0 warnings. `just integration` — 162 checks,
+  0 fail. `just style-independence` — both suites passed. New tests seen:
+  suite `chrome` (18 tests in `t/chrome.lisp`). Expected pictures and
+  origins in the red tests checked by hand against D2.
+- **Negative controls** (fdefinition swaps, by name, restored; all failed as
+  required; suite `chrome` green after): focus colour inverted →
+  focused-colours test fails; corner legs dropped → two- and three-ring
+  tests fail; origins ignoring `size-of` → smaller-client and resize tests
+  fail; transparency check removed → transparent and empty-picture tests
+  fail; `*style*` read instead of the plan's style → plan's-style test fails.
+- **Workers:** red Sonnet (one pass; one defective assertion — `equal` on
+  two struct instances, which compares identity — orchestrator rewrote it to
+  compare forms); green Sonnet (one pass).
+- **verify-vt:** PHASE-01..05 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -596,3 +620,6 @@ at the rect; *rules* order; tab-switch property over its own rule list,
 - PHASE-04 · orchestrator fixed two defective red tests (unexported `integer-rect-p`; wrong expectation for a non-empty share-h root) · defective tests, not weakened ones · decided
 - PHASE-04 · review F-2 rejected: malformed `:bar-height` raises a type error like a rule's own error; evaluate-cell contains it · consistent with existing rule behaviour · decided
 - PHASE-04 · review F-6 (README omits `tabbed`) → PHASE-11 docs · README foreign-dirty · deferred (charter G)
+- PHASE-05 · D2: a ring crosses the top and bottom strips as a run plus two corner legs (up to three `:fill`s), reading EX-2's "one `:fill` per ring" as one band per ring · one rect per ring leaves corner notches or needs overpainting that misdraws non-opaque rings; DEC-038 gives the corners to top/bottom; the worked example (right outer ring of `a` from y = 27) needs the legs · decided, flag for audit (EX-2 wording)
+- PHASE-05 · D3: a strip whose rings all give no step is still returned, with an empty picture · it has area; focus changes then redraw rather than create · decided
+- PHASE-05 · orchestrator rewrote one red assertion (`equal` on struct instances) to compare chrome-item forms · defective test, not weakened · decided
