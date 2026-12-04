@@ -99,9 +99,14 @@ Disposed at run rev 24 as DEC-044: thin L0 bindings; `paint.lisp` and
 the prototype destroys the old buffer before the synced commit lands
 (`prototype/render.lisp:144`), contrary to its own comment; do not copy it.
 
+## inq-render-order settled (2026-12-04)
+
+Disposed at run rev 25 as DEC-045: prepare then emit; one emit function owns
+sync and commit; a failing item is skipped, warned and retried.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 24; frontier inq-render-order, inq-config, inq-ssd) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 25; frontier inq-config, inq-ssd, inq-governance, inq-verification) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -122,6 +127,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 24; frontier inq-render-or
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-render-order, inq-config, inq-ssd — open on the frontier; inq-governance, inq-verification blocked behind inq-render-order
+- inq-config, inq-ssd, inq-governance, inq-verification — the four left, all open
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

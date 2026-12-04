@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 45
+slug = "render-order-prepare-then-emit-failing-chrome-item-skipped-and-retried"
+title = "Render order and failure policy: prepare then emit; one function sends sync and commit; a failing chrome item is skipped, reported and retried"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "After sync_next_commit on a decoration or shell surface, a wl_surface.commit must follow before render_finish, or river raises no_commit and ends the connection (river XML). render always sends render_finish through unwind-protect, so a Lisp error between sync and commit would end the session. REQ-021: an error never takes the session down; the failing step is skipped and reported."
+choice = "A chrome draw has two steps. Prepare: allocate the buffer and paint the picture; fallible, and no sync has been sent. Emit: sync_next_commit, attach, damage, commit, sent by one function with no other work between them; it is the only place sync_next_commit is sent. In a render sequence the window operations go first, as today, then the chrome operations: destroy, create, move, draw. When preparing an item fails, that item is skipped with a warning and not recorded as live, so the next render retries it; other items proceed."
+alternatives = ["abandon all chrome operations for the render when one item fails", "mark a failed item so it is not retried until its desired value changes (no repeated warnings; one more piece of state)"]
+rationale = "Preparing first puts every fallible step before any sync exists, so the fatal window cannot open. Per-item skipping is REQ-021's wording and needs no state beyond the live table; repeated warnings for a persistent fault are a useful signal."
+consequences = ["a persistent fault warns on every render; a failed-item mark can be added if that proves noisy", "a skipped item shows its old content or is absent until a retry succeeds", "the headless test exercises tree edits and tab switches and checks the WM stays connected (inq-verification)", "REQ-021 needs no revision; this is how SL-005 meets it"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
