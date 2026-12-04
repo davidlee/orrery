@@ -63,7 +63,8 @@ testable without a compositor).
   `*rules*` (DEC-039).
 - **Configuration.** One `*style*` value (gap, padding, rings, bar height,
   tab colours, font) and a `set-style` command that requests a manage
-  sequence (DEC-047).
+  sequence (DEC-047). A colour is given as `#xRRGGBBAA`, `"#rrggbb"` or
+  `"#rrggbbaa"`.
 - **Container geometry in the plan.** The plan becomes a struct: window
   entries, container frames (rect, visibility, active child) and the style
   it was evaluated with (DEC-035, DEC-041). Chrome reads only the plan.
@@ -164,6 +165,14 @@ Coarse; design owns the exact set.
   commit with no fallible work between; the headless test covers it.
 - **Risk: CSD-only clients.** `use_ssd` has no effect on them; their title
   bar stays, and rings sit around it. Accepted (DEC-046).
+- **REQ-025 criterion 3 is revised, not met** (user, 2026-12-04). A bare
+  `overlay` left with one window stays a container with no visible sign.
+  `tabbed` meets the criterion with its one-tab bar. The revision is
+  written at reconcile, with ADR-004 §2 and §6, CPT-004 and PRD-001 §2
+  (design § Code impact, Governance).
+- **Risk: removing chrome a frame early.** River's destroy requests are
+  not rendering state. A surface on screen is unmapped by a synced empty
+  commit and destroyed in the next render (design § Drawing).
 - **Evidence and inference:** IDE-001 separates the prototype's observations
   from its inferences; design should treat the inferences as proposals.
 

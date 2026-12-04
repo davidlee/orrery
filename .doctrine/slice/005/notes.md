@@ -280,9 +280,23 @@ RV ledger exists for it, so dispositions are here.
   accepted. Invariant scoped to trees without `tabbed`; a reserved ring
   after an unreserved one is rejected (sec-03, sec-04).
 
+## Reviewing entered (2026-12-04)
+
+User: "codex reviewed the rest. we can advance to reviewing." Stage moved
+(rev 49). The pass ledger is RV-017; nothing is raised on it. No findings
+from Codex's second read (sec-05..11) were given to this session.
+
+- Scope updated for what the draft feedback settled: the REQ-025 revision,
+  the synced removal, the colour forms. Runbook review.scope is not yet
+  discharged; it completes when the pass is over.
+- Owed: the user's section reviews (11), the pass disposition
+  (conducted on RV-017, or waived with a reason), design acceptance; then
+  review.scope, review.selectors, review.passes; then the lock,
+  `doctrine slice status 5 plan`, and `/plan`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) · f18acbf5
+fresh-as-of: 2026-12-04 · design, drafting (reviewing, rev 49; RV-017 empty) · 54f4544e
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -304,5 +318,5 @@ fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) �
 
 ### Open
 - reconcile owes a REQ-025 criterion 3 revision (user ruling on F3) — see § Feedback on the draft
-- user read of the draft, then the move to reviewing
+- reviewing: section reviews, pass disposition, acceptance — see § Reviewing entered
 - IMP-029 — stable container ids (deferred)
