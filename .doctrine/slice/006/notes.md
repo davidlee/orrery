@@ -170,34 +170,40 @@ User rule from this exchange: no test may depend on the default config
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 43; RV-023 F-4..F-10 await Codex verify) · a4f43151
+fresh-as-of: 2026-12-04 · design reviewing (run dr-01a240a6… rev 45; RV-023 stale, F-4..F-10 answered, awaiting Codex verify) · 49898717
 
 ### Produced
 - design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
   Ctrl+g; DEC-055, DEC-056, DEC-059 annotated after the Codex warm-up)
+- design.md: nine sections (sec-01..sec-09), materialised rev 45; 23
+  design-target selectors; no code
+- RV-023 (design review pass): F-1..F-3 verified; F-4..F-10 answered
+- slice-006.md scope aligned with DEC-052..062 (review.scope)
 - research/research.md (gitignored runtime evidence; raw/ threads)
 - minted: RSK-005 — stuck key-eating mode; IMP-036 — tests independent of
   default config; ASM-001, ASM-002 (below)
 - IMP-002 resolved (fulfilled by SL-002)
-- design.md: nine sections (sec-01..sec-09), materialised rev 35; no code
 
 ### Learned
-- river holds queued keyboard input while a manage sequence is due (v0.5.2
-  Seat.zig:479-505); research X1 refuted (RV-023 F-8)
+- mem.fact.river.input-held-while-manage-due — river holds queued input
+  while a manage sequence is due; research X1 refuted (RV-023 F-8)
 - mem.fact.river.xkb-seat-eat-flag — eat flag semantics; stop drops a
   buffered cancel
 - user rule: no test depends on the default config (Claude memory
   tests-independent-of-default-config; IMP-036)
 - linking a record to the slice moves the governance edges and invalidates
   governance-confirmed; relate assumptions by citation, not link
+- user ruling on RV-023 F-4: stop proceeds even if the stop-time cancel
+  fails (§ Review pass RV-023 above)
 
 ### Open
-- draft inputs (Codex warm-up 3, 4; § Codex warm-up above): commit raises
-  the candidate in the live stored history; hidden-tab reveal for the
-  primary seat only
+- RV-023 F-4..F-10: Codex (raiser) to verify or contest; then raiser
+  re-concludes the pass (ledger reports it stale against current content)
+- runbook review.passes: notes statement after the last pass
+- section-reviewed (user) for sec-01..sec-09; review-disposed;
+  design-accepted; then the Locked exit (/design residue)
 - ASM-001 — wtype -m yields modifiers_update (first headless run)
 - ASM-002 — generated bindings-seat names (after a build)
 - DEC-060 — governance owed at reconcile (PRD-001, PRD-002 revisions;
-  SL-002 DEC-004/005/010 notes) and IMP-006 at close
-- harness: restarting orrery inside one river session for the DEC-062 test
-  (settle in drafting)
+  SL-002 DEC-004/005/010 notes, plus a DEC-056 note on X1) and IMP-006 at
+  close

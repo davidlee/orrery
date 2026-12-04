@@ -1,0 +1,58 @@
+memory_uid = "mem_01a240f9286d7cf3993056d6318aaad6"
+memory_key = "mem.fact.river.input-held-while-manage-due"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river holds queued keyboard input while a manage sequence is due"
+summary = "river processes queued keyboard input only while no manage sequence is due; a bound press, an eaten key or a watched modifier change schedules one, so the next key waits until the WM has reconciled"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/wm/bindings.lisp", "t/headless.lisp"]
+globs = []
+commands = []
+tags = ["river", "keybindings"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "877e8eddb95f2bd3adebc3970473063ffa9b8ab2"
+ref_name = ""
+checkout_state_id = "918e9523b414e46bc2fe650abf2b3b3d6660f741dd1f080a1ef53bf4ce117109"
+base_commit = "498987179db90ff30135eaca6046d190a2b75b25"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "citation"
+ref = "river v0.5.2 river/Seat.zig:479-505"
+
+[[source]]
+kind = "citation"
+ref = "river v0.5.2 river/XkbBinding.zig:138-145"
+
+[[source]]
+kind = "citation"
+ref = "river v0.5.2 river/KeyboardGroup.zig:339-343,406-421"
+
+[[source]]
+kind = "review"
+ref = "RV-023 F-8"
+
