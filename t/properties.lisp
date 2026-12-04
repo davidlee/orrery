@@ -373,7 +373,7 @@ independent of the tree structs and of tree-windows."
 (defparameter *conservation-area* (rect 0 0 1000 800)
   "The area the conservation property evaluates in.")
 
-(defun plan-windows (tree &optional (area *conservation-area*) history)
+(defun evaluated-windows (tree &optional (area *conservation-area*) history)
   "The windows of the plan of TREE in AREA, hidden entries included, in plan
 order. The one place that reads a plan's window ids."
   (mapcar #'car (evaluate tree area history)))
@@ -392,7 +392,7 @@ removes."
         for tree = (run-state-tree after)
         do (setf expected (windows-after expected edit))
         unless (and (same-windows-p (leaf-ids tree) expected)
-                    (same-windows-p (plan-windows tree) expected))
+                    (same-windows-p (evaluated-windows tree) expected))
           return (list edit (tree-form tree) expected)))
 
 (defun canonical-form-p (tree)
@@ -478,7 +478,7 @@ one and a nested one, ROOT-FORM bound to its literal."
               (history (gen-history)))
       (let ((tree (tree-of form)))
         (is (equal (tree-windows tree)
-                   (plan-windows tree area history)))))))
+                   (evaluated-windows tree area history)))))))
 
 ;;; An edit that changes nothing returns its input
 
