@@ -60,12 +60,13 @@ tabbed, half the time, a :bar-height of 0 to 40."
     (t '())))
 
 (defun gen-tree-literal (&key (rules *built-in-rules*) (max-depth 3)
-                          (max-children 4) (allow-empty t))
+                          (max-children 4) (allow-empty t)
+                          (weight #'random-weight))
   "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
-nested to MAX-DEPTH, up to MAX-CHILDREN children each, random positive weights,
-windows the distinct integers 0, 1, ... in order. With ALLOW-EMPTY, containers
-may have no children, so normalise has work; without it every container has
-at least one."
+nested to MAX-DEPTH, up to MAX-CHILDREN children each, positive weights from
+the thunk WEIGHT, windows the distinct integers 0, 1, ... in order. With
+ALLOW-EMPTY, containers may have no children, so normalise has work; without
+it every container has at least one."
   (lambda ()
     (let ((next-window 0))
       (labels ((container-form (depth)
@@ -78,7 +79,7 @@ at least one."
                  (let ((item (if (and (plusp depth) (chance-p 2))
                                  (container-form (1- depth))
                                  (prog1 next-window (incf next-window))))
-                       (weight (random-weight)))
+                       (weight (funcall weight)))
                    (if (= weight 1) item (list item weight)))))
         (container-form max-depth)))))
 
@@ -872,15 +873,19 @@ first share: it gave way to a bar above it."
                  (+ (rect-y reserve) before))))
           (placed-bars plan))))
 
-(defun top-on-seam-p (rect style seam)
-  "True when the border box of the window RECT under STYLE starts at SEAM."
-  (and (has-area-p rect) (= seam (rect-y (border-box rect style)))))
+(defun sliver-weight ()
+  "A weight from random-weight, or a third of the time 1/50 to 1/500, so that
+some tiles round to a few pixels: below a bar, a top inside its outer band
+(ISS-006)."
+  (if (chance-p 3) (/ 1 (random-between 50 500)) (random-weight)))
 
-(defun giving-way-window-p (plan)
-  "True when a window of PLAN with area has its border box top on the seam,
-reserve bottom plus the gap's first share, of a visible container entry whose
-reserve has area and whose container holds the window."
-  (let ((style (plan-style plan)))
+(defun window-top-under-bar-p (plan top-p)
+  "True when some window of PLAN with area, inside the container of a visible
+container entry whose reserve has area, has a border box top that TOP-P
+accepts. TOP-P takes the top, the bar's seam (reserve bottom plus the gap's
+first share) and the style's outer band."
+  (let* ((style (plan-style plan))
+         (band (outer-band style)))
     (loop for entry in (plan-containers plan)
           for reserve = (container-entry-reserve entry)
             thereis (and reserve (container-entry-visible-p entry)
@@ -890,10 +895,22 @@ reserve has area and whose container holds the window."
                            (loop for window in (tree-windows
                                                 (container-entry-container
                                                  entry))
-                                 thereis (top-on-seam-p
-                                          (placement-rect
-                                           (plan-placement plan window))
-                                          style seam)))))))
+                                 for rect = (placement-rect
+                                             (plan-placement plan window))
+                                 thereis (and (has-area-p rect)
+                                              (funcall top-p
+                                                       (rect-y (border-box
+                                                                rect style))
+                                                       seam band))))))))
+
+(defun top-on-seam-p (top seam band)
+  "True when TOP is SEAM."
+  (declare (ignore band))
+  (= top seam))
+
+(defun top-inside-band-p (top seam band)
+  "True when TOP lies below SEAM but inside the outer BAND under it."
+  (< seam top (+ seam band)))
 
 (test chrome-fills-do-not-overlap
   ;; reserved rings only, every client at its proposed size: the border boxes
@@ -902,8 +919,10 @@ reserve has area and whose container holds the window."
   (with-fixed-random-state
     (let ((trials-with-bars 0)
           (trials-with-giving-way 0)
+          (trials-with-top-inside-band 0)
           (trials-with-dropped-bar 0))
-      (for-all ((form (gen-tree-literal :rules *tabbed-rules*))
+      (for-all ((form (gen-tree-literal :rules *tabbed-rules*
+                                        :weight #'sliver-weight))
                 (area (gen-area))
                 (style (gen-chrome-style))
                 (history (gen-history)))
@@ -916,13 +935,17 @@ reserve has area and whose container holds the window."
           (when (find :bar chrome :key (lambda (item)
                                          (first (chrome-item-key item))))
             (incf trials-with-bars)
-            (when (giving-way-window-p plan)
+            (when (window-top-under-bar-p plan #'top-on-seam-p)
               (incf trials-with-giving-way))
+            (when (window-top-under-bar-p plan #'top-inside-band-p)
+              (incf trials-with-top-inside-band))
             (when (some-bar-dropped-p plan)
               (incf trials-with-dropped-bar)))))
       (is (plusp trials-with-bars) "no trial drew a tab bar")
       (is (plusp trials-with-giving-way)
           "no trial had a window under a bar's seam")
+      (is (plusp trials-with-top-inside-band)
+          "no trial had a window top inside a bar's outer band")
       (is (plusp trials-with-dropped-bar)
           "no trial had a bar give way to a bar above it"))))
 

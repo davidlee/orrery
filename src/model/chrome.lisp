@@ -100,14 +100,15 @@ STYLE's outer band."
 
 ;;; Placed bars: where each tab bar of a plan lies, and what gives way to it.
 ;;; A bar's seam is its reserve bottom plus the first gap share; it reaches
-;;; the outer band below it. A window or a bar inside the bar's container whose
-;;; top lies on the seam gives way: the bar paints that outer band.
+;;; the outer band below it, to its lower edge. A window or a bar inside the
+;;; bar's container whose top lies in that band gives way: the bar paints the
+;;; band, and what gives way starts showing at the lower edge (ISS-006).
 
 (defstruct (placed-bar (:copier nil))
   "Where a tab bar lies. ENTRY: the container entry it is drawn for. BOX: its
 screen box. DROP: how far below its reserve's top plus the first gap share it
-starts (the design's \"starts O lower\"): the outer band when it gives way to a
-bar above it, else 0."
+starts: down to the lower edge of a bar above it that it gives way to (the
+outer band when its top is on that bar's seam), else 0."
   (entry nil :read-only t)
   (box nil :read-only t)
   (drop 0 :read-only t))
@@ -122,25 +123,27 @@ depth. CONTAINER is not inside itself."
   (let ((reserve (container-entry-reserve entry)))
     (+ (rect-y reserve) (rect-height reserve) (gap-shares style))))
 
-(defun gives-way-p (item top bars style)
-  "True when ITEM, a window or a container whose top is on row TOP, lies
-inside the container of one of BARS, placed bars, and TOP is that bar's seam."
-  (some (lambda (bar)
-          (let ((entry (placed-bar-entry bar)))
-            (and (= top (bar-seam entry style))
-                 (inside-p item (container-entry-container entry)))))
-        bars))
+(defun giving-way-edge (item top bars style)
+  "The lower edge of the bar of BARS, placed bars, that ITEM gives way to, or
+nil. ITEM, a window or a container whose top is on row TOP, gives way to a bar
+when it lies inside the bar's container and TOP lies in the bar's outer band:
+from its seam to its lower edge, the seam plus STYLE's outer band."
+  (loop with band = (outer-band style)
+        for bar in bars
+        for entry = (placed-bar-entry bar)
+        for seam = (bar-seam entry style)
+        when (and (<= seam top) (< top (+ seam band))
+                  (inside-p item (container-entry-container entry)))
+          return (+ seam band)))
 
 (defun bar-drop (entry bars style)
-  "The drop of the bar of ENTRY under BARS, the placed bars drawn before it: the
-outer band when it gives way to one of them, else 0."
-  (let ((reserve (container-entry-reserve entry)))
-    (if (and reserve
-             (gives-way-p (container-entry-container entry)
-                          (+ (rect-y reserve) (gap-shares style))
-                          bars style))
-        (outer-band style)
-        0)))
+  "The drop of the bar of ENTRY under BARS, the placed bars drawn before it:
+down to the lower edge of the one it gives way to, else 0."
+  (let* ((reserve (container-entry-reserve entry))
+         (top (and reserve (+ (rect-y reserve) (gap-shares style))))
+         (edge (and top (giving-way-edge (container-entry-container entry)
+                                         top bars style))))
+    (if edge (- edge top) 0)))
 
 (defun bar-box (entry style drop)
   "The screen box of the bar of ENTRY starting DROP lower, or nil when there is
@@ -219,13 +222,12 @@ strip cuts each band of STYLE's outer band."
                    (clip-fills fills giving-way-box)
                    fills)))
 
-(defun window-ring-strips (window rect style focused-p size-of giving-way-p)
+(defun window-ring-strips (window rect style focused-p size-of bar-edge)
   "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
-origins follow the size the client reports through SIZE-OF. When GIVING-WAY-P
-the window gives way to a tab bar above it: its top strip keeps, of the outer
-band, only the rows of the inner ring."
+origins follow the size the client reports through SIZE-OF. BAR-EDGE is nil, or
+the lower edge of the tab bar above that the window gives way to: its top strip
+keeps, of the outer band, only the rows from that edge down."
   (let ((total (reduce #'+ (style-rings style) :key #'ring-width))
-        (inner (inner-ring-width style))
         (bands (ring-bands style focused-p))
         (size (list (rect-width rect) (rect-height rect))))
     (when (and (plusp total) (has-area-p rect))
@@ -239,8 +241,9 @@ band, only the rows of the inner ring."
                        :width width :height height
                        :picture (strip-fills
                                  edge total size bands style
-                                 (when giving-way-p
-                                   (list 0 (- total inner) width inner)))))))))
+                                 (when bar-edge
+                                   (let ((row (- bar-edge y)))
+                                     (list 0 row width (- height row)))))))))))
 
 (defun placed-ring-strips (plan size-of focused bars)
   "The ring strips of every window of PLAN with area, as RING-STRIPS gives
@@ -251,15 +254,16 @@ them, BARS being the placed bars of PLAN."
             for rect = (placement-rect placement)
             append (window-ring-strips
                     window rect style (eq window focused) size-of
-                    (gives-way-p window (rect-y (border-box rect style))
-                                 bars style))))))
+                    (giving-way-edge window (rect-y (border-box rect style))
+                                     bars style))))))
 
 (defun ring-strips (plan size-of focused)
   "The ring strips of every window of PLAN with area, hidden or not, as chrome
 items: per window, in plan order, the :top, :bottom, :left and :right strips.
 SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
 is the focused window or nil. The style is the plan's. A window whose border
-box top lies on the seam of a tab bar of a container holding it gives way."
+box top lies in the outer band below a tab bar of a container holding it gives
+way."
   (placed-ring-strips plan size-of focused (placed-bars plan)))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
@@ -268,8 +272,8 @@ box top lies on the seam of a tab bar of a container holding it gives way."
 
 (defun bar-ring-fills (bar style focused-p)
   "The ring steps of the placed bar BAR under STYLE: per reserved ring,
-outermost first, a top run, which a ring inside the band the bar dropped over
-has not, then a column down each side. In a bar too narrow for its rings the
+outermost first, a top run, less the rows of the band the bar dropped over,
+then a column down each side. In a bar too narrow for its rings the
 left columns stay left of the middle and the right ones right of it."
   (destructuring-bind (x y width height) (placed-bar-box bar)
     (declare (ignore x y))
@@ -284,9 +288,8 @@ left columns stay left of the middle and the right ones right of it."
           for top = (max 0 (+ (- e drop) w))
           when (< distance reserved)
             append (append
-                    (when (>= e drop)
-                      (fill-steps (list e (- e drop) (- width (* 2 e)) w)
-                                  colour bounds))
+                    (fill-steps (list e (- e drop) (- width (* 2 e)) w)
+                                colour bounds)
                     (fill-steps (list e top w (- height top))
                                 colour left-bounds)
                     (fill-steps (list (- width e w) top w (- height top))

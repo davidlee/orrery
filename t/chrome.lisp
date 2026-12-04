@@ -561,7 +561,7 @@ in COLUMN."
                  (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'a :top :focused 'c)))))
 
-;;; Giving way is for descendants on the seam
+;;; Giving way is for descendants whose top lies in the outer band
 
 (test a-window-outside-the-bars-container-does-not-give-way
   ;; The tabbed pane is (0 0 500 600): reserve (0 0 500 20), seam 25, bar
@@ -596,6 +596,41 @@ in COLUMN."
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
                  (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'a :top)))))
+
+;;; Inside the outer band (ISS-006): a's tile rounds to 1 px and has no area,
+;;; so what follows it starts at row 26, below the seam 25 but inside the
+;;; outer band (rows 25 and 26). It gives way to the bar's lower edge, 27.
+
+(test a-descendant-window-inside-the-outer-band-gives-way-to-the-bars-lower-edge
+  ;; b's border top 26; its top strip starts at screen 26, so the outer ring's
+  ;; run keeps only strip row 1 (screen 27); the legs and inner ring are below.
+  (let* ((style (barred-style))
+         (plan (barred-plan '(tabbed () (share-v () (a 1) (b 999)))
+                            :style style)))
+    (is (equal '(5 26 990 569) (border-box-form plan 'b style)))
+    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 1 990 1 #x222222ff)
+                 (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
+               (strip-picture plan 'b :top)))))
+
+(test a-nested-bar-inside-the-outer-band-starts-at-the-bars-lower-edge
+  ;; The inner reserve is (0 21 1000 20): planned top 26, so the bar drops 1
+  ;; to 27 and keeps its lower edge, 21 + 20 + 5 + 2 = 48: 21 high. Ring 2's
+  ;; run keeps one row; ring 1's run is at row 1; tabs from row R - 1 = 2.
+  (let* ((style (barred-style))
+         (plan (barred-plan '(tabbed () (share-v () (a 1)
+                                         ((tabbed () b c) 999)))
+                            :history '(b) :style style)))
+    (is-chrome
+     '(((:bar 1) (:screen 5 27) 990 21
+        ((:fill 0 0 990 1 #x222222ff) (:fill 0 1 2 20 #x222222ff)
+         (:fill 988 1 2 20 #x222222ff)
+         (:fill 2 1 986 1 #x111111ff) (:fill 2 2 1 19 #x111111ff)
+         (:fill 987 2 1 19 #x111111ff)
+         (:fill 3 2 492 19 #x00a000ff)
+         (:text "title of b" 8 2 482 19 #x00b000ff "Sans" 10)
+         (:fill 495 2 1 19 #x111111ff) (:fill 496 2 491 19 #x0000a0ff)
+         (:text "title of c" 501 2 481 19 #x0000b0ff "Sans" 10))))
+     (rest (bars-of plan)))))
 
 (test a-bar-outside-the-earlier-bars-container-does-not-give-way
   ;; the first tabbed pane is (0 0 500 600): seam 20 + 5 = 25. The second is
