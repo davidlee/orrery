@@ -376,6 +376,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   bars, giving way, desired-chrome, no-overlap property; ISS-006 filed
 - PHASE-07 (1a64303f): chrome-operations, cost-table tests,
   chrome-operations-converge
+- PHASE-08 (64d8d9a1): cairo and shm bindings, paint, argb32-stride,
+  painter tests; IMP-037 filed
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -704,6 +706,68 @@ operations as values, compared order-free; `chrome-frames` renamed).
   the origin and size.
 - **verify-vt:** PHASE-01..07 all PASS.
 
+## PHASE-08 verification (charter D1, 2026-12-05)
+
+Commit `64d8d9a1` (delta recorded, one commit). Sheet decisions D1-D14
+(binding names, C-name with `_` → `-`; `real-double` coercing type; C types
+off_t `:int64`, size_t `:size`; libcairo.so.2; paint order surface → status →
+clear → context → status → steps → status → flush, objects destroyed in
+`unwind-protect`; clear as a zero-word loop; colour channel / 255; text
+save/clip/baseline/restore; plain `error`; `paint` a wm test-hook export;
+`painted` helper with a #xDEADBEEF sentinel; shm smoke test).
+
+- **Scope:** `prepare-buffer`'s limits (positive sizes within cairo's limit;
+  stride and byte size within the pool's signed 32-bit args) are
+  PHASE-10/EX-2 by the plan of record (`src/wm/chrome.lisp`); the charter
+  listed them under PHASE-08. Carried to charter E.
+- **VA-1:** bindings read against EX-1: foreign functions, constants, the
+  private `font-extents` struct, one thin wrapper (`cairo-font-ascent-descent`,
+  two values) and the pure `map-failed-p`; `ftruncate`/`close` are
+  `%ftruncate`/`%close`; every cairo double goes through `real-double`
+  (compile- and run-time coercion). `grep -niE 'wl-|river|wayland'
+  src/wm/paint.lisp` → nothing.
+- **VA-2 (orchestrator re-run):** `just gate` — unit 2694 checks, 0 fail
+  (PHASE-07 end 2666); lint 0 warnings. `just integration` — 162 checks,
+  0 fail. `just style-independence` — both suites passed. New tests seen
+  (suite `paint`): fill-colours-exactly-its-rect, later-steps-cover-earlier-
+  ones, pixels-outside-every-step-are-transparent, text-changes-pixels-inside-
+  its-rect-and-none-outside, text-wider-than-its-rect-is-clipped-to-it,
+  text-clip-ends-with-its-step, unknown-step-signals, a-step-cairo-fails-
+  signals, size-cairo-refuses-signals-and-leaves-memory-untouched,
+  shared-memory-bindings-round-trip-a-painted-fill.
+- **Negative controls** (fdefinition swaps, by name, restored; all failed
+  as required; suite `paint` green after, 28 checks): no clear; surface
+  status ignored (size test: sentinel overwritten); final context status
+  ignored; unknown steps skipped; no clip; text drawn nowhere; fill one
+  pixel short; steps in reverse; `cairo-restore` a no-op (text clip leaks
+  into the next fill).
+- **The after-last-step status check is reachable:** a text step with a lone
+  surrogate (`(code-char #xD800)`) encodes to bytes cairo rejects
+  ("input string not valid UTF-8"); only the final check sees it.
+- **Workers:** red Sonnet (one pass); orchestrator moved the shm test's
+  `munmap` into the cleanup. Green Sonnet (one pass, gates green first run;
+  `eval-when` needed around `expand-to-foreign` for same-file `defcfun`s).
+  Review Opus (fresh; no blockers). Fixes Sonnet (F-2, F-5, F-7, F-8);
+  orchestrator wrote the F-1 and F-4 test changes and the final-status test.
+- **Review F-1..F-8:** F-1 (major: nothing tested that the text clip ends
+  with its step) accepted — test + control 9. F-2 accepted — `argb32-stride`
+  in paint.lisp, the one stride rule; paint's contract is
+  `(argb32-stride WIDTH)` × HEIGHT bytes. F-3 (a missing font family is
+  silently substituted by fontconfig) → IMP-037. F-4 accepted —
+  `painter-refusal` matches the error message's cause. F-5 accepted —
+  struct and slot names private to L0, `cairo-font-ascent-descent`
+  exported. F-6 (no errno for shm failures) → charter E (PHASE-10 decides
+  how its warning names the cause). F-7, F-8 accepted.
+- **For PHASE-10's applier:** `(paint picture pointer width height)` →
+  returns normally or signals (plain `error`); POINTER must hold
+  `(argb32-stride width)` × height bytes (a stride of −1 means cairo refuses
+  the width). Size the shm pool from `argb32-stride`; check
+  `stride × height` ≤ 2^31−1 (width 32767 → stride 131068). shm bindings
+  return −1 / MAP_FAILED (`map-failed-p`) with no errno; `munmap` and
+  `%close` return status codes. Constants: `+mfd-cloexec+`, `+prot-read+`,
+  `+prot-write+`, `+map-shared+`.
+- **verify-vt:** PHASE-01..08 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -738,3 +802,7 @@ operations as values, compared order-free; `chrome-frames` renamed).
 - PHASE-07 · orchestrator fixed the property's failure message (named the unused tree) and renamed test helper `chrome-frames` → `chrome-geometry` (retired term) · test touch-ups · decided
 - PHASE-07 · cost-table row 6 (tabbed container appearing first) also costs the wrapped window's strip moves/draws; test asserts them · design table understates; consistent with row 5's rule · decided, flag for audit (table wording)
 - seat · ISS-006 (tab bar overlaps an item whose top lies in its outer band) · user ruling 2026-12-05: wait for audit, "a case of 'let's not do that then'". The audit should prefer making a sub-band tile under a reserve impossible or harmless over rewording DEC-040. Charters don't touch the give-way rule · deferred
+- PHASE-08 · sheet D1-D14 (binding names and C types, paint's check/clear order, text placement, `painted` sentinel helper, shm smoke test) · design leaves shapes open · decided
+- PHASE-08 · prepare-buffer's limits stay in PHASE-10/EX-2 though the charter listed them under PHASE-08 · plan of record places prepare-buffer in chrome.lisp; PHASE-08 supplies `argb32-stride` and the shm bindings · decided (carried to charter E)
+- PHASE-08 · orchestrator added test `a-step-cairo-fails-signals` (lone surrogate → cairo UTF-8 error) and, from review, `text-clip-ends-with-its-step` and the cause-matching `painter-refusal`; moved the shm test's munmap into cleanup · strengthening tests, none weakened · decided
+- PHASE-08 · review F-1, F-2, F-4, F-5, F-7, F-8 accepted; F-3 → IMP-037; F-6 (errno) → PHASE-10 · /feedback · decided / deferred
