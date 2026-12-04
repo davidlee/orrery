@@ -66,3 +66,5 @@ modifiers added in on-release keymaps). User chose A (injected).
   scope (slice-006.md) and declared as inq-passthrough (rev 17,
   user-directed). It needs an opt-out of cancel injection (DEC-054
   consequence) and of key eating (inq-eating).
+- User follow-up: Escape and C-g both abort. DEC-054's default cancel keys
+  amended to ("Escape" "Ctrl+g").
