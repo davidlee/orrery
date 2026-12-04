@@ -280,6 +280,13 @@ Preflight:
 - PHASE-02 · no geometry needed for "delta as a fraction of that container's extent": trade-weight and the divider already work in the container's own shares · design § Resize: the climb · decided
 - PHASE-02 · review skipped (discretionary): small tabulated phase, every contract has a biting negative control · decided
 
+- PHASE-03 · entering an EMPTY container (only in non-canonical generated trees) makes the window its only child: `default-entry` answers `:last` when `entry-anchor` finds no child · red worker found the case; the design is silent; "entry is never nil" kept · decided
+- PHASE-03 · `handlers-agree-with-geometry` calls the rule function directly in a nominal rect (exact rationals) · design § Geometry is the test oracle names "the rule's own placement"; the evaluator's rounding is not involved, so no design gap (charter tripwire not triggered) · decided
+- PHASE-03 · guard test renamed `move-generator-includes-steps-enters-and-climbs` (orchestrator) · red worker named it `edge-move-…` · decided
+- PHASE-03 · `climb-answer` (one lineage climb, shared by resize and tree-move) and `with-item` live in tree.lisp · review F-4/F-5 · decided
+- PHASE-03 · generated moves name their window by index into the tree's windows at apply time (`(:move :nth K side . inputs)`); share of moves that change the tree 16%→31% flat, 35%→51% nested · review F-2, EX-5 "biased toward valid moves" · decided
+- PHASE-03 · fresh Opus review F-1..F-12: F-1 (no along-axis enter), F-2, F-3 (multi-level climb), F-4, F-5, F-7 (token-only test removed; `(tree-move ` now in `apply-move`), F-8 (empty-container tests), F-9..F-12 accepted and fixed; F-6 (entry-anchor repeats active-child; plan.lisp frozen) deferred to CHR-006 · /feedback on evidence · decided / deferred
+
 ## PHASE-01 verification (2026-12-04)
 
 - Commit bc9e5958 `feat(SL-004): PHASE-01 targets, lineage and positions (IMP-021)`; record-delta done.
@@ -300,6 +307,16 @@ Preflight:
 - `verify-vt 4`: PHASE-01 VT-1..4 and PHASE-02 VT-1..2 PASS.
 - Workers: Sonnet red tests (clean; added the generator guard unprompted); Sonnet green (clean, one pass).
 
+## PHASE-03 verification (2026-12-04)
+
+- Commit 1bd68eee `feat(SL-004): PHASE-03 direction handlers and directional move`; record-delta done.
+- Gates (host, after review fixes): `just test` 1470 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests ran by name (fiveam:run in a loaded image): `default-answers-follow-axis-trait`, `tree-move-worked-cases` (16 design rows), `handlers-agree-with-geometry`, `focused-window-stays-visible`, `move-generator-includes-steps-enters-and-climbs`, plus the edit-sequence properties now carrying moves.
+- Negative controls (fdefinition swaps, restored; all pass after): side-order ignoring the axis trait fails `default-answers-follow-axis-trait`; a step to the wrong neighbour fails `handlers-agree-with-geometry`; never entering fails the worked cases and the generator guard; tree-move without normalise fails `edits-keep-canonical-form`; a copy when unchanged fails `an-edit-that-changes-nothing-returns-its-input`; a climb that drops the window fails `windows-conserved`; active-child ignoring history fails `focused-window-stays-visible`. Reviewer: a flipped entry side passed everything before F-1's tests were added.
+- VA-1 (read): no handler calls `container-p` (only `take-step`, tree-move's own helper, does); no special variable; inputs passed unread to `entry-anchor`; the only descent is `entry-anchor` → `most-recent-child`, which the design prescribes.
+- `verify-vt 4`: PHASE-01 VT-1..4, PHASE-02 VT-1..2, PHASE-03 VT-1..2 PASS.
+- Workers: Sonnet red tests (clean; surfaced the empty-container case via a throwaway prototype); Opus green (clean, first run green); Opus fresh review (0 blocker, 2 major, 6 minor, 4 nit); Sonnet review fixes (clean).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -316,7 +333,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); next PHASE-03. Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); next PHASE-04 (charter C). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
