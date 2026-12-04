@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 48
+slug = "sl-005-verification-pure-painter-headless-human-no-test-depends-on-default-style"
+title = "SL-005 verification: pure tests and properties, painter pixel tests, one headless survival test, one human look; no test depends on the default style"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-005's decisions put layout, desired chrome and reconcile in pure functions (DEC-036, DEC-037, DEC-041, DEC-043); the painter needs cairo but no compositor (DEC-044); only the sync and commit pairing needs real river (DEC-045). The user prefers pure tests and a skinny end-to-end layer."
+choice = "Four levels. Pure tests and properties: layout with a style (insets, padding, reserved strip; a zero style reproduces today's plans; neighbouring border boxes exactly the inner gap apart; windows grown by their insets partition the padded area), desired-chrome (ring strips, bar pictures, labels), chrome-operations (every case), and a tab switch yielding the same size proposals. Painter tests: paint a picture into an in-memory cairo image and read pixels; fills exactly, text only as painted inside its rect and not outside. One headless river test: gaps and a tabbed container through tree edits and tab switches, the WM still connected. One human look at a live session. Stipulated by the user: no test may break when the default style is edited; every test supplies its own style."
+alternatives = ["also compare headless-river screenshots against stored images (brittle across fonts and river versions; needs a screenshot path)", "no painter tests (the picture interpreter verified only by eye)"]
+rationale = "Painter tests are cheap and cover the one new piece that is neither pure Lisp nor river. Stored images would cost more to maintain than the faults they catch. Tests that read the default style would turn a taste change into a test failure."
+consequences = ["test helpers build styles explicitly; none reads *style* or the default style's values", "what river composites is checked by eye, once (a VH criterion)", "the headless test is the REQ-021 evidence for chrome"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

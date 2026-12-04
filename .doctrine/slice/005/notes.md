@@ -115,9 +115,15 @@ list). User: "generally we don't want any SD".
 Disposed at run rev 27 as DEC-047: one `*style*` value and a `set-style`
 command that requests a manage sequence.
 
+## inq-verification settled (2026-12-04)
+
+Disposed at run rev 28 as DEC-048: four levels; user stipulation — "no
+tests must break if I edit the default styles", so every test supplies its
+own style.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 27; frontier inq-governance, inq-verification) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 28; frontier inq-governance, the last) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -138,6 +144,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 27; frontier inq-governanc
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-governance, inq-verification — the two left, both open
+- inq-governance — the last open question
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)
