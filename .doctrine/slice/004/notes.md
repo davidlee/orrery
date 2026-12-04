@@ -470,7 +470,7 @@ undeclared cell (RV-021 F-2).
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); PHASE-08 done (457718a3; VH-1 passed 2026-12-04). Audit RV-021 done; next /reconcile from its Reconciliation Brief (F-1 selector, F-3 governance REVs + SL-003 design, F-8 design § Reap; backlog moves for /close). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. README § Status fixed in audit (RV-021 F-4); `master-and-stack` is a helper, not a rule (IMP-035).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); PHASE-08 done (457718a3; VH-1 passed 2026-12-04). Audit RV-021 done. Pending (user, 2026-12-04): a code-quality review on a new code-review RV, with two blind Opus lanes (src, t) and one pi census, as in SL-003's RV-010 leg 1; close waits on its dispositions; fixes in files SL-005 targets are sequenced after SL-005. Next /reconcile from RV-021's Reconciliation Brief (F-1 selector, F-3 governance REVs + SL-003 design, F-8 design § Reap; backlog moves for /close). CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. README § Status fixed in audit (RV-021 F-4); `master-and-stack` is a helper, not a rule (IMP-035).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
