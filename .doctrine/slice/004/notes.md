@@ -273,6 +273,13 @@ Preflight:
 - PHASE-01 · fresh Opus review: F-1..F-8, F-10 accepted and fixed; F-9 (opaque error for a non-member anchor) tolerated, outside documented preconditions; F-11 (canonical property bites only from nested roots until PHASE-04 adds tree-group) noted; `literal-windows` sharing `weighted-form-p` with `tree-of` tolerated (literal syntax, not traversal) · /feedback on evidence · decided
 - PHASE-01 · `edit-container` no longer normalises when the target is an absent window (returns input eq; pinned by a test) · DEC-020 table "its input, eq"; review F-1 · decided
 
+- PHASE-02 · all six `rule-traits-*` readers become real orrery.model exports and join the facade · design § Code impact "the trait readers" read as all of them · decided
+- PHASE-02 · test helper `with-rule-traits` (t/tree-literal.lisp) binds a global rule's traits and restores them · trait tests on share-h must not leak; PHASE-03 reuses it · decided
+- PHASE-02 · `edge-move-climbs` replaces `edge-moves-keep-the-sum-and-the-floor` (flat + nested roots; one changed container wherever it sits; bystanders eq) plus guard `edge-move-generator-reaches-an-ancestor` · strictly stronger; the guard stops the property passing for want of climbs · decided
+- PHASE-02 · test renamed `rule-handler-of-master-stack-is-master-stack-move-edge` (orchestrator) · old name contained the substring `move-edge-handler`, which VA-1's grep must not find · decided
+- PHASE-02 · no geometry needed for "delta as a fraction of that container's extent": trade-weight and the divider already work in the container's own shares · design § Resize: the climb · decided
+- PHASE-02 · review skipped (discretionary): small tabulated phase, every contract has a biting negative control · decided
+
 ## PHASE-01 verification (2026-12-04)
 
 - Commit bc9e5958 `feat(SL-004): PHASE-01 targets, lineage and positions (IMP-021)`; record-delta done.
@@ -282,6 +289,16 @@ Preflight:
 - VA-1: grep of src/ and t/ finds no `update-container-of`, `update-child`, no nil-root call of `tree-set-rule`/`tree-set-param`/`tree-container-of`, no `(cons nil *window-pool*)`.
 - `verify-vt 4`: PHASE-01 VT-1..4 PASS (later phases FAIL/UNATTRIBUTABLE as expected).
 - Workers: Sonnet red tests (1 miss: t/rules.lisp nil row); Opus green (clean, flagged the miss); Opus fresh review (0 blocker/major, 5 minor, 6 nit); Sonnet review fixes (clean).
+
+## PHASE-02 verification (2026-12-04)
+
+- Commit 2bd722b4 `feat(SL-004): PHASE-02 rule handlers, single-sourced axis, resize climb`; record-delta done.
+- Gates (host): `just test` 1224 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests ran by name (fiveam:run in a loaded image): the rule-lookups, direction-handlers and resize-climb suites in t/rules.lisp, `edge-move-climbs`, `edge-move-generator-reaches-an-ancestor`, `replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan`.
+- Negative controls (fdefinition swaps, restored; all pass after): climb limited to the parent fails climb rows 1 and 4 and the generator guard; eq-answer passed up instead of stopping fails row 2; clamp without floor and a sum-breaking child-plus-weight each fail `edge-move-climbs`; replant copying everything fails `edge-move-climbs` (bystanders); share-h hard-coded horizontal fails the axis-trait test; old default-move-edge (container instead of nil) fails the nil rows.
+- VA-1: README reload section, project-orientation reload passage and facade docstring name `rule-traits` and `cell` and the one fresh image; grep of src/ and t/ finds no move-edge-handler, ignore-move-edge, edge-direction.
+- `verify-vt 4`: PHASE-01 VT-1..4 and PHASE-02 VT-1..2 PASS.
+- Workers: Sonnet red tests (clean; added the generator guard unprompted); Sonnet green (clean, one pass).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
@@ -299,7 +316,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); next PHASE-02. Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); next PHASE-03. Canonical-form property gains teeth from flat roots only once PHASE-04 adds tree-group (review F-11).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
