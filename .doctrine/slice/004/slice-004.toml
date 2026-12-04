@@ -23,10 +23,6 @@ selector = "src/commands/**"
 intent = "scope-relevant"
 
 [[selector]]
-selector = "src/session/keymaps.lisp"
-intent = "scope-relevant"
-
-[[selector]]
 selector = "src/packages.lisp"
 intent = "design-target"
 

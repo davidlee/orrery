@@ -206,7 +206,7 @@ bind, these do not. Verify against the code before writing them down.
   - Group weights: the notes' rule contradicts DEC-025 when the anchor's
     weight is not 1 (the hint's container holds target and newcomer at 1
     each). Drafted rule: an anchor with no sibling in the group gets
-    weight 1 inside. Open for the user.
+    weight 1 inside. The user agreed (2026-12-04, 'agreed').
   - `fresh-plan` rests on `plan-inputs` (wm.lisp) and `evaluate-cell`
     (cell.lisp).
 - Found: DEC-030 says 35 bindings; its own table gives 34. Listed in the
@@ -228,6 +228,6 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-DEC-026's group weight rule (drafted in design § Making containers; awaiting the user). DEC-030's count (34, not 35). The reconciliation
+DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
 RSK-001 (deferred). Auto-normalisation doubt (DEC-026, by use).

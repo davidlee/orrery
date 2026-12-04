@@ -534,9 +534,8 @@ The result is `children` with the anchor replaced by a child that holds
 
 ### Weights of a group
 
-> **Open for the user's review.** DEC-026 carries a weight rule as an
-> unreviewed proposal. This section drafts a corrected form of it; the
-> difference is stated below.
+Agreed by the user on 2026-12-04, in place of the unreviewed proposal
+that DEC-026 carries.
 
 A weight has meaning only among siblings (DEC-024). So:
 
@@ -1172,8 +1171,6 @@ Text this design makes stale, revised at reconciliation as in SL-003:
 
 ### Open items
 
-- **For the user's review in this draft:** the group weight rule
-  (§ Making containers → Weights of a group).
 - **Agent's choices not fixed by a decision,** each cheap to change:
   three handler slots, not one; `axis-step` in `rule.lisp`; the names
   `replant`, `plan-neighbour`, `fresh-plan`, `entry-anchor`, and the

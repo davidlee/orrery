@@ -98,48 +98,41 @@ Delivers REQ-025; the directional parts of REQ-014.
 
 ## Affected surface
 
-- `src/model/tree.lisp` — new edits; possibly a path/zipper helper for
-  edits that touch two containers.
-- `src/model/rule.lisp`, `src/model/builtin-rules.lisp` — axis metadata
-  read by directional move (IMP-026 touches the same traits).
-- `src/model/plan.lisp` or a new L1 file — directional focus over the plan.
-- `src/wm/cell.lisp` — the insertion hint; clearing it on removal.
-- `src/wm/wm.lisp`, `src/wm/seat.lisp` — adopt consumes the hint.
-- `src/commands/commands.lisp`, `src/session/keymaps.lisp` — commands and
-  default bindings.
-- `src/packages.lisp` — exports.
-- `t/` — unit and property tests; thin headless integration.
+As the design's code-impact table has it:
+
+- `src/model/tree.lisp` — the lineage, targets, positions, `tree-group`,
+  the hint's insert position.
+- `src/model/rule.lisp`, `src/model/builtin-rules.lisp` — handler traits,
+  the single-sourced axis, `master-stack`'s handlers.
+- `src/model/resize.lisp` — the edge-resize climb.
+- `src/model/direction.lisp` (new) — direction handlers, `tree-move`,
+  directional focus over a plan.
+- `src/wm/cell.lisp` — the insertion hint; plan evaluation without storing.
+- `src/wm/wm.lisp` — adopt consumes the hint; the on-demand plan.
+- `src/commands/commands.lisp` — commands and default bindings.
+- `src/packages.lisp`, `orrery.asd` — exports and components.
+- `t/` — unit and property tests; three headless tests.
+- `README.md`, `.doctrine/project-orientation.md`.
 
 ## Risks, assumptions and open questions
 
-- **Assumes SL-003 closes first.** It is in reconcile (REV-001 approved;
-  close pending). This slice builds on its tree and edit API; design
-  should read the code as it lands.
+- **SL-003 closed** on 2026-12-04; this slice builds on its code as landed.
 - **OQ-1 — directional focus here?** Answered 2026-12-04 (user): in
   scope.
 - **OQ-2 — fold IMP-021?** Answered 2026-12-04 (user): in scope, first
   phase.
 - **OQ-3 — IMP-026?** Answered 2026-12-04 (user): only single-sourcing
   `share-h` / `share-v` axis; the rest stays in the backlog.
-- **Insertion-hint semantics.** What rule the new container gets (by side:
-  right/left → `share-h`, below/above → `share-v`?); whether the hint
-  survives a focus change; what happens when the target's container
-  already has the hinted axis (insert beside, no new container — i3
-  behaviour). Research to compare i3 and sway.
-- **Entering a container** by directional move: where the window lands
-  in a parallel container (first or last by direction, i3) and what
-  happens in a perpendicular one (i3 descends into its focused child).
-  Design decides; research.md Thread 3.
-- **Edge resize across levels.** SL-003's edge move edits sibling weights
-  in one container. In a nested tree, the edge the user names may belong
-  to an ancestor (i3 walks up to the first ancestor with that axis).
-  Possibly in scope as part of "existing commands on nested trees"; design
-  decides.
-- **Focus after a move.** The moved window keeps focus; `overlay`'s active
-  child follows from the focus history. Confirm no edit leaves focus on a
-  window absent from the plan.
-- **Property-test generators** must produce valid nested trees and edit
-  sequences; SL-003's property tests are the precedent.
+- **Insertion-hint semantics.** Settled: DEC-025.
+- **Entering a container.** Settled: DEC-024 (one level; the near end
+  along the axis, the entry position across it).
+- **Edge resize across levels.** Settled, in scope: DEC-028.
+- **Focus after a move.** Settled in the design's verification section:
+  no edit removes a window; a named case and a property cover visibility.
+- **Property-test generators.** Settled: DEC-031.
+- **Carried:** RSK-001 (a zero-area window can hold focus), deferred
+  again (DEC-027). The hint's lifetime is revisited when hints can be
+  drawn (DEC-025).
 
 ## Verification intent
 
@@ -148,9 +141,10 @@ Delivers REQ-025; the directional parts of REQ-014.
   directional focus (strict pass, diagonal fallback, offscreen excluded).
 - Property tests over random edit sequences: canonical form holds; every
   window appears exactly once in tree and plan.
-- Headless integration, kept thin: split then open a window, and the new
-  window reports the expected size; move out of a container restores the
-  flat arrangement.
+- Headless integration, kept thin (DEC-031): split then open a window,
+  and the new window reports the expected size; move out of a container
+  gives the flat arrangement's sizes; a real key press reaches the
+  directional binding.
 - `just` test and lint gates green with zero warnings (POL-001).
 
 ## Summary
