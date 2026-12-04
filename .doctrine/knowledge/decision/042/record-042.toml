@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 42
+slug = "chrome-keys-ring-strips-by-window-and-edge-tab-bars-by-ordinal"
+title = "Chrome keys: ring strips by window and edge; tab bars by ordinal, the n-th visible bar in plan order"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Desired chrome must find its live surface after a tree edit. Ring strips belong to windows, a stable identity (DEC-038). Tab bars belong to containers, which keep no identity across tree edits (IMP-029 deferred). A chrome item is a complete value: anchor, size, picture (DEC-041)."
+choice = "A ring strip's key is its window and edge. A tab bar's key is its ordinal: the n-th visible bar in plan order. The live bars are a pool; a surface is created or destroyed only when the number of visible bars changes."
+alternatives = ["the container's path in the tree (a sibling shifting the path costs a destroy and a create)", "the windows the container holds (a window joining or leaving costs a destroy and a create)"]
+rationale = "Because an item is a complete value, the applier can make any live surface match any desired item by moving and redrawing it, so the key cannot affect correctness, only the work an edit causes. The ordinal claims no identity the model lacks and never destroys a surface for an edit that keeps the bar count. Path and window-set keys look like identity but each breaks on a common edit."
+consequences = ["a bar appearing or vanishing early in plan order makes each later bar move or redraw; bars are small and few", "the frame gains no identity field (DEC-035 left one open for this question)", "when IMP-029 lands the key becomes the container id and nothing else changes", "a later click-to-select maps a surface to its frame through the live table, not through the key"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"

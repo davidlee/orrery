@@ -1,0 +1,33 @@
+# IMP-033: Window rules: match a window by app-id, title or other attribute to set its style (rings, tab colours) and later other properties
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Raised by the user in SL-005 design (2026-12-04), as wanted "in time". DEC-037
+already anticipates it: rings come from style today; later window rules may
+set them per window.
+
+Constraints worked out in that session (agent analysis, not decisions):
+
+- Resolve a window's style once, at arrange, and publish it in the plan
+  (DEC-036, DEC-041: one reader of style). The evaluator takes a `style-of`
+  function from window to style, supplied by the WM layer, which holds the
+  rules and the window attributes; the model never reads app-id or title.
+- A plan-attached style may depend only on what changes with a manage
+  sequence. River follows `title` and `app_id` with one, so they qualify.
+  State that changes outside a manage sequence must be a variant inside the
+  style value, chosen at render, as active and inactive colours are.
+- A rule matched on title makes the plan depend on title. Today the plan is
+  recomputed in every manage sequence (`arrange`, `src/wm/wm.lisp`), so a
+  title change re-resolves the rule with no extra mechanism; if the plan is
+  ever cached across manage sequences, window attributes join its inputs.
+  A title-matched rule that changes a reserved ring width resizes the
+  window on a title change; that is the rule author's choice, but worth a
+  warning in the docs.
+- A window may be arranged before its first title or app-id arrives; the
+  rule then applies one manage sequence later.
+- Bar height is a container property and cannot come from a window rule;
+  a window rule can style that window's tab.
+- SL-005 keeps the door open by reading a window's style through one
+  accessor on the plan.

@@ -80,16 +80,24 @@ Disposed at run rev 21 as DEC-041: items carry an anchor and a picture; tab
 bars are shell surfaces; style is read from the plan (DEC-035's struct
 gains a style slot — owed in drafting).
 
+## inq-chrome-key settled (2026-12-04)
+
+Disposed at run rev 22 as DEC-042: ring strips keyed by window and edge; tab
+bars by ordinal (a pool). Drafting note from the user's side question on
+window rules (IMP-033): read a window's style through one accessor on the
+plan, so per-window style can later replace the single plan style.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 21; frontier inq-chrome-key, inq-config, inq-drawing, inq-ssd) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 22; frontier inq-reconcile, inq-config, inq-drawing, inq-ssd) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
   trait + style), DEC-037 (gaps, padding, ring stack; amended in-session),
   DEC-038 (ring strips on decoration surfaces)
 - backlog: IDE-005 (smart gaps), IMP-030 (fullscreen kinds), IMP-031
-  (panel-bar reservation), IMP-032 (tab stepping)
+  (panel-bar reservation), IMP-032 (tab stepping),
+  IMP-033 (window rules)
 - SL-005 scoped; OQ-1, OQ-2, OQ-3, OQ-5 answered (commits 9df77e9, d5eef78)
 - IDE-001 broadened: prototype, prior-art surveys (commits 3825aff, 90fecb1, 0f44adc)
 - minted: IMP-029 — stable container ids, deferred
@@ -102,6 +110,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 21; frontier inq-chrome-ke
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-chrome-key, inq-config, inq-drawing, inq-ssd — open on the frontier; 4 more blocked behind them
+- inq-reconcile, inq-config, inq-drawing, inq-ssd — open on the frontier; 3 more blocked behind them
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)
