@@ -42,9 +42,11 @@ grepping; Opus, or the seat, rules on each adaptation):
 
 1. **SL-005's unchanged-files check.** SL-005 asserts `src/wm/seat.lisp`,
    `src/wm/bindings.lisp` and `src/session/keymaps.lisp` unchanged since its
-   base revision. SL-006 changes all three, starting in PHASE-01. If SL-005's
-   PHASE-11 has not yet run that check, tell the user (or SL-005's seat) to
-   scope it to SL-005's own commits before charter A commits anything.
+   base revision. SL-006 changes all three, starting in PHASE-01. The user
+   will tell SL-005's seat to scope that check to SL-005's own commits
+   (2026-12-05). Before charter A commits, confirm it: SL-005's notes or
+   orchestration.md say so, or its PHASE-11 has already run the check. If
+   neither, ask the user.
 2. **`requests-sent`.** SL-005's PHASE-12 moves it to `t/fixtures.lisp` and
    makes it take the request functions to record. SL-006's PHASE-04/EX-6
    planned a move to a new `t/requests.lisp`. Use wherever SL-005 put it, and
