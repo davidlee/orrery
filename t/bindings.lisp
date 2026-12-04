@@ -287,3 +287,27 @@ Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
         (is (string= "" (typed-text file-a))
             "the fallback was the oldest window, not the most recent: ~S"
             (typed-text file-a))))))
+
+(test super-right-focuses-the-window-on-the-right-in-column-in-row
+  "In column-in-row, a ((b c)) d, Super+Right from b focuses d, the window on
+b's right in the plan; tree order would give c. Typed text shows the client
+side; the WM is watched only passively after the press."
+  (with-session (display)
+    (with-observer
+      (let* ((names '(a b c d))
+             (recordings (loop repeat (length names)
+                               collect (multiple-value-list (spawn-recording-window))))
+             (files (mapcar #'cons names (mapcar #'first recordings)))
+             (leaves (mapcar #'cons names (mapcar #'second recordings))))
+        (flet ((text (name) (typed-text (leaf name files))))
+          (in-wm-settled
+            (install-tree (named-form :column-in-row) leaves)
+            (focus-window (current-seat) (leaf 'b leaves)))
+          ;; Type only once the press's manage sequence has sent the focus.
+          (let ((count (observed-manage-count)))
+            (press display "Super+Right")
+            (is-true (await-manage-quiet count) "no manage sequence followed the press"))
+          (type-line display "m")
+          (await-text (leaf 'd files) "m")
+          (is (string= "" (text 'c)) "the text reached c, next in tree order: ~S" (text 'c))
+          (is (string= "" (text 'b)) "the text stayed with b: ~S" (text 'b)))))))

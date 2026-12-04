@@ -76,6 +76,62 @@ that changes them (RV-007 F-4)."
           (await-plan-sizes)
           (check-redefinition-applies rule 'share-v))))))
 
+;;; Directional commands: the tree they leave reaches the clients. Each test
+;;; sets up with IN-WM, waits for the WM to go quiet, then acts and watches
+;;; only the observer, so no manage sequence of its own can stand in for the
+;;; path under test.
+
+(defun named-windows (names)
+  "The current tree's windows in tree order, as LEAVES: (name . window) for
+each of NAMES."
+  (mapcar #'cons names (tree-windows (current-tree))))
+
+(test split-down-puts-the-next-window-below-the-focused-one
+  "With b focused in the row (a b), split-down hints that the next window goes
+below b: the spawned window c shares b's column. Without the hint it would go
+after b, as a third column."
+  (with-session ()
+    (with-observer
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (let* ((leaves (named-windows '(a b)))
+             (area (in-wm-settled
+                     (install-tree '(share-h () a b) leaves)
+                     (focus-window (current-seat) (leaf 'b leaves))
+                     (split-down)
+                     (wm-area *wm*))))
+        (spawn "foot")
+        (let* ((known (leaf-proxies leaves))
+               (proxies (acons 'c (or (await-new-proxy (mapcar #'cdr known))
+                                      (error "The new window never reported a size."))
+                               known))
+               (expected (literal-sizes '(share-h () a (share-v () b c)) proxies area))
+               (unhinted (literal-sizes '(share-h () a b c) proxies area)))
+          (is (not (equal expected unhinted)) "fixture: the hint changes no size")
+          (is-true (await-observed-sizes expected)
+                   "the windows never reported ~S" expected))))))
+
+(test move-right-takes-the-window-out-of-its-column
+  "Super+Shift+Right (move-right) takes c, last in the column (b c) of the row
+(a (b c)), out beside the column, which collapses to b: the row is flat."
+  (with-session (display)
+    (with-observer
+      (spawn-windows 3)
+      (await-plan-sizes)
+      (let* ((leaves (named-windows '(a b c)))
+             (area (in-wm-settled
+                     (install-tree '(share-h () a (share-v () b c)) leaves)
+                     (focus-window (current-seat) (leaf 'c leaves))
+                     (wm-area *wm*)))
+             (proxies (leaf-proxies leaves))
+             (column (literal-sizes '(share-h () a (share-v () b c)) proxies area))
+             (flat (literal-sizes '(share-h () a b c) proxies area)))
+        (is-true (await-observed-sizes column) "the column never reported ~S" column)
+        (is (not (equal column flat)) "fixture: the move changes no size")
+        (press display "Super+Shift+Right")
+        (is-true (await-observed-sizes flat)
+                 "after the move the windows never reported ~S" flat)))))
+
 (defun failing-on-children (count)
   "A rule that lays children out as share-h, but fails when it is given COUNT."
   (lambda (children params rect active)

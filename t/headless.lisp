@@ -178,11 +178,12 @@ every window has reported the size its entry gives it."
   (is-eventually (plan-sizes-reported-p)
                  "windows never reported the planned sizes"))
 
-(defun plan-sizes (plan)
-  "The size PLAN gives each window: ((proxy width height) ...) in plan order."
+(defun plan-sizes (plan &key (key #'window-proxy))
+  "The size PLAN gives each window: ((proxy width height) ...) in plan order.
+KEY names each window in the result; by default its proxy."
   (loop for (window . placed) in plan
         for rect = (placement-rect placed)
-        collect (list (window-proxy window) (rect-width rect) (rect-height rect))))
+        collect (list (funcall key window) (rect-width rect) (rect-height rect))))
 
 (defun sizes-under (tree area rule)
   "The sizes TREE's windows get in AREA with RULE at its root, as PLAN-SIZES
@@ -190,6 +191,36 @@ gives them. Pure: it reads nothing from the WM. It evaluates with an empty
 focus history and is meant for flat trees; overlay or nested trees can differ
 from what arrange computes."
   (plan-sizes (evaluate (tree-set-rule tree :root rule) area '())))
+
+;;; Tree literals over real windows: a named-tree form whose symbols stand
+;;; for windows, or for their proxies when predicting sizes. LEAVES is an
+;;; alist of (symbol . leaf).
+
+(defun leaf (name leaves)
+  "The leaf LEAVES gives NAME."
+  (cdr (assoc name leaves)))
+
+(defun literal-tree (form leaves)
+  "The tree the literal FORM builds, each symbol LEAVES names replaced by its
+leaf."
+  (tree-of (sublis leaves form)))
+
+(defun install-tree (form leaves)
+  "Make the current cell's tree the literal FORM over LEAVES, windows. On the
+WM thread, once every window LEAVES names is adopted: adoption would insert a
+window the literal holds a second time."
+  (edit-tree (current-cell) (constantly (literal-tree form leaves))))
+
+(defun literal-sizes (form leaves area)
+  "The sizes ((leaf width height) ...) the literal FORM over LEAVES gives each
+leaf in AREA. Pure: an empty focus history, so meant for trees without an
+overlay, as SIZES-UNDER."
+  (plan-sizes (evaluate (literal-tree form leaves) area '()) :key #'identity))
+
+(defun leaf-proxies (leaves)
+  "LEAVES, windows, with each window replaced by its proxy, as the observer
+keys sizes."
+  (loop for (name . window) in leaves collect (cons name (window-proxy window))))
 
 (defun wm-alive-p ()
   "True while orrery is running and river has not finished with it. Reads a
@@ -261,6 +292,14 @@ EXPECTED is that width and height."
 (defun await-observed-sizes (expected)
   "Wait passively until OBSERVED-SIZES-P holds for EXPECTED; true if it did."
   (wait-for (lambda () (observed-sizes-p expected))))
+
+(defun await-new-proxy (known)
+  "Wait passively until river reports a size for a window proxy not among
+KNOWN; return that proxy, or NIL if none came."
+  (wait-for (lambda ()
+              (observed (lambda (observer)
+                          (loop for proxy being the hash-keys of (observer-sizes observer)
+                                unless (member proxy known) return proxy))))))
 
 (defun observed-manage-count ()
   "How many manage sequences have finished since the observer was installed."
@@ -391,19 +430,22 @@ decides it."
   "How many recording windows this image has made, for unique file names.")
 
 (defun spawn-recording-window ()
-  "Spawn a foot running cat > FILE, and return FILE, which gets typed text."
+  "Spawn a foot running cat > FILE and wait until the current cell's tree holds
+its window. Return FILE, which gets typed text, and the window."
   (let ((file (merge-pathnames (format nil "window-~D.txt" (incf *recording-windows*))
                                *session-directory*))
-        (before (window-count)))
+        (before (tree-windows (current-tree))))
     (spawn (format nil "foot sh -c ~A"
                    (uiop:escape-shell-token
                     (format nil "cat > ~A"
                             (uiop:escape-shell-token
                              (uiop:native-namestring file))))))
-    (unless (wait-for (lambda () (> (window-count) before)))
-      (error "No recording window appeared: the WM still reports ~D window~:P."
-             before))
-    file))
+    (values file
+            (or (wait-for (lambda ()
+                            (find-if-not (lambda (window) (member window before))
+                                         (tree-windows (current-tree)))))
+                (error "No recording window appeared: the tree still holds ~D window~:P."
+                       (length before))))))
 
 (defun typed-text (file)
   "What has been typed into FILE so far, or \"\" when there is no file yet."
