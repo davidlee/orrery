@@ -338,3 +338,22 @@ One line per envelope decision: phase · what · why · tier.
 - gate0 · render-after-stop question handed to charter D · possible ISS-005-class exposure · deferred (to PHASE-05)
 - gate0 · `make-test-wm` gains `:manager`/`:xkb-bindings`; may absorb `chrome-test-wm` · EX-12; DRY · decided
 - gate0 · nine stale design line cites · locked design; reconcile owns it · deferred (reconcile)
+- PHASE-01 · D1-D7 ruled as proposed (sheet); `invalid-exit-rule` condition and reader added to orrery.model exports · precise `signals` in tests, mirrors invalid-key · decided
+- PHASE-01 · defkeymap takes a `(:release NAME…)` :exit literally and evaluates any other form · the design's example is unquoted, yet it says :exit is evaluated · decided (design clarification, for reconcile)
+- PHASE-01 · `empty-keymap` takes `&key exit cancel-p eats-p` (EXIT is a designator) so L4 defkeymap does not reach the private `%make-keymap` · first green used `orrery.model::%make-keymap` from orrery.session · decided
+- PHASE-01 · `lookup` and `keymap-options` test helpers moved to t/fixtures.lisp · shared by keymap and session tests · decided
+- PHASE-01 · two commits (3f31c315, d27dc001), delta recorded as the range · VT-1's `keymap-held` keyword was lost in the refactor; one test was added after green · decided
+
+## PHASE-01 verification (2026-12-05, charter A)
+
+Commits 3f31c315 (feature) and d27dc001 (test fix-up); delta recorded
+3f31c315~..d27dc001. Gates were re-run by the sub-orchestrator:
+`direnv exec . just test` 2940/2940, `just lint` 0 warnings, `just
+integration` 288/288. `doctrine slice verify-vt 6`: PHASE-01 VT-1 and
+VT-2 PASS. The phase sheet records each new test red before green (16
+tests). The exception is `empty-keymap-options-from-designator`, which was
+added after green for a VT keyword. Workers: one Sonnet capsule-worker
+drafted the sheets for both phases; a second wrote the red tests, green
+and refactor, and needed two corrective passes (cross-layer private
+constructor; a dropped VT keyword). No Opus.
+
