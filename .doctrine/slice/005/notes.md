@@ -303,6 +303,23 @@ on the ledger for `/plan`, not in the design. The findings await the
 raiser's verify. Codex's remark that the bare-overlay question is open
 refers to rev 46; the user settled it at rev 48.
 
+## Runbook review steps (2026-12-04)
+
+- review.scope: scope's verification bullet updated for F-2 and F-3
+  (three injection points, the exact-buffer release, the request-order
+  check). Nothing else in the scope contradicts or omits RV-017's repairs;
+  F-5's empty input region sits inside the pointer-input non-goal.
+- review.selectors: every path in sec-11's code-impact table is already a
+  `design-target` selector; no change.
+- review.passes: the STALE lamp on RV-017 is a warning, not a gate (doctrine
+  `envelope.rs`, `pass_stale`): the design changed after the pass opened,
+  as every fix does. A further pass would probe only the rev-50 repairs:
+  sec-08's cairo status checks and buffer-ownership cleanup table, sec-06's
+  bar clipping and descendant-only giving-way, sec-10's new cases. Codex's
+  verify of F-1, F-2, F-4..F-6 reads exactly those, so no further pass is
+  proposed unless that verify contests a repair. F-3 stays answered until
+  `slice phases` (instrument route).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design, reviewing (run rev 51; RV-017 F-1..F-6 answered, unverified) · 80e8d59e
