@@ -28,9 +28,9 @@ folder:
 
 The live code is the jj workspace `render-proto` (`.worktrees/render-proto`,
 change `nzkprmmm`, `proto/`), if it still exists. To run: apply the patch,
-then `CAIRO_LIB=<nix cairo>/lib/libcairo.so.2 PROTO_OUT=<dir>/ sbcl --load
-demo.lisp` with `CL_SOURCE_REGISTRY` as the justfile sets it
-(`nix build nixpkgs#cairo.out --print-out-paths` gives the cairo path).
+then, in the dev shell, `PROTO_OUT=<dir>/ sbcl --load demo.lisp` with
+`CL_SOURCE_REGISTRY` as the justfile sets it. Outside the dev shell, set
+`CAIRO_LIB` to a `libcairo.so.2`.
 
 ### Mechanisms (river-window-management-v1)
 
@@ -59,12 +59,15 @@ key changes; otherwise just `set_position` + `place_top` each render.
 - foot draws its own CSD title bar, because orrery never sends `use_ssd`.
   That is worth fixing regardless of chrome.
 - Shell surfaces sit anywhere through their node; cairo's toy text API renders
-  readable tab labels using the host fontconfig (shot 2).
+  readable tab labels in the placeholder font, Hasklug Nerd Font Propo
+  (shot 2).
 - `wl_compositor` and `wl_shm` bind on the same connection. The vendored
   binding passes fds. The core protocol package is
   `com.andrewsoutar.cl-wayland-client.protocol/wayland`, already loaded.
-- No new Lisp dependency. libcairo must be on the loader path: add `cairo` to
-  `nativeLibs` in flake.nix.
+- No new Lisp dependency. Infra done (2026-12-04): flake.nix puts `cairo`
+  in `nativeLibs` and sets `FONTCONFIG_FILE` to a fonts.conf holding
+  `nerd-fonts.hasklug`, so jails (no host fonts) render tab text the same as
+  the host does.
 - Footguns: `ftruncate` is a CL symbol (package lock), so bind it as
   `%ftruncate`. CFFI `:double` refuses integers, so use a coercing foreign
   type (`real-double` in render.lisp). A `defstruct` default constructor

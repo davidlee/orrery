@@ -179,7 +179,7 @@ sequence."
                (cairo-rectangle cr (+ x 6) 0 (- tab-width 12) height)
                (cairo-clip cr)
                (rgb cr #xebdbb2)
-               (cairo-select-font-face cr "sans-serif" 0 (if (eql i active) 1 0))
+               (cairo-select-font-face cr *tab-font* 0 (if (eql i active) 1 0))
                (cairo-set-font-size cr (* 0.6d0 height))
                (cairo-move-to cr (+ x 8) (* 0.72d0 height))
                (cairo-show-text cr (or title "?"))
@@ -212,6 +212,8 @@ sequence."
 ;;; rule, so the strip's rect is reconstructed below from the active tile.
 
 (defparameter *bar-height* 22)
+(defparameter *tab-font* "Hasklug Nerd Font Propo"
+  "Placeholder; the flake pins it via FONTCONFIG_FILE.")
 
 (defun tabbed (children params rect active)
   (overlay children params
