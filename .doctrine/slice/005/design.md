@@ -178,25 +178,52 @@ the only source of chrome sizes, colours and fonts.
   (font-size 0))       ; pixels
 ```
 
-Every slot is read-only. `(make-style)` is the **zero style**: no gap,
-no padding, no rings, no bar. A plan evaluated with it has the window
-entries today's evaluator gives. That is the regression guard for every
-existing layout test (DEC-037).
+`(make-style)` is the **zero style**: no gap, no padding, no rings, no
+bar. For a tree that uses only the rules that exist before this slice, a
+plan evaluated with it has the window entries today's evaluator gives.
+That is the regression guard for every existing layout test (DEC-037).
+`tabbed` is outside that guard: its `:bar-height` param reserves a strip
+under any style.
+
+**A style cannot change after it is made.** Every slot is read-only,
+and `make-ring`, `make-style` and `style-with` are the only ways to get
+a ring or a style. Each one checks its values and copies every list and
+string it is given, as `container` copies its children. The readers
+return the stored values, which are shared with the style and must not
+be modified. So a caller that later changes a list it passed in does
+not change the style, and the style a plan publishes is the style the
+plan was evaluated with.
+
+**Ring order.** Rings are listed innermost first, and every reserved
+ring comes before every unreserved one. A list with a reserved ring
+after an unreserved one is rejected: the reserved ring would lie outside
+the border box.
 
 **Value formats** (agent's proposal; no decision fixes them):
 
-- **A colour** is an integer `#xRRGGBBAA`, for example `#xd79921ff`. It
-  compares with `eql`, reads as a literal at the REPL and needs no
-  parser. Alpha 0 is transparent.
+- **A colour** is stored as an integer `#xRRGGBBAA`, which compares
+  with `eql`. Alpha 0 is transparent. Where a colour is given, three
+  forms are accepted (the second and third: user, 2026-12-04):
+
+  | form | example | alpha |
+  |---|---|---|
+  | integer `#xRRGGBBAA` | `#xd79921ff` | as given |
+  | string `"#rrggbb"` | `"#d79921"` | `ff` |
+  | string `"#rrggbbaa"` | `"#d7992180"` | as given |
+
+  The short form is a string because an integer cannot tell `#xRRGGBB`
+  from an `#xRRGGBBAA` with leading zeros. Hex digits may be in either
+  case. Any other value is an error.
 - **A font** is a family string and a size in pixels. Weight and slant
   are not configurable; labels use the regular face.
 - **Padding** is a list of four integers in the order top, right,
   bottom, left.
 
-**Derived values.** Layout reads only these two; colours, fonts and
+**Derived values.** Layout reads only the last two; colours, fonts and
 unreserved rings never affect a rect (DEC-037).
 
 ```lisp
+(colour designator) → integer                ; one of the three forms above, as #xRRGGBBAA
 (gap-shares style) → (values before after)   ; ⌊i/2⌋ and ⌈i/2⌉
 (reserved-width style) → integer             ; the sum of the reserved rings' widths
 ```
@@ -301,12 +328,18 @@ transparency and handlers): `reserve`, the name of a function.
 (reserve params rect style) → (values strip content)
 ```
 
-`rect` is the container's rect in exact rationals. `strip` and `content`
-partition it. The evaluator calls the function before the rule, gives
-the rule `content` in place of `rect`, and records `strip`, rounded edge
-by edge, in the container's frame. The strip and the children's tiles
-are rounded by the same function from one exact boundary, so they meet
-without a gap or an overlap.
+`rect` is the container's rect **after rounding**: the integer rect its
+frame records. `strip` and `content` are integer rects that partition
+it. The evaluator calls the function before the rule, gives the rule
+`content` in place of the container's rect, and records `strip` in the
+frame. The rule then works in exact rationals inside `content`, as
+today.
+
+A reserve is a whole number of pixels because it is cut from an integer
+rect. Were it cut from the exact rect, rounding could change its height:
+a 1-pixel strip from y = 100½ would round to rows 100–102, 2 pixels, and
+one from y = 101½ to no rows at all. A container without a reserve is
+not rounded first, so layouts without `tabbed` keep today's arithmetic.
 
 A reserve is not inset. The tab bar is drawn moved in by the gap share
 (§ Desired chrome), which is a drawing step and does not change the
@@ -329,8 +362,9 @@ gap wherever containers nest (DEC-036).
 `tabbed` places its children as `overlay` does and has `overlay`'s
 traits plus the reserve (DEC-039). The strip is the top of `rect`, as
 high as the container's `:bar-height` param, or the style's bar height
-when the param is unset. A rect lower than that is all strip: the
-content has no height and the children are hidden.
+when the param is unset. The bar height is therefore the exact height
+of the strip in pixels. A rect lower than that is all strip: the content
+has no height and the children are hidden.
 
 `*rules*` becomes `(master-stack share-h share-v overlay tabbed)`, so
 `cycle-rule` reaches it.
@@ -350,10 +384,18 @@ content has no height and the children are hidden.
 
 ### Invariants
 
-- The zero style gives today's window entries.
-- Each window rect grown by its insets is its tile; in a tree of
-  `share` rules the tiles partition the padded area exactly.
-- Neighbouring border boxes are exactly `i` apart.
+- The zero style gives today's window entries, for trees without
+  `tabbed`.
+- A window rect with area, grown by its insets, is its tile. A tile too
+  small for its insets gives a window rect without area, and growing
+  that does not give the tile back; such a window is hidden and has no
+  border box.
+- Tiles are not changed by the style: in a tree of `share` rules they
+  partition the padded area exactly, whatever the insets.
+- Two windows with area whose tiles share an edge have border boxes
+  exactly `i` apart across it.
+- A reserved strip is exactly as high as the bar height, or as high as
+  its container's rect when that is lower.
 - Layout depends on the style only through the padding, the inner gap,
   the reserved ring width and the bar height.
 
@@ -477,7 +519,9 @@ or not. River hides a hidden window's decorations with it (DEC-043).
 
 Let `T` be the sum of all ring widths, reserved or not. The **ring
 box** is the window rect grown by `T`; when no ring is unreserved it is
-the border box. The strips tile the ring box around the window rect:
+the border box. Reserved rings come first in a style (§ Style), so the
+reserved rings fill the border box exactly and the unreserved ones lie
+outside it. The strips tile the ring box around the window rect:
 
 ```
    ┌──────────────── top: full width, T high ─────────────────┐
@@ -754,6 +798,9 @@ chrome       ; key → chrome-surface, an EQUAL hash table: the live table
   buffer        ; the buffer it shows
   retired)      ; replaced buffers river has not released yet
 
+;; wm also gains
+unmapped     ; chrome-surfaces taken off screen, to be destroyed in the next render
+
 (defstruct buffer proxy pool fd pointer size released-p)
 ```
 
@@ -778,6 +825,8 @@ therefore splits a draw (DEC-045):
 (emit-buffer chrome-surface buffer width height)
 ;; attach, damage, sync_next_commit, commit: in that order, with
 ;; nothing else between. The only place sync_next_commit is sent.
+;; With no BUFFER it attaches none and sends no damage: the surface
+;; is unmapped when the commit takes effect.
 ```
 
 `emit-buffer` checks its arguments before the first request. The sync
@@ -792,10 +841,21 @@ their own, and only the commit may follow the sync.
 
 | operation | steps |
 |---|---|
-| `(:destroy key)` | destroy the role object, the node and the surface; free the buffers; drop the key |
+| `(:destroy key)` | unmap: emit with no buffer; drop the key; put the surface on the `unmapped` list |
 | `(:create item)` | prepare; create the surface and its role; place it; emit; record |
 | `(:move item)` | place it; record the item |
 | `(:draw item)` | prepare; place it; emit; retire the old buffer; record the item |
+
+**Removal is in two steps.** River's protocol makes a surface commit
+part of the frame only through `sync_next_commit`; the destroy requests
+are not rendering state and may take effect at once. A surface destroyed
+in a render sequence could therefore vanish one frame before the windows
+move, which REQ-022 forbids. So a surface that is on screen is first
+unmapped by a synced commit with no buffer, which takes effect with the
+rest of the frame. Its objects and buffers are destroyed at the start of
+the next render sequence's chrome step, when nothing shows them. If no
+render follows, they wait, unmapped; teardown destroys them. A surface
+that never committed a buffer is destroyed at once.
 
 "Place" is `set_offset` for a `(:window …)` anchor and `set_position` on
 the node for a `(:screen …)` anchor. "Record" stores the item in the
@@ -803,9 +863,9 @@ live table, and happens last: the table never claims content that was
 not committed.
 
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
-handler. When one fails, the applier warns, destroys that item's
-surface if it has one, and drops its key from the live table. Other
-operations proceed. The item is then absent, never stale or misplaced.
+handler. When one fails, the applier warns, removes that item's surface
+if it has one (unmapped in step with the frame, as any removal), and
+drops its key from the live table. Other operations proceed. The item is then absent, never stale or misplaced.
 The next render finds it desired and not live, and creates it. orrery
 does not request that render: in an idle session a failed item stays
 absent until something else causes a manage sequence. A fault that
@@ -857,14 +917,16 @@ sequenceDiagram
   W->>M: render-operations (stored plan)
   W->>R: show, hide, position, top
   W->>M: desired-chrome (stored plan), chrome-operations (live, desired)
-  W->>R: chrome: destroys, creates, moves, draws
+  W->>R: destroy the surfaces unmapped in the last render
+  W->>R: chrome: unmaps, creates, moves, draws
   W->>R: place_top for each live tab bar, in key order
   W->>R: render_finish
   Note over R: windows and chrome change in one frame
 ```
 
 1. The window operations, as today.
-2. The chrome operations, in the order `chrome-operations` gives them.
+2. The surfaces on the `unmapped` list are destroyed. Then the chrome
+   operations, in the order `chrome-operations` gives them.
 3. Every live tab bar is placed on top, in key order.
 
 **Stacking** (agent's proposal). From the bottom: windows, with the
@@ -876,7 +938,9 @@ because `(:top focused)` is.
 
 **Closed windows.** `reap-closed-windows` destroys a closed window's
 ring strips before it destroys the window's own objects, in the manage
-sequence. The next render then has nothing live for that window.
+sequence, without unmapping them first: river has already taken the
+window and its decorations off screen. The next render then has nothing
+live for that window.
 
 **Tab bars and the pointer.** A bar keeps the default input region. Its
 pointer events and river's `shell_surface_interaction` are ignored in
@@ -939,13 +1003,16 @@ inputs, so `arrange` and `fresh-plan` cannot disagree on the style.
 
 ```lisp
 (set-style :inner-gap 12 :padding '(6 6 6 6))
-(set-style :rings (list (make-ring :width 1 :active #x928374ff :inactive #x3c3836ff)
-                        (make-ring :width 2 :active #xd79921ff :inactive #x282828ff)))
+(set-style :rings (list (make-ring :width 1 :active "#928374" :inactive "#3c3836")
+                        (make-ring :width 2 :active #xd79921ff :inactive "#28282880")))
 ```
 
-It builds the changed copy with `style-with` first, in the caller's
-thread, so an invalid value is an error at the REPL and changes nothing.
-It then stores the copy as `bind` stores a keymap (`update-keymap`). While orrery runs, it stores the copy on the WM thread
+It first checks the changes in the caller's thread, by applying them to
+the zero style; validity depends on each value alone. So an invalid
+value is an error at the REPL and nothing is posted. It then applies the
+same changes to the current style **on the WM thread**, as `bind`
+updates a keymap (`update-keymap`). Two calls from two threads are thus
+merged one after the other, and neither is lost. While orrery runs, it stores the copy on the WM thread
 and the manage sequence that carries the call arranges with it, so the
 change shows at once. Before orrery runs it only stores the copy, so an
 init file uses the same call.
@@ -982,7 +1049,8 @@ their values. Editing the default style must break no test.
 |---|---|
 | leaf step | insets for even and odd gaps; reserved rings; an inset larger than the tile hides the window; a hidden tab has the visible tab's rect |
 | padding | positive, zero, negative; a negative padding that cancels the gap share |
-| reserve | `tabbed` strip and content; the `:bar-height` param overrides the style; a rect lower than the bar; an invalid reserve result gives the empty plan |
+| reserve | `tabbed` strip and content; the `:bar-height` param overrides the style, also under the zero style; a rect lower than the bar; a container whose exact rect starts at y = 100½ and one at 101½ each reserve exactly the bar height; an invalid reserve result gives the empty plan |
+| style values | the three colour forms give one integer; a malformed colour signals; a reserved ring after an unreserved one signals; changing a list after passing it to `make-style` or `style-with` leaves the style as it was |
 | frames | pre-order; rects; inherited visibility; active child; no frame for an empty root |
 | ring strips | sizes and pictures for one and several rings; focused and unfocused colours; a transparent or zero-width ring gives no step; a hidden window with area has strips, a zero-area window has none; offsets for a client that took a smaller size |
 | tab bars | rect from the strip; one, two and three tabs; the three states; labels of window and container children, with ` +N`; an empty label; a bar for one tab; no bar for a hidden frame |
@@ -990,17 +1058,22 @@ their values. Editing the default style must break no test.
 | keys | bar ordinals follow frame order |
 | `chrome-operations` | each row of § Reconcile's first table; order of the result; a title that changes only in case gives a draw |
 | `style-with` | each slot; an invalid value signals and returns nothing |
+| `set-style` | two changes to different slots, queued before the WM thread runs either, both take effect |
 
 ### Properties
 
-- **Zero style.** For generated trees, the window entries under the
-  zero style equal those of the evaluator before this slice. The
-  existing plan properties run under the zero style unchanged.
-- **Partition.** For generated `share` trees and styles, each window
-  rect grown by its insets is its tile, and the tiles partition the
-  padded area.
-- **Gap.** For generated `share` trees and styles, neighbouring border
-  boxes are exactly the inner gap apart.
+- **Zero style.** For generated trees without `tabbed`, the window
+  entries under the zero style equal those of the evaluator before this
+  slice. The existing plan properties run under the zero style
+  unchanged.
+- **Partition.** For generated `share` trees and styles, the window
+  entries under the style and under the zero style pair up: the
+  zero-style rect is the tile. Each styled window rect with area, grown
+  by its insets, equals its tile; each without area belongs to a tile
+  too small for the insets. The tiles partition the padded area.
+- **Gap.** For generated `share` trees and styles, any two windows with
+  area whose tiles share an edge have border boxes exactly the inner
+  gap apart across it.
 - **Tab switch.** For a generated tree with `tabbed` containers,
   changing the focus history changes no `:propose` operation.
 - **No overlap.** For generated trees and styles without unreserved
@@ -1030,12 +1103,19 @@ otherwise pass:
    replaced buffer**. The release is the witness: river sends it only
    for a buffer that was attached and committed.
 3. `prepare-buffer` is made to fail once. The item is absent from the
-   live table, the WM warns and stays connected.
+   live table, the WM warns and stays connected. Its surface is
+   unmapped in that render and destroyed in the next; river accepts
+   both, for a decoration and for a shell surface.
 4. A later render creates the item again, and a further release
    arrives.
 
 Stubbing out `emit-buffer` must fail the test at step 2. This test is
 the REQ-021 evidence for chrome.
+
+Not tested: that a removed surface and the window positions change in
+the same frame. That needs a frame captured while `render_finish` is
+held back, which DEC-048 ruled out with stored screenshots. The claim
+rests on the protocol text for `sync_next_commit`.
 
 ### Human check (one)
 
@@ -1055,7 +1135,7 @@ model use nothing above L0; `paint.lisp` names no Wayland symbol.
 
 | Path | Change |
 |---|---|
-| `src/model/style.lisp` | new: `ring`, `style`, `gap-shares`, `reserved-width`, `style-with` |
+| `src/model/style.lisp` | new: `ring`, `style`, `colour`, `gap-shares`, `reserved-width`, `style-with` |
 | `src/model/geometry.lisp` | add `inset-rect` |
 | `src/model/rule.lisp` | `rule-traits` gains `reserve`; add a reader for it |
 | `src/model/builtin-rules.lisp` | add `tabbed`, `tab-strip` and the `tabbed` traits |
@@ -1066,7 +1146,7 @@ model use nothing above L0; `paint.lisp` names no Wayland symbol.
 | `src/wm/paint.lisp` | new: `paint` |
 | `src/wm/chrome.lisp` | new: `chrome-surface`, `buffer`, `prepare-buffer`, `emit-buffer`, `apply-chrome`, `release-buffer`, destroying a window's chrome, destroying all chrome |
 | `src/wm/cell.lisp` | `*style*`, `default-style`; `tabbed` joins `*rules*`; the empty plan where `'()` stood; `evaluate-cell` and `replan` take a style |
-| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` destroys chrome first; `render` applies chrome and restacks the bars |
+| `src/wm/wm.lisp` | `window` gains `title` and `app-id`; `window-label`; `wm` gains `compositor`, `shm`, `chrome`, `unmapped`; `plan-inputs` answers the style; `use_ssd` at adoption; `reap-closed-windows` destroys chrome first; `render` applies chrome and restacks the bars |
 | `src/river/river.lisp` | adapters for `title`, `app_id` and `wl_buffer.release` |
 | `src/session/session.lisp` | bind `wl_compositor` and `wl_shm`; destroy chrome and the globals at teardown |
 | `src/commands/commands.lisp` | `set-style` |
@@ -1101,6 +1181,7 @@ authority for the difference (DEC-049).
 |---|---|
 | ADR-004 §2 | a rule may declare a `reserve` trait; a `tabbed` row; the evaluator takes a style and insets leaves; the `overlay` row is unchanged |
 | ADR-004 §6 and CPT-004 | the plan is a struct of window entries, frames and the style, against SL-004's revised text |
+| PRD-001 §2 | "an `overlay` container shows one child at a time under a tab bar": the bar belongs to `tabbed`; `overlay` has none (DEC-039) |
 
 Dated notes already stand on DEC-025, DEC-035, DEC-036, DEC-038,
 IDE-001 and IDE-004. REQ-021 is not revised.
@@ -1114,8 +1195,9 @@ IDE-001 and IDE-004. REQ-021 is not revised.
   (§ Desired chrome); tab bars stacked above every window (§ Drawing);
   the label of a window with no title (§ Windows).
 - **Inference to confirm in the headless test:** river releases a
-  replaced wl_shm buffer, and a buffer may be destroyed right after its
-  surface (§ Drawing, buffer ownership).
+  replaced wl_shm buffer; a buffer may be destroyed right after its
+  surface; a synced commit with no buffer unmaps a decoration, as the
+  prototype saw it unmap a shell surface (§ Drawing).
 - **Accepted risks:** clients with only client-side decoration keep
   their title bars (DEC-046). After a drawing fault an item can stay
   absent in an idle session (DEC-051). A window larger than its tile

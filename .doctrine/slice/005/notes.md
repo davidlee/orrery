@@ -246,6 +246,38 @@ design-target selectors recorded; runbook step draft.selectors discharged.
 - Not verified, stated as inference in sec-08: river releases a replaced
   wl_shm buffer; a buffer may be destroyed right after its surface.
 
+## Feedback on the draft: colour forms; Codex advisory review of sec-01..04 (2026-12-04)
+
+Integrated at rev 43-46. The review was advisory, pasted by the user; no
+RV ledger exists for it, so dispositions are here.
+
+- User: colours also accept `"#rrggbb"` (alpha ff). Agent's reading: the
+  short form is a string, since an integer cannot tell 6 digits from 8;
+  `"#rrggbbaa"` added for symmetry. Stored form stays the integer. sec-03.
+- F1 (chrome removal can show a partial frame): accepted on the protocol
+  text (destroy requests are not rendering state; verified in the river
+  XML). River's source was not read here. Repair: removal is a synced
+  commit with no buffer, objects destroyed in the next render (sec-08).
+  Refines how DEC-043's `:destroy` and DEC-051's "destroyed" are applied;
+  the operation set is unchanged. The proposed held-frame test is not
+  adopted (DEC-048 ruled out stored screenshots); sec-10 says the claim is
+  untested.
+- F2 (style mutable after publishing; lost update in `set-style`):
+  accepted. Constructors check and copy; `set-style` validates in the
+  caller's thread and merges on the WM thread (sec-03, sec-09).
+- F3 (bare one-child `overlay` against REQ-025 criterion 3): the conflict
+  is real (REQ-025 text read). DEC-039 and DEC-040 are user decisions that
+  accept a bare one-window overlay. OPEN: put to the user, revise REQ-025
+  or collapse bare singletons. PRD-001 §2's "overlay ... under a tab bar"
+  is added to the reconcile revisions either way (sec-11).
+- F4 (properties fail on clamped tiles; half-pixel reserves): accepted;
+  CL rounding reproduced. Properties restated over tiles and windows with
+  area; a reserve is cut from the container's rounded rect, so the bar
+  height is an exact pixel height (sec-04, sec-10).
+- F5 (zero-style invariant against `:bar-height`; interleaved rings):
+  accepted. Invariant scoped to trees without `tabbed`; a reserved ring
+  after an unreserved one is rejected (sec-03, sec-04).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) · f18acbf5
@@ -269,5 +301,6 @@ fresh-as-of: 2026-12-04 · design, drafting (all sections drafted, unreviewed) �
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- user read of the draft, then the move to reviewing — see § Drafting: all sections drafted
+- F3: REQ-025 criterion 3 against bare overlay, user ruling owed — see § Feedback on the draft
+- user read of the draft, then the move to reviewing
 - IMP-029 — stable container ids (deferred)
