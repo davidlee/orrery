@@ -9,3 +9,6 @@ A frame holds: its container (for reading rule, params and children within this 
 
 
 Note 2026-12-04 (later in the same design run): the plan struct gains a third slot, the style it was evaluated with (DEC-041). The frame gains no identity field: tab bars are keyed by ordinal (DEC-042).
+
+
+Note 2026-12-05 (SL-005 reconcile, RV-026 F-7, REV-005): terminology. The built plan calls a frame a *container entry* (`container-entry`, slot `plan-containers`); a container entry also records its reserve, or nil. Read "frame" above as container entry.

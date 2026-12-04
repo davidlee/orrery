@@ -37,9 +37,9 @@ In scope (this spec's requirements):
 - Key bindings, pointer move/resize of floating windows, spawning programs.
 - Configuration by a Lisp init file and live edits from a REPL.
 - Multiple outputs, hot-plug, and space reserved by panels.
-- Tabbed containers: an `overlay` container shows one child at a time under
-  a tab bar drawn by the WM; a container with one tab stays visibly a
-  container. Window chrome: borders marking focus, gaps between tiles, and
+- Tabbed containers: a `tabbed` container shows one child at a time under
+  a tab bar drawn by the WM, and with one tab it still shows its bar. An
+  `overlay` container shows one child at a time with no bar. Window chrome: borders marking focus, gaps between tiles, and
   server-side decorations.
 - A way for external programs to list state, invoke commands and follow
   state changes (bars, usage metrics).

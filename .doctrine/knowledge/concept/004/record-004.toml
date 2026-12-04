@@ -7,7 +7,7 @@ title = "Plan: the derived geometry of a cell"
 record_kind = "concept"
 status = "active"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 [facet]                         # currently empty; seeded for scaffold-order invariant

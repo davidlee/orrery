@@ -16,6 +16,6 @@ tags = []
 acceptance_criteria = [
   "A window can be split so that the next window opens beside or below it; a new container holding both is made only when the window's container has no place on that side.",
   "A window can be moved into a neighbouring container (one level), and out of its container to the nearest ancestor with a place beside it.",
-  "A container left empty disappears; no hidden, single-window container remains unless it is visibly one (for example a tabbed container with one tab).",
+  "A container left empty disappears. A single-window container remains only where its rule keeps it: a tabbed container with one tab shows its one-tab bar; a single-window overlay container may remain without a visible sign.",
   "Every window appears exactly once in its output's arrangement.",
 ]

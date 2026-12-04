@@ -124,3 +124,39 @@ offered as drive-bys; SL-005 took none, so CHR-012 is unchanged.
     (DEC-039).
   - Terminology notes on DEC-035, DEC-036 and DEC-041: frame, strip and
     anchor become the rev-61 terms (container entry, reserve, origin).
+
+## Reconciliation Outcome
+
+### Code landed
+- ISS-006 fix `01d16a58` (change `kypvumxw`) inserted between `9f7eb4f8`
+  and SL-006's first commit (user's choice, 2026-12-05); 11 descendants
+  rebased without conflict. Combined tip (SL-006 PHASE-02) green in the
+  `sl005-audit` workspace: unit 3004/0, lint 0 warnings, integration
+  288/0, style-independence passed. ISS-006 → resolved (fixed); workspace
+  `sl005-audit` forgotten (F-1).
+
+### Direct edits applied (user agreed 2026-12-05)
+- design.md § Desired chrome → "What is under a bar gives way": seam and
+  lower edge named; giving way over `[seam, seam + O)` (F-1, ISS-006).
+- Same paragraph: a zero-width inner ring separates nothing (F-5).
+- design.md § Ring strips, Picture: corner legs, up to three fills (F-4a).
+- Worked example: `a`'s top strip paints the leg on row 27 (F-4b).
+- Reconcile cost table, row 6: strip draws or moves as in row 5 (F-4c).
+- Overview "applier → live", § Applying operations and § Code impact:
+  writers through `record-chrome` and `unmap-chrome`; the surface holds its
+  item from creation, only `record-chrome` claims it (F-4d, F-4e).
+- Selector `justfile` (design-target) added; § Code impact row (F-2).
+  Conformance: 42 conformant, 0 undelivered.
+
+### REVs completed
+- REV-005 (`reconcile-sl-005`): done — ADR-004 §2 and §6, REQ-025
+  criterion 3, PRD-001 §2 (F-7). Knowledge records under the same
+  agreement: CPT-004 body; dated notes on DEC-035, DEC-036, DEC-041.
+  Rationale in revision-005.md.
+
+### Withdrawn / tolerated
+- F-3: foreign paths in recorded ranges tolerated (finding disposition).
+- F-6: duplication waits on IMP-017.
+- F-8: fixed during audit — RV-020 concluded as waived (no reconcile write).
+
+Reconcile pass complete — handoff to /close.

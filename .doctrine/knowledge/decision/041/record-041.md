@@ -6,3 +6,6 @@
 
 
 Note 2026-12-04 (Codex review of the inquiry, accepted): desired-chrome is (plan size-of title-of focused); size-of only places ring strips (DEC-050). Pictures are compared case-sensitively and structurally, not with EQUALP, which folds case in strings so a case-only title change would leave stale pixels.
+
+
+Note 2026-12-05 (SL-005 reconcile, RV-026 F-7, REV-005): terminology. An item's anchor is called its *origin*; a frame is a *container entry*; `title-of` is `label-of` (a window's label, a string). The signature as built is `(desired-chrome plan size-of label-of focused)`.
