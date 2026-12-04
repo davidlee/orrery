@@ -239,3 +239,31 @@ that a (:top w) must be last and the same on both sides."
         expected-top actual-top)
     (is (or (null actual-top) (eq :top (first (car (last actual)))))
         ":top is not last in ~S" actual)))
+
+;;; Chrome items as data
+
+(defun chrome-item-form (item)
+  "ITEM as (key origin width height picture)."
+  (list (chrome-item-key item) (chrome-item-origin item)
+        (chrome-item-width item) (chrome-item-height item)
+        (chrome-item-picture item)))
+
+(defun chrome-literal (items)
+  "ITEMS as a list of chrome item forms, in order: windows appear as
+themselves, so tests name them with symbols."
+  (mapcar #'chrome-item-form items))
+
+(defun chrome-difference (expected-forms actual-items)
+  "NIL when ACTUAL-ITEMS read as EXPECTED-FORMS, else (INDEX KEY EXPECTED-FORM
+ACTUAL-FORM) for the first position where they differ (see PLAN-DIFFERENCE)."
+  (plan-difference expected-forms (chrome-literal actual-items)))
+
+(defun is-chrome (expected-forms actual-items &optional reason)
+  "Check that ACTUAL-ITEMS read as EXPECTED-FORMS, chrome item forms in order.
+REASON, a string, is prepended to the failure message, which names the first
+item that differs."
+  (let ((difference (chrome-difference expected-forms actual-items)))
+    (is (null difference)
+        "~@[~A: ~]chrome differs at item ~D (~S): expected ~S, got ~S"
+        reason (first difference) (second difference)
+        (third difference) (fourth difference))))
