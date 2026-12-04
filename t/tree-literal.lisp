@@ -267,3 +267,39 @@ item that differs."
         "~@[~A: ~]chrome differs at item ~D (~S): expected ~S, got ~S"
         reason (first difference) (second difference)
         (third difference) (fourth difference))))
+
+;;; Chrome operations as data
+
+(defun operation-form (operation)
+  "OPERATION, (kind key) or (kind item), as (kind key) or (kind item-form): a
+chrome item reads as its form, a key as itself."
+  (destructuring-bind (kind payload) operation
+    (list kind (if (chrome-item-p payload)
+                   (chrome-item-form payload)
+                   payload))))
+
+(defun operations-literal (operations)
+  "OPERATIONS from CHROME-OPERATIONS as forms, in order: (:destroy key),
+\(:create form), (:move form), (:draw form), FORM a chrome item form."
+  (mapcar #'operation-form operations))
+
+(defun operation-keys (operations)
+  "OPERATIONS as (kind key) pairs, in order, whatever their payload."
+  (mapcar (lambda (operation)
+            (destructuring-bind (kind payload) operation
+              (list kind (if (chrome-item-p payload)
+                             (chrome-item-key payload)
+                             payload))))
+          operations))
+
+(defun is-chrome-operations (expected-forms actual-operations
+                             &optional reason)
+  "Check that ACTUAL-OPERATIONS read as EXPECTED-FORMS, operation forms in
+order (see OPERATIONS-LITERAL). REASON, a string, is prepended to the failure
+message, which names the first operation that differs."
+  (let ((difference (plan-difference expected-forms
+                                     (operations-literal actual-operations))))
+    (is (null difference)
+        "~@[~A: ~]operations differ at ~D (~S): expected ~S, got ~S"
+        reason (first difference) (second difference)
+        (third difference) (fourth difference))))

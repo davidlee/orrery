@@ -422,3 +422,36 @@ FOCUSED is the focused window or nil."
   (let ((bars (placed-bars plan)))
     (append (placed-ring-strips plan size-of focused bars)
             (placed-tab-bars plan label-of focused bars))))
+
+;;; Reconcile
+
+(defun chrome-item-in (key items)
+  "The item of ITEMS keyed KEY, or nil."
+  (find key items :key #'chrome-item-key :test #'equal))
+
+(defun same-chrome-content-p (a b)
+  "Whether chrome items A and B show the same picture at the same size."
+  (and (equal (chrome-item-width a) (chrome-item-width b))
+       (equal (chrome-item-height a) (chrome-item-height b))
+       (equal (chrome-item-picture a) (chrome-item-picture b))))
+
+(defun chrome-operations (live desired)
+  "Operations that turn the LIVE chrome items into the DESIRED ones, matched by
+key: (:destroy key) for each live key not desired, in LIVE's order; then
+(:create item) for each desired key not live; then (:move item) for each item
+whose origin alone differs; then (:draw item) for each whose width, height or
+picture differs, a draw carrying the origin too. The last three are in
+DESIRED's order, ITEM being the desired item. An item that matches needs no
+operation."
+  (let ((moves '()) (draws '()) (creates '()))
+    (dolist (item desired)
+      (let ((old (chrome-item-in (chrome-item-key item) live)))
+        (cond ((null old) (push (list :create item) creates))
+              ((not (same-chrome-content-p old item))
+               (push (list :draw item) draws))
+              ((not (equal (chrome-item-origin old) (chrome-item-origin item)))
+               (push (list :move item) moves)))))
+    (append (loop for old in live
+                  unless (chrome-item-in (chrome-item-key old) desired)
+                    collect (list :destroy (chrome-item-key old)))
+            (nreverse creates) (nreverse moves) (nreverse draws))))

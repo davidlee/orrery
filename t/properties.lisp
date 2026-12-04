@@ -926,6 +926,102 @@ reserve has area and whose container holds the window."
       (is (plusp trials-with-dropped-bar)
           "no trial had a bar give way to a bar above it"))))
 
+;;; Reconcile converges: live chrome plus the operations is desired chrome
+
+(defun applied-chrome (live operations)
+  "The chrome items LIVE after OPERATIONS, applied as values in order:
+:destroy removes the item with that key, :create adds an item, :move and :draw
+replace the item with their item's key."
+  (let ((items (copy-list live)))
+    (dolist (operation operations items)
+      (destructuring-bind (kind payload) operation
+        (ecase kind
+          (:destroy (setf items (remove payload items :key #'chrome-item-key
+                                                      :test #'equal)))
+          (:create (setf items (append items (list payload))))
+          ((:move :draw)
+           (setf items (substitute payload (chrome-item-key payload) items
+                                   :key #'chrome-item-key :test #'equal))))))))
+
+(defun chrome-sets-differ-p (one other)
+  "True when the chrome items ONE and OTHER do not read as the same set of item
+forms: order does not matter, as the operations carry no order for the screen."
+  (let ((one-forms (chrome-literal one))
+        (other-forms (chrome-literal other)))
+    (or (multiset-remove other-forms one-forms)
+        (multiset-remove one-forms other-forms))))
+
+(defun random-label-function ()
+  "A label function of windows: \"w\" and the window; for one window of the pool
+0..15 it differs, in its case only or in its wording."
+  (let ((target (random-between 0 15))
+        (case-only-p (chance-p 2)))
+    (lambda (window)
+      (cond ((not (eql window target)) (format nil "w~A" window))
+            (case-only-p (format nil "W~A" window))
+            (t (format nil "renamed ~A" window))))))
+
+(defun random-size-reporter (plan)
+  "A size-of function for PLAN: every client takes its proposed size, but, when
+chance has it, one window of PLAN takes half of it (at least 1 x 1)."
+  (let ((reports (when (and (plan-windows plan) (chance-p 2))
+                   (let* ((window (car (alexandria:random-elt
+                                        (plan-windows plan))))
+                          (rect (placement-rect (plan-placement plan window))))
+                     (list (list window
+                                 (max 1 (floor (rect-width rect) 2))
+                                 (max 1 (floor (rect-height rect) 2))))))))
+    (apply #'reported-sizes plan reports)))
+
+(defun operation-kinds (operations)
+  "The distinct kinds of OPERATIONS."
+  (remove-duplicates (mapcar #'first operations)))
+
+(test chrome-operations-converge
+  ;; LIVE and DESIRED are the chrome of two plans: one tree or, a third of the
+  ;; time, a second one over the same window pool, in the same area and style;
+  ;; two histories (focus and active tabs); two label functions; two size
+  ;; reporters. Keys appear and vanish with the trees and the histories,
+  ;; origins move with the reporters, pictures with focus and labels.
+  (with-fixed-random-state
+    (let ((trials-with-destroy 0) (trials-with-create 0)
+          (trials-with-move 0) (trials-with-draw 0))
+      (for-all ((form-a (gen-tree-literal :rules *tabbed-rules*))
+                (form-b (gen-tree-literal :rules *tabbed-rules*))
+                (area (gen-area))
+                (style (gen-chrome-style))
+                (history-a (gen-history))
+                (history-b (gen-history)))
+        (let* ((plan-a (evaluate (tree-of form-a) area history-a style))
+               (history (if (chance-p 3) history-a history-b))
+               (form (if (chance-p 3) form-b form-a))
+               (plan-b (evaluate (tree-of form) area history style))
+               (live (desired-chrome plan-a (random-size-reporter plan-a)
+                                     (random-label-function)
+                                     (first history-a)))
+               (desired (desired-chrome plan-b (random-size-reporter plan-b)
+                                        (random-label-function)
+                                        (first history)))
+               (operations (chrome-operations live desired))
+               (kinds (operation-kinds operations)))
+          (is (null (chrome-operations desired desired))
+              "operations on desired chrome itself: ~S"
+              (operations-literal (chrome-operations desired desired)))
+          (is (not (chrome-sets-differ-p (applied-chrome live operations)
+                                         desired))
+              "the tree ~S, history ~S, to the tree ~S, history ~S, in ~S ~
+               under ~S: operations ~S do not give desired chrome"
+              form-a history-a form history area style
+              (operations-literal operations))
+          (when (member :destroy kinds) (incf trials-with-destroy))
+          (when (member :create kinds) (incf trials-with-create))
+          (when (member :move kinds) (incf trials-with-move))
+          (when (member :draw kinds) (incf trials-with-draw))))
+      (is (plusp trials-with-destroy) "no trial destroyed an item")
+      (is (plusp trials-with-create) "no trial created an item")
+      (is (plusp trials-with-move) "no trial moved an item")
+      (is (plusp trials-with-draw) "no trial drew an item"))))
+
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 
 (defun shares (weights)

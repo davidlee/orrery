@@ -391,7 +391,7 @@ rings: a top run, a left and a right column each): separators, fills, texts."
                             (plan-placement plan (second key)))))))
              items))
 
-(defun chrome-frames (items)
+(defun chrome-geometry (items)
   "ITEMS as (key origin width height) forms, without their pictures."
   (mapcar (lambda (form) (subseq form 0 4)) (chrome-literal items)))
 
@@ -575,7 +575,7 @@ in COLUMN."
     (is (equal '(nil (0 0 500 20) nil) (reserve-form plan)))
     (is (equal '(505 25 490 570) (border-box-form plan 'c style)))
     (is (equal '(5 25 490 570) (border-box-form plan 'a style)))
-    (is (equal '(((:bar 0) (:screen 5 5) 490 22)) (chrome-frames
+    (is (equal '(((:bar 0) (:screen 5 5) 490 22)) (chrome-geometry
                                                    (bars-of plan))))
     (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
@@ -607,7 +607,7 @@ in COLUMN."
                              (share-v () (x 1) ((tabbed () c) 29))))))
     (is (equal '(((:bar 0) (:screen 5 5) 490 22)
                  ((:bar 1) (:screen 505 25) 490 22))
-               (chrome-frames (bars-of plan))))
+               (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 0 0 490 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
                  (:fill 488 2 2 20 #x222222ff))
                (subseq (bar-picture plan 1) 0 3)))))
@@ -658,7 +658,7 @@ in COLUMN."
       (is (equal '(t nil t) (mapcar #'container-entry-visible-p
                                     (plan-containers plan))))
       (is (equal '(nil (0 0 1000 20) (0 0 1000 20)) (reserve-form plan)))
-      (is (equal '(((:bar 0) (:screen 5 5) 990 22)) (chrome-frames
+      (is (equal '(((:bar 0) (:screen 5 5) 990 22)) (chrome-geometry
                                                      (bars-of plan))))
       (is (equal '("title of c" "title of d") (tab-texts plan 0))))
     ;; by default the first child is active: its bar is bar 0
@@ -671,7 +671,7 @@ in COLUMN."
   (let ((plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d)))))
     (is (equal '(((:bar 0) (:screen 5 5) 490 22)
                  ((:bar 1) (:screen 505 5) 490 22))
-               (chrome-frames (bars-of plan))))
+               (chrome-geometry (bars-of plan))))
     (is (equal '("title of a" "title of b") (tab-texts plan 0)))
     (is (equal '("title of c" "title of d") (tab-texts plan 1)))))
 
@@ -686,7 +686,7 @@ in COLUMN."
   (let ((plan (barred-plan '(tabbed () a) :area *odd-area*
                                           :style (barred-style :font-size 13))))
     (is (equal '(((:bar 0) (:screen 5 5) 991 22))
-               (chrome-frames (tab-bars plan (constantly "") nil))))
+               (chrome-geometry (tab-bars plan (constantly "") nil))))
     (is (equal '((:fill 3 3 985 19 #x00a000ff)
                  (:text "" 9 3 973 19 #x00b000ff "Sans" 13))
                (nthcdr 6 (chrome-item-picture
@@ -791,7 +791,7 @@ in COLUMN."
   ;; - 4 = 2 wide; columns from y 3 (19 high) at x 2 and 6 - 3 = 3.
   (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 16 600))))
     (is (equal '(((:bar 0) (:screen 5 5) 6 22))
-               (chrome-frames (bars-of plan))))
+               (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 0 0 6 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
                  (:fill 4 2 2 20 #x222222ff)
                  (:fill 2 2 2 1 #x111111ff) (:fill 2 3 1 19 #x111111ff)
@@ -809,7 +809,7 @@ in COLUMN."
                                    :rings '((3 #xa1a1a1ff #x111111ff)
                                             (2 #xa2a2a2ff #x222222ff))))))
     (is (equal '(((:bar 0) (:screen 5 5) 13 22))
-               (chrome-frames (bars-of plan))))
+               (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 5 5 1 17 #x00a000ff) (:fill 6 5 2 17 #x111111ff))
                (tab-steps plan)))))
 
@@ -883,3 +883,251 @@ in COLUMN."
          (other (test-style :inner-gap 99 :rings '((9 1 1)) :bar-height 3)))
     (is-chrome expected (let ((*style* other))
                           (desired-chrome plan size-of #'title-of 'a)))))
+
+;;; Reconcile (design § Reconcile)
+
+(defun sample-item (key &key (origin (list :screen 0 0)) (width 10) (height 4)
+                          (picture (list (list :fill 0 0 10 4 #xff0000ff))))
+  "A chrome item of KEY whose other parts are fresh values unless given."
+  (make-chrome-item :key key :origin origin :width width :height height
+                    :picture picture))
+
+(test a-live-item-that-is-not-desired-is-destroyed
+  (let ((old (sample-item '(:bar 0))))
+    (is-chrome-operations '((:destroy (:bar 0)))
+                          (chrome-operations (list old) '()))))
+
+(test a-desired-item-that-is-not-live-is-created
+  (let ((new (sample-item '(:bar 0))))
+    (is-chrome-operations `((:create ,(chrome-item-form new)))
+                          (chrome-operations '() (list new)))))
+
+(test a-differing-width-height-or-picture-gives-a-draw
+  ;; each of the three on its own, the origin the same
+  (let ((live (sample-item '(:bar 0))))
+    (dolist (desired (list (sample-item '(:bar 0) :width 11)
+                           (sample-item '(:bar 0) :height 5)
+                           (sample-item '(:bar 0)
+                                        :picture (list (list :fill 0 0 10 4
+                                                             #x00ff00ff)))))
+      (is-chrome-operations `((:draw ,(chrome-item-form desired)))
+                            (chrome-operations (list live) (list desired))))))
+
+(test a-draw-carries-the-desired-origin-when-origin-and-content-differ
+  (let ((live (sample-item '(:bar 0)))
+        (desired (sample-item '(:bar 0) :origin (list :screen 7 9) :width 11)))
+    (is-chrome-operations `((:draw ((:bar 0) (:screen 7 9) 11 4
+                                    ((:fill 0 0 10 4 #xff0000ff)))))
+                          (chrome-operations (list live) (list desired)))))
+
+(test a-differing-origin-alone-gives-a-move
+  (let ((live (sample-item '(:ring 5 :top) :origin (list :window 5 -3 -3)))
+        (desired (sample-item '(:ring 5 :top)
+                              :origin (list :window 5 -3 -4))))
+    (is-chrome-operations `((:move ((:ring 5 :top) (:window 5 -3 -4) 10 4
+                                    ((:fill 0 0 10 4 #xff0000ff)))))
+                          (chrome-operations (list live) (list desired)))))
+
+(test distinct-items-equal-by-parts-give-nothing
+  (let ((live (sample-item '(:ring 5 :top)
+                           :origin (list :window 5 -3 -3)
+                           :picture (list (list :fill 0 0 10 4 #xff0000ff)
+                                          (list :text (copy-seq "abc") 0 0 10 4
+                                                #x000000ff "Sans" 10))))
+        (desired (sample-item '(:ring 5 :top)
+                              :origin (list :window 5 -3 -3)
+                              :picture (list (list :fill 0 0 10 4 #xff0000ff)
+                                             (list :text (copy-seq "abc") 0 0
+                                                   10 4 #x000000ff "Sans"
+                                                   10)))))
+    (is (not (eq live desired)))
+    (is (null (chrome-operations (list live) (list desired))))
+    (is (null (chrome-operations '() '())))))
+
+(test operations-order-destroys-then-creates-moves-draws
+  ;; live order: dead-b, moves-1, draws-1, moves-2, dead-a, draws-2.
+  ;; desired order: draws-2, new-b, moves-2, new-a, draws-1, moves-1. Each
+  ;; kind keeps its own order and the kinds come in the order of the design;
+  ;; the same-kind items are in the opposite order in live and in desired.
+  (flet ((item (name &rest keys)
+           (apply #'sample-item (list :bar name) keys)))
+    (let* ((live (list (item 'dead-b) (item 'moves-1) (item 'draws-1)
+                       (item 'moves-2) (item 'dead-a) (item 'draws-2)))
+           (draws-2 (item 'draws-2 :width 99))
+           (new-b (item 'new-b))
+           (moves-2 (item 'moves-2 :origin (list :screen 1 1)))
+           (new-a (item 'new-a))
+           (draws-1 (item 'draws-1 :height 99))
+           (moves-1 (item 'moves-1 :origin (list :screen 2 2)))
+           (desired (list draws-2 new-b moves-2 new-a draws-1 moves-1))
+           (operations (chrome-operations live desired)))
+      (is (equal '((:destroy (:bar dead-b)) (:destroy (:bar dead-a))
+                   (:create (:bar new-b)) (:create (:bar new-a))
+                   (:move (:bar moves-2)) (:move (:bar moves-1))
+                   (:draw (:bar draws-2)) (:draw (:bar draws-1)))
+                 (operation-keys operations)))
+      ;; the item of a create, move or draw is the desired item itself
+      (is (every #'eq
+                 (list new-b new-a moves-2 moves-1 draws-2 draws-1)
+                 (mapcar #'second (remove :destroy operations
+                                          :key #'first)))))))
+
+(test chrome-operations-modifies-neither-argument
+  (let* ((live (list (sample-item '(:bar 0)) (sample-item '(:bar 1))
+                     (sample-item '(:bar 2))))
+         (desired (list (sample-item '(:bar 2) :width 20)
+                        (sample-item '(:bar 1) :origin (list :screen 1 1))
+                        (sample-item '(:bar 3))))
+         (live-before (copy-list live))
+         (desired-before (copy-list desired))
+         (live-forms (chrome-literal live))
+         (desired-forms (chrome-literal desired)))
+    (chrome-operations live desired)
+    (is (and (= (length live-before) (length live))
+             (every #'eq live-before live)))
+    (is (and (= (length desired-before) (length desired))
+             (every #'eq desired-before desired)))
+    (is (equal live-forms (chrome-literal live)))
+    (is (equal desired-forms (chrome-literal desired)))))
+
+;;; What common changes cost (design § Reconcile). Barred style, area 1000 x
+;;; 600: gap 10, rings 1 and 2 (T = 3), bars 20 high. Chrome is computed by
+;;; DESIRED-CHROME from real plans; the assertions name operation and key only.
+
+(defun chrome-of (plan &key focused (label-of #'title-of) reports)
+  "The desired chrome of PLAN with FOCUSED focused, each window of REPORTS
+\((window width height) ...) having taken that size."
+  (desired-chrome plan (apply #'reported-sizes plan reports) label-of focused))
+
+(defun strip-keys (window &optional (kind :draw))
+  "The four (KIND key) pairs for the ring strips of WINDOW, in strip order."
+  (loop for edge in '(:top :bottom :left :right)
+        collect (list kind (list :ring window edge))))
+
+(test focus-moving-draws-both-windows-strips-and-the-bars-whose-state-changed
+  ;; three tabbed panes: bars 0 (a c), 1 (b d) and 2 (e f), the first window
+  ;; of each active, every rect the same either way. Focus a to b:
+  ;; a's and b's four strips change colour (a loses, b gains); bar 0 loses the
+  ;; focus (rings and tab 0 turn unfocused / active), bar 1 gains
+  ;; it; bar 2 and every other strip are unchanged. Strips come in plan order
+  ;; (a c b d e f), bars after them.
+  (let* ((style (barred-style))
+         (form '(share-h () (tabbed () a c) (tabbed () b d) (tabbed () e f)))
+         (before (chrome-of (barred-plan form :history '(a) :style style)
+                            :focused 'a))
+         (after (chrome-of (barred-plan form :history '(b) :style style)
+                           :focused 'b)))
+    (is (equal (append (strip-keys 'a) (strip-keys 'b)
+                       '((:draw (:bar 0)) (:draw (:bar 1))))
+               (operation-keys (chrome-operations before after))))))
+
+(test a-tab-switch-draws-its-bar-and-two-windows-strips-only
+  ;; (tabbed () a b c): history (a) to (b). Focus follows the tab. The bar's
+  ;; tab 0 and tab 1 change state, so one draw; a's and b's strips change
+  ;; colour; c's do not. Every window keeps its rect and its strips, the
+  ;; hidden ones too, so no create and no destroy.
+  (let* ((style (barred-style))
+         (form '(tabbed () a b c))
+         (before (chrome-of (barred-plan form :history '(a) :style style)
+                            :focused 'a))
+         (after (chrome-of (barred-plan form :history '(b) :style style)
+                           :focused 'b))
+         (operations (chrome-operations before after)))
+    (is (equal (append (strip-keys 'a) (strip-keys 'b) '((:draw (:bar 0))))
+               (operation-keys operations)))
+    (is (notany (lambda (operation) (member (first operation)
+                                            '(:create :destroy)))
+                operations))))
+
+(test a-client-taking-another-size-moves-its-four-strips
+  ;; (share-h () a b): a's window rect is 484 x 584 at (8 8). a reports 400 x
+  ;; 500, so align moves it by (42 42) and each of its strips is offset by
+  ;; that: four moves in strip order. Sizes and pictures follow the plan, not
+  ;; the client, so nothing is redrawn; no bar.
+  (let* ((plan (barred-plan '(share-h () a b)))
+         (before (chrome-of plan :focused 'a))
+         (after (chrome-of plan :focused 'a :reports '((a 400 500)))))
+    (is (equal (strip-keys 'a :move)
+               (operation-keys (chrome-operations before after))))))
+
+(test a-title-change-draws-each-bar-that-shows-it
+  ;; (tabbed () (tabbed () a b) c): the outer bar is bar 0, its tab 0 reads
+  ;; the label of a, its active descendant, "... +1"; the inner bar is bar 1
+  ;; and its tab 0 reads a's label. A new label for a changes both pictures
+  ;; and nothing else: the strips do not show titles.
+  (let* ((plan (barred-plan '(tabbed () (tabbed () a b) c)))
+         (before (chrome-of plan :focused 'a))
+         (after (chrome-of plan :focused 'a
+                                :label-of (lambda (window)
+                                            (if (eq window 'a)
+                                                "renamed"
+                                                (title-of window))))))
+    (is (equal '((:bar 0) (:bar 1))
+               (mapcar #'chrome-item-key
+                       (remove :ring before
+                               :key (lambda (item)
+                                      (first (chrome-item-key item)))))))
+    (is (equal '((:draw (:bar 0)) (:draw (:bar 1)))
+               (operation-keys (chrome-operations before after))))))
+
+(test a-title-differing-only-in-case-gives-a-draw
+  ;; the strings are not equal, so the one bar that shows a's title is drawn
+  (let* ((plan (barred-plan '(tabbed () a b)))
+         (before (chrome-of plan :focused 'a))
+         (after (chrome-of plan :focused 'a
+                                :label-of (lambda (window)
+                                            (if (eq window 'a)
+                                                "Title of a"
+                                                (title-of window))))))
+    (is (equal '((:draw (:bar 0)))
+               (operation-keys (chrome-operations before after))))))
+
+(test a-closing-window-destroys-its-four-strips
+  ;; (tabbed () a b c) to (tabbed () a c), a focused: a and c keep their
+  ;; rects (a tabbed container gives each child its whole rect) and their
+  ;; strips. b's four strips go, in strip order; the bar has one tab fewer,
+  ;; so it is redrawn.
+  (let* ((style (barred-style))
+         (before (chrome-of (barred-plan '(tabbed () a b c) :history '(a)
+                                                            :style style)
+                            :focused 'a))
+         (after (chrome-of (barred-plan '(tabbed () a c) :history '(a)
+                                                         :style style)
+                           :focused 'a)))
+    (is (equal (append (strip-keys 'b :destroy) '((:draw (:bar 0))))
+               (operation-keys (chrome-operations before after))))))
+
+(test a-tabbed-container-appearing-first-creates-the-last-bar
+  ;; (share-h () a (tabbed () b c) (tabbed () d e)) has bars 0 (b c) and 1
+  ;; (d e). Wrapping a, (share-h () (tabbed () a) (tabbed () b c) (tabbed ()
+  ;; d e)), puts the new bar first: bars 0 (a), 1 (b c), 2 (d e). Bar 2 is
+  ;; new; bars 0 and 1 are drawn for another container each (origin and
+  ;; label). a's own strips change too, which the design's table leaves out:
+  ;; the new bar takes 20 + 5 from a's rect, so its height falls, a's bottom
+  ;; strip moves (its offset is the rect height) and its left and right
+  ;; strips, as high as the rect, are redrawn; a's top lies on the new bar's
+  ;; seam and gives way to it, so the top strip loses its outer rings and is
+  ;; redrawn. Other windows' rects and strips are unchanged.
+  (let* ((style (barred-style))
+         (before (chrome-of (barred-plan '(share-h () a (tabbed () b c)
+                                           (tabbed () d e))
+                                         :style style)
+                            :focused 'a))
+         (after (chrome-of (barred-plan '(share-h () (tabbed () a)
+                                          (tabbed () b c) (tabbed () d e))
+                                        :style style)
+                           :focused 'a)))
+    (is (equal '((:create (:bar 2))
+                 (:move (:ring a :bottom))
+                 (:draw (:ring a :top)) (:draw (:ring a :left))
+                 (:draw (:ring a :right))
+                 (:draw (:bar 0)) (:draw (:bar 1)))
+               (operation-keys (chrome-operations before after))))))
+
+(test nothing-changed-gives-no-operations
+  ;; two plans of the same tree: fresh items, equal parts
+  (let* ((before (chrome-of (barred-plan *worked-tree*) :focused 'a))
+         (after (chrome-of (barred-plan *worked-tree*) :focused 'a)))
+    (is (= 13 (length after)))
+    (is (not (eq (first before) (first after))))
+    (is (null (chrome-operations before after)))))

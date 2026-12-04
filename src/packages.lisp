@@ -59,7 +59,7 @@
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:ring-strips #:tab-bars
-   #:tab-label #:desired-chrome
+   #:tab-label #:desired-chrome #:chrome-operations
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
