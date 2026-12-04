@@ -381,6 +381,12 @@ One line per envelope decision: phase · what · why · tier.
 - PHASE-05 · review F-8: EX-2 and design :690-692 read as cancel-eating clearing eating-p; the design's stop row cites t/arrangement.lisp:166 for inject-keymap-failure (now t/headless.lisp) · locked design · deferred (reconcile)
 - PHASE-05 · review observations outside the phase: request-manage from other threads after stop; end-by-river sends stop bypassing end-session · pre-existing · deferred (RSK-008)
 - PHASE-05 · stop-with-cancel-failing has no window, so M-F does not reach it; the unit rows and row 1 cover M-F · cost/benefit · noted only
+- PHASE-06 · sheet D1-D7, D9, D10, D12 ruled as drafted (Sonnet draft): headless switcher rows bind Super+Tab to a test wrapper (switch-window then record-mode, trait via with-entered-keymap) and set `*switcher-keymap*` to a test defkeymap through with-saved-values; test keymaps built with defkeymap so `:eat nil` has a real use · entry witness against a dropped first Tab; VT-2 keyword · decided
+- PHASE-06 · D8 amended: the key-count test becomes `default-table-names-commands` (the design's table, 35 rows, built into its own keymap; targets fbound or bound) · EX-4: no read of `*root-keymap*` · decided
+- PHASE-06 · D11: README.md's Tab line updated with the root defaults (outside the declared file set) · user-facing default changed · decided
+- PHASE-06 · Opus review F-1..F-7 and a README nit accepted: commit rows accept a fast-tap commit inside switch-window as entry (cancel row keeps the strict check, which alone catches M6); the table test checks `boundp` only (reverses my D8 wording: design says no test reads the shipped keymaps); progv → let; new unit `switch-window-fast-tap-toggles` (C-104; red against leave-mode ignoring :commit); switch-previous docstring; `spawn-recording-windows` moved to t/headless.lisp; await-binding before the last passthrough press · spurious-failure risk, design rule, DRY · decided
+- PHASE-06 · review F-6 partial: t/bindings.lisp's inline spawn loop has a different shape (no focus wait, multiple-value-list) and stays · not the same helper · decided
+- PHASE-06 · design § Verification cites t/bindings.lisp:249 and t/commands.lisp:533-538 (now `default-table-names-commands`); commands.lisp's "placeholder" comment removed · stale cites, locked design · deferred (reconcile)
 
 ## PHASE-01 verification (2026-12-05, charter A)
 
@@ -553,4 +559,77 @@ PASS (PHASE-04 VT-3/4 waived); PHASE-06 not started.
   defect found; one sheet error caught by it, D4's hold-key note). Opus did
   harness, headless rows and green; a fresh Opus reviewed (1 major, 2 minor
   code/test, nits); Opus applied the fixes.
+
+## PHASE-06 verification (2026-12-05, charter E; VH-1 pending)
+
+Commit 2419dde7; delta recorded with `--commit`. Gates re-run by the
+sub-orchestrator after the review fixes: `just gate` 3230/3230, lint 0 warnings
+(3235 before: the old key-count test's 34-row loop became the table test);
+`just integration` 406/406 twice (355 before; 405 twice before review fixes);
+`just style-independence` green (3230 unit, 406 integration; no chrome
+destructor tripped `with-quiet-stop-checked`, allow-list untouched).
+`doctrine slice verify-vt 6`: every VT of PHASE-01..07 PASS (PHASE-04 VT-3/4
+waived), PHASE-06 VT-1..4 PASS.
+
+- **Red before green:** unit `gate` with T2 tests and no green: 7 failures,
+  each a missing definition or NIL trait (switch-window, switch-next,
+  `(entered-keymap 'switch-window)`, the table's two new targets). Lint showed
+  6 undefined-function style warnings, cleared by green. The headless rows'
+  red is the mutant run. `switch-window-fast-tap-toggles` (review F-4) red
+  against leave-mode ignoring :commit.
+- **VA-1** (read `src/commands/commands.lisp`): `*switcher-keymap*` `(:release
+  "Super")` binding Super+Tab switch-next, Super+Shift+Tab switch-previous, and
+  `*passthrough-keymap*` `:exit :sticky :cancel nil :eat nil` binding
+  Super+Escape leave-keymap, both before `*root-keymap*`; root Super+Tab →
+  switch-window, Super+Escape → `*passthrough-keymap*`, focus-last defined and
+  unbound, every other row unchanged (35 keys). Placeholder comment gone.
+- **VA-2:** no t/ read of the shipped keymaps or `*cancel-keys*` except the
+  trait test (uses are setf through with-saved-values, let, or the trait
+  symbol); `default-table-names-commands` checks `boundp` only. src/ has no
+  passthrough special case (only commands.lisp and packages.lisp name it); no
+  non-goal added.
+- **VA-3, mutants** (`.doctrine/state/slice/006/phase06-mutants.lisp`, run by
+  the sub-orchestrator before and after the review fixes, both runs identical;
+  every unmutated row PASS): M1 step-switch no-op → switcher-commit FAIL,
+  switcher-commit-control PASS. M2 leave-mode ignores :commit →
+  switcher-commit FAIL. M3 leave-keymap commits → switcher-cancel FAIL. M4
+  cancel keys always injected → passthrough FAIL. M5 eat-request always
+  ensure → passthrough FAIL. M6 enter-mode no-op → switcher-cancel FAIL (the
+  strict entry check).
+- **Review (fresh Opus):** 0 blocker/major, 1 minor (F-1 spurious-failure
+  risk on a fast-tap commit), 6 nits; all accepted (§ Autonomy log). The
+  reviewer also drove the *shipped* keymaps once in a probe (not a test):
+  root watches Super, Super Tab Tab release lands on the third window, a tap
+  toggles, Super+Escape inside the switcher cancels, passthrough holds one
+  binding and toggles.
+- **Workers:** Sonnet ×4 (sheet; red unit tests and EX-4 rewrites; green;
+  headless rows, green first try, no Opus needed; review fixes). Opus ×1
+  (review).
+
+### VH-1 checklist (for the human; EX-8, RSK-005)
+
+Run `just nested` with a physical keyboard and at least three windows
+(Super+Return). Record the result here against RSK-005.
+
+1. **Switcher feel:** hold Super, press Tab repeatedly: focus (and a hidden
+   tab's visibility) follows each step back through the history;
+   Super+Shift+Tab steps forward; wrapping at both ends is unsurprising.
+   Release Super: the candidate stays focused and is now most recent.
+2. **Fast tap:** a quick Super+Tab tap toggles to the previous window; a
+   second tap toggles back.
+3. **Cancel in the switcher:** hold Super, Tab, Tab, then Escape (i.e.
+   Super+Escape) and release: focus returns to where it started. Repeat with
+   Ctrl+g (Super+Ctrl+g). Super+Escape here must not enter passthrough.
+4. **Stuck-mode recovery:** enter a mode and leave it with Escape and with
+   Ctrl+g (in the switcher these are Super+Escape / Super+Ctrl+g, the held
+   Super ORed in); the seat returns to root and root keys work again.
+5. **Passthrough toggle:** Super+Escape at root: root keys (e.g.
+   Super+Return, Super+arrows) now reach the focused application; Escape and
+   Ctrl+g reach it too (no cancel keys, nothing eaten). Super+Escape again
+   leaves; root keys work again.
+6. **Not covered by automation:** real keyboard timing (key repeat while
+   holding Tab; Super released before Tab under fast typing), a second
+   keyboard or seat, a window closing while the switcher is open, and that
+   stopping orrery (e.g. `(orrery:stop)` from the REPL) while holding Super in
+   the switcher leaves the nested river's keyboard working.
 
