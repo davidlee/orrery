@@ -130,15 +130,18 @@ for the duration as the rule function of RESULT-FN."
   ;; (1/2 3/2 1 1): x 0 and 2 (round 1/2 = 0, round 3/2 = 2), y 2 and 2
   ;; (round 3/2 = 2, round 5/2 = 2): width 2, height 0, so hidden.
   (is (equal '(0 2 2 0 :hidden)
-             (placement-form (leaf-placement (rect 1/2 3/2 1 1) t (test-style)))))
+             (placement-form
+              (leaf-placement (rect 1/2 3/2 1 1) t (test-style)))))
   ;; (5/2 7/2 2 2): x 2 and 4 (round 9/2 = 4), y 4 and 6 (round 7/2 = 4,
   ;; round 11/2 = 6): a 2 by 2 window, visible.
   (is (equal '(2 4 2 2)
-             (placement-form (leaf-placement (rect 5/2 7/2 2 2) t (test-style))))))
+             (placement-form
+              (leaf-placement (rect 5/2 7/2 2 2) t (test-style))))))
 
 (test leaf-step-keeps-the-rect-of-a-hidden-placement
   (is (equal '(1 2 3 4 :hidden)
-             (placement-form (leaf-placement (rect 1 2 3 4) nil (test-style))))))
+             (placement-form
+              (leaf-placement (rect 1 2 3 4) nil (test-style))))))
 
 (test leaf-step-is-hidden-when-either-rounded-size-is-zero
   (is (equal '(1 2 0 4 :hidden)
@@ -178,11 +181,13 @@ for the duration as the rule function of RESULT-FN."
 (test leaf-placement-insets-by-the-reserved-rings-only
   ;; R = 3 on every side
   (is (equal '(3 3 4 4)
-             (placement-form (leaf-placement (rect 0 0 10 10) t (ringed-style)))))
+             (placement-form
+              (leaf-placement (rect 0 0 10 10) t (ringed-style)))))
   ;; an unreserved ring takes nothing: R = 1
   (is (equal '(1 1 8 8)
              (placement-form (leaf-placement (rect 0 0 10 10) t
-                                             (test-style :rings '((1 0 0) (5 0 0 nil)))))))
+                                             (test-style
+                                              :rings '((1 0 0) (5 0 0 nil)))))))
   ;; the gap share and R add: left and top 2 + 3, right and bottom 3 + 3
   (is (equal '(5 5 9 9)
              (placement-form (leaf-placement (rect 0 0 20 20) t
@@ -199,7 +204,8 @@ for the duration as the rule function of RESULT-FN."
 (test leaf-placement-does-not-read-the-padding
   (is (equal '(0 0 10 10)
              (placement-form (leaf-placement (rect 0 0 10 10) t
-                                             (test-style :padding '(7 8 9 10)))))))
+                                             (test-style
+                                              :padding '(7 8 9 10)))))))
 
 (test leaf-placement-keeps-the-inset-rect-of-a-hidden-placement
   (is (equal '(2 2 5 5 :hidden)
@@ -228,14 +234,16 @@ for the duration as the rule function of RESULT-FN."
   ;; an unreserved ring adds nothing
   (is (equal '(9 19 32 42)
              (rect-form (border-box (rect 10 20 30 40)
-                                    (test-style :rings '((1 0 0) (4 0 0 nil)))))))
+                                    (test-style
+                                     :rings '((1 0 0) (4 0 0 nil)))))))
   (is (equal '(10 20 30 40)
              (rect-form (border-box (rect 10 20 30 40)
                                     (test-style :rings '((4 0 0 nil)))))))
   ;; the gap and the padding add nothing either
   (is (equal '(10 20 30 40)
              (rect-form (border-box (rect 10 20 30 40)
-                                    (test-style :inner-gap 7 :padding '(1 2 3 4)))))))
+                                    (test-style :inner-gap 7
+                                                :padding '(1 2 3 4)))))))
 
 ;;; evaluate with a style
 
@@ -247,7 +255,8 @@ for the duration as the rule function of RESULT-FN."
   ;; and its border box x 5-495; its window rect x 8-492, y 8-592 (tile y 0-600
   ;; less 5 + 3 either side). b's tile is x 500-1000, border box 505-995.
   (let* ((style (ringed-style :inner-gap 10))
-         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                                 :style style)))
     (is-plan '((a 8 8 484 584) (b 508 8 484 584)) plan)
     (is (equal '(5 5 490 590) (border-box-form plan 'a style)))
     (is (equal '(505 5 490 590) (border-box-form plan 'b style)))))
@@ -257,7 +266,8 @@ for the duration as the rule function of RESULT-FN."
   ;; box ends at 497. b's window rect starts at 505; its border box at 502:
   ;; 5 apart.
   (let* ((style (ringed-style :inner-gap 5))
-         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                                 :style style)))
     (is-plan '((a 5 5 489 589) (b 505 5 489 589)) plan)
     (is (equal '(2 2 495 595) (border-box-form plan 'a style)))
     (is (equal '(502 2 495 595) (border-box-form plan 'b style)))))
@@ -272,10 +282,12 @@ for the duration as the rule function of RESULT-FN."
                ((0 0 0 0) (2 2 995 595) (0 0 1000 600))
                ((-1 -2 -3 -4) (-2 1 1001 599) (-4 -1 1006 604)))
         do (is-plan (list :windows (list (cons 'a window-rect))
-                          :containers (list (append '(share-h) root-rect '(:active a))))
-                    (evaluated-plan '(share-h () a) :area *wide-area*
-                                                    :style (test-style :inner-gap 5
-                                                                       :padding padding))
+                          :containers (list (append '(share-h) root-rect
+                                                    '(:active a))))
+                    (evaluated-plan '(share-h () a)
+                                    :area *wide-area*
+                                    :style (test-style :inner-gap 5
+                                                       :padding padding))
                     (format nil "padding ~S" padding))))
 
 (test evaluation-negative-padding-cancels-the-gap-share
@@ -284,8 +296,10 @@ for the duration as the rule function of RESULT-FN."
     (is-plan '((a 0 0 495 600) (b 505 0 495 600))
              (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
   ;; with a reserved ring of 2 it is the border boxes that are flush
-  (let* ((style (test-style :inner-gap 10 :padding '(-5 -5 -5 -5) :rings '((2 0 0))))
-         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+  (let* ((style (test-style :inner-gap 10 :padding '(-5 -5 -5 -5)
+                            :rings '((2 0 0))))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area*
+                                                 :style style)))
     (is-plan '((a 2 2 491 596) (b 507 2 491 596)) plan)
     (is (equal '(0 0 495 600) (border-box-form plan 'a style)))
     (is (equal '(505 0 495 600) (border-box-form plan 'b style)))))
@@ -294,10 +308,12 @@ for the duration as the rule function of RESULT-FN."
   (let ((area (rect 0 0 100 60)))
     ;; i = 0, rings 4 and 1 reserved: R = 5 all round
     (let ((style (test-style :rings '((4 0 0) (1 0 0)))))
-      (is-plan '((a 5 5 90 50)) (evaluated-plan '(share-h () a) :area area :style style)))
+      (is-plan '((a 5 5 90 50))
+               (evaluated-plan '(share-h () a) :area area :style style)))
     ;; a trailing unreserved ring changes nothing
     (let ((style (test-style :rings '((4 0 0) (1 0 0) (7 0 0 nil)))))
-      (is-plan '((a 5 5 90 50)) (evaluated-plan '(share-h () a) :area area :style style)))
+      (is-plan '((a 5 5 90 50))
+               (evaluated-plan '(share-h () a) :area area :style style)))
     ;; with i = 5, R = 5 adds to the shares 2 and 3: 7 and 8
     (let* ((style (test-style :inner-gap 5 :rings '((4 0 0) (1 0 0))))
            (plan (evaluated-plan '(share-h () a) :area area :style style)))
@@ -308,18 +324,19 @@ for the duration as the rule function of RESULT-FN."
   (let ((area (rect 0 0 100 60)))
     ;; i = 60: both tiles, 50 wide, are consumed by 30 + 30
     (let ((plan (evaluated-plan '(share-h () a b) :area area
-                                                 :style (test-style :inner-gap 60))))
+                                :style (test-style :inner-gap 60))))
       (dolist (window '(a b))
         (is-false (has-area-p (placement-rect (plan-placement plan window))))
         (is-false (placement-visible-p (plan-placement plan window)))))
-    ;; i = 50 in a tile 40 wide: the width is gone, the height 60 - 50 = 10 is not
+    ;; i = 50 in a tile 40 wide: the width is gone, the height 60 - 50 = 10
+    ;; is not
     (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 40 60)
-                                               :style (test-style :inner-gap 50))))
+                                :style (test-style :inner-gap 50))))
       (is-false (has-area-p (placement-rect (plan-placement plan 'a))))
       (is-false (placement-visible-p (plan-placement plan 'a))))
     ;; i = 20: a's tile, 10 wide, hides; b's, 90 wide, keeps 90 - 20 by 60 - 20
     (let ((plan (evaluated-plan '(share-h () (a 1) (b 9)) :area area
-                                                         :style (test-style :inner-gap 20))))
+                                :style (test-style :inner-gap 20))))
       (is-false (placement-visible-p (plan-placement plan 'a)))
       (is (equal '(20 10 70 40) (window-form plan 'b))))))
 
@@ -327,7 +344,8 @@ for the duration as the rule function of RESULT-FN."
   ;; overlay: b is hidden. Both tiles are *tile*, (10 20 120 60), inset 5 + 2.
   (is-plan '((a 17 27 106 46) (b 17 27 106 46 :hidden))
            (evaluated-plan '(overlay () a b)
-                           :style (test-style :inner-gap 10 :rings '((2 0 0))))))
+                           :style (test-style :inner-gap 10
+                                              :rings '((2 0 0))))))
 
 (test evaluation-ignores-the-style-slots-outside-the-layout
   ;; same gap, padding and reserved rings; everything else differs
@@ -335,15 +353,18 @@ for the duration as the rule function of RESULT-FN."
          (plain (test-style :inner-gap 6 :padding '(1 2 3 4) :rings '((2 0 0))))
          (dressed (test-style :inner-gap 6 :padding '(1 2 3 4)
                               :rings '((2 "#ff0000" "#00ff00")
-                                       (9 1 2 nil) (3 "#0000ff80" "#abcdef" nil))
+                                       (9 1 2 nil)
+                                       (3 "#0000ff80" "#abcdef" nil))
                               :tab-focused '("#111111" "#eeeeee")
                               :tab-active '("#222222" "#dddddd")
                               :tab-inactive '("#333333" "#cccccc")
                               :font-family "Serif" :font-size 20))
-         (expected (windows-literal (evaluated-plan form :area *wide-area* :style plain))))
+         (expected (windows-literal
+                    (evaluated-plan form :area *wide-area* :style plain))))
     (is (= 5 (length expected)))
     (is (equal expected
-               (windows-literal (evaluated-plan form :area *wide-area* :style dressed))))))
+               (windows-literal
+                (evaluated-plan form :area *wide-area* :style dressed))))))
 
 ;;; Invalid rule results
 
@@ -675,12 +696,282 @@ for the duration as the rule function of RESULT-FN."
     (is (eq style (plan-style (evaluated-plan '(share-h ()) :style style))))
     (is-plan (list :style style) (evaluated-plan '(overlay () a) :style style))))
 
-(test the-reserve-of-every-container-entry-is-nil-for-now
+(test the-reserve-of-every-container-entry-without-a-reserve-rule-is-nil
   (let ((plan (evaluated-plan *nested-form*
                               :style (test-style :rings '((2 "#112233" "#445566"))))))
     (is (plusp (length (plan-containers plan))))
     (is (every (lambda (entry) (null (container-entry-reserve entry)))
                (plan-containers plan)))))
+
+;;; The reserve of a container entry. A rule's reserve function is written as
+;;; data in the test, as a rule is above.
+
+(defun evaluate-reserved-by (rule reserve reserve-fn
+                             &key (area *tile*) (windows '(a b))
+                               (rule-fn #'whole-rect-placements))
+  "Evaluate a flat tree of WINDOWS in AREA, ruled by the symbol RULE, whose
+reserve is the symbol RESERVE: both defined for the duration, RULE as the rule
+function of RULE-FN (children rect), RESERVE as the reserve function that
+returns (funcall RESERVE-FN rect), RECT the container's rect it was given.
+The caller declares RESERVE as the reserve trait of RULE."
+  (with-rule-functions ((rule (rule-function rule-fn))
+                        (reserve (lambda (params rect style)
+                                   (declare (ignore params style))
+                                   (funcall reserve-fn rect))))
+    (evaluated-plan (list* rule nil windows) :area area)))
+
+(defun reserve-form (plan)
+  "The reserves of the container entries of PLAN as (x y width height) or nil."
+  (mapcar (lambda (entry)
+            (let ((reserve (container-entry-reserve entry)))
+              (and reserve (rect-form reserve))))
+          (plan-containers plan)))
+
+(test evaluation-tabbed-worked-case
+  ;; design § tabbed: i = 10, rings 1 and 2 (R = 3), a bar height of 20. The
+  ;; reserve is y 0-20; both tiles are y 20-600; the border box of each is
+  ;; x 5-995 and y 25-595; the window rect of each is x 8-992, y 28-592. b is
+  ;; hidden.
+  (let* ((style (test-style :inner-gap 10 :rings '((1 0 0) (2 0 0))
+                            :bar-height 20))
+         (plan (evaluated-plan '(tabbed () a b) :history '(a) :area *wide-area*
+                                                :style style)))
+    (is-plan (list :windows '((a 8 28 984 564) (b 8 28 984 564 :hidden))
+                   :containers '((tabbed 0 0 1000 600 :active a
+                                  :reserve (0 0 1000 20)))
+                   :style style)
+             plan)
+    (is (equal '(5 25 990 570) (border-box-form plan 'a style)))
+    (is (equal '(5 25 990 570) (border-box-form plan 'b style)))))
+
+(test evaluation-reserves-exactly-the-bar-height-from-an-exact-rect-at-100-and-a-half
+  ;; y = 201/2 rounds to 100 and its far edge 301/2 to 150 (CL rounds halves to
+  ;; even): the rounded rect is y 100-150. Cut from the exact rect, a bar of 1
+  ;; would span rows 100.5-101.5, which round to 100-102: 2 rows. Cut from the
+  ;; rounded rect it is rows 100-101.
+  (let ((area (rect 0 201/2 100 50)))
+    (flet ((plan-with-bar (bar)
+             (evaluated-plan '(tabbed () a b) :area area
+                             :style (test-style :bar-height bar))))
+      (is-plan (list :windows '((a 0 101 100 49) (b 0 101 100 49 :hidden))
+                     :containers '((tabbed 0 100 100 50 :active a
+                                    :reserve (0 100 100 1))))
+               (plan-with-bar 1))
+      (is-plan (list :windows '((a 0 107 100 43) (b 0 107 100 43 :hidden))
+                     :containers '((tabbed 0 100 100 50 :active a
+                                    :reserve (0 100 100 7))))
+               (plan-with-bar 7)))))
+
+(test evaluation-reserves-exactly-the-bar-height-from-an-exact-rect-at-101-and-a-half
+  ;; y = 203/2 rounds to 102 and its far edge 303/2 to 152. Cut from the exact
+  ;; rect, a bar of 1 would span rows 101.5-102.5, which round to 102-102: no
+  ;; rows at all. Cut from the rounded rect it is rows 102-103.
+  (let ((area (rect 0 203/2 100 50)))
+    (flet ((plan-with-bar (bar)
+             (evaluated-plan '(tabbed () a b) :area area
+                             :style (test-style :bar-height bar))))
+      (is-plan (list :windows '((a 0 103 100 49) (b 0 103 100 49 :hidden))
+                     :containers '((tabbed 0 102 100 50 :active a
+                                    :reserve (0 102 100 1))))
+               (plan-with-bar 1))
+      (is-plan (list :windows '((a 0 109 100 43) (b 0 109 100 43 :hidden))
+                     :containers '((tabbed 0 102 100 50 :active a
+                                    :reserve (0 102 100 7))))
+               (plan-with-bar 7)))))
+
+(test evaluation-tab-reserve-takes-the-bar-height-param-over-the-style-also-under-the-zero-style
+  ;; the zero style: a param of 15 reserves 15; with no param, a reserve of no
+  ;; height
+  (is-plan (list :windows '((a 0 15 1000 585) (b 0 15 1000 585 :hidden))
+                 :containers '((tabbed 0 0 1000 600 :active a
+                                :reserve (0 0 1000 15))))
+           (evaluated-plan '(tabbed (:bar-height 15) a b) :area *wide-area*
+                           :style (test-style)))
+  (is-plan (list :windows '((a 0 0 1000 600) (b 0 0 1000 600 :hidden))
+                 :containers '((tabbed 0 0 1000 600 :active a
+                                :reserve (0 0 1000 0))))
+           (evaluated-plan '(tabbed () a b) :area *wide-area*
+                           :style (test-style)))
+  ;; the param wins over the style, in both directions
+  (is-plan (list :containers '((tabbed 0 0 1000 600 :active a
+                                :reserve (0 0 1000 15))))
+           (evaluated-plan '(tabbed (:bar-height 15) a b) :area *wide-area*
+                           :style (test-style :bar-height 40)))
+  (is-plan (list :containers '((tabbed 0 0 1000 600 :active a
+                                :reserve (0 0 1000 0))))
+           (evaluated-plan '(tabbed (:bar-height 0) a b) :area *wide-area*
+                           :style (test-style :bar-height 40)))
+  (is-plan (list :containers '((tabbed 0 0 1000 600 :active a
+                                :reserve (0 0 1000 40))))
+           (evaluated-plan '(tabbed () a b) :area *wide-area*
+                           :style (test-style :bar-height 40))))
+
+(test evaluation-hides-the-children-of-a-tabbed-rect-lower-than-the-bar
+  ;; all reserve: the content is 0 high at the rect's bottom edge, so neither
+  ;; tab has area and nothing is proposed
+  (let ((plan (evaluated-plan '(tabbed () a b) :area (rect 0 0 100 5)
+                              :style (test-style :bar-height 20))))
+    (is-plan (list :windows '((a 0 5 100 0 :hidden) (b 0 5 100 0 :hidden))
+                   :containers '((tabbed 0 0 100 5 :active a
+                                  :reserve (0 0 100 5))))
+             plan)
+    (is (null (arrange-operations plan)))))
+
+;;; Invalid reserve results
+
+(defmacro is-reserve-rejected (reserve-fn &key (area '*tile*))
+  "Check that a rule whose reserve function returns (funcall RESERVE-FN rect)
+signals invalid-placements naming the rule, and calls the rule never."
+  `(with-rules ((ruled :reserve reserve) (reserve))
+     (let ((rule-calls 0))
+       (is-rejected-naming
+        ruled
+        (evaluate-reserved-by ruled reserve ,reserve-fn :area ,area
+                              :rule-fn
+                              (lambda (children rect)
+                                (incf rule-calls)
+                                (whole-rect-placements children rect))))
+       (is (zerop rule-calls)
+           "the rule was called ~D times after a bad reserve" rule-calls))))
+
+(test evaluation-rejects-a-reserve-result-of-a-single-value
+  (is-reserve-rejected (lambda (rect)
+                         (values (rect (rect-x rect) (rect-y rect) 120 10)))))
+
+(test evaluation-rejects-a-reserve-result-that-is-not-rects
+  (is-reserve-rejected (lambda (rect)
+                         (declare (ignore rect))
+                         (values :reserve :content)))
+  ;; a good reserve, a bad content
+  (is-reserve-rejected (lambda (rect)
+                         (values (rect (rect-x rect) (rect-y rect) 120 10)
+                                 42))))
+
+(test evaluation-rejects-a-reserve-result-with-a-non-integer-rect
+  (is-reserve-rejected (lambda (rect)
+                         (declare (ignore rect))
+                         (values (rect 10 20 120 1/2)
+                                 (rect 10 41/2 120 119/2))))
+  (is-reserve-rejected (lambda (rect)
+                         (declare (ignore rect))
+                         (values (rect 10 20 120 10) (rect 10 30 241/2 50)))))
+
+(test evaluation-rejects-a-reserve-result-sticking-out-of-the-rounded-rect
+  ;; *tile* is (10 20 120 60): x 10-130, y 20-80
+  (dolist (result '(((10 20 121 10) (10 30 120 50))   ; reserve too wide
+                    ((9 20 120 10) (10 30 120 50))    ; reserve starts left of it
+                    ((10 19 120 10) (10 30 120 50))   ; reserve starts above it
+                    ((10 20 120 10) (10 30 120 51))   ; content ends below it
+                    ((10 20 120 10) (10 30 121 50))   ; content ends right of it
+                    ((10 20 120 10) (10 19 120 50))   ; content starts above it
+                    ((10 20 120 10) (9 30 120 50))    ; content starts left of it
+                    ((10 20 120 61) (10 30 120 50)))) ; reserve ends below it
+    (is-reserve-rejected (lambda (rect)
+                           (declare (ignore rect))
+                           (values (apply #'rect (first result))
+                                   (apply #'rect (second result)))))))
+
+(test evaluation-rejects-an-unsendable-reserve-result
+  ;; 2^31 does not fit a signed 32-bit integer; the rect is within the area's
+  (let ((area (rect 0 0 (expt 2 31) 10)))
+    (is-reserve-rejected (lambda (rect)
+                           (values (rect (rect-x rect) (rect-y rect)
+                                         (rect-width rect) 4)
+                                   (rect (rect-x rect) 4 (rect-width rect) 6)))
+                         :area area)))
+
+(test evaluation-accepts-a-reserve-result-that-fills-the-rounded-rect
+  ;; the edge case of the within check: all reserve, or all content
+  (with-rules ((ruled :reserve reserve) (reserve))
+    (is-plan (list :containers (list (list ruled 10 20 120 60 :active 'a
+                                           :reserve '(10 20 120 60))))
+             (evaluate-reserved-by ruled reserve
+                                   (lambda (rect)
+                                     (values rect (rect 10 80 120 0)))))
+    (is-plan (list :containers (list (list ruled 10 20 120 60 :active 'a
+                                           :reserve '(10 20 120 0))))
+             (evaluate-reserved-by ruled reserve
+                                   (lambda (rect)
+                                     (values (rect 10 20 120 0) rect))))))
+
+;;; What the reserve and the rule are given
+
+(test the-reserve-function-gets-the-params-the-rounded-rect-and-the-style-and-the-rule-the-content
+  ;; (1/2 1/2 99 51) rounds, edge by edge and halves to even, to x 0-100, y 0-52
+  (with-rules ((ruled :reserve reserve) (reserve))
+    (let ((reserve-args :never-called)
+          (rule-rect :never-called)
+          (style (test-style :inner-gap 2)))
+      (with-rule-functions
+          ((reserve (lambda (params rect style)
+                      (setf reserve-args (list params (rect-form rect) style))
+                      (values (rect 0 0 100 4) (rect 0 4 100 48))))
+           (ruled (lambda (children params rect active)
+                    (declare (ignore params active))
+                    (setf rule-rect (rect-form rect))
+                    (whole-rect-placements children rect))))
+        (let ((plan (evaluate (tree-of (list ruled '(:k 1) 'a 'b))
+                              (rect 1/2 1/2 99 51) '() style)))
+          (is (equal '((:k 1) (0 0 100 52)) (subseq reserve-args 0 2)))
+          (is (eq style (third reserve-args))
+              "the reserve function got another style")
+          (is (equal '(0 4 100 48) rule-rect))
+          (is (equal '((0 0 100 4)) (reserve-form plan)))
+          (is (equal '((0 0 100 52))
+                     (mapcar (lambda (entry)
+                               (rect-form (container-entry-rect entry)))
+                             (plan-containers plan)))))))))
+
+(test an-empty-tabbed-root-calls-neither-its-reserve-nor-its-rule
+  (with-rules ((ruled :reserve reserve) (reserve))
+    (let ((calls 0))
+      (with-rule-functions ((reserve (lambda (params rect style)
+                                       (declare (ignore params style))
+                                       (incf calls)
+                                       (values rect rect)))
+                            (ruled (lambda (children params rect active)
+                                     (declare (ignore params active))
+                                     (incf calls)
+                                     (whole-rect-placements children rect))))
+        (is (null (plan-containers (evaluated-plan (list ruled nil)))))
+        ;; the empty child has no entry; only the root share-h has one
+        (is (equal '(share-h)
+                   (mapcar (lambda (entry)
+                             (container-rule (container-entry-container entry)))
+                           (plan-containers
+                            (evaluated-plan
+                             (list 'share-h nil 'a (list ruled nil))))))))
+      (is (zerop calls) "reserve or rule called ~D times" calls))
+    (is (null (plan-containers (evaluated-plan '(tabbed ())))))))
+
+(test a-container-without-a-reserve-gets-its-exact-unrounded-rect
+  (with-rules ((ruled))
+    (let ((seen :never-called))
+      (with-rule-functions ((ruled (lambda (children params rect active)
+                                     (declare (ignore params active))
+                                     (setf seen (rect-form rect))
+                                     (whole-rect-placements children rect))))
+        (evaluated-plan (list ruled nil 'a 'b) :area (rect 1/2 1/2 99 51))
+        (is (equal '(1/2 1/2 99 51) seen))))))
+
+(test reserves-are-recorded-rounded-and-nil-for-containers-without-one
+  ;; thirds of 1000 round to 333 and 667: the tabbed panes are x 0-333 and
+  ;; x 667-1000, the share-v between them x 333-667 with no reserve. A tabbed
+  ;; pane's bar is 20 high; its tabs fill the rest.
+  (let ((plan (evaluated-plan
+               '(share-h () (tabbed () a b) (share-v () c d) (tabbed () e f))
+               :area *wide-area* :style (test-style :bar-height 20))))
+    (is-plan (list :windows '((a 0 20 333 580) (b 0 20 333 580 :hidden)
+                              (c 333 0 334 300) (d 333 300 334 300)
+                              (e 667 20 333 580) (f 667 20 333 580 :hidden))
+                   :containers '((share-h 0 0 1000 600 :active (tabbed () a b))
+                                 (tabbed 0 0 333 600 :active a
+                                  :reserve (0 0 333 20))
+                                 (share-v 333 0 334 600 :active c)
+                                 (tabbed 667 0 333 600 :active e
+                                  :reserve (667 0 333 20))))
+             plan)
+    (is (equal '(nil (0 0 333 20) nil (667 0 333 20)) (reserve-form plan)))))
 
 ;;; Operations
 

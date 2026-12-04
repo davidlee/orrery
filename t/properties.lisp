@@ -52,10 +52,12 @@
 same window happen.")
 
 (defun random-params (rule)
-  "Params for RULE that respect the floor: a :ratio for master-stack."
-  (if (eq rule 'master-stack)
-      (list :ratio (/ (random-between 1 19) 20))
-      '()))
+  "Params for RULE that respect the floor: a :ratio for master-stack, and for
+tabbed, half the time, a :bar-height of 0 to 40."
+  (case rule
+    (master-stack (list :ratio (/ (random-between 1 19) 20)))
+    (tabbed (if (chance-p 2) (list :bar-height (random-between 0 40)) '()))
+    (t '())))
 
 (defun gen-tree-literal (&key (rules *built-in-rules*) (max-depth 3)
                           (max-children 4) (allow-empty t))
@@ -781,6 +783,43 @@ each (A B DISTANCE AXIS)."
               "the tree ~S in ~S under ~S: border boxes not ~D apart: ~S"
               form area style (style-inner-gap style) defects)))
       (is (plusp pairs-checked) "no trial had two windows with area sharing an edge"))))
+
+;;; A tab switch proposes nothing new
+
+(defparameter *tabbed-rules* '(share-h share-v master-stack overlay tabbed)
+  "The rules of the tab-switch trees: the built-ins, with tabbed.")
+
+(defun tab-switch-changed-p (before after)
+  "True when, for two plans of one tree, a tabbed container with at least two
+children has a different active child in AFTER than in BEFORE."
+  (loop for old in (plan-containers before)
+        for new in (plan-containers after)
+        for container = (container-entry-container old)
+        thereis (and (eq 'tabbed (container-rule container))
+                     (rest (container-children container))
+                     (not (eq (container-entry-active old)
+                              (container-entry-active new))))))
+
+(test tab-switch-proposes-nothing-new
+  ;; a hidden tab has the visible tab's size, so changing the focus history
+  ;; (which tab is active) changes no :propose operation
+  (with-fixed-random-state
+    (let ((switches 0))
+      (for-all ((form (gen-tree-literal :rules *tabbed-rules*))
+                (area (gen-area))
+                (style (gen-style))
+                (history (gen-history))
+                (other-history (gen-history)))
+        (let* ((tree (tree-of form))
+               (plan (evaluate tree area history style))
+               (other (evaluate tree area other-history style)))
+          (is (equal (arrange-operations plan) (arrange-operations other))
+              "the tree ~S in ~S under ~S: histories ~S and ~S propose differently"
+              form area style history other-history)
+          (when (tab-switch-changed-p plan other)
+            (incf switches))))
+      (is (plusp switches)
+          "no trial switched the active tab of a tabbed container with two or more children"))))
 
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 

@@ -67,6 +67,22 @@ a lone child gets all of RECT."
   (loop for child in children
         collect (placement rect (eq child active))))
 
+;;; tabbed
+
+(defun tabbed (children params rect active)
+  "Place CHILDREN as overlay does; the tab bar is reserved by tab-reserve."
+  (overlay children params rect active))
+
+(defun tab-reserve (params rect style)
+  "Split RECT into the tab bar on top and the content below, as
+\(values reserve content). The bar is :bar-height in PARAMS high, else STYLE's
+bar height, and at most as high as RECT."
+  (let ((bar (min (getf params :bar-height (style-bar-height style))
+                  (rect-height rect))))
+    (values (rect (rect-x rect) (rect-y rect) (rect-width rect) bar)
+            (rect (rect-x rect) (+ (rect-y rect) bar) (rect-width rect)
+                  (- (rect-height rect) bar)))))
+
 ;;; traits
 
 (setf (rule-traits 'share-h)
@@ -78,4 +94,6 @@ a lone child gets all of RECT."
                         :step 'master-stack-step :beside 'master-stack-beside
                         :entry 'master-stack-entry)
       (rule-traits 'overlay)
-      (make-rule-traits))
+      (make-rule-traits)
+      (rule-traits 'tabbed)
+      (make-rule-traits :reserve 'tab-reserve))

@@ -14,13 +14,15 @@ its rect, ready to be shown."
 AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule
 with one child collapses into that child. MOVE-EDGE, STEP, BESIDE and ENTRY
 name the handlers answering the four direction questions, or are nil for the
-default."
+default. RESERVE names the function (params rect style) -> (values reserve
+content) that cuts a reserve from the container's rect, or is nil for none."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
   (move-edge nil :read-only t)
   (step nil :read-only t)
   (beside nil :read-only t)
-  (entry nil :read-only t))
+  (entry nil :read-only t)
+  (reserve nil :read-only t))
 
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
@@ -33,6 +35,10 @@ default."
 (defun rule-axis (rule)
   "The axis trait of the symbol RULE: :horizontal, :vertical or nil."
   (rule-traits-axis (rule-traits rule)))
+
+(defun rule-reserve (rule)
+  "The name of the reserve function of the symbol RULE, or nil for none."
+  (rule-traits-reserve (rule-traits rule)))
 
 (defun rule-handler (rule question)
   "The name of the handler of the symbol RULE for QUESTION (:move-edge, :step,

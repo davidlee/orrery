@@ -28,8 +28,8 @@
    #:placement #:placement-rect #:placement-visible-p
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry
-   #:rule-axis #:rule-handler #:axis-step
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
+   #:rule-axis #:rule-handler #:rule-reserve #:axis-step
    ;; direction handlers, by name
    #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
@@ -42,7 +42,8 @@
    #:tree-group #:side-rule #:side-ordered
    #:tree-set-rule #:tree-set-param
    ;; built-in rules
-   #:share-h #:share-v #:master-stack #:overlay #:master-and-stack
+   #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
+   #:master-and-stack
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
@@ -192,7 +193,7 @@ mailbox and gate locks."))
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; rules
-   #:share-h #:share-v #:master-stack #:overlay #:placement
+   #:share-h #:share-v #:master-stack #:overlay #:tabbed #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step

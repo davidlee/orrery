@@ -8,7 +8,7 @@
 ;;; SET-HINT, TAKE-HINT and CELL-REMOVE-WINDOWS are the only writers of the
 ;;; insertion hint. Everything else reads CELL-TREE, CELL-PLAN and CELL-HINT.
 
-(defvar *rules* '(master-stack share-h share-v overlay)
+(defvar *rules* '(master-stack share-h share-v overlay tabbed)
   "The rules CYCLE-RULE steps through, in order; each names a function that
 supplies a layout. A new cell's root container takes the first.")
 

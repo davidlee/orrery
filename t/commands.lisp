@@ -109,7 +109,8 @@ changes nothing may still rebuild the tree."
   (is (equal '(share-h () a b) (form-after '(master-stack () a b) 'a #'cycle-rule)))
   (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
   (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))
-  (is (equal '(master-stack () a b) (form-after '(overlay () a b) 'a #'cycle-rule))))
+  (is (equal '(tabbed () a b) (form-after '(overlay () a b) 'a #'cycle-rule)))
+  (is (equal '(master-stack () a b) (form-after '(tabbed () a b) 'a #'cycle-rule))))
 
 (test cycle-rule-from-an-unlisted-rule-goes-to-the-first
   (with-rules ((unlisted))

@@ -47,9 +47,9 @@ parent's rule; and ACTIVE, the child the evaluator passed to its rule."
   ((rule :initarg :rule :reader invalid-placements-rule))
   (:report (lambda (condition stream)
              (format stream "The rule ~S returned something other than one ~
-sendable placement per child."
+sendable placement per child, or a reserve that does not fit its rect."
                      (invalid-placements-rule condition))))
-  (:documentation "A rule's result was not one sendable placement per child."))
+  (:documentation "A rule's placements, or its reserve, could not be used."))
 
 (defun valid-placements-p (placements children)
   "True when PLACEMENTS is a proper list with one sendable placement per child
@@ -126,6 +126,34 @@ without area has no border box; callers decide what that means."
 
 ;;; Evaluation
 
+(defun valid-reserve-p (reserve content rounded)
+  "True when RESERVE and CONTENT are integer, sendable rects lying within the
+rect ROUNDED."
+  (flet ((fits-p (rect)
+           (and (rect-p rect)
+                (integer-rect-p rect)
+                (sendable-rect-p rect)
+                (>= (rect-x rect) (rect-x rounded))
+                (>= (rect-y rect) (rect-y rounded))
+                (<= (+ (rect-x rect) (rect-width rect))
+                    (+ (rect-x rounded) (rect-width rounded)))
+                (<= (+ (rect-y rect) (rect-height rect))
+                    (+ (rect-y rounded) (rect-height rounded))))))
+    (and (fits-p reserve) (fits-p content))))
+
+(defun container-reserve (container rounded style)
+  "Apply the reserve function of CONTAINER's rule, if it has one, to its
+ROUNDED rect. Answers (values reserve content), both nil when the rule has no
+reserve; invalid-placements when the result cannot be used."
+  (let ((reserve-function (rule-reserve (container-rule container))))
+    (when reserve-function
+      (multiple-value-bind (reserve content)
+          (funcall reserve-function (container-params container)
+                   rounded style)
+        (unless (valid-reserve-p reserve content rounded)
+          (error 'invalid-placements :rule (container-rule container)))
+        (values reserve content)))))
+
 (defun rule-placements (container rect active)
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the
 active child, checked as a whole: one sendable placement per child, else
@@ -142,26 +170,37 @@ invalid-placements."
 in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
 windows, most recent first, and picks each container's active child. An empty
 container has no container entry and its rule is not called. The plan records
-STYLE. Signals invalid-placements when a rule's result cannot be used."
+STYLE. A rule with a reserve function lays out the content left after the
+reserve, which its container entry records. Signals invalid-placements when a
+rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '()))
     (labels ((visit (container rect visible-p)
                (when (container-children container)
-                 (let ((active (active-child container history)))
-                   (push (make-container-entry :container container
-                                               :rect (round-rect rect)
-                                               :visible-p visible-p
-                                               :active active)
-                         containers)
-                   (loop for child in (container-children container)
-                         for placed in (rule-placements container rect active)
-                         for item = (child-item child)
-                         for tile = (placement-rect placed)
-                         for visible = (and visible-p (placement-visible-p placed))
-                         do (if (container-p item)
-                                (visit item tile visible)
-                                (push (cons item (leaf-placement tile visible style))
-                                      windows)))))))
+                 (let ((active (active-child container history))
+                       (rounded (round-rect rect)))
+                   (multiple-value-bind (reserve content)
+                       (container-reserve container rounded style)
+                     (push (make-container-entry :container container
+                                                 :rect rounded
+                                                 :reserve reserve
+                                                 :visible-p visible-p
+                                                 :active active)
+                           containers)
+                     (let ((layout-rect (or content rect)))
+                       (loop for child in (container-children container)
+                             for placed in (rule-placements container
+                                                            layout-rect active)
+                             for item = (child-item child)
+                             for tile = (placement-rect placed)
+                             for visible = (and visible-p
+                                                (placement-visible-p placed))
+                             do (if (container-p item)
+                                    (visit item tile visible)
+                                    (push (cons item
+                                                (leaf-placement tile visible
+                                                                style))
+                                          windows)))))))))
       (visit tree (apply #'inset-rect area (style-padding style)) t))
     (make-plan :windows (nreverse windows)
                :containers (nreverse containers)

@@ -198,6 +198,103 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
     (is-false (rule-traits-transparent-p traits))
     (is (null (rule-traits-move-edge traits)))))
 
+;;; tabbed and the reserve trait
+
+(defparameter *rules-without-reserve* '(share-h share-v master-stack overlay)
+  "The built-in rules that declare no reserve.")
+
+(defun tab-reserve-forms (rect &key (params '()) (style (test-style)))
+  "(RESERVE CONTENT) as forms: what tab-reserve gives for RECT, PARAMS and
+STYLE."
+  (multiple-value-bind (reserve content) (tab-reserve params rect style)
+    (list (rect-form reserve) (rect-form content))))
+
+(test rule-reserve-is-nil-for-an-untraited-rule-and-the-built-ins-without-one
+  (is (null (rule-reserve (make-symbol "UNTRAITED"))))
+  (is (null (rule-traits-reserve (rule-traits (make-symbol "UNTRAITED")))))
+  (dolist (rule *rules-without-reserve*)
+    (is (null (rule-reserve rule)) "~S" rule)))
+
+(test rule-reserve-reads-the-declared-reserve
+  (with-rules ((rule :reserve 'my-reserve) (other))
+    (is (eq 'my-reserve (rule-reserve rule)))
+    (is (eq 'my-reserve (rule-traits-reserve (rule-traits rule))))
+    (is (null (rule-reserve other))))
+  (is (eq 'tab-reserve (rule-reserve 'tabbed))))
+
+(test rule-traits-reserve-has-no-writer
+  (let ((traits (make-rule-traits :reserve 'my-reserve)))
+    (is (eq 'my-reserve (rule-traits-reserve traits)))
+    (is (not (fboundp '(setf rule-traits-reserve))))))
+
+(test tabbed-places-as-overlay
+  (let ((odd-rect (rect 1/3 2/3 100/7 50/9)))
+    (loop for (children params active) in '(((a) () 0)
+                                            ((a b) () 1)
+                                            ((a (b 2) (c 5)) (:bar-height 9) 0)
+                                            ((a b c) (:ratio 1/3) 2))
+          do (dolist (rect (list *tile* odd-rect))
+               (is (equal (rule-placements 'overlay children :params params
+                                                             :active active
+                                                             :rect rect)
+                          (rule-placements 'tabbed children :params params
+                                                            :active active
+                                                            :rect rect))
+                   "~S ~S ~S in ~S" children params active rect)))))
+
+(test tabbed-traits-are-overlays-plus-the-reserve
+  (let ((tabbed (rule-traits 'tabbed))
+        (overlay (rule-traits 'overlay)))
+    (is (eq (rule-traits-axis overlay) (rule-traits-axis tabbed)))
+    (is (eq (rule-traits-transparent-p overlay)
+            (rule-traits-transparent-p tabbed)))
+    (is (eq (rule-traits-move-edge overlay) (rule-traits-move-edge tabbed)))
+    (is (eq (rule-traits-step overlay) (rule-traits-step tabbed)))
+    (is (eq (rule-traits-beside overlay) (rule-traits-beside tabbed)))
+    (is (eq (rule-traits-entry overlay) (rule-traits-entry tabbed)))
+    (is (null (rule-traits-reserve overlay)))
+    (is (eq 'tab-reserve (rule-traits-reserve tabbed)))))
+
+(test normalise-keeps-a-one-child-tabbed
+  (is-tree '(outer () x (tabbed () a))
+           (normalise (tree-of '(outer () x (tabbed () a))))))
+
+(test tab-reserve-is-the-top-of-the-rect-as-high-as-the-bar-height-param
+  ;; *tile* is (10 20 120 60)
+  (is (equal '((10 20 120 15) (10 35 120 45))
+             (tab-reserve-forms *tile* :params '(:bar-height 15)))))
+
+(test tab-reserve-takes-the-bar-height-of-the-style-when-the-param-is-unset
+  (is (equal '((10 20 120 8) (10 28 120 52))
+             (tab-reserve-forms *tile* :style (test-style :bar-height 8))))
+  ;; other params leave it unset
+  (is (equal '((10 20 120 8) (10 28 120 52))
+             (tab-reserve-forms *tile* :params '(:ratio 1/2)
+                                       :style (test-style :bar-height 8)))))
+
+(test tab-reserve-param-overrides-the-style-also-with-a-bar-of-zero
+  (is (equal '((10 20 120 15) (10 35 120 45))
+             (tab-reserve-forms *tile* :params '(:bar-height 15)
+                                       :style (test-style :bar-height 8))))
+  ;; a param of 0 wins over a nonzero style bar: no reserve at all
+  (is (equal '((10 20 120 0) (10 20 120 60))
+             (tab-reserve-forms *tile* :params '(:bar-height 0)
+                                       :style (test-style :bar-height 20))))
+  ;; the zero style has a bar height of 0
+  (is (equal '((10 20 120 0) (10 20 120 60)) (tab-reserve-forms *tile*))))
+
+(test tab-reserve-of-a-rect-lower-than-the-bar-is-all-reserve
+  ;; the content has no height, at the rect's bottom edge
+  (is (equal '((10 20 120 5) (10 25 120 0))
+             (tab-reserve-forms (rect 10 20 120 5) :params '(:bar-height 20))))
+  (is (equal '((10 20 120 5) (10 25 120 0))
+             (tab-reserve-forms (rect 10 20 120 5)
+                                :style (test-style :bar-height 20))))
+  ;; as high as the bar: the same
+  (is (equal '((10 20 120 20) (10 40 120 0))
+             (tab-reserve-forms (rect 10 20 120 20)
+                                :params '(:bar-height 20)))))
+
 (test normalise-collapses-a-one-child-share-rule
   (loop for (rule) in *share-axes*
         do (is-tree '(outer () x a) (normalise (tree-of `(outer () x (,rule () a)))))))

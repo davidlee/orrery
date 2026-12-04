@@ -30,7 +30,7 @@
     (is (null (plan-windows (cell-plan cell))))
     (is (null (plan-containers (cell-plan cell))))
     (is (null (plan-style (cell-plan cell)))))
-  (is (equal '(master-stack share-h share-v overlay) *rules*))
+  (is (equal '(master-stack share-h share-v overlay tabbed) *rules*))
   (is (eq :after-focused *new-window-position*)))
 
 ;;; The insertion hint
@@ -403,6 +403,34 @@ the cell."
                                                      (make-style)))))))
           (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
           (is (search "orrery-test-rule-boom" (first warnings)))))
+      (is (plan-p plan))
+      (is (null (plan-windows plan)))
+      (is (null (plan-containers plan)))
+      (is (eq stale (cell-plan cell))))))
+
+;; a reserve result that cannot be used fails like a rule's
+(test evaluate-cell-with-an-invalid-reserve-warns-and-is-empty
+  (with-rules ((root :reserve reserve) (reserve))
+    (let* ((stale (stale-plan))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale))
+           (plan :unset))
+      (with-rule-functions ((reserve (lambda (params rect style)
+                                       (declare (ignore params style))
+                                       ;; a single value: no content
+                                       (values rect)))
+                            (root (lambda (children params rect active)
+                                    (declare (ignore params active))
+                                    (mapcar (lambda (child)
+                                              (declare (ignore child))
+                                              (placement rect))
+                                            children))))
+        (let ((warnings (warnings-from
+                         (lambda ()
+                           (setf plan (evaluate-cell cell *replan-area* '()
+                                                     (make-style)))))))
+          (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+          (is (search "ROOT" (first warnings))
+              "the warning does not name the rule: ~S" warnings)))
       (is (plan-p plan))
       (is (null (plan-windows plan)))
       (is (null (plan-containers plan)))
