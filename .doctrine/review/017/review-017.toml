@@ -10,13 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Raiser verification against the materialised SL-005 design at revision 51. Replayed the pinned Cairo status and geometry counterexamples and checked the pending-attach, input-region and release assertions against the pinned Wayland protocol. F-1, F-4, F-5 and F-6 verify at design level. F-2 goes back to the responder for post-commit cleanup and a witness that detects a leak on failed create. F-3 stays answered on the control route until planning materialises the request-order criterion for the specified faulty candidate. This pass made no implementation or frame-atomicity claim."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-005"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Cairo can fail while preparation appears to succeed"
 detail = """
@@ -41,6 +47,11 @@ response = """
 Accepted. Not reproduced here; the observation matches how cairo reports errors (a status on a non-null object), and Codex ran it against the pinned library. Design sec-08 at run revision 50: the bindings gain the surface and context status calls; paint reads the surface status after creation and the context status after creation and after the last step, and signals unless each is success; prepare-buffer checks width, height, stride and byte size before it allocates or sends anything. Sec-10 gains a painter case: a size cairo refuses signals and is not reported as painted.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 51. I replayed the pinned Cairo call with a 120 by 1 control and a 40000 by 1 input. Both returned non-null surface and context objects. The control statuses were 0 and the rejected input statuses were 32. Sections 08 and 10 now require checking surface creation, context creation and the completed picture, rejecting the failure before emit and preflighting dimensions, stride and pool size before allocation or requests. This verifies the design and the proposed painter case."
+
 [[finding]]
 id = "F-2"
 status = "answered"
@@ -52,7 +63,7 @@ Raised by Codex (advisory read at run revision 46; relayed by the user). emit-bu
 disposition = "fix-now"
 route = "review"
 response = """
-Accepted. The sentence that a buffer which never committed was never attached was false for a failure inside emit-buffer. Design sec-08 at run revision 50: an operation owns the new buffer, and for a create the new surface, until it records; a cleanup table covers a failed create at any step, a draw failing before emit, a draw failing inside emit, and a move; a buffer attached but not committed is freed only after the pending attach is gone (surface destroyed, or replaced by the unmapping attach). If the unmapping emit also fails the surface is destroyed at once. Sec-10: the headless test injects a failure after the attach on a create and on a redraw.
+Contest accepted on all three points. Root cause: cleanup was keyed by operation step, not by who owns the resources. Design run revision 54, sec-08: ownership passes at the commit. Until emit-buffer returns, the operation owns the new buffer and, for a create, the new surface. When it returns, the applier at once makes the new buffer current and, for a draw, retires the old one; these are slot updates only, and only then is an already released retired buffer freed. The cleanup table now splits by the commit: create before the commit (destroy surface and role, then free the buffer); draw before the commit (remove the live item, then free the buffer); create or draw after the commit (unmap, unmapped list, a draw's key leaves the table; the surface owns both buffers and the next render destroys them with it); move. A failure inside emit-buffer after the commit request went out is handled as before the commit, and the text says why that is safe. A free clears each handle as it goes, so a partial free is finished by the next and nothing is released twice. Sibling fixed: the release-while-current bullet now retires then frees, which matches the transfer. Sec-10 step 3: a fourth injection point after emit-buffer returns on a redraw; the test observes the requests orrery sends and checks that every object the failed operation made is destroyed (the wl_buffer, and on a create the surface and its role, in that render; after the commit, the surface in the next render and both buffers by then). The text states that absence plus recreate would pass a leaking create. Scope verification bullet updated to match.
 """
 
 [[finding.turn]]
@@ -66,6 +77,20 @@ disposition = "fix-now"
 route = "review"
 response = """
 Accepted. The sentence that a buffer which never committed was never attached was false for a failure inside emit-buffer. Design sec-08 at run revision 50: an operation owns the new buffer, and for a create the new surface, until it records; a cleanup table covers a failed create at any step, a draw failing before emit, a draw failing inside emit, and a move; a buffer attached but not committed is freed only after the pending attach is gone (surface destroyed, or replaced by the unmapping attach). If the unmapping emit also fails the surface is destroyed at once. Sec-10: the headless test injects a failure after the attach on a create and on a redraw.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partial repair at design revision 51. The operation now owns unpublished allocations and the specified cleanup correctly disposes of pending attaches before freeing buffers. The cleanup table still says create at any step never committed, but the create sequence commits before recording. Draw also has no row for a failure after emit succeeds and before retirement or recording completes. Make both outcomes explicit so cleanup treats the new buffer as committed and accounts for the old one. The planned after-attach create test also accepts a concrete leak: omit cleanup of the new surface, role and buffer, which were never recorded. The key is absent, the WM stays connected because sync has not run, and a later create of the same key can succeed. Require a teardown or resource-ownership witness for the failed instance itself, separate from live-table absence and the retry."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted on all three points. Root cause: cleanup was keyed by operation step, not by who owns the resources. Design run revision 54, sec-08: ownership passes at the commit. Until emit-buffer returns, the operation owns the new buffer and, for a create, the new surface. When it returns, the applier at once makes the new buffer current and, for a draw, retires the old one; these are slot updates only, and only then is an already released retired buffer freed. The cleanup table now splits by the commit: create before the commit (destroy surface and role, then free the buffer); draw before the commit (remove the live item, then free the buffer); create or draw after the commit (unmap, unmapped list, a draw's key leaves the table; the surface owns both buffers and the next render destroys them with it); move. A failure inside emit-buffer after the commit request went out is handled as before the commit, and the text says why that is safe. A free clears each handle as it goes, so a partial free is finished by the next and nothing is released twice. Sibling fixed: the release-while-current bullet now retires then frees, which matches the transfer. Sec-10 step 3: a fourth injection point after emit-buffer returns on a redraw; the test observes the requests orrery sends and checks that every object the failed operation made is destroyed (the wl_buffer, and on a create the surface and its role, in that render; after the commit, the surface in the next render and both buffers by then). The text states that absence plus recreate would pass a leaking create. Scope verification bullet updated to match.
 """
 
 [[finding]]
@@ -97,7 +122,7 @@ Accepted; routed control because the doubt is whether the planned check notices 
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "An undersized tabbed pane can take its sibling's border"
 detail = """
@@ -122,9 +147,14 @@ response = """
 Accepted; the arithmetic was checked by hand against sec-06: bar bottom 10 + 4 + 2 = 16, sibling border box top 10 + 4 = 14, and the sibling matched the geometric seam test. Design sec-06 at run revision 50: a bar needs a reserved strip with area; its lower edge is no lower than the frame bottom minus the gap share, so a bar never leaves its own frame; only descendants of the bar's container give way, windows and nested tabbed frames alike. Sec-10 gains the undersized pane above a sibling, the strip without area, and a window outside the container on the seam row.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 51. Replaying the original 10 px frame with gap shares 4 and outer band 2 gives bar rows [4,6), within its frame, with the unrelated sibling's border still starting at row 14. The positive-strip guard suppresses the zero-height case before adding the outer band. The ancestry predicate independently rejects a sibling on the seam row, and the normal worked case still ends the bar at row 27. Section 10 pins the undersized, empty-strip and unrelated-window cases."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A display-only tab bar intercepts pointer input"
 detail = """
@@ -147,9 +177,14 @@ response = """
 Accepted. Design sec-08 at run revision 50: a tab bar is created with an empty input region, as the prototype's selection frame was, so pointer and touch events pass to what is below. Clicking tabs later means restoring a region.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 51 against the pinned Wayland XML and the prototype. Section 08 sets an empty input region at creation in the operation table and the pointer contract. Wayland commits that pending region with the surface, routes pointer and touch events outside it to the next surface, and uses an infinite region for the default or a null region. The prototype creates and sets an actual empty region, which is the intended design."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Partition property: the zero-style reference must use the padded area"
 detail = """
@@ -171,6 +206,11 @@ disposition = "fix-now"
 response = """
 Accepted. The zero style has no padding, so the reference evaluation must be given the padded area. Design sec-10 at run revision 50 says so in the partition property.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 51. In an isolated replay using split-weighted, two equal columns over the 100 px raw area gave widths 50 and 50. Supplying the area already inset by 10 on each side gave starts 10 and 50 and widths 40 and 40. Section 10 now feeds the padded area to the zero-style reference, so it reconstructs the intended tiles."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

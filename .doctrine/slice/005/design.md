@@ -887,17 +887,32 @@ live table, and happens last: the table never claims content that was
 not committed.
 
 **Failure** (REQ-021, DEC-051). Each operation runs under its own
-handler, and **owns what it made until it records**: the new buffer,
-and for a create the new surface. Nothing else refers to them before
-then. When an operation fails, the applier warns and cleans up by where
-the item stood:
+handler. **Ownership passes at the commit.** Until `emit-buffer`
+returns, the operation owns what it made: the new buffer, and for a
+create the new surface. Nothing else refers to them. When `emit-buffer`
+returns, the applier at once makes the new buffer the surface's current
+buffer and, for a draw, puts the old one on the retired list: slot
+updates only, which cannot fail. Only then is a retired buffer that river
+has already released freed. From then on the surface owns its
+buffers, current and retired, and destroying the surface frees them all.
+
+When an operation fails, the applier warns and cleans up by which side
+of the commit it stood:
 
 | failed operation | cleanup |
 |---|---|
-| create, at any step | destroy the new surface and its role at once, then free the new buffer. The surface never committed a buffer, so it was never on screen; destroying it discards an attach that was pending. |
-| draw, before `emit-buffer` | free the new buffer; remove the live item |
-| draw, inside `emit-buffer` | remove the live item; then free the new buffer |
+| create, before the commit | destroy the new surface and its role at once, then free the new buffer. The surface never committed a buffer, so it was never on screen; destroying it discards an attach that was pending. |
+| draw, before the commit | remove the live item; then free the new buffer |
+| create or draw, after the commit | unmap the surface and put it on the `unmapped` list, as in the removal above; a draw's key also leaves the live table. The surface owns the new buffer and, for a draw, the retired old one; the next render destroys the surface and them with it. |
 | move | remove the live item |
+
+"Before the commit" means `emit-buffer` did not return. A failure inside
+it after the commit request went out is handled as before the commit,
+which is still safe: a create's surface was not on screen before this
+frame, and a draw's surface is unmapped by the later commit either way.
+Freeing a buffer clears each handle as it releases it, so a free that
+fails part way is finished by the next one and nothing is released
+twice.
 
 "Remove the live item" is the two-step removal above: an emit with no
 buffer, which also replaces an attach left pending by the failed emit,
@@ -928,7 +943,8 @@ stateDiagram-v2
 
 - **Release while current.** River may release a buffer it still shows,
   once it has copied the pixels. The handler sets `released-p`. When
-  that buffer is later replaced it is freed at once and never retired.
+  that buffer is later replaced it is retired and then freed at once,
+  without waiting for a release (§ Applying operations, failure).
 - **Release of a retired buffer** frees it and removes it from its
   surface's retired list.
 - **A surface destroyed before a release.** The surface is destroyed
@@ -1149,13 +1165,18 @@ otherwise pass:
 2. A tab switch replaces a bar's buffer, and river then **releases the
    replaced buffer**. The release is the witness: river sends it only
    for a buffer that was attached and committed.
-3. A failure is injected once at each of three points: in
+3. A failure is injected once at each of four points: in
    `prepare-buffer`; after the attach inside `emit-buffer` on a create;
-   after the attach inside `emit-buffer` on a redraw. Each time the
-   item is absent from the live table, the WM warns and stays
-   connected. A live surface is unmapped in that render and destroyed
-   in the next; river accepts both, for a decoration and for a shell
-   surface.
+   after the attach inside `emit-buffer` on a redraw; after
+   `emit-buffer` returns on a redraw. Each time the item is absent from
+   the live table, the WM warns and stays connected. A live surface is
+   unmapped in that render and destroyed in the next; river accepts
+   both, for a decoration and for a shell surface. The test observes the
+   requests orrery sends and checks that every object the failed
+   operation made is destroyed: the wl_buffer, and on the create the
+   surface and its role, in that render; after the commit, the surface
+   in the next render and both its buffers by then. Absence and a later recreate do
+   not show this: a create that leaked its surface would pass them.
 4. A later render creates the item again. The test notes that item's
    buffer, switches tabs so that it is replaced, and waits for the
    release of **that buffer**.

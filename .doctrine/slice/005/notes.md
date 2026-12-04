@@ -319,6 +319,10 @@ refers to rev 46; the user settled it at rev 48.
   verify of F-1, F-2, F-4..F-6 reads exactly those, so no further pass is
   proposed unless that verify contests a repair. F-3 stays answered until
   `slice phases` (instrument route).
+- Codex's verify: F-1, F-4, F-5, F-6 verified; pass concluded; F-2
+  contested and re-answered at run rev 54 (sec-08 ownership passes at the
+  commit; sec-10 teardown witness). F-2 awaits Codex's verify; only sec-08
+  and sec-10 changed since its read.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

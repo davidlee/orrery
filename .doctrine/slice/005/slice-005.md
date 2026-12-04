@@ -189,9 +189,10 @@ Decided in design as DEC-048.
   pixels.
 - Headless integration, one test: gaps and a tabbed container through tab
   switches and tree edits, the WM still connected; it must witness a chrome
-  commit (a replaced buffer's release), injected failures in preparation
-  and after the attach on a create and on a redraw, and a later successful
-  update. It also checks that each synced chrome commit is preceded by
+  commit (a replaced buffer's release), injected failures in preparation,
+  after the attach on a create and on a redraw, and after the commit on a
+  redraw, each with the failed operation's objects seen destroyed, and a
+  later successful update. It also checks that each synced chrome commit is preceded by
   `sync_next_commit` (RV-017 F-3; placed at planning).
 - One human look at a live session.
 - No test depends on the default style (user, 2026-12-04): each supplies
