@@ -372,6 +372,8 @@ fresh-as-of: 2026-12-04 · ready (design locked run rev 61; plan 12 phases mater
   struct, container entries, *style*, zero-style corpus, style-independence
 - PHASE-03 (38f113fd): gaps, padding, inset-rect, border-box; PHASE-04
   (9d4cbf78): reserve trait, tabbed, tab-reserve
+- PHASE-05 (2ff39a69): chrome-item, ring-strips; PHASE-06 (41ac34ae): tab
+  bars, giving way, desired-chrome, no-overlap property; ISS-006 filed
 
 ### Learned
 - mem.fact.river.hide-keeps-size
@@ -599,6 +601,63 @@ from the plan only; literals reuse `plan-difference`).
   compare forms); green Sonnet (one pass).
 - **verify-vt:** PHASE-01..05 all PASS.
 
+## PHASE-06 verification (charter C1, 2026-12-04)
+
+Commit `41ac34ae` (delta recorded `1a86348d..41ac34ae`, one commit). Sheet
+decisions D1-D9 (bar rect from the reserve, clamped to the container rect
+inset by the gap shares; ordinals over bars returned; bar rings top/left/right,
+reserved only; tabs inside R with floor spans and r-wide separators; giving way
+for descendants on the seam: windows clip outer-band rings to the inner ring's
+rows, bars drop O; labels via container entries with " +N"; states; property).
+
+- **VA-2 (orchestrator re-run):** `just test` — 2633 checks, 0 fail
+  (PHASE-05 end 2558); lint 0 warnings. `just integration` — 162 checks,
+  0 fail. `just style-independence` — both suites passed. New tests seen:
+  suite `chrome` worked example (value for value, 13 items), left-outline
+  continuity, nested bars, outside window on the seam, descendant off the seam,
+  outside bar on the seam, short pane, reserve without area, hidden container
+  and ordinals, ordinals, one/two/three tabs, states, missing colour/font,
+  labels, bar ring colours, no tab area, separator ≤ tab, narrow-bar columns,
+  desired-chrome order / empty plan / plan's style; suite `properties`
+  `chrome-fills-do-not-overlap` (counters: trials with a bar, with a giving-way
+  window, with a dropped bar — all positive).
+- **VA-1 (read):** chrome.lisp reads no special variable (orchestrator removed
+  PHASE-05's `*ring-edges*` defparameter, a literal list now); the style only
+  via `plan-style`; keys are `(:ring window edge)` / `(:bar n)`; containers
+  used only within one plan.
+- **Negative controls** (fdefinition swaps, by name, restored; all failed as
+  required; suite `chrome` and the property green after): giving way ignoring
+  descent → outside-window and short-pane tests fail; windows never giving way
+  → worked example and the no-overlap property fail; bar not clamped to its
+  container → short-pane test fails; nested bars never dropping → nested test
+  fails; no " +N" → labels and worked example fail; tab state ignoring focus →
+  states test fails; spans rounded instead of floored → three-tab test fails;
+  hidden containers given bars → hidden-container test fails. The review's own
+  mutation (bar drop without the descent check) is now caught by the
+  outside-bar test.
+- **Workers:** red Sonnet (one pass; validated ~400 literals against a
+  throwaway reference implementation in the scratchpad); green Opus (one pass,
+  all tests green first run); review fresh Opus; fixes Sonnet (one pass).
+- **Review (fresh Opus), 0 blocker/major:** F-1 minor, separator wider than its
+  tab / tabs with no tab area → separator ≤ tab, no tab steps without area
+  (accepted, tests added). F-2 minor, ring columns cross in a bar narrower than
+  2R → columns clipped to their half (accepted, test). F-3 minor, no test that
+  a non-descendant bar on the seam keeps its top → test added (accepted).
+  F-4 minor, property did not count dropped bars → counter (accepted). F-5 nit,
+  outline test counted the hidden window's strips → `visible-chrome` shared
+  (accepted). F-6 nit, `bar-frame` revived the retired term "frame"; giving-way
+  vocabulary mixed → `placed-bar`, `giving-way-p` (accepted). F-7 nit, placed
+  bars computed twice per `desired-chrome` → once (accepted). F-8 nit, a
+  zero-width first ring gives r = 0, so no line separates bar and window →
+  deferred to audit (design silent on a zero-width inner ring). F-9 nit, ""
+  label when a container's active child is an empty container; `lineage`
+  docstring → rejected (design silent; tree.lisp is an unchanged file).
+- **Known gap:** ISS-006 — an item whose top lies strictly between a bar's
+  seam and seam + O (a 1-px tile under a reserve) neither gives way nor
+  clears the bar; overlap. The property's generators practically never draw
+  it (0 in 220k trials). Needs a design call.
+- **verify-vt:** PHASE-01..06 all PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -624,3 +683,8 @@ from the plan only; literals reuse `plan-difference`).
 - PHASE-05 · D3: a strip whose rings all give no step is still returned, with an empty picture · it has area; focus changes then redraw rather than create · decided
 - PHASE-05 · orchestrator rewrote one red assertion (`equal` on struct instances) to compare chrome-item forms · defective test, not weakened · decided
 - seat · CHR-012 (SL-004 code-review refactor, RV-022) noted on user's fyi, 2026-12-04: not in scope; cheap drive-bys welcome. Charters may take an S-sized CHR-012 item (themes 1, 3, 6) only in a file the current phase already owns, never an unchanged file (theme 5 is tree.lisp — off limits), in its own commit citing `CHR-012 RV-022 F-N`, and log it here. CHR-012 stays open; audit notes which findings SL-005 cleared · decided
+- PHASE-06 · sheet D1-D9 (bar rect clamped to container inset; ordinals over returned bars; bar draws reserved rings only; tab area inside R; giving way = windows clip outer-band rings to rows ≥ T − r, bars drop O; inner ring = first ring when reserved) · design leaves these shapes open · decided
+- PHASE-06 · worked example "a's left outer ring runs from y = 28" read as the left strip; a's top strip paints the outer leg on row 27 (outline continuous, right ring from 27 as the example says) · design text internally loose; flag for audit with PHASE-05 D2 · decided
+- PHASE-06 · orchestrator removed `*ring-edges*` (a special variable read, VA-1) and moved `placed-bar` exports to the test-hooks block · formatting/criterion touch-ups · decided
+- PHASE-06 · review F-1..F-7 accepted; F-8 (zero-width first ring → r = 0, no separating line) to audit; F-9 rejected · /feedback · decided / deferred (audit)
+- PHASE-06 · ISS-006: item top strictly inside a bar's outer band overlaps the bar (design's give-way rule is exact-row; property does not reach it) · out of phase scope, needs a design call (DEC-040 area) · deferred (backlog, audit)
