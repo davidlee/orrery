@@ -324,6 +324,31 @@ refers to rev 46; the user settled it at rev 48.
   commit; sec-10 teardown witness). F-2 awaits Codex's verify; only sec-08
   and sec-10 changed since its read.
 
+## Planning; terminology revision agreed (2026-12-04)
+
+Design locked at run rev 57 (RV-017 conducted). Plan authored: 11
+phases, commitment ledger C-01..C-264 satisfied. Plan reviews open:
+RV-018 (commitments), RV-019 (sequencing).
+
+User agreed ("yes") to a design revision after those reviews finish,
+renaming four terms before any code exists:
+
+- frame → container entry (the plan holds window entries and container
+  entries); clashes with river's frame and Wayland's frame callback
+- reserved strip → reserve (DEC-036's `reserve` trait); "strip" then
+  means only ring strips
+- a chrome item's anchor → origin (SL-004 uses anchor for a group's
+  anchor window)
+- ring active/inactive colour → focused/unfocused colour ("active" stays
+  with the tree's active child)
+- "chrome item" stays qualified throughout; the mailbox's "item" →
+  "message" is CHR-007, outside this slice
+
+Order: reviews finish → one design revision (renames plus any design
+findings from RV-018/019) → re-review changed sections, relock → ledger
+refresh (retire changed quotes with intent variances, new rows) → plan
+wording → `slice phases`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design, reviewing (run rev 51; RV-017 F-1..F-6 answered, unverified) · 80e8d59e
