@@ -74,9 +74,15 @@ here.
 - Owed in drafting: read DEC-036 with `tabbed` declaring reserve; ADR-004 §2
   gains a `tabbed` row (inq-governance).
 
+## inq-desired-chrome settled (2026-12-04)
+
+Disposed at run rev 21 as DEC-041: items carry an anchor and a picture; tab
+bars are shell surfaces; style is read from the plan (DEC-035's struct
+gains a style slot — owed in drafting).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design, inquiring (run rev 20; next inq-desired-chrome, inq-ssd) · 0b25d0e1
+fresh-as-of: 2026-12-04 · design, inquiring (run rev 21; frontier inq-chrome-key, inq-config, inq-drawing, inq-ssd) · 0b25d0e1
 
 ### Produced
 - design run dr-01a23f66…: DEC-035 (plan struct + frames), DEC-036 (reserve
@@ -96,6 +102,6 @@ fresh-as-of: 2026-12-04 · design, inquiring (run rev 20; next inq-desired-chrom
 - mem.fact.flake.dev-envs-env-strings — devEnv env values must be strings
 
 ### Open
-- inq-desired-chrome, inq-ssd — open on the frontier; 7 more blocked behind them
+- inq-chrome-key, inq-config, inq-drawing, inq-ssd — open on the frontier; 4 more blocked behind them
 - DEC-034 — hidden overlay tabs stay mapped
 - IMP-029 — stable container ids (deferred)

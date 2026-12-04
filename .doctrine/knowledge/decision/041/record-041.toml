@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 41
+slug = "desired-chrome-items-carry-an-anchor-and-a-picture-style-read-from-the-plan"
+title = "Desired chrome: a pure function of the plan to items that each carry an anchor and a picture; style is read from the plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-005 draws ring strips (DEC-038) and tab bars (DEC-040) in render from the stored plan (DEC-032, DEC-035). The model layer cannot hold cairo types or read the WM layer's window struct (layer rule). River offers decorations (per window, placed by an offset, move and hide with the window) and shell surfaces (own node, screen position, clicks reported by shell_surface_interaction followed by a manage sequence)."
+choice = "desired-chrome (plan title-of focused) returns a list of chrome items: four ring strips per visible window with area, then one bar per visible tabbed frame; two named pure parts appended. An item is key, anchor, width, height, picture. The picture is a list of plain drawing steps decided in the model, (:fill rect colour) and (:text string rect colour font); the drawing layer is one generic interpreter. The anchor is (:window w dx dy) for a decoration (ring strips) or (:screen x y) for a shell surface (tab bars). The plan publishes the style it was evaluated with, as a third slot beside windows and frames, and desired-chrome reads style only from the plan. title-of is a function from window to string passed in, as size-of is to render-operations."
+alternatives = ["semantic items (:ring-strip, :tab-bar) drawn by one routine per kind in the drawing layer", "the tab bar as a decoration on the active descendant window (keyed by a window, so no chrome key; but the bar changes owner on every tab switch and hangs off one window of a multi-window tab)", "style as a separate argument read at render (a style change between arrange and render draws new widths around old rects)"]
+rationale = "Pictures make the whole look testable as pure values and make redraw detection an EQUALP comparison, as binding-operations compares bindings; later chrome (IDE-001) needs no new drawing code. A shell surface matches what a bar is, chrome of a container, and gives race-free clicks later. Reading style from the plan keeps DEC-036's rule: one reader of style, at arrange; chrome draws what the plan publishes."
+consequences = ["DEC-035's plan struct gains a style slot; the empty plan has no style and yields no chrome", "a REPL style change, colours included, shows at the next arrange", "the model cannot measure text; DEC-040's equal-width clipped tabs need none", "tab bars need a key that survives tree edits (inq-chrome-key) and explicit show, hide and move (inq-reconcile)", "the drawing layer interprets fill and text steps only (inq-drawing)"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-005"
