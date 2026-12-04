@@ -167,7 +167,18 @@ User rule from this exchange: no test may depend on the default config
   key eaten once. Gating stop on the cancel was rejected: a deterministic
   fault would make stop never succeed. Departs from Codex's prescription;
   recorded on F-4 by amend.
-- review.passes not yet written: waits for Codex's verify round.
+- Codex verify rounds (rev 46-52): F-4 contested twice, then verified
+  (leave-for-stop contains cleanup errors with run-contained; non-proxy
+  fault seam; river's finished observed); F-8 verified after the DEC-056
+  note. F-9, F-10 stay answered: control route, their criteria go into
+  phase exit criteria at /plan. Pass concluded by the raiser.
+- review.passes: no further design pass is needed. The pass covered every
+  section; all blockers and majors are verified. What remains open is
+  empirical, not reviewable on paper: ASM-001 (wtype -m yields
+  modifiers_update) and ASM-002 (generated bindings-seat names), both
+  settled by the first build and headless run, and F-9/F-10's controls,
+  which /plan must carry as phase criteria. A further pass would only
+  re-probe the stop path (sec-07), now verified twice by the raiser.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

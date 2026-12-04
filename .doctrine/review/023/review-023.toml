@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Rechecked the revision 46 responses at run revision 47. Verified F-8 in DEC-056 and the current design against River v0.5.2 source. Replayed F-4 with the draft manager forms, existing SBCL containment helper, and protocol stubs. The contained failure now progresses into ordinary reconciliation, where the prescribed nil-proxy witness attempts duplicate get_seat and a failing leave can re-arm eating after cancellation. F-4 returned with both traces. F-9 and F-10 remain answered pending their phase criteria. No compositor ran."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified the revision 52 F-4 answer on run revision 53. Re-read Stopping, the shutdown fault witness and Code impact. Replayed the draft shutdown forms with the existing SBCL containment helper and protocol stubs for clean stop, non-NIL bad proxy, mode exit failure and escaping-error control. Compared the result with River v0.5.2 stop, bindings-seat and input handling and the vendored Wayland request type/version checks. F-4 verified. F-9 and F-10 await phase criteria. No compositor ran."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-006"
 
@@ -141,7 +146,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Shutdown can advance before key eating is cancelled"
 detail = "sec-07 design.md:595-621 advances to :leaving and requests the follow-up manage sequence before cancellation. In sequence n the cancellation is behind reap-closed-windows, adopt-new-windows and reconcile-bindings. Existing t/arrangement.lisp:166-184 has a reproducible pre-arrange reconcile failure and uses the skip-event restart. An armed seat, this failure in the first shutdown sequence, and skip-event yield manage_finish via src/river/river.lisp:23-26 without a cancellation. In n+1 the phase alone authorizes stop, leaving the server eat flag armed. Put shutdown cancellation on a path independent of ordinary reconcile, and authorize stop only after cancellation was sent and the preceding sequence finished. Exercise a skipped pre-cancel failure while armed in addition to the clean restart case."
@@ -196,6 +201,11 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = """Both points hold and are fixed (rev 52). (1) Test seam: NIL is the not-yet-created state, so reconcile-xkb-seats would send a second get_seat and river kills the connection (design sec-04 / research Q2; XkbBindings.zig:72). sec-08 now injects a non-proxy stand-in, (make-symbol "NOT-A-PROXY"), as inject-keymap-failure does for keymaps; a non-NIL slot sends no get_seat, and a sticky eating mode watches no modifiers, so after cancel-eating clears the flag reconcile-xkb-seats sends nothing to it. The test now observes river's finished event (the headless observer records it; sec-09), so a graceful stop is told apart from a disconnect, and skipped-errors stays empty. Negative control: leave-for-stop passing the error on leaves it in skipped-errors and finished does not arrive. (2) Re-arm: if leave-every-mode fails for a seat, it stays in its eating mode and reconcile-xkb-seats re-arms eating in that sequence. sec-07 now states this. The outcome is the residual the user accepted on 2026-12-04 (stop anyway; one key eaten once), so the stop is not gated on it."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revision 52 repair on run revision 53. The non-NIL stand-in reaches the generated Wayland request type/version check, is contained, and is not mistaken for an uncreated seat. After the eating flag is cleared, the isolated sticky fixture returns to root with an unchanged zero watch mask, so reconcile sends no second request to the stand-in. The finished observer in sec-08/sec-09 distinguishes a graceful stop from disconnect. Replayed the draft manage forms with the existing SBCL containment helper and protocol stubs: clean stop finished with zero keys swallowed; the stand-in and leave-failure cases both finished with one; removing containment produced one skipped error and no finished. River v0.5.2 uses one live eat bit per seat, clears it on consumption, and the second stop sequence does not reconcile, so the accepted residual is at most one key per affected seat. This verifies design and the proposed witness, not a compositor run."
 
 [[finding]]
 id = "F-5"
