@@ -7,9 +7,26 @@
 
 (defpackage #:orrery.foreign
   (:use #:cl #:cffi)
-  (:export #:keysym-from-name #:keysym-name #:keysym-to-lower)
+  (:export
+   ;; libxkbcommon
+   #:keysym-from-name #:keysym-name #:keysym-to-lower
+   ;; cairo: an ARGB32 image surface over caller-owned memory, a context,
+   ;; fills, clips and toy text
+   #:+cairo-format-argb32+ #:+cairo-status-success+
+   #:+cairo-font-slant-normal+ #:+cairo-font-weight-normal+
+   #:cairo-format-stride-for-width #:cairo-image-surface-create-for-data
+   #:cairo-surface-status #:cairo-surface-flush #:cairo-surface-destroy
+   #:cairo-create #:cairo-status #:cairo-destroy #:cairo-save #:cairo-restore
+   #:cairo-set-source-rgba #:cairo-rectangle #:cairo-fill #:cairo-clip
+   #:cairo-select-font-face #:cairo-set-font-size
+   #:cairo-font-ascent-descent
+   #:cairo-move-to #:cairo-show-text #:cairo-status-to-string
+   ;; shared memory
+   #:+mfd-cloexec+ #:+prot-read+ #:+prot-write+ #:+map-shared+
+   #:memfd-create #:%ftruncate #:mmap #:munmap #:%close #:map-failed-p)
   (:documentation
-   "L0: foreign libraries: libxkbcommon keysym lookups."))
+   "L0: foreign libraries: libxkbcommon keysym lookups, cairo drawing into
+caller-owned memory, and shared memory."))
 
 (defpackage #:orrery.model
   (:use #:cl #:orrery.foreign)
@@ -129,7 +146,7 @@ mailbox and gate locks."))
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
    #:take-hint #:evaluate-cell #:plan-inputs
-   #:seat-bindings #:forget-window #:*seat*)
+   #:seat-bindings #:forget-window #:*seat* #:paint)
   (:documentation "L2: WM state, seats, and the manage and render steps."))
 
 (defpackage #:orrery.river

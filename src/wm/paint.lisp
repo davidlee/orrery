@@ -1,0 +1,82 @@
+;;;; The painter: the one interpreter of chrome pictures. It draws a picture
+;;;; (a list of steps, see chrome-item) into ARGB32 memory with cairo. It knows
+;;;; nothing of the compositor.
+
+(in-package #:orrery.wm)
+
+(defun check-status (status what)
+  "Signal an error naming WHAT and cairo's message unless STATUS is success."
+  (unless (= status +cairo-status-success+)
+    (error "cairo ~A: ~A" what (cairo-status-to-string status))))
+
+(defun clear-pixels (pointer stride height)
+  "Zero STRIDE x HEIGHT bytes at POINTER: transparent ARGB32."
+  (dotimes (index (floor (* stride height) 4))
+    (setf (cffi:mem-aref pointer :uint32 index) 0)))
+
+(defun set-source-colour (context colour)
+  "Make COLOUR, an integer #xRRGGBBAA, the source of CONTEXT."
+  (flet ((channel (position)
+           (/ (ldb (byte 8 position) colour) 255)))
+    (cairo-set-source-rgba context (channel 24) (channel 16) (channel 8)
+                           (channel 0))))
+
+(defun paint-fill (context x y width height colour)
+  "Fill the rectangle with COLOUR."
+  (set-source-colour context colour)
+  (cairo-rectangle context x y width height)
+  (cairo-fill context))
+
+(defun text-baseline (y height ascent descent)
+  "The baseline that centres ASCENT and DESCENT vertically in HEIGHT from Y."
+  (+ y (/ (- height (+ ascent descent)) 2) ascent))
+
+(defun paint-text (context text x y width height colour family size)
+  "Draw TEXT on one line from the left of the rectangle, centred vertically and
+clipped to it."
+  (cairo-save context)
+  (cairo-rectangle context x y width height)
+  (cairo-clip context)
+  (cairo-select-font-face context family +cairo-font-slant-normal+
+                          +cairo-font-weight-normal+)
+  (cairo-set-font-size context size)
+  (multiple-value-bind (ascent descent) (cairo-font-ascent-descent context)
+    (cairo-move-to context x (text-baseline y height ascent descent)))
+  (set-source-colour context colour)
+  (cairo-show-text context text)
+  (cairo-restore context))
+
+(defun paint-step (context step)
+  "Paint one picture STEP, :fill or :text; signal for any other."
+  (case (first step)
+    (:fill (apply #'paint-fill context (rest step)))
+    (:text (apply #'paint-text context (rest step)))
+    (t (error "unknown picture step ~S" step))))
+
+(defun argb32-stride (width)
+  "The row size in bytes of WIDTH ARGB32 pixels: the one stride rule shared by
+the painter and the buffers that hold its pixels."
+  (cairo-format-stride-for-width +cairo-format-argb32+ width))
+
+(defun paint (picture pointer width height)
+  "Paint PICTURE onto POINTER, which holds (argb32-stride WIDTH) x HEIGHT bytes.
+Clears exactly those bytes to transparent, then paints the steps in order.
+Signals for an unknown step or when cairo refuses the surface or fails a step;
+a refused size writes nothing. Cairo objects are destroyed on every exit."
+  (let* ((stride (argb32-stride width))
+         (surface (cairo-image-surface-create-for-data
+                   pointer +cairo-format-argb32+ width height stride))
+         (context nil))
+    (unwind-protect
+         (progn
+           (check-status (cairo-surface-status surface) "surface")
+           (clear-pixels pointer stride height)
+           (setf context (cairo-create surface))
+           (check-status (cairo-status context) "context")
+           (dolist (step picture)
+             (paint-step context step))
+           (check-status (cairo-status context) "context after painting")
+           (cairo-surface-flush surface))
+      (when context
+        (cairo-destroy context))
+      (cairo-surface-destroy surface))))

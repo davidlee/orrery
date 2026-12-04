@@ -13,7 +13,9 @@
   :components ((:file "packages")
                (:module "foreign"
                 :serial t
-                :components ((:file "xkb")))
+                :components ((:file "xkb")
+                             (:file "cairo")
+                             (:file "shm")))
                (:module "model"
                 :serial t
                 :components ((:file "lists")
@@ -34,7 +36,8 @@
                              (:file "reconcile")))
                (:module "wm"
                 :serial t
-                :components ((:file "cell")
+                :components ((:file "paint")
+                             (:file "cell")
                              (:file "wm")
                              (:file "seat")
                              (:file "bindings")))
@@ -71,6 +74,7 @@
                (:file "tree")
                (:file "plan")
                (:file "chrome")
+               (:file "paint")
                (:file "direction")
                (:file "properties")
                (:file "mailbox")
