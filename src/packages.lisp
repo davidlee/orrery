@@ -58,7 +58,8 @@
    #:container-entry-active
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
-   #:chrome-item-height #:chrome-item-picture #:ring-strips
+   #:chrome-item-height #:chrome-item-picture #:ring-strips #:tab-bars
+   #:tab-label #:desired-chrome
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
@@ -84,6 +85,7 @@
    #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
    #:invalid-placements #:invalid-placements-rule #:active-child
    #:leaf-placement #:make-chrome-item #:chrome-item-p
+   #:placed-bars #:placed-bar-entry #:placed-bar-box
    #:make-key #:key-p #:invalid-key-text #:invalid-key-token
    #:invalid-key-reason #:keymap-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the

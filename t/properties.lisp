@@ -821,6 +821,111 @@ children has a different active child in AFTER than in BEFORE."
       (is (plusp switches)
           "no trial switched the active tab of a tabbed container with two or more children"))))
 
+;;; Chrome fills of different items do not overlap
+
+(defun random-colour-pair ()
+  "A list of two random colours, #xRRGGBBAA."
+  (list (random-between 0 #xFFFFFFFF) (random-between 0 #xFFFFFFFF)))
+
+(defun gen-chrome-style ()
+  "A generator of styles like GEN-STYLE's, but with reserved rings only, a bar
+height of 4 to 40, random tab colours and a font of size 0 to 14."
+  (let ((base (gen-style)))
+    (lambda ()
+      (let ((style (funcall base)))
+        (style-with style
+                    :rings (remove-if-not #'ring-reserved-p (style-rings style))
+                    :bar-height (random-between 4 40)
+                    :tab-focused (random-colour-pair)
+                    :tab-active (random-colour-pair)
+                    :tab-inactive (random-colour-pair)
+                    :font-family "Sans" :font-size (random-between 0 14))))))
+
+(defun rects-intersect-p (one other)
+  "True when the (x y width height) rects ONE and OTHER share a pixel."
+  (destructuring-bind (x y width height) one
+    (destructuring-bind (other-x other-y other-width other-height) other
+      (and (< x (+ other-x other-width)) (< other-x (+ x width))
+           (< y (+ other-y other-height)) (< other-y (+ y height))))))
+
+(defun fill-overlap-defect (plan items)
+  "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of
+different ITEMS in PLAN, in screen coordinates, that share a pixel."
+  (let ((fills (loop for item in items
+                     append (loop for rect in (screen-fill-rects plan item)
+                                  collect (cons item rect)))))
+    (loop for (one . later) on fills
+          thereis (loop for other in later
+                        when (and (not (eq (car one) (car other)))
+                                  (rects-intersect-p (cdr one) (cdr other)))
+                          return (list (chrome-item-key (car one)) (cdr one)
+                                       (chrome-item-key (car other))
+                                       (cdr other))))))
+
+(defun some-bar-dropped-p (plan)
+  "True when a tab bar of PLAN starts below its reserve's top plus the gap's
+first share: it gave way to a bar above it."
+  (let ((before (gap-shares (plan-style plan))))
+    (some (lambda (bar)
+            (let ((reserve (container-entry-reserve (placed-bar-entry bar))))
+              (> (second (placed-bar-box bar))
+                 (+ (rect-y reserve) before))))
+          (placed-bars plan))))
+
+(defun top-on-seam-p (rect style seam)
+  "True when the border box of the window RECT under STYLE starts at SEAM."
+  (and (has-area-p rect) (= seam (rect-y (border-box rect style)))))
+
+(defun giving-way-window-p (plan)
+  "True when a window of PLAN with area has its border box top on the seam,
+reserve bottom plus the gap's first share, of a visible container entry whose
+reserve has area and whose container holds the window."
+  (let ((style (plan-style plan)))
+    (loop for entry in (plan-containers plan)
+          for reserve = (container-entry-reserve entry)
+            thereis (and reserve (container-entry-visible-p entry)
+                         (has-area-p reserve)
+                         (let ((seam (+ (rect-y reserve) (rect-height reserve)
+                                        (gap-shares style))))
+                           (loop for window in (tree-windows
+                                                (container-entry-container
+                                                 entry))
+                                 thereis (top-on-seam-p
+                                          (placement-rect
+                                           (plan-placement plan window))
+                                          style seam)))))))
+
+(test chrome-fills-do-not-overlap
+  ;; reserved rings only, every client at its proposed size: the border boxes
+  ;; and the bars are disjoint, so no two fills of different visible items
+  ;; (strips of visible windows, all bars) share a pixel
+  (with-fixed-random-state
+    (let ((trials-with-bars 0)
+          (trials-with-giving-way 0)
+          (trials-with-dropped-bar 0))
+      (for-all ((form (gen-tree-literal :rules *tabbed-rules*))
+                (area (gen-area))
+                (style (gen-chrome-style))
+                (history (gen-history)))
+        (let* ((plan (evaluate (tree-of form) area history style))
+               (chrome (desired-chrome plan (reported-sizes plan)
+                                       #'princ-to-string (first history)))
+               (defect (fill-overlap-defect plan (visible-chrome plan chrome))))
+          (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
+              form area style history defect)
+          (when (find :bar chrome :key (lambda (item)
+                                         (first (chrome-item-key item))))
+            (incf trials-with-bars)
+            (when (giving-way-window-p plan)
+              (incf trials-with-giving-way))
+            (when (some-bar-dropped-p plan)
+              (incf trials-with-dropped-bar)))))
+      (is (plusp trials-with-bars) "no trial drew a tab bar")
+      (is (plusp trials-with-giving-way)
+          "no trial had a window under a bar's seam")
+      (is (plusp trials-with-dropped-bar)
+          "no trial had a bar give way to a bar above it"))))
+
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 
 (defun shares (weights)

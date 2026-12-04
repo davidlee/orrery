@@ -7,30 +7,61 @@
 
 (defstruct (chrome-item (:copier nil))
   "One piece of chrome as a plain value. KEY identifies it across plans: a ring
-strip is (:ring window edge), EDGE one of :top :bottom :left :right. ORIGIN is
-where it sits relative to its window's client: (:window window dx dy), the
-client being the window as sized by the client itself. WIDTH and HEIGHT are its
-planned size. PICTURE is the list of its drawing steps, (:fill x y width
-height colour) in item coordinates, painted in order; colours are integers
-#xRRGGBBAA."
+strip is (:ring window edge), EDGE one of :top :bottom :left :right; a tab bar
+is (:bar n), the Nth bar returned. ORIGIN is where it sits: (:window window dx
+dy) relative to its window's client, the client being the window as sized by
+the client itself, or (:screen x y). WIDTH and HEIGHT are its planned size.
+PICTURE is the list of its drawing steps in item coordinates, painted in
+order: (:fill x y width height colour), and (:text string x y width height
+colour family size), STRING on one line from the left of its rect, centred
+vertically and clipped to it. Colours are integers #xRRGGBBAA."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
   (picture '() :read-only t))
 
-;;; Ring strips. Rings lie innermost first around the window rect; T is their
-;;; total width. The top and bottom strips are T tall and span the window
-;;; plus T either side (they own the corners); the left and right strips are T
-;;; wide and as tall as the window.
+;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
 
-(defparameter *ring-edges* '(:top :bottom :left :right)
-  "The edges of a window that carry a ring strip, in the order they are
-returned.")
+(defun rect-box (rect)
+  "The box (x y width height) of RECT."
+  (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
+
+(defun box-overlap (box bounds)
+  "The part of BOX inside BOUNDS, both boxes, or nil when they share no pixel.
+A box with a negative width or height shares none."
+  (destructuring-bind (x y width height) box
+    (destructuring-bind (bx by bwidth bheight) bounds
+      (let ((x0 (max x bx))
+            (y0 (max y by))
+            (x1 (min (+ x width) (+ bx bwidth)))
+            (y1 (min (+ y height) (+ by bheight))))
+        (when (and (< x0 x1) (< y0 y1))
+          (list x0 y0 (- x1 x0) (- y1 y0)))))))
 
 (defun opaque-p (colour)
   "True when COLOUR, #xRRGGBBAA, has a non-zero alpha."
   (plusp (ldb (byte 8 0) colour)))
+
+(defun fill-steps (box colour &optional (bounds box))
+  "A list of the :fill step of the part of BOX inside BOUNDS, in COLOUR; empty
+when no part is, or COLOUR is transparent."
+  (let ((part (box-overlap box bounds)))
+    (when (and part (opaque-p colour))
+      (list (append (list :fill) part (list colour))))))
+
+(defun clip-fills (fills bounds)
+  "FILLS, :fill steps, each cut to the box BOUNDS; those left without area are
+dropped."
+  (loop for (nil x y width height colour) in fills
+        append (fill-steps (list x y width height) colour bounds)))
+
+;;; Rings. The inner ring is a style's first ring when it is reserved; the outer
+;;; band is the reserved width outside it.
+
+(defun ring-colour (ring focused-p)
+  "RING's focused colour when FOCUSED-P, else its unfocused colour."
+  (if focused-p (ring-focused ring) (ring-unfocused ring)))
 
 (defun ring-bands (style focused-p)
   "The rings of STYLE as (distance width colour), innermost first: DISTANCE is
@@ -40,10 +71,110 @@ the distances."
   (loop with distance = 0
         for ring in (style-rings style)
         for width = (ring-width ring)
-        for colour = (if focused-p (ring-focused ring) (ring-unfocused ring))
+        for colour = (ring-colour ring focused-p)
         when (and (plusp width) (opaque-p colour))
           collect (list distance width colour)
         do (incf distance width)))
+
+(defun inner-ring (style)
+  "STYLE's inner ring: its first ring when that is reserved, else nil."
+  (let ((ring (first (style-rings style))))
+    (when (and ring (ring-reserved-p ring))
+      ring)))
+
+(defun inner-ring-width (style)
+  "The width of STYLE's inner ring; 0 when it has none."
+  (let ((ring (inner-ring style)))
+    (if ring (ring-width ring) 0)))
+
+(defun outer-band (style)
+  "The width of STYLE's outer band: its reserved rings outside the inner ring."
+  (- (reserved-width style) (inner-ring-width style)))
+
+(defun outer-band-p (band style)
+  "True when BAND, (distance width colour) from ring-bands, is a ring of
+STYLE's outer band."
+  (let ((distance (first band)))
+    (and (<= (inner-ring-width style) distance)
+         (< distance (reserved-width style)))))
+
+;;; Placed bars: where each tab bar of a plan lies, and what gives way to it.
+;;; A bar's seam is its reserve bottom plus the first gap share; it reaches
+;;; the outer band below it. A window or a bar inside the bar's container whose
+;;; top lies on the seam gives way: the bar paints that outer band.
+
+(defstruct (placed-bar (:copier nil))
+  "Where a tab bar lies. ENTRY: the container entry it is drawn for. BOX: its
+screen box. DROP: how far below its reserve's top plus the first gap share it
+starts (the design's \"starts O lower\"): the outer band when it gives way to a
+bar above it, else 0."
+  (entry nil :read-only t)
+  (box nil :read-only t)
+  (drop 0 :read-only t))
+
+(defun inside-p (item container)
+  "True when ITEM, a window or a container, lies inside CONTAINER at any
+depth. CONTAINER is not inside itself."
+  (rest (lineage container item)))
+
+(defun bar-seam (entry style)
+  "The seam of the bar of ENTRY, a container entry with a reserve."
+  (let ((reserve (container-entry-reserve entry)))
+    (+ (rect-y reserve) (rect-height reserve) (gap-shares style))))
+
+(defun gives-way-p (item top bars style)
+  "True when ITEM, a window or a container whose top is on row TOP, lies
+inside the container of one of BARS, placed bars, and TOP is that bar's seam."
+  (some (lambda (bar)
+          (let ((entry (placed-bar-entry bar)))
+            (and (= top (bar-seam entry style))
+                 (inside-p item (container-entry-container entry)))))
+        bars))
+
+(defun bar-drop (entry bars style)
+  "The drop of the bar of ENTRY under BARS, the placed bars drawn before it: the
+outer band when it gives way to one of them, else 0."
+  (let ((reserve (container-entry-reserve entry)))
+    (if (and reserve
+             (gives-way-p (container-entry-container entry)
+                          (+ (rect-y reserve) (gap-shares style))
+                          bars style))
+        (outer-band style)
+        0)))
+
+(defun bar-box (entry style drop)
+  "The screen box of the bar of ENTRY starting DROP lower, or nil when there is
+no bar: ENTRY is hidden, has no reserve with area, or the bar has no area. The
+bar is the reserve moved in by the gap shares on its left, top and right and
+reaching the outer band below its seam, within its container's rect inset by
+the gap shares."
+  (let ((reserve (container-entry-reserve entry)))
+    (when (and (container-entry-visible-p entry) reserve (has-area-p reserve))
+      (multiple-value-bind (before after) (gap-shares style)
+        (box-overlap
+         (rect-box (inset-rect reserve (+ before drop) after
+                               (- (+ before (outer-band style))) before))
+         (rect-box (inset-rect (container-entry-rect entry)
+                               before after after before)))))))
+
+(defun placed-bars (plan)
+  "The bars PLAN draws, as placed bars in container-entry order; none when PLAN
+has no style. Entries come in pre-order, so a bar is known before the bars
+inside its container."
+  (let ((style (plan-style plan))
+        (bars '()))
+    (when style
+      (dolist (entry (plan-containers plan))
+        (let* ((drop (bar-drop entry bars style))
+               (box (bar-box entry style drop)))
+          (when box
+            (push (make-placed-bar :entry entry :box box :drop drop) bars)))))
+    (nreverse bars)))
+
+;;; Ring strips. Rings lie innermost first around the window rect; T is their
+;;; total width. The top and bottom strips are T tall and span the window
+;;; plus T either side (they own the corners); the left and right strips are T
+;;; wide and as tall as the window.
 
 (defun ring-band-fills (edge total size band)
   "The :fill steps of the BAND (distance width colour) in the strip at EDGE, in
@@ -69,9 +200,7 @@ lies off the window's flank, a leg down each side."
 (defun strip-rect (edge rect total)
   "The planned (x y width height) of the ring strip at EDGE of RECT, TOTAL the
 width of all rings."
-  (destructuring-bind (x y width height) (list (rect-x rect) (rect-y rect)
-                                               (rect-width rect)
-                                               (rect-height rect))
+  (destructuring-bind (x y width height) (rect-box rect)
     (let ((flank (- x total)) (across (+ width (* 2 total))))
       (ecase edge
         (:top (list flank (- y total) across total))
@@ -79,32 +208,217 @@ width of all rings."
         (:left (list flank y total height))
         (:right (list (+ x width) y total height))))))
 
-(defun window-ring-strips (window rect style focused-p size-of)
+(defun strip-fills (edge total size bands style giving-way-box)
+  "The picture of the strip at EDGE: the fills of each of BANDS. GIVING-WAY-BOX
+is nil, or the box of the top strip left below a tab bar, to which the top
+strip cuts each band of STYLE's outer band."
+  (loop for band in bands
+        for fills = (ring-band-fills edge total size band)
+        append (if (and giving-way-box (eq edge :top)
+                        (outer-band-p band style))
+                   (clip-fills fills giving-way-box)
+                   fills)))
+
+(defun window-ring-strips (window rect style focused-p size-of giving-way-p)
   "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
-origins follow the size the client reports through SIZE-OF."
+origins follow the size the client reports through SIZE-OF. When GIVING-WAY-P
+the window gives way to a tab bar above it: its top strip keeps, of the outer
+band, only the rows of the inner ring."
   (let ((total (reduce #'+ (style-rings style) :key #'ring-width))
+        (inner (inner-ring-width style))
         (bands (ring-bands style focused-p))
         (size (list (rect-width rect) (rect-height rect))))
     (when (and (plusp total) (has-area-p rect))
       (multiple-value-bind (ax ay)
           (multiple-value-call #'align rect (funcall size-of window))
-        (loop for edge in *ring-edges*
+        (loop for edge in '(:top :bottom :left :right)
               for (x y width height) = (strip-rect edge rect total)
               collect (make-chrome-item
                        :key (list :ring window edge)
                        :origin (list :window window (- x ax) (- y ay))
                        :width width :height height
-                       :picture (loop for band in bands
-                                      append (ring-band-fills
-                                              edge total size band))))))))
+                       :picture (strip-fills
+                                 edge total size bands style
+                                 (when giving-way-p
+                                   (list 0 (- total inner) width inner)))))))))
+
+(defun placed-ring-strips (plan size-of focused bars)
+  "The ring strips of every window of PLAN with area, as RING-STRIPS gives
+them, BARS being the placed bars of PLAN."
+  (let ((style (plan-style plan)))
+    (when style
+      (loop for (window . placement) in (plan-windows plan)
+            for rect = (placement-rect placement)
+            append (window-ring-strips
+                    window rect style (eq window focused) size-of
+                    (gives-way-p window (rect-y (border-box rect style))
+                                 bars style))))))
 
 (defun ring-strips (plan size-of focused)
   "The ring strips of every window of PLAN with area, hidden or not, as chrome
 items: per window, in plan order, the :top, :bottom, :left and :right strips.
 SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
-is the focused window or nil. The style is the plan's."
-  (let ((style (plan-style plan)))
-    (when style
-      (loop for (window . placement) in (plan-windows plan)
-            append (window-ring-strips window (placement-rect placement) style
-                                       (eq window focused) size-of)))))
+is the focused window or nil. The style is the plan's. A window whose border
+box top lies on the seam of a tab bar of a container holding it gives way."
+  (placed-ring-strips plan size-of focused (placed-bars plan)))
+
+;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
+;;; left and right, outermost first; it has no bottom edge. Its tabs share the
+;;; width inside the reserved rings.
+
+(defun bar-ring-fills (bar style focused-p)
+  "The ring steps of the placed bar BAR under STYLE: per reserved ring,
+outermost first, a top run, which a ring inside the band the bar dropped over
+has not, then a column down each side. In a bar too narrow for its rings the
+left columns stay left of the middle and the right ones right of it."
+  (destructuring-bind (x y width height) (placed-bar-box bar)
+    (declare (ignore x y))
+    (loop with drop = (placed-bar-drop bar)
+          with reserved = (reserved-width style)
+          with bounds = (list 0 0 width height)
+          with middle = (floor width 2)
+          with left-bounds = (list 0 0 middle height)
+          with right-bounds = (list middle 0 (- width middle) height)
+          for (distance w colour) in (reverse (ring-bands style focused-p))
+          for e = (- reserved distance w)
+          for top = (max 0 (+ (- e drop) w))
+          when (< distance reserved)
+            append (append
+                    (when (>= e drop)
+                      (fill-steps (list e (- e drop) (- width (* 2 e)) w)
+                                  colour bounds))
+                    (fill-steps (list e top w (- height top))
+                                colour left-bounds)
+                    (fill-steps (list (- width e w) top w (- height top))
+                                colour right-bounds)))))
+
+(defun tab-spans (width count)
+  "The (start . end) columns of COUNT tabs sharing WIDTH: tab k spans
+⌊k·WIDTH/COUNT⌋ to ⌊(k+1)·WIDTH/COUNT⌋."
+  (loop for k below count
+        collect (cons (floor (* k width) count)
+                      (floor (* (1+ k) width) count))))
+
+(defun text-steps (label box colour style)
+  "A list of the :text step of LABEL in BOX in COLOUR and STYLE's font; empty
+when BOX has no area, COLOUR is transparent or the font has no family or no
+size."
+  (let ((family (style-font-family style))
+        (size (style-font-size style)))
+    (when (and (plusp (third box)) (plusp (fourth box)) (opaque-p colour)
+               family (plusp size))
+      (list (append (list :text label) box (list colour family size))))))
+
+(defun tab-face-steps (label box colours style)
+  "The :fill of BOX and the :text of LABEL in it, in COLOURS, a (fill text)
+pair, or nothing when COLOURS is nil. The text is inset by half the font
+size on the left and right."
+  (when colours
+    (destructuring-bind (fill text) colours
+      (destructuring-bind (x y width height) box
+        (let ((inset (floor (style-font-size style) 2)))
+          (append (fill-steps box fill)
+                  (text-steps label
+                              (list (+ x inset) y (- width (* 2 inset)) height)
+                              text style)))))))
+
+(defun tab-colours (child entry style focused-p)
+  "The (fill text) colours of the tab of CHILD in the bar of ENTRY, or nil:
+STYLE's focused colours for the active child when the container holds the
+focus (FOCUSED-P), its active colours otherwise, its inactive colours for
+every other child."
+  (cond ((not (eq child (container-entry-active entry)))
+         (style-tab-inactive style))
+        (focused-p (style-tab-focused style))
+        (t (style-tab-active style))))
+
+(defun bar-tab-steps (bar plan label-of focused-p)
+  "The tab steps of the placed bar BAR of PLAN: per child of its container, in
+order, a separator in the inner ring's colour for each tab but the first, then
+the tab's fill and text. The separator is no wider than its tab. The steps lie
+inside the tab area, the bar inside its rings; a bar with none has no tabs."
+  (destructuring-bind (x y width height) (placed-bar-box bar)
+    (declare (ignore x y))
+    (let* ((entry (placed-bar-entry bar))
+           (style (plan-style plan))
+           (reserved (reserved-width style))
+           (area-width (- width (* 2 reserved)))
+           (separator (inner-ring-width style))
+           (children (container-children (container-entry-container entry)))
+           (y (- reserved (placed-bar-drop bar)))
+           (tab-height (- height y)))
+      (when (plusp area-width)
+        (loop for child in children
+              for (start . end) in (tab-spans area-width (length children))
+              for k from 0
+              for x = (+ reserved start)
+              for gap = (if (zerop k) 0 (min separator (- end start)))
+              append (append
+                      (when (plusp gap)
+                        (fill-steps (list x y gap tab-height)
+                                    (ring-colour (inner-ring style) focused-p)))
+                      (tab-face-steps (tab-label child plan label-of)
+                                      (list (+ x gap) y (- end start gap)
+                                            tab-height)
+                                      (tab-colours child entry style focused-p)
+                                      style)))))))
+
+(defun bar-item (n bar plan label-of focused)
+  "The chrome item of the placed bar BAR of PLAN, the Nth bar returned."
+  (let ((focused-p (inside-p focused (container-entry-container
+                                      (placed-bar-entry bar)))))
+    (destructuring-bind (x y width height) (placed-bar-box bar)
+      (make-chrome-item
+       :key (list :bar n)
+       :origin (list :screen x y)
+       :width width :height height
+       :picture (append (bar-ring-fills bar (plan-style plan) focused-p)
+                        (bar-tab-steps bar plan label-of focused-p))))))
+
+;;; Labels
+
+(defun active-window (container plan)
+  "The window reached from CONTAINER by following each container's active
+child through PLAN's container entries; nil when there is none."
+  (let ((entry (find container (plan-containers plan)
+                     :key #'container-entry-container)))
+    (when entry
+      (let ((item (child-item (container-entry-active entry))))
+        (if (container-p item) (active-window item plan) item)))))
+
+(defun tab-label (child plan label-of)
+  "The label of the tab of CHILD, a child of a container of PLAN: a window's
+LABEL-OF; for a container, the label of its active window followed by \" +N\"
+when it holds N other windows, or \"\" when it has none."
+  (let ((item (child-item child)))
+    (if (container-p item)
+        (let ((window (active-window item plan))
+              (others (1- (length (tree-windows item)))))
+          (cond ((null window) "")
+                ((plusp others)
+                 (format nil "~A +~D" (funcall label-of window) others))
+                (t (funcall label-of window))))
+        (funcall label-of item))))
+
+;;; Desired chrome
+
+(defun placed-tab-bars (plan label-of focused bars)
+  "The tab bars of PLAN as TAB-BARS gives them, BARS being its placed bars."
+  (loop for bar in bars
+        for n from 0
+        collect (bar-item n bar plan label-of focused)))
+
+(defun tab-bars (plan label-of focused)
+  "The tab bars of PLAN as chrome items keyed (:bar n), in container-entry
+order: one per visible container entry with a reserve with area, when the bar
+has area. LABEL-OF maps a window to its label; FOCUSED is the focused window
+or nil. The style is the plan's."
+  (placed-tab-bars plan label-of focused (placed-bars plan)))
+
+(defun desired-chrome (plan size-of label-of focused)
+  "The chrome PLAN asks for: its ring strips, then its tab bars. SIZE-OF maps a
+window to the (values width height) its client reports, LABEL-OF to its label;
+FOCUSED is the focused window or nil."
+  (let ((bars (placed-bars plan)))
+    (append (placed-ring-strips plan size-of focused bars)
+            (placed-tab-bars plan label-of focused bars))))
