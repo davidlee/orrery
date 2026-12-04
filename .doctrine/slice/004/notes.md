@@ -218,10 +218,24 @@ bind, these do not. Verify against the code before writing them down.
 - User ruling on RV-014's F-1 (reply 'A'): the master's swap partner under
   `:after-recent` with no stack window in the history is the first stack
   window; DEC-024's "or the last" means the `:last` entry position.
+- Three reviewers' passes, 15 findings, all verified by the raiser: Codex
+  at rev 54 (F-1..F-7) and again on the repairs (F-8..F-10); a pi second
+  reader at rev 63 (F-11..F-15), each point checked before it was
+  recorded. Final text: rev 71.
+- **A further pass: none needed before planning** (written after the last
+  pass, 2026-12-04). The last two rounds found only wording that
+  overclaimed and tests that could not tell two implementations apart;
+  no finding changed a decision or an algorithm. What a later pass would
+  probe is left to implementation, where it is cheaper to settle: the
+  worked-case tables against the real `tree-move` and `tree-group`; the
+  two-seat cases against the WM fixture; `plan-neighbour` on real
+  geometry (RSK-001, zero-area focus).
+- The Codex companion (`codex:ask --resume`) stalls when the user has
+  the same Codex thread open in a terminal; ask before resuming.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · design run, stage drafting (rev 50, twelve sections materialised) · 3825afff
+fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
 
 ### Produced
 

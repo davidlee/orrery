@@ -19,12 +19,26 @@ note = """
 Adversarial design pass against the materialised SL-004 revision 54. Checked all twelve sections against the accepted decisions and current source. Replayed handler fallback, nested move and resize, grouping, seat ownership, and plan timing on paper. Isolated SBCL probes checked the actual placement functions and reproduced incompatible slot additions for both current structure definitions. Counted the 34 listed bindings and checked all 14 design-target selectors against code impact. Findings remain with the responder. No SL-004 implementation suite or compositor session ran.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser verification of RV-014 against the materialised SL-004 design and scope at revision 58, followed by the F-4 and F-5 responses at revision 63. Checked each response against the worked cases, commands, verification and reconciliation text, DEC-020/021/022/024/026/029/031/032 and the relevant model and seat code. Replayed master-stack placement, overlay reselection with unchanged primary history, and group geometry in isolated SBCL. The axis-change probe applied the draft's trait-driven share placement in memory to compare the prescribed before and after trees. F-4's revised wording agrees with the replay. F-5 remains contested, and the new entry, swap-height and root-target wording findings remain open. The review covered design and baseline source behavior. It did not run SL-004 implementation tests or a compositor.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser verification against the materialised SL-004 design at revision 67. The original Codex review at revision 54 checked the rule and command contracts against the accepted decisions and baseline source, including grouped and nested edits, placement and weights, seat ownership, plan freshness, migration and whether tests distinguish faults. Later rounds checked the responses and their consistency across the design, scope and reconciliation text. The second reviewer (Pi) examined revision 63 and found gaps in grouping every child of a nested transparent container, the trade-edge nil transition at its callers, the two-seat hint test, command-level coverage for focus outside the tree and the edge-handler test inventory. This round checked each observation independently against the ledger, design, accepted decisions and source. In isolated SBCL I replayed the three new tree-group rows with the actual normalise, checked the parameter and membership cases, reproduced the resize caller failures when only trade-edge changes, and checked whether the new hint case distinguishes policy placement from hint placement. The grouping and hint findings remain contested. The other three repairs are verified. The replay covered the proposed edits and baseline model code. No compositor or full implementation suite ran.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-004"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Master-stack selects the wrong fallback swap partner"
 detail = "DEC-024's Built-in answers chooses the most recently focused stack member, falling back to the last stack member. Design § Rules and direction calls entry-anchor stack for the rightward master step (design.md:398). Under the default :after-recent policy, entry-anchor falls back to the first child (design.md:335–346). In master-stack m s1 s2 s3 with history (m), the code as specified swaps with s1. The accepted result is s3 s1 s2 m. The existing named case supplies a recent s2 (design.md:504), which both versions pass. Specify the last-member fallback for master swap independently of the first-child fallback on ordinary entry. Add a no-matching-history step and resulting-tree row. (DEC-024 record-024.md:29–37, design.md:335–346,398,409–411.)"
@@ -43,9 +57,14 @@ disposition = "aligned"
 route = "review"
 response = "DEC-024's sentence is ambiguous: 'or the last' reads either as the fallback or as the entry policy's other value. Put to the user on 2026-12-04 with both result trees; the user chose the draft's reading (reply 'A'): under after-recent with no stack window in the history the partner is the first stack window, under the last policy it is the last. The observation that no test pinned the case was correct: Directional move, worked cases, gains a no-history row (s1 m s2 s3) and a last-policy row (s3 s1 s2 m). Rules and direction states the fallback in words. The revision table gains a DEC-024 row to remove the ambiguity at reconciliation."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revised design at revision 58 against the user ruling recorded in slice notes and the reconciliation row. With history (m), the default after-recent partner is s1 and the tree is s1 m s2 s3. With entry position :last the tree is s3 s1 s2 m. The existing recent-s2 row distinguishes a fixed-end policy. The separate rows and design.md:409–413,515–517,1208 now pin the accepted interpretation."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Master-stack swap promises slot sizes that the weight contract cannot preserve"
 detail = "The draft says the master swap keeps the stack's sizes (design.md:409–411), while it requires window weights to travel on a within-container swap (design.md:467–476, DEC-024 § Weights). Master-stack ignores the master's weight and divides the stack by stack-member weights (src/model/builtin-rules.lisp:40–54). I loaded the current model in isolated SBCL and compared a weight-carrying swap on a 160×60 tile. With m=1, s1=5, s2=1, swapping m and s1 takes untouched s2 from height 10 to height 30. The worked swap uses unit weights and accepts both the decided behavior and an incorrect swap that preserves weights by slot. Remove the size-preservation promise, state what remains fixed, and pin the returned tree with unequal weights. (design.md:409–411,467–476,504, DEC-024 record-024.md:39–45.)"
@@ -64,9 +83,14 @@ disposition = "fix-now"
 route = "review"
 response = "Correct. The size claim contradicted DEC-024's rule that a weight travels with its window. Design, Rules and direction, master-stack: the promise is removed; the text now says a swap exchanges windows and not sizes, and names what stays fixed (ratio, the order of the other stack windows, each weight on its window), pointing to IMP-028 for a place-keeping swap. Directional move, worked cases: a row with unequal weights pins the returned tree (m, s1 at 5, s2; m right gives s1 at 5, m, s2)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the original weight-contract repair at revision 58. The worked tree at design.md:518 carries the weight 5 from s1 into the new master's slot and retains m's weight 1. An isolated SBCL replay using the current master-stack placement function gave untouched s2 heights of 10 before and 30 after on a 160×60 area. The new row rejects slot-weight preservation. Small wording follow-up at design.md:417: heights can change. A sole stack slot remains full height even with unequal master and stack weights, also confirmed by the placement replay."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The proposed slot additions break the documented live reload"
 detail = "README.md:88 and src/packages.lisp:187 direct a running session to reload the orrery system. The draft extends two existing DEFSTRUCT layouts in place, rule-traits and cell (design.md:268–275,800–806). In isolated SBCL I evaluated each actual baseline definition, constructed an old instance, and evaluated the same definition with the draft's appended slots. SBCL rejected both with an incompatible STRUCTURE-OBJECT class redefinition. An ordinary from-scratch lint or suite run cannot catch that upgrade path. Specify a one-time restart in a fresh Lisp image for this slice in the design and user-facing reload instructions, or choose a live-compatible migration and exercise it with old instances. (src/model/rule.lisp:12–27, src/wm/cell.lisp:19–26, README.md:88–96.)"
@@ -85,14 +109,21 @@ disposition = "fix-now"
 route = "review"
 response = "Correct; SBCL refuses the incompatible struct redefinition while instances exist, and a session holds both kinds. Chosen repair: a one-time restart in a fresh image, not a live migration that would run once. Design, Code impact, Upgrading a running session states it, and the README reload section and the facade docstring in packages.lisp are in the code-impact table to say the same."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the design repair at revision 58. The upgrade section at design.md:1175–1183 specifies a fresh Lisp image for the two incompatible layout changes and commits to updating the README reload section and facade docstring. This is the design choice the finding requested. The user-facing file changes remain implementation obligations."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The move contract promises overlay activation for a secondary seat"
 detail = "The move section says the moved window stays the seat's focus and therefore becomes visible in the destination overlay (design.md:477–480). Move reads the invoking seat's history, but plan visibility follows the primary seat (design.md:776–779, DEC-032). Suppose the primary focuses b in the destination overlay and a secondary seat moves its focused a into that overlay. The destination still shows b and a remains the secondary seat's focus. Qualify the activation claim and the named move witness (design.md:1043–1046) to primary-seat focus. A small command-level case can pin both roles in DEC-032. In tabs-in-row, set primary history (a b) and invoking history (d c). Focus-left from the invoking seat must select b. Choosing the primary source returns no target, and choosing the invoking history selects c. Both mistakes survive the single-seat freshness witnesses. (src/wm/seat.lisp:46–55, src/wm/wm.lisp:130–134.)"
 disposition = "fix-now"
-response = "Correct. Directional move, Focus: the activation claim is qualified to the primary seat; a move from a second seat changes the tree and not the shown tab. Verification: the focus-after-move case is stated for the primary seat, and the two-seat focus-left case (primary history a b, invoking history d c, selects b) is added to the freshness tests."
+response = """
+The contest is correct: a second seat can move the tab the primary seat's history shows, and the overlay it left then shows another. The blanket sentence is gone. Directional move, Focus (revision 63) now states one rule for any seat: the shown tab is the primary seat's history applied to the edited tree. For a second seat it says only that the primary history is unchanged and the shown tab changes where that history picks a different window among an overlay's new children. It makes no claim that an overlay the window enters keeps its tab either, because the primary history can rank the arriving window first.
+"""
 
 [[finding.turn]]
 act = "raise"
@@ -104,14 +135,36 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct. Directional move, Focus: the activation claim is qualified to the primary seat; a move from a second seat changes the tree and not the shown tab. Verification: the focus-after-move case is stated for the primary seat, and the two-seat focus-left case (primary history a b, invoking history d c, selects b) is added to the freshness tests."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partial repair at revision 58. The two-seat focus-left witness at design.md:1067–1070 correctly distinguishes both seat roles, and the primary-seat move witness is qualified. The last sentence at design.md:490–491 still promises that a secondary-seat move leaves the shown tab unchanged. Start with share-h a (overlay b c) d, primary history (a c b), secondary focus c. Move c right from the last overlay position. The remaining overlay shows b because its shown c left, even though primary history is unchanged. SBCL evaluation of the draft's before and after trees confirmed c then b. State the shared rule once: overlay visibility is derived from the primary seat's history applied to the edited tree."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The contest is correct: a second seat can move the tab the primary seat's history shows, and the overlay it left then shows another. The blanket sentence is gone. Directional move, Focus (revision 63) now states one rule for any seat: the shown tab is the primary seat's history applied to the edited tree. For a second seat it says only that the primary history is unchanged and the shown tab changes where that history picks a different window among an overlay's new children. It makes no claim that an overlay the window enters keeps its tab either, because the primary history can rank the arriving window first.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Revision 63 states that the currently shown tab is selected from the edited tree using primary-seat history for either invoking seat (.doctrine/slice/004/design.md:485–495,797–800). I replayed a secondary move into an overlay with unchanged primary history (a c b d), moving c right in share-h a c (overlay b d). Evaluating the specified before and after trees in SBCL switches the destination tab from b to c while a stays the primary focus. The revised rule accounts for this and the source-side case from the first contest. The primary-seat move and two-seat focus-left cases remain at design.md:1072–1081.
+"""
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Grouping preserves exact geometry only for an unchanged sibling run"
 detail = "The draft guarantees identical tiles for grouping adjacent siblings under their parent's share rule (design.md:560–562), but the explicit member list can reorder those siblings or include a window from elsewhere (design.md:546–557,594–609). On a 60-wide share-h row with weights a=2, b=1, c=1, a starts at x=0 and b at x=30. Grouping a and b as members (b a) under share-h keeps the outer total and c in place, but b starts at x=0 and a at x=15. I confirmed those coordinates with the current share placement function. Restrict the guarantee to a group consisting exactly of the contiguous same-axis sibling run, in its existing order. Align the default directional-group wording at design.md:907–910 with that qualification."
 disposition = "fix-now"
-response = "Correct. Making containers, Weights of a group: the guarantee is restricted to members that are exactly a run of adjacent siblings in their existing order under the parent's own share rule. Commands: the group default rule wording now claims no tile moves only for the adjacent sibling along the container's share axis."
+response = """
+The contest is correct: side-rule names a rule, and with the axis traits changed at the REPL that rule can share along the other axis, so adjacency along the container's axis did not secure the guarantee. Commands, the group default rule (revision 65): the bullet now says the rule is chosen by side and names a rule and not an axis; the side-by-side and above-below description is qualified to the default axis traits; and the no-tile-moves guarantee is stated as the case Making containers already gives, the partner is the adjacent sibling and the container's rule is the group's rule. The same rule has the same axis whatever the traits are.
+"""
 
 [[finding.turn]]
 act = "raise"
@@ -123,9 +176,44 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct. Making containers, Weights of a group: the guarantee is restricted to members that are exactly a run of adjacent siblings in their existing order under the parent's own share rule. Commands: the group default rule wording now claims no tile moves only for the adjacent sibling along the container's share axis."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partial repair at revision 58. The normal share geometry guarantee now correctly excludes reversed or augmented member lists. The converse at design.md:574–578 and 930–932 still promises that any other grouping moves tiles. In master-stack m s1 with ratio 1/2 and unit weights, the default group-right on m produces a root master-stack whose sole child is share-h m s1. Existing placement functions give both windows identical rects and visibility before and after on a 160×60 area, confirmed in isolated SBCL. Phrase the contiguous share run as the case that guarantees preservation and let other groupings change tiles when the rules yield different placements."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The contest is correct: the converse was an overclaim, and the master-stack case at ratio one half shows a grouping outside the guaranteed case that moves nothing. Making containers, Weights of a group (revision 63) now says the contiguous same-rule sibling run is the one case where every tile is guaranteed to stay, and that otherwise there is no guarantee: tiles move wherever the rules place them differently. Commands, the group default rule, now says tiles can move in the other case.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 63 fixes the converse at .doctrine/slice/004/design.md:578–583 and 937. The command's positive guarantee still fails at design.md:932–937 with supported REPL axis changes (294–299, DEC-021). Set share-h's trait to vertical and share-v's to horizontal. In share-h a b c, group-down on a picks adjacent sibling b along the parent's actual share axis, but side-rule selects share-v (549,915). In an isolated SBCL replay using the source share placement and the draft's trait-driven axes, on a 160×60 area a and b occupy (0,0,160,20) and (0,20,160,20) before grouping, then (0,0,80,40) and (80,0,80,40) after. This is a design inference about the proposed command. The guarantee requires the parent and group to share along the same effective axis. Qualify the side-by-side and above/below wording by the default traits as well.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The contest is correct: side-rule names a rule, and with the axis traits changed at the REPL that rule can share along the other axis, so adjacency along the container's axis did not secure the guarantee. Commands, the group default rule (revision 65): the bullet now says the rule is chosen by side and names a rule and not an axis; the side-by-side and above-below description is qualified to the default axis traits; and the no-tile-moves guarantee is stated as the case Making containers already gives, the partner is the adjacent sibling and the container's rule is the group's rule. The same rule has the same axis whatever the traits are.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 65 against the command and grouping contracts (.doctrine/slice/004/design.md:551–552,580–585,917,934–943). With share-h vertical and share-v horizontal, group-down in share-h still selects share-v, so the two rules differ and the moved tiles now fall outside the guarantee. An isolated SBCL placement replay reproduced that change, preserved all tiles for an ordered same-rule adjacent run, and confirmed that a master-stack group can also preserve geometry outside the guaranteed case. The guarantee is consistent with DEC-021's live axis traits.
+"""
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The stated REPL target cannot reach every intermediate container"
 detail = "The draft says (set-rule rule window) can reach any ancestor from the REPL (design.md:903–906). The resolver only accepts :root or a window and maps the latter to its immediate parent (design.md:173–195). In a tree with root share-h holding a and a share-v of two inner rows (b c) and (d e), no valid target selects the share-v. Correct the stated limit in the draft and DEC-029 reconciliation, or name a concrete way the REPL can reach the intermediate node. No new key or selection mechanism is required for the wording repair."
@@ -142,9 +230,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct; a target resolves to the root or to a window's immediate container, so a container with only container children has no target. Commands: the claim is replaced by the true limit (no key and no set-rule call reaches it; only a hand-written edit-tree function; IDE-004 is the general answer). The revision table gains a DEC-029 row."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the revised target limit at revision 58. With root share-h holding a and a share-v whose direct children are two inner rows, :root reaches the root and b, c, d, e reach their own rows. None selects the share-v. The revised command section states this limit and names a hand-written edit-tree function for the REPL. DEC-029 is on the reconciliation list (design.md:919–926,1209)."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The scope specifies the canonical-form oracle rejected by DEC-031"
 detail = "The amended scope still identifies canonical form with normalise being a fixed point (slice-004.md:81–84). The draft and DEC-031 require an independent structural predicate (design.md:1059–1061). A broken identity normalise leaves an empty or transparent singleton child and passes the fixed-point assertion. Align the scope's verification statement with the accepted independent oracle so phase planning carries the same check whichever artifact it reads."
@@ -160,6 +253,293 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Correct. slice-004.md scope now says canonical form is checked by an independent predicate (DEC-031). The scope's verification intent line says only that canonical form holds, which agrees."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the scope repair at revision 58. slice-004.md:81–84 and design.md:1089–1091 both require the independent predicate from DEC-031. An isolated SBCL replay confirmed that an identity replacement is a fixed point while leaving an empty non-root container present. The independent structural predicate is a future implementation deliverable."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Swap partner wording contradicts the entry handler contract"
+detail = """
+The RV-014 repair adds a claim that entry-anchor picks every entry (.doctrine/slice/004/design.md:409–413). The default table uses it only for cross-axis and axisless entry (359), and master-stack specifies :first for rightward entry and :last otherwise (405–406). For example, in share-h a (master-stack m s1 s2), a right must become the new master even if s2 is in its seat's history. Following the new universal claim could put a in the stack instead (inference from the two rules). Keep the accepted master swap fallback and limit the entry-anchor wording to the entry cases that actually use it.
+"""
+disposition = "fix-now"
+response = """
+Correct: entry-anchor does not pick every entry; along-axis entry and the master-stack entry answer use fixed positions. Rules and direction, master-stack (revision 65): the phrase is replaced. The text now says entry-anchor picks the swap partner by the rule it uses for an entry across an axis, and that the master-stack entry answer above it does not use entry-anchor. The swap fallback is unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: entry-anchor does not pick every entry; along-axis entry and the master-stack entry answer use fixed positions. Rules and direction, master-stack (revision 65): the phrase is replaced. The text now says entry-anchor picks the swap partner by the rule it uses for an entry across an axis, and that the master-stack entry answer above it does not use entry-anchor. The swap fallback is unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 65. The master swap applies entry-anchor to the stack, with the accepted recency, first-member fallback and :last behavior (.doctrine/slice/004/design.md:398,409–415,521–523). Entering master-stack from the left while moving right still returns :first even when a stack window is recent (405–406), consistent with the default along-axis and cross-axis distinction (359).
+"""
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "A sole stack slot keeps its height with unequal swap weights"
+detail = """
+The F-2 repair at .doctrine/slice/004/design.md:414–419 says that stack heights change unless the master and partner weights are equal. In master-stack m:1 s1:5 swapping m right gives s1:5 m:1; the sole stack slot fills the column in both. I evaluated both trees with the current SBCL placement code on a 160×60 area and got height 60 for the stack slot each time (src/model/builtin-rules.lisp:40–54, src/model/geometry.lisp:23–32). Say that exchanging unequal weights can change stack heights. The F-2 worked case and the per-window weight rule are correct.
+"""
+disposition = "fix-now"
+response = """
+Correct: a sole stack window fills the column whatever its weight. Rules and direction, master-stack (revision 65): the sentence now says stack heights can change when the two weights differ.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: a sole stack window fills the column whatever its weight. Rules and direction, master-stack (revision 65): the sentence now says stack heights can change when the two weights differ.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 65. The swap text now allows stack heights to change when the weights differ, while preserving the per-window weight rule (.doctrine/slice/004/design.md:416–421). The SBCL placement replay measured 60 before and after for a sole stack slot and 10 to 30 for untouched s2 in the multi-slot case.
+"""
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "DEC-029 reconciliation wording drops the explicit root target"
+detail = """
+The new reconciliation row says that the REPL reaches a container only through a window child and that one with only container children requires a hand-written edit (.doctrine/slice/004/design.md:1214). This also describes a root with only container children, which the command section explicitly reaches via (cycle-rule :root) (919–931), consistent with the resolver table (179–184), DEC-020 and DEC-029. Limit the new reconciliation wording to non-root containers so the future DEC-029 edit preserves the explicit root target.
+"""
+disposition = "fix-now"
+response = """
+Correct: the row also described a root with only container children, which the root target reaches. Code impact, the DEC-029 revision row (revision 65): it now says the REPL reaches the root by the root target and any other container only through a window child, and that a container below the root with only container children needs a hand-written edit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: the row also described a root with only container children, which the root target reaches. Code impact, the DEC-029 revision row (revision 65): it now says the REPL reaches the root by the root target and any other container only through a window child, and that a container below the root with only container children needs a hand-written edit.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 65. The DEC-029 reconciliation row expressly retains :root and scopes the hand-written edit requirement to a non-root container with no direct window child (.doctrine/slice/004/design.md:1220). This agrees with the resolver and commands (179–184,926–933), including a root with only container children (1042–1043).
+"""
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Grouping every child of a nested transparent container has no stated outcome"
+detail = """
+Raised from a second reviewer's pass (pi, read at revision 63); recorded by the responder's session after checking it. The design gives the one-member transparent case (tree-group returns its input) and no other. In share-h a (share-v b c) d, group-up from c picks b, so the members are every child of the column and the rule is share-v. group-children leaves the column with one child, the group; normalise-child (src/model/tree.lisp:238-249) collapses the column around it. The result equals the input and is a fresh container, so the property that an edit that changes nothing returns its input fails, or passes only under equal. State the outcome for this case.
+"""
+disposition = "fix-now"
+response = """
+Both points of the contest are correct. Making containers, tree-group (revision 69): the identity case is now exact. The members are exactly the container's children, no more and in their order, and the rule is the container's own; tree-group then returns its input, checked before any edit. The container keeps its params, deliberately: tree-group takes no params and does not reset them. A member from elsewhere as well, a changed order or another rule is a real edit, and the new group has the rule's default params. Two table rows pin the two cases raised: members b c d under share-v gives share-h a (share-v b c d), and a nested master-stack at ratio 2/3 grouped under master-stack in order is unchanged, eq, with the ratio kept.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct. Making containers, tree-group (revision 67) gains a case: every child of a transparent container below the root. The container collapses around the group, which takes its place and weight. Under another rule or a changed order that is a real edit; under the container's own rule with the order kept, tree-group returns its input. The root never collapses, so the same call on the root's children nests them. The tree-group table gains three rows: the column grouped under share-v (unchanged, eq), under overlay (the column becomes an overlay), and the root's two children under share-h (nested).
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revision 63 identity concern is real. I replayed all three revision 67 rows through src/model/tree.lisp:238–262. The same-rule row has the same serialized form with a fresh root unless tree-group explicitly returns the input. The overlay replacement and nested root group match the table (.doctrine/slice/004/design.md:657–659). The general same-rule exception remains ambiguous. The shared core constructs (container rule :children members) without params (design.md:546–548, src/model/tree.lisp:10–21), while design.md:639–645 calls same rule plus same order a no-op. With a nested transparent master-stack at :ratio 2/3, grouping its two windows in their original order under master-stack replaces the old container with a new one using the default ratio 1/2. The SBCL replay held the outer weight at 3 and changed the master's width from 40 to 30 on a 100×60 area (src/model/builtin-rules.lisp:36–54). Specify whether the identity exception deliberately preserves those params or applies only when the result would match them. Also make the membership exact. Under the same rule, grouping (b c d) from share-h a (share-v b c) d keeps b and c in order while moving d into the column. The replay confirms this is a real edit, even though every child of the column is among the members (design.md:617–632).
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Both points of the contest are correct. Making containers, tree-group (revision 69): the identity case is now exact. The members are exactly the container's children, no more and in their order, and the rule is the container's own; tree-group then returns its input, checked before any edit. The container keeps its params, deliberately: tree-group takes no params and does not reset them. A member from elsewhere as well, a changed order or another rule is a real edit, and the new group has the rule's default params. Two table rows pin the two cases raised: members b c d under share-v gives share-h a (share-v b c d), and a nested master-stack at ratio 2/3 grouped under master-stack in order is unchanged, eq, with the ratio kept.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the materialised revision 69 design (design.md:639–651, 662–666). The early return requires the nested transparent holder's own rule and exactly its children in their existing order. It preserves root identity and the holder's existing params. An isolated SBCL replay using the current evaluator and normaliser discriminated the original fault: on a 100×60 area with the holder weighted 3, preserving :ratio 2/3 kept the master width at 50, whereas wrapping and collapsing with the default ratio produced width 37. Including foreign d in (b c d) instead yields share-h a (share-v b c d) and is a real edit. This verifies the design and its test rows."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "trade-edge answering nil is not carried to its callers or the code-impact table"
+detail = """
+Raised from a second reviewer's pass (pi, read at revision 63); checked against source. Resize says trade-edge returns nil when the edge has no sibling. Its callers default-move-edge and move-stack-edge (src/model/resize.lisp:66-72, 94-95) pass its result to replace-children; move-stack-edge conses the master onto it. replace-children (src/model/tree.lisp:83-87) would read nil as an empty child list and rebuild the container without those children. The code-impact row for resize.lisp names the handlers and not trade-edge or this consequence.
+"""
+disposition = "fix-now"
+response = """
+Correct. Resize (revision 67): the trade-edge bullet now says its two callers, default-move-edge and move-stack-edge, answer nil when it does and do not pass that nil on as a child list. Code impact, resize.lisp row, names trade-edge with the handlers. Verification, t/rules.lisp row, adds that the handlers keep every child when they answer nil.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct. Resize (revision 67): the trade-edge bullet now says its two callers, default-move-edge and move-stack-edge, answer nil when it does and do not pass that nil on as a child list. Code impact, resize.lisp row, names trade-edge with the handlers. Verification, t/rules.lisp row, adds that the handlers keep every child when they answer nil.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 67. Changing only trade-edge to return nil for a missing sibling in isolated SBCL reproduced the revision 63 defect. The baseline default caller dropped all children and the stack caller kept only the master (src/model/resize.lisp:55–72,88–108). The revised design requires both callers to propagate nil before interpreting it as children and carries that requirement into code impact and the tests (.doctrine/slice/004/design.md:700–704,1067,1177). The valid-edge floor case still returns a container and stops the climb (683–687,710).
+"""
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "No test separates the primary-seat hint rule from a per-seat hint"
+detail = """
+Raised from a second reviewer's pass (pi, read at revision 63). Cell and adopt, Two seats: a hint set from a second seat is used only if the primary seat focuses the same window. The three hint tests use one seat. An implementation that compares the hint with the invoking seat's focus passes all of them. The two-seat freshness test exercises the plan and not the hint.
+"""
+disposition = "fix-now"
+response = """
+Correct: a split along the row could not tell the two implementations apart. Verification, The hint as cell state (revision 69): the two-seat case is now fixed to share-h a b with split-bottom from the second seat on b while the primary seat focuses a. Policy placement leaves b a child of the root; honouring the hint would give a (share-v b x), which is the expected tree only when the primary seat is also on b. The freshness paragraph now says each, not both.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct. Verification, The hint as cell state (revision 67), gains a two-seat case: a second seat focused on b splits while the primary seat focuses a; an insert is placed by policy and the hint is gone. The same with the primary seat also on b is placed by the hint. An implementation that compares with the invoking seat fails the first half.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revision 63 single-seat cases could not distinguish seat ownership. Revision 67 adds two seats but leaves the split side and fixture unspecified (.doctrine/slice/004/design.md:1072–1082). In share-h a b with the default :after-focused policy (src/wm/cell.lisp:14–17, src/model/tree.lisp:127–133), a secondary seat on b can use split-left while the primary seat focuses a. The correct policy inserts after a, while the incorrect secondary-seat gate honors the hint and inserts before b (design.md:357–358,595–606,882–896). I replayed both and got a x b with the hint consumed in either case. When both seats focus b, both implementations honor the hint, so holding the split fixed across the two halves still misses this fault. Pin a discriminating side and exact tree outputs. For example, split-down from b in the same row gives share-h a x b with primary focus on a and share-h a (share-v b x) with primary focus on b.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: a split along the row could not tell the two implementations apart. Verification, The hint as cell state (revision 69): the two-seat case is now fixed to share-h a b with split-bottom from the second seat on b while the primary seat focuses a. Policy placement leaves b a child of the root; honouring the hint would give a (share-v b x), which is the expected tree only when the primary seat is also on b. The freshness paragraph now says each, not both.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the materialised revision 69 design (design.md:1087–1091). Replaying policy placement against the current tree functions with default :after-focused gives share-h a x b when the primary seat focuses a. Honouring the secondary seat's bottom hint instead gives share-h a (share-v b x), which is the intended result when the primary seat also focuses b. The root membership assertion for b rejects the wrong gate even though both branches consume the hint. Naming nit for the test author: the command table calls the :bottom wrapper split-down (design.md:988). The intended bottom split is unambiguous."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "No command-level test for cycle-rule with a focused window outside the tree"
+detail = """
+Raised from a second reviewer's pass (pi, read at revision 63). Commands says set-rule and cycle-rule do nothing for a focused window that is not in the tree and do not fall back to the root. The target table in t/tree.lisp pins the model edit (a window not in the tree returns the input). The t/commands.lisp row lists only the targets of cycle-rule and cycle-root-rule, so a command that substitutes the root for an absent focus is not rejected at command level. Severity lowered from the second reviewer's minor because the model table already pins the resolver.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Verification, t/commands.lisp row (revision 67), adds: cycle-rule with a focused window that is not in the tree changes nothing.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Verification, t/commands.lisp row (revision 67), adds: cycle-rule with a focused window that is not in the tree changes nothing.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 67. The original command test inventory did not explicitly cover a non-nil focus absent from the current tree, and the model resolver coverage cannot reject a fallback introduced in cycle-rule. The t/commands.lisp row now calls for that exact no-op through cycle-rule, consistent with the command contract (.doctrine/slice/004/design.md:936–939,1066,1070). This checks the command boundary as well as the resolver.
+"""
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "Verification names three edge-move handlers; the slice leaves two"
+detail = """
+Raised from a second reviewer's pass (pi, read at revision 63). The t/rules.lisp row says the three edge-move handlers answer nil. Rules and direction and the code-impact table remove ignore-move-edge, which leaves default-move-edge and master-stack-move-edge.
+"""
+disposition = "fix-now"
+response = """
+Correct. Verification, t/rules.lisp row (revision 67), now says the two edge-move handlers and names them.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct. Verification, t/rules.lisp row (revision 67), now says the two edge-move handlers and names them.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 67. The previous test inventory counted ignore-move-edge even though overlay drops that override. The t/rules.lisp row now names default-move-edge and master-stack-move-edge, consistent with the overlay rule and code impact (.doctrine/slice/004/design.md:362–370,1067,1176–1177). move-stack-edge is an internal helper, reached through master-stack-move-edge (src/model/resize.lisp:88–108).
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
