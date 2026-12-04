@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 26
+slug = "containers-are-made-by-tree-group-a-window-plus-other-windows-under-a-rule-wrap-is-its-one-member"
+title = "Containers are made by tree-group (a window plus other windows under a rule); wrap is its one-member case"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The hint makes a container only around an arriving window, and directional move never creates one, so two open windows could not be grouped. The scope proposed a 'wrap' edit, which works only for opaque rules (ADR-004 §4)."
+choice = "tree-group (tree window others rule), with four group-<direction> commands whose partner is the directional-focus target and whose default rule follows the direction."
+alternatives = ["A: tree-wrap of one window in an opaque rule, then move others in", "B: a hint variant for tabs only", "C: set-rule creating a container around a lone window", "composing hint, focus and move with no new edit"]
+rationale = "One action instead of several; symmetric for transparent and opaque rules; shares its core with the hint; serves a future selection unchanged."
+consequences = ["no wrap command in SL-004", "group commands depend on directional focus", "scope text 'wrap' is superseded"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

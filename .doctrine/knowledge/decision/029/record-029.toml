@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 29
+slug = "cycle-root-rule-reaches-the-roots-rule-container-selection-is-deferred"
+title = "cycle-root-rule reaches the root's rule; container selection is deferred"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Container-level commands act on the focused window's container. With nesting, an ancestor's rule, the root's above all, may have no window child to focus."
+choice = "Add cycle-root-rule, using DEC-020's :root target. Defer a per-seat container selection (IDE-004)."
+alternatives = ["A: out of scope entirely", "C: a per-seat selection raised to ancestors"]
+rationale = "Closes the important case at almost no cost; a selection is invisible state until the WM can draw it."
+consequences = ["one new command and binding", "intermediate ancestors stay unreachable by key"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

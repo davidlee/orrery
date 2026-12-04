@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 23
+slug = "a-windows-position-is-a-lineage-a-list-from-the-window-up-to-the-root-no-zipper"
+title = "A window's position is a lineage: a list from the window up to the root; no zipper"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The tree code had one traversal, update-container-of, which could not inspect an ancestor or change two containers in one edit. Directional move, the edge-resize climb and the insertion hint need both."
+choice = "A lineage list (window, parent, ..., root) with one rebuild function."
+alternatives = ["B: a Huet zipper"]
+rationale = "Equal in information to a zipper; no new type; ancestor search is a list search; fits ADR-004's plain tree value and derived focus. No planned feature needs a stored in-tree cursor."
+consequences = ["update-container-of and update-child are replaced", "edits that cross containers are remove then insert on values", "the item-occurs-once invariant is load-bearing for lookup"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

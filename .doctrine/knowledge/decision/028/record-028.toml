@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 28
+slug = "edge-resize-climbs-on-nil-a-handler-returns-nil-for-not-my-edge-a-container-for-my-edge"
+title = "Edge resize climbs on nil: a handler returns nil for 'not my edge', a container for 'my edge'"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-003's handlers return the container unchanged both when it has no such edge and when the edge is at its floor. The ancestor climb must continue in the first case and stop in the second."
+choice = "Handlers return nil for 'not my edge'. The climb passes the lineage child to each ancestor's handler until one returns a container."
+alternatives = ["B: use the direction handler's step answer", "C: geometric comparison of placements"]
+rationale = "Distinguishes the two cases in the handler that knows them; same nil convention as direction handlers; gives overlay the visible behaviour."
+consequences = ["the three existing edge-move handlers change their return convention", "overlay tabs resize their container", "one press moves an outer edge by more pixels than an inner one"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 25
+slug = "insertion-hint-target-side-one-shot-applies-only-while-its-target-is-focused-placed-by-the-beside"
+title = "Insertion hint: (target, side), one shot, applies only while its target is focused; placed by the 'beside' question"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 §4 expresses split as a pending insertion hint on the cell. Its rule-by-side, the same-axis shortcut and its lifetime were open. Nothing draws the hint on screen."
+choice = "(target, side); consumed through tree-insert position (:beside target side), which asks the container's 'beside' answer and otherwise wraps target and newcomer in share-h or share-v; one shot, applies only if the target is focused at the insert."
+alternatives = ["A: always consumed by the next new window", "C: an unused hint persists until its target is focused at an insert"]
+rationale = "An undrawn hint must not act where the user is not looking nor outlive one insert. Reusing 'beside' gives i3's same-axis behaviour with no separate rule."
+consequences = ["REQ-025 AC1 ('in a new container holding both') needs rewording at reconciliation", "cell gains a hint slot with three writers", "adopt passes the hint and the focus to a pure position function", "revisit lifetime when hints are drawn"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

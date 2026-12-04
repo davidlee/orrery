@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 27
+slug = "directional-focus-visible-plan-entries-only-no-wrap-in-directionlisp-rsk-001-deferred-again"
+title = "Directional focus: visible plan entries only, no wrap, in direction.lisp; RSK-001 deferred again"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-018 fixes the algorithm. Open: where it lives, which plan entries are candidates, wrapping, a hidden current window, and whether RSK-001 is fixed when focus first reads the plan."
+choice = "A pure L1 function over visible plan entries, without wrapping; RSK-001 stays deferred."
+alternatives = ["Include hidden overlay tabs as candidates", "Wrap at the screen edge", "B: clear keyboard focus for a zero-area focused window in send-focus"]
+rationale = "REQ-014 asks for the nearest visible window; wrapping has no geometric meaning and conflicts with a later multi-output reach; directional focus cannot select a zero-area window, and the remaining reach needs a deliberate three-level construction."
+consequences = ["tree-order focus needs keys other than the arrows", "RSK-001 remains open with a wider stated reach"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 31
+slug = "sl-004-verification-named-trees-and-decision-tables-for-what-was-decided-independent-oracle"
+title = "SL-004 verification: named trees and decision tables for what was decided, independent-oracle properties for what must not break"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "User direction (DEC-022): choose fixtures with care and blend named cases with property tests. A Codex review conveyed by the user tightened what each test can falsify."
+choice = "A seven-tree catalogue with discriminating weights; decision tables per decision; a short list of properties with independent oracles; hint lifetime tested as cell state; three headless tests with observable failures."
+alternatives = ["Properties alone for handler answers and focus winners (pass for an always-nil implementation)", "normalise-is-a-fixed-point as the canonical-form check (self-blessing)"]
+rationale = "Each test must be able to fail for the defect it names; decisions and their tests should match by eye."
+consequences = ["a new independent canonical-form predicate in the tests", "generators gain biased edit selection and the new edits", "the catalogue fixtures carry weights"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

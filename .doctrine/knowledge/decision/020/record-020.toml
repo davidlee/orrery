@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 20
+slug = "tree-edits-name-their-target-root-or-a-window-nil-is-an-error-an-absent-window-changes-nothing"
+title = "Tree edits name their target: :root or a window; nil is an error, an absent window changes nothing"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "EDIT-CONTAINER applied its function to the root when the window was nil, and TREE-CONTAINER-OF returned the root for nil or an absent window (RV-010 F-7, IMP-021). Nested-container edits need a present target."
+choice = "Container-level edits take a target, :root or a window, resolved in one place. nil is a type error. An absent window resolves to nil and leaves the tree unchanged."
+alternatives = ["B: a root variant of each container-level edit", "C: edit-root and edit-container-of taking container-to-container functions"]
+rationale = "Removes the implicit nil, keeps the tree-<verb> naming, and gives one resolver to extend if ancestor targets are added. An absent window is a legitimate state (floating windows, other cells), so it is not an error; nil is never a window, so it is."
+consequences = ["tree-container-of returns nil for an absent window", "cycle-rule does nothing when the focused window is not in the tree", "about a dozen tests that pass nil change to :root"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

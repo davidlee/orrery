@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 21
+slug = "share-h-and-share-v-read-their-axis-from-their-own-trait"
+title = "share-h and share-v read their axis from their own trait"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "share-h and share-v state their axis twice, in the function and in the trait (IMP-026, commitment-audit observation). SL-004 adds generic readers of rule direction."
+choice = "The rule functions read the axis from their own trait via rule-axis."
+alternatives = ["B: a define-share-rule macro emitting both"]
+rationale = "Smallest change; the only option that makes disagreement impossible in a running image."
+consequences = ["rule-axis is a new L1 reader", "a share rule whose axis trait is nil signals a contained rule error"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

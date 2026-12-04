@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 22
+slug = "a-rule-answers-direction-through-a-handler-trait-geometry-is-a-helper-and-a-test-oracle-not-the"
+title = "A rule answers direction through a handler trait; geometry is a helper and a test oracle, not the contract"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 §2 and DEC-018 treat axis as a property of a rule. master-stack lays children out on two axes; grid and centred master will too. SL-004 adds the first generic readers of rule direction."
+choice = "A per-rule direction handler trait, defaulting to the axis when declared and to next/previous in order otherwise. Geometry is a helper and a test oracle."
+alternatives = ["B: derive every answer by probing the rule's placements in a nominal rect"]
+rationale = "B is not behaviourally equivalent: it fails for overlay, is ambiguous for master-stack, and couples tree edits to the real rect for aspect-dependent rules. A is explicit, testable per rule, and keeps DEC-018's fallback."
+consequences = ["rule-traits gains a direction handler", "master-stack drops its axis declaration and gains a direction handler", "ADR-004 §2 and DEC-018 wording (axis as a rule property) need revision at reconciliation", "property tests check handlers against rule geometry"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

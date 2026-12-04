@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 32
+slug = "plan-reading-commands-evaluate-a-plan-on-demand-the-stored-plan-is-for-render"
+title = "Plan-reading commands evaluate a plan on demand; the stored plan is for render"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Commands queued by key presses run back to back when manage drains the mailbox, before arrange replans. A directional focus or group after a move or focus change would read stale geometry."
+choice = "Directional focus and group evaluate the current tree in wm-area with the primary seat's focus history when they run; nothing is stored or sent."
+alternatives = ["A: read the stored plan and document the lag", "C: a stale flag on the cell with a lazy replan"]
+rationale = "Derives instead of tracking; no new state or plan writer; a second key acts on the arrangement about to be shown; deterministic to test without river."
+consequences = ["one extra evaluation per plan-reading command", "ADR-004 §6 wording revised at reconciliation", "two command-level freshness tests"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

@@ -1,0 +1,49 @@
+Decided in SL-004 design (inq-directional-move; user assent in five parts, 2026-12-04). Elaborates DEC-018's directional move; uses DEC-022 (direction handlers) and DEC-023 (lineage).
+
+## Skeleton
+
+Moving window W in direction D; P is W's container.
+
+1. Ask P's handler for W's step in direction D.
+   - It names a sibling that is a window: W moves within P as the answer says.
+   - It names a sibling that is a container: W leaves P and enters it. This rule is generic; a handler never tests for it.
+2. No step: climb. For each ancestor G, with X the child of G that holds W, ask G's handler for a position beside X on its D side. The first ancestor that answers takes W there.
+3. No ancestor answers: nothing happens. The root is not re-oriented (unlike i3).
+
+One step per press: in case 2 W lands beside X even when a container lies just beyond; a second press enters it. Entry is one level: W lands in the container itself, with no descent into its children. Every case ends in normalise.
+
+## Handler contract
+
+A handler is asked one of three questions and answers with a position, or nil for 'not in this container'.
+
+| question | answers |
+|---|---|
+| step: member C wants to go in direction D | (:swap S), (:before S), (:after S), nil |
+| beside: a newcomer wants to sit beside member X on its D side | (:before X), (:after X), nil |
+| entry: a newcomer arrives travelling in direction D | :first, :last, (:before X), (:after X) |
+
+Positions extend tree-insert's vocabulary. (:swap ...) marks an exchange; (:before/:after ...) marks a movement. For adjacent windows both give the same tree; the form records which it was (for example for a later animation).
+
+Handlers are called with keyword arguments and must accept unknown keys, so inputs can be added without touching existing handlers. The focus history is passed from the start. Policies enter layer 1 as arguments from the command layer; layer 1 reads no special variable for them, takes no context or cell, and no policy is stored in the tree. IMP-003 (contexts) changes only where the command layer reads values.
+
+## Built-in answers
+
+- share-h, share-v (default, from the axis): step along the axis is (:before/:after neighbour), nil across it or at an end. beside along the axis is (:before/:after X), nil across it. entry travelling along the axis is the near end (:first moving right or down, :last moving left or up); across it, by the entry policy.
+- overlay, and any rule with neither axis nor handler (DEC-018's fallback): step is (:after next) for right/down and (:before previous) for left/up; nil at either end, so the window leaves the container. beside is nil in every direction, so an overlay ancestor is passed over in a climb. entry is by the entry policy. A window that left becomes a tab again by moving back towards the overlay: it enters.
+- master-stack (own handler; stays flat, one master, no new params): master :right is (:swap s), s chosen by the entry policy (most recently focused stack window, or the last); stack :left is (:swap master); stack :up/:down is (:before/:after neighbour), nil at the ends; master :left/:up/:down and stack :right are nil. beside master: :left (:before m), :right (:after m); beside a stack window: :up (:before s), :down (:after s); otherwise nil. entry travelling :right is :first; otherwise :last. Placement and handler read one slot function.
+
+## Entry policy
+
+A variable, working name *entry-position*, read by the move command and passed down: :after-recent (default; after the container's most recently focused child, else after its first) or :last.
+
+## Weights
+
+- Within a container ((:before/:after) and (:swap)): the weight travels with the window, as tree-swap and tree-promote do.
+- Into another container (entering or climbing out): weight 1; the old weight is dropped.
+- A container that collapses after the window leaves: the survivor takes the container's weight (existing normalise).
+
+Moving out and back returns at weight 1. A swap in which each window takes the other's place and that place's size belongs to IMP-028, not to tree-swap.
+
+## Not decided here
+
+Capacity and panes (IDE-003): additive later as (:swap X) for an entry answer. Swap cursor: IDE-002.

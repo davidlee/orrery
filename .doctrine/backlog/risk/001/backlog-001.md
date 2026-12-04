@@ -33,3 +33,12 @@ Fixes, smallest first:
 
 Natural moment: when focus first reads the plan (directional focus,
 DEC-018).
+
+Deferred again in SL-004 design (user, 2026-12-04; DEC-027). Directional focus
+selects only visible plan entries, so it never selects a zero-area window and
+does not worsen this. Nesting widens the reach: the 1/20 resize floor
+multiplies across levels. On a 3840 px output one level leaves 192 px, two
+leave 9.6 px, three leave 0.5 px, which rounds to zero: three nested
+containers on one axis, each shrunk to the floor. The paths that can still
+focus such a window are unchanged: next/previous, focus on adopt, fallback
+after a close.

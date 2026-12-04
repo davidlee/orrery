@@ -1,0 +1,20 @@
+Decided in SL-004 design (inq-wrap; user assent 2026-12-04). Replaces the slice scope's 'wrap' edit.
+
+The edit is group, not wrap:
+
+    tree-group (tree window others rule)
+
+WINDOW is replaced by a new container of RULE holding WINDOW and OTHERS, windows already in the tree, which are removed from where they were. Ends in normalise.
+
+- With two or more members any rule works, transparent or not: creating a group has the same semantics for share-h, share-v and overlay.
+- With no others it is the old 'wrap', which survives normalise only under an opaque rule. It is a degenerate case, not a separate edit.
+- The insertion hint's container-making case (DEC-025) is the same operation with the newcomer as the other member: one function.
+- A future selection ('extend a selection, then set a rule') calls the same edit with the selection as OTHERS.
+
+Commands: one function (group direction &optional rule) and four argument-free commands, group-left, group-right, group-up, group-down. The partner is the window directional focus picks in that direction. The default rule keeps both windows where they are: share-h for left and right, share-v for up and down. cycle-rule then changes the group's rule (for example to overlay for tabs). No separate one-window wrap command: REQ-025 criterion 3 is met by a one-tab overlay left when its other tab closes. When keymap modes (IMP-006) and bindings with arguments (IMP-019) exist, a binding passes an explicit rule to the same function.
+
+Detail for drafting review (agent proposal, not yet put to the user): the group takes WINDOW's place; its weight is WINDOW's weight plus the weights of members that were WINDOW's siblings, and those members keep their weights inside the group, so grouping siblings under the rule that already arranges them leaves the screen unchanged. A member from another container enters at weight 1 (DEC-024).
+
+Why not the composition 'set hint, move focus, move window back': a hint is consumed by a new window and only while its target is focused (DEC-025); making moves consume it needs a hint that survives focus changes unseen.
+
+Open, by use not by design (user, 2026-12-04): whether auto-normalisation's different lifecycle for share and overlay containers is pleasing. Transparency is a per-rule trait read in one function, so it can be tried at the REPL and changed cheaply.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 24
+slug = "directional-move-step-else-enter-else-climb-handlers-answer-with-positions-weights-stay-within-a"
+title = "Directional move: step, else enter, else climb; handlers answer with positions; weights stay within a container"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-04"
+updated = "2026-12-04"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-018 gives directional move by the rule's axis. SL-004 research finding 1 folds move-into and move-out into it. DEC-022 replaces the axis with a per-rule handler."
+choice = "Step within the container; enter a container neighbour one level; otherwise climb to the first ancestor with a position beside the subtree; otherwise nothing. Handlers answer step, beside and entry with positions."
+alternatives = ["Enter what lies beyond when climbing (jump across)", "i3: re-orient the root when no ancestor has room", "i3: descend into the focused child of a perpendicular container", "master-stack moves as inserts that shift the stack", "carry a window's weight across containers"]
+rationale = "One step per press is predictable and easy to repeat; the root's rule is the user's chosen layout; a weight has meaning only among its siblings; the position vocabulary reuses tree-insert's and is the costly part to change later, so handlers take extensible keyword arguments."
+consequences = ["tree edit for directional move takes the focus history and the entry policy as arguments", "tree-insert's position vocabulary gains (:before X)", "DEC-018 and REQ-014 AC3 wording need revision at reconciliation (handler, entering, climbing)", "REQ-025 AC2 'neighbouring container' is defined by the entering rule"]
+decided_by = "user"
+decided_on = "2026-12-04"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-004"

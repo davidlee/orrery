@@ -36,36 +36,44 @@ compositor).
 
 - **Edits that create and cross containers** (REQ-025), each tree → tree,
   ending in `normalise`:
-  - *split*: set a pending insertion hint on a window (target and side);
-    the next insert wraps target and new window in a new container whose
-    rule follows the side (ADR-004 §4). No structure exists until then.
+  - *split*: set a pending insertion hint on a window (target and side).
+    The next insert uses it only if the target is then focused: the new
+    window goes beside the target, in a new container when the target's
+    container does not already run that way (ADR-004 §4, DEC-025). No
+    structure exists until then.
   - *move into* and *move out* are directional move (below), not edits of
     their own (agreed 2026-12-04; research finding 1, i3 / sway
     behaviour).
-  - *wrap*: give a window's container a non-transparent rule (for example
-    `overlay`) so a one-window container persists visibly (REQ-025
-    criterion 3). Whether this is a separate edit or `set-rule` on a new
-    container is a design question.
+  - *group* (replaces the earlier *wrap*; DEC-026): `tree-group` puts a
+    window and other windows already in the tree into a new container of
+    a given rule. Commands `group-<direction>` group the focused window
+    with its neighbour in that direction. With no other window it is the
+    one-member case, which persists only under a non-transparent rule
+    (REQ-025 criterion 3); it has no command of its own.
 - **The pending insertion hint** as cell state (ADR-004 §4): set by
   *split*, consumed by the next insert, cleared when its target window
   leaves the cell.
 - **Directional move** (DEC-018, REQ-014 criterion 3, REQ-025 criterion
-  2): within the parent when its rule declares the matching axis; a
-  sibling container in that direction is entered; at the parent's edge,
-  out to the nearest ancestor whose rule declares the axis, beside the
-  subtree it left; under a rule with no axis, next/previous in order.
-- **Nearest ancestor with an axis**, with a path to rebuild: the shared
-  L1 primitive for directional move and for edge resize's ancestor climb
-  (SL-003 design, already decided).
+  2; DEC-024): a step within the parent as its rule's direction handler
+  answers (DEC-022); a sibling container in that direction is entered,
+  one level; with no step, out to the nearest ancestor that has a place
+  beside the subtree it left; a rule with neither axis nor handler
+  answers next/previous in order. `master-stack` gains a direction
+  handler and loses its axis declaration.
+- **The lineage** (DEC-023): a window's chain of ancestors, with one
+  rebuild function; the shared L1 primitive for directional move, group,
+  the hint and edge resize's ancestor climb. The climb is in scope
+  (DEC-028): an edge-move handler returns nil for "not my edge".
 - **Directional focus** (DEC-018, REQ-014 criterion 2): a pure function
   `(plan, window, direction) → window` (gliver's algorithm,
-  `docs/GLIVER-VS-ARGEN.md` §5.10).
+  `docs/GLIVER-VS-ARGEN.md` §5.10), over visible entries, no wrap
+  (DEC-027). Commands that read a plan evaluate one on demand (DEC-032).
 - **IMP-021 first:** separate whole-tree edits from window-targeted edits;
   no implicit NIL-means-root.
 - **Axis single-sourced** for `share-h` / `share-v` (the minimal part of
   IMP-026; the rest of IMP-026 stays in the backlog).
 - **Commands and default bindings** for the above, through SL-002's
-  keymaps.
+  keymaps (DEC-030), and `cycle-root-rule` for the root's rule (DEC-029).
 - **Existing commands on nested trees.** Set-rule, cycle-rule, swap,
   promote and edge resize act on the focused window's container; check
   each behaves sensibly when that container is not the root, and that
