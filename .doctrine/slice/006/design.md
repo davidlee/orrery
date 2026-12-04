@@ -711,6 +711,11 @@ flag armed anyway. This path needs a fault in `leave-every-mode` or
 `cancel-eating` themselves; a failure in any ordinary step can no longer
 skip the cancel.
 
+The ordinary steps still run after a contained failure. If
+`leave-every-mode` failed for a seat, that seat is still in its eating
+mode, so `reconcile-xkb-seats` re-arms eating later in the same
+sequence. The outcome is the same bounded cost: one key eaten once.
+
 `run-contained` lives in `src/model/mailbox.lisp`. Its warning says
 "mailbox item ~S failed"; it becomes "~S failed", since it now contains
 more than mailbox items.
@@ -827,7 +832,7 @@ conditions).
 | passthrough | a root-bound test key does not fire; text reaches the window; the toggle key leaves | the same key fires at root |
 | stop while eating | enter an eating mode, stop without typing; start a second orrery on the same river; type into a fresh recording window; the text arrives | without the two-phase stop the first key is eaten |
 | stop while eating, ordinary step failing | as above, with `reconcile-bindings` made to fail during the stop (the `inject-keymap-failure` fixture, `t/arrangement.lisp:166`) and errors skipped; the text still arrives | with the cancel behind reconcile, the first key is eaten |
-| stop with the cancel failing | enter a sticky eating test mode (it watches no modifiers); in one WM call, set the seat's bindings-seat proxy to NIL and call `end-session`. The cancel send fails. orrery still stops, and `skipped-errors` (`t/headless.lisp:380`) is empty: no error reached `skip-event` | with `leave-for-stop` passing the error on, `skipped-errors` holds it |
+| stop with the cancel failing | enter a sticky eating test mode (it watches no modifiers); in one WM call, replace the seat's bindings-seat proxy with a stand-in that is not a proxy (`(make-symbol "NOT-A-PROXY")`, as `inject-keymap-failure` does for keymaps) and call `end-session`. Not NIL: NIL means "not yet created", and `reconcile-xkb-seats` would send a second `get_seat`, which kills the connection (research Q2). The cancel send fails. River's `finished` event arrives (the headless observer records it, as it counts manage sequences, `t/headless.lisp:249`), so the stop was graceful, not a disconnect; and `skipped-errors` (`t/headless.lisp:380`) is empty: no error reached `skip-event` | with `leave-for-stop` passing the error on, `skipped-errors` holds it and `finished` does not arrive |
 
 The first run also confirms that `wtype -m` yields `modifiers_update`
 (ASM-001). The test commands and
@@ -875,7 +880,7 @@ or a reason it needs none.
 | `src/packages.lisp`, `t/layers.lisp` | — | new exports, and the facade list (`*facade-exports*`) for the REPL-facing names |
 | `orrery.asd` | — | new source and test files |
 | `t/keymap.lisp`, `t/mode.lisp`, `t/switch.lisp`, `t/seat.lisp` | unit | § Verification |
-| `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split, `with-saved-values` (generalising `with-saved-root-keymap`); mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`) |
+| `t/headless.lisp`, `t/modes.lisp` | integration | `gesture` helper, `press` through it, session split, `with-saved-values` (generalising `with-saved-root-keymap`); the observer records river's `finished` event; mode tests, reusing `inject-keymap-failure` from `t/arrangement.lisp` (moved to `t/headless.lisp`) |
 | `t/bindings.lisp`, `t/commands.lisp` | tests | `default-keys` and the key count stop reading the shipped keymap |
 | `t/shutdown.lisp`, `src/session/session.lisp` | tests, L4 | comments and the `stop` docstring that describe a one-sequence stop now say two sequences; the tests' assertions stand |
 
