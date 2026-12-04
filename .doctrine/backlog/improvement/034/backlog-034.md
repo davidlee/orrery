@@ -37,6 +37,15 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    `doctrine coverage` for the evidence), then set its status with
    `doctrine spec req status`. REQ-014 and REQ-024 span SL-003 and SL-004,
    so settle them when SL-004 closes.
+7. **Validate SPEC-001's requirements** (follow-up, 2026-12-04). REQ-027
+   to REQ-033 state runtime contracts the code already ships. They are
+   `pending` because nothing has checked them yet. Check each acceptance
+   criterion against a test (`t/mailbox.lisp`, `t/gate.lisp`,
+   `t/cell.lisp`, `t/layers.lisp`, `t/shutdown.lisp`,
+   `t/arrangement.lisp`), record the evidence with `doctrine coverage`, and
+   set the status with `doctrine spec req status`. Criteria with no test
+   (likely: REQ-029 after a failed render step, REQ-031 closing windows in
+   any order) become test work or stay pending.
 
 All three specs descend from PRD-001. None of them needs a new PRD.
 
