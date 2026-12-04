@@ -110,12 +110,100 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 - DEC-030: the user confirmed (2026-12-04) swap-next / swap-previous on
   Super+Shift+Next / Super+Shift+Prior, which was the agent's reading.
 
+## Drafting notes (2026-12-04; agent proposals worked out before drafting, NOT yet reviewed by the user)
+
+Shapes the drafting agent may start from. Each is a proposal; the DECs
+bind, these do not. Verify against the code before writing them down.
+
+- Sections, in SL-003's style (`.doctrine/slice/003/design.md`): overview;
+  defined terms; tree (targets, lineage, positions); rules (axis source,
+  direction traits, built-in answers, edge handlers); directional move;
+  making containers (tree-group, hint); resize climb; directional focus and
+  the on-demand plan; cell and adopt; commands and bindings; verification;
+  code impact (with the reconciliation revision table and open items).
+- Tree: `lineage (tree window)` -> `(window parent ... root)` or nil;
+  `replant (lineage new)` replaces the lineage's first item in its parent
+  and rebuilds upward, weights kept; any tail of a lineage is a lineage, so
+  an edit of a container is `replant` on the tail. `tree-container-of
+  (tree target)` is the DEC-020 resolver. `update-container-of` and
+  `update-child` go.
+- Positions, two levels. Tree level (tree-insert): `:first`, `:last`,
+  `(:after w)`, `(:before w)`, `(:beside target side)`. Container level
+  (handler answers, naming child structs as move-edge handlers do):
+  `:first`, `:last`, `(:before c)`, `(:after c)`, `(:swap c)`.
+- Traits: three handler slots, `step`, `beside`, `entry`, nil meaning the
+  default (from the axis; from order when there is no axis). Signatures:
+  step and beside `(container child direction &key history entry-position
+  &allow-other-keys)`; entry `(container direction &key ...)`. One slot
+  with a question argument is the alternative; pick one in the draft and
+  say why.
+- `edge-direction (axis edge)` in resize.lisp already maps a direction to
+  `:previous` / `:next` / nil on an axis; the default direction handlers
+  reuse it (move it to the new `direction.lisp`). `active-child` and
+  `most-recent-child` (plan.lisp) give 'most recently focused child';
+  check ASDF load order (model is serial: rule, tree, builtin-rules,
+  resize, plan).
+- `overlay` can drop `ignore-move-edge`: the default edge handler with no
+  axis finds no giver, which under DEC-028 is nil, the climb.
+  `master-stack` with a lone child returns nil too.
+- `tree-group`: proposed signature `(tree-group tree anchor members rule)`,
+  MEMBERS an ordered list of windows that includes ANCHOR; the group takes
+  the anchor's place. This answers the Codex watchpoint on child order:
+  `group-left` from b on `a b c` passes `(a b)`. Weight proposal (DEC-026,
+  still unreviewed): the group's weight is the sum of the members that were
+  the anchor's siblings (anchor included), and they keep their weights
+  inside; a member from elsewhere enters at 1 and adds nothing. Claim exact
+  geometry preservation only for adjacent siblings on the same share axis.
+  The hint's container-making case shares the internal function.
+- `side-rule (direction)`: share-h for :left/:right, share-v for
+  :top/:bottom; used by the hint and as `group`'s default rule.
+- `policy-position (policy focused &optional hint)` returns `(:beside
+  target side)` when the hint's target is the focused window. Cell: a
+  `hint` slot; writers set (split command), take (adopt; returns and
+  clears, used or not), and `cell-remove-windows` (clears when the target
+  is removed).
+- On-demand plan: one function supplies area and history for both
+  `arrange` (which stores) and plan-reading commands (which do not), so
+  the two cannot disagree. Working name `fresh-plan`; `current-plan` is
+  taken by a test helper in `t/headless.lisp`.
+- Directional move takes the invoking seat's focus history for recency;
+  the on-demand plan takes the primary seat's (DEC-032). State both.
+- Commands: one macro defining the four commands of a family (-left,
+  -right, -up, -down -> :left, :right, :top, :bottom); the existing
+  `define-resize-command` (eight commands) can be re-expressed with it.
+  `*entry-position*` lives in commands.lisp beside `*resize-step*`.
+- Directional focus arithmetic: half-open rects, so the strict pass is
+  'near edge >= my far edge' exactly; compare doubled centres to stay in
+  integers; ties go to plan order.
+- Design-target selectors to record (draft.selectors): src/model/{tree,
+  rule,builtin-rules,resize,plan,lists,direction(new)}.lisp, src/wm/{cell,
+  wm}.lisp, src/commands/commands.lisp, src/packages.lisp, orrery.asd,
+  t/**, README.md.
+- Unrelated tree state: a second jj workspace, `render-proto`
+  (`.worktrees/render-proto`), holds an off-the-books prototype commit
+  (WM-drawn borders, tab bar, selection frame) as a child of this
+  workspace's commits; it touches `src/wm/wm.lisp` and
+  `src/session/session.lisp`. Not this slice's; every snapshot here
+  rebases it. Leave it alone.
+- `AGENTS.md` is modified in the working copy from before this session;
+  not this slice's. Commit `.doctrine` with `jj split .doctrine -m ...`.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-04 · design run, stage drafting (rev 44, no sections yet) · d0b1d73e
 
 ### Produced
 
+DEC-020, DEC-021, DEC-022, DEC-023, DEC-024, DEC-025, DEC-026, DEC-027,
+DEC-028, DEC-029, DEC-030, DEC-031, DEC-032. IDE-002, IDE-003, IDE-004,
+IMP-028. RSK-001 (updated). Slice scope amended.
+
 ### Learned
 
+See § Design triage, § Design inquiry notes, § Drafting notes above.
+
 ### Open
+
+DEC-026's group weight rule (unreviewed detail). The reconciliation
+revision list (inq-revisions disposition; `doctrine design show SL-004`).
+RSK-001 (deferred). Auto-normalisation doubt (DEC-026, by use).
