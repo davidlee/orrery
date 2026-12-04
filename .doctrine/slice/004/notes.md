@@ -299,6 +299,15 @@ Preflight:
 - PHASE-06 · EX-4 vs the `step-run` model: they agree (insert at policy-position with the hint; hint lapses on every adopt; adopted window focused; removing the target clears it). Two model-only differences left as they are: the model focuses only when the tree changed (unreachable: adopted windows are new), and sets focus nil on removing the focused window where the seat falls back to its history (seat behaviour, frozen) · charter C carry-over, review F-6 · decided
 - PHASE-06 · fresh Opus review F-1..F-7: F-1 (guard order) fixed by a docstring stating it; F-2 (no-area test could not see a missing short-circuit) fixed, asserts no warning, control bites; F-4 (`replan-stores-what-evaluate-cell-returns`, not independent) removed; F-5 message added; F-3 (failing-rule setup repeats `replanned-with`) tolerated, the helper replans twice and returns warnings, a different shape; F-6, F-7 no change · /feedback on evidence · decided
 
+- PHASE-07 · `side-ordered` (L1) and `seat-focus-history` (L2) moved from test hooks to real exports; facade gains the four directional functions, `*entry-position*`, `cycle-root-rule` and the 16 family commands; `define-side-commands` stays internal · design § Code impact; EX-6 · decided
+- PHASE-07 · keymap implements the 34-row table; DEC-030's prose count (35) left for reconciliation · design § Default root keymap · decided
+- PHASE-07 · `default-keymap-binds-commands-including-every-resize` replaced by `default-keymap-is-the-designs-table` (exact 34 rows both ways) · EX-4 "asserts the exact table"; strictly stronger · decided
+- PHASE-07 · test helpers: `make-focused-seat`, `run-command-as`, `focus-in-order`, `cell-form` (t/fixtures.lisp); `command-wm`, `is-focus-after`, `run-on-stored-plan` (t/commands.lisp); `split-wm`, `split-by-second-seat` (t/cell.lisp); the focus-after-a-move case is a `defparameter` (`*two-overlays*`) in t/commands.lisp, not a named tree · catalogue unchanged; one-off case · decided
+- PHASE-07 · hint-taken-once test uses `split-up`: with `split-down` a second use of the hint gives the same tree as the policy · red worker 2 found it; the test must be able to fail · decided
+- PHASE-07 · docs: also refreshed the README file-map rows for rule.lisp and resize.lisp and the `*new-window-position*` bullet (hint overrides it) · stale after this slice; EX-6 file map · decided
+- PHASE-07 · fresh Opus review F-1..F-6 all accepted and fixed: F-1 `define-side-commands` names independent of `*print-case*` (test added); F-2 one focus loop in the fixtures; F-3 "primary seat's focus" in split docstring and README; F-4 direction.lisp file-map row; F-5 two-seat move test now separates primary/invoking/first/last; F-6 Next/Prior = Page Down/Up · /feedback on evidence · decided
+- PHASE-07 · stale README items left alone: § Status (pre-SL-004), `master-and-stack` missing from the built-in rule lists · out of phase scope; for /close's doc sweep · deferred
+
 ## PHASE-01 verification (2026-12-04)
 
 - Commit bc9e5958 `feat(SL-004): PHASE-01 targets, lineage and positions (IMP-021)`; record-delta done.
@@ -357,6 +366,17 @@ Preflight:
 - `verify-vt 4`: PHASE-01..06 VTs all PASS.
 - Workers: Sonnet red tests (clean; prototyped green in a throwaway image); Sonnet green (clean, one pass); Opus fresh review (0 blocker/major, 3 minor, 4 nit).
 
+## PHASE-07 verification (2026-12-04)
+
+- Commit 18c37657 `feat(SL-004): PHASE-07 directional commands and the default keymap`; record-delta `--start 18c37657^ --end 18c37657` (foreign SL-005 commits 3b08e311, a918ef58 lie below it).
+- Gates (host, after review fixes): `just test` 1966 checks, 0 fail; `just lint` 0 warnings; `just integration` 151 checks, 0 fail.
+- New tests (VA-2) ran in the gate and by name in a loaded image: the family tests (focus/move/split/group per side, edges, entry position, invoking-seat history), no-focus and empty-plan tests, cycle-root-rule targets, `default-keymap-is-the-designs-table`, the two parse-key tests in t/keys.lisp, the five freshness / focus-after-a-move tests, the seven hint scenarios in t/cell.lisp, the print-case macro test.
+- Negative controls (fdefinition swaps, restored; commands, cell, keys suites pass after): neighbour from the stored plan fails the three freshness tests; move with the primary seat's history fails the invoking-seat test; move ignoring `*entry-position*` fails the `:last` test; split always `:bottom` fails the split test, hint-taken-once and second-split; group order reversed fails group-left/up; group ignoring its rule fails the rule test; cycle-root-rule as cycle-rule fails its test; focus moving the primary seat fails the two-seat test; plan-inputs from the invoking seat fails it too; take-hint not clearing fails three hint scenarios; focus/group with an area-ful plan fails the no-area test; `Super+Right` → focus-next fails the keymap test.
+- VA-1: keymap in src/commands/commands.lisp compared row by row with design § Default root keymap: 34 rows, all match. README (keys, REPL functions, file map incl. src/model/direction.lisp) and project-orientation (structure, pointer to the key list) read against EX-6.
+- Frozen paths: no change under src/model, src/wm, src/session, src/river in this commit.
+- `verify-vt 4`: PHASE-01..07 VTs all PASS (PHASE-08 FAIL/UNATTRIBUTABLE, not started).
+- Workers: Sonnet red 1-10 (clean); Opus red 11-20 (clean; found the split-down/split-up trap); Opus green (clean, one pass); Sonnet docs (thin on project-orientation; orchestrator completed it); Opus fresh review (0 blocker/major, 3 minor, 3 nit); Sonnet review fixes (clean).
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-04 · design locked (run rev 74); RV-014 done, 15 findings verified; slice status plan
@@ -373,7 +393,7 @@ See § Design triage, § Design inquiry notes, § Drafting notes above.
 
 ### Open
 
-PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); next PHASE-07. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): check before PHASE-07's group commands.
+PHASE-01 done (bc9e5958); PHASE-02 done (2bd722b4); PHASE-03 done (1bd68eee); PHASE-04 done (c90fac28); PHASE-05 done (c2d1dd6e); PHASE-06 done (50f603dc); PHASE-07 done (18c37657); next PHASE-08. CHR-006 (entry-anchor/active-child duplication, after the plan.lisp freeze). Opaque-rule groups always nest (PHASE-04 review F-8): conformant; group commands leave it as designed. Stale README § Status and `master-and-stack` omissions (PHASE-07, for /close).
 
 DEC-030's count (34, not 35). The reconciliation
 revision list (inq-revisions disposition; `doctrine design show SL-004`).
