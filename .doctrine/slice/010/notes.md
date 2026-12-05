@@ -214,7 +214,9 @@ Seat: /super-orchestrator, 2026-12-05/06. Charters per `orchestration.md` (C1 PH
 - **Operator inputs**: none needed.
 - **User rulings (2026-12-05)**: start now, before SL-009's VH-1 and audit; 6 charters. Update from the user mid-preflight: SL-009 has since passed VH-1 and is in reconcile, so the ordering question is moot. A fix landing from SL-009's reconcile in a file a phase owns is still the "other writer" interrupt.
 - **User constraints**: pi for directed implementation; Sonnet for tests transcribed from the design and ledger bookkeeping; Opus only for real judgement, each spawn with a reason. Cite file and function, never a line. PHASE-07/VH-1 (REQ-022 by hand) is the human's: record it pending. REQ-023 over 50 ms p95 is an interrupt.
+- **PHASE-01 completed** (C1, code xkpprxnv e152b1f5). Gate: `just test` 3588/0 (+35), `just lint` 0 warnings, `just integration` 444/0, `just style-independence` pass. `verify-vt` PHASE-01 VT-1..7 PASS. VA-1: every EX-7 case has a test; mutations in scratch copies each turn the suite red (`mru-raise` returning its argument when the item is first: 2 fail; `tidy-sequence` dropping a blank current: 1; `render-operations` hiding every live window: 3; filtering the plan by LIVE: 16); no `eq` in `src/model/switch.lisp`; `focus-history.lisp` reads no cell. Ledger staleness check: design.md unchanged since the ledger's commit, 0 quotes missing. Runs: Sonnet tests (red, 15 tests; one weak render assertion tightened by C1); pi `implement` code ($0.04, 25 requests, green first pass). `t/layers.lisp` needed no pin change: it pins only the `ORRERY` facade, and the new names are orrery.model exports.
 
 ## Autonomy log
 
 (sub-orchestrators append: phase · what · why · decided / deferred / escalated)
+- PHASE-01 · Sonnet (capsule-worker) for the EX-7 tests · design-transcribed contract tests need close adherence · decided
