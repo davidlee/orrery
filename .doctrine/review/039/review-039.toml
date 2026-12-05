@@ -1,0 +1,154 @@
+id    = 39
+slug  = "plan-review-of-sl-009-sequencing"
+title = "plan review of SL-009: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-009 design.md, plan.toml (incl. working-copy edits), plan.md, commitment-ledger.toml (needs/gated_by checked mechanically: no order or gate violations; C-85 deferred). Tree: src/model/{tree,chrome}.lisp, src/wm/{cell,wm,chrome}.lisp, src/session/session.lisp, src/commands/commands.lisp, orrery.asd, justfile, scripts/{lint,layers}.lisp, t/package.lisp, t/tree-literal.lisp, t/fixtures/{wm,plans}.lisp, every make-cell / make-test-wm / make-instance 'wm / desired-chrome / tab-bars / (:bar n) site in t/, the nanoid workspace's ids files, ASDF's with-compilation-unit (forward reference to counting-minter is safe). SL-008 plan.toml and design.md for the names and shapes EN-2 relies on (all present; raise-screen-chrome (wm) → (wm desired) is SL-009's change). Parallelism: none worth it."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-009"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-01 cannot end green: the ported nanoid tests read +id-alphabet+, which EX-4 does not export"
+detail = """
+PHASE-01/EX-5 requires t/ids.lisp to hold the nanoid tests of the nanoid workspace (.worktrees/nanoid/t/ids.lisp). Three of those tests (nanoid-has-size-symbols-from-the-alphabet, nanoid-draws-every-symbol-of-the-alphabet, id-alphabet-has-no-look-alikes) name +id-alphabet+ unqualified, in package orrery/tests, which reaches orrery.model only through :use (t/package.lisp). The workspace exports it (.worktrees/nanoid/src/packages.lisp: #:+id-alphabet+ #:nanoid #:mint-id).
+
+PHASE-01/EX-4 enumerates the orrery.model exports as make-minter and nanoid only, and VA-1 checks exactly that. Ported as EX-5 says, the test file reads orrery/tests::+id-alphabet+: an undefined-variable warning (lint fails, POL-001) and an unbound-variable error at run time (just test fails). So PHASE-01/EX-7 cannot hold with EX-4 and EX-5 as written.
+
+Fix: add +id-alphabet+ to EX-4's export list (and VA-1), or have EX-5 say the tests name it orrery.model::+id-alphabet+. Exporting matches the workspace and the design's statement that the alphabet is part of the id file.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-03 makes a cell's tree a new object; tests that keep the tree they passed to make-cell/make-test-wm break, and the plan does not look for them"
+detail = """
+From PHASE-03, make-cell stores (stamp-ids tree minter). For an unstamped :tree that is a new object, not the tree the caller passed (design § The cell holds its minter; make-test-wm passes a container-p :tree straight through, t/fixtures/wm.lisp make-test-wm). Any test that keeps its own reference to that tree and relies on eq with the cell's tree, or on a plan evaluated from it, changes behaviour. PHASE-03/EX-9 asserts every existing test passes unchanged apart from :minter arguments, but no criterion checks for this pattern.
+
+Today's tree is clean of it (checked: t/cell.lisp edit-tree-stores-and-returns-the-new-tree and evaluate-cell-returns-... compare against trees read back from the cell; t/properties.lisp run-steps snapshots read the cell). The risk is SL-008's tests, which land in between. SL-008 PHASE-04/EX-7 puts WM-level wm-desired-chrome cases in t/chrome.lisp "on make-test-wm with a plan evaluated from its tree". The outline is drawn only when the seat selection's stored tree is eq to (plan-tree plan) (SL-008 design § Representation and resolver, DEC-069; wm-desired-chrome resolves in plan-tree). The natural way to write that test is (let ((tree (tree-of form))) (make-test-wm :tree tree :plan (evaluate tree ...))). After PHASE-03 the selection is made on the stamped cell tree while plan-tree is still the unstamped one: no outline, the test goes red. In PHASE-04 the same plan, if its form has a drawn tab bar, also reaches bar-key with a nil id through wm-desired-chrome; PHASE-04/EX-5 names only callers of desired-chrome/tab-bars and evaluated-plan, not plans handed to make-test-wm.
+
+Fix: add to PHASE-03 (exit or entry) a grep of the post-SL-008 t/ for tests that pass a tree object to make-cell or make-test-wm and then use that object (eq comparisons, evaluate, selections), and require such tests to read the tree back with cell-tree or to replan/arrange. Extend PHASE-04/EX-5 to plans passed to make-test-wm :plan that were evaluated from an unstamped tree.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Accepted as a risk that the post-SL-008 tree decides. PHASE-03/EX-9 states that the cell's tree is no longer eq to the tree a test passed and that such a test reads cell-tree back; PHASE-03/VA-1 gains the grep; PHASE-04/EX-5 covers a plan handed to make-test-wm :plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted as a risk that the post-SL-008 tree decides. PHASE-03/EX-9 states that the cell's tree is no longer eq to the tree a test passed and that such a test reads cell-tree back; PHASE-03/VA-1 gains the grep; PHASE-04/EX-5 covers a plan handed to make-test-wm :plan."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-04: headless sessions mint random ids, so the existing (:bar 0) session checks cannot stay literal, and VA-1's 'no WM without a test minter' fails"
+detail = """
+The headless suite runs the real session: with-orrery (t/headless.lisp) calls start, which calls connect (src/session/session.lisp), which makes the WM with make-instance 'wm and no :minter. From PHASE-03 that WM takes the initform (make-minter): random 7-character ids. No path lets a test give the session a minter.
+
+The existing chrome-session test in t/chrome-headless.lisp names the bar by ordinal in a live session: (list :bar 0) in its expected keys, (bar-buffer-proxy 0), and (read-live-chrome (list :bar 0) ...) in two places, plus the later tab-switch case. After PHASE-04 the bar's key is (:bar <random id>), so these must read the container's id from the cell's tree on the WM thread (in-wm) at run time. PHASE-04/EX-6 says only that literal (:bar n) keys in t/chrome-headless.lisp "name container ids", which a literal cannot do here; bar-buffer-proxy (n) needs a new argument. (The (:bar 0) in the fault record fixture at the create-failing record is a pure record and can stay literal.)
+
+Also: the plan header and design § Verification say every WM under test gets its minter from the test, and PHASE-04/VA-1 checks that no test in t/ makes a WM without one. The headless WM does, by construction. Either the exception is stated (headless WMs use the session's real minter; nothing there reads an id's value), or start/connect take a minter, which is scope the design does not have.
+
+Fix: state in PHASE-04/EX-6 that live-session bar keys are read from the cell's tree (as EX-9's new case does), and scope the header and VA-1 to unit tests.
+"""
+disposition = "fix-now"
+route = "refresh"
+response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment in commitment-ledger.toml."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment in commitment-ledger.toml."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Vacuous VT keywords after SL-008: PHASE-04/VT-5 entirely; parts of PHASE-04/VT-2, VT-3 and PHASE-02/VT-3"
+detail = """
+Keywords are raw substring matches against files that SL-008 changes first.
+
+- PHASE-04/VT-5 (t/chrome-applier.lisp: "raise-screen-chrome", ":selection") is word for word SL-008 PHASE-04/VT-6 on the same file: SL-008 renames the raise test and adds a selection-strip case. The gate passes before PHASE-04 writes anything. Use something only the new case has, e.g. "(raise-screen-chrome wm desired)" or the test's new name.
+- PHASE-04/VT-2: "chrome-item-origin" already occurs in src/wm/chrome.lisp three times (place-chrome calls in create/move/draw-chrome). Only "(defun raise-screen-chrome (wm desired)" proves anything.
+- PHASE-04/VT-3: "(wm-desired-chrome wm)" is the call render makes after SL-008 (SL-008 PHASE-04/EX-1). Only "(raise-screen-chrome wm desired)" is new. Something like "(desired (wm-desired-chrome wm))" would prove the single computation.
+- PHASE-02/VT-3: "tree-set-rule" and "tree-group" already occur in t/tree.lisp, and "edit-lineage" / "container-with-rule" may after SL-008. The remaining keywords (stamp-ids, is-ids, find-container, rebuild-container) carry the gate, so the "both routes" claim in expects is proved by no keyword.
+"""
+disposition = "fix-now"
+response = "Accepted. PHASE-04/VT-5 names a new test (raise-follows-the-desired-chrome-order, required by EX-8); VT-2 keeps only the new defun signature; VT-3 keys on the let binding of the desired list; PHASE-02/VT-3 drops the keywords the file already holds, and VA-1 confirms both rule-change routes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-04/VT-5 names a new test (raise-follows-the-desired-chrome-order, required by EX-8); VT-2 keeps only the new defun signature; VT-3 keys on the let binding of the desired list; PHASE-02/VT-3 drops the keywords the file already holds, and VA-1 confirms both rule-change routes."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "nit"
+title = "edit-tree caller count is stale after SL-008"
+detail = """
+PHASE-03/EX-1 and VA-1 fix "four callers (cell.lisp, wm.lisp's adopt-window, two in src/commands/commands.lisp)". Today the two in commands.lisp are edit-focused-window and set-rule. SL-008 PHASE-02 replaces set-rule's call with edit-command-container's and adds edit-selected-container's (SL-008 design § Seat state and commands), so commands.lisp will hold three. The intent (callers unchanged) holds; phrase it as "every edit-tree caller is unchanged in the phase's diff" rather than a count, so the grep in VA-1 does not trip on the number.
+"""
+disposition = "fix-now"
+response = "Accepted: PHASE-03/EX-1 and VA-1 say no caller changes and give the count only as the design's, noting SL-008 adds to it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: PHASE-03/EX-1 and VA-1 say no caller changes and give the count only as the design's, noting SL-008 adds to it."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

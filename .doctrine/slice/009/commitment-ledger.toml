@@ -189,7 +189,7 @@ satisfied_by = ["PHASE-02/EX-1", "PHASE-01/EX-6", "PHASE-01/EX-1"]
 how = "EX-1 states the unchanged nanoid and its default size 7; PHASE-02/EX-1 states the opaque id"
 needs = []
 verdict = "proportionate"
-note = "7-character strings are not stated in any criterion"
+note = ""
 
 [[commitment]]
 id = "C-12"
@@ -848,7 +848,7 @@ satisfied_by = ["PHASE-02/EX-8"]
 how = "edit-lineage with container-with-rule route in the rule-change cases"
 needs = ["C-19"]
 verdict = "proportionate"
-note = "enter-container, vacate, tree-swap, tree-promote are not named in any test criterion"
+note = ""
 
 [[commitment]]
 id = "C-56"
@@ -920,7 +920,7 @@ quote = '''
 The root is never collapsed or removed (`normalise`), so no L1 edit changes
 the root's id. An `edit-tree` function may still return a different tree. Its
 root then has its own id, or none and is stamped with a new one.'''
-satisfied_by = ["PHASE-03/EX-8"]
+satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-8"]
 how = "contract case: an edit-tree function returning a different root leaves the cell's root with that root's id or a new one"
 needs = []
 verdict = "proportionate"
@@ -2152,7 +2152,7 @@ proves = ["PHASE-03/EX-7"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-03/EX-7", "PHASE-03/EX-8", "PHASE-03/EX-6"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-03/EX-7", "PHASE-03/EX-8", "PHASE-03/EX-6", "PHASE-03/EX-4"]
 
 [[proof]]
 criterion = "PHASE-03/VA-2"
@@ -2197,3 +2197,12 @@ proves = ["PHASE-04/EX-11"]
 [[proof]]
 criterion = "PHASE-04/VH-1"
 proves = ["PHASE-04/EX-12"]
+
+[[variance]]
+commitment = "C-96"
+class = "realisation"
+change = "the rule is met for unit tests only: a headless session's WM is built by connect with the random minter, so a headless test reads ids from the cell's tree at run time and writes none as a literal. No test depends on a default's value."
+basis = "RV-039 F-3"
+phase = "plan"
+retires = false
+successor = ""

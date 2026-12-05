@@ -1,0 +1,103 @@
+id    = 38
+slug  = "plan-review-of-sl-009-commitments"
+title = "plan review of SL-009: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read design.md in full, all 147 ledger rows (quote vs satisfied_by criterion wording), plan.toml (4 phases, EN/EX/VT/VA/VH) and plan.md; checked proof table coverage per exit; judged C-10 (entry condition), C-85 and C-147 (deferred) as sound; spot-checked src (replace-children/rebuild-container, make-cell/edit-tree callers, make-test-wm, t/layers.lisp pins, make-cell count of 15). Three findings raised."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-009"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "PHASE-03/EX-4 and the negative clauses of EX-5 have no real proof"
+detail = """
+Rows C-66 (window struct), C-68 (make-window keeps two required arguments), C-71 (window-id / window-app-id docstrings), C-70 (adopt-window does not change) and C-72 (nothing in production reads window-id) rest on PHASE-03/EX-4 and EX-5.
+
+Proof for EX-4 is PHASE-03/VT-4 only: a keyword floor in t/cell.lisp ("window-id", "announce-window", ...). A keyword in a test file cannot show that the id slot is read-only and nil by default, that make-window is (proxy node &optional id), or that the two docstrings tell the names apart. The proofs table lists VT-4 as proving EX-4, and PHASE-03/VA-1 does not list EX-4 at all. VT-2 (src/wm/wm.lisp keywords) has no keyword for the window struct or window-id.
+
+EX-5's negative clauses ("nothing in src/ reads window-id", "adopt-window does not change", "reap-closed-windows stays the one remover") are also absent from PHASE-03/VA-1, which checks only the adder, make-cell, window-by-id, the four edit-tree callers, exports and docstrings. EX-1's "header comment states the minter and the stamping" is likewise unchecked.
+
+Fix: extend PHASE-03/VA-1 to confirm by grep and reading: the window id slot (nil default, read-only), make-window's signature, both docstrings, no reader of window-id in src/, adopt-window and reap-closed-windows unchanged in the phase diff, cell.lisp header comment. Add EX-4 to VA-1's proves list in the ledger.
+"""
+disposition = "fix-now"
+response = "Correct: PHASE-03/VA-1 did not name EX-4 or the negative clauses of EX-5. VA-1 now confirms the window struct shape and the two docstrings (EX-4), that nothing in src/ reads window-id, that adopt-window is unchanged and reap-closed-windows is the only remover (EX-5), and the cell.lisp header comment (EX-1). The ledger proof row for PHASE-03/VA-1 adds EX-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct: PHASE-03/VA-1 did not name EX-4 or the negative clauses of EX-5. VA-1 now confirms the window struct shape and the two docstrings (EX-4), that nothing in src/ reads window-id, that adopt-window is unchanged and reap-closed-windows is the only remover (EX-5), and the cell.lisp header comment (EX-1). The ledger proof row for PHASE-03/VA-1 adds EX-4."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "C-61: no criterion shows that L1 edits keep the root's id"
+detail = """
+C-61 quotes two claims: the root is never collapsed or removed, so no L1 edit changes the root's id; and an edit-tree function that returns a different tree gives a root with its own id, or a new one. The row's only satisfying exit is PHASE-03/EX-8, whose contract case covers the second claim (edit-tree function returning another root).
+
+The first claim, that an L1 edit leaves the root's id alone, has no criterion. PHASE-02/EX-8 identity cases do not say that any case runs on the root, and property 4 (PHASE-02/EX-9) is stated for the container that holds a window, which need not be the root. The mechanism is rebuild-container keeping the id by default, but the design's stated consequence is not itself asserted.
+
+Fix: add to PHASE-02/EX-8 (or EX-9) that the identity cases include a rule, param, weight, reorder and group edit applied at the root and assert the root's id is unchanged, and link C-61 to PHASE-02/EX-8 as well.
+"""
+disposition = "fix-now"
+response = "Correct: no criterion asserted that an L1 edit keeps the root's id (C-61). PHASE-02/EX-8 gains a root group: after each kind of L1 edit in the identity table the root has the id it had before. C-61 is now satisfied by PHASE-02/EX-8 as well as PHASE-03/EX-8."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct: no criterion asserted that an L1 edit keeps the root's id (C-61). PHASE-02/EX-8 gains a root group: after each kind of L1 edit in the identity table the root has the id it had before. C-61 is now satisfied by PHASE-02/EX-8 as well as PHASE-03/EX-8."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "nit"
+title = "Stale ledger notes (C-11, C-55); EX-9 restates property 3 more weakly"
+detail = """
+Ledger hygiene and one weaker restatement.
+
+C-11's note says "7-character strings are not stated in any criterion". PHASE-01/EX-1 does state it (nanoid's default size stays 7, so the WM's minter returns 7-character strings). Drop the note.
+
+C-55's note says enter-container, vacate, tree-swap and tree-promote are not named in any test criterion. PHASE-02/EX-8 now names each of them ("at least one case for each function the table names"). Drop the note.
+
+PHASE-02/EX-9 property 3 says the ids minted equal the containers without an id in the edit's result. The design adds the consequence: zero for a no-op and for any edit that makes no group, one for a group that survives normalise. Only the equality is in the criterion, so the zero/one cases (and a group removed by normalise) are not required. Add the two numeric consequences to EX-9 so a property that only checks equality over trivial edits is not enough.
+"""
+disposition = "fix-now"
+response = "Correct on all three. The stale notes on C-11 and C-55 are cleared. PHASE-02/EX-9 property 3 now states the consequences: zero for a no-op and for an edit that makes no group, one for a group that survives normalise."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct on all three. The stale notes on C-11 and C-55 are cleared. PHASE-02/EX-9 property 3 now states the consequences: zero for a no-op and for an edit that makes no group, one for a group that survives normalise."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
