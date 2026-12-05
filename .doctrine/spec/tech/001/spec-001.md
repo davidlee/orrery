@@ -1,352 +1,259 @@
 # SPEC-001: orrery WM process
 
-<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+orrery is an SBCL process that connects to river as a Wayland window manager
+(ADR-001). A dedicated window-manager thread (the *WM thread*) receives river's
+events and owns the live session state. A REPL thread asks it to do work by
+posting a function to a queue and asking river for a manage sequence.
 
-## Overview
+river controls when orrery can act. In a *manage sequence*, orrery handles work
+such as adding windows, proposing sizes and changing focus. In a *render
+sequence*, orrery applies the current plan to position and show windows and
+draw their chrome, the rings and tab bars that orrery provides. Each sequence
+ends with a reply to river.
 
-orrery runs as one SBCL process: a Wayland client of river that holds the
-`river_window_manager_v1` global (ADR-001). This spec is the container-level
-*how* of that process. It covers the source layers, the WM thread and how
-other threads reach it, the manage and render sequences, operations and
-appliers, failure containment, and start and stop. Terms follow
-PRD-002, including the WM process terms this spec added there (§ Terms).
-
-Posture: retrospective. Everything below describes shipped code unless it is
-marked **planned** or listed under § Concerns as a gap.
-
-```
-           ┌──────────────── SBCL process ─────────────────────────┐
- REPL ────►│ REPL thread(s) ──post message──► mailbox ─┐           │
- (SLY)     │        │                                  │ take-all  │
-           │        └──send manage_dirty (via gate)──┐ ▼           │
-           │                                         │ WM thread   │
-           │                                         │ (owns state)│
-           └─────────────────────────────────────────┼─────▲───────┘
-                                                     ▼     │ events
-                                                   river ──┘
-                                     manage_start … manage_finish
-                                     render_start … render_finish
-```
-
-Placement in the corpus: this spec descends from PRD-001 and has no parent.
-The component specs, "Arrangement engine" (SPEC-002) and "Input: seats, focus and key
-bindings", take this spec as their parent (IMP-034). They own their own
-mechanism, and this spec names them only where the manage sequence calls
-into them.
-
-## Responsibilities
-
-- Connect to river, bind window management, and run one WM thread that owns
-  all WM state until river finishes with it.
-- Give other threads one way in: a message on the mailbox, run in the next
-  manage sequence (`call-in-wm`, `refresh`).
-- Run the manage sequence and the render sequence in a fixed order of steps.
-- Keep decisions pure (L1) and appliers thin (L2).
-- Contain failures: always answer river, report and skip a failing message
-  or evaluation, and offer `skip-event` on every event.
-- Hold the source to six layers and a facade.
-- Tear down in an order that no other thread can race.
-
-## Structure: layers and packages
-
-ADR-003 sets six layers. DEC-014 makes each one a package. A package uses
-only `cl` and the packages below it (`src/packages.lisp`).
-
-| layer | package | files | holds |
-|---|---|---|---|
-| L0 | `orrery.foreign` | `src/foreign/` | CFFI bindings (libxkbcommon) |
-| L1 | `orrery.model` | `src/model/` | pure decisions: tree, rules, plan, keys, keymaps, reconcile, focus history; and the mailbox and gate as data |
-| L2 | `orrery.wm` | `src/wm/` | WM state (`wm`, `window`, `output`, seats, the cell), the manage and render steps, appliers |
-| L3 | `orrery.river` | `src/river/` | event handlers: methods on the generated protocol generic functions |
-| L4 | `orrery.session` | `src/session/` | connect, the WM thread, `call-in-wm`, `start`/`stop`/`refresh`/`spawn`, keymap API |
-| L5 | `orrery.commands` | `src/commands/` | commands and the default keymap |
-| (6) | `orrery` | `src/packages.lisp` | the facade: re-exports the REPL API, has no code |
-
-Rules:
-
-- **Upward flow is by generic function.** river's events reach L2 through
-  methods defined in L3. There is no hook machinery.
-- **Commands are data below L5.** Keymaps hold command symbols. L2 only
-  `funcall`s them, so L5 is never a static dependency.
-- **L1 sends nothing and holds no global WM state.** It may hold a mutex as
-  data (the mailbox, the gate).
-
-Enforcement: an unqualified upward reference interns a fresh symbol and
-SBCL warns, which fails `just lint` under POL-001. `scripts/layers.lisp`
-holds the layer table and pure checks. `scripts/lint.lisp` runs them over
-package inheritance and explicit `orrery.<layer>::` references. Tests in
-`t/` are exempt. Known hole (ADR-003): a lower-layer `defmethod` on a
-higher-layer generic function name silently defines a new generic function.
-
-Build: `orrery.asd` loads the layers bottom-up. `justfile` runs `test`,
-`integration`, `lint` and `gate`.
+This spec covers the process and those protocol boundaries. SPEC-002 describes
+how the arrangement engine derives a plan from a layout tree. Seats and key
+bindings are the subject of a planned input spec (IMP-034). The product goals
+are in PRD-001, and PRD-002 defines the project terms.
 
 ## The WM thread and the mailbox
 
-ADR-002. One WM thread owns all WM state. It blocks in
-`wl_display_dispatch` and runs every event handler.
+During a session the WM thread owns the live state (ADR-002, REQ-027). The
+thread waits for events in `wl_display_dispatch`. Off-thread callers use
+`call-in-wm` for work on live state. The thread guard on `current-cell`,
+`current-seat` and `fresh-plan` points callers to `call-in-wm` if they call a
+guarded function from another thread.
 
-- **The mailbox** (`src/model/mailbox.lisp`) is the only state shared
-  between threads: a mutex and a list of messages (thunks). `post` adds a
-  message. `take-all` removes every message, oldest first.
-- **`refresh`** sends `manage_dirty` through the gate and flushes. river
-  answers with `manage_start`, which wakes the WM thread. There is no wakeup
-  pipe and no polling.
-- **`call-in-wm`** posts a message, sends `manage_dirty`, and waits for the
-  WM thread to run the message. It returns the message's values, or signals
-  the message's error again in the caller.
-  - On the WM thread itself, it calls the function directly.
-  - Each call has a claim, `:pending`, that becomes `:running` (the WM thread
-    took it) or `:abandoned` (the caller gave up), whichever comes first.
-    So a message runs at most once, and never after its caller has gone.
-  - After `timeout` seconds unclaimed, the caller abandons it and gets
-    `no-answer`. If the gate closed first, the caller gets `not-running`.
-- **The thread guard.** `current-cell` and `fresh-plan` signal an error off
-  the WM thread, naming `call-in-wm` (`check-wm-thread`). Seats share the
-  guard.
-- **The gate** (`src/model/gate.lisp`) guards the connection that the WM
-  thread tears down while other threads send on it. Every send from another
-  thread passes `through-gate`. Closing the gate waits for any sender inside
-  it, and nothing passes after that.
+Two objects coordinate with callers. The *mailbox* is a queue protected by a
+mutex. At the start of a manage sequence the WM thread takes the queued
+messages as a batch and runs them in arrival order. The *gate* protects sends
+from other threads against connection teardown. Closing it waits for a sender
+already inside and excludes later senders.
 
-`*wm*` is set from `start` until the WM thread has torn down. While it is
-set, orrery is running; `running-wm` signals `not-running` otherwise.
+- `refresh` sends `manage_dirty` and flushes the connection through the gate.
+  river schedules a manage sequence so orrery can lay out the windows again.
+  `refresh` returns after the send.
+- An off-thread `call-in-wm` posts a message and requests a manage sequence.
+  It returns the function's values or signals the function's error in the
+  caller. Each message has a claim shared by the caller and the WM thread.
+  If the caller claims it first on timeout, it abandons the function and
+  receives `no-answer`. A pending call that sees the gate close
+  receives `not-running`. Once the WM thread claims the message, the caller
+  waits for its outcome (REQ-028).
+- A `call-in-wm` made on the WM thread calls the function directly. Code that
+  needs a manage sequence must already be in one on this path.
 
-## The manage sequence
+Some facade readers, including `wm-windows` and `wm-area`, have no thread
+guard. Use them through `call-in-wm`. The mailbox and gate coordinate
+ordinary handoffs. Startup, shutdown and synchronous replies also involve
+shared lifecycle or per-call state. See [Concerns](#concerns) for the scope
+of the ownership rule.
 
-river allows window-management changes only between its `manage_start`
-event and orrery's `manage_finish` request (ADR-002). `manage`
-(`src/wm/wm.lisp`) runs these steps in order:
+## Manage sequence
 
-```
-manage_start
-  1. run messages, contained       commands and call-in-wm work: edit state
-  -- if end-session ran in step 1, stop here: send nothing more --
-  2. reap closed windows           drop from the tree (and stored plan), destroy proxies, forget in seats
-  3. adopt new windows             insert into the tree, focus, set tiled
-  4. reconcile bindings            each seat's binding objects ← its active keymap
-  5. reap removed seats            destroy seat proxies after their bindings
-  6. arrange                       evaluate, store the plan, propose sizes
-  7. send focus                    each seat's focused window
-manage_finish                      always sent (unwind-protect)
-```
+The `manage_start` event opens a sequence. orrery runs these steps in the
+normal path, then sends `manage_finish`. See [Shutdown](#shutdown) for the
+stop path.
 
-Why this order:
+1. Run the mailbox batch. REPL changes and key-bound commands can affect
+   later steps in this sequence.
+2. Reap closed windows, then adopt new ones. Clear their chrome, the stale
+   plan and their tree entries before destroying the window and node proxies.
+   Drop the closed windows from each seat's focus history. Insert new
+   windows into the tree and give each the primary seat's focus as it
+   arrives. Mark each tiled and ask it to omit client decorations.
+3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
+   seats. Dependent binding objects are released before their seat proxy.
+4. Build and store a plan and propose sizes from it.
+5. Send focus changes. The final step uses the focus after commands, window
+   closures and adoption. It suppresses repeat requests for the same focus,
+   allowing a layer surface to keep the keyboard while orrery's focus is
+   unchanged (IMP-039).
 
-- Messages run first, so a command's edits and a REPL `bind` reach river
-  in the same sequence.
-- Reaping precedes adoption and arrangement, so nothing plans a closed
-  window.
-- Bindings are reconciled before seats are reaped, so binding objects are
-  destroyed before their seat's proxy.
-- Focus is sent last, so a command's focus change and the fallback after a
-  close go out in the same sequence.
-- After `end-session` (river's `stop`), river leaves later-created objects
-  uncreated, and using them is a protocol error (ISS-005). So the rest of
-  the sequence sends nothing.
+A binding press queues work for the seat whose binding fired. river
+schedules a manage sequence after the press (DEC-009). REPL callers can use
+`call-in-wm` to apply a change inside a manage sequence.
 
-A key press reaches step 1 as a message: the `pressed` handler posts it and
-does not send `manage_dirty`, because river always follows `pressed` with
-`manage_start` (DEC-009). The message runs the binding target with `*seat*`
-bound. So commands always run inside a manage sequence.
+### The cell and its plans
 
-## The render sequence
+Today the WM has one cell. It holds the layout tree, the stored plan and the
+insertion hint for the next new window. `edit-tree` is the single path for
+replacing the tree. The cell replaces its stored plan on replanning and
+clears it when removing closed windows.
 
-Between `render_start` and `render_finish`, `render` sends the stored plan:
-`:show`, `:position` and `:hide` for each window entry, in plan order, then
-`:top` for the primary seat's focused window if it has a visible entry. It
-reads each window's last reported size to centre it. It keeps no memory of
-what it sent last. `render_finish` is always sent (unwind-protect).
+Both the stored plan and a command's fresh plan use `plan-inputs`. It
+supplies the first sized output's area, the primary seat's effective focus
+history and the current style. A command evaluates a fresh plan on demand
+to see earlier edits in the same mailbox batch. That evaluation leaves the
+stored plan and river untouched (DEC-032). ADR-005 defines the future
+one-cell-per-context-and-output model (IMP-003, IMP-004).
 
-The render sequence changes no WM state. It reads only the stored plan, the
-reported sizes and the focused window.
+## Render sequence
 
-## Operations and appliers
+On `render_start`, orrery uses the stored plan. It sends window operations in
+plan order: show and position a visible window, or hide it. It uses each
+window's last reported size to align it relative to its planned rect. It then
+raises the primary seat's focused window if that window has a visible entry.
 
-A pure L1 decision returns operations: lists that name one change to river
-state. A thin L2 applier sends one river request per operation, and decides
-nothing (ADR-003).
+Next it destroys chrome surfaces unmapped in the preceding render,
+reconciles the live chrome with what the plan calls for and raises the tab
+bars. This step maintains live chrome state. It uses the style stored in
+the plan, along with current window sizes, labels and primary-seat focus
+(DEC-041). orrery ends the sequence with `render_finish`.
 
-| decision (L1) | operations | applier (L2) |
+## Source boundaries
+
+ADR-003 and DEC-014 place orrery's code in six layers. Each layer has a
+package and may depend on its own layer and lower layers (REQ-033).
+`src/packages.lisp` declares the packages and `orrery.asd` loads them in order.
+
+| Layer | Package | Owns |
 |---|---|---|
-| `arrange-operations plan` | `(:propose window w h)` | `send-operation` |
-| `render-operations plan size-of focused` | `(:show w)` `(:position w x y)` `(:hide w)` `(:top w)` | `send-operation` |
-| `binding-operations live desired` | `(:destroy . key)` then `(:create . key)` | `reconcile-bindings` |
+| L0 | `orrery.foreign` | C bindings for libxkbcommon, cairo and shared memory |
+| L1 | `orrery.model` | Pure decisions and data, including the tree, plan, keymaps and reconciliation. Also defines the mailbox and gate. |
+| L2 | `orrery.wm` | Live WM state, manage and render steps, and protocol appliers |
+| L3 | `orrery.river` | Methods that handle generated Wayland events and call L2 |
+| L4 | `orrery.session` | Connection, session lifecycle, the mailbox API and the REPL keymap API |
+| L5 | `orrery.commands` | Commands and the default keymaps |
+| Facade | `orrery` | The public REPL names exported from the layers |
 
-The plan itself is the arrangement engine's (ADR-004, DEC-035). This spec
-owns where it is stored and when it is written:
+An L1 decision can return operations describing what to send. L2 gathers
+the inputs and applies those operations to live protocol objects. For
+example, `arrange-operations` returns size proposals, and
+`render-operations` returns show, position, hide and raise requests.
+`send-operation` translates each into a river request. Binding and chrome
+reconciliation use the same division between deciding and applying. Some
+steps, including window adoption, reaping and sending focus, still make
+requests directly. ADR-003 calls for adopting the pattern a step at a time.
 
-- The cell (`src/wm/cell.lisp`) holds the tree, the stored plan and the
-  insertion hint. `edit-tree` is the only writer of the tree. `replan` and
-  `cell-remove-windows` are the only writers of the stored plan.
-- `plan-inputs` is the one place that chooses an evaluation's inputs: the
-  area (`wm-area`) and the primary seat's focus history.
-- A fresh plan (`fresh-plan`) is evaluated on demand, stored nowhere, and
-  sent nowhere.
+The generated event generic functions dispatch to the L3 methods. Keymaps
+carry command symbols so lower layers can call a binding target without
+depending on L5. L1 sends no protocol requests.
 
-Not every step is converted yet. Reaping (`destroy`), adoption
-(`set_tiled`) and send focus (`focus_window`) still send their requests
-directly from L2. ADR-003 converts one step at a time.
+`just lint` checks package dependencies and qualified internal references.
+POL-001 also fails lint when SBCL warns about an undefined reference.
+An unqualified `defmethod` can silently create a different generic function
+in the wrong package, which leaves the intended event unhandled. That case
+needs review or a behaviour test. Tests under `t/` may use layer internals.
+
+The vendored `cl-wayland-client` generates Lisp classes and request
+functions from protocol XML. `asdf-generated-system` builds each protocol
+as an ASDF dependency (DEC-001, DEC-002). Load the protocols through orrery.
+Reloading a protocol system by itself replaces orrery's event methods
+(DEC-015, ISS-003).
 
 ## Failure containment
 
-PRD-001 REQ-021: an error must not end the session. These are the
-containment points, where a failure is caught, reported and passed:
+| Where | Behaviour |
+|---|---|
+| Manage or render event handler | `unwind-protect` attempts the finishing request when control leaves the sequence body (REQ-029). |
+| Mailbox dispatch via `run-contained` | A message that signals an `error` produces a warning. Later messages still run (REQ-030). |
+| Cell evaluation | An `error` produces a warning and an empty plan. The manage sequence can proceed to send focus (REQ-030). |
+| Wayland event dispatch | `skip-event` is available as a restart. Choosing it returns to dispatch. |
+| Off-thread `call-in-wm` | A function's `error` is delivered to its caller. |
+| Chrome operation | The chrome applier contains errors per operation. Some render and cleanup steps sit outside that boundary (IMP-040, RSK-006). |
 
-| where | catches | then |
-|---|---|---|
-| `manage`/`render` handlers | any non-local exit | `manage_finish` / `render_finish` still sent |
-| `run-contained` (each message) | `error` | warning names the message and condition; later messages still run |
-| `evaluate-cell` (arrange) | `error` | warning; the stored plan is empty; send focus still runs |
-| `dispatch-wayland-event :around` | — (offers a restart) | `skip-event` skips the event and keeps dispatching |
-| `call-in-wm` message | `error` | signalled again in the calling thread |
+The plan must refer only to live window proxies at each exit from
+`manage` (REQ-031). Reaping clears it before destroying window proxies.
+Replanning clears it before evaluation, so an exit that escapes the
+evaluation leaves an empty plan. A failure in an ordinary manage step may
+skip later steps. The finishing request still runs when the stack unwinds.
 
-State stays sound through a failure:
+An unhandled failure can leave the WM thread in the debugger until a
+developer chooses a restart. Without the debugger, orrery currently has no
+production handler that chooses `skip-event`. A process started with the
+SBCL debugger disabled is expected to exit on such an error (RSK-004).
+Stack exhaustion in an unbounded rule can escape the evaluation handler
+(RSK-003). Warnings go to the WM thread's error output. The on-screen
+notice in PRD-001 REQ-021 is planned.
 
-- **The stored plan names only windows whose proxies are live**, at every
-  exit from the manage sequence. `cell-remove-windows` empties it before
-  reaping destroys the first proxy. `replan` empties it before it
-  evaluates, so a condition that escapes evaluation leaves it empty.
-- A failure in steps 2–5 skips the later steps. `manage_finish` is still
-  sent, and the render sequence sends the stored plan as it stands, which
-  names only live windows.
+## Startup and shutdown
 
-With a debugger attached, an error outside these points stops the WM
-thread in the debugger. river gets no answers until the developer picks a
-restart, usually `skip-event` (ADR-002, QUE-001).
+`start` connects to the selected Wayland display, discovers globals and
+binds window management, xkb bindings, the compositor and shared memory.
+It binds layer shell when river offers it. If binding fails, it releases
+what it has bound and disconnects. On success it publishes `*wm*` and
+starts the WM thread. `spawn` starts a shell command with the managed
+display in `WAYLAND_DISPLAY`.
 
-## Start and stop
+### Shutdown
 
-```
-start ── connect ── roundtrip, bind river_window_manager_v1
-   │                and river_xkb_bindings_v1 (advertised version)
-   │                failure: release what was bound, disconnect
-   ├─ *wm* := wm
-   └─ thread "orrery": run
-        loop: wl_display_dispatch until finished-p
-        unwind-protect:
-          close gate → destroy xkb_bindings → destroy manager
-          → disconnect → *wm* := nil (CAS, only if still this wm)
-```
+`stop` calls `end-session` through `call-in-wm`. `end-session` records the
+request once. The normal shutdown takes two manage sequences (DEC-062).
 
-- `finished-p` is set by river's `finished` event, or by `unavailable`
-  (another WM holds the global), which also warns.
-- `stop` runs `end-session` through `call-in-wm`, then joins the WM thread
-  for up to `timeout` seconds. Called on the WM thread (from a command), it
-  does not wait: the thread ends after the current manage sequence.
-  `end-session` sends `stop` at most once.
-- The gate closes before any proxy is destroyed, so no other thread's send
-  can use a freed proxy or display.
-- `start` refuses while `*wm*` is set. `spawn` runs a shell command with
-  `WAYLAND_DISPLAY` set to the managed display.
+1. After the mailbox batch, leave every mode, try to cancel outstanding key
+   eating, and ask river for another manage sequence. The ordinary manage
+   steps still run. river applies any cancellation sent at this sequence's
+   `manage_finish`.
+2. After the next mailbox batch, send river's `stop` and skip the ordinary
+   steps. The event handler sends `manage_finish`. Sending the stop in a
+   separate sequence lets the cancellation take effect before river makes
+   its seat objects inert.
 
-## Protocol layer
+When river reports `finished`, or refuses window management with
+`unavailable`, the dispatch loop ends. The WM thread closes the gate,
+cleans up chrome, releases the globals and disconnects. The gate prevents
+other threads from sending while the WM thread releases the connection.
 
-The protocol bindings are vendored and patched (DEC-001, DEC-002).
-`vendor/cl-wayland-client` generates a Lisp class per interface and a
-plain function per request from protocol XML at build time.
-`vendor/asdf-generated-system` makes each protocol an ASDF system.
-
-- Requests are plain functions, so tests cannot fake them by subclassing
-  (ADR-003). L2 behaviour is tested against headless river.
-- Events are generic functions. L3 defines methods on them.
-- A protocol system is loaded only as a dependency of orrery (DEC-015).
-  Reloading one by hand replaces orrery's event handlers (ISS-003).
-
-No separate spec covers this layer (IMP-034 item 4).
-
-## Concerns
-
-Gaps, as evidence against REQ-021 and the protocol rules:
-
-- **No debugger: nothing chooses `skip-event`.** Only the integration
-  harness invokes it (`t/headless.lisp`, `with-skipped-wm-errors`). In a
-  process run with the debugger disabled, an error outside the containment
-  points (an event handler, steps 2–5, an applier) reaches
-  `*invoke-debugger-hook*`, and SBCL exits. REQ-021 is not met there.
-  *Inference* from the code and SBCL's documented `--disable-debugger`
-  behaviour; not yet shown by a test (RSK-004).
-- **Serious conditions escape.** `run-contained` and `evaluate-cell`
-  handle `error`, not `serious-condition`. A rule that recurses without
-  bound exhausts the stack and reaches the debugger (RSK-003).
-- **A failure in step 1 that escapes `run-contained`** (a non-`error`
-  condition) skips steps 2–7 for that sequence.
-- **Errors are reported only as warnings** on the WM thread's
-  `*error-output*`. The on-screen notice REQ-021 asks for is **planned**.
-- **Off-thread reads.** `check-wm-thread` guards the cell and seats, not
-  every accessor. The facade exports some readers (`wm-windows`,
-  `wm-area`) that are racy off the WM thread. Callers must use
-  `call-in-wm` (ADR-002).
-- **One cell, one area.** `wm-area` is the first sized output. Contexts and
-  outputs (ADR-005, IMP-003, IMP-004) will change `plan-inputs`, the cell
-  lookup and the render sequence. ADR-003's revisit trigger applies.
-- **Latency.** A REPL change waits for a round trip to river (ADR-002).
-  REQ-023 (50 ms p95) is not yet measured.
-
-## Hypotheses
-
-- river always follows `pressed` with `manage_start`
-  (`river-xkb-bindings-v1.xml`, cited in DEC-009). If not, a press would
-  wait for the next unrelated manage sequence.
-- A `manage_dirty` sent while a manage sequence is running still yields a
-  later sequence, so a message posted then is not lost. Not stated in the
-  protocol text read so far; `call-in-wm`'s timeout bounds the damage.
-- Events river sent before it saw `stop` do no harm after `end-session`
-  (SL-002 design: not verified).
-
-## Decisions
-
-- **Spine.** This container spec descends from PRD-001 and has no parent.
-  The tech-spec shape puts a container under a context spec. orrery has
-  none, and `spec validate` refuses a PRD as a tech spec's parent. The user
-  chose descent (2026-12-04). A context spec can adopt this one later.
-- **The cell's storage rules live here.** `src/wm/cell.lisp` is anchored
-  to this spec, not the arrangement engine's, because the stored-plan
-  invariant is a manage-sequence invariant.
-- **Contracts that later slices must keep are requirements** (user,
-  2026-12-04): WM state only on the WM thread (REQ-027), the `call-in-wm`
-  contract (REQ-028), river always answered (REQ-029), contained steps
-  (REQ-030), the stored plan names only live windows (REQ-031), nothing
-  sent after the session ends (REQ-032), and the layer rule (REQ-033).
-  The manage step order stays prose: it is the current design, and a
-  slice may reorder it with reason.
-
-Project-global decisions are in ADR-001 (language and client), ADR-002
-(threads), ADR-003 (layers); slice decisions in DEC-009 (presses), DEC-014
-(packages), DEC-015 (protocol reload).
+When called from another thread, `stop` also waits for the WM thread, up
+to a separate join timeout. A stop called on the WM thread returns without
+joining. On the join-timeout path, `stop` can clear `*wm*` while the old WM
+thread is still active (RSK-009).
 
 ## Verification
 
-- Unit (`just test`): mailbox under concurrent posting and contained
-  messages (`t/mailbox.lisp`); gate (`t/gate.lisp`); cell writers
-  (`t/cell.lisp`); layer checks on fixture packages and the real tree
-  (`t/layers.lisp`).
-- Integration (`just integration`, headless river with foot): layouts
-  reach real windows; failing handlers are skipped and the WM keeps
-  managing (`t/arrangement.lisp`); senders refuse after stop, a timed-out
-  `call-in-wm` never runs later, a pending call fails promptly when the WM
-  stops, `refresh` racing `stop` (`t/shutdown.lisp`).
-- Lint (`just lint`): zero warnings (POL-001) and no layer violations.
-- Not covered: request ordering inside L2 except through headless river;
-  seat arrival and removal (headless river has one seat); running with the
-  debugger disabled.
+| Contract | Where to check |
+|---|---|
+| Mailbox order, error containment and gate synchronization | `t/mailbox.lisp`, `t/gate.lisp` |
+| Thread guards, plan publication and the plan before proxy destruction | `t/cell.lisp` |
+| Call abandonment, calls pending at shutdown and `refresh` racing `stop` | `t/shutdown.lisp` |
+| Size proposals at clients and recovery when the harness chooses `skip-event` | `t/arrangement.lisp` |
+| Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes.lisp` |
+| Chrome request order, cleanup and faults against a real headless river | `t/chrome-headless.lisp` |
+| Package and source dependencies, and the facade | `t/layers.lisp`, `just lint` |
 
-## Open Questions
+The headless tests use one seat. Running with the debugger disabled and the
+50 ms p95 target for key-bound focus and context switching (PRD-001 REQ-023)
+still need evidence.
 
-- **OQ-1: Session WM and crash survival** (QUE-001, PRD-001 OQ-7). When
-  orrery is river's WM, does it start an embedded slynk server, and how
-  does the session survive the WM thread stopping in the debugger or the
-  process exiting? Settles the startup path that `start` does not cover
-  today, and what replaces "stop in the debugger" when no developer is
-  attached.
-- **OQ-2: External interface** (QUE-002, PRD-001 OQ-6). An eval socket, or
-  a command protocol (umbriel's) served by orrery? Either adds a thread
-  that reaches the WM thread through `call-in-wm`, and a lifecycle this
-  spec must own.
+## Decisions
 
-## Terms
+SPEC-001 is the container-level spec. It descends directly from PRD-001 by
+the user's decision on 2026-12-04. SPEC-002 is its child, and the planned
+input spec belongs at the same level as SPEC-002 (IMP-034).
 
-Terms follow PRD-002. This spec introduced the § The WM process group
-there (REV-003): layer, facade, WM thread, mailbox, message, gate and
-containment point. *Manage sequence* and *render sequence* are river's
-words, used in river's meaning.
+The WM process owns cell storage and the lifetime of the plan's window
+proxies. The arrangement engine owns the plan value and its computation.
+The order of the current manage steps is design prose. A later slice can
+change the order if it preserves the requirements.
+
+## Concerns
+
+- **Thread ownership (REQ-027).** The criterion that only the mailbox and
+  gate are shared omits lifecycle and reply coordination. ADR-004 also
+  allows off-thread reads of immutable tree and plan values, while REQ-027
+  reserves all WM state reads to the WM thread. The distinction is between
+  obtaining a current value from a live cell and reading a value the caller
+  already holds.
+- **Synchronous calls (REQ-028).** The manage-sequence guarantee describes
+  off-thread calls. The same-thread criterion permits an immediate call in
+  the current protocol context. The timeout covers waiting to start. The
+  started caller waits for a reply, which may never arrive if a non-local
+  exit escapes the reply handler.
+- **Sequence completion (REQ-029).** Cleanup attempts the finishing request
+  when control unwinds. Progress after a failure also depends on resuming
+  dispatch and retaining a working connection. PRD-001 REQ-021 still needs
+  a production recovery path for unhandled errors (RSK-004).
+- **Shutdown (REQ-032).** Its acceptance criteria still describe the older
+  one-sequence stop. DEC-062 requires two. Both answer with
+  `manage_finish`. The scope of the no-send rule must distinguish ordinary
+  manage steps, finishing and teardown requests, and off-thread sends.
+
+## Open design questions
+
+- **QUE-001 (PRD-001 OQ-7).** How does a developer attach to orrery when it
+  runs as the session WM, and how does the session recover if dispatch
+  pauses or the process exits?
+- **QUE-002 (PRD-001 OQ-6).** Which external control interface should orrery
+  expose? The answer determines how an external client reaches the WM
+  thread and how the session starts and stops the interface.

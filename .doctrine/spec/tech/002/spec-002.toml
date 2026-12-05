@@ -12,19 +12,18 @@ parent = "SPEC-001"
 descends_from = "PRD-001"
 tags = ["layout", "tree", "rules", "plan"]
 responsibilities = [
-  "Hold each cell's arrangement as an immutable layout tree of containers, each with a rule, params and weighted children, kept in canonical form after every edit.",
-  "Define the rule contract: a pure placement function named by a symbol, with traits (axis, transparency) and four rule handlers (move-edge, step, beside, entry).",
-  "Provide the built-in rules share-h, share-v, master-stack and overlay.",
-  "Provide pure tree edits: insert (including beside a target, from the insertion hint), remove, swap, promote, group, directional move, edge resize, set rule, set param.",
-  "Evaluate a tree against an area and a focus history into the plan: window entries and container entries, in integer rects.",
-  "Answer plan queries: directional focus (plan-neighbour), a window's placement.",
-  "Turn a plan into operations: arrange-operations and render-operations.",
+  "Represent arrangement as an immutable layout tree of containers and weighted children. Provide pure edits that preserve canonical form.",
+  "Define the placement function and the traits that supply an axis, transparency, rule handlers and an optional reserve function.",
+  "Provide the built-in rules share-h, share-v, master-stack, overlay and tabbed.",
+  "Evaluate a tree against an area, focus history and style to produce a plan with window and container entries.",
+  "Answer placement and directional queries and derive window arrangement and render operations.",
 ]
 
 # Code this spec governs: the pure L1 arrangement files. The cell that stores
 # the tree and the plan (src/wm/cell.lisp) is SPEC-001's. Commands
 # (src/commands/commands.lisp) are cited, not anchored (user, 2026-12-04).
-# src/model/style.lisp is SL-005's, folded in at its reconcile.
+# The evaluator uses the style from src/model/style.lisp. See REV-005 for
+# the decision on how it affects geometry.
 
 [[source]]
 language = "lisp"

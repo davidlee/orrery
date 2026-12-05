@@ -11,13 +11,12 @@ c4_level = "container"
 descends_from = "PRD-001"
 tags = ["runtime", "threads", "layers", "river"]
 responsibilities = [
-  "Connect to river, bind window management, and run one WM thread that owns all WM state until river finishes with it.",
-  "Give other threads one way in: a message on the mailbox, run in the next manage sequence (call-in-wm, refresh).",
-  "Run the manage sequence and the render sequence in a fixed order of steps.",
-  "Keep decisions pure (L1) and appliers thin (L2): steps turn operations into river requests and decide nothing.",
-  "Contain failures: always answer river, report and skip a failing message or evaluation, and offer skip-event on every event.",
-  "Hold the source to six layers and a facade, enforced by packages and the layer lint.",
-  "Tear down in an order that no other thread can race: close the gate, destroy proxies, disconnect.",
+  "Connect to river and run a WM thread that owns live window-management state.",
+  "Run off-thread call-in-wm messages in a manage sequence. Let refresh request a new sequence through the connection gate.",
+  "Coordinate manage and render sequences, from window and seat changes through rendering windows and chrome.",
+  "Separate pure decisions from protocol appliers through six source layers and a REPL facade.",
+  "Attempt the finishing request on sequence exit, contain message and evaluation errors, and offer the skip-event restart.",
+  "Coordinate the two-sequence stop and close the gate before releasing the connection.",
 ]
 
 # Code this spec governs. Component specs (arrangement engine, input) anchor
