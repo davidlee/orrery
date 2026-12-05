@@ -113,3 +113,11 @@ logs its reason.
   docstring). For audit: the two selection style readers stay internal per
   EX-9 while their neighbours are exported. Friction: phase completion
   re-widens the recorded delta; run `record-delta` after `completed`.
+- **C2** (PHASE-02), done 2026-12-05. b06e3329 (gate 3329 / 0 warnings,
+  integration 419, style-independence pass, VT-1..5 PASS). Spawns: Sonnet ×1
+  (WM-level contract tests from § Verification and EX-8); pi ×1, $0.06,
+  wrote src/ incl. the switch cases (tier moved from S: the design gives the
+  code verbatim). A Sonnet fixture bug (history passed as one element) was
+  hidden by the undefined-function red run; pi caught it. Two tests added
+  (select-child lowering; selection held during a pending switch). Deferred:
+  research.md staleness advisory, for audit.
