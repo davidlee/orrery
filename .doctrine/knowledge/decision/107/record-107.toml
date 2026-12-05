@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 107
+slug = "sl-010-claims-orrerys-share-of-req-023"
+title = "SL-010 claims orrery's share of REQ-023's context-switch latency; the key-to-visible measurement moves to IMP-050"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-040 F-5: REQ-023 bounds a context switch at 50 ms p95 from the key press to the visible result against headless river. Neither end is directly observable today: key injection starts a process and waits 100 ms; headless river gives no known signal that a frame was presented. SL-010's harness measures from orrery receiving the pressed event to orrery sending render_finish for the render that shows the incoming context. That interval is a lower bound on REQ-023's."
+choice = "SL-010 claims only orrery's share: pressed event received to render_finish sent at about 20 windows in 4 contexts with chrome; p95 under 50 ms; with its two negative controls. The evidence record states that this is a lower bound and does not verify REQ-023. The end-to-end key-to-visible measurement joins IMP-050 with the focus-move timing."
+alternatives = ["observe both ends in SL-010: timestamp inside the key injector and find a headless river signal for a presented frame; research of unknown size and scope growth"]
+rationale = "The slice's code changes only orrery's share; the harness measures that share with a control that rejects a wrong result. The rest of REQ-023's interval is river's and the test harness's and is not changed by this slice."
+consequences = ["REQ-023 stays partly verified after SL-010; IMP-050 owns its end-to-end context-switch and focus-move measurement", "the evidence record of the timing check names the claim as a lower bound"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "IMP-050 owns the end-to-end REQ-023 measurement"
+target = "IMP-050"
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

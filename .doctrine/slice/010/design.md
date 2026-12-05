@@ -359,7 +359,8 @@ by key. After a switch the desired set comes from the incoming cell:
 | the selection outline | one per seat | gone: the selection does not apply in the incoming cell (§ Focus history) |
 
 This churn is the main cost against REQ-023, which bounds a context switch at
-50 ms at the 95th percentile. § Verification measures it.
+50 ms at the 95th percentile. § Verification measures orrery's share of it
+(DEC-107).
 
 ### Governance
 
@@ -1012,7 +1013,9 @@ directed check.
 
   The headless harness gains these two timestamps. The interval is orrery's
   share of the latency. It leaves out river's input handling before the event
-  and river's frame after `render_finish`; the evidence record says so.
+  and river's frame after `render_finish`, so it is a lower bound on REQ-023's
+  interval. This slice claims that share only (DEC-107): the evidence record
+  says the result is a lower bound and does not verify REQ-023.
 
   **Negative controls.** Each must make the test fail:
 
@@ -1025,8 +1028,9 @@ directed check.
   user; it is not tuned silently.
 
   REQ-023 also names the focus move. This slice does not change the focus
-  move's path and makes no timing claim for it. The harness above measures it
-  with a different key; IMP-050 owns that measurement.
+  move's path and makes no timing claim for it. IMP-050 owns the rest of
+  REQ-023: the focus move with this harness, and the key-to-visible
+  measurement for both commands (DEC-107).
 
 ### By hand: one-step switches (REQ-022)
 
@@ -1129,6 +1133,7 @@ is deferred (IDE-013).
 | DEC-104 | tidy after every context operation; the commit raises one occurrence; `move-window`'s arguments; the suite runs on the stepped WM |
 | DEC-105 | `last-context` goes only to a context that has been visited |
 | DEC-106 | every most-recently-used list compares with `equal`; no test argument until a list needs one |
+| DEC-107 | the timing check claims orrery's share of REQ-023 only; IMP-050 owns the rest |
 
 DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102 and DEC-103: read
 it with them. DEC-106 amends DEC-095's consequence on the L1 operations.
@@ -1156,8 +1161,9 @@ revised when the slice is reconciled, not before:
 
 - PRD-001 OQ-1 (borrow, tags, views of several contexts): IDE-013.
 - The picker and the pull form of attach by key: QUE-002.
-- REQ-023 with chrome churn is unmeasured (§ Verification). The focus
-  move's timing is IMP-050.
+- REQ-023 with chrome churn is unmeasured (§ Verification). This slice
+  claims orrery's share only; the focus move and the key-to-visible
+  measurement are IMP-050 (DEC-107).
 - One choice this draft made without a decision, for the user to confirm: a
   nil name removes a name (§ Contexts and the sequence).
 

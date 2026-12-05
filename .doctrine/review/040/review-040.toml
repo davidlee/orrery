@@ -147,14 +147,18 @@ note = "Revision 45 states the primary-seat-only REQ-007 guarantee and carries i
 
 [[finding]]
 id = "F-5"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "The compositor checks need a visible-result timing endpoint and atomic-switch evidence"
 detail = "Tier 4 specifies a switch time without a start or finish observation and lists no focus-move timing (design.md:873–880). REQ-023 measures from the key press to the visible result and names context switch and focus move (.doctrine/requirement/023/requirement-023.toml:13–17). The existing input helper starts a process and includes a 100 ms keyboard setup delay (t/headless.lisp:145–155). The render-finish marks are recorded before the request is sent (t/headless.lisp:407–418). Neither wall time around press nor the outgoing request timestamp is the required measurement. Name the key and compositor observation for each required timing claim or identify already-current focus-move evidence. Also carry the PRD's visual REQ-022 switch check into the verification section. A final visibility snapshot cannot detect an intermediate gapped frame (.doctrine/spec/product/001/spec-001.md:236–239)."
 disposition = "design-wrong"
 route = "control"
 response = """
-Correct on all three points, checked against requirement 023, the gesture helper and the request observer. Section Verification now defines the timing: start is the time orrery receives the pressed event for the next-context binding; finish is the time render_finish has been sent for the first render sequence after it that carries a show or hide. The harness gains those two timestamps. The interval is stated as orrery's share, leaving out river's input handling and its frame; the evidence record must say so. Incorrect candidate the check must reject: a command that sleeps 60 ms before switching must be reported over the 50 ms bound. The criterion must assert both the p95 result at about 20 windows in 4 contexts with chrome and the control's rejection; its host phase needs the headless harness and the context commands to exist. Focus-move timing is not claimed by this slice and is owned by IMP-050. REQ-022 is added as a by-hand check recorded as evidence, as PRD-001 section 7 prescribes, with the reason a test cannot see an intermediate frame.
+Both contest points are correct, checked against the design. First, every render sends show for each visible plan entry and hide for every other live window, so the finish predicate any show or hide matched any render, including one after a no-op switch. Second, the interval from receipt of pressed to sending render_finish is a lower bound on REQ-023's key-to-visible interval and cannot establish its p95.
+
+Repairs. The finish is now the render_finish of the first render after the press whose shown windows are exactly the incoming context's windows and whose hides cover the outgoing context's other windows; the expected sets come from the test's own record of placement, not from a stored plan; no matching render within one second fails the sample and the test. The user chose the narrower claim, recorded as DEC-107: SL-010 claims orrery's share only, and the evidence record states it is a lower bound that does not verify REQ-023. IMP-050 is widened to own the focus move and the end-to-end key-to-visible measurement for both commands.
+
+Control criterion for the host phase. It must assert: p95 of orrery's share under 50 ms at about 20 windows in 4 contexts with chrome, each sample tied to the independently expected A-to-B visibility; and both incorrect candidates rejected: a next-context that sleeps 60 ms before switching reports over the bound, and a next-context that does nothing yields no successful sample and fails the test. Placement constraint: the host phase needs the headless harness with the two timestamps and the context commands; it cannot precede them.
 """
 
 [[finding.turn]]
@@ -174,6 +178,19 @@ Correct on all three points, checked against requirement 023, the gesture helper
 act = "contest"
 role = "raiser"
 note = "The REQ-022 visual check is now specified (design.md:988–999), and IMP-050 gives the deferred focus-move work an owner. The switch timing claim still uses the wrong acceptance interval. A result below 50 ms from receipt of pressed to sending render_finish is a lower bound on the key-to-visible latency in REQ-023, and cannot establish its p95. Also, the proposed finish predicate needs only any show or hide (design.md:960–979). A next-context no-op followed by a render of A meets it, since A is shown and B is hidden again. A 60 ms delay tests that the timer sees delay but cannot reject that wrong result. Tie a sample to independently expected A-to-B visibility and either observe both required endpoints or record an explicit decision accepting the narrower measurement and deferring the end-to-end claim. A no-op control should fail without yielding a successful sample."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "control"
+response = """
+Both contest points are correct, checked against the design. First, every render sends show for each visible plan entry and hide for every other live window, so the finish predicate any show or hide matched any render, including one after a no-op switch. Second, the interval from receipt of pressed to sending render_finish is a lower bound on REQ-023's key-to-visible interval and cannot establish its p95.
+
+Repairs. The finish is now the render_finish of the first render after the press whose shown windows are exactly the incoming context's windows and whose hides cover the outgoing context's other windows; the expected sets come from the test's own record of placement, not from a stored plan; no matching render within one second fails the sample and the test. The user chose the narrower claim, recorded as DEC-107: SL-010 claims orrery's share only, and the evidence record states it is a lower bound that does not verify REQ-023. IMP-050 is widened to own the focus move and the end-to-end key-to-visible measurement for both commands.
+
+Control criterion for the host phase. It must assert: p95 of orrery's share under 50 ms at about 20 windows in 4 contexts with chrome, each sample tied to the independently expected A-to-B visibility; and both incorrect candidates rejected: a next-context that sleeps 60 ms before switching reports over the bound, and a next-context that does nothing yields no successful sample and fails the test. Placement constraint: the host phase needs the headless harness with the two timestamps and the context commands; it cannot precede them.
+"""
 
 [[finding]]
 id = "F-6"
