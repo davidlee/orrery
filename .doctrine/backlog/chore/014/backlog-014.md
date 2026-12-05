@@ -19,3 +19,7 @@ From RV-027 (code review of IMP-039, commit a7bf9a4). All still live
   t/headless.lisp:334,482,630.
 - F-5: `river-layer-shell-seat-v1-focus-none` (src/river/river.lisp:135)
   inlines the seat find; add `layer-seat-of` beside `seat-of` / `window-of`.
+- RV-029 F-12: `reconcile-layer-seats` (src/wm/seat.lisp:117) and
+  `reconcile-xkb-seats` (src/wm/bindings.lisp:58) repeat "skip removed seats;
+  make, store, then send get_seat", with the same docstring reason. Extract
+  the ensure step. Fits with F-2 above (when the marker is written).

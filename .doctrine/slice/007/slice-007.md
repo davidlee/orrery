@@ -19,17 +19,28 @@ The slice also takes three riders that touch the same code:
 - CHR-010: one helper for "neighbour of a child along `axis-step`"
   (`step-toward`, `trade-edge`, `swap-position`).
 
+RV-029 (2026-12-05) reviewed the code added since RV-022's baseline
+(591c9de0..bca197df: SL-005, SL-006, IMP-039) on the same dimensions. Its
+F-1..F-11 fold into the themes below (fix-now); F-12 went to CHR-014. Read
+each with `doctrine review show RV-029 -f F-n`.
+
 ## Scope & Objectives
 
 Behaviour-preserving refactor, grouped by RV-022 theme:
 
 1. **Test independence** (F-1 + IMP-036 sweep). Each test binds the keymap,
    rule list or parameter it relies on. A sweep of `t/` for reads of shipped
-   `defparameter` values and keymaps.
+   `defparameter` values and keymaps. Adds RV-029 F-1 (`*minimum-share*`
+   tests), F-2 (tests relying on run-suite's global zero style;
+   `with-saved-values` into the unit fixtures) and F-3 (delete the
+   self-checking copy of the shipped root keymap; fix the false comment).
 2. **Test fixtures** (F-6, F-7, F-15). One handler-answer helper; shared
    fixtures in `t/fixtures.lisp`, not reached across files by load order; use
    `*sides*`; drop handler-name and table-size assertions and duplicated
-   `resolve-position` cases.
+   `resolve-position` cases. Adds RV-029 F-4 (helpers reached across files
+   by load order), F-5 (parallel helpers: cancel keys, switcher, tab-bar
+   styles, rule lists, request tables, the Super bit) and F-6 (assertions on
+   internal shape).
 3. **Properties drive the real WM** (F-2, F-8, F-9). Replace
    `step-run` / `run-state` in `t/properties.lisp` with the real WM via
    `make-test-wm`; delete `unfocused-hint-is-ignored`; remove the
@@ -43,7 +54,10 @@ Behaviour-preserving refactor, grouped by RV-022 theme:
    rename `move-window`.
 6. **Surface and layering tidy** (F-11, F-12, F-13). `cell-hint` into the test
    hooks; one layer owns the hint's shape; one `focused-window` reader in
-   `src/commands/commands.lisp`.
+   `src/commands/commands.lisp`. Adds RV-029 F-7 (chrome exports used only
+   by tests), F-8 (one owner for the chrome item key's shape), F-9 (facade
+   exports `rule-traits-reserve`), F-10 (`enter-keymap` / `leave-keymap` into
+   commands.lisp) and F-11 (`switch-window` names its keymap once).
 
 Order: theme 3 follows theme 2, so the property tests use the shared fixtures.
 Phases run serially; they share files.
@@ -64,6 +78,8 @@ Phases run serially; they share files.
 - `src/model/direction.lisp`, `src/model/tree.lisp`, `src/model/plan.lisp`,
   `src/model/resize.lisp` (themes 4, 5)
 - `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/packages.lisp` (theme 6, renames)
+- `src/model/chrome.lisp`, `src/wm/chrome.lisp`, `src/wm/mode.lisp`
+  (theme 6, RV-029)
 - `src/commands/commands.lisp` (themes 5, 6)
 - `t/properties.lisp`, `t/fixtures.lisp`, `t/direction.lisp`, `t/tree.lisp`,
   `t/cell.lisp`, `t/commands.lisp`, `t/shutdown.lisp`, `t/seat.lisp`,
@@ -92,7 +108,7 @@ Phases run serially; they share files.
 
 ### Verification and closure
 
-- Every RV-022 finding and each rider's ask is addressed or explicitly waived
+- Every RV-022 finding, RV-029 F-1..F-11, and each rider's ask is addressed or explicitly waived
   by the user; the audit maps each to its change.
 - Full suite green, unchanged in behaviour; zero warnings.
 - A grep for reads of shipped defaults in `t/` finds none outside tests that

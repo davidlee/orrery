@@ -8,9 +8,471 @@ title = "code-review review of SL-007"
 facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Examined the src/ and t/ change 591c9de0..bca197df (SL-005 chrome, SL-006 modes and keymaps, IMP-039 layer shell) against the RV-022 dimensions: test independence (IMP-036), fixtures, test quality, module shape, naming, layering (ADR-002/003/004), DRY. Four pi first passes by area produced ~43 candidates; each was re-read against the code. 12 survived; dropped as unproven, intended or design-decided: seat-keymap struct default, the DEC-061 trait test, the zero-style golden corpus (an intentional snapshot), test-style keyword precedence, the mailbox wording test, the sleep-gated set-style test, seat-mode-keymap's root comparison, tabbed delegating to overlay, defkeymap's exit quoting, named-trees as a shared file.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-007"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Expected edge-move floor tests to bind the floor; observed seven clamp-transfer tests computed against the shipped *minimum-share* default, and one test pinning it"
+detail = """
+Theme: test independence (SL-007 theme 1; IMP-036 user rule: "If I change
+default config and a test fails, it was written wrong.").
+
+Observed (at bca197df):
+- t/rules.lisp:316-317 `minimum-share-defaults-to-one-twentieth`:
+  `(is (eql 1/20 *minimum-share*))`. Exists only to pin the default
+  (src/model/resize.lisp:8 `(defvar *minimum-share* 1/20`).
+- t/rules.lisp:327-346: the clamp-transfer cases hard-code arithmetic on the
+  default floor without binding it, e.g. `;; giver 1/4 may lose 1/4 - 1/20 = 1/5`
+  `(is (eql 1/5 (clamp-transfer 3/4 1/4 1/2)))`, and the 19/20 / 1/20 rows.
+- t/rules.lisp:348-351 `clamp-transfer-follows-minimum-share` asserts the
+  default-floor answer before binding `(*minimum-share* 1/10)`.
+
+Changing *minimum-share* to 1/10 fails all of them. Fix: bind the floor in a
+fixture (or around the group) and derive the expected values from it.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 1 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 1 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected each test to supply the style it reads; observed run-suite setting *style* globally, so tests pass only under the harness"
+detail = """
+Theme: test independence and fixtures (SL-007 themes 1, 3).
+
+Observed:
+- t/package.lisp:22-27 `run-suite` does `(setf *style* (make-style))` for the
+  whole run (the docstring explains: the WM thread cannot see a binding).
+- Tests that read *style* without setting it pass only under run-suite, not
+  when run alone with `(run! 'name)` against src's default style:
+  t/cell.lisp:465-472 asserts exact tiles `'((a 0 0 50 50) (b 50 0 50 50))`
+  via `fresh-plan`; t/headless.lisp:625-632 `check-quiet-after-stop` is valid
+  only "(the zero style)", which it does not bind.
+- t/cell.lisp:446 comment "the one test that touches *style*" is false
+  (t/bindings.lisp:324, t/chrome.lisp:288, t/commands.lisp:542 also do).
+- The save/set/restore idiom has a macro, `with-saved-values`
+  (t/headless.lisp:69), but it lives in the integration system, so unit files
+  hand-roll it: t/cell.lisp:449-455, t/package.lisp:22-27.
+
+Suggestion: move with-saved-values into t/fixtures.lisp; a `with-zero-style`
+fixture that tests depending on the zero style use explicitly.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 1 and 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 1 and 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected no test of the shipped root keymap, per the user rule; observed a 35-row copy of it checked only against itself, and a comment claiming a check no test makes"
+detail = """
+Theme: test independence / test quality (SL-007 theme 1).
+
+Observed:
+- t/commands.lisp:502-527 `*default-bindings*`, a row-for-row copy of the
+  shipped `defkeymap *root-keymap*` (src/commands/commands.lisp:246-281).
+- t/commands.lisp:529-540 `default-table-names-commands` builds a keymap from
+  that table and checks each row looks up its own target: a tautology. It can
+  fail only for a duplicated key in the copy, or an unbound target name. It
+  says nothing about the shipped keymap, and drifts from it silently.
+- t/bindings.lisp:246-248 comment: "it does not read the shipped root keymap
+  (that table is checked by reading the commands file)". No test reads the
+  commands file.
+
+The user rule says the shipped bindings are config, not behaviour; then the
+copy has no job. Fix: delete the table and its test (keeping, if wanted, a
+check that every symbol the shipped keymap names is fbound/bound, read from
+the keymap itself), and correct the comment.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 1 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 1 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected shared test helpers in t/fixtures.lisp; observed new helpers reached across test files and across test systems by load order"
+detail = """
+Theme: fixtures (SL-007 theme 3; extends RV-022 F-7).
+
+Observed (definition -> use in another file):
+- t/paint.lisp:11 `*test-font*` -> t/chrome-headless.lisp:659 (integration
+  system; works because orrery/integration depends on orrery/tests).
+- t/plan.lisp:10 `evaluated-plan`, :154 `ringed-style`, :250 `*wide-area*`
+  -> t/chrome.lisp (e.g. :184, :291, :358).
+- t/chrome.lisp:15 `reported-sizes`, :385 `visible-chrome`
+  -> t/properties.lisp:930-932, :997.
+- t/mode.lisp:20 `with-entered-keymap` and its test keymaps (:9, :13)
+  -> t/modes.lisp:124, :56, :296.
+Running one file alone, or reordering orrery.asd's components, breaks these.
+t/named-trees.lisp is loaded early as a shared file, so it is not counted.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected one helper per idea; observed parallel test helpers for cancel keys, the switcher, tab-bar styles, built-in rule lists, request tables and the Super bit"
+detail = """
+Theme: fixtures (SL-007 theme 3).
+
+Observed pairs doing one job:
+- Cancel keys: t/fixtures.lisp:186 `test-cancel-keys` (F12, Ctrl+F12, "never
+  *CANCEL-KEYS*'s default") vs t/keymap.lisp:163 `cancel-keys-fixture`
+  (Escape, Ctrl+g: the shipped default's value, src/wm/mode.lisp:8).
+- Switcher setup: t/seat.lisp:594 `with-test-switcher` (let-binds) vs
+  t/modes.lisp:295 `with-switcher-test-mode` (sets globally).
+- Tab-bar style: t/chrome.lisp:345 `barred-style` vs
+  t/chrome-headless.lisp:649 `chrome-test-style`, both :bar-height 20 with
+  three tab colours and a font; t/plan.lisp:154 `ringed-style` beside them.
+- Built-in rule lists: t/properties.lisp:48 `*built-in-rules*`,
+  t/properties.lisp:790 `*tabbed-rules*`, t/rules.lisp:203
+  `*rules-without-reserve*`. A new rule misses all three.
+- Request tables: t/layer-shell.lisp:9-14 `*layer-requests*` repeats
+  `:destroy-seat` and `:focus` rows of t/fixtures.lisp:111 `*manage-requests*`.
+- Super bit: t/mode.lisp:16 `(defparameter *super* 64)`, but t/seat.lisp:775,
+  :778, :799, :801 and t/session.lisp:106 spell `64`.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected tests to pin behaviour; observed tests pinning internal shape: a magic step count, an item count, a missing setf, and trait-by-trait equality"
+detail = """
+Theme: test quality (SL-007 theme 3; extends RV-022 F-6, F-15).
+
+Observed:
+- t/chrome.lisp:376-378 `tab-steps`: `(nthcdr 6 (bar-picture ...))`, "after
+  its six ring steps"; again inline at :727. A change to ring painting
+  silently shifts every tab assertion onto the wrong steps.
+- t/chrome.lisp:901 `(is (= 13 (length chrome)))` beside an `is-chrome` that
+  already pins the items.
+- t/rules.lisp:225-229 `rule-traits-reserve-has-no-writer`:
+  `(is (not (fboundp '(setf rule-traits-reserve))))`.
+- t/rules.lisp:245-256 `tabbed-traits-are-overlays-plus-the-reserve` compares
+  six trait accessors one by one, and re-asserts overlay's null reserve
+  (covered at :213). Tabbed's behaviour (places as overlay, reserves a bar)
+  is what matters, and `tabbed-places-as-overlay` (:230) covers placement.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 3 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Expected the chrome model's public surface to be what callers use; observed ring-strips and tab-bars exported for tests only, beside the desired-chrome production path"
+detail = """
+Theme: surface and module shape (SL-007 theme 6).
+
+Observed:
+- src/packages.lisp:78-79 export `ring-strips`, `tab-bars`, `tab-label`.
+- No src caller uses `ring-strips` or `tab-bars`; production goes through
+  `desired-chrome` (src/model/chrome.lisp:421-426), which calls
+  `placed-ring-strips` and `placed-bars`. `tab-label` is used only inside the
+  model (:363) and by t/chrome.lisp:805.
+- So "which chrome items does the plan want" has one production answer and two
+  test-only entry points, each recomputing `placed-bars`. Tests of the
+  wrappers do not exercise the path the WM runs.
+Suggestion: test through desired-chrome (filtering by key), or file the
+wrappers with the test hooks.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Expected the chrome item key's shape owned by one layer; observed (:ring window edge) and (:bar n) defined in a model docstring and destructured three times in the WM applier"
+detail = """
+Theme: layering (SL-007 theme 6; the same pattern as RV-022 F-12 for the hint).
+
+Observed:
+- src/model/chrome.lisp:10-11 docstring: "a ring strip is (:ring window
+  edge) ... a tab bar is (:bar n)". No constructor or reader exists.
+- src/wm/chrome.lisp:163 `(and (eq kind :ring) (eq owner window))`,
+  :239-245 `(ecase (first key) (:ring ...) (:bar ...))`,
+  :348 `when (eq :bar (first key))`.
+A change to the key shape is three edits in another layer (ADR-003: decisions
+below, thin appliers above). Suggestion: model-owned readers such as
+`chrome-key-kind` and `chrome-key-window`.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Expected the ORRERY facade to export the trait reader beside its writer; observed rule-traits-reserve exported by orrery.model but not by the facade"
+detail = """
+Theme: surface (SL-007 theme 6).
+
+Observed: src/packages.lisp:48 (orrery.model) exports `rule-traits-reserve`
+and :62 `tab-reserve`; the facade's rule group, :259-262, ends at
+`#:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step`. A user can
+write `(make-rule-traits :reserve f)` from ORRERY and cannot read it back.
+Check t/layers.lisp:218-220's curated list when fixing.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Expected user commands in src/commands; observed enter-keymap and leave-keymap in the WM applier file"
+detail = """
+Theme: module shape (SL-007 theme 6).
+
+Observed: src/wm/mode.lisp:80-90 defines `enter-keymap` and `leave-keymap`,
+which read `current-seat` and are user-facing commands (exported by the
+facade, used as keymap targets). Their sibling `switch-window` lives in
+src/commands/commands.lisp:59. The WM layer holds `enter-mode` / `leave-mode`;
+the commands wrapping them belong with the other commands.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Expected switch-window to name the keymap it enters once; observed '*switcher-keymap* written twice, in the body and in the entered-keymap trait"
+detail = """
+Theme: DRY (SL-007 theme 6, src/commands/commands.lisp).
+
+Observed: src/commands/commands.lisp:66 `(enter-mode seat '*switcher-keymap*
+switch)` and :68 `(setf (entered-keymap 'switch-window) '*switcher-keymap*)`.
+The trait lets reconcile watch the release modifier before the first press
+(src/model/mode.lisp:37-39). If one literal is edited alone, the watch targets
+the wrong keymap. t/seat.lisp:603-604 pins the trait (DEC-061) but not its
+agreement with the body. Suggestion: the body reads the trait,
+`(entered-keymap 'switch-window)`, or both use one named constant.
+"""
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "SL-007 theme 6 takes it; added to the slice scope 2026-12-05."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "Expected one implementation of 'give each live seat its per-protocol seat object, stored before get_seat'; observed it twice, in reconcile-layer-seats and reconcile-xkb-seats"
+detail = """
+Theme: DRY. Outside SL-007's themes (src/wm/seat.lisp, src/wm/bindings.lisp
+seat lifecycle; neighbours CHR-014).
+
+Observed: src/wm/seat.lisp:117-126 `reconcile-layer-seats` and
+src/wm/bindings.lisp:58-70 `reconcile-xkb-seats` share the loop "skip removed
+seats; when the slot is empty, make the object, store it, then send get_seat",
+and copy the same docstring reason ("stored before get_seat is sent, so a failed
+send is never followed by a second get_seat on a live seat"). The xkb version
+then applies mode state, so the shared part is the ensure step. A third
+per-seat protocol object would copy it again.
+"""
+disposition = "follow-up"
+response = "Outside SL-007's themes; added to CHR-014 (seat-lifecycle nits from RV-027) as a fifth item."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Outside SL-007's themes; added to CHR-014 (seat-lifecycle nits from RV-027) as a fifth item."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
