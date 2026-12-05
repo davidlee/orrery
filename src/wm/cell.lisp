@@ -15,8 +15,9 @@ supplies a layout. A new cell's root container takes the first.")
 
 (defun default-style ()
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
-side, a reserved ring 1 wide inside a reserved ring 2 wide, tab bars 22 high
-and a 13 pixel font. A matter of taste: no test reads it."
+side, a reserved ring 1 wide inside a reserved ring 2 wide, tab bars 22 high,
+a selection outline 3 wide and a 13 pixel font. A matter of taste: no test
+reads it."
   (make-style :inner-gap 8
               :padding '(4 4 4 4)
               :rings (list (make-ring :width 1 :focused "#fabd2f" :unfocused "#504945")
@@ -25,6 +26,8 @@ and a 13 pixel font. A matter of taste: no test reads it."
               :tab-focused '("#d79921" "#282828")
               :tab-active '("#504945" "#ebdbb2")
               :tab-inactive '("#282828" "#a89984")
+              :selection-width 3
+              :selection-colour "#83a598"
               :font-family "Hasklug Nerd Font Propo"
               :font-size 13))
 

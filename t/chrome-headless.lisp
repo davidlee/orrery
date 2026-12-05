@@ -649,7 +649,7 @@ OLD-DESTROYS times and :OLD-POOL."
 (defun chrome-test-style ()
   "The test's own style: gaps, one reserved ring, and tab bars with distinct
 colours for focused, active and inactive tabs and the pinned font, so a tab
-switch redraws a bar. It shares only the bar height with BARRED-STYLE
+switch redraws a bar, and a selection outline of its own width and colour. It shares only the bar height with BARRED-STYLE
 (t/fixtures/styles.lisp), so it is kept separate."
   (test-style :inner-gap 8
               :rings '((2 #xFF0000FF #x00FF00FF))
@@ -658,7 +658,9 @@ switch redraws a bar. It shares only the bar height with BARRED-STYLE
               :tab-active '(#x404040FF #xFFFFFFFF)
               :tab-inactive '(#x202020FF #x808080FF)
               :font-family *test-font*
-              :font-size 12))
+              :font-size 12
+              :selection-width 2
+              :selection-colour #xFF00FFFF))
 
 (defun ring-keys (windows)
   "The keys of the ring strips of WINDOWS: per window its :top, :bottom, :left
@@ -674,13 +676,7 @@ and :right strip."
 (defun desired-chrome-keys ()
   "The keys the model desires for the stored plan, read on the WM thread: a
 fixture check that the literal's keys are the model's, not the evidence."
-  (in-wm (mapcar #'chrome-item-key
-                 (desired-chrome (current-plan)
-                                 (lambda (window)
-                                   (values (window-width window) (window-height window)))
-                                 #'window-label
-                                 (seat-focus (current-seat))
-                                 nil))))
+  (in-wm (mapcar #'chrome-item-key (orrery.wm::wm-desired-chrome *wm*))))
 
 (defun live-chrome-keys ()
   "The keys of the live chrome table, read on the WM thread."
@@ -778,6 +774,96 @@ render sequence is synced and every unmapping emit is a null attach."
           (check-destruction-order (window-proxy a) bar-surface entries)
           (check-syncs-pair-with-commits entries)
           (check-null-attaches entries (list bar-surface))))
+      (is-true (wm-alive-p) "river ended the session"))))
+
+;;; The selection outline (SL-008 PHASE-04): four screen-origin strips, each a
+;;; shell surface with a node and an empty input region, raised above the bars.
+
+(defparameter *set-input-region*
+  'com.andrewsoutar.cl-wayland-client:wl-surface-set-input-region)
+
+(defparameter *region-add* 'com.andrewsoutar.cl-wayland-client:wl-region-add)
+
+(defun selection-keys ()
+  "The keys of the four selection outline strips."
+  (loop for edge in '(:top :bottom :left :right) collect (list :selection edge)))
+
+(defun shell-surface-given-p (surface entries)
+  "True when ENTRIES give the wl_surface SURFACE a shell surface (get_shell_surface)."
+  (find-if (lambda (entry)
+             (and (eq 'rwm:river-window-manager-v1-get-shell-surface (first entry))
+                  (eq surface (fourth entry))))
+           entries))
+
+(defun empty-input-region-problems (surface entries)
+  "What breaks SURFACE's empty input region in the request record ENTRIES: one
+set_input_region on it, with a region that no wl_region.add put anything in."
+  (let ((sets (remove-if-not (lambda (entry)
+                               (request-on-p entry *set-input-region* surface))
+                             entries)))
+    (if (/= 1 (length sets))
+        (list (format nil "~S got ~D set_input_region requests, not one" surface (length sets)))
+        (let* ((region (third (first sets)))
+               (adds (remove-if-not (lambda (entry) (request-on-p entry *region-add* region))
+                                    entries)))
+          (when adds
+            (list (format nil "the input region of ~S is not empty: ~S" surface adds)))))))
+
+(defun place-top-problems (bar-node strip-nodes entries)
+  "What breaks the raise order in the request record ENTRIES: each of STRIP-NODES
+got a place_top, and its last lies after BAR-NODE's last, in the same render
+bracket (the last render raised the bar, then the strips)."
+  (flet ((place-tops (node)
+           (remove-if-not (lambda (entry)
+                            (request-on-p entry 'rwm:river-node-v1-place-top node))
+                          entries)))
+    (let ((bar (first (last (place-tops bar-node))))
+          (problems '()))
+      (unless bar (push "the bar got no place_top" problems))
+      (dolist (node strip-nodes)
+        (let ((strip (first (last (place-tops node)))))
+          (cond ((null strip) (push (format nil "~S got no place_top" node) problems))
+                ((null bar))
+                ((not (and (< (entry-position bar entries) (entry-position strip entries))
+                           (eql (bracket-index bar entries) (bracket-index strip entries))))
+                 (push (format nil "the place_top of ~S does not follow the bar's in its render"
+                               node)
+                       problems)))))
+      (nreverse problems))))
+
+(test selection-outline-reaches-river
+  "Steps 1 and 2 of the selection outline's headless check (SL-008 PHASE-04
+EX-4). With b focused, select-parent selects the tabbed container: the live
+table gains the four (:selection edge) keys, each strip has a shell surface and
+an empty input region, and its place_top follows the bar's in the render's
+request record. Focusing c drops the selection: the keys leave the live table
+and each strip is unmapped by a null attach."
+  (with-chrome-session (leaves)
+    (let* ((windows (mapcar #'cdr leaves))
+           (base (append (ring-keys windows) (list (list :bar 0))))
+           (with-outline (append base (selection-keys))))
+      (check-live-keys base leaves)
+      (in-wm-settled (let ((*seat* (current-seat))) (select-parent)))
+      (is (null (set-exclusive-or with-outline (desired-chrome-keys) :test #'equal))
+          "fixture: the model desires other keys than the literal's")
+      (check-live-keys with-outline leaves)
+      (let* ((strips (loop for key in (selection-keys)
+                           collect (read-live-chrome key #'chrome-surface-surface)))
+             (strip-nodes (loop for key in (selection-keys)
+                                collect (read-live-chrome key #'chrome-surface-node)))
+             (bar-node (read-live-chrome (list :bar 0) #'chrome-surface-node))
+             (entries (observed-requests)))
+        (is (every #'identity strips) "a selection strip has no surface")
+        (is (and bar-node (every #'identity strip-nodes)) "a strip or the bar has no node")
+        (dolist (surface (remove nil strips))
+          (is-true (shell-surface-given-p surface entries)
+                   "~S was given no shell surface" surface)
+          (check-no-problems (empty-input-region-problems surface entries)
+                             "empty input region"))
+        (check-no-problems (place-top-problems bar-node strip-nodes entries) "raise order")
+        (focus-leaf 'c leaves)
+        (check-live-keys base leaves)
+        (check-null-attaches (observed-requests) (remove nil strips)))
       (is-true (wm-alive-p) "river ended the session"))))
 
 ;;; The fault kit (PHASE-12 D8): it makes one chrome operation fail at a chosen

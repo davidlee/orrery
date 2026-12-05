@@ -1281,3 +1281,53 @@ in COLUMN."
     (is (= 13 (length after)))
     (is (not (eq (first before) (first after))))
     (is (null (chrome-operations before after)))))
+
+;;; The primary seat's selection outline in a WM (SL-008, DEC-077, DEC-081).
+;;; wm-desired-chrome reads the cell's stored plan and draws the primary seat's
+;;; selected container resolved in the plan's tree.
+
+(defparameter *outline-form* '(share-h () a (share-v () b c))
+  "c's container is the share-v one, level 1 above c.")
+
+(defun outline-wm (&key (stale nil) (seats (list (make-focused-seat :primary 'c))))
+  "A WM holding *OUTLINE-FORM* with its plan evaluated from that tree under an
+outline style, a seat on c by default. With STALE the root's rule is then
+changed: the new tree shares the share-v subtree with the plan's tree, but the
+stored plan is of the tree before the edit."
+  (let* ((tree (tree-of *outline-form*))
+         (wm (make-test-wm
+              :tree tree :seats seats
+              :plan (evaluate tree (rect 0 0 400 300) '(c) (outline-style)))))
+    (when stale
+      (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
+    wm))
+
+(defun outline-edges (wm)
+  "The edges of the (:selection edge) items WM's wm-desired-chrome asks for."
+  (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
+        for key = (chrome-item-key item)
+        when (eq :selection (chrome-key-kind key))
+          collect (second key)))
+
+(test the-primary-seats-container-selection-draws-four-outline-strips
+  (let ((wm (outline-wm)))
+    (run-command-as wm (first (wm-seats wm)) #'select-parent)
+    (is (equal '(:top :bottom :left :right) (outline-edges wm)))))
+
+(test a-non-primary-seats-selection-draws-no-outline
+  (let* ((other (make-focused-seat :other 'c))
+         (wm (outline-wm :seats (list (make-focused-seat :primary 'c) other))))
+    (run-command-as wm other #'select-parent)
+    (is (null (outline-edges wm)))))
+
+(test no-selection-and-level-zero-draw-no-outline
+  (let ((wm (outline-wm)))
+    (is (null (outline-edges wm)) "no selection")
+    (run-command-as wm (first (wm-seats wm)) #'select-parent)
+    (run-command-as wm (first (wm-seats wm)) #'select-child)
+    (is (null (outline-edges wm)) "level 0 after select-child")))
+
+(test a-tree-edited-after-the-plan-draws-no-outline
+  (let ((wm (outline-wm :stale t)))
+    (run-command-as wm (first (wm-seats wm)) #'select-parent)
+    (is (null (outline-edges wm)))))

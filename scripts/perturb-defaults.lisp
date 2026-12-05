@@ -25,6 +25,7 @@
                               (orrery.model:make-ring :width 3 :focused \"#0000ff\" :unfocused \"#ffffff\"
                                                       :reserved-p nil))
                  :bar-height 31 :tab-focused (list \"#111111\" \"#eeeeee\")
+                 :selection-width 5 :selection-colour \"#00ffff\"
                  :font-family \"DejaVu Sans\" :font-size 17)))
         (orrery.wm:default-style))"
   "A form, evaluated in the child, whose value is a style unlike the shipped

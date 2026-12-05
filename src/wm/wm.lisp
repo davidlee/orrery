@@ -224,16 +224,23 @@ WM state."
   "The size WINDOW last reported: (values width height)."
   (values (window-width window) (window-height window)))
 
+(defun wm-desired-chrome (wm)
+  "The chrome the current cell's stored plan asks for, drawn for the primary
+seat: its focus rings and its selection outline (DEC-008, DEC-081)."
+  (let* ((plan (cell-plan (current-cell wm)))
+         (seat (primary-seat wm))
+         (focused (seat-focus seat)))
+    (desired-chrome plan #'window-size #'window-label focused
+                    (outlined-container (seat-selection seat) (plan-tree plan)
+                                        focused (seat-stored-history seat)))))
+
 (defun render (wm)
   "Put the current cell's plan on screen: the window operations; then the
-chrome, first destroying what the last render unmapped; then the tab bars on
-top. The chrome functions are in chrome.lisp."
+chrome, first destroying what the last render unmapped; then the bars and the
+selection outline on top. The chrome functions are in chrome.lisp."
   (let ((plan (cell-plan (current-cell wm)))
         (focused (seat-focus (primary-seat wm))))
     (mapc #'send-operation (render-operations plan #'window-size focused))
     (destroy-unmapped-chrome wm)
-    (apply-chrome wm (chrome-operations (live-chrome-items wm)
-                                        (desired-chrome plan #'window-size
-                                                        #'window-label focused
-                                                        nil)))
-    (raise-tab-bars wm)))
+    (apply-chrome wm (chrome-operations (live-chrome-items wm) (wm-desired-chrome wm)))
+    (raise-screen-chrome wm)))

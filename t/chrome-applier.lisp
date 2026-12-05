@@ -410,6 +410,11 @@ record-chrome fails, a failure after the commit."
   (make-chrome-item :key (list :bar n) :origin (list :screen 0 0)
                     :width width :height height :picture '()))
 
+(defun selection-item (&key (edge :top))
+  "A selection outline strip item on EDGE with an empty picture."
+  (make-chrome-item :key (list :selection edge) :origin (list :screen 10 20)
+                    :width 4 :height 4 :picture '()))
+
 (defun ring-item (window)
   "A ring strip item of WINDOW with an empty picture."
   (make-chrome-item :key (list :ring window :top) :origin (list :window window 0 0)
@@ -562,6 +567,25 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 (test create-failing-before-the-commit-destroys-a-tab-bar-then-its-buffer
   (check-create-failing-before-the-commit (bar-item) :get-shell-surface :destroy-shell-surface
                                           :get-node))
+
+(test create-failing-before-the-commit-destroys-a-selection-strip-then-its-buffer
+  (check-create-failing-before-the-commit (selection-item) :get-shell-surface
+                                          :destroy-shell-surface :get-node))
+
+(test a-selection-strip-gets-a-shell-surface-a-node-and-an-empty-input-region
+  ;; a (:screen x y) origin makes a shell surface, whatever the key's kind
+  (let* ((item (selection-item))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))))
+         (live (gethash (chrome-item-key item) (wm-chrome wm))))
+    (unwind-protect
+         (progn
+           (is (= 1 (length (calls-named :get-shell-surface calls))) "calls were ~S" calls)
+           (is (= 1 (length (calls-named :get-node calls))))
+           (is (= 1 (length (calls-named :set-input-region calls))))
+           (is (null (calls-named :get-decoration calls)))
+           (is (shows-p live item)))
+      (release-real-buffers (held-buffer live)))))
 
 ;;; Draw, before the commit
 
@@ -827,11 +851,18 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (contained-p calls) "calls were ~S" calls))
       (release-real-buffers (held-buffer live)))))
 
-(test raise-tab-bars-places-each-bar-on-top-in-ordinal-order
+(test raise-screen-chrome-places-bars-then-selection-strips-on-top
+  ;; bars in ascending ordinal, then every live strip once; a ring is left
+  ;; alone. The strips' order among themselves is unspecified.
   (let ((wm (chrome-test-wm)))
     (loop for (key node) in '(((:bar 2) :bar-2) ((:ring a :left) :ring)
-                              ((:bar 0) :bar-0) ((:bar 1) :bar-1))
+                              ((:selection :top) :strip-top) ((:bar 0) :bar-0)
+                              ((:selection :left) :strip-left) ((:bar 1) :bar-1))
           do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
-    (is (equal '((:place-top :bar-0) (:place-top :bar-1) (:place-top :bar-2))
-               (requests-sent *render-requests*
-                              (lambda () (orrery.wm::raise-tab-bars wm)))))))
+    (let ((requests (requests-sent *render-requests*
+                                   (lambda () (orrery.wm::raise-screen-chrome wm)))))
+      (is (equal '((:place-top :bar-0) (:place-top :bar-1) (:place-top :bar-2))
+                 (subseq requests 0 3)))
+      (is (equal '((:place-top :strip-left) (:place-top :strip-top))
+                 (sort (copy-list (subseq requests 3)) #'string<
+                       :key (lambda (request) (symbol-name (second request)))))))))

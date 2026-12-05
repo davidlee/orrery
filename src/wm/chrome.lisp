@@ -9,9 +9,9 @@
 (defstruct chrome-surface
   "A wl_surface showing one chrome item. ITEM: the item it shows, what
 chrome-operations sees as live. ROLE: its river_decoration_v1 (a ring strip)
-or river_shell_surface_v1 (a tab bar). NODE: a shell surface's river_node_v1,
-else nil. BUFFER: the buffer it shows. RETIRED: the buffers it showed before,
-which river has not released yet."
+or river_shell_surface_v1 (a tab bar or a selection outline strip). NODE: a
+shell surface's river_node_v1, else nil. BUFFER: the buffer it shows. RETIRED:
+the buffers it showed before, which river has not released yet."
   item surface role node buffer retired)
 
 (defstruct buffer
@@ -229,19 +229,20 @@ decoration's offset from its window, (:screen x y) its node's position."
     (wl-surface-set-input-region surface region)
     (wl-region-destroy region)))
 
-(defun give-chrome-role (wm chrome-surface key)
-  "Give CHROME-SURFACE's wl_surface the role KEY needs: a ring strip a
-decoration above its window; a tab bar a shell surface with a node and an empty
-input region. Each object goes into its slot as it is made."
+(defun give-chrome-role (wm chrome-surface origin)
+  "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a window-origin item
+gets a decoration above its window; a screen-origin item (a tab bar, a selection
+outline strip) a shell surface with a node and an empty input region. Each
+object goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
-    (ecase (chrome-key-kind key)
-      (:ring
+    (ecase (first origin)
+      (:window
        (setf (chrome-surface-role chrome-surface)
              (river-window-v1-get-decoration-above
-              (window-proxy (chrome-key-window key))
+              (window-proxy (second origin))
               (make-instance 'river-decoration-v1)
               surface)))
-      (:bar
+      (:screen
        (let ((role (river-window-manager-v1-get-shell-surface
                     (wm-manager wm) (make-instance 'river-shell-surface-v1) surface)))
          (setf (chrome-surface-role chrome-surface) role
@@ -279,7 +280,7 @@ unmapped. The chrome-surface carries ITEM from the start, for its unmapping."
     (on-failure ((destroy-chrome-surface chrome-surface) (free-buffer buffer))
       (setf (chrome-surface-surface chrome-surface)
             (wl-compositor-create-surface (wm-compositor wm) (make-instance 'wl-surface)))
-      (give-chrome-role wm chrome-surface (chrome-item-key item))
+      (give-chrome-role wm chrome-surface (chrome-item-origin item))
       (place-chrome chrome-surface (chrome-item-origin item))
       (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
     (setf (chrome-surface-buffer chrome-surface) buffer)
@@ -339,13 +340,16 @@ handler: one that fails, its cleanup included, warns and the next proceeds."
           (warn "orrery: chrome operation ~S on ~S failed: ~A"
                 kind (operation-key kind argument) condition))))))
 
-(defun raise-tab-bars (wm)
-  "Place every live tab bar on top, in ascending key order: above every window."
-  (loop for (nil . chrome-surface)
-          in (sort (loop for key being the hash-keys of (wm-chrome wm)
-                           using (hash-value chrome-surface)
-                         when (eq :bar (chrome-key-kind key))
-                           collect (cons (chrome-key-ordinal key)
-                                         chrome-surface))
-                   #'< :key #'car)
-        do (river-node-v1-place-top (chrome-surface-node chrome-surface))))
+(defun raise-screen-chrome (wm)
+  "Place every live tab bar on top, in ascending ordinal, then every live
+selection outline strip: the outline above every window and bar."
+  (let ((bars '()) (strips '()))
+    (loop for key being the hash-keys of (wm-chrome wm)
+            using (hash-value chrome-surface)
+          do (case (chrome-key-kind key)
+               (:bar (push (cons (chrome-key-ordinal key) chrome-surface) bars))
+               (:selection (push chrome-surface strips))))
+    (flet ((on-top (chrome-surface)
+             (river-node-v1-place-top (chrome-surface-node chrome-surface))))
+      (mapc #'on-top (mapcar #'cdr (sort bars #'< :key #'car)))
+      (mapc #'on-top strips))))

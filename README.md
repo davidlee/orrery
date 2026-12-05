@@ -67,9 +67,13 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    hidden (overlay) tab is reached
 ;;   Shift+Next / Shift+Prior  swap-next / swap-previous: swap the focused
 ;;                    window with its next / previous sibling
-;;   w                cycle-rule: the focused container's rule, through
+;;   w                cycle-rule: the rule of the selection's container, through
 ;;                    orrery:*rules*
 ;;   Shift+w          cycle-root-rule: the same, for the root container
+;;   i                select-parent: select the container of the selection
+;;                    (or of the focused window); its outline shows it
+;;   Shift+i          select-child: select one level back down, towards
+;;                    the focused window
 ;;   Return           spawn-terminal (foot)
 ;;   Tab              switch-window: hold Super, Tab steps back through the
 ;;                    focus history, Shift+Tab forward, release commits (a tap
@@ -138,6 +142,10 @@ Once, after SL-005: start a fresh Lisp image again. SL-005 changes the layouts
 of the structs `rule-traits`, `window` and the cell's plan, which a running
 image cannot be reloaded across.
 
+Once, after SL-008: start a fresh Lisp image again. SL-008 changes the layouts
+of the structs `seat` and `style`, which a running image cannot be reloaded
+across.
+
 ### Configuration
 
 The style is one immutable value, `orrery:*style*`: gaps, padding, rings
@@ -168,6 +176,8 @@ the value must be a style made by `make-style` or `set-style`.
 | `:tab-focused` | `(fill text)` colours of the active tab in the container holding the focus |
 | `:tab-active` | the same, for the active tab in any other container |
 | `:tab-inactive` | the same, for every other tab |
+| `:selection-width` | pixels; the width of the selection outline, 0 for none |
+| `:selection-colour` | the selection outline's colour |
 | `:font-family`, `:font-size` | the label font, as fontconfig knows it, and its size in pixels |
 
 A **border box** is a window's tile less its share of the inner gap: the
@@ -312,9 +322,10 @@ code of its own.
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
+| `src/model/selection.lisp` | the seat selection: a level above the focus, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `edit-through-selection`, `outlined-container` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
-| `src/model/chrome.lisp` | desired chrome (ring strips, tab bars) from a plan and a style; reconciling it with the live chrome |
+| `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |
 | `src/model/resize.lisp` | edge moves: `tree-move-edge`, climbing to the nearest ancestor with that edge, and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
 | `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-anchor`, `tree-move`, `plan-neighbour` |
@@ -332,7 +343,7 @@ code of its own.
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-policy*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-policy*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References
