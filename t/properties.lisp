@@ -140,13 +140,13 @@ windows when the group is applied, and sometimes :ghost, a window in no tree."
 
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
-is targeted). The run state's steps name windows by their index (see
-STEP-RUN)."
+is targeted). The steps that name a window name it by its index among the
+tree's (see STEP-WM)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :promote :set-rule :set-param
                                     :set-weight :move-edge :move :move :move
-                                    :adopt :group :group :focus :hint))
+                                    :adopt :group :group :focus :split))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
@@ -169,18 +169,20 @@ STEP-RUN)."
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
       (:focus (list :focus :nth (random 1000)))
-      (:hint (list :hint :nth (random 1000) (random-side))))))
+      (:split (list :split (random-side))))))
 
 (defun random-edits ()
   "One draw of an edit sequence: one edit, or a short run that exercises the
-insertion hint, a hinted adopt (the hint is honoured) or an unfocused one (it
-is not)."
+insertion hint: a split of the focused window then an adopt, which honours the
+hint, or a refocus between them, after which the hint lapses unless the focus
+came back to its target."
   (let ((index (random 1000))
         (other (random 1000)))
     (case (random 6)
-      (0 (list (list :focus :nth index) (list :hint :nth index (random-side))
+      (0 (list (list :focus :nth index) (list :split (random-side))
                (list :adopt (random-adopt-window) (random-policy))))
-      (1 (list (list :hint :nth index (random-side)) (list :focus :nth other)
+      (1 (list (list :focus :nth index) (list :split (random-side))
+               (list :focus :nth other)
                (list :adopt (random-adopt-window) (random-policy))))
       (t (list (random-edit))))))
 
@@ -244,28 +246,36 @@ itself when it has no window."
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
 of the tree function of that kind, but a move, (:MOVE :NTH INDEX SIDE . INPUTS),
-names its window by its INDEX among the windows of TREE. The kinds that change
-nothing but the tree; STEP-RUN takes the others."
+names its window by its INDEX among the windows of TREE, and a group is
+APPLY-GROUP's. The kinds that change nothing but the tree: every kind but
+:FOCUS, :SPLIT, :ADOPT and :REMOVE, which STEP-WM takes."
   (destructuring-bind (kind . arguments) edit
-    (if (eq kind :move)
-        (apply #'apply-move tree (rest arguments))
-        (apply (ecase kind
-                 (:insert 'tree-insert) (:remove 'tree-remove-windows)
-                 (:swap 'tree-swap)
-                 (:promote 'tree-promote) (:set-rule 'tree-set-rule)
-                 (:set-param 'tree-set-param)
-                 (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
-               tree arguments))))
+    (case kind
+      (:move (apply #'apply-move tree (rest arguments)))
+      (:group (apply-group tree edit))
+      (t (apply (ecase kind
+                  (:insert 'tree-insert) (:swap 'tree-swap)
+                  (:promote 'tree-promote) (:set-rule 'tree-set-rule)
+                  (:set-param 'tree-set-param)
+                  (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
+                tree arguments)))))
 
-;;; The run: a tree with the state an adopting cell keeps beside it
+;;; The run: a test WM stepped through its real entry points
 
-(defstruct (run-state (:constructor run-state (tree &optional focused hint)))
-  "An edit sequence's state: the TREE, the FOCUSED window (or nil) and the
-pending insertion HINT, nil or a hint. Immutable: STEP-RUN builds the
-next one."
+(defstruct (snapshot (:constructor snapshot (tree focus hint)))
+  "What a property may observe of the run's WM after a step: the cell's TREE,
+the primary seat's FOCUS (a window or nil) and the cell's HINT (a hint or
+nil)."
   (tree nil :read-only t)
-  (focused nil :read-only t)
+  (focus nil :read-only t)
   (hint nil :read-only t))
+
+(defun observe-wm (wm)
+  "The snapshot of WM now: its cell's tree, its primary seat's focus and its
+cell's hint. The only way a property sees the WM."
+  (let ((cell (current-cell wm)))
+    (snapshot (cell-tree cell) (seat-focus (current-seat wm))
+              (cell-hint cell))))
 
 (defun group-windows (tree edit)
   "Two values for the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied to
@@ -287,67 +297,89 @@ windows of TREE (an integer is an index, any other member is itself), each once.
       (values anchor
               (append (subseq others 0 place) (list anchor) (nthcdr place others))))))
 
-(defun step-run (state edit)
-  "The run state after EDIT, a list (KIND . ARGUMENTS), taken from STATE: a
-tree edit as APPLY-EDIT does it, or one of the kinds that use the rest of the
-state, which name windows by their index among the tree's, drawn when applied.
-  (:focus :nth INDEX)               focused := that window
-  (:hint :nth INDEX SIDE)           hint := a hint of that window, SIDE
-  (:adopt WINDOW POLICY)            insert WINDOW where POLICY and the focused
-                                    window and hint say; when it went in,
-                                    focused := WINDOW; the hint lapses
-  (:remove WINDOWS)                 remove them; a hint on one of them is
-                                    cleared, and focused becomes nil if removed
-  (:group :nth INDEX OTHERS AT RULE) TREE-GROUP of that window with OTHERS
-This is how the adopting cell will treat the state."
-  (let ((tree (run-state-tree state))
-        (focused (run-state-focused state))
-        (hint (run-state-hint state)))
-    (case (first edit)
-      (:focus (run-state tree (nth-window tree (third edit)) hint))
-      (:hint (run-state tree focused
-                        (hint (nth-window tree (third edit)) (fourth edit))))
-      (:adopt (destructuring-bind (window policy) (rest edit)
-                (let ((inserted (tree-insert tree window
-                                             (policy-position policy focused hint))))
-                  (run-state inserted
-                             (if (eq inserted tree) focused window)
-                             nil))))
-      (:remove (let ((windows (second edit)))
-                 (run-state (tree-remove-windows tree windows)
-                            (unless (member focused windows) focused)
-                            (unless (member (first (hint-data hint)) windows) hint))))
-      (:group (multiple-value-bind (anchor members) (group-windows tree edit)
-                (run-state (if anchor
-                               (tree-group tree anchor members (sixth edit))
-                               tree)
-                           focused hint)))
-      (t (run-state (apply-edit tree edit) focused hint)))))
+(defun apply-group (tree edit)
+  "TREE with the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied (see
+GROUP-WINDOWS); TREE itself when it has no window to anchor the group."
+  (multiple-value-bind (anchor members) (group-windows tree edit)
+    (if anchor
+        (tree-group tree anchor members (sixth edit))
+        tree)))
 
-(defun run-steps (state edits)
-  "The steps EDITS take from STATE, in order: a list of (EDIT BEFORE AFTER), the
-run states either side of each. The one fold the properties share."
-  (loop for edit in edits
-        for after = (step-run state edit)
-        collect (list edit state after)
-        do (setf state after)))
+(defun step-wm (wm edit)
+  "Take the step EDIT, a list (KIND . ARGUMENTS), on WM, through the entry point
+the WM itself uses. Steps name windows by their index among the tree's (see
+NTH-WINDOW), drawn when taken.
+  (:focus :nth INDEX)    FOCUS-WINDOW on the current seat; nothing without one
+  (:split SIDE)          the SPLIT command: a hint beside the focused window
+  (:adopt WINDOW POLICY) ADOPT-WINDOW, with *NEW-WINDOW-POLICY* bound to POLICY
+  (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-WINDOW each, in
+                         REAP-CLOSED-WINDOWS's order (DEC-075)
+Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
+  (let ((cell (current-cell wm)))
+    (case (first edit)
+      (:focus (let ((window (nth-window (cell-tree cell) (third edit))))
+                (when window
+                  (focus-window (current-seat wm) window))))
+      (:split (run-command wm #'split (second edit)))
+      (:adopt (destructuring-bind (window policy) (rest edit)
+                (let ((*new-window-policy* policy))
+                  (adopt-window wm window))))
+      (:remove (cell-remove-windows cell (second edit))
+       (dolist (window (second edit))
+         (forget-window wm window)))
+      (t (edit-tree cell (lambda (tree) (apply-edit tree edit)))))))
+
+(defun run-steps (tree edits)
+  "The steps EDITS take from the root TREE on a fresh test WM, in order: a list
+of (EDIT BEFORE AFTER), the snapshots either side of each. The one fold the
+properties share."
+  (let ((wm (make-test-wm)))
+    (edit-tree (current-cell wm) (constantly tree))
+    (loop for edit in edits
+          for before = (observe-wm wm)
+          do (step-wm wm edit)
+          collect (list edit before (observe-wm wm)))))
 
 (test run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves
-  (flet ((final-tree (root edits)
-           (run-state-tree (third (car (last (run-steps (run-state (tree-of root))
-                                                        edits)))))))
-    ;; the first adopt uses the hint; refocusing its target does not revive it
-    (is-tree '(share-h () (share-v () a x) y)
-             (final-tree '(share-h () a)
-                         '((:focus :nth 0) (:hint :nth 0 :bottom)
-                           (:adopt x :last) (:focus :nth 0) (:adopt y :last))))
+  (flet ((snapshots (root edits)
+           (mapcar #'third (run-steps (tree-of root) edits)))
+         (final (root edits)
+           (third (car (last (run-steps (tree-of root) edits))))))
+    ;; the first adopt uses the hint, not the policy; refocusing its target
+    ;; does not revive it; each adopt focuses the window it brings
+    (let ((end (final '(share-h () a)
+                      '((:focus :nth 0) (:split :bottom) (:adopt x :last)
+                        (:focus :nth 0) (:adopt y :last)))))
+      (is-tree '(share-h () (share-v () a x) y) (snapshot-tree end))
+      (is (eq 'y (snapshot-focus end))))
+    (let ((end (final '(share-h () a)
+                      '((:focus :nth 0) (:split :bottom) (:adopt x :last)))))
+      (is-tree '(share-h () (share-v () a x)) (snapshot-tree end))
+      (is (eq 'x (snapshot-focus end)))
+      (is (null (snapshot-hint end))))
+    ;; an adopt of a window already in the tree moves the focus only
+    (destructuring-bind (focused adopted)
+        (snapshots '(share-h () a b) '((:focus :nth 0) (:adopt b :last)))
+      (is (eq 'b (snapshot-focus adopted)))
+      (is (eq (snapshot-tree focused) (snapshot-tree adopted))))
     ;; a hint on a removed window is cleared with it: the window comes back
     ;; and is focused again, and the hint does not revive
-    (is-tree '(share-h () x b a)
-             (final-tree '(share-h () a b)
-                         '((:focus :nth 0) (:hint :nth 0 :bottom)
-                           (:remove (a)) (:insert a :last) (:focus :nth 1)
-                           (:adopt x :first))))))
+    (let ((steps (snapshots '(share-h () a b)
+                            '((:focus :nth 0) (:split :bottom) (:remove (a))
+                              (:insert a :last) (:focus :nth 1)
+                              (:adopt x :first)))))
+      (is (null (snapshot-hint (third steps))))
+      (is-tree '(share-h () x b a) (snapshot-tree (car (last steps)))))
+    ;; removing the focused window gives the focus to the next one in the
+    ;; seat's history, or to nothing when it has none
+    (is (eq 'b (snapshot-focus
+                (final '(share-h () a b)
+                       '((:focus :nth 1) (:focus :nth 0) (:remove (a)))))))
+    (is (null (snapshot-focus
+               (final '(share-h () a b) '((:focus :nth 0) (:remove (a)))))))
+    ;; removing another window keeps the focus
+    (is (eq 'a (snapshot-focus
+                (final '(share-h () a b) '((:focus :nth 0) (:remove (b)))))))))
 
 (defun windows-after (windows edit)
   "The set of windows that should be in the tree after EDIT, given those in it
@@ -389,8 +421,8 @@ leaves of the tree, or the windows of its plan, started from ROOT-FORM, are not
 exactly EXPECTED: the windows of the literal, changed only by inserts and
 removes."
   (loop with expected = (literal-windows root-form)
-        for (edit nil after) in (run-steps (run-state (tree-of root-form)) edits)
-        for tree = (run-state-tree after)
+        for (edit nil after) in (run-steps (tree-of root-form) edits)
+        for tree = (snapshot-tree after)
         do (setf expected (windows-after expected edit))
         unless (and (same-windows-p (leaf-ids tree) expected)
                     (same-windows-p (evaluated-windows tree) expected))
@@ -420,8 +452,8 @@ ROOT-FORM made canonical, after which the tree is not in canonical form. The
 start is normalised because generated literals are not canonical, and an edit
 that changes nothing keeps its input as it is."
   (loop for (edit nil after)
-          in (run-steps (run-state (normalise (tree-of root-form))) edits)
-        for tree = (run-state-tree after)
+          in (run-steps (normalise (tree-of root-form)) edits)
+        for tree = (snapshot-tree after)
         unless (canonical-form-p tree)
           return (list edit (tree-form tree))))
 
@@ -510,9 +542,9 @@ produced them."
 (defun unchanged-but-new-defect (root-form edits)
   "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
 ROOT-FORM, whose result prints as its input yet is not its input."
-  (loop for (edit before after) in (run-steps (run-state (tree-of root-form)) edits)
-        for tree = (run-state-tree before)
-        for result = (run-state-tree after)
+  (loop for (edit before after) in (run-steps (tree-of root-form) edits)
+        for tree = (snapshot-tree before)
+        for result = (snapshot-tree after)
         when (and (not (eq result tree))
                   (equal (tree-form result) (tree-form tree)))
           return (list edit (tree-form tree))))
@@ -1197,11 +1229,11 @@ or :climb (it is shallower); nil for the rest."
           (kinds '()))
       (dotimes (trial *property-trials*)
         (loop for (edit before after)
-                in (run-steps (run-state (tree-of (funcall roots)))
+                in (run-steps (tree-of (funcall roots))
                               (funcall sequences))
-              for tree = (run-state-tree before)
+              for tree = (snapshot-tree before)
               when (eq (first edit) :move)
-                do (pushnew (move-kind tree (run-state-tree after)
+                do (pushnew (move-kind tree (snapshot-tree after)
                                        (nth-window tree (third edit)))
                             kinds)))
       (dolist (kind '(:within :enter :climb))
@@ -1260,24 +1292,45 @@ child's, and how many answers there were."
 
 ;;; The focused window stays visible
 
+(defun evaluate-naming-input (input tree area history)
+  "The plan of TREE in AREA with HISTORY, as EVALUATE gives it with the zero
+style. An error names INPUT, the trial's input, which FiveAM does not show for
+an error."
+  (handler-case (evaluate tree area history (make-style))
+    (error (condition)
+      (error "evaluating ~S failed: ~A" input condition))))
+
+(test an-evaluation-error-names-the-trial-input
+  ;; no area: EVALUATE signals a type error
+  (let ((message (handler-case
+                     (evaluate-naming-input '(the-trial-input)
+                                            (tree-of '(master-stack () a))
+                                            nil nil)
+                   (error (condition) (princ-to-string condition)))))
+    (is (stringp message) "no error was signalled")
+    (is (search "THE-TRIAL-INPUT" message)
+        "the error does not show the input: ~A" message)))
+
 (defun focused-window-defect (root-form edits history)
   "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
-ROOT-FORM with HISTORY as every move's input, after which evaluating the tree
-with HISTORY succeeds, the tree holds the window HISTORY starts with, and that
-window is missing from the plan or hidden though its rounded rect has area."
+ROOT-FORM with HISTORY as every move's input, after which the tree holds the
+window HISTORY starts with, and that window is missing from the plan of the tree
+with HISTORY or hidden though its rounded rect has area."
   (loop with focused = (first history)
         for (edit nil after)
-          in (run-steps (run-state (tree-of root-form))
-                        (mapcar (lambda (edit) (edit-with-history edit history)) edits))
-        for tree = (run-state-tree after)
-        do (let ((plan (ignore-errors (evaluate tree *conservation-area* history
-                                              (make-style)))))
-             (when (and plan (member focused (tree-windows tree)))
-               (let ((placement (plan-placement plan focused)))
-                 (unless (and placement
-                              (or (placement-visible-p placement)
-                                  (not (has-area-p (placement-rect placement)))))
-                   (return (list edit (tree-form tree)))))))))
+          in (run-steps (tree-of root-form)
+                        (mapcar (lambda (edit) (edit-with-history edit history))
+                                edits))
+        for tree = (snapshot-tree after)
+        do (when (member focused (tree-windows tree))
+             (let* ((plan (evaluate-naming-input
+                           (list root-form edit history)
+                           tree *conservation-area* history))
+                    (placement (plan-placement plan focused)))
+               (unless (and placement
+                            (or (placement-visible-p placement)
+                                (not (has-area-p (placement-rect placement)))))
+                 (return (list edit (tree-form tree))))))))
 
 (test focused-window-stays-visible
   (with-fixed-random-state
@@ -1300,19 +1353,22 @@ other than the anchor's."
                members))))
 
 (defun adopt-hint-outcomes (before after)
-  "How the adopt that took the run state BEFORE to AFTER met its hint: (:UNFOCUSED)
-when the hint's target was not the focused window; (:MADE-CONTAINER) or
-\(:BESIDE-POSITION) when it was and the tree changed, by a new container or by a
-position next to the target; else nil."
-  (let ((target (first (hint-data (run-state-hint before))))
-        (old (run-state-tree before))
-        (new (run-state-tree after)))
+  "How the adopt that took the snapshot BEFORE to AFTER met its hint:
+\(:UNFOCUSED) when the hint's target was not the focused window; when it was and
+the tree changed, (:BESIDE :MADE-CONTAINER) or (:BESIDE :BESIDE-POSITION): the
+hint was honoured, by a new container or by a position next to the target; else
+nil."
+  (let ((target (first (hint-data (snapshot-hint before))))
+        (old (snapshot-tree before))
+        (new (snapshot-tree after)))
     (cond ((null target) '())
-          ((not (eq target (run-state-focused before))) '(:unfocused))
+          ((not (eq target (snapshot-focus before))) '(:unfocused))
           ((or (eq old new) (not (member target (tree-windows old)))) '())
-          ((> (length (tree-containers new)) (length (tree-containers old)))
-           '(:made-container))
-          (t '(:beside-position)))))
+          (t (list :beside
+                   (if (> (length (tree-containers new))
+                          (length (tree-containers old)))
+                       :made-container
+                       :beside-position))))))
 
 (test group-and-hint-generators-reach-their-paths
   ;; guards the properties against passing for want of real groups and hints
@@ -1322,18 +1378,20 @@ position next to the target; else nil."
           (reached '()))
       (dotimes (trial *property-trials*)
         (loop for (edit before after)
-                in (run-steps (run-state (tree-of (funcall roots)))
+                in (run-steps (tree-of (funcall roots))
                               (funcall sequences))
               do (case (first edit)
                    (:group
-                    (when (and (not (eq (run-state-tree before) (run-state-tree after)))
-                               (cross-container-group-p (run-state-tree before) edit))
+                    (when (and (not (eq (snapshot-tree before)
+                                        (snapshot-tree after)))
+                               (cross-container-group-p (snapshot-tree before)
+                                                        edit))
                       (pushnew :cross-container-group reached)))
                    (:adopt
                     (dolist (outcome (adopt-hint-outcomes before after))
                       (pushnew outcome reached))))))
-      (dolist (path '(:cross-container-group :made-container :beside-position
-                      :unfocused))
+      (dolist (path '(:cross-container-group :beside :made-container
+                      :beside-position :unfocused))
         (is (member path reached) "no generated sequence reached ~S in ~D trials"
             path *property-trials*)))))
 
@@ -1360,10 +1418,11 @@ of its windows."
     (lambda ()
       (loop
         (let* ((form (funcall forms))
-               (plan (ignore-errors
-                      (evaluate (tree-of form) (funcall areas) (funcall histories)
-                                (make-style)))))
-          (when (and plan (plan-windows plan))
+               (area (funcall areas))
+               (history (funcall histories))
+               (plan (evaluate-naming-input (list form area history)
+                                            (tree-of form) area history)))
+          (when (plan-windows plan)
             (return (list form plan
                           (car (alexandria:random-elt (plan-windows plan)))))))))))
 
