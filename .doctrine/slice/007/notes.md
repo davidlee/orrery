@@ -61,10 +61,18 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-01 (ruknnzsz 362ffe6a): VA-2 host `just gate` 3249 checks, 0 warnings; `just integration` 415 checks green. VA-1: t/ diff line multiset — removed == added except file headers/in-package; check count = baseline. VA-3: isolation load (`.doctrine/state/slice/007/isolation-load.sh`, fresh image per file, negative control caught `random-side`, `*built-in-rules*`, `with-switcher-test-mode` in a probe file) — all 32 files clean; no extra moves. verify-vt PHASE-01 VT-1..3 PASS.
 - pi passes: PHASE-01 implement (deepseek-flash) $0.09, 61 requests, hit the 60-request ceiling after finishing the work and gates but before answering; tree verified directly, no continuation needed.
 
+- PHASE-02 (pspkowtx d28d0f33): host `just gate` 3212 checks (−37: the EX-9 deletions, 28 checks in 10 tests + 8 assertions, + the duplicate tabbed test), 0 warnings; `just integration` 415 green. VA-1 isolation load: 32 files clean. VA-2: no deleted name left in t/; literal 64 remains only in t/keys.lisp and t/keymap.lisp (parser bit tests, see log). The `(= 13 (length chrome))` deletion is PHASE-09's (objective: "except its chrome items"). verify-vt PHASE-02 VT-1..4 PASS.
+- pi passes PHASE-02: implement A (keymaps) $0.04, B (rules/answers/requests) $0.02, C (deletions) $0.02; judgement review of the deletions $0.01 — confirmed every deleted case is covered by a remaining behaviour test (resolve-position absent cases by tree-insert tests; tabbed by tabbed-places-as-overlay; handler dispatch by rule-handler-answers-an-override-for-its-question-only) and flagged the tabbed reserve duplicate. No pi misses; *sides* sweep (EX-8) done by the orchestrator (sed, identical order).
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · record-delta --force for 362ffe6a · the phase-start stamp d15df3c spans SL-009's foreign commit 0e23fb7; the phase is exactly one commit · decided
+- PHASE-02 · EX-6 *super* applied to t/seat.lisp and t/session.lisp only; t/keys.lisp and t/keymap.lisp keep 64 · they test the parser's bit value itself; EX-6 and design name only seat/session; VA-2's grep read accordingly · decided
+- PHASE-02 · tabbed-traits-are-overlays-plus-the-reserve deleted whole, not left with one assertion · its last assertion repeats rule-reserve-reads-the-declared-reserve (rule-reserve is rule-traits-reserve of rule-traits) · decided
+- PHASE-02 · master-stack-traits-...-and-have-its-own-move renamed master-stack-traits-have-no-axis-and-are-transparent · name described the deleted assertion · decided
+- PHASE-02 · plan.toml PHASE-02/VT-4 keyword "barred-style" → "BARRED-STYLE" · docstrings upper-case symbol names; the verifier matches case-sensitively; same evidence · decided
+- PHASE-02 · record-delta --force for d28d0f33 · foreign SL-010 doctrine commits sit inside the stamped span · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
