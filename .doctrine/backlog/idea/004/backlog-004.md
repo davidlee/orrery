@@ -26,3 +26,6 @@ window rings and tab bars. Selection, the swap cursor (IDE-002) and the
 insertion hint (DEC-025) stay deferred so they can be designed together, as
 this idea asks. DEC-037's ring stack already has a place for unreserved focus
 and cursor rings.
+
+Note 2026-12-05: promoted. Parent/child selection and its drawing → IMP-047;
+directional extension and grouping → IDE-007.
