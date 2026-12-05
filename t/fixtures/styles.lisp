@@ -1,0 +1,41 @@
+;;;; Style fixtures, from the zero style to the tab-bar style.
+
+(in-package #:orrery/tests)
+
+(defun test-style (&rest keys &key rings &allow-other-keys)
+  "A style built with MAKE-STYLE from KEYS; with none, the zero style. Each
+element of RINGS is a ring, or a short form (width focused unfocused
+[reserved-p]) for MAKE-RING, where reserved-p defaults to true."
+  (apply #'make-style
+         :rings (mapcar (lambda (ring)
+                          (if (listp ring)
+                              (destructuring-bind (width focused unfocused
+                                                   &optional (reserved-p t))
+                                  ring
+                                (make-ring :width width :focused focused
+                                           :unfocused unfocused
+                                           :reserved-p reserved-p))
+                              ring))
+                        rings)
+         keys))
+
+(defun ringed-style (&key (inner-gap 0))
+  "A style with an inner ring of 1 and an outer ring of 2, both reserved
+\(R = 3), and INNER-GAP."
+  (test-style :inner-gap inner-gap :rings '((1 0 0) (2 0 0))))
+
+(defun barred-style (&rest keys)
+  "The tab-bar test style; KEYS override its slots (test-style keywords)."
+  (apply #'test-style
+         (append keys
+                 (list :inner-gap 10
+                       :rings '((1 #xa1a1a1ff #x111111ff)
+                                (2 #xa2a2a2ff #x222222ff))
+                       :bar-height 20
+                       :tab-focused '(#xfa0000ff #xfb0000ff)
+                       :tab-active '(#x00a000ff #x00b000ff)
+                       :tab-inactive '(#x0000a0ff #x0000b0ff)
+                       :font-family "Sans" :font-size 10))))
+
+(defparameter *test-font* "Hasklug Nerd Font Propo"
+  "The pinned font family, spelt out so no test reads the style.")

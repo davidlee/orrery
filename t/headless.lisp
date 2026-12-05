@@ -55,35 +55,6 @@ IS-TRUE's."
      (unwind-protect (progn ,@body)
        (stop))))
 
-;;; Tests that change a global the WM thread reads put it back afterwards.
-
-(defmacro with-saved-global (symbol &body body)
-  "Run BODY, then restore the global value of SYMBOL, an unevaluated symbol, by
-a direct SETF. Wrap it outside WITH-SESSION / WITH-HEADLESS-RIVER, so the
-restore happens after orrery has stopped and no WM thread is reading it."
-  (let ((saved (gensym "SAVED")))
-    `(let ((,saved (symbol-value ',symbol)))
-       (unwind-protect (progn ,@body)
-         (setf (symbol-value ',symbol) ,saved)))))
-
-(defmacro with-saved-values ((&rest symbols) &body body)
-  "Run BODY, then restore the global value of each of SYMBOLS, unevaluated, in
-reverse order (nested WITH-SAVED-GLOBAL). BODY sets them with SETF, never LET:
-the WM thread sees only global values. Wrap it outside WITH-SESSION, so the
-restore runs after orrery has stopped."
-  (if symbols
-      `(with-saved-global ,(first symbols)
-         (with-saved-values ,(rest symbols) ,@body))
-      `(progn ,@body)))
-
-(defmacro with-saved-root-keymap (&body body)
-  "Run BODY, then restore the global *ROOT-KEYMAP* (see WITH-SAVED-VALUES)."
-  `(with-saved-values (*root-keymap*) ,@body))
-
-(defmacro with-saved-style (&body body)
-  "Run BODY, then restore the global *STYLE* (see WITH-SAVED-VALUES)."
-  `(with-saved-values (*style*) ,@body))
-
 ;;; A session: the two fixtures above, plus a temporary directory of our own
 ;;; for the files the test windows record what is typed into them.
 

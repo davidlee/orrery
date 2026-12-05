@@ -4,24 +4,8 @@
 
 (def-suite* mode :in :unit)
 
-;;; Test keymaps. Targets that are keymaps are symbols whose value is one.
-
-(defvar *test-release-keymap* (empty-keymap :exit '(:release "Super"))
-  "An on-release keymap for Super (held bit 64).")
-(defvar *test-alt-release-keymap* (empty-keymap :exit '(:release "Alt"))
-  "An on-release keymap for Alt (held bit 8).")
-(defvar *test-sticky-keymap* (empty-keymap :exit :sticky)
-  "A sticky keymap: held bits 0.")
-
-(defparameter *super* 64)
 (defparameter *alt* 8)
 (defparameter *shift* 1)
-
-(defmacro with-entered-keymap ((command keymap-symbol) &body body)
-  "Run BODY with COMMAND's entered-keymap trait set to KEYMAP-SYMBOL, then clear it."
-  `(unwind-protect
-        (progn (setf (entered-keymap ,command) ,keymap-symbol) ,@body)
-     (setf (entered-keymap ,command) nil)))
 
 (test leaves-predicates-per-exit-rule
   (let ((one-shot (empty-keymap))

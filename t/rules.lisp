@@ -48,12 +48,6 @@
 ;;;; here is a bare MAKE-SYMBOL.
 ;;;; Built-in traits are only ever read, never set.
 
-(defparameter *share-axes*
-  '((share-h :left :right :top :bottom)
-    (share-v :top :bottom :left :right))
-  "Each share rule, the edges before and after a window along its axis, and
-the two edges across it.")
-
 (defun edge-axis (edge)
   "The axis along which EDGE moves."
   (ecase edge

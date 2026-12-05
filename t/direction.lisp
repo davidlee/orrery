@@ -10,13 +10,6 @@
 
 (def-suite* direction-answers :in :unit)
 
-(defun answer-data (answer)
-  "ANSWER, a handler's answer, as data: a position (:before CHILD) or (:after
-CHILD) names the child's item in place of the child."
-  (if (and (consp answer) (child-p (second answer)))
-      (list (first answer) (child-item (second answer)))
-      answer))
-
 (defun direction-answer (question form window side &rest inputs)
   "The answer, as data, that the handler of the container FORM's rule gives for
 QUESTION (:step, :beside or :entry), about WINDOW's child (none for :entry),
@@ -35,8 +28,6 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
         do (is (equal expected
                       (apply #'direction-answer question form window side inputs))
                "~S about ~S towards ~S in ~S with ~S" question window side form inputs)))
-
-(defparameter *sides* '(:left :right :top :bottom))
 
 ;;; default-step, default-beside and default-entry: a rule with an axis
 
@@ -361,10 +352,6 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   ;; the column of b and c collapses to c, which takes its weight 3
   (is (equal '(share-h () a (c 3) b d)
              (move-outcome (named-form :column-in-row) 'b :right))))
-
-(defun child-items (tree)
-  "The items of the children of the container TREE."
-  (mapcar #'child-item (container-children tree)))
 
 (test tree-move-shares-the-subtrees-it-does-not-touch
   (flet ((overlay-kept-p (form window side)

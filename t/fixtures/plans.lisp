@@ -1,0 +1,59 @@
+;;;; Plans evaluated from tree literals, and plan readers for tests.
+
+(in-package #:orrery/tests)
+
+(defun evaluated-plan (form &key history (area *tile*) (style (make-style)))
+  "The plan EVALUATE builds from the tree literal FORM in AREA, with STYLE."
+  (evaluate (tree-of form) area history style))
+
+(defparameter *wide-area* (rect 0 0 1000 600)
+  "The area of the leaf step's worked case.")
+
+(defun border-box-form (plan window style)
+  "The border box of WINDOW in PLAN under STYLE as (x y width height)."
+  (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
+
+(defun reserve-form (plan)
+  "The reserves of the container entries of PLAN as (x y width height) or nil."
+  (mapcar (lambda (entry)
+            (let ((reserve (container-entry-reserve entry)))
+              (and reserve (rect-form reserve))))
+          (plan-containers plan)))
+
+(defun reported-sizes (plan &rest reports)
+  "A size-of function for PLAN. Each window answers its entry in REPORTS,
+\((window width height) ...), else the size of its planned rect."
+  (lambda (window)
+    (let ((report (assoc window reports)))
+      (if report
+          (values-list (rest report))
+          (let ((rect (placement-rect (plan-placement plan window))))
+            (values (rect-width rect) (rect-height rect)))))))
+
+(defun visible-chrome (plan items)
+  "ITEMS without the ring strips of the hidden windows of PLAN."
+  (remove-if (lambda (item)
+               (let ((key (chrome-item-key item)))
+                 (and (eq :ring (first key))
+                      (not (placement-visible-p
+                            (plan-placement plan (second key)))))))
+             items))
+
+(defun item-position (plan item)
+  "(values X Y): the screen position of ITEM's origin in PLAN, its client
+having taken the proposed size."
+  (let ((origin (chrome-item-origin item)))
+    (ecase (first origin)
+      (:screen (values (second origin) (third origin)))
+      (:window (destructuring-bind (window dx dy) (rest origin)
+                 (let ((rect (placement-rect (plan-placement plan window))))
+                   (values (+ (rect-x rect) dx) (+ (rect-y rect) dy))))))))
+
+(defun screen-fill-rects (plan item)
+  "The (x y width height) screen rect of each :fill step of ITEM in PLAN."
+  (multiple-value-bind (x0 y0) (item-position plan item)
+    (loop for step in (chrome-item-picture item)
+          when (eq :fill (first step))
+            collect (destructuring-bind (x y width height colour) (rest step)
+                      (declare (ignore colour))
+                      (list (+ x0 x) (+ y0 y) width height)))))

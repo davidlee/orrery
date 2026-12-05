@@ -8,9 +8,6 @@
 (defconstant +sentinel+ #xDEADBEEF
   "A word no painter writes by accident: an unpainted pixel shows it.")
 
-(defparameter *test-font* "Hasklug Nerd Font Propo"
-  "The pinned font family, spelt out so no test reads the style.")
-
 (defun argb-word-colour (word)
   "The #xRRGGBBAA colour of WORD, a native ARGB32 pixel (#xAARRGGBB). Exact for
 opaque and transparent pixels; premultiplication is not undone."

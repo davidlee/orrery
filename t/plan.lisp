@@ -7,10 +7,6 @@
 
 (def-suite* evaluation :in :unit)
 
-(defun evaluated-plan (form &key history (area *tile*) (style (make-style)))
-  "The plan EVALUATE builds from the tree literal FORM in AREA, with STYLE."
-  (evaluate (tree-of form) area history style))
-
 ;;; A rule written as data in the test: bad output on demand
 
 (defun rule-function (result-fn)
@@ -151,18 +147,9 @@ for the duration as the rule function of RESULT-FN."
 
 ;;; Leaf step with a style: gap shares, reserved rings, hidden when too small
 
-(defun ringed-style (&key (inner-gap 0))
-  "A style with an inner ring of 1 and an outer ring of 2, both reserved
-\(R = 3), and INNER-GAP."
-  (test-style :inner-gap inner-gap :rings '((1 0 0) (2 0 0))))
-
 (defun window-form (plan window)
   "The placement of WINDOW in PLAN as (x y width height [:hidden])."
   (placement-form (plan-placement plan window)))
-
-(defun border-box-form (plan window style)
-  "The border box of WINDOW in PLAN under STYLE as (x y width height)."
-  (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
 
 (test leaf-placement-insets-by-the-gap-shares-floor-first
   ;; an even gap: 2 on every side
@@ -246,9 +233,6 @@ for the duration as the rule function of RESULT-FN."
                                                 :padding '(1 2 3 4)))))))
 
 ;;; evaluate with a style
-
-(defparameter *wide-area* (rect 0 0 1000 600)
-  "The area of the leaf step's worked case.")
 
 (test evaluation-leaf-step-worked-case
   ;; design § The leaf step: i = 10, rings 1 and 2 (R = 3). a's tile is x 0-500
@@ -719,13 +703,6 @@ The caller declares RESERVE as the reserve trait of RULE."
                                    (declare (ignore params style))
                                    (funcall reserve-fn rect))))
     (evaluated-plan (list* rule nil windows) :area area)))
-
-(defun reserve-form (plan)
-  "The reserves of the container entries of PLAN as (x y width height) or nil."
-  (mapcar (lambda (entry)
-            (let ((reserve (container-entry-reserve entry)))
-              (and reserve (rect-form reserve))))
-          (plan-containers plan)))
 
 (test evaluation-tabbed-worked-case
   ;; design § tabbed: i = 10, rings 1 and 2 (R = 3), a bar height of 20. The

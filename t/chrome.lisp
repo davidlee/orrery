@@ -12,16 +12,6 @@
 [:hidden])."
   (plan-from-literal (list :windows entries :style style)))
 
-(defun reported-sizes (plan &rest reports)
-  "A size-of function for PLAN. Each window answers its entry in REPORTS,
-\((window width height) ...), else the size of its planned rect."
-  (lambda (window)
-    (let ((report (assoc window reports)))
-      (if report
-          (values-list (rest report))
-          (let ((rect (placement-rect (plan-placement plan window))))
-            (values (rect-width rect) (rect-height rect)))))))
-
 (defun strips-of (plan &key focused reports)
   "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
 \((window width height) ...) having taken that size."
@@ -342,19 +332,6 @@ transparent unfocused."
 ;;; #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff), active
 ;;; (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
 
-(defun barred-style (&rest keys)
-  "The tab-bar test style; KEYS override its slots (test-style keywords)."
-  (apply #'test-style
-         (append keys
-                 (list :inner-gap 10
-                       :rings '((1 #xa1a1a1ff #x111111ff)
-                                (2 #xa2a2a2ff #x222222ff))
-                       :bar-height 20
-                       :tab-focused '(#xfa0000ff #xfb0000ff)
-                       :tab-active '(#x00a000ff #x00b000ff)
-                       :tab-inactive '(#x0000a0ff #x0000b0ff)
-                       :font-family "Sans" :font-size 10))))
-
 (defun barred-plan (form &key history (area *wide-area*)
                            (style (barred-style)))
   "The plan of the tree literal FORM in AREA under STYLE."
@@ -382,37 +359,9 @@ rings: a top run, a left and a right column each): separators, fills, texts."
   (loop for step in (bar-picture plan bar)
         when (eq :text (first step)) collect (second step)))
 
-(defun visible-chrome (plan items)
-  "ITEMS without the ring strips of the hidden windows of PLAN."
-  (remove-if (lambda (item)
-               (let ((key (chrome-item-key item)))
-                 (and (eq :ring (first key))
-                      (not (placement-visible-p
-                            (plan-placement plan (second key)))))))
-             items))
-
 (defun chrome-geometry (items)
   "ITEMS as (key origin width height) forms, without their pictures."
   (mapcar (lambda (form) (subseq form 0 4)) (chrome-literal items)))
-
-(defun item-position (plan item)
-  "(values X Y): the screen position of ITEM's origin in PLAN, its client
-having taken the proposed size."
-  (let ((origin (chrome-item-origin item)))
-    (ecase (first origin)
-      (:screen (values (second origin) (third origin)))
-      (:window (destructuring-bind (window dx dy) (rest origin)
-                 (let ((rect (placement-rect (plan-placement plan window))))
-                   (values (+ (rect-x rect) dx) (+ (rect-y rect) dy))))))))
-
-(defun screen-fill-rects (plan item)
-  "The (x y width height) screen rect of each :fill step of ITEM in PLAN."
-  (multiple-value-bind (x0 y0) (item-position plan item)
-    (loop for step in (chrome-item-picture item)
-          when (eq :fill (first step))
-            collect (destructuring-bind (x y width height colour) (rest step)
-                      (declare (ignore colour))
-                      (list (+ x0 x) (+ y0 y) width height)))))
 
 (defun rows-covered (rects column)
   "The sorted screen rows that some rect of RECTS, (x y width height), covers

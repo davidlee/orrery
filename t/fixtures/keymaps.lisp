@@ -1,0 +1,42 @@
+;;;; Keymap fixtures and the modifier bits tests spell.
+
+(in-package #:orrery/tests)
+
+;;; Keymap helpers, shared by the keymap and session tests.
+
+(defun lookup (keymap string)
+  "The target KEYMAP gives the key spelled STRING, or NIL."
+  (keymap-lookup keymap (parse-key string)))
+
+(defun keymap-options (keymap)
+  "KEYMAP's mode options as a list (EXIT HELD CANCEL-P EATS-P)."
+  (list (keymap-exit keymap) (keymap-held keymap)
+        (keymap-cancel-p keymap) (keymap-eats-p keymap)))
+
+(defun test-keymap (&rest key-target-pairs)
+  "A keymap binding each KEY-STRING to its TARGET in KEY-TARGET-PAIRS."
+  (let ((keymap (empty-keymap)))
+    (loop for (key-string target) on key-target-pairs by #'cddr
+          do (setf keymap (keymap-bind keymap (parse-key key-string) target)))
+    keymap))
+
+(defun test-cancel-keys ()
+  "The cancel keys tests use, never *CANCEL-KEYS*'s default: F12 and Ctrl+F12."
+  (list (parse-key "F12") (parse-key "Ctrl+F12")))
+
+;;; Test keymaps. Targets that are keymaps are symbols whose value is one.
+
+(defvar *test-release-keymap* (empty-keymap :exit '(:release "Super"))
+  "An on-release keymap for Super (held bit 64).")
+(defvar *test-alt-release-keymap* (empty-keymap :exit '(:release "Alt"))
+  "An on-release keymap for Alt (held bit 8).")
+(defvar *test-sticky-keymap* (empty-keymap :exit :sticky)
+  "A sticky keymap: held bits 0.")
+
+(defparameter *super* 64)
+
+(defmacro with-entered-keymap ((command keymap-symbol) &body body)
+  "Run BODY with COMMAND's entered-keymap trait set to KEYMAP-SYMBOL, then clear it."
+  `(unwind-protect
+        (progn (setf (entered-keymap ,command) ,keymap-symbol) ,@body)
+     (setf (entered-keymap ,command) nil)))

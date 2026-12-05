@@ -303,3 +303,7 @@ message, which names the first operation that differs."
         "~@[~A: ~]operations differ at ~D (~S): expected ~S, got ~S"
         reason (first difference) (second difference)
         (third difference) (fourth difference))))
+
+(defun child-items (tree)
+  "The items of the children of the container TREE."
+  (mapcar #'child-item (container-children tree)))

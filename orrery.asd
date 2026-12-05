@@ -68,10 +68,20 @@
   :pathname "t/"
   :serial t
   :components ((:file "package")
-               (:file "fixtures")
-               (:file "layers")
                (:file "tree-literal")
                (:file "named-trees")
+               (:module "fixtures"
+                :serial t
+                :components ((:file "globals")
+                             (:file "sides")
+                             (:file "wm")
+                             (:file "styles")
+                             (:file "plans")
+                             (:file "keymaps")
+                             (:file "requests")
+                             (:file "rules")
+                             (:file "answers")))
+               (:file "layers")
                (:file "lists")
                (:file "geometry")
                (:file "style")
