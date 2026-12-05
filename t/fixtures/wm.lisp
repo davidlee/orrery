@@ -130,6 +130,21 @@ them; every window is registered once. Each window is an adopted one."
   (forget-occurrences wm (lambda (occurrence)
                            (member (occurrence-window occurrence) windows))))
 
+(defun report-closed-through-river (wm window)
+  "Deliver river's closed event for WINDOW to WM through its handler, with *WM*
+bound as on the WM thread. The window is marked closed; the next manage sequence
+reaps it."
+  (let ((*wm* wm))
+    (rwm:river-window-v1-closed (window-proxy window))))
+
+(defun context-names (wm)
+  "The name of each context of WM, in sequence order: a string or NIL."
+  (mapcar #'orrery.wm::context-name (context-sequence wm)))
+
+(defun context-ids (wm)
+  "The id of each context of WM, in sequence order."
+  (mapcar #'orrery.wm::context-id (context-sequence wm)))
+
 (defun hint-data (hint)
   "HINT, an insertion hint or nil, as the list (TARGET SIDE), for comparing."
   (and hint (list (hint-target hint) (hint-side hint))))

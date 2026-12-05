@@ -1641,3 +1641,508 @@ tree. Second value: how many ids left the tree."
           (incf departed left)
           (is (null revived) "id ~S came back after it left the tree" revived)))
       (is (plusp departed) "no generated sequence removed a container"))))
+
+;;; Contexts: a stepped WM over real windows (SL-010, design § Verification →
+;;; Tier 3)
+;;;
+;;; A step is data: a kind and raw integers. Each takes its windows and contexts
+;;; from the WM as it is when the step is taken (modulo), then goes through the
+;;; entry point river or a key reaches: the two window events through their
+;;; river handlers, every other step through its command in the mailbox batch
+;;; of one manage sequence, which a render follows. After each step the eight
+;;; invariants are checked on an observation, a value, by pure functions.
+;;; Which windows are live and which river reported closed is the run's own
+;;; record, never the WM's.
+
+(defparameter *context-name-pool* '("a" "b" "c")
+  "The names rename and switch steps draw from: few, so a name recurs.")
+
+(defparameter *context-steps*
+  '((:open nil)
+    (:close nil :live-window)
+    (:attach attach-window :window :context)
+    (:detach detach-window :window :context)
+    (:move move-window :window :context :context)
+    (:switch-position switch-context :position)
+    (:switch-name switch-context :name)
+    (:next next-context)
+    (:previous previous-context)
+    (:last last-context)
+    (:rename rename-context :name-or-nil :context)
+    (:close-context close-context :context)
+    (:attach-orphans attach-orphans)
+    (:move-to-next move-to-next-context)
+    (:move-to-previous move-to-previous-context)
+    (:attach-to-next attach-to-next-context)
+    (:attach-to-previous attach-to-previous-context))
+  "Each step kind: its command (NIL for river's two window events) and the kind
+of each raw integer it carries.")
+
+(defparameter *context-step-weights*
+  '((:open . 4) (:close . 2) (:attach . 4) (:detach . 3) (:move . 3)
+    (:switch-position . 2) (:switch-name . 2) (:next . 2) (:previous . 2)
+    (:last . 2) (:rename . 3) (:close-context . 2) (:attach-orphans . 2)
+    (:move-to-next . 1) (:move-to-previous . 1) (:attach-to-next . 1)
+    (:attach-to-previous . 1))
+  "How often each step kind is drawn, relative to the others.")
+
+(defun random-context-step ()
+  "One step as data: a kind and one raw integer per argument it takes."
+  (let ((kind (alexandria:random-elt
+               (loop for (kind . weight) in *context-step-weights*
+                     append (make-list weight :initial-element kind)))))
+    (cons kind (loop repeat (length (cddr (assoc kind *context-steps*)))
+                     collect (random 1000)))))
+
+(defun gen-context-run ()
+  "A generator of (POLICY SEED-NAMES STEPS): the placement policy of the run, the
+names of up to two blank contexts it starts with, and one to four window opens
+followed by up to forty steps."
+  (lambda ()
+    (list (random-policy)
+          (subseq (alexandria:shuffle (copy-list *context-name-pool*))
+                  0 (random-between 0 2))
+          (append (loop repeat (random-between 1 4) collect (list :open))
+                  (loop repeat (random-between 0 40) collect (random-context-step))))))
+
+;;; The run's record and its resolution of indices
+
+(defstruct (world (:constructor make-world (wm)))
+  "A test WM and the run's own record of its windows: those river announced, in
+order, and those it reported closed, most recent first."
+  (wm nil :read-only t)
+  (opened '())
+  (closed '()))
+
+(defun world-live (world)
+  "The windows river announced and has not reported closed."
+  (remove-if (lambda (window) (member window (world-closed world)))
+             (world-opened world)))
+
+(defun world-window-pool (world)
+  "The windows a step may name: the live ones, then up to two reaped ones, so
+that naming a window the WM no longer has is exercised too."
+  (append (world-live world)
+          (subseq (world-closed world) 0 (min 2 (length (world-closed world))))))
+
+(defun nth-modulo (list index)
+  "Two values: the element of LIST at INDEX modulo its length, and whether LIST
+had one."
+  (if list
+      (values (nth (mod index (length list)) list) t)
+      (values nil nil)))
+
+(defun resolve-argument (world kind raw)
+  "Two values: what the raw integer RAW stands for in WORLD now, by KIND, and
+whether it stands for anything (no window, no context)."
+  (let ((wm (world-wm world)))
+    (ecase kind
+      (:window (nth-modulo (world-window-pool world) raw))
+      (:live-window (nth-modulo (world-live world) raw))
+      (:context (nth-modulo (context-sequence wm) raw))
+      ;; one past the last position names no context: a command's warning
+      (:position (values (1+ (mod raw (1+ (length (context-sequence wm))))) t))
+      (:name (nth-modulo *context-name-pool* raw))
+      (:name-or-nil (nth-modulo (cons nil *context-name-pool*) raw)))))
+
+(defun step-arguments (world kinds raws)
+  "Two values: the arguments of a step whose raw integers are RAWS, resolved in
+WORLD by KINDS, and whether every one resolved."
+  (let ((arguments '()))
+    (loop for kind in kinds
+          for raw in raws
+          do (multiple-value-bind (value found) (resolve-argument world kind raw)
+               (unless found
+                 (return-from step-arguments (values nil nil)))
+               (push value arguments)))
+    (values (nreverse arguments) t)))
+
+(defun step-command (world step)
+  "The thunk that calls STEP's command with its arguments resolved in WORLD now,
+or NIL for a river event or a step that names nothing."
+  (destructuring-bind (command &rest kinds) (rest (assoc (first step) *context-steps*))
+    (when command
+      (multiple-value-bind (arguments found) (step-arguments world kinds (rest step))
+        (when found
+          (lambda () (apply command arguments)))))))
+
+(defparameter *world-manage-requests*
+  (cons '(:close . rwm:river-window-v1-close) *manage-requests*)
+  "The requests a step's manage sequence records: the shared ones and a close
+request, which no step may cause.")
+
+(defun take-world-step (world step)
+  "Take STEP on WORLD's WM: river's window event for an open or a close, then one
+manage sequence with the step's command in its mailbox batch, then one render.
+Two values: the requests the manage sequence sent and those the render sent."
+  (let ((wm (world-wm world))
+        (kind (first step)))
+    (case kind
+      (:open (setf (world-opened world)
+                   (append (world-opened world)
+                           (list (announce-through-river
+                                  wm (make-instance 'rwm:river-window-v1))))))
+      (:close (let ((window (resolve-argument world :live-window (second step))))
+                (when window
+                  (report-closed-through-river wm window)
+                  (push window (world-closed world))))))
+    (let* ((command (step-command world step))
+           (manage (let ((*manage-requests* *world-manage-requests*))
+                     (apply #'manage-after-posting wm (and command (list command))))))
+      (values manage (rendered wm)))))
+
+;;; Observation: what the invariants and the event counts read of the WM
+
+(defstruct (observation (:constructor make-observation))
+  "The WM after a step, as a value. SEQUENCE: its contexts in order; CURRENT; the
+BLANK flag, the NAME and the ID of each, in that order; OCCUPIED: the contexts
+holding a window; CELLS: each cell, and LEAVES: (cell . windows) for each; the
+stored HISTORIES of its seats; its ORPHANS; the CURRENT-CELL and the windows its
+plan MENTIONS and the VISIBLE ones among them."
+  sequence current blank names ids occupied cells leaves histories orphans
+  current-cell mentioned visible)
+
+(defun observe-contexts (wm)
+  "The observation of WM now, after a manage sequence and a render."
+  (let* ((sequence (context-sequence wm))
+         (cells (context-cells wm))
+         (plan (cell-plan (current-cell wm))))
+    (make-observation
+     :sequence sequence
+     :current (current-context wm)
+     :blank (mapcar #'context-blank-p sequence)
+     :names (context-names wm)
+     :ids (context-ids wm)
+     :occupied (remove-duplicates
+                (loop for window in (wm-windows wm)
+                      append (window-contexts wm window)))
+     :cells cells
+     :leaves (mapcar (lambda (cell) (cons cell (tree-windows (cell-tree cell))))
+                     cells)
+     :histories (mapcar #'seat-stored-history (wm-seats wm))
+     :orphans (orphans wm)
+     :current-cell (current-cell wm)
+     :mentioned (mapcar #'car (plan-windows plan))
+     :visible (loop for (window . placement) in (plan-windows plan)
+                    when (placement-visible-p placement)
+                      collect window))))
+
+;;; The invariants: each a pure function returning NIL, or a detail naming what
+;;; is wrong
+
+(defun placed-p (observation window)
+  "True when WINDOW is a leaf of some cell of OBSERVATION."
+  (some (lambda (entry) (member window (rest entry))) (observation-leaves observation)))
+
+(defun harness-defect (requests)
+  "0. NIL, or the first recorded error, or warning of a command that signalled
+inside the mailbox (run-contained turns an error into a warning)."
+  (find-if (lambda (request)
+             (or (eq :error (first request))
+                 (and (eq :warning (first request))
+                      (search " failed: " (second request)))))
+           requests))
+
+(defun orphan-defect (observation live step)
+  "1. A window of LIVE in no cell and no orphan; or an orphan left after an
+attach-orphans STEP."
+  (let ((lost (find-if-not (lambda (window)
+                             (or (placed-p observation window)
+                                 (member window (observation-orphans observation))))
+                           live)))
+    (cond (lost (list :in-no-cell lost))
+          ((and (eq :attach-orphans (first step)) (observation-orphans observation))
+           (list :orphans-left (observation-orphans observation))))))
+
+(defun duplicate-leaf-defect (observation)
+  "2. A cell holding a window twice."
+  (loop for (cell . windows) in (observation-leaves observation)
+        unless (= (length windows) (length (remove-duplicates windows)))
+          return (list :twice-in-cell cell windows)))
+
+(defun current-defect (observation)
+  "3. Not exactly one current context among the sequence, or the sequence and
+the cells disagree on how many contexts there are."
+  (let ((sequence (observation-sequence observation)))
+    (unless (and (= 1 (count (observation-current observation) sequence))
+                 (= (length sequence) (length (observation-cells observation))))
+      (list :current (count (observation-current observation) sequence)
+            :contexts (length sequence) :cells (length (observation-cells observation))))))
+
+(defun sequence-defect (observation)
+  "4. The last context not blank, or another blank one that is not current."
+  (loop for context in (observation-sequence observation)
+        for blank in (observation-blank observation)
+        for lastp = (eq context (car (last (observation-sequence observation))))
+        when (if lastp
+                 (not blank)
+                 (and blank (not (eq context (observation-current observation)))))
+          return (list (if lastp :last-not-blank :blank-in-the-middle)
+                       (observation-blank observation))))
+
+(defun history-defect (observation)
+  "5. A history entry naming a cell no context has, or a window that is not a
+leaf of that cell's tree."
+  (loop for history in (observation-histories observation)
+        do (loop for entry in history
+                 for leaves = (assoc (occurrence-cell entry)
+                                     (observation-leaves observation) :test #'eq)
+                 unless (and leaves (member (occurrence-window entry) (rest leaves)))
+                   do (return-from history-defect
+                        (list :entry-names-no-leaf (occurrence-window entry))))))
+
+(defun duplicates (items)
+  "The items of ITEMS that occur twice or more, once each, nil excluded."
+  (remove-duplicates
+   (remove-if (lambda (item)
+                (or (null item) (= 1 (count item items :test #'equal))))
+              items)
+   :test #'equal))
+
+(defun identity-defect (observation)
+  "6. A name two contexts have, or an id two have."
+  (let ((names (duplicates (observation-names observation)))
+        (ids (duplicates (observation-ids observation))))
+    (when (or names ids)
+      (list :names names :ids ids))))
+
+(defun closure-defect (requests closed)
+  "7. A close or destroy request in REQUESTS for a window not in CLOSED, the
+windows river reported closed."
+  (loop for (kind argument) in requests
+        for key = (case kind
+                    ((:close :destroy-window) #'window-proxy)
+                    (:destroy-node #'orrery.wm::window-node))
+        when (and key (not (find argument closed :key key)))
+          return (list kind argument)))
+
+(defun render-defect (observation live requests)
+  "8. A window sent show that the plan does not make visible, a visible one not
+sent show, a window sent both, or a live window the plan does not make
+visible and not sent hide."
+  (let ((shown (mapcar #'second (calls-named :show requests)))
+        (hidden (mapcar #'second (calls-named :hide requests)))
+        (visible (mapcar #'window-proxy (observation-visible observation))))
+    (cond ((set-exclusive-or shown visible)
+           (list :shown shown :visible visible))
+          ((intersection shown hidden)
+           (list :shown-and-hidden (intersection shown hidden)))
+          ((find-if-not (lambda (window)
+                          (or (member (window-proxy window) visible)
+                              (member (window-proxy window) hidden)))
+                        live)
+           (list :not-hidden hidden :visible visible)))))
+
+(defun first-defect (observation world step manage render)
+  "NIL, or (NUMBER DETAIL) of the first invariant broken after STEP: 0 is the
+harness check, 1 to 8 the design's."
+  (let ((live (world-live world)))
+    (loop for (number defect)
+            in (list (list 0 (harness-defect (append manage render)))
+                     (list 1 (orphan-defect observation live step))
+                     (list 2 (duplicate-leaf-defect observation))
+                     (list 3 (current-defect observation))
+                     (list 4 (sequence-defect observation))
+                     (list 5 (history-defect observation))
+                     (list 6 (identity-defect observation))
+                     (list 7 (closure-defect (append manage render) (world-closed world)))
+                     (list 8 (render-defect observation live render)))
+          when defect return (list number defect))))
+
+;;; Events: what a step reached, so that a pass is not a vacuous one
+
+(defun history-size (observation)
+  (reduce #'+ (observation-histories observation) :key #'length))
+
+(defun step-events (before after step manage render live)
+  "The keywords of what happened in STEP, taken from the observations BEFORE and
+AFTER, the requests MANAGE and RENDER sent and the LIVE windows."
+  (let* ((kind (first step))
+         (hidden (mapcar #'second (calls-named :hide render)))
+         (windows-held (mapcar #'rest (observation-leaves after))))
+    (loop for (event happened)
+            in `((:orphan-steps ,(observation-orphans after))
+                 (:orphans-attached ,(and (eq :attach-orphans kind)
+                                          (observation-orphans before)
+                                          (null (observation-orphans after))))
+                 (:removals-orphaning ,(and (eq :close-context kind)
+                                            (> (length (observation-orphans after))
+                                               (length (observation-orphans before)))))
+                 (:shared-window ,(some (lambda (window)
+                                          (< 1 (count-if (lambda (held) (member window held))
+                                                         windows-held)))
+                                        live))
+                 (:switches ,(and (member kind '(:switch-position :switch-name
+                                                 :next :previous :last))
+                                  (not (eq (observation-current before)
+                                           (observation-current after)))))
+                 (:blank-current ,(loop for context in (observation-sequence after)
+                                        for blank in (observation-blank after)
+                                        thereis (and blank
+                                                     (eq context (observation-current after))
+                                                     (not (eq context (car (last (observation-sequence after))))))))
+                 (:collections ,(and (not (eq :close-context kind))
+                                     (< (length (observation-sequence after))
+                                        (length (observation-sequence before)))))
+                 ;; a named context this step emptied is kept
+                 (:named-empty-kept ,(loop for context in (observation-sequence after)
+                                           for name in (observation-names after)
+                                           thereis (and name
+                                                        (member context (observation-occupied before))
+                                                        (not (member context (observation-occupied after))))))
+                 (:hidden-history ,(some (lambda (history)
+                                           (some (lambda (entry)
+                                                   (not (eq (occurrence-cell entry)
+                                                            (observation-current-cell after))))
+                                                 history))
+                                         (observation-histories after)))
+                 (:detaches-with-history ,(and (eq :detach kind)
+                                               (< (history-size after) (history-size before))))
+                 (:two-names ,(and (eq :rename kind)
+                                   (< 1 (count-if #'identity (observation-names after)))))
+                 (:refused-names ,(some (lambda (request)
+                                          (and (eq :warning (first request))
+                                               (search "already the name" (second request))))
+                                        manage))
+                 (:destroys ,(calls-named :destroy-window manage))
+                 (:shows ,(calls-named :show render))
+                 (:hides-outside-plan
+                  ,(some (lambda (window)
+                           (and (not (member window (observation-mentioned after)))
+                                (member (window-proxy window) hidden)))
+                         live)))
+          when happened collect event)))
+
+(defparameter *required-context-events*
+  '(:orphan-steps :orphans-attached :removals-orphaning :shared-window :switches
+    :blank-current :collections :named-empty-kept :hidden-history
+    :detaches-with-history :two-names :refused-names :destroys :shows
+    :hides-outside-plan)
+  "The events every invariant's property run must reach, at least once.")
+
+;;; The run
+
+(defun run-world (trial)
+  "Run TRIAL, (POLICY SEED-NAMES STEPS), on a new test WM with a seat and an
+output. Two values: NIL, or ((NUMBER DETAIL) STEPS-TAKEN) for the first defect,
+and the events the steps reached."
+  (destructuring-bind (policy seed-names steps) trial
+    (let* ((*new-window-policy* policy)
+           (wm (make-test-wm :area '(0 0 100 50)
+                             :contexts (mapcar (lambda (name) (list :name name))
+                                               seed-names)))
+           (world (make-world wm))
+           (taken '())
+           (events '()))
+      (dolist (step steps (values nil events))
+        (let ((before (observe-contexts wm)))
+          (multiple-value-bind (manage render) (take-world-step world step)
+            (push step taken)
+            (let* ((after (observe-contexts wm))
+                   (defect (first-defect after world step manage render)))
+              (when defect
+                (return (values (list defect (reverse taken)) events)))
+              (setf events (append (step-events before after step manage render
+                                                (world-live world))
+                                   events)))))))))
+
+(defun run-context-trials ()
+  "Run *PROPERTY-TRIALS* random runs. Two values: NIL, or (TRIAL DEFECT) for the
+first run that broke an invariant, and a hash table of how many steps reached
+each event."
+  (let ((totals (make-hash-table)))
+    (with-zero-style
+      (with-test-root ((test-keymap))
+        (with-fixed-random-state
+          (let ((generate (gen-context-run)))
+            (loop repeat *property-trials*
+                  for trial = (funcall generate)
+                  do (multiple-value-bind (defect events) (run-world trial)
+                       (when defect
+                         (return-from run-context-trials
+                           (values (list trial defect) totals)))
+                       (dolist (event events)
+                         (incf (gethash event totals 0)))))))))
+    (values nil totals)))
+
+(test the-context-invariants-hold-after-every-step
+  (multiple-value-bind (failure totals) (run-context-trials)
+    (is (null failure) "a run broke an invariant: ~S" failure)
+    (dolist (event *required-context-events*)
+      (is (plusp (gethash event totals 0)) "no step reached ~S" event))))
+
+;;; The checkers on hand-built observations: each rejects a bad one
+
+(defun context-observation (&rest overrides)
+  "An observation of two contexts, the first current and holding a, the last
+blank, that satisfies every invariant, with OVERRIDES in place of its slots."
+  (apply #'make-observation
+         (append overrides
+                 (list :sequence '(:c1 :c2) :current :c1 :blank '(nil t)
+                       :names '(nil nil) :ids '(1 2) :occupied '(:c1)
+                       :cells '(:cell1 :cell2)
+                       :leaves '((:cell1 :a) (:cell2))
+                       :histories (list (list (occurrence :cell1 :a)))
+                       :orphans '() :mentioned '(:a) :visible '(:a)))))
+
+(test the-checkers-accept-a-good-observation
+  (let ((good (context-observation)))
+    (is (null (orphan-defect good '(:a) '(:open))))
+    (is (null (duplicate-leaf-defect good)))
+    (is (null (current-defect good)))
+    (is (null (sequence-defect good)))
+    (is (null (history-defect good)))
+    (is (null (identity-defect good)))))
+
+(test invariant-1-sees-a-window-in-no-cell-and-an-orphan-left-by-attach-orphans
+  (is (orphan-defect (context-observation) '(:a :b) '(:open)))
+  (is (null (orphan-defect (context-observation :orphans '(:b)) '(:a :b) '(:open))))
+  (is (orphan-defect (context-observation :orphans '(:b)) '(:a :b) '(:attach-orphans))))
+
+(test invariant-2-sees-a-window-twice-in-a-cell
+  (is (duplicate-leaf-defect (context-observation :leaves '((:cell1 :a :a) (:cell2))))))
+
+(test invariant-3-sees-no-current-context-and-a-sequence-that-disagrees-with-the-cells
+  (is (current-defect (context-observation :current :elsewhere)))
+  (is (current-defect (context-observation :cells '(:cell1)))))
+
+(test invariant-4-sees-a-blank-middle-context-and-a-last-one-that-is-not-blank
+  (is (sequence-defect (context-observation :sequence '(:c1 :c2 :c3) :blank '(nil t t))))
+  (is (null (sequence-defect (context-observation :sequence '(:c1 :c2 :c3)
+                                                  :current :c2 :blank '(nil t t)))))
+  (is (sequence-defect (context-observation :blank '(nil nil)))))
+
+(test invariant-5-sees-an-entry-for-a-cell-no-context-has-and-one-for-a-window-not-in-it
+  (is (history-defect (context-observation
+                       :histories (list (list (occurrence :gone :a))))))
+  (is (history-defect (context-observation
+                       :histories (list (list (occurrence :cell2 :a)))))))
+
+(test invariant-6-sees-a-name-two-contexts-have-and-an-id-two-have
+  (is (identity-defect (context-observation :names '("a" "a"))))
+  (is (null (identity-defect (context-observation :names '("a" nil)))))
+  (is (identity-defect (context-observation :ids '(1 1)))))
+
+(test invariant-7-sees-a-destroy-or-close-for-a-window-river-did-not-close
+  (let ((closed (make-window :p1 :n1))
+        (open (make-window :p2 :n2)))
+    (is (null (closure-defect '((:destroy-window :p1) (:destroy-node :n1)) (list closed))))
+    (is (closure-defect '((:destroy-window :p2)) (list closed)))
+    (is (closure-defect '((:destroy-node :n2)) (list closed)))
+    (is (closure-defect '((:close :p2)) (list closed)))
+    (is (null (closure-defect '((:close :p2)) (list closed open))))))
+
+(test invariant-8-sees-a-wrong-show-and-a-missing-hide
+  (let* ((a (make-window :pa :na))
+         (b (make-window :pb :nb))
+         (observation (context-observation :visible (list a))))
+    (is (null (render-defect observation (list a b) '((:show :pa) (:hide :pb)))))
+    (is (render-defect observation (list a b) '((:show :pa) (:show :pb))))
+    (is (render-defect observation (list a b) '((:hide :pb))))
+    (is (render-defect observation (list a b) '((:show :pa) (:hide :pa) (:hide :pb))))
+    (is (render-defect observation (list a b) '((:show :pa))))))
+
+(test the-harness-check-sees-an-error-and-a-failed-command
+  (is (harness-defect '((:error "boom"))))
+  (is (harness-defect '((:warning "orrery: #<FUNCTION> failed: nope"))))
+  (is (null (harness-defect '((:warning "orrery: a refusal") (:show :p))))))

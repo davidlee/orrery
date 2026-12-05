@@ -110,3 +110,23 @@ before reap and adoption."
     (post (wm-mailbox wm) thunk))
   (let ((*wm* wm))
     (manage-sent wm)))
+
+(defun rendered (wm)
+  "The requests one RENDER of WM sends, oldest first."
+  (requests-sent *render-requests* (lambda () (render wm))))
+
+(defun announce-through-river (wm proxy)
+  "Deliver river's window event for PROXY, a stand-in river_window_v1, to WM
+through its handler, with *WM* bound as on the WM thread; the node request is
+recorded and answers the node it was given. Return the window WM announced.
+The window is new: the next manage sequence adopts it."
+  (let ((*wm* wm))
+    (requests-sent '((:get-node . rwm:river-window-v1-get-node))
+                   (lambda ()
+                     (rwm:river-window-manager-v1-window
+                      (make-instance 'rwm:river-window-manager-v1) proxy))
+                   :results (list (cons :get-node
+                                        (lambda (proxy node)
+                                          (declare (ignore proxy))
+                                          node)))))
+  (car (last (wm-windows wm))))

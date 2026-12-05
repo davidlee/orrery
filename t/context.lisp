@@ -593,10 +593,6 @@ would report. Return the proposals and focus requests the manage sent, in order.
                      (window-height window) height))
     sent))
 
-(defun rendered (wm)
-  "The requests one RENDER of WM sends, oldest first."
-  (requests-sent *render-requests* (lambda () (render wm))))
-
 (test a-to-b-to-a-with-a-shared-window-puts-each-cells-arrangement-on-screen
   ;; Area 100 by 50, zero style; the shared window is in both contexts.
   ;; A: (share-h shared a-only), a-only focused: shared 0 0 50 50, a-only 50 0 50 50.
