@@ -349,8 +349,8 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The context" }
 quote = '''
 | `new-window-policy` | the REPL or init code only, with `setf` | `context-policy` |'''
-satisfied_by = ["PHASE-03/EX-1"]
-how = "EX-1 defines the slot; REPL-only writer is not asserted"
+satisfied_by = ["PHASE-03/EX-1", "PHASE-05/EX-4"]
+how = "EX-1 defines the slot; PHASE-05/EX-4 puts current-context, find-context and the policy accessor on the facade for REPL and init code"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1087,8 +1087,8 @@ quote = '''
 `render` in `src/wm/wm.lisp` passes as `live` the WM's windows that are
 adopted and not closed. A window river announced after the last manage
 sequence is not adopted yet and gets no request until it is.'''
-satisfied_by = ["PHASE-01/EX-5"]
-how = "render passes adopted, not-closed windows as LIVE"
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-10"]
+how = "EX-5 states the LIVE set; EX-10 tests unadopted and closed-in-plan windows"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1148,12 +1148,12 @@ quote = '''
   the plan and is marked closed. Its proxy is not destroyed until the next
   reap, and river ignores every request but `destroy` on a closed window. It
   gets its plan requests and no extra `hide`.'''
-satisfied_by = ["PHASE-01/EX-5"]
-how = "LIVE does not filter the plan, so closed plan windows get plan requests"
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-10"]
+how = "LIVE does not filter the plan; EX-10 tests a closed window still in the plan"
 needs = []
 gated_by = []
-verdict = "weak"
-note = "no test for a closed window still in the plan"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-77"
@@ -1220,8 +1220,8 @@ Chrome (focus rings, tab bars, the selection outline) needs no change.
 `wm-desired-chrome` already derives it from the current cell's stored plan,
 and `chrome-operations` reconciles that against what is live, matching items
 by key. After a switch the desired set comes from the incoming cell:'''
-satisfied_by = ["PHASE-03/EX-10", "PHASE-07/EX-7"]
-how = "EX-10 chrome on a switch; chrome code otherwise unchanged (gates)"
+satisfied_by = ["PHASE-03/EX-10", "PHASE-07/EX-6"]
+how = "EX-10 chrome on a switch; EX-6 asserts the chrome files unchanged over the diff"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2942,12 +2942,12 @@ source = { section = "sec-08", heading = "Functions with arguments" }
 quote = '''
 There is no create command. A context comes into use when the user enters the
 trailing one, pushes a window into it, or switches to a new name.'''
-satisfied_by = ["PHASE-05/EX-1"]
-how = "EX-1 lists no create command"
+satisfied_by = ["PHASE-07/EX-6"]
+how = "EX-6 excludes a create command over the whole diff"
 needs = []
 gated_by = []
-verdict = "weak"
-note = "no exit asserts there is no create command"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-203"
@@ -3952,11 +3952,11 @@ source = { section = "sec-09", heading = "Tier 4: headless river" }
 quote = '''
 - A real switch hides the outgoing windows and shows the incoming ones.'''
 satisfied_by = ["PHASE-07/EX-1"]
-how = "EX-1 headless switch"
+how = "EX-1 names switch-hides-outgoing-shows-incoming; VT-1 keywords name it"
 needs = []
 gated_by = []
-verdict = "weak"
-note = "VT-1 keywords are next-context and p95 only"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-275"
@@ -3965,11 +3965,11 @@ source = { section = "sec-09", heading = "Tier 4: headless river" }
 quote = '''
 - After a switch to an empty context, typed keys reach no client.'''
 satisfied_by = ["PHASE-07/EX-2"]
-how = "EX-2 keys reach no client"
+how = "EX-2 names empty-context-takes-the-keyboard; VT-1 keywords name it"
 needs = []
 gated_by = []
-verdict = "weak"
-note = "VT-1 keywords do not exercise typed keys"
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-276"
@@ -4394,7 +4394,7 @@ kind = "explicit"
 source = { section = "sec-10", heading = "Paths and intended changes" }
 quote = '''
 | `src/packages.lisp` | exports for the three layers and the user package |'''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-03/EX-11", "PHASE-04/EX-10", "PHASE-05/EX-4"]
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-10", "PHASE-03/EX-11", "PHASE-04/EX-10", "PHASE-05/EX-4"]
 how = "exports per phase"
 needs = []
 gated_by = []
@@ -4688,6 +4688,33 @@ gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
 
+[[variance]]
+commitment = "C-302"
+class = "realisation"
+change = "current-cell, current-context, context-sequence and find-context are defined in context.lisp; wm.lisp calls no context struct accessor, to avoid SBCL's inlining-dependency style warning (POL-001)"
+basis = "RV-043 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-310"
+class = "realisation"
+change = "current-cell, current-context, context-sequence and find-context are defined in context.lisp; wm.lisp calls no context struct accessor, to avoid SBCL's inlining-dependency style warning (POL-001)"
+basis = "RV-043 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-135"
+class = "realisation"
+change = "place-in-context is exported under orrery.wm's test hooks; its src/ callers are unchanged"
+basis = "RV-043 F-2"
+phase = "plan"
+retires = false
+successor = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
@@ -4746,15 +4773,15 @@ proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-6", "P
 
 [[proof]]
 criterion = "PHASE-02/VA-2"
-proves = ["PHASE-02/EX-7", "PHASE-02/EX-9"]
+proves = ["PHASE-02/EX-7", "PHASE-02/EX-9", "PHASE-02/EX-10"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
-proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7"]
 
 [[proof]]
 criterion = "PHASE-03/VT-2"
-proves = ["PHASE-03/EX-2", "PHASE-03/EX-8"]
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-8"]
 
 [[proof]]
 criterion = "PHASE-03/VT-3"

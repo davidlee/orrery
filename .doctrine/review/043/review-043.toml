@@ -1,0 +1,304 @@
+id    = 43
+slug  = "plan-review-of-sl-010-sequencing"
+title = "plan review of SL-010: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Sequencing pass over SL-010 plan.toml/plan.md, commitment-ledger needs/gated_by (scripted order check), design.md, and the post-SL-009 tree (orrery.asd load order, lint.lisp, seat/wm/cell/commands, t/properties step-wm, t/cell, t/headless harness). SBCL reproduction of the struct-accessor style warning. Eight findings raised; all fix-now and verified against the revised plan."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-010"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-03: wm.lisp reads context struct accessors before context.lisp's defstruct; SBCL style warning fails lint"
+detail = """
+PHASE-03 cannot end lint-green as written: EX-1 + EX-2 (+ EX-4, EX-8) put context struct accessor calls in a file compiled before the defstruct.
+
+Evidence:
+- EX-1 loads src/wm/context.lisp "after seat in orrery.asd's wm module" (design § Code impact says the same). orrery.asd's wm module is serial: paint, cell, wm, chrome, seat, mode, bindings. So wm.lisp compiles before the defstruct.
+- EX-2 puts current-context, current-cell ("the current context's cell" -> context-cell), context-sequence (sorts by context-ordinal) and find-context (reads context-name) in src/wm/wm.lisp. EX-4 marks the first context visited in the wm's initialize-instance :after method (wm.lisp) -> (setf context-visited-p). EX-8 has reap-closed-windows (wm.lisp) read every context's cell.
+- SBCL signals SB-C:INLINING-DEPENDENCY-FAILURE, a STYLE-WARNING ("Previously compiled call to CONTEXT-CELL could not be inlined because the structure definition for CONTEXT was not yet seen"), for a call, a #'accessor reference, or a setf of a struct accessor compiled before its defstruct. Reproduced with SBCL in a two-file compilation unit: a plain call, (mapcar #'ctx-cell ...) and (setf (ctx-visited c) t) all trigger it; the constructor alone does not. It is not a redefinition-warning, so scripts/lint.lisp counts it (POL-001). Note the existing code avoids exactly this: wm.lisp reads seats only through defuns (seat-focus, seat-selection), never seat struct accessors.
+
+What breaks: just lint reports >= 1 warning at the end of PHASE-03, so EX-12 cannot pass.
+
+Fix (any one): (a) say in EX-1/EX-2 that wm.lisp reaches contexts only through functions defined in context.lisp (move current-context, current-cell, context-sequence, find-context there, as design § Code impact's table already says: "the context struct; the WM's readers"), and have reap and initialize-instance call context.lisp functions (e.g. a context-cells reader and a first-context constructor) rather than accessors; or (b) define the defstruct in a file loaded before wm.lisp and keep the operations after seat. State the chosen rule in the phase so EX-12 is reachable.
+"""
+disposition = "fix-now"
+response = "Correct, and reproduced by the raiser. The fix is option (a), which follows the design's own code-impact table, where context.lisp holds 'the WM's readers'. A plan-wide header rule says wm.lisp, chrome.lisp and seat.lisp call no context struct accessor. PHASE-03/EX-2 now puts current-context, current-cell, context-sequence and find-context in context.lisp, and makes reap and construction reach contexts through context.lisp functions. Moving current-cell out of wm.lisp is recorded as a realisation variance (phase = plan) in the commitment ledger. VT-1 and VT-2 now point at the right files."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct, and reproduced by the raiser. The fix is option (a), which follows the design's own code-impact table, where context.lisp holds 'the WM's readers'. A plan-wide header rule says wm.lisp, chrome.lisp and seat.lisp call no context struct accessor. PHASE-03/EX-2 now puts current-context, current-cell, context-sequence and find-context in context.lisp, and makes reap and construction reach contexts through context.lisp functions. Moving current-cell out of wm.lisp is recorded as a realisation variance (phase = plan) in the commitment ledger. VT-1 and VT-2 now point at the right files."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: plan.toml header rule (wm.lisp, chrome.lisp, seat.lisp call no context struct accessor); PHASE-03/EX-2 moves current-context, current-cell, context-sequence, find-context into context.lisp; EX-3/EX-4 route construction and reap through context.lisp functions; VT-1/VT-2 retargeted. Forward calls to plain functions compile clean, so EX-12 is reachable."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-04/EX-4: removing adopt-window from t/ forces step-wm and t/cell.lisp off symbol windows (PHASE-06's work), unscoped"
+detail = """
+PHASE-04/EX-4 (with VA-1) forces converting SL-007's symbol-window test harness to real window structs, which is PHASE-06's work and is neither scoped nor sized in PHASE-04.
+
+Evidence:
+- EX-4: "adopt-window has no occurrence in src/ or t/ ... step-wm's adopt step goes through the adoption path." VA-1: "place-in-context is not exported and its only callers are attach-to-context and adopt-new-windows."
+- t/properties.lisp step-wm's (:adopt WINDOW POLICY) calls adopt-window with WINDOW a symbol from *window-pool* ('(0 1 2 3 4 5)) or an integer 100-104 (random-adopt-window); run-steps builds the WM with make-test-wm :tree over those symbols and never announces windows.
+- The remaining routes cannot take such a window: adopt-new-windows iterates (wm-windows wm) and calls window-new-p / window-proxy on window structs and sends set_tiled and use_ssd; attach-to-context refuses anything not attachable-p (in the WM's window list, adopted, not closed); place-in-context is barred from test callers by VA-1.
+- The adoption path also skips a window already in a cell (EX-4). random-adopt-window deliberately picks pool windows that "may be there already", and the SL-007 properties (adopt-hint-outcomes, group-and-hint-generators-reach-their-paths) observe the adopt's effect on the tree and hint, so their meaning shifts.
+- t/cell.lisp's adopt-into, form-after-adopting with the seven adopt-window-* tests and the hint-as-cell-state tests that call form-after-adopting adopt symbols 'x 'y the same way and must also be rewritten; PHASE-04 names none of them.
+- PHASE-06/EX-1 is the phase that gives step-wm "open a window" and "close one" through real entry points, i.e. real window structs.
+
+What breaks: PHASE-04 cannot end green without first reworking step-wm's window model and the snapshots built on it (observe-wm, tree literals over pool symbols), an unplanned rewrite of the SL-007 suite inside a membership phase.
+
+Fix (any one): (a) let tests call place-in-context (narrow VA-1 to callers in src/) so step-wm's :adopt and adopt-into keep symbol windows; or (b) keep EX-4 but name and size the conversion in PHASE-04 (step-wm window model, t/cell.lisp adopt tests), and make PHASE-06 build on it; or (c) move step-wm's adopt change to PHASE-06 and let adopt-window's removal from t/ wait for it.
+"""
+disposition = "fix-now"
+response = "The contest is correct. Under design C-137, adopting a window already in the cell changes nothing, the focus included. PHASE-04/EX-4 now says so: neither the focus nor the hint changes. It also names the one existing case this rewrites, 'an adopt of a window already in the tree moves the focus only' in run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves (t/properties.lisp), which now expects no change. The rest of the fix stands: place-in-context is exported under the test hooks, and VA-1 checks only callers in src/."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. The fix is option (a), using the repo's existing 'test hooks' export convention (src/packages.lisp header). place-in-context is exported under the test hooks. step-wm's adopt step and t/cell.lisp's adopt helpers call it with the primary seat and the current context, so they keep their symbol windows. VA-1 now limits the callers it checks to src/. PHASE-04/EX-4 also says that an SL-007 property or cell test adopting a window already present follows the design's rule: the hint is not taken."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The mechanism is sound. place-in-context is exported under orrery.wm's existing "test hooks" block (src/packages.lisp header), and VA-1 checks only callers in src/. With that, step-wm and t/cell.lisp keep their symbol windows. With a nil seat or *new-window-policy* bound, context-policy and seat-focus behave as adopt-window did for every new window.
+
+One gap remains in EX-4's wording on already-present adopts. EX-4 says only that "the insertion hint is not taken". Under design C-137, place-in-context changes nothing for a window already in the cell, and that includes the focus. The existing test t/properties.lisp run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves has an "adopt of a window already in the tree moves the focus only" case. Its steps are (:focus :nth 0) (:adopt b :last) on (share-h () a b), and it asserts (eq 'b (snapshot-focus adopted)). After the change the focus stays on a, so that assertion fails. EX-4 does not tell the executor this is expected.
+
+I grepped every adopt in t/cell.lisp. All of them bring new windows (x, y), so this test is the only one affected. The rest of the SL-007 properties do not assert focus or hint after an already-present adopt: adopt-hint-outcomes returns nil when the tree is unchanged.
+
+Fix: in PHASE-04/EX-4, say that an adopt of a window already present changes nothing, neither the focus nor the hint. Name the case in t/properties.lisp (run-steps-keeps-a-hint-...: "an adopt of a window already in the tree moves the focus only") as rewritten to expect no change.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The contest is correct. Under design C-137, adopting a window already in the cell changes nothing, the focus included. PHASE-04/EX-4 now says so: neither the focus nor the hint changes. It also names the one existing case this rewrites, 'an adopt of a window already in the tree moves the focus only' in run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves (t/properties.lisp), which now expects no change. The rest of the fix stands: place-in-context is exported under the test hooks, and VA-1 checks only callers in src/."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-04/EX-4 now states an already-present adopt changes neither focus nor hint (design C-137) and names the t/properties.lisp case rewritten to expect no change; place-in-context under test hooks, VA-1 scoped to src/."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "PHASE-02 lacks an exports criterion for seat-history, remember-window, forget-occurrences and the removed names"
+detail = """
+PHASE-02 has no exports criterion, unlike PHASE-01/EX-6, PHASE-03/EX-11 and PHASE-04/EX-10.
+
+Evidence: t/package.lisp defines orrery/tests with (:use ... #:orrery.model #:orrery.wm ...), so tests reach wm names only when exported. PHASE-02 adds seat-history, remember-window and forget-occurrences (EX-1), and PHASE-02's own tests use them (EX-7: step-wm's (:remove ...) uses forget-occurrences; VT-4 expects seat-history in t/seat.lisp). src/packages.lisp exports forget-window (line ~181) and history-raise/history-remove (~105), which EX-1 removes.
+
+What breaks: if the new names are not exported, the test references intern fresh symbols in orrery/tests and lint reports undefined functions; the phase's tests fail.
+
+Fix: add a PHASE-02 exit criterion: orrery.wm exports seat-history, remember-window, forget-occurrences; orrery.model and orrery.wm drop history-raise, history-remove and forget-window; the pins in t/layers.lisp agree.
+"""
+disposition = "fix-now"
+response = "Correct. New PHASE-02/EX-10 adds exports for seat-history, remember-window and forget-occurrences, and drops forget-window, history-raise and history-remove. The pins in t/layers.lisp follow."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. New PHASE-02/EX-10 adds exports for seat-history, remember-window and forget-occurrences, and drops forget-window, history-raise and history-remove. The pins in t/layers.lisp follow."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-02/EX-10 adds seat-history, remember-window, forget-occurrences and removes forget-window, history-raise, history-remove, with the t/layers.lisp pins."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-02 size understated (~218 test sites, not 115); no fixture-first strategy"
+detail = """
+PHASE-02's size is understated, and the plan gives no strategy for the migration.
+
+Evidence (grep -w over the post-SL-009 tree): in t/, seat-focus 90, seat-focus-history 43, history-raise 39, focus-window 29, history-remove 7, forget-window 6, previous-window 4 (about 218 sites, plus 28 make-focused-seat and 3 focus-in-order calls that go through focus-window); in src/, about 45 occurrences, definitions and exports included. plan.md § Sequencing says "About 15 call sites in src/ and 115 in t/". The sites span 15 test files, including integration files compiled by lint (t/headless.lisp, t/modes.lisp, t/bindings.lisp, t/arrangement.lisp, t/chrome-headless.lisp), so just integration also exercises them.
+
+Risk: one phase of ~240 mechanical edits across unit and integration files, with no midpoint at which the build is green.
+
+Fix: correct the figure, and state a fixture-first step inside PHASE-02: make the t/fixtures/wm.lisp helpers (focus-in-order, make-focused-seat, and a reader of a test WM's focus in its current cell) take or supply the cell, so most test sites change through one helper (STD-003) rather than one at a time.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-02/EX-7 now gives about 220 sites across 15 files and requires the fixtures to change first: focus-in-order, make-focused-seat, and one reader of a test WM's focus in its current cell. plan.md has the corrected figures."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-02/EX-7 now gives about 220 sites across 15 files and requires the fixtures to change first: focus-in-order, make-focused-seat, and one reader of a test WM's focus in its current cell. plan.md has the corrected figures."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-02/EX-7 gives ~220 sites in 15 files and a fixture-first step (focus-in-order, make-focused-seat, one focus reader); plan.md corrected."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-03: construction now mints context ids; draw order unstated and SL-009 minter tests in t/cell.lisp not named"
+detail = """
+PHASE-03 changes how many ids WM construction draws from the minter, but neither states the draw order nor names the SL-009 tests that pin the current count.
+
+Evidence: EX-3 has tidy-contexts add a context "with a minted id ... and a new cell from make-cell with the WM's minter" (make-cell stamps its root with another id); EX-4 has construction wrap a given cell in a first context (another minted id) and call tidy-contexts. t/cell.lisp pins today's draws: the-default-cell-uses-the-wms-minter asserts (= 2 (funcall minter)) "the cell took exactly one id from the WM's minter"; a-window-id-and-a-container-id-from-one-wm-never-collide asserts window-id 2 and ids (3 a (4 b c)); an-id-issued-to-a-closed-window-is-not-issued-to-a-container scripts the generator '("w" "x" "x" "y") and asserts root "y". make-test-wm's counting minter also shifts for every WM whose tree holds a window (a trailing context and its root are minted).
+
+What breaks: these tests fail at PHASE-03; the executor must decide the draw order (context id before or after its cell's root id) and rewrite them without guidance, and the plan does not tell them these tests are expected to change.
+
+Fix: state the order of draws in EX-3/EX-4, and list the t/cell.lisp minter tests as rewritten to the new count, keeping what they test (one namespace, no collision).
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-3 states the draw order: the context's id first, then its cell's root id. EX-4 names the three t/cell.lisp minter tests, which are rewritten to the new counts and keep what they test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-3 states the draw order: the context's id first, then its cell's root id. EX-4 names the three t/cell.lisp minter tests, which are rewritten to the new counts and keep what they test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-03/EX-3 fixes the draw order (context id, then cell root id); EX-4 names the three t/cell.lisp minter tests to rewrite."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-03/EX-10 chrome case needs applier recorders that live in t/chrome-applier.lisp, not t/fixtures/ (STD-003)"
+detail = """
+PHASE-03/EX-10's chrome case needs test support that lives in another test file, not in t/fixtures/.
+
+Evidence: EX-10 puts in t/context.lisp "across a switch between two contexts that share a window, the chrome applier keeps that window's ring strips ... destroys the outgoing cell's tab bars ...". The support for observing the applier (*applier-requests*, *applier-functions*, *shm-calls*, chrome-test-wm, live-chrome, destroyed, made, constant-results) is defined in t/chrome-applier.lisp, not in t/fixtures/. STD-003: shared test support lives in t/fixtures/, one helper per idea.
+
+What breaks: t/context.lisp either loads after t/chrome-applier.lisp and reuses its private helpers (an STD-003 breach VA-3 of PHASE-07 would flag) or duplicates them.
+
+Fix: add to PHASE-03 the move of the applier recorders t/context.lisp needs into t/fixtures/ (or place the chrome case in t/chrome-applier.lisp), and say where t/context.lisp sits in orrery/tests' serial component list.
+"""
+disposition = "fix-now"
+response = "Correct. The chrome-across-a-switch case moves to t/chrome-applier.lisp, beside the recorders it uses, so nothing is shared across test files."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. The chrome-across-a-switch case moves to t/chrome-applier.lisp, beside the recorders it uses, so nothing is shared across test files."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-03/EX-10 places the chrome-across-a-switch case in t/chrome-applier.lisp beside its recorders; no cross-file helper sharing."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Uncommitted-edit guard for commands.lisp only on PHASE-05; PHASE-02 edits it first; Super+b example stale"
+detail = """
+The guard for the user's edits to src/commands/commands.lisp sits on PHASE-05 only, and its example is stale.
+
+Evidence: PHASE-02/EX-4 edits src/commands/commands.lisp first (switch-window, every seat-focus / focus-window / previous-window / seat-focus-history caller), but only PHASE-05/EN-2 asks the user before editing the file. EN-2's example, "a commented Super+b line in *root-keymap*", no longer holds: IMP-031 committed toggle-bar bound to Super+b (commit "feat(IMP-031): toggle-bar command, bound to Super+b in the default keymap").
+
+Fix: move the guard to a plan-wide gate (or copy it to PHASE-02's entrance), and drop or refresh the example.
+"""
+disposition = "fix-now"
+response = "Correct. The guard for the user's uncommitted edits is now a plan-wide rule in the plan.toml header. PHASE-02/EN-2 applies it to commands.lisp, and the stale Super+b example is dropped from PHASE-05/EN-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. The guard for the user's uncommitted edits is now a plan-wide rule in the plan.toml header. PHASE-02/EN-2 applies it to commands.lisp, and the stale Super+b example is dropped from PHASE-05/EN-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: plan.toml header rule covers every file; PHASE-02/EN-2 applies it to commands.lisp; PHASE-05/EN-2 no longer cites the stale Super+b line."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "PHASE-06 and PHASE-07 are parallel candidates; plan.md's 'nothing in the order is taste' overclaims"
+detail = """
+PHASE-06 and PHASE-07 are parallel candidates; the plan serialises them by preference while plan.md says "Nothing in the order is taste."
+
+Evidence: PHASE-06 needs only PHASE-05's entry points (its EN-1); PHASE-07's own dependency is PHASE-05 (EN-1, RV-040 F-5's placement constraint). Their files are disjoint: PHASE-06 edits t/properties.lisp; PHASE-07 edits t/headless.lisp, a new t/context-headless.lisp and orrery.asd's orrery/integration. PHASE-07/EN-2 ("PHASE-06 is completed") rests on plan.md's argument that every other tier should be green first, which is a preference.
+
+Fix: either record PHASE-06 || PHASE-07 as a parallel option (PHASE-07/EX-7's whole-slice gates then run after both), or keep the order and reword plan.md's claim to admit the one ordering choice.
+"""
+disposition = "fix-now"
+response = "Correct. The order stays serial, and plan.md now records PHASE-06 and PHASE-07 as a possible parallel pair, kept serial by choice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. The order stays serial, and plan.md now records PHASE-06 and PHASE-07 as a possible parallel pair, kept serial by choice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: plan.md records PHASE-06 and PHASE-07 as a parallel pair kept serial by choice."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

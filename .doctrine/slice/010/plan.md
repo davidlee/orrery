@@ -37,7 +37,8 @@ disturb the first one's focus. The history needs the L1 filters. Memberships
 need contexts and `remember-window`. The commands need every L2 operation.
 The property suite steps through the commands. The timing test needs the
 commands and its own harness timestamps (RV-040 F-5's placement constraint).
-Nothing in the order is taste.
+One choice is taste: PHASE-06 and PHASE-07 touch disjoint files and could
+run in parallel; they run in series for the reason below (RV-043 F-8).
 
 **Each phase is inert in production until the next.** After PHASE-01 the
 render hide rule exists but hides nothing: with one cell every adopted window
@@ -47,8 +48,9 @@ PHASE-03 there are contexts but no command reaches a second one with windows.
 PHASE-04 makes a second populated context possible from Lisp; PHASE-05 from
 the keyboard.
 
-**PHASE-02 is the large mechanical one.** About 15 call sites in `src/` and
-115 in `t/` gain a cell argument. Doing it while there is one cell keeps the
+**PHASE-02 is the large mechanical one.** About 45 occurrences in `src/` and
+220 call sites in `t/`, across 15 files, gain a cell argument (RV-043 F-4).
+The fixtures change first, so most test sites move through one helper. Doing it while there is one cell keeps the
 change behaviour-preserving, so the existing suite is its check. It is
 deliberately separate from PHASE-03, which changes behaviour.
 
@@ -79,5 +81,12 @@ it runs, so a failure there is about timing or the compositor, not logic.
   at reconcile) are not phases. Coverage of PRD-001's reachability invariant
   by `attach-orphans` is recorded at audit, with property invariant 1 as its
   verifier.
+- Load order (RV-043 F-1): `context.lisp` loads after `seat.lisp`, so
+  `wm.lisp` must not call a context struct accessor; SBCL would raise an
+  inlining-dependency style warning and fail lint. The WM's readers,
+  `current-cell` included, live in `context.lisp`. Moving `current-cell`
+  there is a realisation variance, recorded in `commitment-ledger.toml`.
+- `place-in-context` is exported under the test hooks so SL-007's stepped WM
+  and the cell tests keep their symbol windows (RV-043 F-2).
 - IMP-025 is fulfilled by PHASE-02/EX-6 and PHASE-03/EX-8 (reap across every
   cell and every seat's history).

@@ -1,0 +1,226 @@
+id    = 42
+slug  = "plan-review-of-sl-010-commitments"
+title = "plan review of SL-010: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commitments pass over design.md (rev 55), plan.toml and commitment-ledger.toml: quote fidelity (all verbatim by script; C-326 from RV-040 F-5), exit coverage and ref resolution, criterion wording vs design for PHASE-01..07, F-5 transcription, verdicts. Six findings raised, all fixed and verified against revised plan.toml; ledger re-linking excluded per lead."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-010"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-07 negative controls: VT-1 commits a sleep control, VA-1 says the controls are not committed; F-5 requires the criterion to assert rejection"
+detail = """
+C-326 (RV-040 F-5, routed control) and C-284..C-286 vs PHASE-07/EX-4, VT-1 and VA-1.
+
+F-5 (quoted in C-326): "Control criterion for the host phase. It must assert: ... and both incorrect candidates rejected: a next-context that sleeps 60 ms before switching reports over the bound, and a next-context that does nothing yields no successful sample and fails the test." Design (C-284): "Negative controls. Each must make the test fail".
+
+The plan gives two incompatible realisations:
+- PHASE-07/VT-1 keywords ["next-context", "p95", "sleep"] in t/context-headless.lisp imply the sleep control is committed test code.
+- PHASE-07/VA-1: "the sleep control and the no-op control each make the test fail when substituted for next-context (run once each, not committed)".
+- EX-4 says only "Both incorrect candidates are rejected", without saying by what.
+
+So an executor cannot satisfy VT-1 and VA-1 as written, and if VA-1's reading wins, no criterion "asserts" the rejection as F-5 requires: the controls become a one-off agent observation, not a test assertion, and the no-op control has no keyword or test at all. F-5's verify on RV-040 left "execution of the controls" to be checked here, so the transcription has to settle it.
+
+Fix: choose one. Either (a) commit both controls as tests: the timing measurement is a function parameterised by the command under test, and t/context-headless.lisp asserts that the 60 ms sleep candidate reports p95 over 50 ms and that the no-op candidate yields zero successful samples and a failure; add a keyword for the no-op control and drop "not committed" from VA-1; or (b) keep them as one-off runs, remove "sleep" from VT-1, and reword EX-4 and VA-1 to say the rejection is observed by the agent and recorded in the evidence record with both outputs, and note on C-326 that this is the reading of F-5's "must assert".
+"""
+disposition = "fix-now"
+response = "Correct: VT-1 grepped for a word while VA-1 said the controls were run once and not committed, so nothing in the suite asserted the rejections RV-040 F-5 requires. PHASE-07/EX-4 now requires two committed tests, timing-rejects-a-slow-switch and timing-rejects-a-no-op-switch. Each binds its candidate in place of next-context and asserts the harness rejects it. VT-1 keywords name both tests, and VA-1 checks them by reading."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct: VT-1 grepped for a word while VA-1 said the controls were run once and not committed, so nothing in the suite asserted the rejections RV-040 F-5 requires. PHASE-07/EX-4 now requires two committed tests, timing-rejects-a-slow-switch and timing-rejects-a-no-op-switch. Each binds its candidate in place of next-context and asserts the harness rejects it. VT-1 keywords name both tests, and VA-1 checks them by reading."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = 'PHASE-07/EX-4 now requires committed tests timing-rejects-a-slow-switch and timing-rejects-a-no-op-switch, each binding its candidate in place of next-context and asserting rejection; VT-1 names both; VA-1 no longer says not committed. Satisfies F-5 "must assert".'
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = 'PHASE-03: "only context.lisp writes the list" conflicts with initialize-instance wrapping the :cell in wm.lisp'
+detail = """
+C-313 vs PHASE-03/EX-3, EX-4 and VA-1.
+
+Design (C-313, § Code impact → Coupling): "`context.lisp` is the only file that writes the WM's list of contexts."
+Design (C-45, § Construction): "The `:cell` initarg stays, for the test fixture: when given, the method wraps that cell in the first context. Then it calls `tidy-contexts`".
+
+PHASE-03/EX-3: "context.lisp is the only file that writes the WM's list."
+PHASE-03/EX-4: "the wm's initialize-instance :after method keeps the :cell initarg ... Given a cell, it wraps it in the first context; then it calls tidy-contexts".
+PHASE-03/VA-1: "(setf (wm-contexts …)) or any write to the contexts slot occurs only in src/wm/context.lisp and in the wm's initialize-instance method through tidy-contexts".
+
+The initialize-instance :after method is in src/wm/wm.lisp (wm.lisp:89 today). Wrapping the given cell in the first context is a write to the list that is not "through tidy-contexts", so EX-3 and VA-1 cannot both hold with EX-4 as written; VA-1 also loosens EX-3 ("only context.lisp") by admitting a second file. The executor will either break EX-3 or improvise a helper.
+
+Fix: say where the first-context write lives. E.g. EX-4: the method calls one function in context.lisp (say, a context.lisp function that takes the optional initial cell, wraps it in the first context marked visited, then tidies); VA-1: every write to the contexts slot is in src/wm/context.lisp, and wm.lisp only calls it. Alternatively, if the slot initform/initarg in wm.lisp is meant to count, say so in EX-3 explicitly.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-3 and EX-4 now say the initialize-instance method writes the list only by calling one function defined in context.lisp. VA-1 is reworded to match."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-3 and EX-4 now say the initialize-instance method writes the list only by calling one function defined in context.lisp. VA-1 is reworded to match."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-3, EX-4 and VA-1 agree: initialize-instance writes the list only by calling one context.lisp function; every write to the slot is in context.lisp."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "C-21: init code cannot setf a context policy — no exit exports the accessor or a context reader to the facade"
+detail = """
+C-21 vs PHASE-03/EX-1, EX-11 and PHASE-05/EX-4.
+
+Design (C-21, § The context slot table): "`new-window-policy` | the REPL or init code only, with `setf` | `context-policy`". § Code impact: "`src/packages.lisp` | exports for the three layers and the user package".
+
+The plan defines the slot (PHASE-03/EX-1) and exports "the new names" from orrery.wm (PHASE-03/EX-11); PHASE-05/EX-4 adds only the commands to the ORRERY facade. Init code runs in the user package, which uses the facade (*new-window-policy* is exported from both orrery.wm and ORRERY today, src/packages.lisp:153 and :294 — the precedent for a user-set policy). No exit puts context-new-window-policy, nor a way to obtain a context (current-context or find-context), on the facade, so the design's named writer — init code with setf — has to reach into orrery.wm. The ledger row itself notes "REPL-only writer is not asserted" yet carries verdict proportionate.
+
+Fix: in PHASE-05/EX-4 (or PHASE-03/EX-11), name the facade exports the user needs to set a context's policy: context-new-window-policy and current-context / find-context, with the t/layers.lisp pins following; or record why the facade omits them. Set C-21's verdict to weak if nothing tests a setf of the slot through the public surface.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-05/EX-4 now has the ORRERY facade export current-context, find-context and context-new-window-policy (with its setf), so REPL and init code can reach a context and set its policy."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-05/EX-4 now has the ORRERY facade export current-context, find-context and context-new-window-policy (with its setf), so REPL and init code can reach a context and set its policy."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-4 exports current-context, find-context and context-new-window-policy (with setf) from the ORRERY facade, pins following."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "C-72: render's LIVE set (adopted, not closed) is unexercised; verdict proportionate overstated"
+detail = """
+C-72 vs PHASE-01/EX-5 (proof PHASE-01/VT-4, VA-1).
+
+Design (C-72, § Visibility → Target behaviour): "`render` in `src/wm/wm.lisp` passes as `live` the WM's windows that are adopted and not closed. A window river announced after the last manage sequence is not adopted yet and gets no request until it is."
+
+PHASE-01/EX-5 restates the rule correctly, but nothing exercises render's choice of LIVE. VT-4 greps plan.lisp only; VA-1 covers render-operations, not render; the Tier 1 tests take LIVE as an argument. Property invariant 8 (PHASE-06/EX-2) checks "every other live window was sent hide", which also passes when render includes unadopted windows. In ordinary steps every window is adopted before render, so a render that passed all of wm-windows (new and closed included) would pass every criterion while sending hide to a window orrery has not adopted — the case the design says must get no request. The verdict "proportionate" overstates it.
+
+Fix: add a WM-level case where render runs with a window still marked new — PHASE-04/EX-8's failed-adoption test is the natural host: after the failed manage sequence, the render sends no request for the still-new window — and with a closed window outside the plan (no hide is sent for it). Or set C-72's verdict to weak with the reason.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-10 adds two cases. Render sends no request for an announced window that is not yet adopted. A closed window still in the plan gets its plan requests and no extra hide."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-03/EX-10 adds two cases. Render sends no request for an announced window that is not yet adopted. A closed window still in the plan gets its plan requests and no extra hide."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-10 adds render cases for an announced, unadopted window (no request) and a closed window still in the plan (plan requests, no extra hide). Exercises the LIVE choice."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "C-274/C-275: headless switch and empty-context key tests have no proof that reaches them"
+detail = """
+C-274, C-275 vs PHASE-07/EX-1, EX-2 and their proofs.
+
+Design § Tier 4: "A real switch hides the outgoing windows and shows the incoming ones." (C-274) and "After a switch to an empty context, typed keys reach no client." (C-275). These are two of the three things the design says only Tier 4 can show.
+
+Proofs: VT-1 (keywords "next-context", "p95", "sleep") is the only proof row for EX-1 and EX-2; VA-1 covers EX-3/EX-4 only. The ledger already marks both rows weak ("VT-1 keywords are next-context and p95 only"; "VT-1 keywords do not exercise typed keys"). A t/context-headless.lisp holding only the timing test satisfies every PHASE-07 verification criterion.
+
+Fix: cheap — add keywords or a VA naming each test: e.g. a VT whose keywords name the hidden/shown assertion and the empty-context key test, or extend VA-1: "Agent confirms the switch test asserts the outgoing windows are hidden and the incoming shown on the compositor, and the empty-context test types a key after the switch and asserts no client received it." Then the rows can be proportionate.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-07/EX-1 and EX-2 now name their tests, switch-hides-outgoing-shows-incoming and empty-context-takes-the-keyboard. VT-1's keywords include both names."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-07/EX-1 and EX-2 now name their tests, switch-hides-outgoing-shows-incoming and empty-context-takes-the-keyboard. VT-1's keywords include both names."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-1 and EX-2 name switch-hides-outgoing-shows-incoming and empty-context-takes-the-keyboard; VT-1 keywords include both."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = 'C-81: "chrome needs no change" is satisfied only by the gates; add it to the EX-6 diff exclusions'
+detail = """
+C-81 vs PHASE-03/EX-10 and PHASE-07/EX-7.
+
+Design (C-81, § Visibility → Chrome): "Chrome (focus rings, tab bars, the selection outline) needs no change." PHASE-03/EX-10 repeats it parenthetically ("no chrome code changes"). The ledger satisfies the "no change" half with PHASE-07/EX-7 (the gates), which cannot detect a chrome code change, and marks it proportionate.
+
+PHASE-07/EX-6 already lists the slice-wide "stays out" checks verified by a diff in VA-3, including "src/wm/cell.lisp is unchanged by the slice". Chrome is the parallel case the design names.
+
+Fix: add "src/wm/chrome.lisp and src/model/chrome.lisp are unchanged by the slice" (or "the chrome code is unchanged") to PHASE-07/EX-6 and VA-3's diff check, and point C-81 at PHASE-07/EX-6 instead of EX-7.
+"""
+disposition = "fix-now"
+response = "Correct. PHASE-07/EX-6 now asserts that src/wm/chrome.lisp and src/model/chrome.lisp are unchanged over the slice's diff, beside cell.lisp. VA-3 checks this."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct. PHASE-07/EX-6 now asserts that src/wm/chrome.lisp and src/model/chrome.lisp are unchanged over the slice's diff, beside cell.lisp. VA-3 checks this."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-6 lists src/wm/chrome.lisp and src/model/chrome.lisp as unchanged over the slice diff; VA-3 checks each EX-6 exclusion."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
