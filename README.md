@@ -156,7 +156,7 @@ Start river with orrery as its init command, using an SBCL that has orrery's
 Lisp libraries (the flake's):
 
 ```sh
-river -c 'while true; do sbcl --script /path/to/orrery/scripts/session.lisp; sleep 1; done'
+river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
 ```
 
 The loop matters. If orrery exits, river keeps running with no window
