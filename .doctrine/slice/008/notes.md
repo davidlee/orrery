@@ -164,6 +164,31 @@ reads this section; it is not restated.
   hold test. pi `implement` ($0.06, 30 requests) wrote src/ green first
   try; no misses. Refactor: `seat-selection` nil-safe like `seat-focus`, so
   `edit-selected-container` drops its `(and seat ...)` guards.
+- **PHASE-04 (C3), commit kmztxmux / 452e831d.** Host: `just gate` 3347
+  checks pass, lint 0 warnings; `just integration` 437 pass (419 + 18 from
+  `selection-outline-reaches-river`); `just style-independence` pass;
+  `verify-vt` PHASE-04 VT-1..7 PASS (PHASE-01..03 still PASS;
+  `record-delta --commit 452e831d --force` after `completed`). Integration
+  ran on the host after the applier change and before the headless test was
+  written: 419 pass, no river protocol error. **EX-8 pending VH-1** (the
+  human's manual check). VA-1: `raise-tab-bars` absent from src/, t/,
+  scripts/, README; `give-chrome-role` dispatches on `(first origin)` and
+  reads no key; README matches EX-5. Negative controls: strips raised before
+  bars, and no `clear-input-region` for `:screen`, each fail the headless
+  test; resolving in the cell's tree instead of `plan-tree` fails the
+  stale-plan test (after the fixture fix below). Spawns: Sonnet
+  `capsule-worker` wrote the red t/ tests (reason: contract tests
+  transcribed from EX-2/EX-7 with exact request assertions); Sonnet
+  `capsule-worker` wrote the headless outline test and ran its two negative
+  controls (reason: byte-level request-record assertions). pi `implement`
+  ($0.04, 39 requests) wrote src/, scripts/ and README green first try. pi
+  miss: made `wm-desired-chrome` `(&optional (wm *wm*))` to fit a test that
+  called it with no argument; the orchestrator restored `(wm)` (EX-1, VT-1)
+  and fixed the test call. Sonnet miss: the stale-plan fixture replaced the
+  tree with a fresh `tree-of`, sharing no subtree, so it passed through
+  entry absence alone (design: "an eq entry lookup alone would not do
+  this"); the orchestrator changed it to a root rule edit that shares the
+  selected share-v subtree, and the control then fails it.
 
 ## Autonomy log
 
@@ -179,3 +204,7 @@ reads this section; it is not restated.
 - PHASE-02 · seat-selection returns NIL for a NIL seat (its neighbours seat-focus, seat-stored-history do) · removes guards at the call sites; no contract changes · decided
 - PHASE-02 · added tests beyond EX-8: select-child lowering/flooring, a selection made during a pending switch holds · VT-4 names select-child; the second is the only test that tells stored from effective history · decided
 - PHASE-02 · `doctrine slice research` reports drift (slice files newer than research.md) · not refreshed: the design is locked and is the authority; for audit · deferred
+- PHASE-04 · wm-desired-chrome drops the `(and seat …)` guard: seat-focus, seat-selection, seat-stored-history and outlined-container are nil-safe · less code, same result · decided
+- PHASE-04 · README also gains the two `:selection-*` rows in the style table, the outline in the model/chrome.lisp row and a src/model/selection.lisp source-map row (none in EX-5) · docs of user-settable keys and a missing source-map row in a file the phase owns · decided
+- PHASE-04 · stale-plan test fixture changed to share the selected subtree (root rule edit) · the fresh-tree fixture could not tell plan-tree from cell-tree resolution; negative control now fails it · decided
+- PHASE-04 · EX-8 (VH-1) left pending for the human; phase flipped completed per operator ruling · no agent can pass it · decided
