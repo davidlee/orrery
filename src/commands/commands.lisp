@@ -243,6 +243,30 @@ DOCSTRING describes the family in terms of SIDE."
 (defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
   ("Super+Escape" leave-keymap))
 
+(defkeymap (resize-mode :exit :sticky :eat nil)
+  ("space" leave-keymap)
+  ("Left" grow-left)
+  ("Down" grow-down)
+  ("Up" grow-up)
+  ("Right" grow-right)
+
+  ("Shift+Left" shrink-left)
+  ("Shift+Down" shrink-down)
+  ("Shift+Up" shrink-up)
+  ("Shift+Right" shrink-right)
+
+  ;; hax - allow basic navigation
+  ;; ideally we'd support 'transparency' for bind layers
+  ("Super+Left" focus-left)
+  ("Super+Right" focus-right)
+  ("Super+Up" focus-up)
+  ("Super+Down" focus-down)
+  ("Super+Shift+Left" move-left)
+  ("Super+Shift+Right" move-right)
+  ("Super+Shift+Up" move-up)
+  ("Super+Shift+Down" move-down))
+
+
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
@@ -252,6 +276,8 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Shift+Right" move-right)
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down)
+  ;; TODO move splits into a submap
+
   ("Super+Alt+Left" split-left)
   ("Super+Alt+Up" split-up)
   ("Super+Alt+Right" split-right)
@@ -260,14 +286,8 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Alt+Shift+Right" group-right)
   ("Super+Alt+Shift+Up" group-up)
   ("Super+Alt+Shift+Down" group-down)
-  ("Super+Ctrl+Left" grow-left)
-  ("Super+Ctrl+Right" grow-right)
-  ("Super+Ctrl+Up" grow-up)
-  ("Super+Ctrl+Down" grow-down)
-  ("Super+Ctrl+Shift+Left" shrink-left)
-  ("Super+Ctrl+Shift+Right" shrink-right)
-  ("Super+Ctrl+Shift+Up" shrink-up)
-  ("Super+Ctrl+Shift+Down" shrink-down)
+  ("Super+r" resize-mode)
+
   ("Super+Next" focus-next)
   ("Super+Prior" focus-previous)
   ("Super+Shift+Next" swap-next)
