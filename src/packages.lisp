@@ -138,7 +138,7 @@ mailbox and gate locks."))
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    ;; the style evaluations read
    #:*style* #:default-style
-   #:*new-window-position*
+   #:*new-window-policy*
    ;; the cell's insertion hint, and a plan evaluated without storing it
    #:cell-hint #:set-hint #:fresh-plan
    ;; windows
@@ -228,7 +228,7 @@ mailbox and gate locks."))
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule
-   #:*entry-position* #:move #:move-left #:move-right #:move-up #:move-down
+   #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
    ;; resizing
@@ -274,7 +274,7 @@ mailbox and gate locks."))
    #:clamp-transfer #:trade-weight
    ;; the cell
    #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:*new-window-position*
+   #:*new-window-policy*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests
@@ -284,7 +284,7 @@ mailbox and gate locks."))
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
-   #:*entry-position* #:move #:move-left #:move-right #:move-up #:move-down
+   #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down

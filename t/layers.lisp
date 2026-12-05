@@ -202,7 +202,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
     focus focus-left focus-right focus-up focus-down
-    *entry-position* move move-left move-right move-up move-down
+    *entry-policy* move move-left move-right move-up move-down
     split split-left split-right split-up split-down
     group group-left group-right group-up group-down
     *resize-step* move-edge grow-left grow-right grow-up grow-down
@@ -216,7 +216,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     child-item child-weight container-rule container-children container-params
     placement-rect placement-visible-p plan-placement
     clamp-transfer trade-weight
-    current-cell cell-tree cell-plan edit-tree *rules* *new-window-position*
+    current-cell cell-tree cell-plan edit-tree *rules* *new-window-policy*
     container child tree-windows tree-set-rule tree-set-param
     wm-windows wm-area window-width window-height
     *style* set-style make-style make-ring ring-width ring-focused

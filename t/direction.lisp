@@ -67,13 +67,13 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
                  do (is-answers `(,rule () a b c) `((:entry nil ,side (:after b)))
                                 :history '(b))
                     (is-answers `(,rule () a b c) `((:entry nil ,side (:after c)))
-                                :entry-position :last))))
+                                :entry-policy :last))))
 
 (test default-entry-along-the-axis-ignores-the-inputs
   (loop for (rule before after) in *share-axes*
         do (is-answers `(,rule () a b c)
                        `((:entry nil ,after :first) (:entry nil ,before :last))
-                       :history '(c) :entry-position :last)))
+                       :history '(c) :entry-policy :last)))
 
 ;;; the same, for a rule with no axis: overlay and an untraited rule
 
@@ -109,7 +109,7 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
                  :history '(b))
      (is-answers `(,rule () a b c)
                  (loop for side in *sides* collect `(:entry nil ,side (:after c)))
-                 :entry-position :last))))
+                 :entry-policy :last))))
 
 ;;; the answers read the axis trait, so changing it changes them with placement
 
@@ -137,7 +137,7 @@ children of the container FORM, given INPUTS."
 
 (test entry-anchor-after-recent-is-the-child-holding-the-most-recent-window
   (is (eq 'c (anchor-form '(host () a b c) :history '(c a))))
-  (is (eq 'b (anchor-form '(host () a b c) :history '(x b c) :entry-position :after-recent)))
+  (is (eq 'b (anchor-form '(host () a b c) :history '(x b c) :entry-policy :after-recent)))
   ;; the first of the history that is in the container wins, however many follow
   (is (eq 'a (anchor-form '(host () a b c) :history '(a b c)))))
 
@@ -152,8 +152,8 @@ children of the container FORM, given INPUTS."
     (is (eq (second children) anchor))))
 
 (test entry-anchor-last-is-the-last-child
-  (is (eq 'c (anchor-form '(host () a b c) :entry-position :last)))
-  (is (eq 'c (anchor-form '(host () a b c) :history '(a) :entry-position :last))))
+  (is (eq 'c (anchor-form '(host () a b c) :entry-policy :last)))
+  (is (eq 'c (anchor-form '(host () a b c) :history '(a) :entry-policy :last))))
 
 (test entry-anchor-ignores-inputs-it-does-not-know
   (is (eq 'b (anchor-form '(host () a b c) :history '(b) :seat 1))))
@@ -173,7 +173,7 @@ children of the container FORM, given INPUTS."
     (is-answers form '((:step m :right (:swap s3))) :history '(x s3 m s2))
     ;; :last is the last stack window, whatever the history
     (is-answers form '((:step m :right (:swap s3)))
-                :history '(s1) :entry-position :last)))
+                :history '(s1) :entry-policy :last)))
 
 (test master-stack-master-has-no-other-step
   (is-answers '(master-stack () m s1 s2)
@@ -213,7 +213,7 @@ children of the container FORM, given INPUTS."
                 (:entry nil :top :last) (:entry nil :bottom :last)))
   (is-answers '(master-stack () m s1 s2)
               '((:entry nil :right :first) (:entry nil :left :last))
-              :history '(s2) :entry-position :last))
+              :history '(s2) :entry-policy :last))
 
 (test master-stack-lone-child-has-no-step-and-is-beside-as-the-master
   (is-answers '(master-stack () m)
@@ -264,7 +264,7 @@ itself, else the literal of the result."
      ,(named-form :master-stack) m :right (:history (x))
      (master-stack () s1 m s2 s3))
     ("master-stack swap with the last stack window"
-     ,(named-form :master-stack) m :right (:entry-position :last)
+     ,(named-form :master-stack) m :right (:entry-policy :last)
      (master-stack () s3 s1 s2 m))
     ("master-stack swap: weights stay on their windows"
      (master-stack () m (s1 5) s2) m :right (:history (s1))
@@ -321,7 +321,7 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
     (is (equal '(share-h () (share-v () b c a d) e)
                (move-outcome form 'a :right :history '(c b))))
     (is (equal '(share-h () (share-v () b c d a) e)
-               (move-outcome form 'a :right :history '(d) :entry-position :last)))
+               (move-outcome form 'a :right :history '(d) :entry-policy :last)))
     (is (equal '(share-h () (share-v () b a c d) e)
                (move-outcome form 'a :right)))))
 

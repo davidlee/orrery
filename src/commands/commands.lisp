@@ -15,7 +15,7 @@
 window's container, or the ancestor the edge climbs to) that a grow-* or
 shrink-* command moves one edge of the focused window by.")
 
-(defvar *entry-position* :after-recent
+(defvar *entry-policy* :after-recent
   "Where a window that MOVE carries into a container across its axis lands
 among the container's children: :after-recent, after the child holding the
 invoking seat's most recently focused window (the first child when it focused
@@ -170,11 +170,11 @@ plan, if there is one."
 
 (defun move (side)
   "Move the focused window towards SIDE in the tree. A window carried into a
-container across its axis lands where *ENTRY-POSITION* says, judged by the
+container across its axis lands where *ENTRY-POLICY* says, judged by the
 invoking seat's focus history."
   (edit-focused-window #'tree-move side
                        :history (seat-focus-history (current-seat))
-                       :entry-position *entry-position*))
+                       :entry-policy *entry-policy*))
 
 (defun split (side)
   "Hint that the current cell's next new window goes on SIDE of the focused

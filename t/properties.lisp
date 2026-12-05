@@ -164,7 +164,7 @@ STEP-RUN)."
       (:move (list :move :nth (random 1000)
                    (alexandria:random-elt *sides*)
                    :history (random-pool-history)
-                   :entry-position (alexandria:random-elt '(:after-recent :last))))
+                   :entry-policy (alexandria:random-elt '(:after-recent :last))))
       (:adopt (list :adopt (random-adopt-window) (random-policy)))
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
@@ -233,12 +233,12 @@ window from the tree it is applied to. Nil when TREE has none."
   (let ((windows (tree-windows tree)))
     (and windows (nth (mod index (length windows)) windows))))
 
-(defun apply-move (tree index side &key history entry-position)
+(defun apply-move (tree index side &key history entry-policy)
   "TREE with the window at INDEX (see NTH-WINDOW) moved towards SIDE; TREE
 itself when it has no window."
   (let ((window (nth-window tree index)))
     (if window
-        (tree-move tree window side :history history :entry-position entry-position)
+        (tree-move tree window side :history history :entry-policy entry-policy)
         tree)))
 
 (defun apply-edit (tree edit)
@@ -1170,9 +1170,9 @@ to depth 2, none empty, and an edge move of one of its windows."
 (defun edit-with-history (edit history)
   "EDIT, with HISTORY as the :history input when it is a move."
   (if (eq (first edit) :move)
-      (destructuring-bind (nth index side &key entry-position &allow-other-keys)
+      (destructuring-bind (nth index side &key entry-policy &allow-other-keys)
           (rest edit)
-        (list :move nth index side :history history :entry-position entry-position))
+        (list :move nth index side :history history :entry-policy entry-policy))
       edit))
 
 (defun move-kind (before after window)
@@ -1249,7 +1249,7 @@ child's, and how many answers there were."
         (for-all ((form (gen-tree-literal :rules (list rule) :max-depth 0
                                           :max-children 5 :allow-empty nil))
                   (history (gen-history)))
-          (let ((inputs (list :history history :entry-position
+          (let ((inputs (list :history history :entry-policy
                               (alexandria:random-elt '(:after-recent :last)))))
             (multiple-value-bind (defects count) (step-geometry-defects form inputs)
               (incf answers count)

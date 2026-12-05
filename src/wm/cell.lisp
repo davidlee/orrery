@@ -31,7 +31,7 @@ and a 13 pixel font. A matter of taste: no test reads it."
   "The style plans are evaluated with. PLAN-INPUTS reads it; a new value takes
 effect at the next manage sequence.")
 
-(defvar *new-window-position* :after-focused
+(defvar *new-window-policy* :after-focused
   "Where a new window enters the tree: :first or :last in the root container,
 or :after-focused, after the focused window in its container (:last when
 nothing is focused).")

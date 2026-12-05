@@ -13,10 +13,11 @@
     (:top (and (eq axis :vertical) :previous))
     (:bottom (and (eq axis :vertical) :next))))
 
-(defun side-order (rule side)
+(defun side-direction (rule side)
   "Which neighbour SIDE means in a container of RULE: along its axis, as
 AXIS-STEP says; for a rule with no axis, :next for :right and :bottom and
-:previous for :left and :top."
+:previous for :left and :top. Answers in TOWARD's vocabulary, :next or
+:previous."
   (let ((axis (rule-axis rule)))
     (if axis
         (axis-step axis side)

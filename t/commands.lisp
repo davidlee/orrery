@@ -308,7 +308,7 @@ different tree.")
   (is-command-noop (named-form :flat-row) 'b 'move-down)
   (is-command-noop (named-form :column-in-row) 'b 'move-up))
 
-;;; move: the invoking seat's history and *entry-position*
+;;; move: the invoking seat's history and *entry-policy*
 
 (defparameter *entry-form* '(share-h () a (share-v () b c d) e)
   "A tree that moving a to the right sends into the column b c d.")
@@ -322,20 +322,20 @@ bound to INVOKING, in a WM with SEATS."
 
 (test move-enters-a-container-after-its-recent-child
   (let ((seat (make-focused-seat :one 'a 'c))
-        (*entry-position* :after-recent))
+        (*entry-policy* :after-recent))
     (is (equal '(share-h () (share-v () b c a d) e)
                (entry-form-after (list seat) nil 'move-right)))))
 
-(test move-enters-a-container-at-the-end-when-the-entry-position-is-last
+(test move-enters-a-container-at-the-end-when-the-entry-policy-is-last
   (let ((seat (make-focused-seat :one 'a 'c))
-        (*entry-position* :last))
+        (*entry-policy* :last))
     (is (equal '(share-h () (share-v () b c d a) e)
                (entry-form-after (list seat) nil 'move-right)))))
 
 (test move-takes-the-history-of-the-invoking-seat
   ;; Recent children: primary c, invoking d; the first child is b, the last f.
   (let ((*entry-form* '(share-h () a (share-v () b c d f) e))
-        (*entry-position* :after-recent)
+        (*entry-policy* :after-recent)
         (primary (make-focused-seat :primary 'a 'c))
         (invoking (make-focused-seat :invoking 'a 'd)))
     (is (equal '(share-h () (share-v () b c d a f) e)
@@ -501,7 +501,7 @@ primary seat invokes); check the stored plan is the same object afterwards."
   (let ((wm (make-test-wm :tree *two-overlays*
                           :seats (list (make-focused-seat :primary 'b 'c 'd 'a 'e))
                           :area *plan-area*))
-        (*entry-position* :after-recent))
+        (*entry-policy* :after-recent))
     (run-on-stored-plan wm '(move-right move-right move-right))
     (is (equal '(share-h () (overlay () a c) (overlay () d b e)) (cell-form wm)))
     (is (fresh-visible-p wm 'c) "the source does not show its next most recent tab")

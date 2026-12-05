@@ -161,15 +161,15 @@ plan with it), then destroy its proxies and forget it in every seat."
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
 (defun adopt-window (wm window)
-  "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POSITION* and
+  "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POLICY* and
 the cell's insertion hint put it relative to the primary seat's focus, then give
 that seat the focus on it. The hint is taken, used or not. Sends nothing and
 leaves the window struct alone."
   (let* ((seat (primary-seat wm))
          (cell (current-cell wm))
-         (position (policy-position *new-window-position* (seat-focus seat)
-                                    (take-hint cell))))
-    (edit-tree cell (lambda (tree) (tree-insert tree window position)))
+         (tree-position (policy-position *new-window-policy* (seat-focus seat)
+                                         (take-hint cell))))
+    (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
     (when seat (focus-window seat window))))
 
 (defun adopt-new-windows (wm)

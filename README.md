@@ -93,7 +93,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   (orrery:group side [rule]) group with the neighbour on that side; rule
 ;;     defaults to share-h for :left/:right, share-v for :top/:bottom
 (orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
-;; orrery:*entry-position* sets where a move lands a window in a container it
+;; orrery:*entry-policy* sets where a move lands a window in a container it
 ;; enters across the axis: :after-recent (default) or :last.
 ;; Bind your own at the REPL; a target is a function name or a function.
 (orrery:bind "Super+b" (lambda () (orrery:spawn "foot")))
@@ -292,7 +292,7 @@ code of its own.
   them. Change the tree only through `edit-tree`.
 - `*rules*` lists the rules `cycle-rule` steps through (the first is a new
   cell's root rule). A rule is the symbol; the layout is what its function
-  supplies. `*new-window-position*` is `:after-focused`
+  supplies. `*new-window-policy*` is `:after-focused`
   (default), `:first` or `:last`; a hint from a `split-*` command overrides
   it for the next new window while the hinted window has the primary seat's
   focus; `*resize-step*` (default 1/20) is the share of the container whose
@@ -323,7 +323,7 @@ code of its own.
 | `src/model/keymap.lisp` | immutable keymaps |
 | `src/model/focus-history.lisp` | per-seat most-recently-used focus lists |
 | `src/model/reconcile.lisp` | `binding-operations`: what to create and destroy |
-| `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*style*`, `*new-window-position*` |
+| `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `src/wm/paint.lisp` | paints a chrome item's picture with cairo; no Wayland |
 | `src/wm/chrome.lisp` | applies chrome operations; owns the buffers and the live chrome |
 | `src/wm/wm.lisp` | WM state, `*wm*`, `current-cell`, `fresh-plan`; the manage and render steps |
@@ -332,7 +332,7 @@ code of its own.
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-position*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-policy*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

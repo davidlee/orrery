@@ -47,9 +47,9 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
 
 (defparameter *perturbations*
   `(("rules" "orrery.wm::*rules*" "(reverse old)")
-    ("new-window-position" "orrery.wm::*new-window-position*" ":last")
+    ("new-window-policy" "orrery.wm::*new-window-policy*" ":last")
     ("style" "orrery.wm::*style*" ,*style-form*)
-    ("entry-position" "orrery.commands::*entry-position*" ":last")
+    ("entry-policy" "orrery.commands::*entry-policy*" ":last")
     ("resize-step" "orrery.commands::*resize-step*" "1/10")
     ("minimum-share" "orrery.model::*minimum-share*" "1/10")
     ("cancel-keys" "orrery.wm::*cancel-keys*" "(list (orrery.model:parse-key \"F11\"))")

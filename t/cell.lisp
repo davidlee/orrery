@@ -145,14 +145,14 @@ list led by a rule other than master-stack; its plan starts empty."
 
 (defun adopt-into (form &key seat-focus (policy :after-focused) windows hint)
   "Adopt each of WINDOWS, in order, into a cell holding the tree FORM, with
-*NEW-WINDOW-POSITION* bound to POLICY, the cell's hint set to HINT, a list
+*NEW-WINDOW-POLICY* bound to POLICY, the cell's hint set to HINT, a list
 \(TARGET SIDE), when given, and, when SEAT-FOCUS, one seat focused there.
 Return the tree form, the seat's focus (NIL without a seat), and, when HINT
 was given, the cell's hint afterwards (NIL: it lapsed)."
   (let ((wm (make-test-wm :tree form
                           :seats (and seat-focus (list (make-seat :seat)))
                           :focus (and seat-focus (list seat-focus))))
-        (*new-window-position* policy))
+        (*new-window-policy* policy))
     (when hint
       (apply #'set-hint (current-cell wm) hint))
     (dolist (window windows)
@@ -217,10 +217,10 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
 
 (defun split-wm (form focus split)
   "A WM whose cell holds the tree FORM and whose one seat focuses FOCUS, after
-the command SPLIT (split-down, say) has run. *NEW-WINDOW-POSITION* is bound to
+the command SPLIT (split-down, say) has run. *NEW-WINDOW-POLICY* is bound to
 :AFTER-FOCUSED, as ADOPT-INTO binds its policy, so the test supplies the
 placement the adopts below read."
-  (let ((*new-window-position* :after-focused)
+  (let ((*new-window-policy* :after-focused)
         (wm (make-test-wm :tree form :focus (list focus))))
     (run-command wm split)
     wm))
@@ -228,7 +228,7 @@ placement the adopts below read."
 (defun form-after-adopting (wm window)
   "Adopt WINDOW into WM as a new window under the placement policy ADOPT-INTO
 binds; return the literal for the cell's tree."
-  (let ((*new-window-position* :after-focused))
+  (let ((*new-window-policy* :after-focused))
     (adopt-window wm window)
     (cell-form wm)))
 
@@ -514,7 +514,7 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
 (test adopt-new-windows-keeps-a-window-new-when-adopting-it-fails
   (let* ((window (make-window nil nil))
          (wm (make-test-wm :seats '()))
-         (*new-window-position* :bogus))
+         (*new-window-policy* :bogus))
     (setf (wm-windows wm) (list window))
     (handler-case (orrery.wm::adopt-new-windows wm)
       (error () nil))

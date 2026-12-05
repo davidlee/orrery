@@ -4,20 +4,20 @@
 ;;;; and tree-move. See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ):
-;;;; step and beside answer a position or nil ("not in this container"), entry
-;;;; always a position. Handlers take the move's inputs as &rest/&key and pass
-;;;; them on unread to ENTRY-ANCHOR, the one reader of :history and
-;;;; :entry-position. No handler tests whether a sibling is a container:
-;;;; tree-move enters one when a step names it.
+;;;; step and beside answer a container position or nil ("not in this
+;;;; container"), entry always a container position. Handlers take the move's
+;;;; inputs as &rest/&key and pass them on unread to ENTRY-ANCHOR, the one
+;;;; reader of :history and :entry-policy. No handler tests whether a sibling
+;;;; is a container: tree-move enters one when a step names it.
 
 ;;; Sides and positions
 
-(defun toward (direction anchor)
-  "The position next to ANCHOR towards DIRECTION: (:after ANCHOR) for :next,
-\(:before ANCHOR) for :previous, nil for nil."
+(defun toward (direction child)
+  "The container position next to CHILD towards DIRECTION: (:after CHILD) for
+:next, (:before CHILD) for :previous, nil for nil."
   (ecase direction
-    (:next (list :after anchor))
-    (:previous (list :before anchor))
+    (:next (list :after child))
+    (:previous (list :before child))
     ((nil) nil)))
 
 (defun step-toward (children child direction)
@@ -26,13 +26,13 @@ the far side, or nil at an end or for a nil DIRECTION."
   (let ((sibling (and direction (neighbour children child direction))))
     (and sibling (toward direction sibling))))
 
-(defun entry-anchor (children &key history (entry-position :after-recent)
+(defun entry-anchor (children &key history (entry-policy :after-recent)
                      &allow-other-keys)
   "The child of CHILDREN a newcomer lands after when it enters across an axis,
-or that master-stack's master swaps with. ENTRY-POSITION :after-recent: the
+or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
 child holding the most recently focused window of HISTORY (most recent first),
 else the first child; :last: the last child. Nil when CHILDREN is empty."
-  (ecase entry-position
+  (ecase entry-policy
     (:last (first (last children)))
     (:after-recent (recent-child children history))))
 
@@ -40,10 +40,10 @@ else the first child; :last: the last child. Nil when CHILDREN is empty."
 
 (defun default-step (container child side &rest inputs &key &allow-other-keys)
   "The step handler of a rule without its own: next to the neighbour towards
-SIDE by SIDE-ORDER; nil across the axis or at an end."
+SIDE by SIDE-DIRECTION; nil across the axis or at an end."
   (declare (ignore inputs))
   (step-toward (container-children container) child
-               (side-order (container-rule container) side)))
+               (side-direction (container-rule container) side)))
 
 (defun default-beside (container child side &rest inputs &key &allow-other-keys)
   "The beside handler of a rule without its own: before or after CHILD along
@@ -139,7 +139,7 @@ ancestor whose beside handler has a place towards SIDE. Nil when none has."
 :bottom), normalised once. Its container's step handler moves it among its
 siblings, or into a sibling container; with no step, it climbs to the nearest
 ancestor with a place beside the subtree it left. INPUTS (:history,
-:entry-position) go to the handlers unread. TREE itself when WINDOW is absent
+:entry-policy) go to the handlers unread. TREE itself when WINDOW is absent
 or nothing has a place for it; a type error when WINDOW is nil or :root."
   (check-type window tree-window)
   (let ((lineage (rest (lineage tree window))))

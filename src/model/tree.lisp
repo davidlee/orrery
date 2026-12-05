@@ -47,22 +47,24 @@ The weight belongs to the place in the parent, not to the item."
   "CHILDREN with their member CHILD holding ITEM, at CHILD's weight."
   (substitute (reitem child item) child children))
 
-(defun place-child (children new position)
-  "CHILDREN with NEW, not a member, placed at POSITION: :first or :last, or
-\(:before C) or (:after C) next to the member C."
-  (let ((index (if (atom position)
-                   (ecase position (:first 0) (:last (length children)))
-                   (destructuring-bind (side anchor) position
-                     (+ (position anchor children)
+(defun place-child (children new container-position)
+  "CHILDREN with NEW, not a member, placed at CONTAINER-POSITION: :first or
+:last, or (:before C) or (:after C) next to the member C."
+  (let ((index (if (atom container-position)
+                   (ecase container-position
+                     (:first 0) (:last (length children)))
+                   (destructuring-bind (side sibling) container-position
+                     (+ (position sibling children)
                         (ecase side (:before 0) (:after 1)))))))
     (append (subseq children 0 index) (list new) (nthcdr index children))))
 
-(defun move-child (children child position)
-  "CHILDREN with CHILD, a member, moved to POSITION: a position of PLACE-CHILD,
-or (:swap C) to exchange places with the member C. CHILD keeps its weight."
-  (if (and (consp position) (eq (first position) :swap))
-      (swap-members children child (second position))
-      (place-child (remove child children) child position)))
+(defun move-child (children child container-position)
+  "CHILDREN with CHILD, a member, moved to CONTAINER-POSITION: a container
+position PLACE-CHILD takes, or (:swap C) to exchange places with the member C.
+CHILD keeps its weight."
+  (if (and (consp container-position) (eq (first container-position) :swap))
+      (swap-members children child (second container-position))
+      (place-child (remove child children) child container-position)))
 
 (defun swap-position (children child direction)
   "The position that exchanges CHILD with its DIRECTION neighbour in CHILDREN,
@@ -175,17 +177,19 @@ error otherwise), with FN taking that container and WINDOW's child in it."
                     (funcall fn container
                              (find-child (container-children container) window)))))
 
-(defun move-window (tree window position-fn)
-  "TREE with WINDOW's child moved within its container to the position
-POSITION-FN gives from the children and that child; unchanged when it gives
-nil."
+(defun reorder-window (tree window container-position-fn)
+  "TREE with WINDOW's child moved within its container to the container
+position CONTAINER-POSITION-FN gives from the children and that child;
+unchanged when it gives nil."
   (edit-holder tree window
                (lambda (container child)
                  (let* ((children (container-children container))
-                        (position (funcall position-fn children child)))
-                   (if position
-                       (replace-children container
-                                         (move-child children child position))
+                        (container-position
+                         (funcall container-position-fn children child)))
+                   (if container-position
+                       (replace-children
+                        container
+                        (move-child children child container-position))
                        container)))))
 
 ;;; Edits
@@ -203,48 +207,52 @@ lapses."
           ((:first :last) policy)
           (:after-focused (if focused (list :after focused) :last))))))
 
-(defun group-children (children anchor members rule)
-  "CHILDREN with their member ANCHOR replaced by a child holding a container of
-RULE over MEMBERS, in order, and the other members of CHILDREN removed. ANCHOR
-is one of MEMBERS and one of CHILDREN. The group takes the summed weight of the
-siblings (the members that were in CHILDREN). Inside, siblings keep their weights when there are two or more;
-every other member has weight 1. The group has no params."
-  (let* ((siblings (remove-if-not (lambda (entry) (member entry children))
-                                  members))
-         (inside (mapcar (lambda (entry)
-                           (if (and (rest siblings) (member entry siblings))
-                               entry
-                               (child (child-item entry))))
-                         members))
+(defun group-children (children anchor-child member-children rule)
+  "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
+container of RULE over MEMBER-CHILDREN, in order, and the other member children
+of CHILDREN removed. ANCHOR-CHILD is one of MEMBER-CHILDREN and one of
+CHILDREN. The group takes the summed weight of the siblings (the member
+children that were in CHILDREN). Inside, siblings keep their weights when
+there are two or more; every other member has weight 1. The group has no
+params."
+  (let* ((siblings (remove-if-not (lambda (member-child)
+                                    (member member-child children))
+                                  member-children))
+         (inside (mapcar (lambda (member-child)
+                           (if (and (rest siblings)
+                                    (member member-child siblings))
+                               member-child
+                               (child (child-item member-child))))
+                         member-children))
          (group (child (container rule :children inside)
                        (reduce #'+ siblings :key #'child-weight))))
-    (loop for entry in children
-          if (eq entry anchor) collect group
-          else unless (member entry siblings) collect entry)))
+    (loop for candidate in children
+          if (eq candidate anchor-child) collect group
+          else unless (member candidate siblings) collect candidate)))
 
-(defun resolve-position (tree position)
-  "POSITION as tree-insert places by it in TREE: (:before OTHER), (:after
+(defun resolve-position (tree tree-position)
+  "TREE-POSITION as TREE-INSERT places by it in TREE: (:before OTHER), (:after
 OTHER) or (:beside OTHER SIDE) becomes :last when OTHER is not in TREE; any
-other POSITION is itself."
-  (if (and (consp position) (not (lineage tree (second position))))
+other TREE-POSITION is itself."
+  (if (and (consp tree-position) (not (lineage tree (second tree-position))))
       :last
-      position))
+      tree-position))
 
-(defun tree-insert (tree window position)
-  "TREE with WINDOW, a TREE-WINDOW, added with weight 1 at POSITION: :first or
-:last in the root, or (:before other) or (:after other) in the container
+(defun tree-insert (tree window tree-position)
+  "TREE with WINDOW, a TREE-WINDOW, added with weight 1 at TREE-POSITION: :first
+or :last in the root, or (:before other) or (:after other) in the container
 holding OTHER (:last if OTHER is absent); or (:beside target side), where the
-beside handler of the target's container gives a position, or nil, and then
-WINDOW and the target are grouped on SIDE (see GROUP-CHILDREN). Unchanged when
-WINDOW is already in TREE."
+beside handler of the target's container gives a container position, or nil,
+and then WINDOW and the target are grouped on SIDE (see GROUP-CHILDREN).
+Unchanged when WINDOW is already in TREE."
   (check-type window tree-window)
-  (let* ((resolved (resolve-position tree position))
+  (let* ((resolved (resolve-position tree tree-position))
          (other (and (consp resolved) (second resolved)))
          (new (child window)))
-    (labels ((insert-at (container position)
+    (labels ((insert-at (container container-position)
                (replace-children container
                                  (place-child (container-children container)
-                                              new position)))
+                                              new container-position)))
              (insert-beside (container anchor side)
                (let ((place (funcall (rule-handler (container-rule container) :beside)
                                      container anchor side)))
@@ -336,18 +344,18 @@ change nothing (see ALREADY-GROUPED-P)."
 (defun tree-swap (tree window direction)
   "TREE with WINDOW exchanged with its :next or :previous sibling, each keeping
 its weight. Unchanged at the end of the container; there is no wrap."
-  (move-window tree window
-               (lambda (children child)
-                 (swap-position children child direction))))
+  (reorder-window tree window
+                  (lambda (children child)
+                    (swap-position children child direction))))
 
 (defun tree-promote (tree window)
   "TREE with WINDOW moved to first place in its container. The first child
 swaps with the second instead, so promoting twice toggles the top two."
-  (move-window tree window
-               (lambda (children child)
-                 (if (eq child (first children))
-                     (swap-position children child :next)
-                     :first))))
+  (reorder-window tree window
+                  (lambda (children child)
+                    (if (eq child (first children))
+                        (swap-position children child :next)
+                        :first))))
 
 (defun tree-set-rule (tree target rule)
   "TREE with RULE, a symbol (a type error otherwise), as the rule of the
