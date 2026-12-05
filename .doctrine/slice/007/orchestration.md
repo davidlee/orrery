@@ -161,3 +161,19 @@ logs its reason.
   survivor now killed by a new test; chrome-key-edge survives (no caller,
   inq-12) — reported for the human. C6 carry-over fixed (run-steps passes its
   root to make-test-wm). One Sonnet spawn (probe); pi ≈ $0.03. Next: /audit SL-007.
+
+## Morning report (seat, 2026-12-05)
+
+All 11 phases completed; halted before audit. Next: `/audit SL-007`.
+Final host gate: `just gate` 3145 checks, 0 warnings; `just integration`
+419; `just style-independence` pass; perturbation 11/11; isolation 33/33;
+`verify-vt` 33/33. No consult point or halt rule fired.
+
+Open for the human: `chrome-key-edge` has no caller and survives the
+mutation probe — (a) keep as accepted (inq-12), (b) delete at reconcile
+(departs from the locked design / DEC-042 wording), (c) a direct reader
+test (pins shape). C7 recommends (a) or (b).
+
+Claude spawns: Sonnet ×6 (C2 style plumbing + driver; C4 PHASE-06/07
+refactor; C5 PHASE-09 multi-file key change; C6 PHASE-10 spec+impl and an
+independent oracle review; C7 mutation probe). No Opus. pi ≈ $0.59 total.
