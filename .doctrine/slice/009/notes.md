@@ -50,7 +50,9 @@ Seat: /super-orchestrator, 2026-12-05. Charters per `orchestration.md` (C1 PHASE
 - **Other writers' dirty paths at start** (not the slice's; never commit, edit or revert): `src/commands/commands.lisp`; `.doctrine/slice/008/*`; `.doctrine/slice/010/*`; `.doctrine/review/031`, `036`, `037`, `040`, `041*`; `.doctrine/observations/records/*`; memory records.
 - **Operator inputs**: none needed.
 - **User constraints**: pi for directed implementation; Sonnet for tests transcribed from the design and for ledger bookkeeping. Cite file and function, never a line. PHASE-04/EX-12 (VH-1) is the human's: record it as pending. No /audit.
+- **PHASE-01 done** (C1, code b7f57120): `just test` 3362 checks (+15), `just lint` 0 warnings, `just integration` 437, `just style-independence` pass (VA-2). verify-vt VT-1..VT-4 PASS. VA-1: no `mint-id` in src/ or t/; `+id-alphabet+` and `nanoid` diff-identical to the workspace file (the four nanoid tests too); orrery.model exports make-minter, nanoid, +id-alphabet+; asd lists ids before tree; negative control (minter returning the generator's value unchecked) fails `minter-skips-ids-it-has-issued`, re-run by the orchestrator. pi `implement` one run, 36 requests, ~$0.02, no misses.
 
 ## Autonomy log
 
 (phase · what · why · tier: decided / deferred / escalated)
+- PHASE-01 · dropped "See design § The minter." from the src/model/ids.lisp header that pi added · code should not cite a slice-local design section · decided
