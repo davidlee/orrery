@@ -176,14 +176,14 @@ that forgets x or y.")
         :containers (mapcar #'container-entry-form (plan-containers plan))
         :style (plan-style plan)))
 
-(defun container-entry-from-form (form)
+(defun container-entry-from-form (form id)
   "The container entry of the container form FORM, over a fresh empty container
-of its rule; the active child is a child of weight 1."
+of its rule with ID; the active child is a child of weight 1."
   (destructuring-bind (rule x y width height &rest flags) form
     (let* ((options (remove :hidden flags))
            (reserve (getf options :reserve)))
       (make-container-entry
-       :container (container rule)
+       :container (container rule :id id)
        :rect (rect x y width height)
        :reserve (and reserve (apply #'rect reserve))
        :visible-p (not (member :hidden flags))
@@ -192,13 +192,16 @@ of its rule; the active child is a child of weight 1."
 (defun plan-from-literal (form)
   "A plan from the literal FORM, window-only or full: the inverse of
 PLAN-LITERAL, so operations tests need no evaluation. A part the literal leaves
-out is empty (the style nil)."
+out is empty (the style nil). The container of the n-th container entry has the
+id n, from 1."
   (destructuring-bind (&key windows containers style)
       (if (full-literal-p form) form (list :windows form))
     (make-plan
      :windows (loop for (window x y width height hidden) in windows
                     collect (cons window (placement (rect x y width height) (null hidden))))
-     :containers (mapcar #'container-entry-from-form containers)
+     :containers (loop for container-form in containers
+                       for id from 1
+                       collect (container-entry-from-form container-form id))
      :style style)))
 
 (defun plan-difference (expected-form actual-form)

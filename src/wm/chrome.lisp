@@ -340,16 +340,12 @@ handler: one that fails, its cleanup included, warns and the next proceeds."
           (warn "orrery: chrome operation ~S on ~S failed: ~A"
                 kind (operation-key kind argument) condition))))))
 
-(defun raise-screen-chrome (wm)
-  "Place every live tab bar on top, in ascending ordinal, then every live
-selection outline strip: the outline above every window and bar."
-  (let ((bars '()) (strips '()))
-    (loop for key being the hash-keys of (wm-chrome wm)
-            using (hash-value chrome-surface)
-          do (case (chrome-key-kind key)
-               (:bar (push (cons (chrome-key-ordinal key) chrome-surface) bars))
-               (:selection (push chrome-surface strips))))
-    (flet ((on-top (chrome-surface)
-             (river-node-v1-place-top (chrome-surface-node chrome-surface))))
-      (mapc #'on-top (mapcar #'cdr (sort bars #'< :key #'car)))
-      (mapc #'on-top strips))))
+(defun raise-screen-chrome (wm desired)
+  "Place the live surface of each item of DESIRED, the desired chrome, that
+has a :screen origin on top, in order: tab bars, then the selection outline,
+above every window. An item with no live surface is skipped."
+  (dolist (item desired)
+    (when (eq :screen (first (chrome-item-origin item)))
+      (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome wm))))
+        (when chrome-surface
+          (river-node-v1-place-top (chrome-surface-node chrome-surface)))))))

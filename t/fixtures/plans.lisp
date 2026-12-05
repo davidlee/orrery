@@ -3,8 +3,9 @@
 (in-package #:orrery/tests)
 
 (defun evaluated-plan (form &key history (area *tile*) (style (make-style)))
-  "The plan EVALUATE builds from the tree literal FORM in AREA, with STYLE."
-  (evaluate (tree-of form) area history style))
+  "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
+literal that is stamped first, so its containers have ids."
+  (evaluate (if (container-p form) form (stamped form)) area history style))
 
 (defparameter *wide-area* (rect 0 0 1000 600)
   "The area of the leaf step's worked case.")

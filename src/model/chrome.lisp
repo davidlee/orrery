@@ -7,13 +7,14 @@
 
 (defstruct (chrome-item (:copier nil))
   "One piece of chrome as a plain value. KEY identifies it across plans, built
-by RING-KEY, BAR-KEY or SELECTION-KEY. ORIGIN is where it sits: (:window
-window dx dy) relative to its window's client, the client being the window as
-sized by the client itself, or (:screen x y). WIDTH and HEIGHT are its
-planned size. PICTURE is the list of its drawing steps in item coordinates,
-painted in order: (:fill x y width height colour), and (:text string x y
-width height colour family size), STRING on one line from the left of its
-rect, centred vertically and clipped to it. Colours are integers #xRRGGBBAA."
+by RING-KEY, BAR-KEY (from the id of the bar's container) or SELECTION-KEY.
+ORIGIN is where it sits: (:window window dx dy) relative to its window's
+client, the client being the window as sized by the client itself, or
+(:screen x y). WIDTH and HEIGHT are its planned size. PICTURE is the list of
+its drawing steps in item coordinates, painted in order: (:fill x y width
+height colour), and (:text string x y width height colour family size),
+STRING on one line from the left of its rect, centred vertically and clipped
+to it. Colours are integers #xRRGGBBAA."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
@@ -26,9 +27,11 @@ rect, centred vertically and clipped to it. Colours are integers #xRRGGBBAA."
   "The key of WINDOW's ring strip on EDGE, one of :top :bottom :left :right."
   (list :ring window edge))
 
-(defun bar-key (n)
-  "The key of the Nth tab bar returned."
-  (list :bar n))
+(defun bar-key (id)
+  "The chrome key of the tab bar of the container with ID. An error for nil:
+a bar belongs to a container of a stamped tree."
+  (check-type id (not null))
+  (list :bar id))
 
 (defun selection-key (edge)
   "The key of the selection outline's strip on EDGE, one of :top :bottom :left
@@ -41,10 +44,6 @@ rect, centred vertically and clipped to it. Colours are integers #xRRGGBBAA."
 
 (defun chrome-key-window (key)
   "The window of the ring key KEY."
-  (second key))
-
-(defun chrome-key-ordinal (key)
-  "The ordinal N of the bar key KEY."
   (second key))
 
 ;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
@@ -390,13 +389,14 @@ inside the tab area, the bar inside its rings; a bar with none has no tabs."
                                       (tab-colours child entry style focused-p)
                                       style)))))))
 
-(defun bar-item (n bar plan label-of focused)
-  "The chrome item of the placed bar BAR of PLAN, the Nth bar returned."
-  (let ((focused-p (inside-p focused (container-entry-container
-                                      (placed-bar-entry bar)))))
+(defun bar-item (bar plan label-of focused)
+  "The chrome item of the placed bar BAR of PLAN, keyed by the id of the bar's
+container."
+  (let* ((container (container-entry-container (placed-bar-entry bar)))
+         (focused-p (inside-p focused container)))
     (destructuring-bind (x y width height) (placed-bar-box bar)
       (make-chrome-item
-       :key (bar-key n)
+       :key (bar-key (container-id container))
        :origin (list :screen x y)
        :width width :height height
        :picture (append (bar-ring-fills bar (plan-style plan) focused-p)
@@ -461,13 +461,12 @@ when it holds N other windows, or \"\" when it has none."
 ;;; Desired chrome
 
 (defun tab-bars (plan label-of focused bars)
-  "The tab bars of PLAN as chrome items keyed by BAR-KEY, in container-entry
-order: one per placed bar in BARS, the visible container entries with a
-reserve with area. LABEL-OF maps a window to its label; FOCUSED is the focused
-window or nil. The style is the plan's."
+  "The tab bars of PLAN as chrome items keyed by the id of their container, in
+container-entry order: one per placed bar in BARS, the visible container
+entries with a reserve with area. LABEL-OF maps a window to its label; FOCUSED
+is the focused window or nil. The style is the plan's."
   (loop for bar in bars
-        for n from 0
-        collect (bar-item n bar plan label-of focused)))
+        collect (bar-item bar plan label-of focused)))
 
 (defun desired-chrome (plan size-of label-of focused selected)
   "The chrome PLAN asks for: its ring strips, then its tab bars, then the

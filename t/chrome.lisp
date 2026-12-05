@@ -12,6 +12,14 @@
 [:hidden])."
   (plan-from-literal (list :windows entries :style style)))
 
+(test plan-from-literal-gives-the-nth-container-entry-the-id-n
+  (let ((plan (plan-from-literal '(:containers ((overlay 0 0 10 10 :active a)
+                                                (share-h 0 0 10 10 :active b)
+                                                (tabbed 0 0 10 10 :active c))))))
+    (is (equal '(1 2 3) (mapcar (lambda (entry)
+                                  (container-id (container-entry-container entry)))
+                                (plan-containers plan))))))
+
 (defun chrome-of-kind (kind items)
   "The ITEMS whose key is of KIND, :ring or :bar."
   (remove-if-not (lambda (item)
@@ -353,6 +361,23 @@ transparent unfocused."
   (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
                                        focused nil)))
 
+(defun bar-keys (plan)
+  "The chrome keys of the tab bars of PLAN, in plan order."
+  (mapcar #'chrome-item-key (bars-of plan)))
+
+(defun container-ids (plan)
+  "The id of the container of each container entry of PLAN, in plan order."
+  (mapcar (lambda (entry) (container-id (container-entry-container entry)))
+          (plan-containers plan)))
+
+(defun edited-trees (form edit)
+  "(values TREE EDITED): the stamped tree of the literal FORM, and EDIT, a
+function of the tree, applied to it and stamped with the same minter, as a cell
+does."
+  (let* ((mint (counting-minter))
+         (tree (stamped form mint)))
+    (values tree (stamp-ids (funcall edit tree) mint))))
+
 (defun bar-picture (plan n &key focused)
   "The picture of the Nth tab bar of PLAN."
   (chrome-item-picture (nth n (bars-of plan :focused focused))))
@@ -409,7 +434,7 @@ in COLUMN."
     ;; [492 984), offset 3; y 3 to 22, 19 high. Tab 1 begins with a separator
     ;; x 495; its rect x 496, 491 wide. Text rects: inset 5 each side.
     (is-chrome
-     '(((:bar 0) (:screen 5 5) 990 22
+     '(((:bar 1) (:screen 5 5) 990 22
         ((:fill 0 0 990 2 #xa2a2a2ff) (:fill 0 2 2 20 #xa2a2a2ff)
          (:fill 988 2 2 20 #xa2a2a2ff)
          (:fill 2 2 986 1 #xa1a1a1ff) (:fill 2 3 1 19 #xa1a1a1ff)
@@ -494,7 +519,7 @@ in COLUMN."
     ;; ring 1 run at y 0 (e - c = 0), its columns from y 1 (19 high); tabs
     ;; from y R - c = 1, 19 high.
     (is-chrome
-     '(((:bar 0) (:screen 5 5) 990 22
+     '(((:bar 1) (:screen 5 5) 990 22
         ((:fill 0 0 990 2 #xa2a2a2ff) (:fill 0 2 2 20 #xa2a2a2ff)
          (:fill 988 2 2 20 #xa2a2a2ff)
          (:fill 2 2 986 1 #xa1a1a1ff) (:fill 2 3 1 19 #xa1a1a1ff)
@@ -503,7 +528,7 @@ in COLUMN."
          (:text "title of a +1" 8 3 482 19 #x0000b0ff "Sans" 10)
          (:fill 495 3 1 19 #xa1a1a1ff) (:fill 496 3 491 19 #xfa0000ff)
          (:text "title of c +1" 501 3 481 19 #xfb0000ff "Sans" 10)))
-       ((:bar 1) (:screen 5 27) 990 20
+       ((:bar 3) (:screen 5 27) 990 20
         ((:fill 0 0 2 20 #xa2a2a2ff) (:fill 988 0 2 20 #xa2a2a2ff)
          (:fill 2 0 986 1 #xa1a1a1ff) (:fill 2 1 1 19 #xa1a1a1ff)
          (:fill 987 1 1 19 #xa1a1a1ff)
@@ -536,7 +561,7 @@ in COLUMN."
     (is (equal '(nil (0 0 500 20) nil) (reserve-form plan)))
     (is (equal '(505 25 490 570) (border-box-form plan 'c style)))
     (is (equal '(5 25 490 570) (border-box-form plan 'a style)))
-    (is (equal '(((:bar 0) (:screen 5 5) 490 22)) (chrome-geometry
+    (is (equal '(((:bar 2) (:screen 5 5) 490 22)) (chrome-geometry
                                                    (bars-of plan))))
     (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
@@ -582,7 +607,7 @@ in COLUMN."
                                          ((tabbed () b c) 999)))
                             :history '(b) :style style)))
     (is-chrome
-     '(((:bar 1) (:screen 5 27) 990 21
+     '(((:bar 3) (:screen 5 27) 990 21
         ((:fill 0 0 990 1 #x222222ff) (:fill 0 1 2 20 #x222222ff)
          (:fill 988 1 2 20 #x222222ff)
          (:fill 2 1 986 1 #x111111ff) (:fill 2 2 1 19 #x111111ff)
@@ -601,8 +626,8 @@ in COLUMN."
   ;; intact, 490 x 2 (unfocused).
   (let ((plan (barred-plan '(share-h () (tabbed () a)
                              (share-v () (x 1) ((tabbed () c) 29))))))
-    (is (equal '(((:bar 0) (:screen 5 5) 490 22)
-                 ((:bar 1) (:screen 505 25) 490 22))
+    (is (equal '(((:bar 2) (:screen 5 5) 490 22)
+                 ((:bar 4) (:screen 505 25) 490 22))
                (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 0 0 490 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
                  (:fill 488 2 2 20 #x222222ff))
@@ -624,7 +649,7 @@ in COLUMN."
     (is (equal '(nil (0 0 1000 20)) (reserve-form plan)))
     (is (equal '(5 25 990 570) (border-box-form plan 'c style)))
     (is-chrome
-     '(((:bar 0) (:screen 5 5) 990 10
+     '(((:bar 2) (:screen 5 5) 990 10
         ((:fill 0 0 990 2 #x222222ff) (:fill 0 2 2 8 #x222222ff)
          (:fill 988 2 2 8 #x222222ff)
          (:fill 2 2 986 1 #x111111ff) (:fill 2 3 1 7 #x111111ff)
@@ -645,31 +670,64 @@ in COLUMN."
                                   :style (barred-style :bar-height 0)))))
   (is (null (bars-of (barred-plan '(tabbed (:bar-height 0) a b))))))
 
-(test no-bar-for-a-hidden-container-and-ordinals-skip-it
-  ;; overlay (no reserve) over two tabbed containers, each with the reserve
-  ;; (0 0 1000 20); with the history c only the second is visible, and it is
-  ;; bar 0 although the hidden one comes first in the container entries.
-  (let ((form '(overlay () (tabbed () a b) (tabbed () c d))))
-    (let ((plan (barred-plan form :history '(c))))
-      (is (equal '(t nil t) (mapcar #'container-entry-visible-p
-                                    (plan-containers plan))))
-      (is (equal '(nil (0 0 1000 20) (0 0 1000 20)) (reserve-form plan)))
-      (is (equal '(((:bar 0) (:screen 5 5) 990 22)) (chrome-geometry
-                                                     (bars-of plan))))
-      (is (equal '("title of c" "title of d") (tab-texts plan 0))))
-    ;; by default the first child is active: its bar is bar 0
-    (is (equal '("title of a" "title of b")
-               (tab-texts (barred-plan form) 0)))))
+(test a-bars-key-is-bar-and-the-id-of-its-container
+  (let* ((plan (barred-plan '(share-h () a (tabbed () b c))))
+         (tabbed (container-entry-container (second (plan-containers plan)))))
+    (is (container-id tabbed))
+    (is (equal (list (list :bar (container-id tabbed))) (bar-keys plan)))))
 
-(test bar-ordinals-follow-the-container-entries
+(test bar-key-signals-on-nil-and-gives-bar-and-the-id-otherwise
+  (signals type-error (orrery.model::bar-key nil))
+  (is (equal '(:bar "k7") (orrery.model::bar-key "k7"))))
+
+(test no-bar-for-a-hidden-container-and-the-visible-ones-key-is-its-id
+  ;; overlay (no reserve) over two tabbed containers, each with the reserve
+  ;; (0 0 1000 20); with the history c only the second is visible. The hidden
+  ;; one comes first in the container entries and has no bar.
+  (let* ((form '(overlay () (tabbed () a b) (tabbed () c d)))
+         (tree (stamped form))
+         (plan (barred-plan tree :history '(c)))
+         (entries (plan-containers plan)))
+    (is (equal '(t nil t) (mapcar #'container-entry-visible-p entries)))
+    (is (equal '(nil (0 0 1000 20) (0 0 1000 20)) (reserve-form plan)))
+    (is (equal (list (list :bar (third (container-ids plan)))) (bar-keys plan)))
+    (is (equal '(((:bar 3) (:screen 5 5) 990 22))
+               (chrome-geometry (bars-of plan))))
+    (is (equal '("title of c" "title of d") (tab-texts plan 0)))
+    ;; by default the first child is active: its bar is the first one's
+    (is (equal '("title of a" "title of b")
+               (tab-texts (barred-plan tree) 0)))
+    (is (equal '((:bar 2)) (bar-keys (barred-plan tree))))))
+
+(test bar-keys-are-the-ids-of-the-containers-with-a-bar-in-entry-order
   ;; two sibling tabbed panes (0 0 500 600) and (500 0 500 600): bars x 5-495
   ;; and x 505-995
   (let ((plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d)))))
-    (is (equal '(((:bar 0) (:screen 5 5) 490 22)
-                 ((:bar 1) (:screen 505 5) 490 22))
+    (is (equal (mapcar (lambda (id) (list :bar id)) (rest (container-ids plan)))
+               (bar-keys plan)))
+    (is (equal '(((:bar 2) (:screen 5 5) 490 22)
+                 ((:bar 3) (:screen 505 5) 490 22))
                (chrome-geometry (bars-of plan))))
     (is (equal '("title of a" "title of b") (tab-texts plan 0)))
     (is (equal '("title of c" "title of d") (tab-texts plan 1)))))
+
+(test an-edit-that-keeps-a-tabbed-container-keeps-its-bars-key
+  (multiple-value-bind (tree edited)
+      (edited-trees '(share-h () a (tabbed () b c) d)
+                    (lambda (tree) (tree-insert tree 'e '(:after b))))
+    (is (not (eq tree edited)))
+    (is (equal '((:bar 2)) (bar-keys (barred-plan tree))))
+    (is (equal '((:bar 2)) (bar-keys (barred-plan edited))))))
+
+(test grouping-makes-one-new-bar-key-and-changes-no-other
+  (multiple-value-bind (tree edited)
+      (edited-trees '(share-h () a (tabbed () b c) (tabbed () d e))
+                    (lambda (tree) (tree-group tree 'a '(a) 'tabbed)))
+    (let ((before (bar-keys (barred-plan tree)))
+          (after (bar-keys (barred-plan edited))))
+      (is (= 2 (length before)))
+      (is (subsetp before after :test #'equal))
+      (is (= 1 (length (set-difference after before :test #'equal)))))))
 
 ;;; Tabs: spans, separators, states, labels
 
@@ -681,7 +739,7 @@ in COLUMN."
   ;; label still has its text step. Size 13: inset 6, so x 9, 985 - 12 = 973.
   (let ((plan (barred-plan '(tabbed () a) :area *odd-area*
                                           :style (barred-style :font-size 13))))
-    (is (equal '(((:bar 0) (:screen 5 5) 991 22))
+    (is (equal '(((:bar 1) (:screen 5 5) 991 22))
                (chrome-geometry (bars-of plan :label-of (constantly "")))))
     (is (equal '((:fill 3 3 985 19 #x00a000ff)
                  (:text "" 9 3 973 19 #x00b000ff "Sans" 13))
@@ -782,7 +840,7 @@ in COLUMN."
   ;; 6 x 2 and columns from y 2 at x 0 and 4; ring 1 (e 2, w 1) run x 2, y 2, 6
   ;; - 4 = 2 wide; columns from y 3 (19 high) at x 2 and 6 - 3 = 3.
   (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 16 600))))
-    (is (equal '(((:bar 0) (:screen 5 5) 6 22))
+    (is (equal '(((:bar 1) (:screen 5 5) 6 22))
                (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 0 0 6 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
                  (:fill 4 2 2 20 #x222222ff)
@@ -800,7 +858,7 @@ in COLUMN."
                            :style (barred-style
                                    :rings '((3 #xa1a1a1ff #x111111ff)
                                             (2 #xa2a2a2ff #x222222ff))))))
-    (is (equal '(((:bar 0) (:screen 5 5) 13 22))
+    (is (equal '(((:bar 1) (:screen 5 5) 13 22))
                (chrome-geometry (bars-of plan))))
     (is (equal '((:fill 5 5 1 17 #x00a000ff) (:fill 6 5 2 17 #x111111ff))
                (tab-steps plan)))))
@@ -858,7 +916,7 @@ in COLUMN."
     (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left) (:ring a :right)
                  (:ring b :top) (:ring b :bottom) (:ring b :left) (:ring b :right)
                  (:ring c :top) (:ring c :bottom) (:ring c :left) (:ring c :right)
-                 (:bar 0))
+                 (:bar 1))
                (mapcar #'chrome-item-key chrome)))))
 
 (test desired-chrome-of-the-empty-plan-is-nothing
@@ -889,7 +947,7 @@ in COLUMN."
     (is (equal '((:selection :top) (:selection :bottom) (:selection :left)
                  (:selection :right))
                (mapcar #'chrome-item-key (last with 4))))
-    (is (equal '((:bar 0)) (mapcar #'chrome-item-key
+    (is (equal '((:bar 1)) (mapcar #'chrome-item-key
                                    (chrome-of-kind :bar with))))
     (is (null (chrome-of-kind :selection without)))))
 
@@ -1171,7 +1229,7 @@ in COLUMN."
          (after (chrome-of (barred-plan form :history '(b) :style style)
                            :focused 'b)))
     (is (equal (append (strip-keys 'a) (strip-keys 'b)
-                       '((:draw (:bar 0)) (:draw (:bar 1))))
+                       '((:draw (:bar 2)) (:draw (:bar 3))))
                (operation-keys (chrome-operations before after))))))
 
 (test a-tab-switch-draws-its-bar-and-two-windows-strips-only
@@ -1186,7 +1244,7 @@ in COLUMN."
          (after (chrome-of (barred-plan form :history '(b) :style style)
                            :focused 'b))
          (operations (chrome-operations before after)))
-    (is (equal (append (strip-keys 'a) (strip-keys 'b) '((:draw (:bar 0))))
+    (is (equal (append (strip-keys 'a) (strip-keys 'b) '((:draw (:bar 1))))
                (operation-keys operations)))
     (is (notany (lambda (operation) (member (first operation)
                                             '(:create :destroy)))
@@ -1215,9 +1273,9 @@ in COLUMN."
                                             (if (eq window 'a)
                                                 "renamed"
                                                 (title-of window))))))
-    (is (equal '((:bar 0) (:bar 1))
+    (is (equal '((:bar 1) (:bar 2))
                (mapcar #'chrome-item-key (chrome-of-kind :bar before))))
-    (is (equal '((:draw (:bar 0)) (:draw (:bar 1)))
+    (is (equal '((:draw (:bar 1)) (:draw (:bar 2)))
                (operation-keys (chrome-operations before after))))))
 
 (test a-title-differing-only-in-case-gives-a-draw
@@ -1229,7 +1287,7 @@ in COLUMN."
                                             (if (eq window 'a)
                                                 "Title of a"
                                                 (title-of window))))))
-    (is (equal '((:draw (:bar 0)))
+    (is (equal '((:draw (:bar 1)))
                (operation-keys (chrome-operations before after))))))
 
 (test a-closing-window-destroys-its-four-strips
@@ -1244,35 +1302,75 @@ in COLUMN."
          (after (chrome-of (barred-plan '(tabbed () a c) :history '(a)
                                                          :style style)
                            :focused 'a)))
-    (is (equal (append (strip-keys 'b :destroy) '((:draw (:bar 0))))
+    (is (equal (append (strip-keys 'b :destroy) '((:draw (:bar 1))))
                (operation-keys (chrome-operations before after))))))
 
-(test a-tabbed-container-appearing-first-creates-the-last-bar
-  ;; (share-h () a (tabbed () b c) (tabbed () d e)) has bars 0 (b c) and 1
-  ;; (d e). Wrapping a, (share-h () (tabbed () a) (tabbed () b c) (tabbed ()
-  ;; d e)), puts the new bar first: bars 0 (a), 1 (b c), 2 (d e). Bar 2 is
-  ;; new; bars 0 and 1 are drawn for another container each (origin and
-  ;; label). a's own strips change too, which the design's table leaves out:
-  ;; the new bar takes 20 + 5 from a's rect, so its height falls, a's bottom
-  ;; strip moves (its offset is the rect height) and its left and right
-  ;; strips, as high as the rect, are redrawn; a's top lies on the new bar's
-  ;; seam and gives way to it, so the top strip loses its outer rings and is
-  ;; redrawn. Other windows' rects and strips are unchanged.
-  (let* ((style (barred-style))
-         (before (chrome-of (barred-plan '(share-h () a (tabbed () b c)
-                                           (tabbed () d e))
-                                         :style style)
-                            :focused 'a))
-         (after (chrome-of (barred-plan '(share-h () (tabbed () a)
-                                          (tabbed () b c) (tabbed () d e))
-                                        :style style)
-                           :focused 'a)))
-    (is (equal '((:create (:bar 2))
-                 (:move (:ring a :bottom))
-                 (:draw (:ring a :top)) (:draw (:ring a :left))
-                 (:draw (:ring a :right))
-                 (:draw (:bar 0)) (:draw (:bar 1)))
-               (operation-keys (chrome-operations before after))))))
+(defun chrome-across-edit (form edit &key focused)
+  "(values BEFORE AFTER): the desired chrome of the tree literal FORM and of the
+tree EDIT makes of it (see EDITED-TREES), under the barred style."
+  (multiple-value-bind (tree edited) (edited-trees form edit)
+    (flet ((chrome (tree)
+             (chrome-of (barred-plan tree) :focused focused)))
+      (values (chrome tree) (chrome edited)))))
+
+(defun bar-operation-keys (before after)
+  "The (kind key) pairs of the operations from BEFORE to AFTER, chrome item
+lists, that concern a tab bar."
+  (remove-if-not (lambda (operation)
+                   (eq :bar (chrome-key-kind (second operation))))
+                 (operation-keys (chrome-operations before after))))
+
+(test a-bar-appearing-earlier-in-plan-order-leaves-the-later-bars-alone
+  ;; wrapping a gives a new first bar, id 4; the bars of ids 2 and 3 keep their
+  ;; surfaces and are not redrawn or moved. (a's own strips change: the new bar
+  ;; takes from a's rect.)
+  (multiple-value-bind (before after)
+      (chrome-across-edit '(share-h () a (tabbed () b c) (tabbed () d e))
+                          (lambda (tree) (tree-group tree 'a '(a) 'tabbed))
+                          :focused 'a)
+    (is (equal '((:create (:bar 4))) (bar-operation-keys before after)))))
+
+(test focus-between-two-tabbed-overlay-children-destroys-one-bar-and-creates-one
+  (let* ((tree (stamped '(overlay () (tabbed () a b) (tabbed () c d))))
+         (before (chrome-of (barred-plan tree :history '(a)) :focused 'a))
+         (after (chrome-of (barred-plan tree :history '(c)) :focused 'c)))
+    (is (equal '((:destroy (:bar 2)) (:create (:bar 3)))
+               (bar-operation-keys before after)))))
+
+(test a-plan-evaluated-at-zero-width-has-no-bar-item
+  (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 0 600))))
+    (is (null (bars-of plan)))))
+
+(test an-edit-that-moves-a-bar-between-containers-destroys-and-creates-one-each
+  ;; the bar of container 2 goes and the bar of container 3 comes
+  (multiple-value-bind (before after)
+      (chrome-across-edit '(share-h () (tabbed () a b) (share-v () c d))
+                          (lambda (tree)
+                            (tree-set-rule (tree-set-rule tree 'a 'share-v)
+                                           'c 'tabbed)))
+    (is (= 1 (length (chrome-of-kind :bar before))))
+    (is (= 1 (length (chrome-of-kind :bar after))))
+    (is (equal '((:destroy (:bar 2)) (:create (:bar 3)))
+               (bar-operation-keys before after)))))
+
+(test a-bar-that-loses-its-area-is-destroyed-and-created-when-it-regains-it
+  (let* ((tree (stamped '(tabbed () a b)))
+         (chrome (lambda (area)
+                   (chrome-of (barred-plan tree :area area)))))
+    (let ((full (funcall chrome *wide-area*))
+          (none (funcall chrome (rect 0 0 0 600))))
+      (is (equal '((:destroy (:bar 1))) (bar-operation-keys full none)))
+      (is (equal '((:create (:bar 1))) (bar-operation-keys none full))))))
+
+(test the-same-tree-in-an-area-that-keeps-each-bars-area-keeps-its-keys
+  (let* ((tree (stamped '(share-h () (tabbed () a b) (tabbed () c d))))
+         (small (chrome-of (barred-plan tree :area *wide-area*)))
+         (tall (chrome-of (barred-plan tree :area (rect 0 0 1000 800)))))
+    (is (equal (mapcar #'chrome-item-key (chrome-of-kind :bar small))
+               (mapcar #'chrome-item-key (chrome-of-kind :bar tall))))
+    (is (notany (lambda (operation)
+                  (member (first operation) '(:create :destroy)))
+                (operation-keys (chrome-operations small tall))))))
 
 (test nothing-changed-gives-no-operations
   ;; two plans of the same tree: fresh items, equal parts

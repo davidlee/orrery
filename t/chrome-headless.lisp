@@ -688,9 +688,21 @@ when the live table has none."
   (in-wm (let ((chrome-surface (gethash key (wm-chrome *wm*))))
            (and chrome-surface (funcall reader chrome-surface)))))
 
-(defun bar-buffer-proxy (n)
-  "The wl_buffer proxy the live tab bar (:bar N) shows, or nil."
-  (read-live-chrome (list :bar n)
+(defun root-container-ids ()
+  "The ids of the containers that are children of the current tree's root, in
+order, read on the WM thread. A headless session's WM mints random ids, so a
+test reads them here and writes none as a literal."
+  (loop for child in (container-children (current-tree))
+        for item = (child-item child)
+        when (container-p item) collect (container-id item)))
+
+(defun live-bar-surface (id)
+  "The wl_surface of the live tab bar (:bar ID), or nil."
+  (read-live-chrome (list :bar id) #'chrome-surface-surface))
+
+(defun bar-buffer-proxy (id)
+  "The wl_buffer proxy the live tab bar (:bar ID) shows, or nil."
+  (read-live-chrome (list :bar id)
                (lambda (chrome-surface)
                  (let ((buffer (chrome-surface-buffer chrome-surface)))
                    (and buffer (buffer-proxy buffer))))))
@@ -742,25 +754,26 @@ sent to it after the reap. Over the whole record, every chrome commit in a
 render sequence is synced and every unmapping emit is a null attach."
   (with-chrome-session (leaves)
     (let* ((windows (mapcar #'cdr leaves))
-           (a (leaf 'a leaves)))
+           (a (leaf 'a leaves))
+           (bar (first (root-container-ids))))
       ;; Step 1. Every window has area, hidden tabs too, so each has
       ;; four strips; the tabbed container is the only one with a bar.
-      (let ((expected (append (ring-keys windows) (list (list :bar 0)))))
+      (let ((expected (append (ring-keys windows) (list (list :bar bar)))))
         (is (null (set-exclusive-or expected (desired-chrome-keys) :test #'equal))
             "fixture: the model desires other keys than the literal's")
         (check-live-keys expected leaves))
       ;; Step 2. Focusing c makes the nested container the active tab,
       ;; which redraws the bar.
-      (let ((old (bar-buffer-proxy 0)))
+      (let ((old (bar-buffer-proxy bar)))
         (is-true old "the bar shows no buffer")
         (focus-leaf 'c leaves)
-        (let ((new (bar-buffer-proxy 0)))
+        (let ((new (bar-buffer-proxy bar)))
           (is (and new (not (eq new old))) "the tab switch left the bar's buffer ~S" new))
         (is-true (and old (await-release-of old))
                  "river never released the bar's replaced buffer"))
       ;; A tree edit that removes the tabbed container, so its bar is
       ;; destroyed: unmapped by a null attach.
-      (let ((bar-surface (read-live-chrome (list :bar 0) #'chrome-surface-surface)))
+      (let ((bar-surface (live-bar-surface bar)))
         (is-true bar-surface "the bar has no surface")
         (in-wm-settled (install-tree '(share-h () a b (share-v () c d)) leaves))
         (check-live-keys (ring-keys windows) leaves)
@@ -840,7 +853,8 @@ request record. Focusing c drops the selection: the keys leave the live table
 and each strip is unmapped by a null attach."
   (with-chrome-session (leaves)
     (let* ((windows (mapcar #'cdr leaves))
-           (base (append (ring-keys windows) (list (list :bar 0))))
+           (bar (first (root-container-ids)))
+           (base (append (ring-keys windows) (list (list :bar bar))))
            (with-outline (append base (selection-keys))))
       (check-live-keys base leaves)
       (in-wm-settled (let ((*seat* (current-seat))) (select-parent)))
@@ -851,7 +865,7 @@ and each strip is unmapped by a null attach."
                            collect (read-live-chrome key #'chrome-surface-surface)))
              (strip-nodes (loop for key in (selection-keys)
                                 collect (read-live-chrome key #'chrome-surface-node)))
-             (bar-node (read-live-chrome (list :bar 0) #'chrome-surface-node))
+             (bar-node (read-live-chrome (list :bar bar) #'chrome-surface-node))
              (entries (observed-requests)))
         (is (every #'identity strips) "a selection strip has no surface")
         (is (and bar-node (every #'identity strip-nodes)) "a strip or the bar has no node")
@@ -1081,13 +1095,14 @@ emit is a null attach."
         ;; Step 4. A render recreates the bar on a new surface; a tab switch
         ;; replaces its buffer, which river then releases.
         (in-wm-settled nil)
-        (let ((failed-surface (sixth (fault-mark :bar-redraw-record (observed-requests))))
-              (surface (read-live-chrome (list :bar 0) #'chrome-surface-surface))
-              (buffer (bar-buffer-proxy 0)))
+        (let* ((failed-surface (sixth (fault-mark :bar-redraw-record (observed-requests))))
+               (bar (first (root-container-ids)))
+               (surface (live-bar-surface bar))
+               (buffer (bar-buffer-proxy bar)))
           (is-true buffer "the bar was not created again")
           (is (not (eq surface failed-surface)) "the bar is still on the surface that failed")
           (focus-leaf 'b leaves)
-          (is (not (eq buffer (bar-buffer-proxy 0))) "the tab switch left the bar's buffer")
+          (is (not (eq buffer (bar-buffer-proxy bar))) "the tab switch left the bar's buffer")
           (is-true (and buffer (await-release-of buffer))
                    "river never released the recreated bar's replaced buffer"))
         (let ((entries (observed-requests)))
@@ -1096,3 +1111,27 @@ emit is a null attach."
           (check-syncs-pair-with-commits entries)
           (check-null-attaches entries (removed-surfaces entries)))
         (is-true (wm-alive-p) "river ended the session")))))
+
+;;; Bars are keyed by container id, not by plan order (SL-009 PHASE-04 EX-9):
+;;; a container made earlier in the plan leaves the other bars' surfaces alone.
+
+(test a-bar-keeps-its-surface-when-a-container-is-made-before-it
+  (with-chrome-session (leaves)
+    (in-wm-settled (install-tree '(share-h () c (tabbed () a) (tabbed () b) d) leaves))
+    (destructuring-bind (first second) (root-container-ids)
+      (let ((first-surface (live-bar-surface first))
+            (second-surface (live-bar-surface second)))
+        (is-true (and first-surface second-surface) "an earlier bar has no surface")
+        (in-wm-settled
+          (edit-tree (current-cell)
+                     (lambda (tree)
+                       (tree-group tree (leaf 'c leaves) (list (leaf 'c leaves)) 'tabbed))))
+        (destructuring-bind (new first-again second-again) (root-container-ids)
+          (is (equal (list first second) (list first-again second-again))
+              "the edit changed the earlier containers' ids")
+          (is (eq first-surface (live-bar-surface first)) "the first bar moved to another surface")
+          (is (eq second-surface (live-bar-surface second)) "the second bar moved to another surface")
+          (let ((new-surface (live-bar-surface new)))
+            (is-true new-surface "the new container has no bar")
+            (is (not (member new-surface (list first-surface second-surface)))
+                "the new bar took over an earlier bar's surface")))))))

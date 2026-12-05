@@ -851,18 +851,21 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (contained-p calls) "calls were ~S" calls))
       (release-real-buffers (held-buffer live)))))
 
-(test raise-screen-chrome-places-bars-then-selection-strips-on-top
-  ;; bars in ascending ordinal, then every live strip once; a ring is left
-  ;; alone. The strips' order among themselves is unspecified.
-  (let ((wm (chrome-test-wm)))
-    (loop for (key node) in '(((:bar 2) :bar-2) ((:ring a :left) :ring)
-                              ((:selection :top) :strip-top) ((:bar 0) :bar-0)
-                              ((:selection :left) :strip-left) ((:bar 1) :bar-1))
+(test raise-follows-the-desired-chrome-order
+  ;; rings, then the bars, then the outline strips: the screen items are raised
+  ;; in that order and a ring is left alone. The bars' ids, "m" then "b", sort
+  ;; opposite to plan order, so a raise that sorts by key fails. A bar with no
+  ;; live surface (its create failed) is skipped.
+  (let ((wm (chrome-test-wm))
+        (desired (list (ring-item 'a) (bar-item :n "m") (bar-item :n "lost")
+                       (bar-item :n "b") (selection-item :edge :top)
+                       (selection-item :edge :left))))
+    (loop for (key node) in '(((:ring a :top) :ring) ((:bar "m") :bar-m)
+                              ((:bar "b") :bar-b) ((:selection :top) :strip-top)
+                              ((:selection :left) :strip-left))
           do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
-    (let ((requests (requests-sent *render-requests*
-                                   (lambda () (orrery.wm::raise-screen-chrome wm)))))
-      (is (equal '((:place-top :bar-0) (:place-top :bar-1) (:place-top :bar-2))
-                 (subseq requests 0 3)))
-      (is (equal '((:place-top :strip-left) (:place-top :strip-top))
-                 (sort (copy-list (subseq requests 3)) #'string<
-                       :key (lambda (request) (symbol-name (second request)))))))))
+    (is (equal '((:place-top :bar-m) (:place-top :bar-b)
+                 (:place-top :strip-top) (:place-top :strip-left))
+               (requests-sent *render-requests*
+                              (lambda ()
+                                (orrery.wm::raise-screen-chrome wm desired)))))))

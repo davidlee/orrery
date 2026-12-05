@@ -88,7 +88,7 @@ caller-owned memory, and shared memory."))
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
-   #:chrome-key-window #:chrome-key-ordinal #:desired-chrome #:chrome-operations
+   #:chrome-key-window #:desired-chrome #:chrome-operations
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate

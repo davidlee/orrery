@@ -309,5 +309,6 @@ selection outline on top. The chrome functions are in chrome.lisp."
         (focused (seat-focus (primary-seat wm))))
     (mapc #'send-operation (render-operations plan #'window-size focused))
     (destroy-unmapped-chrome wm)
-    (apply-chrome wm (chrome-operations (live-chrome-items wm) (wm-desired-chrome wm)))
-    (raise-screen-chrome wm)))
+    (let ((desired (wm-desired-chrome wm)))
+      (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))
+      (raise-screen-chrome wm desired))))
