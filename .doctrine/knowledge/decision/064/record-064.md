@@ -1,0 +1,9 @@
+Decided in SL-008 design (inq-1, option A; user assent 2026-12-05).
+
+Each seat stores its selection as a window and a count of levels above it. It resolves to (nth levels (lineage tree window)): level 0 is the window, the root is the last level. select-parent adds one, clamped at the root; select-child subtracts one, floored at 0, so it lowers toward the window. A lineage shorter than the stored level (after a collapse) clamps to the root.
+
+Encapsulation is part of the decision: only the seat slot and one resolver know the representation. Commands, the marker and tree edits see the resolved container; a command resolves the selection inside its edit, against the tree it edits. DEC-020's target type gains no selection form.
+
+Known gap: an edit that adds or removes a container between the window and the selected container shifts the selection by a level. inq-2 (lifetime) and inq-4 (window-level commands) close it.
+
+Moving to a container id later (IMP-029) replaces the slot and the resolver only; the cost of that path is IMP-029 itself.

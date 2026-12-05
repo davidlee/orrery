@@ -1,0 +1,3 @@
+Decided in SL-008 design (inq-10, option 1; user assent 2026-12-05).
+
+SL-008 names the selection concept and shapes its code as anchor, resolver, read-time validity check, policy and marker. It implements only the transient target kind (DEC-064). The design states on paper how the insertion hint (DEC-025) and the ambient selection (IDE-002, monocle) would fit. Moving the hint onto the mechanism is a follow-up, not SL-008 scope.

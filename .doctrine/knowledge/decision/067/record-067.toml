@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 67
+slug = "sl-008-builds-the-selection-mechanisms-shape-with-only-the-transient-kind"
+title = "SL-008 builds the selection mechanism's shape with only the transient kind"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Selection is a general mechanism with several kinds (the selection concept from inq-9). Only the transient kind is needed now; the insertion hint already exists as a separate mechanism; the ambient kind is planned."
+choice = "Build the general shape; implement the transient kind only; describe the hint and ambient kinds in the design; hint migration is a follow-up."
+alternatives = ["2: also migrate the insertion hint onto the mechanism in SL-008", "3: build only the transient selection; generalise when the ambient kind arrives"]
+rationale = "One kind in code plus two on paper tests the shape without widening scope; the hint works and SL-007 is renaming its code."
+consequences = ["the insertion hint stays a parallel mechanism until the follow-up lands", "SL-008's design gains a section mapping the hint and ambient kinds onto the shape"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

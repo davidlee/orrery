@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 64
+slug = "container-selection-is-window-levels-above-it-private-to-one-resolver"
+title = "Container selection is (window, levels) above it, private to one resolver"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Trees are immutable and replant rebuilds every container on an edited path, so no container object or identity survives an edit (ADR-004, DEC-023). The selection must name a container across edits."
+choice = "Store (window, levels up); resolve through the window's lineage; clamp to the root. The representation stays private to the seat slot and one resolver."
+alternatives = ["B: a stable container id (needs IMP-029)", "C: a level counted from the root"]
+rationale = "Sanctioned by DEC-023 (a selection is held outside the tree, naming a window), needs no ids, and fits DEC-020's lineage resolver. Encapsulation keeps a later move to ids (B) to the slot and resolver."
+consequences = ["depth changes below the selection shift it by a level unless inq-2/inq-4 clear it", "no DEC-020 target form for selections", "IMP-029 stays off SL-008's path"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

@@ -1,0 +1,26 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 5
+slug = "selection-a-marker-on-the-layout-held-outside-the-tree-with-a-kind-specific-validity-policy"
+title = "Selection: a marker on the layout, held outside the tree, with a kind-specific validity policy"
+record_kind = "concept"
+status = "draft"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # currently empty; seeded for scaffold-order invariant
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

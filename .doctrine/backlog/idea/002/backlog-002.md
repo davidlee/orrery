@@ -20,3 +20,9 @@ is the same route.
 
 Needs something to draw the marker (IDE-001, WM-drawn overlay surfaces, or
 borders).
+
+Note 2026-12-05 (SL-008 design): the swap cursor is an instance of the
+*ambient* selection kind in CPT-005: exactly one while its scope exists,
+repaired (not voided) when its window leaves. Its scope may span composed
+containers (IDE-003: a monocle master plus stack containers), so it may not
+belong to one container.

@@ -1,0 +1,22 @@
+From the SL-008 design inquiry (user, 2026-12-05). Elaborates IDE-004's 'design selection, swap cursor and insertion hint together'.
+
+A *selection* is a marker on a cell's layout, held outside the tree and naming a window (DEC-023). Every kind has:
+
+- an anchor window;
+- a resolver against the current tree (what the selection stands for now);
+- a validity check made at read time, never by hooks (DEC-019, DEC-058);
+- a policy for a failed check: void (fall back), repair (fall back to a default), or consume (one shot);
+- a drawn marker.
+
+Kinds differ by owner, cardinality, what they resolve to and policy:
+
+| axis | transient target (SL-008) | ambient selection (monocle zoom/swap; IDE-002) | insertion hint (DEC-025) |
+|---|---|---|---|
+| owner | seat | a layout scope: a container's subtree, possibly spanning composed containers (IDE-003: a monocle master plus stack containers) | cell |
+| cardinality | 0..1 now; may grow to a set (IDE-007; collect into a container or move to a context, IMP-003) | exactly 1 while its scope exists | 0..1 |
+| resolves to | the window or an ancestor container | a window within its scope | a window and a side |
+| failed check | void | repair | void |
+| consumed by acting | no (SL-008 inq-3) | no | yes |
+| drawn | while above the window | always, or while relevant | not yet |
+
+Open: whether a multi-window selection is one selection with n members or n selections (QUE raised in SL-008 inq-11).

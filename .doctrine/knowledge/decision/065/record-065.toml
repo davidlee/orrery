@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 65
+slug = "placement-policy-names"
+title = "Placement policies are named policies: *entry-policy* and *new-window-policy*"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-5 and DEC-063: *entry-position* (:after-recent, :last) and *new-window-position* (:after-focused, :first, :last) hold policy keywords, not tree or container positions. CHR-006: entry-anchor's :after-recent branch repeats active-child's body."
+choice = "Rename *entry-position* to *entry-policy*, the handler input :entry-position to :entry-policy, and *new-window-position* to *new-window-policy*; values unchanged. One children-level function, recent-child (children history), serves both entry-anchor's :after-recent branch and active-child."
+alternatives = ["Keep both names; docstrings call the values policies"]
+rationale = "Completes DEC-063: 'position' means only a tree or container position. No user config sets either variable (checked 2026-12-05)."
+consequences = ["Exported config names change in orrery.commands, orrery.wm and the facade", "DEC-024, DEC-025, DEC-047 and SPEC-002 text updated at reconcile", "CHR-006 resolved by recent-child; the active child stays derived (ADR-004)"]
+decided_by = "user (SL-007 design, inq-4: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

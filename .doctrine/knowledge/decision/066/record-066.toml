@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 66
+slug = "side-vocabulary-home"
+title = "The side vocabulary lives in src/model/side.lisp; side-order becomes side-direction"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-4: side vocabulary spread over rule.lisp (axis-step), direction.lisp (side-order), tree.lisp (side-rule, side-ordered) and a test file (*sides*); side-order and side-ordered read as one idea but differ."
+choice = "New L1 file src/model/side.lisp, loaded after rule.lisp, holds *sides* (exported; tests share it), axis-step (moved, name kept), side-direction (was side-order: rule + side -> :next/:previous/nil), side-rule and side-ordered (names kept). side-span moves with plan-neighbour (see the plan-neighbour home decision)."
+alternatives = ["geometry.lisp (couples rect geometry to rules)", "rule.lisp (side-rule and side-ordered serve tree edits, not traits)"]
+rationale = "One concept per file; side-direction names what it returns, in toward's vocabulary, and removes the side-order / side-ordered clash."
+consequences = ["rule.lisp, direction.lisp and tree.lisp lose side helpers", "SPEC-002 Structure rows updated at reconcile"]
+decided_by = "user (SL-007 design, inq-5: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

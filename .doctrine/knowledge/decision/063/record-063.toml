@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 63
+slug = "tree-and-container-position-names"
+title = "Code names for positions use PRD-002's tree position and container position"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-5: 'position' names both window-anchored positions ((:after W), (:beside W SIDE), :last; tree-insert, policy-position, resolve-position) and child-anchored ones ((:before C), (:swap C), :first; place-child, move-child, swap-position, toward, rule handlers). Both meet in tree-insert under one parameter name. PRD-002 defines tree position (names windows) and container position (names children of one container)."
+choice = "Parameters and locals are named tree-position or container-position wherever the kind is not otherwise evident, and always where both kinds meet. Docstrings use the PRD-002 terms. Function names change only where they would mislead."
+alternatives = ["Short distinct nouns: position = tree position, place = container position (a second name for a product term)"]
+rationale = "One name per concept, shared by product vocabulary and code; longer lambda lists accepted."
+consequences = ["tree-insert, policy-position, resolve-position take tree-position; place-child, move-child and handler answers take container-position", "SPEC-002 tree-edit rows updated at reconcile"]
+decided_by = "user (SL-007 design, inq-2: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"
