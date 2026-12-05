@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 81
+slug = "seat-selections-are-per-seat-only-the-primary-seats-selection-outline-is-drawn"
+title = "Seat selections are per seat; only the primary seat's selection outline is drawn"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Focus is per seat but rendering reads the primary seat (DEC-008)."
+choice = "Per-seat selection state; primary seat's outline drawn only."
+alternatives = ["draw every seat's outline now (desired-chrome and render take all seats)"]
+rationale = "Consistent with the focus ring and active children; no multi-seat rendering exists to extend."
+consequences = ["a non-primary seat's selection works for commands but is not drawn"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"
