@@ -143,3 +143,5 @@ staleness advisory; strips' raise order among themselves is not pinned;
 README rows beyond EX-5; `wm-desired-chrome` drops the seat guard.
 
 Next: the human's VH-1 (PHASE-04/EX-8), then `/audit SL-008`.
+
+VH-1 (PHASE-04/EX-8): passed — the human, 2026-12-05.

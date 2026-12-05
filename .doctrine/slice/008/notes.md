@@ -190,6 +190,11 @@ reads this section; it is not restated.
   this"); the orchestrator changed it to a root rule edit that shares the
   selected share-v subtree, and the control then fails it.
 
+- PHASE-04/EX-8 (VH-1): **passed**, 2026-12-05. The human ran the six
+  manual steps (Super+i twice, Super+w, Super+Shift+i, click through a
+  strip, focus `a`) on `share-h(a, share-v(b, tabbed(c, d)))` in a nested
+  river and replied "passed". Recorded by the seat on that reply.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
