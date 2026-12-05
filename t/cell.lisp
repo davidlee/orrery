@@ -30,16 +30,16 @@ list led by a rule other than master-stack; its plan starts empty."
 (test a-new-cell-has-no-hint-and-set-hint-replaces-it
   (let ((cell (make-cell)))
     (is (null (cell-hint cell)))
-    (is (equal '(a :bottom) (set-hint cell 'a :bottom)))
-    (is (equal '(a :bottom) (cell-hint cell)))
+    (is (equal '(a :bottom) (hint-data (set-hint cell 'a :bottom))))
+    (is (equal '(a :bottom) (hint-data (cell-hint cell))))
     (set-hint cell 'b :left)
-    (is (equal '(b :left) (cell-hint cell)))))
+    (is (equal '(b :left) (hint-data (cell-hint cell))))))
 
 (test take-hint-returns-the-hint-and-clears-it
   (let ((cell (make-cell)))
     (is (null (take-hint cell)))
     (set-hint cell 'a :bottom)
-    (is (equal '(a :bottom) (take-hint cell)))
+    (is (equal '(a :bottom) (hint-data (take-hint cell))))
     (is (null (cell-hint cell)))
     (is (null (take-hint cell)))))
 
@@ -79,7 +79,7 @@ list led by a rule other than master-stack; its plan starts empty."
   (let ((cell (make-cell :tree (tree-of '(master-stack () a b c)))))
     (set-hint cell 'a :bottom)
     (cell-remove-windows cell '(b))
-    (is (equal '(a :bottom) (cell-hint cell)))))
+    (is (equal '(a :bottom) (hint-data (cell-hint cell))))))
 
 ;;; reap-closed-windows
 
@@ -159,7 +159,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
       (adopt-window wm window))
     (values (cell-form wm)
             (seat-focus (first (wm-seats wm)))
-            (and hint (cell-hint (current-cell wm))))))
+            (and hint (hint-data (cell-hint (current-cell wm)))))))
 
 (test adopt-window-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
@@ -255,7 +255,7 @@ binds; return the literal for the cell's tree."
 
 (test removing-the-split-target-clears-the-hint
   (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
-    (is (equal '(a :bottom) (cell-hint (current-cell wm))))
+    (is (equal '(a :bottom) (hint-data (cell-hint (current-cell wm)))))
     (cell-remove-windows (current-cell wm) '(a))
     (is (null (cell-hint (current-cell wm))))))
 

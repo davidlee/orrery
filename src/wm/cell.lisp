@@ -6,7 +6,8 @@
 ;;; Writers are few by design. EDIT-TREE is the only writer of the tree.
 ;;; REPLAN and CELL-REMOVE-WINDOWS are the only writers of the plan.
 ;;; SET-HINT, TAKE-HINT and CELL-REMOVE-WINDOWS are the only writers of the
-;;; insertion hint. Everything else reads CELL-TREE, CELL-PLAN and CELL-HINT.
+;;; insertion hint. Everything else reads CELL-TREE and CELL-PLAN; only the
+;;; tests read CELL-HINT.
 
 (defvar *rules* '(master-stack share-h share-v overlay tabbed)
   "The rules CYCLE-RULE steps through, in order; each names a function that
@@ -41,7 +42,8 @@ nothing is focused).")
                  (:constructor make-cell
                      (&key (tree (container (first *rules*))) (plan (make-plan)))))
   "A tree, the plan last evaluated from it and an insertion hint. Read it with
-CELL-TREE, CELL-PLAN and CELL-HINT; the writers are named in the header."
+CELL-TREE and CELL-PLAN (the tests also read CELL-HINT); the writers are named
+in the header."
   tree
   plan
   (hint nil))
@@ -61,12 +63,13 @@ new tree. The only writer of the tree."
   (setf (cell-%tree cell) (funcall function (cell-%tree cell))))
 
 (defun cell-hint (cell)
-  "The insertion hint of CELL, (target side), or NIL."
+  "The insertion hint of CELL (see HINT), or NIL."
   (cell-%hint cell))
 
 (defun set-hint (cell target side)
-  "Store (TARGET SIDE) as CELL's insertion hint, replacing any; return it."
-  (setf (cell-%hint cell) (list target side)))
+  "Store a hint of TARGET and SIDE as CELL's insertion hint, replacing any;
+return it."
+  (setf (cell-%hint cell) (hint target side)))
 
 (defun take-hint (cell)
   "Return CELL's insertion hint, or NIL, and clear it: a hint is used once."
@@ -94,6 +97,7 @@ leaves it empty."
   "Drop the stale plan of CELL, clear its hint when the hint's target is among
 WINDOWS, and remove WINDOWS from its tree. Windows not in the tree are ignored."
   (setf (cell-%plan cell) (make-plan))
-  (when (member (first (cell-%hint cell)) windows)
-    (setf (cell-%hint cell) nil))
+  (let ((hint (cell-%hint cell)))
+    (when (and hint (member (hint-target hint) windows))
+      (setf (cell-%hint cell) nil)))
   (edit-tree cell (lambda (tree) (tree-remove-windows tree windows))))

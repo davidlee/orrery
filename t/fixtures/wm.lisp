@@ -44,6 +44,10 @@ LAYER-SHELL the river_layer_shell_v1 proxy, by default NIL: not bound."
         (push (sized-output width height :x x :y y) (wm-outputs wm))))
     wm))
 
+(defun hint-data (hint)
+  "HINT, an insertion hint or nil, as the list (TARGET SIDE), for comparing."
+  (and hint (list (hint-target hint) (hint-side hint))))
+
 (defun cell-form (wm)
   "The literal for the tree of WM's cell."
   (tree-form (cell-tree (current-cell wm))))

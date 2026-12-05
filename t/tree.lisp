@@ -870,20 +870,20 @@ result literal, or :UNCHANGED for the very tree it was given."
 
 (test policy-position-with-a-hint-on-the-focused-window-goes-beside-it
   (dolist (policy '(:first :last :after-focused))
-    (is (equal '(:beside w :bottom) (policy-position policy 'w '(w :bottom))))
-    (is (equal '(:beside w :left) (policy-position policy 'w '(w :left))))))
+    (is (equal '(:beside w :bottom) (policy-position policy 'w (hint 'w :bottom))))
+    (is (equal '(:beside w :left) (policy-position policy 'w (hint 'w :left))))))
 
 (test policy-position-ignores-a-hint-on-another-window
   (dolist (policy '(:first :last :after-focused))
     (is (equal (policy-position policy 'w)
-               (policy-position policy 'w '(x :bottom))))))
+               (policy-position policy 'w (hint 'x :bottom))))))
 
 (test policy-position-with-nothing-focused-ignores-the-hint
   (dolist (policy '(:first :last :after-focused))
     (is (equal (policy-position policy nil)
-               (policy-position policy nil '(x :bottom))))
+               (policy-position policy nil (hint 'x :bottom))))
     (is (equal (policy-position policy nil)
-               (policy-position policy nil '(nil :bottom))))))
+               (policy-position policy nil (hint nil :bottom))))))
 
 (test policy-position-with-no-hint-is-as-without-one
   (dolist (policy '(:first :last :after-focused))

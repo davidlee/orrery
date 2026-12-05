@@ -57,6 +57,7 @@ caller-owned memory, and shared memory."))
    #:container #:container-rule #:container-params #:container-children
    #:child #:child-item #:child-weight
    #:tree-windows #:tree-container-of #:policy-position
+   #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-group
    #:tree-set-rule #:tree-set-param
@@ -139,8 +140,8 @@ mailbox and gate locks."))
    ;; the style evaluations read
    #:*style* #:default-style
    #:*new-window-policy*
-   ;; the cell's insertion hint, and a plan evaluated without storing it
-   #:cell-hint #:set-hint #:fresh-plan
+   ;; setting the cell's insertion hint, and a plan evaluated without storing it
+   #:set-hint #:fresh-plan
    ;; windows
    #:make-window #:window-proxy #:window-width #:window-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
@@ -163,7 +164,7 @@ mailbox and gate locks."))
    #:end-session
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
-   #:take-hint #:evaluate-cell #:plan-inputs
+   #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-window #:*seat* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
@@ -313,4 +314,8 @@ across it.
 
 Start a fresh Lisp image once more after SL-005 lands: it changes the layouts
 of the structs rule-traits, window and the cell's plan, so a running image
-cannot be reloaded across it."))
+cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-007 lands: it changes the layout
+of the cell's insertion hint, now a struct, so a running image cannot be
+reloaded across it."))

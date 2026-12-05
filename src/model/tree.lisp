@@ -194,18 +194,22 @@ unchanged when it gives nil."
 
 ;;; Edits
 
+(defstruct (hint (:constructor hint (target side)))
+  "An insertion hint (DEC-025): the next new window goes on SIDE of TARGET if
+TARGET still has the focus when it arrives."
+  (target nil :read-only t)
+  (side nil :read-only t))
+
 (defun policy-position (policy focused &optional hint)
   "The tree-insert position POLICY gives a new window when FOCUSED, a window
 or NIL, is in focus: :first and :last as they are, :after-focused as (:after
-FOCUSED), or :last when nothing is focused. HINT, nil or (TARGET SIDE), wins
-when TARGET is FOCUSED: (:beside TARGET SIDE). A hint on any other window
-lapses."
-  (destructuring-bind (&optional target side) hint
-    (if (and target (eq target focused))
-        (list :beside target side)
-        (ecase policy
-          ((:first :last) policy)
-          (:after-focused (if focused (list :after focused) :last))))))
+FOCUSED), or :last when nothing is focused. HINT, nil or a hint, wins when its
+target is FOCUSED: (:beside TARGET SIDE). A hint on any other window lapses."
+  (if (and focused hint (eq (hint-target hint) focused))
+      (list :beside focused (hint-side hint))
+      (ecase policy
+        ((:first :last) policy)
+        (:after-focused (if focused (list :after focused) :last)))))
 
 (defun fresh-child (child)
   "A new child holding CHILD's item at weight 1: CHILD re-entering elsewhere."

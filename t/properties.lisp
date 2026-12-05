@@ -261,7 +261,7 @@ nothing but the tree; STEP-RUN takes the others."
 
 (defstruct (run-state (:constructor run-state (tree &optional focused hint)))
   "An edit sequence's state: the TREE, the FOCUSED window (or nil) and the
-pending insertion HINT, nil or (TARGET SIDE). Immutable: STEP-RUN builds the
+pending insertion HINT, nil or a hint. Immutable: STEP-RUN builds the
 next one."
   (tree nil :read-only t)
   (focused nil :read-only t)
@@ -292,7 +292,7 @@ windows of TREE (an integer is an index, any other member is itself), each once.
 tree edit as APPLY-EDIT does it, or one of the kinds that use the rest of the
 state, which name windows by their index among the tree's, drawn when applied.
   (:focus :nth INDEX)               focused := that window
-  (:hint :nth INDEX SIDE)           hint := (that window SIDE)
+  (:hint :nth INDEX SIDE)           hint := a hint of that window, SIDE
   (:adopt WINDOW POLICY)            insert WINDOW where POLICY and the focused
                                     window and hint say; when it went in,
                                     focused := WINDOW; the hint lapses
@@ -306,7 +306,7 @@ This is how the adopting cell will treat the state."
     (case (first edit)
       (:focus (run-state tree (nth-window tree (third edit)) hint))
       (:hint (run-state tree focused
-                        (list (nth-window tree (third edit)) (fourth edit))))
+                        (hint (nth-window tree (third edit)) (fourth edit))))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((inserted (tree-insert tree window
                                              (policy-position policy focused hint))))
@@ -316,7 +316,7 @@ This is how the adopting cell will treat the state."
       (:remove (let ((windows (second edit)))
                  (run-state (tree-remove-windows tree windows)
                             (unless (member focused windows) focused)
-                            (unless (member (first hint) windows) hint))))
+                            (unless (member (first (hint-data hint)) windows) hint))))
       (:group (multiple-value-bind (anchor members) (group-windows tree edit)
                 (run-state (if anchor
                                (tree-group tree anchor members (sixth edit))
@@ -1303,7 +1303,7 @@ other than the anchor's."
 when the hint's target was not the focused window; (:MADE-CONTAINER) or
 \(:BESIDE-POSITION) when it was and the tree changed, by a new container or by a
 position next to the target; else nil."
-  (let ((target (first (run-state-hint before)))
+  (let ((target (first (hint-data (run-state-hint before))))
         (old (run-state-tree before))
         (new (run-state-tree after)))
     (cond ((null target) '())
@@ -1335,36 +1335,6 @@ position next to the target; else nil."
                       :unfocused))
         (is (member path reached) "no generated sequence reached ~S in ~D trials"
             path *property-trials*)))))
-
-;;; A hint whose target is not focused does not change where the window lands
-
-(defun gen-unfocused-hint ()
-  "A generator of (FORM FOCUSED TARGET SIDE POLICY): a nested root literal, a
-focused window of it or nil, and a hint target that is a window of it other than
-the focused one."
-  (let ((roots (gen-nested-edit-root)))
-    (lambda ()
-      (loop
-        (let* ((form (funcall roots))
-               (windows (literal-windows form))
-               (focused (alexandria:random-elt (cons nil windows)))
-               (others (remove focused windows)))
-          (when others
-            (return (list form focused (alexandria:random-elt others)
-                          (random-side) (random-policy)))))))))
-
-(test unfocused-hint-is-ignored
-  (with-fixed-random-state
-    (for-all (((form focused target side policy) (gen-unfocused-hint)))
-      (let ((tree (tree-of form))
-            (hint (list target side))
-            (new-window 1000))
-        (is (equal (tree-form (tree-insert tree new-window
-                                           (policy-position policy focused)))
-                   (tree-form (tree-insert tree new-window
-                                           (policy-position policy focused hint))))
-            "in ~S, with ~S focused, the hint ~S moved the ~S insert"
-            form focused hint policy)))))
 
 ;;; Directional focus goes beyond (DEC-018)
 

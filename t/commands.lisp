@@ -42,7 +42,7 @@ FORM, FOCUS and AREA. Return the cell's tree afterwards, and the tree before."
 and AREA."
   (let ((wm (command-wm form focus :area area)))
     (run-command wm command)
-    (cell-hint (current-cell wm))))
+    (hint-data (cell-hint (current-cell wm)))))
 
 (defun primary-focus (wm)
   "The window the first seat of WM has in focus."
