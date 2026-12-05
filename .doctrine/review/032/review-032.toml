@@ -19,12 +19,19 @@ note = """
 Reviewed the eleven serial phases of SL-007 plan f7fdd8c4 against locked design revision 44, scope, 150 commitments, 57 proof mappings and current test callers. Parsed the ten declared needs edges and checked phase-qualified entry criteria and all 29 VT hosts and keyword floors. The actual move → rename order is sound and the scope prescribes serial execution. The findings identify two phase-boundary failures, an unsatisfied entry condition, remaining isolation dependencies, and weak or conflicting verification mechanisms. Confirmed the hint type error and the zero-style/explicit-style difference with in-memory SBCL probes, and replayed the substring checks against the live sources and in-memory controls. No full suite run or implementation claim. All findings are left open for disposition.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed all eight findings against plan repair a2a455e6, the current Lisp call sites, the commitment ledger, notes.md erratum (c), and the recorded design waiver. F-1 and F-3–F-5, F-7–F-8 verified at plan level. F-2 contested on nil hint inputs at the interim representation boundary, reproduced in SBCL. F-6 contested because the newly tracked driver is under the DoctrineTouch import prohibition and no primary-tree handoff is specified. The tab-label and side-symbol keyword controls were checked in memory. No full implementation or integration run was claimed.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-007"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-03 zero-style session wrapper overwrites explicit headless styles"
 detail = """
@@ -66,6 +73,13 @@ Fix (revisions-r4.md item 1): put the style where every session starts.
 This moves the design's "with-session supplies the zero style" (design § The style) one level down, to with-orrery. The intent is unchanged: the fixture supplies the style for every session it starts. Record it as a design erratum, like the two already settled.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at plan commit a2a455e6. PHASE-03/EX-5 puts the style at with-orrery for startup through teardown and forwards it from with-session. The explicit-style call sites (chrome-headless:715–717, bindings:323–325 and :368–370) are migrated; the seven direct with-orrery sites take the zero-style default. EX-8 explicitly requires chrome-reaches-river and stop-while-eating. C-103 and notes.md erratum (c) agree. This verifies phase ownership and the fixture contract; the implementation and integration run are future phase evidence.
+"""
+
 [[finding]]
 id = "F-2"
 status = "answered"
@@ -77,20 +91,11 @@ Smallest fix: make EX-4 migrate all current clients at the producer boundary. Be
 """
 disposition = "fix-now"
 response = """
-Accepted. Checked:
-- t/properties.lisp:310-314: step-run's :hint builds (list target side).
-- :321: :remove reads (first hint).
-- :1310: adopt-hint-outcomes reads (first (run-state-hint before)).
-- :1360-1369: unfocused-hint-is-ignored builds (list target side) and calls policy-position.
-Once PHASE-07/EX-1's hint-target arrives, each of these signals a type error. t/cell.lisp:32,41 compare set-hint and take-hint returns with EQUAL. PHASE-07/EX-4's "every hint comparison in t/cell.lisp" arguably covers those two; the item below names them so nothing is left to inference.
+Accepted. A run state starts with a nil hint (adopt clears it at t/properties.lisp:317), so `hint-target` on nil signals at :321 and :1310.
 
-Fix (revisions-r4.md item 2):
-- PHASE-07/EX-4 adds three things:
-  - step-run builds (hint …) and reads hint-target at :314, :321 and :1310.
-  - unfocused-hint-is-ignored and gen-unfocused-hint are deleted here, not in PHASE-10. Deleting them is already planned under RV-022 F-8, and deleting now is less code than converting.
-  - t/cell.lisp:32,41 compare through hint-data.
-- PHASE-10/EN-1 cites PHASE-07/EX-4.
-- No list compatibility path in src.
+Fix (revisions-r5.md item 1): both interim reads become `(first (hint-data hint))`. hint-data is the PHASE-07 fixture that returns nil for nil, so the read keeps FIRST's old nil behaviour and adds no new helper.
+
+The unhinted paths are already exercised. Most generated sequences remove or adopt with no hint, and run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves removes after the hint is spent. PHASE-07/EX-5 (both suites green) therefore fails on an unguarded read. PHASE-07/VA gains one line confirming both sites read through hint-data.
 """
 
 [[finding.turn]]
@@ -118,9 +123,28 @@ Fix (revisions-r4.md item 2):
 - No list compatibility path in src.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-07/EX-4 now migrates the constructor and return assertions and moves the F-8 deletion; C-044/C-045/C-049/C-119 and PHASE-10/EN-1 reflect that. The interim reader instruction still replaces FIRST with HINT-TARGET at t/properties.lisp:321 and :1310 without preserving absent-hint handling. RUN-STATE starts with a nil hint and adopt clears it at :317. Remove immediately after constructing a run state, or classify an adopt with no hint, and the original FIRST returns nil. The proposed unguarded accessor signalled TYPE-ERROR (datum NIL, expected HINT) in SBCL in both cases; guarding it returned nil. Make EX-4 require nil-safe target reads at both sites and exercise an unhinted removal and adoption before PHASE-07 can go green.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. A run state starts with a nil hint (adopt clears it at t/properties.lisp:317), so `hint-target` on nil signals at :321 and :1310.
+
+Fix (revisions-r5.md item 1): both interim reads become `(first (hint-data hint))`. hint-data is the PHASE-07 fixture that returns nil for nil, so the read keeps FIRST's old nil behaviour and adds no new helper.
+
+The unhinted paths are already exercised. Most generated sequences remove or adopt with no hint, and run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves removes after the hint is spent. PHASE-07/EX-5 (both suites green) therefore fails on an unguarded read. PHASE-07/VA gains one line confirming both sites read through hint-data.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 entry requires a design review that is still unconcluded"
 detail = """
@@ -148,9 +172,16 @@ Accepted, but the fix is to the plan, not to RV-030. Checked: `doctrine review s
 Fix (revisions-r4.md item 3): PHASE-01/EN-1 reads "SL-007 design locked (run rev 44); the run's review pass RV-030 was waived at review-disposed, and the informal rounds r1-r3 stood in for it." That is satisfied today. RV-030 stays as it is.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-01/EN-1 now matches the locked design's actual disposition. Read the user act cpa-review-disposed in the run state design.toml:1846–1859, where RV-030 is explicitly waived with the informal design rounds as basis. The criterion no longer requires an RV-030 conclude act.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 isolation still needs fixture moves missing from PHASE-01"
 detail = """
@@ -184,9 +215,16 @@ PHASE-01/EX-2 lists none of them, so PHASE-02's isolation check would fail on mo
 Fix (revisions-r4.md item 4): add the four to the plans fixture in PHASE-01/EX-2, with item-position before screen-fill-rects. PHASE-01 also runs PHASE-02/VA-1's isolation load as its own VA, recording findings only. Any further cross-file helper it finds moves in PHASE-01, so the moves list closes before PHASE-02 starts merging.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-01/EX-2 moves border-box-form and reserve-form (called by t/chrome.lisp), and moves item-position before its caller screen-fill-rects (called by t/properties.lisp). Rechecked those source edges and that the fixture loads after the tree vocabulary. PHASE-01/VA-3 runs the isolation load, C-066's PHASE-01/EX-2 is backed by the new proof row, and PHASE-02/EN-1 requires closure before merges. Isolation execution is future phase evidence.
+"""
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-09 absence check rejects the test its own VT requires"
 detail = """
@@ -214,6 +252,13 @@ Accepted. PHASE-09/VA-1's "tab-label outside src/model/chrome.lisp" matches the 
 Fix (revisions-r4.md item 5): VA-1 looks for the symbol, not the substring. It looks for no `(tab-label `, `#'tab-label` or `'tab-label` under t/, and no tab-label in src/packages.lisp. The test name stays.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-09/VA-1 now checks tab-label references and the package export separately. Replayed the listed patterns against t/chrome.lisp: they find the live call at :805 and return no match with just that call replaced in memory, while the required test identifier at :798 remains. VA-1 and VT-1 are compatible.
+"""
+
 [[finding]]
 id = "F-6"
 status = "answered"
@@ -225,12 +270,14 @@ Smallest fix: add an entry check that the PHASE-03 driver is available and uses 
 """
 disposition = "fix-now"
 response = """
-Accepted. .gitignore ignores .doctrine/state/, and PHASE-11/EN-1 doesn't check that the PHASE-03 driver is there.
+Accepted. Worker import refuses any .doctrine/ path, so a dispatched phase couldn't land the driver.
 
-Fix (revisions-r4.md item 6):
-- PHASE-03/EX-7 puts the driver at a tracked, unshipped path: .doctrine/slice/007/perturbation.lisp. .doctrine/slice/*/ is tracked except phases/ and research/, and no ASDF system loads it.
-- The slice notes record its invocation.
-- PHASE-11 gains EN-2: "the PHASE-03 driver exists at that path; PHASE-11/EX-3 updates it to the final names". C-107/C-108 cite it.
+Fix (revisions-r5.md item 2): the driver moves to scripts/perturb-defaults.lisp, a tracked, non-.doctrine path.
+- scripts/ already holds lint tooling (scripts/lint.lisp, scripts/layers.lisp).
+- orrery/layers lists its components explicitly, so no ASDF system loads the new file, and the design's "not part of the shipped suite" holds.
+- slice-007.toml gains a design-target selector for that exact path, so a worker can import it in any execution mode.
+- PHASE-03/EX-7, PHASE-11/EN-2 and EX-3, and C-107/C-108 name the new path.
+- The notes record the invocation, which carries no handoff protocol.
 """
 
 [[finding.turn]]
@@ -250,9 +297,31 @@ Fix (revisions-r4.md item 6):
 - PHASE-11 gains EN-2: "the PHASE-03 driver exists at that path; PHASE-11/EX-3 updates it to the final names". C-107/C-108 cite it.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+PHASE-03/EX-7, PHASE-11/EN-2 and EX-3, and C-107/C-108 now agree on a tracked handoff, but the new path cannot land through the normal worker import. .doctrine/slice/007/perturbation.lisp matches no slice design-target selector. More importantly, Doctrine's worktree/import.rs rejects .doctrine/ paths as DoctrineTouch before selector matching, as covered by the prefix-order test at :648–654. The dispatch skill requires scoped import and halts on authored-tree touch. (inference) A dispatched PHASE-03 cannot land the driver PHASE-11 requires. Put the non-ASDF driver at a tracked, permitted path with a design-target selector, or explicitly assign creation and the final-name update to the primary tree outside worker import.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Worker import refuses any .doctrine/ path, so a dispatched phase couldn't land the driver.
+
+Fix (revisions-r5.md item 2): the driver moves to scripts/perturb-defaults.lisp, a tracked, non-.doctrine path.
+- scripts/ already holds lint tooling (scripts/lint.lisp, scripts/layers.lisp).
+- orrery/layers lists its components explicitly, so no ASDF system loads the new file, and the design's "not part of the shipped suite" holds.
+- slice-007.toml gains a design-target selector for that exact path, so a worker can import it in any execution mode.
+- PHASE-03/EX-7, PHASE-11/EN-2 and EX-3, and C-107/C-108 name the new path.
+- The notes record the invocation, which carries no handoff protocol.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03 and PHASE-04 VT floors pass without the required change"
 detail = """
@@ -308,9 +377,16 @@ Fix (revisions-r4.md items 7 and 9):
 - PHASE-03's rows go to 'weak', and VA-1 confirms the clamp-transfer expectations derive from the bound floor (item 9).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-04/VT-1 now covers the enduring definitions and its VA-1 checks the exact intermediate side-order definition. An in-memory side-ordered-only control failed the new PHASE-05/VT-4; adding side-direction made it pass without tripping PHASE-04. PHASE-03/VT-2 remains a weak keyword floor by design; C-098 explicitly labels it weak and the PHASE-03/VA-1/EX-3 check now requires the clamp expectations to derive from the bound floor and checks the property binding. The unchanged keyword hit is no longer treated as behavioral proof.
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The side-move ledger edge depends on its downstream rename"
 detail = """
@@ -336,6 +412,13 @@ response = """
 Accepted as minor. C-006 and C-007 are satisfied by the same two criteria (PHASE-04/EX-1, PHASE-05/EX-3). The needs edge adds no correctness ordering that the phase order and PHASE-05/EN-1 don't already carry, and read as a whole-row edge it points partly forward.
 
 Fix (revisions-r4.md item 8): remove C-007's needs = ["C-006"] and gated_by = ["PHASE-05/EN-1"]. PHASE-05/EN-1 stays as it is.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Parsed C-007 and confirmed the coarse needs/gated_by edge was removed. PHASE-05/EN-1 still requires the PHASE-04/EX-1 move under the intermediate side-order name. C-006/C-007 retain their two satisfaction sites without making the move depend on the rename.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.

@@ -65,8 +65,8 @@ phases run in order.
   (justfile:22-24), which says that `run-suite` replaces `*style*`. Once
   PHASE-03 lands that claim is false. Only that comment changes. The
   `justfile` is a scope-relevant selector of the slice.
-- The perturbation driver is `.doctrine/slice/007/perturbation.lisp`: tracked
-  so a later phase can re-run it, and loaded by no ASDF system. The mutation
+- The perturbation driver is `scripts/perturb-defaults.lisp`: tracked so a
+  later phase can re-run it, outside `.doctrine/`, and loaded by no ASDF system. The mutation
   probe is agent evidence. Neither is a shipped test.
 - RV-030, the design run's review pass, was waived at review-disposed; the
   informal rounds r1–r3 stood in. It has no routed obligations to transcribe.

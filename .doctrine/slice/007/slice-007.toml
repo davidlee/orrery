@@ -190,6 +190,10 @@ intent = "design-target"
 selector = "justfile"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "CHR-012"

@@ -733,7 +733,7 @@ TARGET still has the focus when it arrives."
 satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-4"]
 how = "hint struct, read-only slots"
 verdict = "proportionate"
-note = "Hint: struct; design.md L402-406 PHASE-07/EX-4: step-run builds and reads the hint value before the runner is replaced (RV-032 F-2)."
+note = "Hint: struct; design.md L402-406 PHASE-07/EX-4: step-run builds the hint value and reads it through (first (hint-data hint)), nil-safe, before the runner is replaced (RV-032 F-2)."
 
 [[commitment]]
 id = "C-045"
@@ -751,7 +751,7 @@ is in focus: … HINT, nil or a hint, wins when its target is FOCUSED:
 satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-4"]
 how = "policy-position hint branch"
 verdict = "proportionate"
-note = "Hint: policy-position; design.md L408-414 The quote elides the docstring; no VT keyword is drawn from the elided part. PHASE-07/EX-4: step-run builds and reads the hint value before the runner is replaced (RV-032 F-2)."
+note = "Hint: policy-position; design.md L408-414 The quote elides the docstring; no VT keyword is drawn from the elided part. PHASE-07/EX-4: step-run builds the hint value and reads it through (first (hint-data hint)), nil-safe, before the runner is replaced (RV-032 F-2)."
 
 [[commitment]]
 id = "C-046"
@@ -1739,7 +1739,7 @@ satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
 how = "every variable in the table, both suites; repeated with final names"
 gated_by = ["PHASE-11/EN-2"]
 verdict = "proportionate"
-note = "Checking the rule: default-perturbation runs; design.md L843-850 The list in the quote is examples; the criteria cover the whole table (design erratum (b), notes.md). Driver: .doctrine/slice/007/perturbation.lisp, tracked, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
+note = "Checking the rule: default-perturbation runs; design.md L843-850 The list in the quote is examples; the criteria cover the whole table (design erratum (b), notes.md). Driver: scripts/perturb-defaults.lisp, tracked, outside .doctrine/, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
 
 [[commitment]]
 id = "C-108"
@@ -1750,10 +1750,10 @@ lives in the slice's state directory. It is evidence, not part of the shipped
 test suite.
 '''
 satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
-how = "driver at .doctrine/slice/007/perturbation.lisp (tracked; the design says the state directory, which is ignored — RV-032 F-6)"
+how = "driver at scripts/perturb-defaults.lisp (tracked; the design says the state directory, which is ignored — RV-032 F-6)"
 gated_by = ["PHASE-11/EN-2"]
 verdict = "proportionate"
-note = "Checking the rule: driver script location; design.md L850-851 Driver: .doctrine/slice/007/perturbation.lisp, tracked, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
+note = "Checking the rule: driver script location; design.md L850-851 Driver: scripts/perturb-defaults.lisp, tracked, outside .doctrine/, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
 
 [[commitment]]
 id = "C-109"
