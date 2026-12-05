@@ -250,3 +250,14 @@ it").
 - Resolve CHR-012, IMP-036, CHR-006, CHR-010.
 - Noted, outside this slice: PRD-002's *insertion hint* entry reads
   `(target side)` — still true of the hint's content, so not changed.
+
+## Close evidence
+
+2026-12-05, at SL-007's final code commit 8b7d8164:
+
+- POL-002: `sbcl --script scripts/perturb-defaults.lisp`, all 11 rows pass.
+  The run used a temporary jj workspace. The shared working copy held SL-008's
+  in-progress edits, and those made a run there fail together on chrome
+  tests that SL-007 does not touch.
+- At 8b7d8164: `just gate` 3145 checks, 0 warnings; `just integration` 419.
+- `doctrine check gate`: lint 0 warnings.

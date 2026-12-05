@@ -5,10 +5,10 @@ id = 12
 slug = "sl-004-code-review-refactor-rv-022-test-independence-real-wm-properties-fixtures-module-shape-naming"
 title = "SL-004 code-review refactor (RV-022): test independence, real-WM properties, fixtures, module shape, naming"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

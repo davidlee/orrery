@@ -5,10 +5,10 @@ id = 10
 slug = "one-helper-for-the-neighbour-along-axis-step-step-toward-trade-edge-and-swap-position"
 title = "One helper for the neighbour along axis-step: step-toward, trade-edge and swap-position"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "wont-do"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

@@ -16,3 +16,11 @@ Recipe:
   (e.g. a rebase): run `jj workspace update-stale` before trusting a run, or
   the gate tests the old tree.
 - Never touch main's working copy for this; commit only named paths after `jj st`.
+
+- The same holds for the default-perturbation driver
+  (`sbcl --script scripts/perturb-defaults.lisp`, POL-002): each row starts a
+  fresh image minutes apart from the live tree, so a session editing `src/`
+  or `t/` mid-run makes later rows fail together on tests the slice never
+  touched (SL-007 close, 2026-12-05). Signals: a unit count unlike the
+  slice's last; identical failures across unrelated rows; foreign `src/`/`t/`
+  files in `jj st`. Run it in the workspace, at the slice's last code commit.

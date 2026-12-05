@@ -1,0 +1,50 @@
+memory_uid = "mem_01a245a6d79c7b21b6e160132b37beb6"
+memory_key = "mem.pattern.orrery.slice-end-runs-in-a-workspace"
+schema_version = 1
+memory_type = "pattern"
+status = "superseded"
+title = "Slice-end gates run in a jj workspace when the working copy is shared"
+summary = "Run slice-end evidence (perturbation driver, gates) on the slice's committed tree in a jj workspace when another session shares the working copy"
+created = "2026-12-05"
+updated = "2026-12-05"
+
+[scope]
+paths = ["scripts/perturb-defaults.lisp"]
+globs = []
+commands = []
+tags = ["testing", "jj"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "77ea99652092eeddca270dfab2ede7eb44f00932"
+ref_name = ""
+checkout_state_id = "e97308201c4542fbf503086848c7b7f87de7f9f8be16cc84d9796eb5230d6b9c"
+base_commit = "d301123265d4e7209f254661e99e8a305f969e25"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-035"
+
+[[relation]]
+label = "superseded_by"
+target = "mem_01a241b1f0f4728094e352394099fd87"
+

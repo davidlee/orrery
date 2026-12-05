@@ -1,7 +1,7 @@
 id = 7
 slug = "review-refactor-rv-022"
 title = "SL-004 review refactor: test independence, real-WM properties, fixtures, model shape, tree-edit naming"
-status = "reconcile"
+status = "done"
 created = "2026-12-05"
 updated = "2026-12-05"
 tags = []

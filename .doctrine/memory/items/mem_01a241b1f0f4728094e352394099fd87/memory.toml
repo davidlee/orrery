@@ -6,7 +6,7 @@ status = "active"
 title = "Gate a slice in a jj workspace while another slice executes in main"
 summary = "Main's working copy holds the other slice's uncommitted work; run gates on the committed tip in a jj workspace"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 
 [scope]
 paths = []

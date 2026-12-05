@@ -129,7 +129,7 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · /audit (RV-035 concluded)
+fresh-as-of: 2026-12-05 · /close
 
 ### Produced
 - PHASE-01..11 done via /super-orchestrator (C1–C7); per-phase commits in orchestration.md → Morning report and Run progress; per-phase results above
@@ -145,10 +145,10 @@ fresh-as-of: 2026-12-05 · /audit (RV-035 concluded)
 - a concurrent session shares the jj working copy: commit by explicit path; `record-delta --force` when foreign commits fall in a phase span (observation recorded)
 - execution departures belong in the commitment ledger as variances when taken, not only in the Autonomy log (RV-035 F-12)
 
+- reconcile: design.md per RV-035 brief; selectors; REV-008 done (SPEC-002; STD-001, STD-002, STD-003, POL-002 promoted); notes on DEC-024/025/027/031/042/047
+- close: POL-002 run 11/11 at 8b7d8164 (jj workspace; see mem.pattern.jj.gate-in-workspace); CHR-012, IMP-036, CHR-006, CHR-010 resolved
+
 ### Open
-- /reconcile: RV-035 § Reconciliation Brief — per-slice design edits (F-1, F-2, F-4..F-8, F-10, F-11 selector registry, F-13); REV F-14 (SPEC-002, DEC-024/025/027/031/042/047; SL-008/SL-009 rebase on it)
-- Reconcile (user, 2026-12-05): extract and promote durable governance (ADR / POL / STD) — candidates in RV-035's brief
-- close: resolve CHR-012, IMP-036, CHR-006, CHR-010 (per its note)
 - RSK-010 (backlog); ISS-007 — behaviour question for the user, not this slice
 - RV-030 stays unconcluded (user waiver)
 
