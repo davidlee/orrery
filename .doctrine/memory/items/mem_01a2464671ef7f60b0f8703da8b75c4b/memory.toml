@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2464671ef7f60b0f8703da8b75c4b"
+memory_key = "mem.pattern.tests.stamped-trees-and-ids"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Tests over ids: stamp once with one minter; read the stored tree back"
+summary = "A cell stores a stamped copy; re-stamping or evaluating the passed-in tree gives tests that pass vacuously"
+created = "2026-12-05"
+updated = "2026-12-05"
+
+[scope]
+paths = ["t/"]
+globs = []
+commands = []
+tags = ["sl-009", "testing"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "6efe1ba2188940efcc4123ad365c172ae3ef2138"
+ref_name = ""
+checkout_state_id = "d87a5068bd450ca6c0434108c231b9ff67b57da411a663c424e9d88b731588db"
+base_commit = "167e4c23d5bcd869a135d53b150960d70cc96875"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-009"
+

@@ -1,0 +1,242 @@
+id    = 44
+slug  = "audit-of-sl-009"
+title = "audit of SL-009"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-009 on the primary working copy at 4a17de7d. Examined: the source and fixture diff of the four code commits (b7f57120, 4709729a, 67dd9dda, eaed30c4) against design.md (run rev 45) and the plan's EX criteria; invariants by grep (tree writers, wm-windows adders, container-id readers, EX-13 exclusions); slice conformance; verify-vt; gates (just test 3553/0, lint 0, integration 444/0, style-independence, check gate); the commitment ledger's variance (C-96, realisation, RV-039 F-3); the design's governance-to-revise table; the run notes' carried items and the phase sheets' risks. 7 findings, all verified.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-009"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Governance still describes pre-id containers and ordinal bar keys"
+detail = """
+Expected: canon describes the shipped model once the slice lands.
+Observed: design.md § Code impact → "Governance to revise at reconcile" lists six records the code now contradicts or fulfils, none yet revised:
+- ADR-004 §1 (container shape lacks the id) and §6 ("not an identity across plans" — true of the entry, false of the container now);
+- SPEC-002 (container shape; tree-edit table lacks keep/mint/drop; minter and stamping absent; still says a separate identity is needed);
+- DEC-042 ("key becomes the container id and nothing else changes" — the raise changed and the ordinal pool is gone; superseded in part by DEC-088);
+- DEC-064 (alternative B, a stable container id, now available);
+- IMP-029 (fulfilled; still open).
+Evidence: src/model/tree.lisp `container` has `(id nil :read-only t)`; src/model/chrome.lisp `bar-key (id)`; src/wm/chrome.lisp `raise-screen-chrome (wm desired)`.
+"""
+disposition = "design-wrong"
+response = """
+The code is right; canon lags it. Reconciliation brief → Governance/spec (REV): ADR-004 §1 and §6, SPEC-002, DEC-042 (superseded in part by DEC-088), DEC-064 (note), IMP-029 (resolve, fulfilled).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right; canon lags it. Reconciliation brief → Governance/spec (REV): ADR-004 §1 and §6, SPEC-002, DEC-042 (superseded in part by DEC-088), DEC-064 (note), IMP-029 (resolve, fulfilled).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Selector t/layers.lisp declared design-target but undelivered"
+detail = """
+Expected: every design-target selector matches an edit, or conformance reads clean.
+Observed: `doctrine slice conformance SL-009` reports undelivered (1): t/layers.lisp. PHASE-04 sheet D-3 found no edit needed: t/layers.lisp pins only the ORRERY facade, which never held chrome-key-ordinal and gains no SL-009 name (PHASE-04/EX-10 satisfied vacuously, VA-1 confirmed). The selector is stale design, not dropped work.
+"""
+disposition = "design-wrong"
+response = """
+Stale selector, not dropped work: t/layers.lisp needed no edit (facade-only pins; PHASE-04 sheet D-3; EX-10 confirmed by VA-1). Reconciliation brief → per-slice: `doctrine slice selector rm 9 t/layers.lisp` (load-bearing for conformance); mirror in design.md § Code impact if it lists the file.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Stale selector, not dropped work: t/layers.lisp needed no edit (facade-only pins; PHASE-04 sheet D-3; EX-10 confirmed by VA-1). Reconciliation brief → per-slice: `doctrine slice selector rm 9 t/layers.lisp` (load-bearing for conformance); mirror in design.md § Code impact if it lists the file.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/VT-6 fails its keyword check though its expectation holds"
+detail = """
+Expected: verify-vt PASS for VT-6 ("the headless case reads ids from the cell's tree", keywords container-id, cell-tree).
+Observed: FAIL — `cell-tree` absent from t/chrome-headless.lisp. The case reads the tree through `current-tree` (t/headless.lisp), defined as (in-wm (cell-tree (current-cell))); the test `a-bar-keeps-its-surface-when-a-container-is-made-before-it` does read ids from the cell's tree and compares surfaces by eq. The keyword sits one helper away. All other 20 VTs pass.
+"""
+disposition = "tolerated"
+response = """
+Plan criteria are immutable (append-only), so the keyword cannot be corrected in plan.toml, and adding `cell-tree` to a comment in the test would game the check. Expectation verified by reading: `current-tree` (t/headless.lisp) is (in-wm (cell-tree (current-cell))); the headless case reads ids from the cell's tree and compares surfaces by eq. Accepted drift: verify-vt will keep reporting VT-6 FAIL for this slice; this finding is the record that it is a keyword variance, not a missing behaviour.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Plan criteria are immutable (append-only), so the keyword cannot be corrected in plan.toml, and adding `cell-tree` to a comment in the test would game the check. Expectation verified by reading: `current-tree` (t/headless.lisp) is (in-wm (cell-tree (current-cell))); the headless case reads ids from the cell's tree and compares surfaces by eq. Accepted drift: verify-vt will keep reporting VT-6 FAIL for this slice; this finding is the record that it is a keyword variance, not a missing behaviour.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "design § Verification places the ordinal-named tests in t/properties.lisp"
+detail = """
+Expected: design.md names the files the tests live in.
+Observed: design § Verification → Helpers (DEC-089), quoted as commitment C-108, says the two ordinal tests are in "t/chrome.lisp, t/properties.lisp"; both were in t/chrome.lisp (noted in the plan harvest; PHASE-04 rewrote them there as id tests).
+"""
+disposition = "design-wrong"
+response = """
+Text error in design.md, no effect on code. Reconciliation brief → per-slice direct edit: design § Verification → Helpers, drop t/properties.lisp from the two ordinal tests' location (both were in t/chrome.lisp).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Text error in design.md, no effect on code. Reconciliation brief → per-slice direct edit: design § Verification → Helpers, drop t/properties.lisp from the two ordinal tests' location (both were in t/chrome.lisp).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A selection kept across a stamping edit-tree can go stale (RSK-011)"
+detail = """
+Expected: no stored reference into the cell's tree survives a store that copies the tree.
+Observed: since PHASE-03, edit-tree stores (stamp-ids result minter), a copy along the path to any id-less container. edit-selected-container (src/commands/commands.lisp) keeps the selection edit-through-selection returns, which points into the unstamped result by eq. Latent: no FN passed there makes a container today, so no test fails. Filed as RSK-011 during PHASE-03.
+"""
+disposition = "follow-up"
+response = """
+Latent, no failing caller: no FN passed to edit-selected-container makes a container today. Owned by RSK-011 (the risk) and IMP-058 (the remedy: the selection names its container by id, re-found with find-container). The selection is out of SL-009's scope by its Non-Goals.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Latent, no failing caller: no FN passed to edit-selected-container makes a container today. Owned by RSK-011 (the risk) and IMP-058 (the remedy: the selection names its container by id, re-found with find-container). The selection is out of SL-009's scope by its Non-Goals.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Design follow-ups not captured in the backlog"
+detail = """
+Expected: follow-ups the design names have an owner (slice-009.md says the selection surviving edits is "Recorded as a follow-up").
+Observed: design.md § Decisions and open questions names three: the selection named by id; window-by-id; a minter operation for ids read from outside the session. slice-009.md "## Follow-Ups" is empty, and `doctrine search` finds no backlog item for any of them (RSK-011 records the risk, not the change). IDE-009, IDE-010 exist.
+"""
+disposition = "fix-now"
+response = """
+Filed in this audit: IMP-058 (selection named by id; related RSK-011), IMP-059 (minter admits outside ids; related DEC-085), IMP-060 (window-by-id with its first consumer; related DEC-086). Each references SL-009 (originates_from). Reconcile lists them in slice-009.md § Follow-Ups.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Filed in this audit: IMP-058 (selection named by id; related RSK-011), IMP-059 (minter admits outside ids; related DEC-085), IMP-060 (window-by-id with its first consumer; related DEC-086). Each references SL-009 (originates_from). Reconcile lists them in slice-009.md § Follow-Ups.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Orphan runtime sheet phase-03-pi-brief in the state tree"
+detail = """
+Expected: runtime phase tracking matches plan phases.
+Observed: `doctrine slice phases SL-009` reports orphan PHASE-03-pi-brief (plan phase gone); `slice status 9` shows "phases: 4/5 ?1". A pi brief file landed in .doctrine/state/slice/009/phases/ and is read as a phase.
+"""
+disposition = "fix-now"
+response = """
+Pruned in this audit: `doctrine slice phases 9 --prune` removed the orphan tracking; `slice status 9` now reads phases 4/4. The brief was a disposable pi prompt; nothing durable in it (its content is the PHASE-03 sheet's tasks).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Pruned in this audit: `doctrine slice phases 9 --prune` removed the orphan tracking; `slice status 9` now reads phases 4/4. The brief was a disposable pi prompt; nothing durable in it (its content is the PHASE-03 sheet's tasks).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
