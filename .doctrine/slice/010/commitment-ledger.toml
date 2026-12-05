@@ -4897,3 +4897,39 @@ basis = "PHASE-03 sheet ruling R5"
 phase = "PHASE-03"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-128"
+class = "realisation"
+change = "one predicate, cell-holds-p (cell window) in context.lisp, answers 'is WINDOW a leaf of CELL's tree'; window-contexts, place-in-context, detach-from-context and move-to-context all use it"
+basis = "PHASE-04 sheet ruling R2"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-134"
+class = "realisation"
+change = "every public membership operation checks each context it takes with check-context-member first, then the window's attachability through check-attachable (wm window), a helper that warns and returns nil; place-in-context checks membership too, so each entry point guards itself (attach inside a move re-checks, harmlessly)"
+basis = "PHASE-04 sheet decision D1, ruling R1"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-139"
+class = "realisation"
+change = "place-in-context accepts a NIL seat (a WM with no seat): the window is placed with no anchor and no history entry, as adopt-window did; the existing no-seat placement tests keep their expectations"
+basis = "PHASE-04 sheet decision D2, ruling R1"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-133"
+class = "realisation"
+change = "no occurrence of adopt-window is left in src/ or t/, case-insensitively: the t/cell.lisp tests and helpers and t/properties.lisp's random-adopt-window are renamed to place-in-context-*, place-into, form-after-placing, random-placed-window"
+basis = "PHASE-04 sheet decision D3"
+phase = "PHASE-04"
+retires = false
+successor = ""

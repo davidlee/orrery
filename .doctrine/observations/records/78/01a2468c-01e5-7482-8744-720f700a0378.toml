@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2468c-01e5-7482-8744-720f700a0378"
+recorded_at = "2026-12-05T14:11:50.374008462Z"
+kind = "friction"
+summary = "Scratch-copy mutation runs loaded a stale mutant fasl"
+detail = "SL-010 PHASE-04: rsync -a of src/ into a scratch copy preserved source mtimes older than the fasls compiled from the previous mutation, so ASDF skipped recompiling and a restored file ran mutated code (a spurious failure). Touch the sources after syncing, or copy without -t."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
