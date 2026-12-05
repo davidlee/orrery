@@ -201,6 +201,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     spawn-terminal close-window focus-last focus-next focus-previous
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
+    select-parent select-child
     focus focus-left focus-right focus-up focus-down
     *entry-policy* move move-left move-right move-up move-down
     split split-left split-right split-up split-down

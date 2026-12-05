@@ -60,7 +60,7 @@ caller-owned memory, and shared memory."))
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-group
-   #:tree-set-rule #:tree-set-param
+   #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:outlined-container
@@ -154,6 +154,7 @@ mailbox and gate locks."))
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-focus #:seat-focus-history #:focus-window #:previous-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
+   #:seat-selection #:seat-stored-history
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:leave-every-mode #:unbound-key
@@ -233,7 +234,7 @@ mailbox and gate locks."))
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
-   #:cycle-root-rule
+   #:cycle-root-rule #:select-parent #:select-child
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
@@ -289,7 +290,7 @@ mailbox and gate locks."))
    ;; default commands
    #:spawn-terminal #:close-window #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
-   #:cycle-root-rule
+   #:cycle-root-rule #:select-parent #:select-child
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down

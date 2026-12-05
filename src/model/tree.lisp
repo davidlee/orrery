@@ -378,16 +378,19 @@ swaps with the second instead, so promoting twice toggles the top two."
                         (swap-position children child :next)
                         :first))))
 
+(defun container-with-rule (container rule)
+  "CONTAINER with RULE as its rule; CONTAINER itself when RULE is already it."
+  (if (eq rule (container-rule container))
+      container
+      (rebuild-container container :rule rule)))
+
 (defun tree-set-rule (tree target rule)
   "TREE with RULE, a symbol (a type error otherwise), as the rule of the
 container TARGET names (see TREE-CONTAINER-OF). Params and children are kept;
 TREE itself when RULE is already that container's rule."
   (check-type rule symbol)
   (edit-container tree target
-                  (lambda (container)
-                    (if (eq rule (container-rule container))
-                        container
-                        (rebuild-container container :rule rule)))))
+                  (lambda (container) (container-with-rule container rule))))
 
 (defun tree-set-param (tree target key value)
   "TREE with param KEY set to VALUE on the container TARGET names (see

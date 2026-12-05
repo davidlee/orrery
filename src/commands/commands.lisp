@@ -125,24 +125,72 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   "Move the focused window to first place among its siblings."
   (edit-focused-window #'tree-promote))
 
-(defun focused-target ()
-  "The focused window, or :root without a focus."
-  (or (focused-window) :root))
+(defun change-selection (function)
+  "Store in the current seat the selection FUNCTION returns from the seat's
+selection, the current cell's tree, the seat's focus and its stored history.
+Does nothing without a seat."
+  (let ((seat (current-seat)))
+    (when seat
+      (setf (seat-selection seat)
+            (funcall function (seat-selection seat) (cell-tree (current-cell))
+                     (seat-focus seat) (seat-stored-history seat))))))
 
-(defun set-rule (rule &optional (target (focused-target)))
-  "Set the rule of the container TARGET names (:root, or the container holding
-a window; by default the focused window, or :root without a focus) to RULE, so
-the container takes the layout RULE supplies. Nothing changes when TARGET is a
-window not in the tree."
-  (edit-tree (current-cell)
-             (lambda (tree) (tree-set-rule tree target rule))))
+(defun select-parent ()
+  "Select the container one level above the current seat's selection, stopping
+at the root."
+  (change-selection #'raise-selection))
 
-(defun cycle-rule (&optional (target (focused-target)))
-  "Set the rule of the container TARGET names, as for SET-RULE, to the one after
-its rule in *RULES*. Nothing changes when TARGET is a window not in the tree."
-  (let ((container (tree-container-of (cell-tree (current-cell)) target)))
-    (when container
-      (set-rule (next-rule (container-rule container)) target))))
+(defun select-child ()
+  "Select one level below the current seat's selection, stopping at the
+focused window."
+  (change-selection #'lower-selection))
+
+(defun edit-selected-container (fn)
+  "Apply FN, container to container, to the container the current seat's
+selection stands for in the current cell, and keep the selection (DEC-073):
+the new tree goes to the cell, the new selection to the seat. Without a seat,
+edits the root."
+  (let ((seat (current-seat))
+        (kept nil))
+    (edit-tree (current-cell)
+               (lambda (tree)
+                 (multiple-value-bind (new-tree selection)
+                     (edit-through-selection (seat-selection seat) tree (seat-focus seat)
+                                             (seat-stored-history seat) fn)
+                   (setf kept selection)
+                   new-tree)))
+    (when seat
+      (setf (seat-selection seat) kept))))
+
+(defun edit-command-container (fn target target-p)
+  "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
+voids the selection. Otherwise apply it through the current seat's selection."
+  (if target-p
+      (edit-tree (current-cell) (lambda (tree) (edit-container tree target fn)))
+      (edit-selected-container fn)))
+
+(defun set-rule (rule &optional (target nil target-p))
+  "Set the rule of a container to RULE, so the container takes the layout RULE
+supplies: with TARGET, that of the container TARGET names (:root, or the
+container holding a window); by default the container the current seat's
+selection stands for: without one, the container holding the focused window,
+or the root without a focus. Nothing changes when TARGET is a window not in
+the tree."
+  (check-type rule symbol)
+  (edit-command-container (lambda (container)
+                            (container-with-rule container rule))
+                          target target-p))
+
+(defun cycle-rule (&optional (target nil target-p))
+  "Set the rule of a container, as for SET-RULE, to the one after its rule in
+*RULES*: with TARGET the container TARGET names, by default the container the
+current seat's selection stands for. Nothing changes when TARGET is a window
+not in the tree."
+  (edit-command-container (lambda (container)
+                            (container-with-rule container
+                                                 (next-rule
+                                                  (container-rule container))))
+                          target target-p))
 
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the focused window by DELTA, a
@@ -314,6 +362,8 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Shift+Prior" swap-previous)
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
+  ("Super+i" select-parent)
+  ("Super+Shift+i" select-child)
   ("Super+Return" spawn-terminal)
   ("Super+Tab" switch-window)
   ("Super+Shift+q" close-window)

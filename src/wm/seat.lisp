@@ -18,6 +18,9 @@
   (sent-focus nil)                            ; the window last sent focus_window, or NIL
   (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
   (%focus-history '() :type list)             ; read with SEAT-FOCUS-HISTORY
+  ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read
+  ;; with SEAT-SELECTION
+  (%selection nil)
   (removed-p nil))
 
 (defvar *root-keymap* (empty-keymap)
@@ -31,6 +34,20 @@
 a switch is pending, the stored history with its candidate raised (DEC-058);
 writers keep writing the stored history."
   (and seat (effective-history (seat-%focus-history seat) (seat-switch seat))))
+
+(defun seat-selection (seat)
+  "The selection SEAT has made, or NIL, as when SEAT is NIL; opaque here
+(src/model/selection.lisp)."
+  (and seat (seat-%selection seat)))
+
+(defun (setf seat-selection) (selection seat)
+  "Make SELECTION SEAT's selection, replacing any; return SELECTION."
+  (setf (seat-%selection seat) selection))
+
+(defun seat-stored-history (seat)
+  "SEAT's stored focus history, ignoring a pending switch; NIL when SEAT is
+NIL. For identity checks only (DEC-083): compare it with EQ."
+  (and seat (seat-%focus-history seat)))
 
 (defun seat-focus (seat)
   "The window SEAT has in focus, or NIL, as when SEAT is NIL."

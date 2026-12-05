@@ -538,3 +538,178 @@ primary seat invokes); check the stored plan is the same object afterwards."
     (signals simple-error (set-style :inner-gap 2 :bar-height -1))
     (is (null (take-all (wm-mailbox *wm*))) "the failed call posted work")
     (is (eq original *style*))))
+
+;;; The seat selection (SL-008): select-parent and select-child pick a level
+;;; above the focus, and set-rule and cycle-rule without a target act on it
+;;; until the tree, the focus or the history changes (DEC-069, DEC-073,
+;;; DEC-083).
+
+(defparameter *three-level-form* '(share-h () a (share-v () b (tabbed () c d)))
+  "Three levels above c: its parent is the tabbed container, its grandparent
+the share-v one.")
+
+(defparameter *columns-form* '(share-h () (share-v () a x) (share-v () b y))
+  "Two columns: a selection on a at level 2 is the root, one on b's column is
+not.")
+
+(defun history-wm (form &rest history)
+  "A WM whose cell holds FORM and whose one seat has focus HISTORY, most recent
+first."
+  (make-test-wm :tree form :seats (list (apply #'make-focused-seat :seat-proxy history))))
+
+(defun select-up (wm levels &optional seat)
+  "Run select-parent LEVELS times on WM, as SEAT; return WM."
+  (dotimes (i levels wm)
+    (run-command-as wm seat #'select-parent)))
+
+(defun form-after-cycles (wm cycles &optional seat)
+  "The literal for WM's tree after cycle-rule ran CYCLES times as SEAT."
+  (dotimes (i cycles (cell-form wm))
+    (run-command-as wm seat #'cycle-rule)))
+
+(defun wm-seat (wm)
+  "The one seat of WM."
+  (first (wm-seats wm)))
+
+(test two-select-parents-then-set-rule-change-the-grandparent
+  (let ((wm (select-up (history-wm *three-level-form* 'c) 2)))
+    (run-command wm (lambda () (set-rule 'overlay)))
+    (is (equal '(share-h () a (overlay () b (tabbed () c d))) (cell-form wm)))))
+
+(test cycle-rule-steps-the-selected-containers-rule-each-time
+  (let ((*rules* *cycle-rules*)
+        (wm (select-up (history-wm *three-level-form* 'c) 2)))
+    (is (equal '(share-h () a (overlay () b (tabbed () c d)))
+               (form-after-cycles wm 1)))
+    (is (equal '(share-h () a (tabbed () b (tabbed () c d)))
+               (form-after-cycles wm 1)))))
+
+(test set-rule-with-a-non-symbol-signals-a-type-error
+  (let ((wm (select-up (history-wm *three-level-form* 'c) 1)))
+    (dolist (rule '(42 "x"))
+      (signals type-error (run-command wm (lambda () (set-rule rule))))
+      (signals type-error (run-command wm (lambda () (set-rule rule :root)))))
+    (is (equal *three-level-form* (cell-form wm)) "a refused rule edited the tree")))
+
+(test select-child-lowers-the-selection-and-stops-at-the-window
+  (let ((*rules* *cycle-rules*)
+        (wm (select-up (history-wm *three-level-form* 'c) 2)))
+    (run-command wm #'select-child)
+    ;; level 1: the tabbed container
+    (is (equal '(share-h () a (share-v () b (master-stack () c d)))
+               (form-after-cycles wm 1)))
+    ;; lowering past the window stays at the window, level 0: still c's container
+    (run-command wm #'select-child)
+    (run-command wm #'select-child)
+    (is (equal '(share-h () a (share-v () b (share-h () c d)))
+               (form-after-cycles wm 1)))))
+
+;;; A pending switch (DEC-058, DEC-083): the selection waits out a switch that
+;;; has not left its window, and a commit voids it.
+
+(defun form-after-switch (finish)
+  "Select the root on a in *COLUMNS-FORM*, start a switch to b, call FINISH
+with the seat, then cycle-rule once; return the tree's literal."
+  (let* ((*rules* *cycle-rules*)
+         (wm (select-up (history-wm *columns-form* 'a 'b) 2))
+         (seat (wm-seat wm)))
+    (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+    (funcall finish seat)
+    (form-after-cycles wm 1)))
+
+(test a-pending-switch-voids-the-selection-while-it-leaves-the-window
+  (is (equal '(share-h () (share-v () a x) (overlay () b y))
+             (form-after-switch #'identity))))
+
+(test cancelling-a-switch-restores-the-selection
+  (is (equal '(share-v () (share-v () a x) (share-v () b y))
+             (form-after-switch #'leave-mode))))
+
+(test committing-a-switch-voids-the-selection
+  (is (equal '(share-h () (share-v () a x) (overlay () b y))
+             (form-after-switch (lambda (seat) (leave-mode seat :commit t))))))
+
+(test a-selection-made-during-a-pending-switch-holds-while-it-is-pending
+  ;; the stored history does not change while the switch is pending (DEC-083)
+  (let* ((*rules* *cycle-rules*)
+         (wm (history-wm *columns-form* 'a 'b))
+         (seat (wm-seat wm)))
+    (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+    (select-up wm 2)
+    (is (equal '(overlay () (share-v () a x) (share-v () b y))
+               (form-after-cycles wm 2)))))
+
+;;; What voids a selection: cycle-rule then acts on the focus's container
+
+(defun form-after-voiding (command &optional (history '(c)))
+  "Select the grandparent of c in *THREE-LEVEL-FORM*, run COMMAND, then cycle-rule
+once; return the tree's literal. The seat's focus history is HISTORY."
+  (let ((*rules* *cycle-rules*))
+    (let ((wm (select-up (apply #'history-wm *three-level-form* history) 2)))
+      (run-command wm command)
+      (form-after-cycles wm 1))))
+
+(test a-focus-move-voids-the-selection
+  (is (equal '(share-v () a (share-v () b (tabbed () c d)))
+             (form-after-voiding #'focus-last '(c a)))))
+
+(test a-window-edit-voids-the-selection
+  (is (equal '(share-h () a (share-v () b (master-stack () d c)))
+             (form-after-voiding #'swap-next))))
+
+(test an-explicit-target-voids-the-selection
+  (is (equal '(overlay () a (share-v () b (master-stack () c d)))
+             (form-after-voiding (lambda () (set-rule 'overlay :root))))))
+
+(test cycle-root-rule-voids-the-selection
+  (is (equal '(share-v () a (share-v () b (master-stack () c d)))
+             (form-after-voiding #'cycle-root-rule))))
+
+(test a-focus-that-leaves-and-returns-does-not-revive-the-selection
+  (is (equal '(share-h () a (share-v () b (master-stack () c d)))
+             (form-after-voiding (lambda () (focus-last) (focus-last)) '(c a)))))
+
+;;; What keeps a selection
+
+(test split-keeps-the-selection
+  ;; it edits no tree and moves no focus
+  (is (equal '(share-h () a (overlay () b (tabbed () c d)))
+             (form-after-voiding #'split-right))))
+
+(test an-edit-that-returns-the-same-tree-keeps-the-selection
+  (is (equal '(share-h () a (overlay () b (tabbed () c d)))
+             (form-after-voiding (lambda () (edit-tree (current-cell) #'identity))))))
+
+;;; Seats (DEC-081)
+
+(defun two-seat-wm ()
+  "A WM holding *THREE-LEVEL-FORM* with a seat on c and a seat on d; return it and
+the two seats."
+  (let ((one (make-focused-seat :one 'c))
+        (two (make-focused-seat :two 'd)))
+    (values (make-test-wm :tree *three-level-form* :seats (list one two)) one two)))
+
+(test two-seats-keep-independent-selections
+  (let ((*rules* *cycle-rules*))
+    ;; seat one selects the share-v container, seat two the root
+    (multiple-value-bind (wm one two) (two-seat-wm)
+      (select-up wm 2 one)
+      (select-up wm 3 two)
+      (is (equal '(share-v () a (share-v () b (tabbed () c d)))
+                 (form-after-cycles wm 1 two))))
+    (multiple-value-bind (wm one two) (two-seat-wm)
+      (select-up wm 2 one)
+      (select-up wm 3 two)
+      (is (equal '(share-h () a (overlay () b (tabbed () c d)))
+                 (form-after-cycles wm 1 one))))))
+
+(test one-seats-tree-edit-voids-the-others-selection
+  (let ((*rules* *cycle-rules*))
+    (multiple-value-bind (wm one two) (two-seat-wm)
+      (select-up wm 2 one)
+      (select-up wm 3 two)
+      (form-after-cycles wm 1 two)
+      ;; the tree is not the one seat one selected in: it acts at level 0, on
+      ;; c's container
+      (is (equal '(share-v () a (share-v () b (master-stack () c d)))
+                 (form-after-cycles wm 1 one))))))
