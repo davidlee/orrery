@@ -161,3 +161,25 @@ The first author's tier-4 proposals were weighed while drafting sec-03 to
 sec-10. The design is the current account; where it differs (the pending
 switch over occurrences, `equal` as the fixed comparison, `tidy-sequence` in
 `lists.lisp`, the L2 operation names) the design holds.
+
+## Further review (2026-12-05, after RV-040's repairs)
+
+RV-040's pass is stale: the repairs to its seven findings changed seven
+sections after it concluded. One further pass is needed: the raiser
+re-verifies and concludes RV-040 again. It would probe:
+
+- F-1, F-2 (blockers): the context and window eligibility gates. Can any
+  retained designator or explicit window argument still reach a removed cell
+  or a window whose proxies are destroyed?
+- F-3: render's live contract. Does a dead window stay out of every render
+  path, not only the hide loop?
+- F-4: a secondary seat's attach. Can it focus a window the primary seat's
+  plan hides?
+- F-6: shared-window rings under the chrome applier.
+- F-7, DEC-105: last-context reaches only visited contexts that still exist.
+
+F-5 (routed control) stays answered past the lock; its criterion goes onto a
+phase at /plan and is verified after `slice phases`.
+
+No pass beyond RV-040's re-verification is planned. The slice scope was
+reconciled with DEC-104 and DEC-105 in the same sitting.

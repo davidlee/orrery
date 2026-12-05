@@ -20,12 +20,13 @@ slice as their destination.
 
 SL-009 (stable ids) comes first: context ids are minted, and the derived keys
 cell = (context-id, output-key) and membership = (cell, window-id) are
-SL-009's recorded shape. SL-009 and SL-010 are designed concurrently; SL-010's
-code follows SL-009's.
+SL-009's recorded shape. SL-009's design is locked; SL-010's code follows
+SL-009's.
 
 ## Scope & Objectives
 
-Amended 2026-12-05 by the design inquiry (DEC-091, DEC-093 to DEC-103).
+Amended 2026-12-05 by the design inquiry and review RV-040 (DEC-091,
+DEC-093 to DEC-105).
 
 1. **Contexts as entities** (REQ-006). A context is an L2 struct with a
    minted id (SL-009's minter), an optional unique name and its place in a
@@ -34,24 +35,30 @@ Amended 2026-12-05 by the design inquiry (DEC-091, DEC-093 to DEC-103).
    create command: a context comes into use by entering the trailing one, or
    by switching to a name no context has. A context can be switched to by
    position or name, stepped to along the sequence, toggled with the most
-   recently used, renamed and closed. Exactly one is current.
+   recently used context that still exists and has been visited (DEC-104,
+   DEC-105), renamed and closed. Exactly one is current. The sequence rules
+   hold after every operation that writes contexts (DEC-104).
 2. **One cell per context** (ADR-005, DEC-093). `current-cell` stays the one
    accessor and is the seam for many outputs. The current context's cell is
    shown; render hides every live window with no entry in its plan. Switching
    away and back restores the arrangement (REQ-008).
 3. **Memberships** (REQ-007). A membership is a leaf in a cell's tree.
-   Attach, detach and move. A window in no context is an orphan: derived,
+   Attach, detach and move. Attaching an explicit window to the current
+   context is REQ-007's pull; a move to the window's own context is a no-op
+   (DEC-104). A window in no context is an orphan: derived,
    hidden, and brought back by `attach-orphans` (PRD-001 invariant). Closing
    a context orphans the windows that were only in it.
 4. **Focus history as occurrences.** Each seat holds one MRU list of
    (cell, window) occurrences; per-cell history and focus are filters over
    it. `send-focus` clears river's focus when a seat's focus becomes nil.
+   Any write to a seat's history voids SL-008's selection (DEC-104).
 5. **Window lifecycle across cells.** Reap removes a closed window from every
    cell and every seat's history (fulfils IMP-025).
 6. **Commands and default bindings** (DEC-103), through the commands layer
    (L5).
-7. **Verification** (DEC-102): ADR-005's property suite with eight
-   invariants, on the stepped test WM.
+7. **Verification** (DEC-102, DEC-104): four tiers: L1 unit, WM-level,
+   ADR-005's property suite with eight invariants on the stepped test WM, and
+   a small headless-river tier for what no other tier can show.
 
 ## Non-Goals
 
@@ -64,8 +71,8 @@ Amended 2026-12-05 by the design inquiry (DEC-091, DEC-093 to DEC-103).
   (IMP-049).
 - Selection-steered insertion (IDE-011); an orphan landing context
   (IDE-012).
-- Text entry, a picker, or the pull form of attach: they wait on the control
-  interface (QUE-002).
+- Text entry, a picker, or choosing the window to pull by key: they wait on
+  the control interface (QUE-002).
 - Reordering contexts in the sequence.
 - Pinned windows and scratchpads (OQ-4, OQ-10); the predicate layer and
   window rules (RFC-001 rec. 4, IMP-033).
@@ -76,36 +83,43 @@ Amended 2026-12-05 by the design inquiry (DEC-091, DEC-093 to DEC-103).
 
 ### Affected surface (coarse)
 
-- `src/wm/wm.lisp`, `src/wm/cell.lisp`: the matrix, the current-context
-  accessor, show/hide on switch.
+- `src/wm/context.lisp` (new): the context struct and every write to the
+  WM's list of contexts; attach, detach, move; orphans.
+- `src/wm/wm.lisp`: the current-context accessor, reap across cells, the
+  manage order, show/hide through render.
 - `src/wm/seat.lisp`, `src/model/focus-history.lisp`: the occurrence history
   and its filters; `clear_focus`.
 - `src/model/plan.lisp`: `render-operations` hides live windows outside the
   plan.
-- `src/model/`: new pure decisions (a context and membership model).
-- `src/commands/commands.lisp`, `src/packages.lisp`: commands, bindings,
-  exports.
+- `src/model/lists.lisp`, `src/model/switch.lisp`: list helpers the
+  sequence and history share; the switcher over occurrences. The model layer
+  gains no context type.
+- `src/wm/mode.lisp`: committing a switch raises one occurrence.
+- `src/commands/commands.lisp`, `src/packages.lisp`, `README.md`: commands,
+  bindings, exports, documentation.
 - `t/`: unit, WM-level and property tests.
 
 ### Open questions
 
-Settled by the design inquiry; see the design and DEC-091, DEC-093 to
-DEC-103. PRD-001 OQ-2 is answered by DEC-098; OQ-1 stays open (IDE-013).
+Settled by the design inquiry and RV-040; see the design and DEC-091,
+DEC-093 to DEC-105. PRD-001 OQ-2 is answered by DEC-098; OQ-1 stays open (IDE-013).
 
 ### Risks and assumptions
 
 - ADR-005 § Negative: per-window vs per-membership state sorted wrongly is a
   quiet bug. The property tests target it.
-- Assumption: SL-009's minter and its id-on-container design hold; SL-010's
-  design reads SL-009's draft, which may still move.
+- Assumption: SL-009's minter and its id-on-container design hold (SL-009's
+  design is locked; its code is not yet landed).
 - Assumption: river's show/hide (`src/wm/wm.lisp:216-217`) is enough to hide
   non-current windows.
 
 ### Verification intent
 
-Unit tests for the pure context and membership decisions; WM-level tests for
-switch, attach, detach, close; ADR-005's property suite; POL-001 zero
-warnings.
+L1 unit tests for the pure list, history, switcher and render decisions;
+WM-level tests for switch, attach, detach, move, close and reap; ADR-005's
+property suite; directed tests named by DEC-104 and DEC-105; a small
+headless-river tier, including REQ-023 timing; POL-001 zero warnings;
+POL-002 default-perturbation run green.
 
 ## Follow-Ups
 
