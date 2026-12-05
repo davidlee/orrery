@@ -1,0 +1,119 @@
+id    = 34
+slug  = "design-review-of-sl-009"
+title = "design review of SL-009"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex adversarial pass over all eight sections of materialised SL-009 revision 34 (watermark a45cfe59e29eab13d48233b62f2315733543cff4ef7bc2a01e99f64aafa1680e). Checked the accepted ID decisions, ADR-002 through ADR-005, SPEC-002, SL-007/008 contracts, current Lisp entry points and fixtures. An isolated SBCL model probe exercised the proposed stamping and minter logic with the current layout and reconciliation functions, reproducing same-minter duplicate bar keys, focus- and geometry-driven bar churn, changed holder ID after collapse, and root replacement. The probe did not run River or implement the slice. The pass raised F-1 through F-5 for the responder."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-009"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Same-minter trees can install two live containers with one ID"
+detail = "SL-009 design § Ids and the minter (lines 233–266) permits any edit result whose nonempty IDs came from the cell's minter. That establishes provenance, but value-preserving rebuilds let two immutable versions of a tabbed container share an ID. Save a version with leaves a,b, rebuild the live version with disjoint leaves c,d while preserving the container, and return a share-h root containing both versions from the exported edit-tree callback. Each window appears once, the containers are distinct objects, and both IDs came from the same minter. The draft stamping pass keeps both, so find-container is ambiguous and desired chrome produces two identical bar keys. An isolated SBCL probe with draft stamping and the current layout produced ((:bar 2) (:bar 2)). The same callback boundary also permits a wholly new root (existing test t/cell.lisp:48–56), so the unconditional lifetime claim at design lines 326–327 exceeds the normalise guarantee. Specify the admissible tree-edit and replacement contract at both entry points, including a single live occurrence per container ID and the identity of a replacement root. Make clear whether violations are rejected or are documented caller errors. See src/packages.lisp's REPL facade exports and SPEC-002's tree invariant."
+disposition = "fix-now"
+response = "Observation verified by reading: rebuild-container keeps the id, so two versions of one container can share an id, and an edit-tree function may return a different root (t/cell.lisp:48-56). Repair (design § Ids and the minter, 'Contract, not checked'): the contract now has two conditions at both entry points (make-cell :tree, edit-tree result): provenance and one occurrence per id. A violation is a documented caller error, as for a window held twice (REQ-025 criterion 4), with its result stated (first match in find-container; two bars reconciled as one). Not rejected: no L1 edit can produce it (property 1), and a check would add a seen-set to every stamp. The root-lifetime claim (§ Identity across edits) is limited to L1 edits; a replacement root has its own id or is stamped. A contract test covers the replacement root."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation verified by reading: rebuild-container keeps the id, so two versions of one container can share an id, and an edit-tree function may return a different root (t/cell.lisp:48-56). Repair (design § Ids and the minter, 'Contract, not checked'): the contract now has two conditions at both entry points (make-cell :tree, edit-tree result): provenance and one occurrence per id. A violation is a documented caller error, as for a window held twice (REQ-025 criterion 4), with its result stated (first match in find-container; two bars reconciled as one). Not rejected: no L1 edit can produce it (property 1), and a check would add a seen-set to every stamp. The root-lifetime claim (§ Identity across edits) is limited to L1 edits; a replacement root has its own id or is stamped. A contract test covers the replacement root."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Focus and geometry can recreate bars without any tree edit"
+detail = "SL-009 design § Chrome, lines 442–457, asserts that the set of bar keys changes only when a stored tree gains or loses a container or the shown cell changes, and uses that claim to satisfy DEC-088's condition on surface churn. The existing overlay fixture in t/chrome.lisp:648–662 has two tabbed child containers and only the active one's bar is drawn. With the same stamped tree, shifting focus from the first child's a to the second child's c changes (:bar 2) to (:bar 3). The ordinal pool previously reused bar 0. An isolated SBCL layout/reconcile probe produced :destroy then :create on that focus change, and a :destroy when the same plan was reevaluated at zero width. src/model/chrome.lisp:173–200 filters by visibility and usable area, which vary independently of identity. State reuse for a bar that remains desired, including the disappearance/reappearance behavior, and settle the extra churn with the user against the existing condition. Reconcile the same claim in scope and DEC-088."
+disposition = "fix-now"
+response = "Observation verified: bar-box (src/model/chrome.lisp:173-187) filters on entry visibility and area, so the key set changes on an active-child change and on area crossing zero, with no tree edit. The claim in § Chrome 'Surface lifetime' was false and is rewritten: the key set is the ids of containers with a drawn bar; four causes of change are listed; the table gains the focus row and the area row; a bar that stays drawn keeps its surface; a hidden bar that returns gets a new surface. Each cause is an event, not a frame, so the user's condition (never per frame) still holds; the wider cost is put to the user in the human pass and DEC-088 is amended. Tests added: one destroy and one create on a focus change between two tabbed children of an overlay; no bar item at zero width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation verified: bar-box (src/model/chrome.lisp:173-187) filters on entry visibility and area, so the key set changes on an active-child change and on area crossing zero, with no tree edit. The claim in § Chrome 'Surface lifetime' was false and is rewritten: the key set is the ids of containers with a drawn bar; four causes of change are listed; the table gains the focus row and the area row; a bar that stays drawn keeps its surface; a hidden bar that returns gets a new surface. Each cause is an event, not a frame, so the user's condition (never per frame) still holds; the wider cost is put to the user in the human pass and DEC-088 is amended. Tests added: one destroy and one create on a focus change between two tabbed children of an overlay; no bar item at zero width."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "The ID property rejects a valid rule change that collapses the holder"
+detail = "SL-009 design lines 562–563 require the container holding a window to keep its ID across rule edits. With (share-h () x (tabbed () a)), set the inner rule to share-v. This is the existing SL-008 selection example (SL-008 design.md:259), and SL-009's own identity table requires the now-transparent singleton to collapse. The next holder of a is the root, whose ID is different. The isolated SBCL probe returned 6 then 5 for the holding container. Qualify the keep property by structural survival and assert the two outcomes separately for both L1 rule edits and the selection route. Apply the same qualification to the identity table's general keep rows so they compose with normalisation."
+disposition = "fix-now"
+response = "Observation verified against normalise-child and SL-008 design.md:259. § Identity across edits now defines 'id kept' as conditional on the container surviving normalise and gives the collapsing rule change as the example. Property 4 is reworded: the holder has its old id, or that id is gone from the tree; never on another container. A test row asserts both outcomes through tree-set-rule and through the selection route."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation verified against normalise-child and SL-008 design.md:259. § Identity across edits now defines 'id kept' as conditional on the container surviving normalise and gives the collapsing rule change as the example. Property 4 is reworded: the holder has its old id, or that id is gone from the tree; never on another container. A test row asserts both outcomes through tree-set-rule and through the selection route."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "The fixture migration leaves active tests outside the stamped paths"
+detail = "SL-009 design lines 524–531 only specifies migrations to make-test-wm, evaluated-plan and plan-from-literal. The existing chrome properties in t/properties.lisp:955–957 and 1045–1052 call evaluate on raw tree-of results and then desired-chrome, bypassing all three helpers. A generated visible tab bar would now signal on its nil ID, including in the property that requires a trial with a bar. The before/after property also needs the same stamped tree for repeated views, and one shared minter for distinct trees, to avoid positional ID aliasing. Existing standalone make-cell tests at t/cell.lisp:18–56 bypass the WM helper and need explicit minters too. Finally, the impact table names t/ids.lisp but its orrery.asd entry only mentions registering the production file. Specify how the new unit file enters the ASDF suite and include these direct callers in the migration."
+disposition = "fix-now"
+response = "Observation verified: t/properties.lisp:955-957 and 1045-1052 evaluate raw tree-of results and call desired-chrome; t/cell.lisp has 15 direct make-cell calls; the asd row named only the production file. § Verification gains a 'stamped' helper and lists every caller that changes: direct make-cell calls pass a minter; chrome properties evaluate stamped trees, with one minter for both trees of the live/desired property and each form stamped once; the two tests named for ordinals are rewritten. § Code impact: t/ids.lisp joins orrery/tests in orrery.asd."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation verified: t/properties.lisp:955-957 and 1045-1052 evaluate raw tree-of results and call desired-chrome; t/cell.lisp has 15 direct make-cell calls; the asd row named only the production file. § Verification gains a 'stamped' helper and lists every caller that changes: direct make-cell calls pass a minter; chrome properties evaluate stamped trees, with one minter for both trees of the live/desired property and each form stamped once; the two tests named for ordinals are rewritten. § Code impact: t/ids.lisp joins orrery/tests in orrery.asd."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "The headless bar test permits ordinal surface reuse"
+detail = "SL-009 design lines 571–573 asks the test to preserve two live surfaces and then observe one new surface. An ordinal-key renderer satisfies those observations: inserting an earlier bar reassigns the first two live surfaces to different containers and allocates only the final ordinal. Appending the new bar makes the mutant even harder to see. Exercise an insertion earlier in desired order and assert that each existing container ID still maps to its own original surface, deriving expected IDs from the trees. Include the new container's surface in that assertion. The raise-order fixture can also give bars keys whose lexical order differs from desired order so it detects an accidental key sort."
+disposition = "fix-now"
+response = "Observation correct: the drafted headless case could not tell id keys from ordinal reuse. It now inserts a tabbed container earlier in plan order than two existing ones and asserts, by ids read from the cell's tree, that each earlier id maps to its original surface object and the new id to a new surface. The raise test gives the bars ids that sort opposite to plan order, so a raise that sorts by key fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Observation correct: the drafted headless case could not tell id keys from ordinal reuse. It now inserts a tabbed container earlier in plan order than two existing ones and asserts, by ids read from the cell's tree, that each earlier id maps to its original surface object and the new id to a new surface. The raise test gives the bars ids that sort opposite to plan order, so a raise that sorts by key fails."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

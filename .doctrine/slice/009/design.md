@@ -255,15 +255,35 @@ container id in the session comes from it.")
     (setf (slot-value wm 'cell) (make-cell :minter (wm-minter wm)))))
 ```
 
-**Contract, not checked.** A tree that enters a cell holds only empty ids or
-ids from that cell's minter. `stamp-ids` fills only empty ids, so it would
-keep a foreign id without notice. No path in this slice produces one: L1
-makes containers without ids, and every stored tree was stamped by the same
-minter. Whoever passes `:cell` to the WM must build that cell with the WM's
-minter. Only the test fixture does this (§ Verification).
+**Contract, not checked.** A tree enters a cell at two points: as `make-cell`'s
+`:tree`, and as the result of an `edit-tree` function. At both it must meet
+two conditions:
 
-The invariant "a cell's tree is fully stamped" rests on two facts: `make-cell`
-and `edit-tree` are the only writers of the tree, and both stamp.
+1. **Provenance.** Each id is empty or came from that cell's minter.
+2. **One occurrence.** No id is on two containers of the tree.
+
+`stamp-ids` fills empty ids and checks neither condition. A tree that breaks
+one is a caller's error, in the same way as a tree that holds a window twice
+(`lineage`; REQ-025 criterion 4).
+
+- *Provenance* cannot break in this slice: L1 makes containers without ids,
+  and every stored tree was stamped by the same minter. Whoever passes `:cell`
+  to the WM must build that cell with the WM's minter. Only the test fixture
+  does this (§ Verification).
+- *One occurrence* can be broken by a hand-written function. Containers are
+  values, and `rebuild-container` keeps the id, so an old version and a new
+  version of one container carry the same id. A function that keeps the old
+  version and returns a tree holding both breaks the condition, although both
+  ids came from the right minter. No L1 edit does this: each builds its
+  result from one version of each container (§ Verification, property 1).
+  `edit-tree` is exported for REPL use, so a user can.
+
+The result of a broken condition is wrong chrome, not a failure:
+`find-container` returns the first match, depth first, and two bars with one
+key are reconciled as one.
+
+The invariant "no container of a cell's tree lacks an id" rests on two facts:
+`make-cell` and `edit-tree` are the only writers of the tree, and both stamp.
 
 **A speculative tree is not stored.** Each store of a tree with a new group
 mints an id. A feature that recomputes a tree from a base on every event, for
@@ -308,6 +328,14 @@ still three.
 Every edit reaches one of the first two. The table lists them by what the
 user does.
 
+"Id kept" means: when the container is still in the tree after the edit has
+normalised it, it has the id it had before. An edit can also remove the
+container it changes. A rule change is the common case: in
+`(share-h () x (tabbed () a))`, setting the inner rule to `share-v` makes
+that container transparent with one child, so it collapses and the result is
+`(share-h () x a)`. The rows compose: the rule change keeps the id, and the
+collapse then drops the container.
+
 | event | functions | result |
 |---|---|---|
 | change a rule or a param | `tree-set-rule`, `container-with-rule`, `tree-set-param` | id kept |
@@ -323,8 +351,9 @@ The last three rows need no code. `normalise-child` already returns the only
 child's item in place of a collapsed container, and drops an empty one. A
 no-op edit returns its input, and `stamp-ids` returns that input.
 
-The root is never collapsed or removed (`normalise`), so a cell's root keeps
-one id for the cell's life.
+The root is never collapsed or removed (`normalise`), so no L1 edit changes
+the root's id. An `edit-tree` function may still return a different tree. Its
+root then has its own id, or none and is stamped with a new one.
 
 ### Identity depends on the path taken
 
@@ -441,20 +470,36 @@ outline and it follows the selection, so it claims no container identity
 
 ### Surface lifetime
 
-A bar's surface now lives and dies with its container.
+A bar's surface lives while its bar is drawn. A bar is drawn for a container
+entry that is visible, has a reserve with area, and whose bar has area
+(`bar-box`). The set of bar keys is therefore the ids of the containers with
+a drawn bar, and it changes when any of these does:
+
+- a cell stores a tree with a container gained or lost;
+- the active child of an overlay or tabbed container changes, usually by a
+  focus change, so that a tabbed container inside it is hidden or shown;
+- the area changes so that a bar loses or gains area;
+- the shown cell changes.
 
 | event | ordinal key (today) | id key |
 |---|---|---|
 | a bar appears early in plan order | every later bar moves or redraws | later bars are untouched |
 | an edit keeps the bar count but changes which containers have bars | every surface is reused | one destroy and one create for each container that changed |
+| focus moves between two tabbed containers inside one overlay or tabbed parent | the surface is reused | the hidden one's surface is destroyed and the shown one's created |
+| a bar loses its area and later regains it | destroyed, then created | the same |
 | a switch between two contexts (SL-010) | surfaces are reused | one context's bars are destroyed and the other's created |
 
-The user accepted the last two rows on one condition: it never happens on
-every frame. It does not. The set of bar keys changes only when a cell stores
-a tree with a container gained or lost, or when the shown cell changes.
-Geometry never changes a key, so an animated move, a resize or a transition
-causes moves and redraws only. § Ids and the minter states the one rule that
-keeps this true: a speculative tree is not stored.
+A bar that stays drawn keeps its surface whatever else changes. A bar that
+is hidden and shown again gets a new surface; the applier keeps no hidden
+surfaces.
+
+The user accepted this cost on one condition: it never happens on every
+frame. Each cause above is an event, not a frame. Geometry that keeps a bar's
+area never changes a key, so an animated move, resize or transition causes
+moves and redraws only; an animation that takes a bar's area to zero destroys
+the surface once, at that point. § Ids and the minter states the one rule
+that keeps tree edits from recurring per event: a speculative tree is not
+stored.
 
 ### The raise
 
@@ -508,6 +553,7 @@ test gets its minter from the test.
 | helper | where | what |
 |---|---|---|
 | `counting-minter ()` | `t/fixtures/` | a minter that returns 1, 2, 3, … |
+| `stamped (form &optional mint)` | `t/tree-literal.lisp` | `(stamp-ids (tree-of form) mint)`, with a new counting minter by default |
 | `id-form (tree)` | `t/tree-literal.lisp` | the tree's id skeleton: a container is `(id child…)`, a window is itself |
 | `is-ids (expected tree)` | `t/tree-literal.lisp` | `(is (equal expected (id-form tree)))` |
 
@@ -521,14 +567,28 @@ comparisons hold. `tree-of` builds containers without ids, as L1 does.
           (stamp-ids (tree-group tree 'b '(b c) 'tabbed) mint)))
 ```
 
-Fixtures that change:
+Fixtures and callers that change:
 
 - `make-test-wm` makes one counting minter and gives it to both the WM and
   the cell it builds.
-- `evaluated-plan` stamps the tree it evaluates, with its own counting
-  minter. Plans in tests then have ids, as plans in production do.
+- Each direct `make-cell` call in the tests (15 today, all in `t/cell.lisp`)
+  passes `:minter (counting-minter)`.
+- `evaluated-plan` evaluates a `stamped` tree. Plans in tests then have ids,
+  as plans in production do.
 - `plan-from-literal` gives the container of its *n*-th container entry the
   id *n*.
+- A test that calls `evaluate` on a `tree-of` result and passes the plan to
+  `desired-chrome` or `tab-bars` evaluates a `stamped` tree instead. Today
+  these are the chrome properties in `t/properties.lisp`. The property that
+  compares live and desired chrome from two plans uses one minter for both
+  trees, so two different trees never share an id by position, and stamps
+  each form once, so two views of the same tree have the same ids.
+- The two tests named for ordinals are rewritten for ids:
+  `no-bar-for-a-hidden-container-and-ordinals-skip-it` and
+  `bar-ordinals-follow-the-container-entries` (`t/chrome.lisp`,
+  `t/properties.lisp`).
+
+A test that evaluates a plan and never asks for its chrome does not change.
 
 ### Tests
 
@@ -536,6 +596,8 @@ Fixtures that change:
 |---|---|
 | `stamp-ids` | fills every empty id, a container before the containers inside it; keeps an id already present; returns its input by `eq` when no id is empty; shares each unchanged subtree by `eq` |
 | identity table | one row for each event of § Identity across edits, as `is-ids` before and after: kept on rule, param, weight, reorder, insert and remove; a group gets the next id and its parent keeps its own; a collapsed container's id is gone and its replacement keeps its own; an emptied container's id is gone; a no-op mints nothing |
+| rule change, both outcomes | the container survives and keeps its id; the container becomes a transparent singleton, collapses, and its id is gone (`(share-h () x (tabbed () a))`, inner rule to `share-v`). Each outcome through `tree-set-rule` and through the selection route (`edit-lineage` with `container-with-rule`) |
+| contract | an `edit-tree` function that returns a different root: the cell's root has that root's id, or a new one when it had none |
 | path dependence | grouping all children of a transparent non-root container gives a new id; `tree-set-rule` on it keeps the id |
 | `rebuild-container` | returns its argument when no slot differs |
 | `find-container` | finds the root and a nested container; nil for an unknown id |
@@ -543,9 +605,9 @@ Fixtures that change:
 | `random-id-generator` | two generators give different first ids (the seed is not the image default) |
 | cell | `make-cell` without a minter is an error; a new cell's root has an id; after `edit-tree` no container lacks an id; an edit that changes nothing leaves the tree `eq` |
 | WM | the default cell uses the WM's minter: a window id and a container id from one WM never collide; `announce-window` gives each window a distinct id and adds it last |
-| chrome key | a bar's key is `(:bar id)` of its container; `bar-key` signals on nil; an edit that keeps a tabbed container keeps its bar's key; grouping makes one new key and changes no other |
-| chrome operations | when a bar appears earlier in plan order, the later bars get no operation |
-| raise | with rings, two bars and an outline desired, the raise places the bars in plan order and then the outline strips, and no ring; an item with no live surface is skipped |
+| chrome key | a bar's key is `(:bar id)` of its container; `bar-key` signals on nil; bar keys are the ids of the containers with a drawn bar, in container-entry order; an edit that keeps a tabbed container keeps its bar's key; grouping makes one new key and changes no other |
+| chrome operations | when a bar appears earlier in plan order, the later bars get no operation; when focus moves between two tabbed children of an overlay, the operations are one destroy and one create; a plan evaluated at zero width has no bar item |
+| raise | with rings, two bars and an outline desired, the raise places the bars in plan order and then the outline strips, and no ring; the bars' ids sort in the opposite order to plan order, so a raise that sorts by key fails; an item with no live surface is skipped |
 
 The minter tests use the real `make-minter` with a scripted generator. A
 counting minter cannot show a fault in collision handling.
@@ -559,8 +621,10 @@ Over random sequences of edits on a stamped tree, with a counting minter:
 3. The ids an edit mints equal the containers without an id in the edit's
    result, counted before stamping. This is zero for a no-op and for any edit
    that makes no group, and one for a group that survives `normalise`.
-4. The container that holds a window keeps its id across a rule, param,
-   weight or reorder edit on it.
+4. After a rule, param, weight or reorder edit on the container that holds a
+   window, one of two things is true: the window's holder has the id it had
+   before, or that id is no longer in the tree (the container collapsed).
+   The id is never on a different container.
 5. An id that has left the tree does not come back.
 
 Property 3 uses an independent count (a walk for empty ids), not `stamp-ids`
@@ -568,9 +632,14 @@ itself.
 
 ### Headless
 
-One case in `t/chrome-headless.lisp`: two tabbed containers on screen; an
-edit that keeps both leaves both bar surfaces alive (the same surface
-objects); grouping a third creates exactly one surface.
+One case in `t/chrome-headless.lisp`. Two tabbed containers are on screen.
+A third is then made earlier in plan order than both. The test reads each
+container's id from the cell's tree and asserts, through the live chrome
+table, that each of the two earlier ids still maps to the surface object it
+had before, and that the new id maps to a surface that did not exist before.
+
+A renderer that keys bars by ordinal fails this: the new bar takes ordinal 0,
+so the first two surfaces would pass to other containers.
 
 ### Policy
 
@@ -592,9 +661,9 @@ Paths are as they will stand after SL-007 and SL-008.
 | `src/wm/chrome.lisp` | L2 | `raise-screen-chrome (wm desired)` |
 | `src/river/river.lisp` | L3 | the window handler calls `announce-window` |
 | `src/packages.lisp` | — | exports: `container-id`, `stamp-ids`, `find-container`, `make-minter`, `nanoid`, `window-id`, `wm-minter`, `announce-window`; `chrome-key-ordinal` removed |
-| `orrery.asd` | — | `ids.lisp` joins the model system, before `tree.lisp` |
+| `orrery.asd` | — | `ids.lisp` joins the model components of `orrery`, before `tree`; `ids` joins the unit files of `orrery/tests` |
 | `t/fixtures/`, `t/tree-literal.lisp` | tests | `counting-minter`, `id-form`, `is-ids`; `make-test-wm`, `evaluated-plan`, `plan-from-literal` as in § Verification |
-| `t/tree.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/chrome.lisp`, `t/chrome-applier.lisp`, `t/chrome-headless.lisp`, new `t/ids.lisp` | tests | the cases of § Verification; literal `(:bar n)` keys become `(:bar id)` |
+| `t/tree.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/chrome.lisp`, `t/chrome-applier.lisp`, `t/chrome-headless.lisp`, new `t/ids.lisp` | tests | the cases of § Verification; literal `(:bar n)` keys become `(:bar id)`; every direct `make-cell` call passes a minter; chrome properties evaluate stamped trees |
 
 The four callers of `edit-tree` and every L1 edit function keep their
 signatures.

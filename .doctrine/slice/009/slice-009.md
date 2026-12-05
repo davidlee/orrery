@@ -88,8 +88,13 @@ SL-007's plan fixes. IMP-003 follows this slice.
 - **Identity depends on the path taken**: grouping all children of a
   transparent container yields a new id where `set-rule` keeps it (DEC-087;
   IDE-010).
-- **Bar surfaces now live and die with their container** (DEC-088). A
-  speculative tree must not be stored through `edit-tree` per event.
+- **A bar's surface lives while its bar is drawn** (DEC-088): it is destroyed
+  and created on a tree edit that changes the container, on a focus change
+  that hides or shows a nested tabbed container, and on a context switch;
+  never per frame. A speculative tree must not be stored through `edit-tree`
+  per event.
+- **The one-occurrence contract is unchecked**: a hand-written `edit-tree`
+  function can store one id on two containers (DEC-084).
 - Assumption: RFC-001's key scheme holds. RFC-001 is open, so a later change
   to it may move this slice's scope.
 
