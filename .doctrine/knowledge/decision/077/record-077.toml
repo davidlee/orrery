@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 77
+slug = "the-selected-container-is-drawn-as-four-input-transparent-strips-inside-its-container-entrys-rect"
+title = "The selected container is drawn as four input-transparent strips inside its container entry's rect, above windows and tab bars"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The selected container must be visible (DEC-029's reason to defer). SL-005 built the chrome pipeline: pure desired-chrome, reconciled by key, shell-surface and decoration roles."
+choice = "Four inside-edge strips from the container entry's rect, shell-surface role with empty input region, key (:selection edge), raised above bars, two style keys, only at level >= 1."
+alternatives = ["one hollow surface the size of the container", "a decoration per window", "an unreserved ring-stack entry (DEC-037)", "draw outside the rect, over the neighbour's gap share"]
+rationale = "Reuses strip geometry and the tab-bar role path; never covers a neighbour; small buffers; keeps chrome pure; the ring stack is per window with focused/unfocused colours the marker does not need."
+consequences = ["desired-chrome's signature gains an argument (tests and the headless chrome fixture change)", "three closed ecase sites gain a branch", "DEC-037's 'containers have no rings until selection' is answered without a container ring"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"
