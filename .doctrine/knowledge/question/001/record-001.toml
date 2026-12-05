@@ -5,17 +5,17 @@ id = 1
 slug = "embedded-slynk"
 title = "Should orrery embed a slynk server when it is the session WM, and how does it survive a crash?"
 record_kind = "question"
-status = "open"
+status = "answered"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-05"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 question = "When orrery is the session's real window manager, should it start an embedded slynk server for Emacs to attach to, and how does the session survive orrery crashing or hanging in the debugger?"
 why_matters = "Live reload is the reason for choosing Lisp (ADR-001), but the spike only runs orrery inside an existing REPL against a nested river. Daily use needs a startup path, a REPL connection, and recovery when the WM thread stops in the debugger."
-answer      = ""
-answered_by = ""
-answered_on = ""
+answer = "Yes: embed slynk, opt-in; the WM thread never parks in the debugger. (1) When a slynk port is configured, the session start path starts slynk on its own thread on localhost, loading slynk from the user's SLY install so versions match; no port, no slynk. (2) A session debugger hook covers every serious-condition on the WM thread, stack exhaustion included (RSK-003): it records the condition and backtrace for inspection from SLY, then invokes skip-event. Parking would stall river and freeze the very Emacs one debugs from, so the interactive debugger is for development against a nested river only. This resolves RSK-004 in principle. (3) Whatever still escapes ends the process; river then reports no window manager (REQ-003 AC3). (4) Deferred to implementation or backlog: restarting orrery after exit (state is lost: layouts live in memory), a watchdog for a WM thread that hangs, and how the port is configured."
+answered_by = "David Lee (user), agreed in session; recorded by Claude"
+answered_on = "2026-12-05"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
