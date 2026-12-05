@@ -12,15 +12,15 @@ after = [{ to = "SL-008", rank = 0 }]                      # slice→work soft s
 
 [[selector]]
 selector = "src/model/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/ids.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/**"
@@ -28,11 +28,71 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/**"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree-literal.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/ids.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"
