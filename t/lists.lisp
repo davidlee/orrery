@@ -64,3 +64,42 @@
     ;; a key present with nil differs from an absent key
     (is (not (eq params (params-with params :absent nil))))))
 
+
+;;; mru-raise
+
+(test mru-raise-moves-an-item-to-the-front-once
+  (is (equal '(c a b) (mru-raise '(a b c) 'c)))
+  (is (equal '(n a b) (mru-raise '(a b) 'n)) "an absent item is added first")
+  (is (equal '(n) (mru-raise '() 'n))))
+
+(test mru-raise-always-returns-a-new-list
+  (let* ((list (list 'a 'b))
+         (raised (mru-raise list 'a)))
+    (is (equal '(a b) raised))
+    (is (not (eq list raised)) "raising the first item returned the argument")))
+
+;;; tidy-sequence
+
+(defun tidy (sequence current)
+  "TIDY-SEQUENCE over SEQUENCE where the blank items are the symbols named
+BLANK*, as a list (kept new-needed)."
+  (multiple-value-bind (kept new-needed)
+      (tidy-sequence sequence current
+                     (lambda (item) (eql 0 (search "BLANK" (symbol-name item)))))
+    (list kept new-needed)))
+
+(test tidy-sequence-keeps-a-blank-last-item
+  (is (equal '((a blank) nil) (tidy '(a blank) 'a))))
+
+(test tidy-sequence-removes-a-blank-middle-item
+  (is (equal '((a b) t) (tidy '(a blank b) 'a))))
+
+(test tidy-sequence-keeps-a-blank-current-item
+  (is (equal '((a blank b) t) (tidy '(a blank b) 'blank))))
+
+(test tidy-sequence-asks-for-a-new-item-unless-the-last-is-blank
+  (is (equal '((a b) t) (tidy '(a b) 'a)))
+  (is (equal '((a blank) nil) (tidy '(a blank) 'a))))
+
+(test tidy-sequence-asks-for-an-item-for-the-empty-sequence
+  (is (equal '(nil t) (tidy '() nil))))

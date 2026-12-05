@@ -1,7 +1,8 @@
 (in-package #:orrery.model)
 
-;;;; List helpers: the generic list operations the tree, the edge moves and the
-;;;; commands share. Nothing here knows about trees.
+;;;; List helpers: the generic list operations the tree, the edge moves, the
+;;;; commands and the most-recently-used lists share. Nothing here knows about
+;;;; trees.
 
 (defun neighbour (list item direction &key wrap)
   "The element of LIST after (DIRECTION :next) or before (:previous) ITEM, or
@@ -21,6 +22,26 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
 (defun same-members-p (a b)
   "True when lists A and B hold the same objects in the same order."
   (and (= (length a) (length b)) (every #'eq a b)))
+
+;;; Most-recently-used lists and the sequence rules
+
+(defun mru-raise (list item)
+  "LIST with ITEM first and nowhere else: the most recently used item. Always a
+new list, even when ITEM was already first; LIST itself is unchanged."
+  (cons item (remove item list :test #'equal)))
+
+(defun tidy-sequence (sequence current blank-p)
+  "Two values: the items of SEQUENCE to keep, in order, and whether a new
+blank item must follow them. An item goes when BLANK-P accepts it and it is
+neither last nor CURRENT. A new one is needed unless the last kept item is
+blank."
+  (let ((kept (loop for (item . rest) on sequence
+                    unless (and rest
+                                (not (eq item current))
+                                (funcall blank-p item))
+                      collect item)))
+    (values kept
+            (not (and kept (funcall blank-p (first (last kept))))))))
 
 (defun params-with (params key value)
   "The plist PARAMS with KEY set to VALUE, replacing any earlier KEY. PARAMS

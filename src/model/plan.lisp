@@ -247,13 +247,17 @@ to the (values width height) it reported."
             (list (list :show window) (list :position window x y))))
         (list (list :hide window)))))
 
-(defun render-operations (plan size-of focused)
-  "Operations that put PLAN on screen: in plan order, :show and :position for a
-visible window (centred by the size SIZE-OF reports), :hide for a hidden one;
-then (:top FOCUSED) when FOCUSED has a visible entry."
+(defun render-operations (plan live size-of focused)
+  "Operations that put PLAN on screen: in plan order, :show and :position for
+a visible window, :hide for a hidden one; then :hide for each window of LIVE
+that PLAN does not mention; then (:top FOCUSED) when FOCUSED has a visible
+entry."
   (let ((focused-placement (plan-placement plan focused)))
     (append (loop for (window . placement) in (plan-windows plan)
                   append (window-render-operations window placement size-of))
+            (loop for window in live
+                  unless (plan-placement plan window)
+                    collect (list :hide window))
             (when (and focused-placement
                        (placement-visible-p focused-placement))
               (list (list :top focused))))))

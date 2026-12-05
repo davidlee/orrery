@@ -63,3 +63,55 @@
     (focus-window seat 'w1)
     (is (eq 'w1 (seat-focus seat)))
     (is (eq 'w2 (previous-window seat)))))
+
+;;; Occurrences: a window in a cell
+
+(defun occurrences (&rest pairs)
+  "Occurrences from PAIRS, each (cell window)."
+  (loop for (cell window) in pairs collect (occurrence cell window)))
+
+(defun windows-of-occurrences (history)
+  "The (cell window) pairs of HISTORY, in order."
+  (mapcar (lambda (o) (list (occurrence-cell o) (occurrence-window o))) history))
+
+(test raising-an-occurrence-leaves-other-cells-in-order
+  (let* ((history (occurrences '(x a) '(y b) '(x c) '(y d)))
+         (raised (mru-raise history (occurrence 'x 'c))))
+    (is (equal '(c a) (history-windows raised 'x)))
+    (is (equal (history-windows history 'y) (history-windows raised 'y)))
+    (is (equal '(b d) (history-windows raised 'y)))))
+
+(test history-windows-ignores-other-cells
+  (let ((history (occurrences '(x a) '(y b) '(x c))))
+    (is (equal '(a c) (history-windows history 'x)))
+    (is (equal '(b) (history-windows history 'y)))
+    (is (null (history-windows history 'z)))))
+
+(test history-in-gives-a-cells-occurrences-in-order
+  (let ((history (occurrences '(x a) '(y b) '(x c))))
+    (is (equal '((x a) (x c)) (windows-of-occurrences (history-in history 'x))))
+    (is (null (history-in history 'z)))))
+
+(test history-append-leaves-a-present-occurrence-where-it-is
+  (let ((history (occurrences '(x a) '(y b))))
+    (is (eq history (history-append history (occurrence 'x 'a))))
+    (is (eq history (history-append history (occurrence 'y 'b))))))
+
+(test history-append-adds-an-absent-occurrence-last
+  (let* ((history (occurrences '(x a) '(y b)))
+         (appended (history-append history (occurrence 'y 'a))))
+    (is (equal '((x a) (y b) (y a)) (windows-of-occurrences appended)))
+    (is (= 2 (length history)) "the argument changed")))
+
+(test history-drop-removes-by-window-by-cell-and-by-occurrence
+  (let ((history (occurrences '(x a) '(y a) '(x b))))
+    (is (equal '((x b))
+               (windows-of-occurrences
+                (history-drop history (lambda (o) (eq 'a (occurrence-window o)))))))
+    (is (equal '((y a))
+               (windows-of-occurrences
+                (history-drop history (lambda (o) (eq 'x (occurrence-cell o)))))))
+    (let ((victim (occurrence 'y 'a)))
+      (is (equal '((x a) (x b))
+                 (windows-of-occurrences
+                  (history-drop history (lambda (o) (equal o victim)))))))))

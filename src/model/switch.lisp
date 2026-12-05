@@ -1,9 +1,10 @@
 ;;;; The pending switch: a snapshot of a focus history and a position in it.
 ;;;;
-;;;; The window at the position is the candidate. The snapshot fixes only the
+;;;; The entry at the position is the candidate. The snapshot fixes only the
 ;;;; order of candidates and is never written back; the effective history is
-;;;; built from the live history. See design § The switcher (The pending
-;;;; switch, The effective history); DEC-058.
+;;;; built from the live history. Entries are occurrences in a seat's switch
+;;;; and may be windows alone, so comparisons use `equal`. See design § Focus
+;;;; history (Model layer) and § The switcher; DEC-058, DEC-106.
 
 (in-package #:orrery.model)
 
@@ -18,8 +19,8 @@
     (%make-pending-switch snapshot (mod position (length snapshot)))))
 
 (defun start-switch (history)
-  "A pending switch over HISTORY at position 1, the previous window; NIL with
-fewer than two windows."
+  "A pending switch over HISTORY at position 1, the previous entry; NIL with
+fewer than two entries."
   (when (rest history)
     (%make-pending-switch history 1)))
 
@@ -30,26 +31,37 @@ the snapshot."
                                 (ecase direction (:next 1) (:previous -1)))))
 
 (defun switch-candidate (switch)
-  "The window at SWITCH's position."
+  "The entry at SWITCH's position."
   (nth (pending-switch-position switch) (pending-switch-snapshot switch)))
 
-(defun switch-forget (switch window)
-  "SWITCH without WINDOW. The position follows its candidate; if WINDOW was
-the candidate, the next window takes its place, wrapping. SWITCH itself when
-WINDOW is not in the snapshot; NIL once the snapshot is empty."
+(defun switch-forget (switch entry)
+  "SWITCH without ENTRY. The position follows its candidate; if ENTRY was the
+candidate, the next entry takes its place, wrapping. SWITCH itself when ENTRY
+is not in the snapshot; NIL once the snapshot is empty."
   (let* ((snapshot (pending-switch-snapshot switch))
-         (index (position window snapshot :test #'eq))
+         (index (position entry snapshot :test #'equal))
          (position (pending-switch-position switch)))
     (cond ((null index) switch)
           ((null (rest snapshot)) nil)
-          (t (let ((remaining (remove window snapshot :test #'eq)))
+          (t (let ((remaining (remove entry snapshot :test #'equal)))
                (switch-at-position
                 (%make-pending-switch remaining 0)
                 (if (< index position) (1- position) position)))))))
 
+(defun switch-drop (switch predicate)
+  "SWITCH with each snapshot entry PREDICATE accepts forgotten; NIL once the
+snapshot is empty."
+  (reduce (lambda (switch entry)
+            (when switch
+              (if (funcall predicate entry)
+                  (switch-forget switch entry)
+                  switch)))
+          (pending-switch-snapshot switch)
+          :initial-value switch))
+
 (defun effective-history (history switch)
   "HISTORY with SWITCH's candidate raised; HISTORY itself when SWITCH is NIL or
 its candidate is no longer in HISTORY."
-  (if (and switch (member (switch-candidate switch) history :test #'eq))
-      (history-raise history (switch-candidate switch))
+  (if (and switch (member (switch-candidate switch) history :test #'equal))
+      (mru-raise history (switch-candidate switch))
       history))

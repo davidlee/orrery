@@ -550,7 +550,7 @@ for the duration as the rule function of RESULT-FN."
     (is (null (plan-containers plan)))
     (is (null (plan-style plan)))
     (is (null (arrange-operations plan)))
-    (is (null (render-operations plan (sizes-of) 'a)))))
+    (is (null (render-operations plan nil (sizes-of) 'a)))))
 
 (test plan-slots-have-no-writers
   (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
@@ -976,27 +976,27 @@ has reported no size: 0 by 0."
 
 (test arrange-and-render-make-nothing-of-an-empty-plan
   (is (null (arrange-operations (make-plan))))
-  (is (null (render-operations (make-plan) (sizes-of) nil)))
-  (is (null (render-operations (make-plan) (sizes-of) 'a))))
+  (is (null (render-operations (make-plan) nil (sizes-of) nil)))
+  (is (null (render-operations (make-plan) nil (sizes-of) 'a))))
 
 (test render-shows-and-positions-a-visible-window
   (is-operations '((:show a) (:position a 0 0))
-                 (render-operations (plan-from-literal '((a 0 0 100 50)))
+                 (render-operations (plan-from-literal '((a 0 0 100 50))) nil
                                     (sizes-of '(a 100 50)) nil)))
 
 (test render-hides-a-hidden-window-with-area
   (is-operations '((:hide b))
-                 (render-operations (plan-from-literal '((b 100 0 100 50 :hidden)))
+                 (render-operations (plan-from-literal '((b 100 0 100 50 :hidden))) nil
                                     (sizes-of) nil)))
 
 (test render-hides-a-zero-area-window
   (is-operations '((:hide c))
-                 (render-operations (plan-from-literal '((c 7 7 0 50 :hidden)))
+                 (render-operations (plan-from-literal '((c 7 7 0 50 :hidden))) nil
                                     (sizes-of) nil)))
 
 (test render-follows-plan-order
   (is (equal '((:show a) (:position a 0 0) (:hide b) (:hide c) (:top a))
-             (render-operations (plan-from-literal *mixed-plan*)
+             (render-operations (plan-from-literal *mixed-plan*) nil
                                 (sizes-of '(a 100 50)) 'a))))
 
 (defun position-of (rect-form size)
@@ -1004,7 +1004,7 @@ has reported no size: 0 by 0."
 (x y width height), reporting SIZE (width height), is given."
   (let ((operation
           (find :position
-                (render-operations (plan-from-literal (list (cons 'a rect-form)))
+                (render-operations (plan-from-literal (list (cons 'a rect-form))) nil
                                    (sizes-of (cons 'a size)) nil)
                 :key #'first)))
     (rest (rest operation))))
@@ -1020,7 +1020,7 @@ has reported no size: 0 by 0."
   (is-operations '((:show a) (:position a 0 0) (:show b) (:position b 100 0)
                    (:top b))
                  (render-operations
-                  (plan-from-literal '((a 0 0 100 50) (b 100 0 100 50)))
+                  (plan-from-literal '((a 0 0 100 50) (b 100 0 100 50))) nil
                   (sizes-of '(a 100 50) '(b 100 50)) 'b)))
 
 (test render-raises-nothing-that-is-not-visible-and-planned
@@ -1028,16 +1028,16 @@ has reported no size: 0 by 0."
         (sizes (sizes-of '(a 100 50))))
     ;; focused but hidden, positive area
     (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
-                   (render-operations plan sizes 'b))
+                   (render-operations plan nil sizes 'b))
     ;; focused but hidden, zero area
     (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
-                   (render-operations plan sizes 'c))
+                   (render-operations plan nil sizes 'c))
     ;; nothing focused
     (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
-                   (render-operations plan sizes nil))
+                   (render-operations plan nil sizes nil))
     ;; focused, but not in the plan
     (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
-                   (render-operations plan sizes 'z))))
+                   (render-operations plan nil sizes 'z))))
 
 (test operations-refuse-a-non-integer-plan-rect
   ;; a plan is integer by construction (the leaf step rounds); one that is
@@ -1047,5 +1047,26 @@ has reported no size: 0 by 0."
                   ((a 0 0 100 50) (b 0 0 100 101/2 :hidden))))
     (let ((plan (plan-from-literal form)))
       (signals type-error (arrange-operations plan))
-      (signals type-error (render-operations plan (sizes-of) nil)))))
+      (signals type-error (render-operations plan nil (sizes-of) nil)))))
 
+
+;;; Render's live windows
+
+(test render-hides-a-live-window-outside-the-plan-and-never-one-inside
+  (let ((plan (plan-from-literal '((a 0 0 100 50))))
+        (sizes (sizes-of '(a 100 50))))
+    (is-operations '((:show a) (:position a 0 0) (:hide x))
+                   (render-operations plan '(a x) sizes nil))
+    (is (equal '((:show a) (:position a 0 0))
+               (render-operations plan '(a) sizes nil)))))
+
+(test render-hides-nothing-outside-both-the-plan-and-the-live-list
+  (let ((plan (plan-from-literal '((a 0 0 100 50)))))
+    (is (equal '((:show a) (:position a 0 0) (:hide x))
+               (render-operations plan '(x) (sizes-of '(a 100 50)) 'stray)))))
+
+(test render-gives-a-plan-entry-its-operations-whether-or-not-it-is-live
+  (let ((plan (plan-from-literal *mixed-plan*))
+        (sizes (sizes-of '(a 100 50))))
+    (is (equal (render-operations plan nil sizes 'a)
+               (render-operations plan '(a b c) sizes 'a)))))

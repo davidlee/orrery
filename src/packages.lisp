@@ -53,7 +53,7 @@ caller-owned memory, and shared memory."))
    ;; direction handlers, by name
    #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
-   #:neighbour
+   #:neighbour #:mru-raise #:tidy-sequence
    ;; ids
    #:nanoid #:+id-alphabet+ #:make-minter
    ;; tree
@@ -103,12 +103,14 @@ caller-owned memory, and shared memory."))
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
    #:history-raise #:history-remove
+   #:occurrence #:occurrence-cell #:occurrence-window
+   #:history-in #:history-windows #:history-append #:history-drop
    ;; mode decisions
    #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
    #:entered-keymap #:watched-modifiers #:eat-request
    ;; the pending switch
    #:pending-switch #:pending-switch-p #:start-switch #:switch-step
-   #:switch-candidate #:switch-forget #:effective-history
+   #:switch-candidate #:switch-forget #:switch-drop #:effective-history
    ;; reconciliation
    #:binding-operations
    ;; test hooks: used only by the tests

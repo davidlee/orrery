@@ -301,13 +301,22 @@ seat: its focus rings and its selection outline (DEC-008, DEC-081)."
                     (outlined-container (seat-selection seat) (plan-tree plan)
                                         focused (seat-stored-history seat)))))
 
+(defun live-windows (wm)
+  "WM's windows that river has as live: adopted and not yet closed. A window
+river announced since the last manage sequence is not adopted and is left out."
+  (remove-if (lambda (window) (or (window-new-p window)
+                                  (window-closed-p window)))
+             (wm-windows wm)))
+
 (defun render (wm)
-  "Put the current cell's plan on screen: the window operations; then the
-chrome, first destroying what the last render unmapped; then the bars and the
-selection outline on top. The chrome functions are in chrome.lisp."
+  "Put the current cell's plan on screen: the window operations, hiding each
+live window the plan does not mention; then the chrome, first destroying what
+the last render unmapped; then the bars and the selection outline on top. The
+chrome functions are in chrome.lisp."
   (let ((plan (cell-plan (current-cell wm)))
         (focused (seat-focus (primary-seat wm))))
-    (mapc #'send-operation (render-operations plan #'window-size focused))
+    (mapc #'send-operation (render-operations plan (live-windows wm)
+                                              #'window-size focused))
     (destroy-unmapped-chrome wm)
     (let ((desired (wm-desired-chrome wm)))
       (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))

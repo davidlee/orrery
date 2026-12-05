@@ -76,3 +76,13 @@ the start position 1."
         (live (list :a :c)))            ; :b closed, not yet forgotten
     (is (eq live (effective-history live switch))
         "a candidate absent from the history was injected")))
+
+(test switch-drop-keeps-the-candidate-and-empties-to-nil
+  (let* ((history (list (occurrence 'x :a) (occurrence 'x :b) (occurrence 'y :c)))
+         (switch (start-switch history))
+         (dropped (switch-drop switch (lambda (o) (eq :c (occurrence-window o))))))
+    (is (equal (occurrence 'x :b) (switch-candidate switch)))
+    (is (equal (occurrence 'x :b) (switch-candidate dropped))
+        "dropping another entry moved the candidate")
+    (is (null (switch-drop dropped (constantly t)))
+        "an emptied snapshot is NIL")))
