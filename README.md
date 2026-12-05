@@ -94,9 +94,11 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    toggles to the previous window)
 ;;   Escape           passthrough: every key reaches the window until
 ;;                    Super+Escape
+;;   n / p            focus-next / focus-previous: the next / previous window
+;;                    in tree order, wrapping (reaches a hidden tab)
+;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the focused window
+;;                    with its next / previous sibling, without wrapping
 ;;   (focus-last stays a command, unbound)
-;;   (focus-next, focus-previous, swap-next and swap-previous likewise: the
-;;   context commands took their keys, and they stay as commands)
 ;;   Shift+q          close-window
 ;;   Shift+Return     promote: the focused window to first place
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
