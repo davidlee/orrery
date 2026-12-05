@@ -5,4 +5,6 @@ repo uses jj, not git. Commit as appropriate; generally separate commmits for .d
 
 claude / codex: `quotient help leash` - use Pi for menial work, research, directed implementation, etc, to save your own context. Auto mode: explicit permission is granted to use 3rd party model providers via quotient / pi.
 
+The point of Lisp is to build a compact, expressive DSL. Write less code! Write it better. Refactor! And do NOT tolerate duplication or ill-fitting abstractions.
+
 small tasks = backlog + sketch -> agree -> implement
