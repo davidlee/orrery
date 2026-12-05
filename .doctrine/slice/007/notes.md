@@ -1,0 +1,27 @@
+# Notes SL-007: SL-004 review refactor: test independence, real-WM properties, fixtures, model shape, tree-edit naming
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c
+
+### Produced
+- scope + selectors; fulfils CHR-012, IMP-036, CHR-006, CHR-010 (bca197df)
+- RV-027 closed: F-1 → ISS-007, F-2..F-5 → CHR-014 (c1125954)
+- RV-029 — code review of 591c9de0..bca197df; F-1..F-11 folded into scope, F-12 → CHR-014 (4e3ab9bc)
+- research/research.md (gitignored) — governance + code map
+- design inquiry: DEC-063, DEC-065, DEC-066, DEC-068, DEC-070, DEC-071, DEC-072 (58f472c); inq-7/9/12 answers are design-text only (run snapshot)
+- no code changed; no gate run needed
+
+### Learned
+- a concurrent session (SL-008) shares the jj working copy: commit by explicit path
+
+### Open
+- sufficiency-accepted not yet given by the user (design run gate to drafting)
+- DEC-068 amends DEC-027's home — note on DEC-027 at reconcile
+- governance text naming renamed code (SPEC-002, DEC-024/025/031/042/047) — REV at reconcile
+- SPEC-002 is also being edited by SL-008 (uncommitted in the shared working copy)
+- ISS-007 — refocus does not reclaim the keyboard from a layer surface; behaviour question for the user
