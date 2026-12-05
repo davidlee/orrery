@@ -24,7 +24,7 @@ ref   = "IMP-005"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Expected a failing mailbox thunk to cost only itself; observed a non-error serious condition drops the rest of the batch and the sequence"
 detail = """
@@ -58,14 +58,31 @@ SERIOUS-CONDITION, or give each thunk its own skip restart so the session hook
 records it (backtrace kept) and skips that thunk only. The restart name would
 have to live at or below L1 (ADR-003), not in orrery.river.
 """
+disposition = "follow-up"
+response = """
+Accepted (the user, 2026-12-06). Owned work: ISS-009. Not fixed on this branch: the fix changes containment for every mailbox thunk, beyond IMP-005's scope.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Accepted (the user, 2026-12-06). Owned work: ISS-009. Not fixed on this branch: the fix changes containment for every mailbox thunk, beyond IMP-005's scope.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "ISS-009 captures it."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Expected the hook's docs to state its fallback; observed three places still say other errors go to the replaced hook"
 detail = """
@@ -87,14 +104,26 @@ argument. Its generality serves the unit tests (`call-unhandled`,
 
 Suggestion: rename the parameter to FALLBACK (or similar), fix the three texts.
 """
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045 (cut from session-wm; the live session runs from the session-wm worktree): correct the skipping.lisp and t/skipping.lisp headers and the IMP-005 card; rename PREVIOUS to FALLBACK.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045 (cut from session-wm; the live session runs from the session-wm worktree): correct the skipping.lisp and t/skipping.lisp headers and the IMP-005 card; rename PREVIOUS to FALLBACK.
+"""
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "Expected the hook to contain any failure while recording; observed IGNORE-ERRORS misses non-error serious conditions"
 detail = """
@@ -112,14 +141,26 @@ Likelihood is low (a second stack exhaustion inside the hook is fatal in SBCL
 anyway, not a condition), so nit. The fix is one form: a HANDLER-CASE on
 SERIOUS-CONDITION, matching `call-in-wm` and `load-init-file`.
 """
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045: guard recording with HANDLER-CASE on SERIOUS-CONDITION, test first.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045: guard recording with HANDLER-CASE on SERIOUS-CONDITION, test first.
+"""
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Expected e2e init programs readable as written; observed quasiquoted forms printed for another image need cl-user:: on every non-CL symbol"
 detail = """
@@ -140,10 +181,22 @@ t/fixtures/ (STD-003) read verbatim, with the one runtime value (the marker
 path) passed by environment variable in `session-script-command`, or a small
 FORMAT template. Either removes the package-qualification hazard.
 """
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045: init programs as literal fixture files; runtime values by environment variable.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted (the user, 2026-12-06). Fix on branch session-wm-rv045: init programs as literal fixture files; runtime values by environment variable.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
