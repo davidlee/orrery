@@ -1,0 +1,16 @@
+schema = "doctrine.standard"
+version = 1
+
+id = 2
+slug = "tests-state-behaviour"
+title = "Tests state behaviour, not shape"
+status = "default"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[relationships]
+# `supersedes` stays typed — author with `doctrine supersede STD-NNN <previous>`.
+# `related` edges are uniform `[[relation]]` rows — author with `doctrine link STD-NNN related <target>`.
+supersedes    = []
+superseded_by = []   # reverse link is derived

@@ -17,3 +17,15 @@ Rejected for now: the next new window always consumes the hint wherever focus is
 
 
 Note 2026-12-04 (SL-005 design): SL-005 makes it possible to draw on screen, so the revisit trigger ('when hints are drawn') is in reach, but SL-005 does not draw the hint: it is a non-goal of that slice. The lifetime decided here stands until a slice draws the hint (IDE-004).
+
+
+## SL-007 reconcile note
+
+Note 2026-12-05, SL-007 reconcile (RV-035 F-14): the hint is a model value,
+the struct built by `(hint target side)` in `src/model/tree.lisp` and read
+through `hint-target` and `hint-side` (DEC-070). The pure position function
+is `policy-position`, which turns a matching hint into the tree position
+`(:beside target side)`. The fallback policy variable is
+`*new-window-policy*` (`src/wm/cell.lisp`, DEC-065). The cell's three
+writers are unchanged: `set-hint` (split), `take-hint` (adopt) and
+`cell-remove-windows` (removing the target).

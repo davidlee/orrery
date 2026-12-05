@@ -201,3 +201,52 @@ Reconcile proposes these to the user. The audit decides none of them.
 
 - Resolve CHR-012, IMP-036, CHR-006, and CHR-010 (closes without a helper,
   PHASE-06 note).
+
+## Reconciliation Outcome
+
+User agreement: 2026-12-05 — design.md edits ("Agreed, apply"); promotion
+choices (all four candidates); REV-008 and the decision notes ("Agreed, land
+it").
+
+### Direct edits applied
+
+- design.md § Checking the rule and § Gates, at the end of the slice: the
+  driver is `scripts/perturb-defaults.lisp`; `just style-independence` runs
+  its style row; a new default needs a new row (F-1).
+- design.md § The t/fixtures/ module table: `globals` lists all five save
+  macros; `rules` gains `with-minimum-share` (F-2, F-5).
+- design.md § The style: with-orrery takes :style, with-session passes it as
+  a second &optional; "Assumption, named" and § Code impact follow (F-4).
+- design.md § The rule, applied and § Key test cases: the floor through
+  with-minimum-share (F-5); split-wm binds no policy (F-8).
+- design.md § Tests that pin shape: the sentence narrowed to the listed
+  assertions; the tabbed test deleted whole (F-6, F-13).
+- design.md § Switcher: with-switcher-on-super-tab (F-7).
+- design.md § Chrome surface and key: no edge reader (F-10, QUE-008).
+- design.md § Names, § Chrome tests, § Properties, § Oracles: the
+  container-position renames, the extra key reads and ordinal test,
+  make-test-wm :tree, evaluate-naming-input (F-13).
+- design.md § Code impact + selector registry: added design-target
+  README.md, justfile, t/chrome-applier.lisp; removed t/shutdown.lisp
+  (`doctrine slice selector add/rm`); conformance now reports only notes.md
+  undeclared, tolerated (F-11).
+
+### REVs completed
+
+- REV-008 (`reconcile-sl-007`): done. SPEC-002 text and sources (F-14);
+  STD-001 (required), STD-002 (default), STD-003 (required), POL-002
+  (required), promoted at the user's request. Rationale in revision-008.md.
+- Outside the REV: dated notes on DEC-024, DEC-025, DEC-027, DEC-031,
+  DEC-042, DEC-047 (`doctrine knowledge edit`); DEC-068 needs none.
+
+### Withdrawn / tolerated
+
+- F-3: aligned (not an erratum); no write.
+- F-11 (notes.md undeclared): tolerated, a doctrine commit inside a forced
+  record-delta span.
+
+### Left for close
+
+- Resolve CHR-012, IMP-036, CHR-006, CHR-010.
+- Noted, outside this slice: PRD-002's *insertion hint* entry reads
+  `(target side)` — still true of the hint's content, so not changed.

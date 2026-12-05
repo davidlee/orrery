@@ -50,3 +50,15 @@ Capacity and panes (IDE-003): additive later as (:swap X) for an entry answer. S
 
 
 Amended (SL-004, 2026-12-04; user, 2026-12-04): the master's swap partner. "Or the last" is the `:last` entry position. Under `:after-recent` it is the most recently focused stack window, or the first stack window when no stack window is in the history.
+
+
+## SL-007 reconcile note
+
+Note 2026-12-05, SL-007 reconcile (RV-035 F-14): the entry policy variable
+is `*entry-policy*` (`src/commands/commands.lisp`), and `move` passes it to
+the handlers as the `:entry-policy` input; `entry-anchor` is its one
+reader (DEC-065). "The `:last` entry position" in the SL-004 amendment
+means the `:last` entry policy. Handler answers are *container positions*
+(they name children of one container), and `tree-insert` takes *tree
+positions* (they name windows), in PRD-002's terms (DEC-063). Behaviour is
+unchanged.

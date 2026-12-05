@@ -8,3 +8,13 @@ Decided in SL-004 design (inq-directional-focus; user assent 2026-12-04). Elabor
 Hidden tabs are reached with tree-order focus-next and focus-previous (keys: inq-bindings).
 
 RSK-001 (a zero-area window can hold keyboard focus unseen) is deferred again, option A: no code; RSK-001 updated with the reach under nesting (three nested containers on one axis, each at the 1/20 floor, on a 3840 px output). Rejected for now: send-focus clears river's keyboard focus for a zero-area window (B), a focus-behaviour change outside this slice's subject.
+
+
+## SL-007 reconcile note
+
+Note 2026-12-05, SL-007 reconcile (RV-035 F-14): DEC-068 moved directional
+focus to `src/model/neighbour.lisp`, loaded after `plan.lisp`.
+`plan-neighbour` and its helpers (`side-span` to `nearest-window`) moved
+unchanged, and their tests moved to `t/neighbour.lisp`.
+`direction.lisp` now holds only the tree moves. The behaviour decided here
+(visible entries only, no wrap, a hidden starting window) is unchanged.

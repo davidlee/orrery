@@ -57,6 +57,16 @@ module = "orrery.model"
 
 [[source]]
 language = "lisp"
+identifier = "src/model/side.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/neighbour.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
 identifier = "src/model/resize.lisp"
 module = "orrery.model"
 

@@ -179,20 +179,27 @@ selector = "t/bindings.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/shutdown.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "t/arrangement.lisp"
 intent = "design-target"
 
 [[selector]]
 selector = "justfile"
-intent = "scope-relevant"
+intent = "design-target"
+note = "RV-035 F-11: delivered, outside the original design table"
 
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
 intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+note = "RV-035 F-11: delivered, outside the original design table"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+note = "RV-035 F-11: delivered, outside the original design table"
 
 [[relation]]
 label = "fulfils"

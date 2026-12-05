@@ -47,3 +47,16 @@ The deferred insert is two data edits, set-hint then insert, for the windows-aft
 ## Carried forward
 
 Which plan a second command reads within one manage cycle: inq-plan-freshness.
+
+
+## SL-007 reconcile note
+
+Note 2026-12-05, SL-007 reconcile (RV-035 F-14): the property runner
+(`run-steps`, `t/properties.lisp`) now steps a test WM (`make-test-wm`)
+through the real entry points, and the properties read snapshots of the
+tree, the primary seat's focus and the cell's hint (DEC-071, DEC-075). The
+deferred insert is the steps `(:split side)`, which runs the `split`
+command, then `(:adopt window policy)`, which calls `adopt-window`. The
+unfocused-hint property and its generator are gone (RV-022 F-8). The
+generator's case 1 reaches the unfocused path through the real adopt, and
+the `policy-position` examples in `t/tree.lisp` pin the decision.

@@ -83,15 +83,18 @@ between containers (REQ-035).
 | `move-edge` | `(container child edge delta)` | The replacement container. Returning the original container claims the edge and stops the move. `nil` passes the edge up. |
 | `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. |
 | `beside` | `(container child side &rest inputs)` | `(:before child)` or `(:after child)`. `nil` means this container has no place on that side. |
-| `entry` | `(container side &rest inputs)` | A position, `:first`, `:last`, `(:before child)` or `(:after child)`. |
+| `entry` | `(container side &rest inputs)` | A container position: `:first`, `:last`, `(:before child)` or `(:after child)`. |
 
 Default handlers use the rule's axis. Along it, a step goes to a
-neighbour, a beside answer gives a position relative to the child, and
-entry uses the near end. Across it, entry can use the most recent child
-or the last child, depending on the caller's entry policy. Without an
-axis, the step handler uses child order and the beside and edge handlers
-have no answer. Directional handlers accept additional keyword inputs.
-`entry-anchor` interprets the supplied focus history and entry policy.
+neighbour, a beside answer gives a container position relative to the
+child, and entry uses the near end. Across it, entry can use the most
+recent child or the last child, depending on the caller's entry policy.
+Without an axis, the step handler uses child order and the beside and edge
+handlers have no answer. Directional handlers accept additional keyword
+inputs. `entry-anchor` interprets the supplied focus history and entry
+policy (the `:history` and `:entry-policy` inputs). Its most recent child
+comes from `recent-child`, the same derivation the evaluator uses for the
+active child.
 
 | Built-in rule | Placement | Axis and transparency |
 |---|---|---|
@@ -124,7 +127,7 @@ The cell calls these pure edits through `edit-tree` (SPEC-001).
 
 | Edit | Effect |
 |---|---|
-| `tree-insert` | Add a window with weight 1. Positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. A duplicate window leaves the tree as it was. |
+| `tree-insert` | Add a window with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. A duplicate window leaves the tree as it was. |
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
 | `tree-swap`, `tree-promote` | Reorder within one container, keeping the children's weights. Swap stops at the ends. Promote moves to first place, or swaps the first two when the window is already first. |
 | `tree-set-rule`, `tree-set-param` | Set the container's rule symbol or a param. A rule change carries the params and children into normalisation. |
@@ -132,14 +135,16 @@ The cell calls these pure edits through `edit-tree` (SPEC-001).
 | `tree-move` | Take one directional step within, into or out of a container. |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |
 
-**Insertion and grouping.** A matching insertion hint becomes a
-`(:beside window side)` position. The hint matches if its window has the
-primary seat's focus at adoption. The first adoption consumes the hint
-(DEC-025). Without a match, the insertion policy chooses after the focused
-window, first or last.
-A beside insertion asks the target window's container for a position. If it
-gets `nil`, it groups the two windows under `share-h` or `share-v` for that
-side.
+**Insertion and grouping.** The insertion hint is a model value,
+`(hint target side)`, read through `hint-target` and `hint-side`. The cell
+stores it, and `policy-position` turns it into the tree position
+`(:beside window side)` when it matches. The hint matches if its window has
+the primary seat's focus at adoption. The first adoption consumes the hint
+(DEC-025). Without a match, the new-window policy (`*new-window-policy*`)
+chooses after the focused window, first or last.
+A beside insertion asks the target window's container for a container
+position. If it gets `nil`, it groups the two windows under `share-h` or
+`share-v` for that side.
 
 A group takes the sum of the weights of members that were in the anchor's
 container. If at least two members came from that container, they keep their
@@ -150,7 +155,7 @@ is also a no-op. See DEC-026 and its SL-004 amendment.
 
 **Directional movement.** First ask the window's container for a step.
 A step to a window reorders siblings, keeping their weights. A step to a
-container enters it at the position its entry handler gives.
+container enters it at the container position its entry handler gives.
 
 If the first handler returns `nil`, ask each ancestor's beside handler in turn for a
 place next to the subtree the window came from. Entering or climbing inserts
@@ -227,17 +232,24 @@ later chrome steps.
 Commands use the invoking seat's focus as the starting point for directional
 focus and grouping. They query a fresh plan, whose visibility uses
 the primary seat's effective history (DEC-032). Directional move instead
-passes the invoking seat's history and entry policy to the tree handlers.
+passes the invoking seat's history and the entry policy (`*entry-policy*`)
+to the tree handlers.
 The split command sets an insertion hint for the next adoption.
 
 ## Source boundaries and verification
 
 The arrangement code lives in `orrery.model` (L1, ADR-003).
-`src/model/tree.lisp` holds tree values and edits. The rule contract and
-built-ins live in `rule.lisp` and `builtin-rules.lisp`. Directional queries
-and edits use `direction.lisp` and `resize.lisp`. The evaluator and
-operation lists live in `plan.lisp`, with rect arithmetic in
-`geometry.lisp` and style values in `style.lisp`.
+`src/model/tree.lisp` holds tree values and edits, and the insertion hint.
+The rule contract and built-ins live in `rule.lisp` and
+`builtin-rules.lisp`. `side.lisp` holds the side vocabulary that rules and
+edits share: `axis-step`, `side-rule` and `side-ordered`. Directional edits
+use `direction.lisp` and `resize.lisp`. The evaluator and operation lists
+live in `plan.lisp`, with rect arithmetic in `geometry.lisp` and style
+values in `style.lisp`. The directional query `plan-neighbour` lives in
+`neighbour.lisp` (DEC-068). `chrome.lisp` derives desired chrome from a
+plan through one entry point, `desired-chrome`. It also owns the chrome
+key: `ring-key` and `bar-key` build one, and `chrome-key-kind`,
+`chrome-key-window` and `chrome-key-ordinal` read one (DEC-042).
 
 SPEC-001 owns the cell and protocol application.
 `src/commands/commands.lisp` calls into the engine
@@ -248,13 +260,25 @@ and also implements input commands (IMP-034).
 | Edit targets, canonical form, no-op identity and window membership | `t/tree.lisp`, `t/properties.lisp` |
 | Rule defaults, directional handlers and resize | `t/rules.lisp`, `t/direction.lisp`, `t/properties.lisp` |
 | Result validation, entry coverage, rounding, padding, gaps and reserves | `t/plan.lisp`, `t/geometry.lisp`, `t/style.lisp`, `t/properties.lisp` |
+| Directional focus over the plan | `t/neighbour.lisp`, `t/properties.lisp` |
 | Redefinition and size proposals at actual clients | `t/arrangement.lisp` against headless river |
 | Chrome derived from the plan and applied to surfaces | `t/chrome.lisp`, `t/chrome-headless.lisp` |
 
 The property tests check invariants over generated trees, alongside named
-fixtures with exact expected answers (DEC-031). The geometry and handler
-agreement checks exercise the built-in rules. Rule authors are responsible
-for ensuring their declared traits agree with what the rule places.
+fixtures with exact expected answers (DEC-031). Generated edit sequences
+run on a test WM (`make-test-wm`) through the real entry points: the
+`split` command, `adopt-window`, and `cell-remove-windows` followed by
+`forget-window` (DEC-071, DEC-075). The properties read snapshots of the
+tree, the primary seat's focus and the cell's hint. The geometry and
+handler agreement checks exercise the built-in rules. Rule authors are
+responsible for ensuring their declared traits agree with what the rule
+places.
+
+Tests supply each shipped default they read, such as a policy, the rule
+list, the minimum share, the style or a keymap (STD-001; IMP-036,
+DEC-048).
+`scripts/perturb-defaults.lisp` checks this: it runs both suites once for
+each shipped default changed to another legal value.
 
 ## Concerns
 

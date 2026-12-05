@@ -233,6 +233,8 @@ changes only where it would mislead. The renames:
 | `group-children` lambda variable | `entry` | `member-child` | DEC-078 |
 | `group-children` final loop variable | `entry` | `candidate` | DEC-078 |
 | `adopt-window` local (`src/wm/wm.lisp`) | `position` | `tree-position` | DEC-063 |
+| `reorder-window` local | `position` | `container-position` | DEC-063 |
+| `insert-at` parameter (new, § Decomposition) | — | `container-position` | DEC-063 |
 
 `candidate` is not `child`, because the same forms call the `child`
 constructor. `reorder-window` stays internal. Its callers are `tree-swap` and
@@ -547,13 +549,13 @@ sites: `window-chrome-p`, `give-chrome-role` and `raise-tab-bars`.
   | `bar-key (n)` | `(:bar n)` |
   | `chrome-key-kind (key)` | `:ring` or `:bar` |
   | `chrome-key-window (key)` | a ring key's window |
-  | `chrome-key-edge (key)` | a ring key's edge |
   | `chrome-key-ordinal (key)` | a bar key's n |
 
   `window-ring-strips` and `bar-item` build keys with `ring-key` and `bar-key`.
   `chrome-key-kind`, `chrome-key-window` and `chrome-key-ordinal` are exported
   in the "desired chrome" group, because the L2 applier calls them. The
-  constructors and `chrome-key-edge` stay internal. The `chrome-item`
+  constructors stay internal. There is no edge reader: nothing reads a ring
+  key's edge, since a strip's position is in its origin (QUE-008). The `chrome-item`
   docstring points at the constructors and no longer describes the list.
 - The WM applier uses only the readers:
   - `window-chrome-p` becomes `(and (eq :ring (chrome-key-kind key)) (eq
@@ -626,14 +628,14 @@ flowchart LR
 
 | file | holds | moved from |
 |---|---|---|
-| `globals` | `with-saved-values`, `with-zero-style` | `t/headless.lisp` (macro); new |
+| `globals` | `with-saved-global`, `with-saved-values`, `with-saved-root-keymap`, `with-saved-style`, `with-zero-style` | `t/headless.lisp` (macro); new |
 | `sides` | `*sides*` (the four sides) | `t/direction.lisp` (DEC-076) |
 | `wm` | `make-test-wm`, `run-command`, `run-command-as`, `make-focused-seat`, `focus-in-order`, `sized-output`, `cell-form`, `fresh-visible-p`, `warnings-from`, `hint-data` | `t/fixtures.lisp`; `hint-data` new |
 | `styles` | `test-style`, `ringed-style`, `barred-style`, `*test-font*` | `t/fixtures.lisp`, `t/plan.lisp`, `t/chrome.lisp`, `t/paint.lisp` |
 | `plans` | `evaluated-plan`, `*wide-area*`, `reported-sizes`, `visible-chrome` | `t/plan.lisp`, `t/chrome.lisp` |
 | `keymaps` | `lookup`, `keymap-options`, `test-keymap`, `test-cancel-keys`, one switcher fixture, `with-entered-keymap` and its test keymaps, `*super*` | `t/fixtures.lisp`, `t/mode.lisp`, `t/seat.lisp` |
 | `requests` | `requests-sent`, `signal-due-p`, `kinds`, the request tables, one row per request | `t/fixtures.lisp`, `t/layer-shell.lisp` |
-| `rules` | `*built-in-rules*`, `*share-axes*`, and subsets derived by trait | `t/properties.lisp`, `t/rules.lisp` |
+| `rules` | `*built-in-rules*`, `*share-axes*`, subsets derived by trait, `with-minimum-share` | `t/properties.lisp`, `t/rules.lisp` |
 | `answers` | `handler-answer`, `answer-data` | `t/rules.lisp`, `t/direction.lisp` |
 
 `*sides*` gets a small file of its own because three suites use it: rules,
@@ -656,7 +658,9 @@ inline four-side lists in `t/rules.lisp`, `t/properties.lisp` (`random-side`,
   `t/seat.lisp` and the headless tests in `t/modes.lisp` can share it. The
   integration caller in `t/modes.lisp` wraps it in `(with-entered-keymap
   ('enter-test-switcher '*switcher-keymap*) …)` and passes `(test-keymap
-  "Super+Tab" 'enter-test-switcher)` and `*test-switcher-keymap*`.
+  "Super+Tab" 'enter-test-switcher)` and `*test-switcher-keymap*`. Its three
+  switcher tests share that wrapping through one local macro,
+  `with-switcher-on-super-tab`.
   `enter-test-switcher`, its mark and `*test-switcher-keymap*` stay in
   `t/modes.lisp`, their one user. `with-switcher-test-mode` is deleted.
 - **Tab-bar styles stay two (DEC-082).** `barred-style` moves to
@@ -697,7 +701,7 @@ inline four-side lists in `t/rules.lisp`, `t/properties.lisp` (`random-side`,
 Deleted:
 
 - The assertions that compare a trait's handler slot, or `rule-handler`'s
-  answer, with a handler symbol, or that read the trait slots back: in
+  answer, with a handler symbol, listed here: in
   `t/rules.lisp`, `rule-handler-of-an-untraited-rule-is-the-default-for-every-question`,
   `rule-handler-of-master-stack-is-master-stack-move-edge`,
   `rule-handler-of-overlay-is-the-default`,
@@ -707,15 +711,19 @@ Deleted:
   `t/direction.lisp`, `master-stack-names-its-direction-handlers`. The
   dispatch test `rule-handler-answers-an-override-for-its-question-only`
   stays, and so does `rule-handler-of-an-unknown-question-signals`.
-  Axis and transparency assertions stay.
+  Axis and transparency assertions stay. So do the null handler slots of
+  the default traits, and `rule-traits-set-is-read-back-on-the-next-call`,
+  which tests the traits registry, not a shape.
 - `resolve-position-sends-an-absent-{before,after,beside}-*-last`
   (`t/tree.lisp`). Each one repeats a `tree-insert` test of the same absent
   case. `resolve-position` then has no test caller, so it leaves the test-hooks
   export.
 - `tree-move-has-sixteen-worked-cases` (`t/direction.lisp`).
 - `rule-traits-reserve-has-no-writer` (`t/rules.lisp`).
-- In `tabbed-traits-are-overlays-plus-the-reserve`, the six accessor-by-accessor
-  comparisons and the repeated check of overlay's null reserve.
+- `tabbed-traits-are-overlays-plus-the-reserve`, whole: its six
+  accessor-by-accessor comparisons, its repeated check of overlay's null
+  reserve, and its last assertion, which repeats
+  `rule-reserve-reads-the-declared-reserve`.
   `tabbed-places-as-overlay` covers placement, and the reserve tests cover the
   bar.
 - The item count `(= 13 (length chrome))` in
@@ -742,6 +750,10 @@ Deleted:
   container with others, a lone window, a descent through an active child, an
   empty container) must still show as a text step. If one cannot, the phase
   stops and asks the user before it re-exports `tab-label` as a test hook.
+- The raw key reads left in `t/chrome-headless.lisp`, `t/chrome-applier.lisp`
+  and `t/properties.lisp` read through `chrome-key-kind` too.
+  `raise-tab-bars-places-each-bar-on-top-in-ordinal-order`
+  (`t/chrome-applier.lisp`) reaches `chrome-key-ordinal` with two bars.
 
 <!-- doctrine:section sec-07 -->
 ## Test independence
@@ -782,17 +794,19 @@ deleted. A default is config, not behaviour.
   …)`. Its plan assertions stay.
 - **Placement and entry policies.** Each test that adopts a window or moves
   one across an axis binds `*new-window-policy*` or `*entry-policy*`. The
-  `t/cell.lisp` helpers `split-wm` and `form-after-adopting` bind the policy
-  as `adopt-into` already does. So do the `t/commands.lisp` move tests that
+  `t/cell.lisp` helper `form-after-adopting` binds the policy as
+  `adopt-into` already does. `split-wm` binds none: `split` reads no policy. So do the `t/commands.lisp` move tests that
   RV-022 F-1 names.
 - **Rule order.** The `cycle-rule` and `cycle-root-rule` tests bind `*rules*`.
 - **The edge-move floor (RV-029 F-1).** The `clamp-transfer` tests bind
-  `*minimum-share*` in one place, around the group. Their expected values are
+  `*minimum-share*` through one fixture, `with-minimum-share`
+  (`t/fixtures/rules`), which wraps each test's body. FiveAM runs a test body
+  outside any binding around its definition, so the floor's value lives in
+  the macro, in one place. Their expected values are
   computed from the bound floor, not written down from 1/20.
   `clamp-transfer-follows-minimum-share` binds both floors it compares. The
   edge-move properties in `t/properties.lisp` (`below-floor-p` and the defect
-  check that calls it) bind `*minimum-share*` once, around the property group,
-  in the same way.
+  check that calls it) bind `*minimum-share*` through the same fixture.
 - **The shipped root keymap (RV-029 F-3).** `*default-bindings*` and
   `default-table-names-commands` (`t/commands.lisp`) are deleted. They are a
   copy of the shipped keymap checked only against itself. The comment in
@@ -825,7 +839,11 @@ idiom out by hand.
   binding, because the WM thread reads only global values.
 - Each test that reads the style without supplying one wraps its body in
   `with-zero-style`. The integration session fixture (`with-session` in
-  `t/headless.lisp`) does the same for every session it starts. The fixture
+  `t/headless.lisp`) supplies it for every session it starts: `with-orrery`
+  takes `:style`, by default `(make-style)`, and sets `*style*` through
+  `with-saved-values` for the whole run (startup, body and teardown);
+  `with-session` passes the style through as a second `&optional`, since an
+  `&optional` beside `&key` is a style-warning (POL-001). The fixture
   supplies the style; the shipped default never does.
 - `run-suite` no longer sets `*style*`. The suites then run against the
   shipped style, so any test that still depends on the zero style fails at
@@ -833,7 +851,7 @@ idiom out by hand.
 - The false comment in `t/cell.lisp` ("the one test that touches `*style*`")
   goes.
 
-**Assumption, named.** With `with-session` supplying the style, most
+**Assumption, named.** With `with-orrery` supplying the style, most
 integration tests need no change. If removing the global set turns red more
 tests than the sweep can wrap in one phase, the phase stops and consults the
 user. It does not put the global set back.
@@ -846,9 +864,12 @@ the table, the phase runs the unit suite and the integration suite once with
 that default changed to another legal value: for example `*entry-policy*`
 `:last`, `*rules*` reversed, `*minimum-share*` 1/10, `*resize-step*` 1/10,
 `*cancel-keys*` (F11), `*style*` the shipped `default-style` with a different
-gap, and the root keymap emptied. Every run must stay green. The driver script
-lives in the slice's state directory. It is evidence, not part of the shipped
-test suite.
+gap, and the root keymap emptied. Every run must stay green. The driver is
+`scripts/perturb-defaults.lisp`: `sbcl --script scripts/perturb-defaults.lisp
+[ROW]` runs every row, or the one named. Each row runs in a fresh child image
+that calls `run-suite`, never `asdf:test-system`, which reloads the sources
+and undoes the change. `just style-independence` runs its style row. A new
+shipped default needs a new row.
 
 <!-- doctrine:section sec-08 -->
 ## Properties drive the real WM
@@ -868,7 +889,8 @@ sets the focus to nil. `unfocused-hint-is-ignored` randomises a tree that
 `ignore-errors`, so a failure in the evaluator skips a trial in silence.
 
 **Target.** The run state is a test WM, built with `make-test-wm`, which
-changes in place. After each step, the runner records a *snapshot*: a value
+changes in place. `make-test-wm :tree` takes a tree or a literal, so
+`run-steps` passes its root straight in. After each step, the runner records a *snapshot*: a value
 holding the tree, the primary seat's focus and the cell's hint. The properties
 read only snapshots, never the WM. A tree is an immutable value, so a snapshot
 can keep the tree struct itself.
@@ -879,7 +901,7 @@ sequenceDiagram
   participant R as run-steps
   participant W as test WM (make-test-wm)
   P->>R: tree, edits
-  R->>W: install tree (edit-tree)
+  R->>W: make-test-wm :tree root
   loop each edit
     R->>R: before := snapshot(W)
     R->>W: apply the edit through a real entry point
@@ -956,7 +978,10 @@ guard asserts that the generators reach both hint paths: an adopt that honours
 a hint (`:beside`) and an adopt where the hint lapses (`:unfocused`).
 
 `ignore-errors` around `evaluate` is removed from both properties (RV-022
-F-9). An evaluation error now fails the trial and shows its input.
+F-9). An evaluation error now fails the trial. FiveAM does not print a
+for-all trial's input on an unexpected error, so `evaluate-naming-input`
+re-signals the error with the input, and
+`an-evaluation-error-names-the-trial-input` tests that.
 
 **Halt rule.** Pointing the properties at the real WM may show other
 differences. A property can fail because the real code does something the
@@ -993,7 +1018,8 @@ where a finding targets it or a rename reaches it.
   `t/chrome-headless.lisp`'s local helper `entry-position`, none of which is
   renamed. `entry-anchor`'s keyword parameter `entry-position` becomes
   `entry-policy`, so the `:entry-position` keyword goes from every caller.
-- The default-perturbation runs (§ Test independence) are all green.
+- The default-perturbation runs (§ Test independence,
+  `scripts/perturb-defaults.lisp`) are all green.
 - No file under `t/` defines a function, macro or variable that another file
   uses, except `t/fixtures/`, `t/tree-literal.lisp` and `t/named-trees.lisp`.
   For the integration files only, `t/headless.lisp` is support code too. The
@@ -1022,8 +1048,8 @@ These tests are new or rewritten. Everything else moves or keeps its body.
 - `cell-defaults` in `t/cell.lisp`: with `*rules*` bound to a literal list
   whose first rule is not `master-stack`, a new cell's root takes that rule.
 - The `clamp-transfer` tests and the edge-move properties in
-  `t/properties.lisp`: each binds `*minimum-share*` once around its group and
-  derives its expectations from the bound floor.
+  `t/properties.lisp`: each binds `*minimum-share*` through
+  `with-minimum-share` and derives its expectations from the bound floor.
 
 ### Coverage
 
@@ -1087,7 +1113,7 @@ selectors.
 | `src/model/tree.lisp` | renames (DEC-063, DEC-078); `reorder-window`; `fresh-child`, `insert-at`, `insert-beside`; `tree-insert` dispatches; the `hint` struct; `policy-position` reads it; loses `side-rule`, `side-ordered` |
 | `src/model/direction.lisp` | loses `side-order` and directional focus; `enter-container`, `vacate`; `entry-anchor` takes `:entry-policy` and calls `recent-child`; `toward`'s parameter |
 | `src/model/plan.lisp` | `recent-child`; `active-child` calls it |
-| `src/model/chrome.lisp` | key constructors and readers; wrappers deleted; `placed-*` renamed |
+| `src/model/chrome.lisp` | key constructors and readers (no edge reader); wrappers deleted; `placed-*` renamed |
 | `src/wm/cell.lisp` | `*new-window-policy*`; `set-hint` builds a hint; `cell-remove-windows` reads `hint-target` |
 | `src/wm/wm.lisp` | `adopt-window` reads `*new-window-policy*`; local `tree-position` |
 | `src/wm/chrome.lisp` | three sites use the key readers |
@@ -1096,10 +1122,16 @@ selectors.
 | `t/fixtures/` (new; replaces `t/fixtures.lisp`) | `globals`, `sides`, `wm`, `styles`, `plans`, `keymaps`, `requests`, `rules`, `answers` |
 | `t/neighbour.lisp` (new) | the `directional-focus` suite, moved from `t/direction.lisp` |
 | `t/package.lisp` | `run-suite` stops setting `*style*` |
-| `t/properties.lisp` | the test-WM runner and snapshots; generators; deleted property; no `ignore-errors`; the edge-move properties bind `*minimum-share*` around their group |
+| `t/properties.lisp` | the test-WM runner and snapshots; generators; deleted property; no `ignore-errors`; the edge-move properties bind `*minimum-share*` through `with-minimum-share` |
 | `t/direction.lisp`, `t/rules.lisp`, `t/tree.lisp`, `t/plan.lisp`, `t/chrome.lisp`, `t/paint.lisp`, `t/cell.lisp`, `t/commands.lisp`, `t/keymap.lisp`, `t/mode.lisp`, `t/seat.lisp`, `t/layer-shell.lisp`, `t/session.lisp`, `t/layers.lisp`, `t/tree-literal.lisp` | helpers move out to the fixtures; renames; independence and shape fixes |
-| `t/headless.lisp`, `t/modes.lisp`, `t/chrome-headless.lisp`, `t/bindings.lisp`, `t/shutdown.lisp`, `t/arrangement.lisp` | the save macros move out; `with-session` supplies the zero style; one switcher fixture; `chrome-test-style`'s docstring says why it differs (DEC-082); the comment fix |
+| `t/headless.lisp`, `t/modes.lisp`, `t/chrome-headless.lisp`, `t/bindings.lisp`, `t/arrangement.lisp` | the save macros move out; `with-orrery` supplies the zero style (`:style`); one switcher fixture; `chrome-test-style`'s docstring says why it differs (DEC-082); the comment fix |
+| `t/chrome-applier.lisp` | key reads through `chrome-key-kind`; the ordinal raise test |
+| `scripts/perturb-defaults.lisp` (new) | the default-perturbation driver (§ Checking the rule) |
+| `justfile` | `style-independence` runs the driver's style row |
+| `README.md` | the user-facing mentions of the two policy variables renamed |
 
-The sweep in § Test independence may reach other `t/` files. Those are covered
-by the `t/**` scope selector.
+`t/shutdown.lisp` already binds its own key inside `with-saved-root-keymap`
+(§ The rule, applied), so it does not change. The sweep in § Test
+independence may reach other `t/` files. Those are covered by the `t/**`
+scope selector.
 
