@@ -588,24 +588,15 @@ work, NIL when the key had none."
       (is (null (seat-switch seat)))
       (is (equal '(a b c) (seat-focus-history seat))))))
 
-;;; The switcher commands. *SWITCHER-KEYMAP* is bound to a test keymap; only
-;;; the trait test reads the shipped trait.
-
-(defmacro with-test-switcher (&body body)
-  "Run BODY with the test cancel keys, a test root and *SWITCHER-KEYMAP* bound to
-an on-release keymap, never the shipped ones (the root is let-bound as the
-neighbouring tests do)."
-  `(with-test-cancel-keys
-     (let ((*root-keymap* (test-keymap))
-           (*switcher-keymap* (empty-keymap :exit '(:release "Super"))))
-       ,@body)))
+;;; The switcher commands. *SWITCHER-KEYMAP* is set to a test keymap, globally so
+;;; the WM thread sees it; only the trait test reads the shipped trait.
 
 (test switch-window-declares-switcher-keymap
   "The one test about code, not config: the symbol the trait names (DEC-061)."
   (is (eq '*switcher-keymap* (entered-keymap 'switch-window))))
 
 (test switch-window-with-fewer-than-two-windows-changes-nothing
-  (with-test-switcher
+  (with-test-switcher ()
     (dolist (history '(() (a)))
       (let ((seat (apply #'make-focused-seat :seat-proxy history)))
         (let ((*seat* seat))
@@ -616,7 +607,7 @@ neighbouring tests do)."
     (is (null (run-command (make-test-wm :seats '()) #'switch-window)))))
 
 (test switch-window-enters-the-switcher-with-a-pending-switch
-  (with-test-switcher
+  (with-test-switcher ()
     (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
       (let ((*seat* seat))
         (switch-window))
@@ -631,7 +622,7 @@ neighbouring tests do)."
 (test switch-window-fast-tap-toggles
   "Super known and already up: SWITCH-WINDOW enters and commits at once, so the
 seat is back at root with the previous window stored first."
-  (with-test-switcher
+  (with-test-switcher ()
     (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
       (setf (seat-known seat) *super*
             (seat-modifiers seat) 0)
@@ -772,10 +763,10 @@ makes requests fail, as for REQUESTS-SENT."
       (let* ((first-sequence (reconcile-sent wm))
              (xkb (seat-xkb-seat seat)))
         (is (equal (list (list :get-seat :xkb-bindings xkb :seat-proxy)
-                         (list :watch-modifiers xkb 64)
+                         (list :watch-modifiers xkb *super*)
                          (list :ensure-eaten xkb))
                    first-sequence))
-        (is (eql 64 (seat-watched seat)))
+        (is (eql *super* (seat-watched seat)))
         ;; the mask is the same again: only the eat request is sent
         (is (equal (list (list :ensure-eaten xkb)) (reconcile-sent wm)))
         ;; the mode ends: the mask drops to 0 and the eat is cancelled
@@ -796,10 +787,10 @@ makes requests fail, as for REQUESTS-SENT."
       (leave-mode seat)
       ;; Super watched since root, an update said down: the mode stays
       (reconcile-sent wm)
-      (is (eql 64 (seat-watched seat)))
+      (is (eql *super* (seat-watched seat)))
       (is (eql 0 (seat-known seat)) "a watch is not a sample")
-      (modifiers-changed seat 64)
-      (is (eql 64 (seat-known seat)))
+      (modifiers-changed seat *super*)
+      (is (eql *super* (seat-known seat)))
       (enter-mode seat '*test-release-keymap*)
       (is (eq '*test-release-keymap* (seat-keymap seat)) "row 2 left at once")
       (leave-mode seat)
@@ -811,7 +802,7 @@ makes requests fail, as for REQUESTS-SENT."
     (let* ((seat (make-seat :seat-proxy))
            (wm (make-test-wm :seats (list seat))))
       (reconcile-sent wm)
-      (modifiers-changed seat 64)
+      (modifiers-changed seat *super*)
       (let ((*test-sticky-keymap* *test-sticky-keymap*))
         (enter-mode seat '*test-sticky-keymap*)
         (reconcile-sent wm)
@@ -821,7 +812,7 @@ makes requests fail, as for REQUESTS-SENT."
         (setf (seat-modifiers seat) 0)
         (leave-mode seat)
         (reconcile-sent wm)
-        (is (eql 64 (seat-watched seat)))
+        (is (eql *super* (seat-watched seat)))
         (is (eql 0 (seat-known seat)) "the re-watched bit became known")
         (enter-mode seat '*test-release-keymap*)
         (is (eq '*test-release-keymap* (seat-keymap seat)) "row 4 left at once")
@@ -884,7 +875,7 @@ makes requests fail, as for REQUESTS-SENT."
            (wm (make-test-wm :seats (list seat))))
       (is (equal '(:get-seat :watch-modifiers :error)
                  (kinds (reconcile-sent wm :signals '(:watch-modifiers)))))
-      (is (eql 64 (seat-watched seat)))
+      (is (eql *super* (seat-watched seat)))
       (is (null (reconcile-sent wm))))))
 
 (test reap-destroys-bindings-seat-first
@@ -917,7 +908,7 @@ makes requests fail, as for REQUESTS-SENT."
     (let* ((*test-keymap* (test-keymap))
            (proxy (fresh-xkb-seat))
            (stranger (fresh-xkb-seat))
-           (seat (seat-in-mode '*test-keymap* :watched 64))
+           (seat (seat-in-mode '*test-keymap* :watched *super*))
            (wm (make-test-wm :seats (list seat))))
       (setf (seat-xkb-seat seat) proxy)
       ;; a key river ate: the handler posts, and the one-shot mode ends when it runs
@@ -934,20 +925,20 @@ makes requests fail, as for REQUESTS-SENT."
       (let ((*wm* wm))
         (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
          proxy (rwm:river-seat-v1-unmarshal-modifiers 0)
-         (rwm:river-seat-v1-unmarshal-modifiers 64)))
+         (rwm:river-seat-v1-unmarshal-modifiers *super*)))
       (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
       (let ((items (take-all (wm-mailbox wm))))
         (is (= 1 (length items)) "expected one posted item, got ~S" items)
         (when (and items (functionp (first items)))
           (funcall (first items))
-          (is (eql 64 (seat-modifiers seat)))
-          (is (eql 64 (seat-known seat)))))
+          (is (eql *super* (seat-modifiers seat)))
+          (is (eql *super* (seat-known seat)))))
       ;; a proxy no seat holds posts nothing
       (let ((*wm* wm))
         (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key stranger)
         (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
          stranger (rwm:river-seat-v1-unmarshal-modifiers 0)
-         (rwm:river-seat-v1-unmarshal-modifiers 64)))
+         (rwm:river-seat-v1-unmarshal-modifiers *super*)))
       (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
 
 (defun manage-sent (wm &key signals)
@@ -998,7 +989,7 @@ and send its focus on SEAT."
 (test cancel-eating-only-armed-seats
   (with-test-root ((test-keymap))
     (let* ((*test-keymap* (test-keymap))
-           (armed (armed-seat :watched 64))
+           (armed (armed-seat :watched *super*))
            (unarmed (seat-in-mode '*test-keymap*))
            (gone (armed-seat))
            (wm (make-test-wm :seats (list armed unarmed gone))))
@@ -1009,7 +1000,7 @@ and send its focus on SEAT."
       (is (equal (list (list :cancel-eaten (seat-xkb-seat armed)))
                  (requests-sent *xkb-requests* (lambda () (cancel-eating wm)))))
       (is (not (seat-eating-p armed)))
-      (is (eql 64 (seat-watched armed)))
+      (is (eql *super* (seat-watched armed)))
       (is (seat-eating-p gone) "a removed seat was cancelled")
       ;; a second call has nothing left to cancel
       (is (null (requests-sent *xkb-requests* (lambda () (cancel-eating wm))))))

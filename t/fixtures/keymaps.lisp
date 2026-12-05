@@ -24,6 +24,19 @@
   "The cancel keys tests use, never *CANCEL-KEYS*'s default: F12 and Ctrl+F12."
   (list (parse-key "F12") (parse-key "Ctrl+F12")))
 
+(defmacro with-test-switcher ((&key (root '(test-keymap))
+                                    (switcher '(empty-keymap :exit '(:release "Super"))))
+                              &body body)
+  "Run BODY with *ROOT-KEYMAP* set to ROOT, *SWITCHER-KEYMAP* to SWITCHER (by
+default a test root and an empty on-release keymap for Super) and *CANCEL-KEYS*
+to TEST-CANCEL-KEYS, never the shipped ones. They are set globally, so the WM
+thread sees them, and restored after (WITH-SAVED-VALUES)."
+  `(with-saved-values (*root-keymap* *switcher-keymap* *cancel-keys*)
+     (setf *root-keymap* ,root
+           *switcher-keymap* ,switcher
+           *cancel-keys* (test-cancel-keys))
+     ,@body))
+
 ;;; Test keymaps. Targets that are keymaps are symbols whose value is one.
 
 (defvar *test-release-keymap* (empty-keymap :exit '(:release "Super"))

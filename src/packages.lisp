@@ -104,7 +104,7 @@ caller-owned memory, and shared memory."))
    #:placement-p #:rule-traits-p #:ring-p #:style-p
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect
    #:swap-members #:same-members-p #:params-with
-   #:container-p #:child-p #:resolve-position #:tree-set-weight #:normalise
+   #:container-p #:child-p #:tree-set-weight #:normalise
    #:lineage #:replant #:place-child #:move-child
    #:group-children
    #:*minimum-share* #:master-stack-move-edge

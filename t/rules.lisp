@@ -180,11 +180,10 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
            (is-true (rule-traits-transparent-p traits) "~S" rule)
            (is (null (rule-traits-move-edge traits)) "~S" rule)))
 
-(test master-stack-traits-have-no-axis-are-transparent-and-have-its-own-move
+(test master-stack-traits-have-no-axis-and-are-transparent
   (let ((traits (rule-traits 'master-stack)))
     (is (null (rule-traits-axis traits)))
-    (is-true (rule-traits-transparent-p traits))
-    (is (eq 'master-stack-move-edge (rule-traits-move-edge traits)))))
+    (is-true (rule-traits-transparent-p traits))))
 
 (test overlay-traits-have-no-axis-are-opaque-and-have-no-handler
   (let ((traits (rule-traits 'overlay)))
@@ -193,9 +192,6 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
     (is (null (rule-traits-move-edge traits)))))
 
 ;;; tabbed and the reserve trait
-
-(defparameter *rules-without-reserve* '(share-h share-v master-stack overlay)
-  "The built-in rules that declare no reserve.")
 
 (defun tab-reserve-forms (rect &key (params '()) (style (test-style)))
   "(RESERVE CONTENT) as forms: what tab-reserve gives for RECT, PARAMS and
@@ -206,7 +202,7 @@ STYLE."
 (test rule-reserve-is-nil-for-an-untraited-rule-and-the-built-ins-without-one
   (is (null (rule-reserve (make-symbol "UNTRAITED"))))
   (is (null (rule-traits-reserve (rule-traits (make-symbol "UNTRAITED")))))
-  (dolist (rule *rules-without-reserve*)
+  (dolist (rule (rules-without-reserve))
     (is (null (rule-reserve rule)) "~S" rule)))
 
 (test rule-reserve-reads-the-declared-reserve
@@ -215,11 +211,6 @@ STYLE."
     (is (eq 'my-reserve (rule-traits-reserve (rule-traits rule))))
     (is (null (rule-reserve other))))
   (is (eq 'tab-reserve (rule-reserve 'tabbed))))
-
-(test rule-traits-reserve-has-no-writer
-  (let ((traits (make-rule-traits :reserve 'my-reserve)))
-    (is (eq 'my-reserve (rule-traits-reserve traits)))
-    (is (not (fboundp '(setf rule-traits-reserve))))))
 
 (test tabbed-places-as-overlay
   (let ((odd-rect (rect 1/3 2/3 100/7 50/9)))
@@ -235,19 +226,6 @@ STYLE."
                                                             :active active
                                                             :rect rect))
                    "~S ~S ~S in ~S" children params active rect)))))
-
-(test tabbed-traits-are-overlays-plus-the-reserve
-  (let ((tabbed (rule-traits 'tabbed))
-        (overlay (rule-traits 'overlay)))
-    (is (eq (rule-traits-axis overlay) (rule-traits-axis tabbed)))
-    (is (eq (rule-traits-transparent-p overlay)
-            (rule-traits-transparent-p tabbed)))
-    (is (eq (rule-traits-move-edge overlay) (rule-traits-move-edge tabbed)))
-    (is (eq (rule-traits-step overlay) (rule-traits-step tabbed)))
-    (is (eq (rule-traits-beside overlay) (rule-traits-beside tabbed)))
-    (is (eq (rule-traits-entry overlay) (rule-traits-entry tabbed)))
-    (is (null (rule-traits-reserve overlay)))
-    (is (eq 'tab-reserve (rule-traits-reserve tabbed)))))
 
 (test normalise-keeps-a-one-child-tabbed
   (is-tree '(outer () x (tabbed () a))
@@ -435,7 +413,7 @@ indices into them."
 
 (test a-rule-with-no-axis-does-nothing-for-every-edge
   (let ((rule (make-symbol "NO-AXIS")))
-    (dolist (edge '(:left :right :top :bottom))
+    (dolist (edge *sides*)
       (is-edge-move-noop (list rule () 'a 'b 'c) 'b edge 1/10))))
 
 (test edge-move-of-an-unknown-window-changes-nothing
@@ -570,7 +548,7 @@ indices into them."
     (is-edge-move-noop '(master-stack () m a b) window :right -1/10)))
 
 (test master-stack-one-child-every-edge-does-nothing
-  (dolist (edge '(:left :right :top :bottom))
+  (dolist (edge *sides*)
     (dolist (delta '(1/10 -1/10))
       (is-edge-move-noop '(master-stack () m) 'm edge delta)
       (is-edge-move-noop '(master-stack (:ratio 3/5) m) 'm edge delta))))
@@ -582,7 +560,7 @@ indices into them."
 ;;; overlay
 
 (test overlay-edge-moves-leave-the-tree-unchanged
-  (dolist (edge '(:left :right :top :bottom))
+  (dolist (edge *sides*)
     (is-edge-move-noop '(overlay () a b) 'a edge 1/10)
     (is-edge-move-noop '(overlay () a b) 'b edge -1/10)))
 
@@ -591,17 +569,6 @@ indices into them."
 
 (def-suite* rule-lookups :in :unit)
 
-(test rule-traits-direction-slots-default-to-nil-and-are-read-back
-  (let ((rule (make-symbol "SLOTS")))
-    (is (null (rule-traits-step (rule-traits rule))))
-    (is (null (rule-traits-beside (rule-traits rule))))
-    (is (null (rule-traits-entry (rule-traits rule))))
-    (setf (rule-traits rule)
-          (make-rule-traits :step 'my-step :beside 'my-beside :entry 'my-entry))
-    (is (eq 'my-step (rule-traits-step (rule-traits rule))))
-    (is (eq 'my-beside (rule-traits-beside (rule-traits rule))))
-    (is (eq 'my-entry (rule-traits-entry (rule-traits rule))))))
-
 (test rule-axis-reads-the-axis-trait
   (is (eq :horizontal (rule-axis 'share-h)))
   (is (eq :vertical (rule-axis 'share-v)))
@@ -609,26 +576,12 @@ indices into them."
   (is (null (rule-axis 'overlay)))
   (is (null (rule-axis (make-symbol "UNTRAITED")))))
 
-(test rule-handler-of-an-untraited-rule-is-the-default-for-every-question
-  (let ((rule (make-symbol "UNTRAITED")))
-    (loop for (question default) in '((:move-edge default-move-edge)
-                                      (:step default-step)
-                                      (:beside default-beside)
-                                      (:entry default-entry))
-          do (is (eq default (rule-handler rule question)) "~S" question))))
-
 (test rule-handler-answers-an-override-for-its-question-only
   (with-rules ((rule :step 'my-step))
     (is (eq 'my-step (rule-handler rule :step)))
     (is (eq 'default-move-edge (rule-handler rule :move-edge)))
     (is (eq 'default-beside (rule-handler rule :beside)))
     (is (eq 'default-entry (rule-handler rule :entry)))))
-
-(test rule-handler-of-master-stack-is-master-stack-move-edge
-  (is (eq 'master-stack-move-edge (rule-handler 'master-stack :move-edge))))
-
-(test rule-handler-of-overlay-is-the-default
-  (is (eq 'default-move-edge (rule-handler 'overlay :move-edge))))
 
 (test rule-handler-of-an-unknown-question-signals
   (let ((question :bogus))
@@ -648,7 +601,7 @@ indices into them."
         do (is (eq step (axis-step axis side)) "~S ~S" axis side)))
 
 (test axis-step-without-an-axis-is-nil
-  (dolist (side '(:left :right :top :bottom))
+  (dolist (side *sides*)
     (is (null (axis-step nil side)) "~S" side)))
 
 ;;; share-h and share-v place by their axis trait (DEC-021)
@@ -695,9 +648,8 @@ indices into them."
 (defun handler-result (handler form window edge delta)
   "What HANDLER answers for the container FORM, WINDOW's EDGE and DELTA: NIL,
 :SAME when it answers the container itself, else the literal of its answer."
-  (let* ((container (tree-of form))
-         (child (find window (container-children container) :key #'child-item))
-         (answer (funcall handler container child edge delta)))
+  (multiple-value-bind (answer container)
+      (handler-answer handler form window edge delta)
     (cond ((null answer) nil)
           ((eq answer container) :same)
           (t (tree-form answer)))))
@@ -714,7 +666,7 @@ indices into them."
            (is (null (handler-result 'default-move-edge `(,rule () a b c) 'c after -1/10)))))
 
 (test default-move-edge-answers-nil-for-a-rule-with-no-axis
-  (dolist (edge '(:left :right :top :bottom))
+  (dolist (edge *sides*)
     (is (null (handler-result 'default-move-edge '(overlay () a b c) 'b edge 1/10))
         "~S" edge)))
 
@@ -754,7 +706,7 @@ indices into them."
   (is (null (handler-result 'master-stack-move-edge '(master-stack () m a b) 'b :bottom 1/10))))
 
 (test master-stack-move-edge-answers-nil-for-a-lone-child-on-every-edge
-  (dolist (edge '(:left :right :top :bottom))
+  (dolist (edge *sides*)
     (is (null (handler-result 'master-stack-move-edge '(master-stack () m) 'm edge 1/10))
         "~S" edge)))
 

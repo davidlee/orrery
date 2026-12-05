@@ -160,54 +160,50 @@ TARGET). EXIT is an exit-rule designator."
           (is (search (prin1-to-string designator) (princ-to-string c))
               "report ~S does not name ~S" (princ-to-string c) designator))))))
 
-(defun cancel-keys-fixture ()
-  "The cancel keys a test injects: Escape and Ctrl+g."
-  (list (parse-key "Escape") (parse-key "Ctrl+g")))
-
 (test cancel-keys-are-injected
   (let ((out (keymap-with-cancel-keys
               (option-keymap :bindings '(("Left" own)))
-              (cancel-keys-fixture) 'leave)))
+              (test-cancel-keys) 'leave)))
     (is (eq 'own (lookup out "Left")))
-    (is (eq 'leave (lookup out "Escape")) "Escape not injected")
-    (is (eq 'leave (lookup out "Ctrl+g")) "Ctrl+g not injected")
-    (is (equalp (mapcar #'parse-key '("Left" "Escape" "Ctrl+g")) (keymap-keys out))
+    (is (eq 'leave (lookup out "F12")) "F12 not injected")
+    (is (eq 'leave (lookup out "Ctrl+F12")) "Ctrl+F12 not injected")
+    (is (equalp (mapcar #'parse-key '("Left" "F12" "Ctrl+F12")) (keymap-keys out))
         "cancel keys not appended after the mode's own: ~S" (keymap-keys out))))
 
 (test cancel-keys-or-in-held-bits
   (let ((out (keymap-with-cancel-keys
               (option-keymap :exit '(:release "Super")
                              :bindings '(("Super+Tab" next)))
-              (cancel-keys-fixture) 'leave)))
-    (is (eq 'leave (lookup out "Super+Escape")) "Super+Escape not injected")
-    (is (eq 'leave (lookup out "Super+Ctrl+g")) "Super+Ctrl+g not injected")
-    (is (null (lookup out "Escape")) "plain Escape injected into a held-Super mode")
+              (test-cancel-keys) 'leave)))
+    (is (eq 'leave (lookup out "Super+F12")) "Super+F12 not injected")
+    (is (eq 'leave (lookup out "Super+Ctrl+F12")) "Super+Ctrl+F12 not injected")
+    (is (null (lookup out "F12")) "plain F12 injected into a held-Super mode")
     (is (eq 'next (lookup out "Super+Tab")))))
 
 (test cancel-keys-keep-mode-binding
   (let ((out (keymap-with-cancel-keys
-              (option-keymap :bindings '(("Escape" own)))
-              (cancel-keys-fixture) 'leave)))
-    (is (eq 'own (lookup out "Escape"))
-        "mode's own Escape binding overwritten: ~S" (lookup out "Escape"))
-    (is (eq 'leave (lookup out "Ctrl+g")) "the other cancel key was not injected")))
+              (option-keymap :bindings '(("F12" own)))
+              (test-cancel-keys) 'leave)))
+    (is (eq 'own (lookup out "F12"))
+        "mode's own F12 binding overwritten: ~S" (lookup out "F12"))
+    (is (eq 'leave (lookup out "Ctrl+F12")) "the other cancel key was not injected")))
 
 (test cancel-keys-keep-mode-binding-with-held
   (let ((out (keymap-with-cancel-keys
               (option-keymap :exit '(:release "Super")
-                             :bindings '(("Super+Escape" own)))
-              (cancel-keys-fixture) 'leave)))
-    (is (eq 'own (lookup out "Super+Escape"))
-        "mode's own Super+Escape binding overwritten: ~S" (lookup out "Super+Escape"))))
+                             :bindings '(("Super+F12" own)))
+              (test-cancel-keys) 'leave)))
+    (is (eq 'own (lookup out "Super+F12"))
+        "mode's own Super+F12 binding overwritten: ~S" (lookup out "Super+F12"))))
 
 (test cancel-p-nil-returns-keymap
   (let ((km (option-keymap :cancel-p nil :bindings '(("Left" own)))))
-    (is (eq km (keymap-with-cancel-keys km (cancel-keys-fixture) 'leave))
+    (is (eq km (keymap-with-cancel-keys km (test-cancel-keys) 'leave))
         "cancel-p nil did not return the keymap itself")))
 
 (test cancel-keys-keep-options
   (let* ((km (option-keymap :exit '(:release "Super") :eats-p nil))
-         (out (keymap-with-cancel-keys km (cancel-keys-fixture) 'leave)))
+         (out (keymap-with-cancel-keys km (test-cancel-keys) 'leave)))
     (is (equal (keymap-options km) (keymap-options out))
         "injection changed the options: ~S -> ~S"
         (keymap-options km) (keymap-options out))))

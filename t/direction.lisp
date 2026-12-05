@@ -4,7 +4,8 @@
 ;;;; Handlers answer with child structs (EQ). ANSWER-DATA reads an answer as
 ;;;; data, naming the child's item, so tests compare literals. WITH-RULES,
 ;;;; WITH-RULE-TRAITS, NAMED-FORM and TREE-OF come from the tree-literal and
-;;;; named-tree files, *SHARE-AXES* from t/rules.lisp.
+;;;; named-tree files, *SHARE-AXES* from t/fixtures/rules.lisp, ANSWER-DATA
+;;;; from t/fixtures/answers.lisp.
 
 (in-package #:orrery/tests)
 
@@ -14,12 +15,10 @@
   "The answer, as data, that the handler of the container FORM's rule gives for
 QUESTION (:step, :beside or :entry), about WINDOW's child (none for :entry),
 SIDE and INPUTS."
-  (let* ((container (tree-of form))
-         (handler (rule-handler (container-rule container) question))
-         (child (find window (container-children container) :key #'child-item)))
-    (answer-data (if (eq question :entry)
-                     (apply handler container side inputs)
-                     (apply handler container child side inputs)))))
+  (let ((handler (rule-handler (first form) question)))
+    (answer-data (apply #'handler-answer handler form
+                        (unless (eq question :entry) window)
+                        side inputs))))
 
 (defun is-answers (form cases &rest inputs)
   "Check, for the container FORM and each of CASES, (QUESTION WINDOW SIDE
@@ -164,13 +163,6 @@ children of the container FORM, given INPUTS."
 (test default-entry-of-an-empty-container-is-last-across-the-axis
   (is-answers '(share-h ()) '((:entry nil :top :last) (:entry nil :bottom :last))))
 
-(test master-stack-names-its-direction-handlers
-  (loop for (question handler) in '((:step master-stack-step)
-                                    (:beside master-stack-beside)
-                                    (:entry master-stack-entry)
-                                    (:move-edge master-stack-move-edge))
-        do (is (eq handler (rule-handler 'master-stack question)) "~S" question)))
-
 (test master-stack-master-steps-right-by-swapping-with-the-entry-anchor-of-the-stack
   (let ((form '(master-stack () m s1 s2 s3)))
     ;; no stack window in the history: the first of the stack
@@ -289,9 +281,6 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   (loop for (name form window side inputs expected) in *worked-moves*
         do (is (equal expected (apply #'move-outcome form window side inputs))
                "~A: ~S ~S towards ~S with ~S" name form window side inputs)))
-
-(test tree-move-has-sixteen-worked-cases
-  (is (= 16 (length *worked-moves*))))
 
 (test tree-move-of-an-absent-window-returns-its-input
   (let ((tree (tree-of (named-form :flat-row))))

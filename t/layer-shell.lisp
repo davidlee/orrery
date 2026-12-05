@@ -7,10 +7,10 @@
 (def-suite* layer-shell :in :unit)
 
 (defparameter *layer-requests*
-  '((:get-layer-seat . layer-shell:river-layer-shell-v1-get-seat)
-    (:destroy-layer-seat . layer-shell:river-layer-shell-seat-v1-destroy)
-    (:destroy-seat . rwm:river-seat-v1-destroy)
-    (:focus . rwm:river-seat-v1-focus-window))
+  (append '((:get-layer-seat . layer-shell:river-layer-shell-v1-get-seat)
+            (:destroy-layer-seat . layer-shell:river-layer-shell-seat-v1-destroy))
+          (mapcar (lambda (keyword) (assoc keyword *manage-requests*))
+                  '(:destroy-seat :focus)))
   "The river requests the layer-shell steps and SEND-FOCUS send, by the keyword
 REQUESTS-SENT records them under.")
 

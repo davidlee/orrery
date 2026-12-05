@@ -649,7 +649,8 @@ OLD-DESTROYS times and :OLD-POOL."
 (defun chrome-test-style ()
   "The test's own style: gaps, one reserved ring, and tab bars with distinct
 colours for focused, active and inactive tabs and the pinned font, so a tab
-switch redraws a bar."
+switch redraws a bar. It shares only the bar height with BARRED-STYLE
+(t/fixtures/styles.lisp), so it is kept separate."
   (test-style :inner-gap 8
               :rings '((2 #xFF0000FF #x00FF00FF))
               :bar-height 20

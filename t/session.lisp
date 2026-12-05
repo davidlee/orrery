@@ -101,9 +101,9 @@ WM. *WM* is bound to a non-WM, so any attempt to post fails differently."
   (signals error (macroexpand-1 '(defkeymap *test-keymap* ("Super+a" foo bar)))))
 
 (test defkeymap-option-rows
-  (dolist (row '((()                                          (:one-shot 0 t t))
+  (dolist (row `((()                                          (:one-shot 0 t t))
                  ((:exit :sticky)                             (:sticky 0 t t))
-                 ((:exit (:release "Super"))                  (:release 64 t t))
+                 ((:exit (:release "Super"))                  (:release ,*super* t t))
                  ((:exit :sticky :cancel nil :eat nil)        (:sticky 0 nil nil))))
     (destructuring-bind (options expected) row
       (let ((name (make-symbol "TEST-DEFKEYMAP-OPTIONS")))

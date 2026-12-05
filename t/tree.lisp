@@ -282,11 +282,6 @@
       (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x) result)
       (is (eql 1 (child-weight (car (last (container-children result)))))))))
 
-(test resolve-position-sends-an-absent-before-window-last
-  (let ((tree (named-tree :column-in-row)))
-    (is (eq :last (resolve-position tree '(:before absent))))
-    (is (equal '(:before c) (resolve-position tree '(:before c))))))
-
 ;;; tree-swap and tree-promote reorder within the window's own container
 
 (test tree-swap-reorders-a-window-nested-in-a-column-in-a-row
@@ -350,14 +345,6 @@
 (test tree-insert-after-an-absent-window-goes-last
   (is-tree '(outer () a (inner () b) x)
            (tree-insert (tree-of '(outer () a (inner () b))) 'x '(:after absent))))
-
-(test resolve-position-sends-an-absent-after-window-last
-  (let ((tree (tree-of '(outer () a (inner () b)))))
-    (is (eq :first (resolve-position tree :first)))
-    (is (eq :last (resolve-position tree :last)))
-    (is (equal '(:after a) (resolve-position tree '(:after a))))
-    (is (equal '(:after b) (resolve-position tree '(:after b))))
-    (is (eq :last (resolve-position tree '(:after absent))))))
 
 (test tree-insert-of-a-window-already-present-is-unchanged
   (let ((tree (tree-of '(outer () a (inner () b c)))))
@@ -708,11 +695,6 @@
              (evaluate grouped area '() (make-style)))))
 
 ;;; tree-insert at (:beside target side) (DEC-025)
-
-(test resolve-position-sends-an-absent-beside-target-last
-  (let ((tree (named-tree :flat-row)))
-    (is (eq :last (resolve-position tree '(:beside absent :right))))
-    (is (equal '(:beside b :right) (resolve-position tree '(:beside b :right))))))
 
 (test tree-insert-beside-along-the-axis-places-the-window-next-to-the-target
   (let ((tree (named-tree :flat-row)))

@@ -45,8 +45,6 @@
 
 ;;; Generators: thunks, as FOR-ALL wants them
 
-(defparameter *built-in-rules* '(share-h share-v master-stack overlay))
-
 (defparameter *window-pool* '(0 1 2 3 4 5)
   "The windows edit sequences draw from. Few, so removes and re-inserts of the
 same window happen.")
@@ -59,7 +57,7 @@ tabbed, half the time, a :bar-height of 0 to 40."
     (tabbed (if (chance-p 2) (list :bar-height (random-between 0 40)) '()))
     (t '())))
 
-(defun gen-tree-literal (&key (rules *built-in-rules*) (max-depth 3)
+(defun gen-tree-literal (&key (rules (rules-without-reserve)) (max-depth 3)
                           (max-children 4) (allow-empty t)
                           (weight #'random-weight))
   "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
@@ -122,7 +120,7 @@ it every container has at least one."
   (subseq (alexandria:shuffle (copy-list *window-pool*)) 0 (random-between 1 3)))
 
 (defun random-side ()
-  (alexandria:random-elt '(:left :right :top :bottom)))
+  (alexandria:random-elt *sides*))
 
 (defun random-policy ()
   (alexandria:random-elt '(:first :last :after-focused)))
@@ -154,22 +152,22 @@ STEP-RUN)."
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
       (:promote (list :promote window))
       (:set-rule (list :set-rule (alexandria:random-elt (cons :root *window-pool*))
-                       (alexandria:random-elt *built-in-rules*)))
+                       (alexandria:random-elt (rules-without-reserve))))
       (:set-param (list :set-param
                         (alexandria:random-elt (cons :root *window-pool*))
                         (alexandria:random-elt '(:ratio :k))
                         (alexandria:random-elt '(1/4 1/2 3/4))))
       (:set-weight (list :set-weight window (random-weight)))
       (:move-edge (list :move-edge window
-                        (alexandria:random-elt '(:left :right :top :bottom))
+                        (alexandria:random-elt *sides*)
                         (random-delta)))
       (:move (list :move :nth (random 1000)
-                   (alexandria:random-elt '(:left :right :top :bottom))
+                   (alexandria:random-elt *sides*)
                    :history (random-pool-history)
                    :entry-position (alexandria:random-elt '(:after-recent :last))))
       (:adopt (list :adopt (random-adopt-window) (random-policy)))
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
-                    (alexandria:random-elt *built-in-rules*)))
+                    (alexandria:random-elt (rules-without-reserve))))
       (:focus (list :focus :nth (random 1000)))
       (:hint (list :hint :nth (random 1000) (random-side))))))
 
@@ -209,11 +207,11 @@ the pool."
   "An edge to move under RULE: usually one the rule can act on, sometimes any."
   (alexandria:random-elt
    (if (chance-p 4)
-       '(:left :right :top :bottom)
+       *sides*
        (ecase rule
          (share-h '(:left :right))
          (share-v '(:top :bottom))
-         (master-stack '(:left :right :top :bottom))))))
+         (master-stack *sides*)))))
 
 (defun gen-edge-move ()
   "A generator of (FORM WINDOW EDGE DELTA): a flat share-h, share-v or
@@ -444,7 +442,7 @@ one and a nested one, ROOT-FORM bound to its literal."
 (test normalise-is-idempotent-on-random-trees
   (with-fixed-random-state
     (for-all ((form (gen-tree-literal
-                     :rules (cons 'opaque-rule *built-in-rules*))))
+                     :rules (cons 'opaque-rule (rules-without-reserve)))))
       (let* ((tree (tree-of form))
              (once (normalise tree)))
         (is-tree (tree-form once) (normalise once))
@@ -787,9 +785,6 @@ each (A B DISTANCE AXIS)."
 
 ;;; A tab switch proposes nothing new
 
-(defparameter *tabbed-rules* '(share-h share-v master-stack overlay tabbed)
-  "The rules of the tab-switch trees: the built-ins, with tabbed.")
-
 (defun tab-switch-changed-p (before after)
   "True when, for two plans of one tree, a tabbed container with at least two
 children has a different active child in AFTER than in BEFORE."
@@ -806,7 +801,7 @@ children has a different active child in AFTER than in BEFORE."
   ;; (which tab is active) changes no :propose operation
   (with-fixed-random-state
     (let ((switches 0))
-      (for-all ((form (gen-tree-literal :rules *tabbed-rules*))
+      (for-all ((form (gen-tree-literal :rules *built-in-rules*))
                 (area (gen-area))
                 (style (gen-style))
                 (history (gen-history))
@@ -921,7 +916,7 @@ first share) and the style's outer band."
           (trials-with-giving-way 0)
           (trials-with-top-inside-band 0)
           (trials-with-dropped-bar 0))
-      (for-all ((form (gen-tree-literal :rules *tabbed-rules*
+      (for-all ((form (gen-tree-literal :rules *built-in-rules*
                                         :weight #'sliver-weight))
                 (area (gen-area))
                 (style (gen-chrome-style))
@@ -1009,8 +1004,8 @@ chance has it, one window of PLAN takes half of it (at least 1 x 1)."
   (with-fixed-random-state
     (let ((trials-with-destroy 0) (trials-with-create 0)
           (trials-with-move 0) (trials-with-draw 0))
-      (for-all ((form-a (gen-tree-literal :rules *tabbed-rules*))
-                (form-b (gen-tree-literal :rules *tabbed-rules*))
+      (for-all ((form-a (gen-tree-literal :rules *built-in-rules*))
+                (form-b (gen-tree-literal :rules *built-in-rules*))
                 (area (gen-area))
                 (style (gen-chrome-style))
                 (history-a (gen-history))
@@ -1142,7 +1137,7 @@ to depth 2, none empty, and an edge move of one of its windows."
       (let ((form (funcall trees)))
         (list form
               (alexandria:random-elt (literal-windows form))
-              (alexandria:random-elt '(:left :right :top :bottom))
+              (alexandria:random-elt *sides*)
               (random-delta))))))
 
 (test edge-move-climbs
@@ -1236,7 +1231,7 @@ child's, and how many answers there were."
          (answers 0))
     (loop for child in children
           for tile in tiles
-          do (dolist (side '(:left :right :top :bottom))
+          do (dolist (side *sides*)
                (let ((answer (apply handler container child side inputs)))
                  (when answer
                    (incf answers)
@@ -1430,7 +1425,7 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
   (with-fixed-random-state
     (let ((answers 0) (fallbacks 0))
       (for-all (((form plan window) (gen-plan-and-window)))
-        (dolist (side '(:left :right :top :bottom))
+        (dolist (side *sides*)
           (multiple-value-bind (defects fallback) (focus-defects plan window side)
             (when (plan-neighbour plan window side) (incf answers))
             (when fallback (incf fallbacks))

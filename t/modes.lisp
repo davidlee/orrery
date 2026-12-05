@@ -292,18 +292,6 @@ skipped-errors, and finished never comes."
   (switch-window)
   (record-mode))
 
-(defmacro with-switcher-test-mode (&body body)
-  "Run BODY with Super+Tab at root running ENTER-TEST-SWITCHER, which declares
-*SWITCHER-KEYMAP* as the keymap it enters (so Super is watched from the first
-manage), *SWITCHER-KEYMAP* set to *TEST-SWITCHER-KEYMAP* and the test cancel
-keys; all set globally and restored after (WITH-SAVED-VALUES)."
-  `(with-entered-keymap ('enter-test-switcher '*switcher-keymap*)
-     (with-saved-values (*root-keymap* *switcher-keymap* *cancel-keys*)
-       (setf *root-keymap* (test-keymap "Super+Tab" 'enter-test-switcher)
-             *switcher-keymap* *test-switcher-keymap*
-             *cancel-keys* (test-cancel-keys))
-       ,@body)))
-
 (defun seat-focus-and-history ()
   "The primary seat's focus and focus history, as a list (focus history)."
   (in-wm (let ((seat (current-seat)))
@@ -339,55 +327,61 @@ Tab (cancel) keeps the strict default."
   "Super held, Tab, Tab, Super released: the third window in the focus history
 \(a of c b a) has the focus, is stored first, and gets the text typed next.
 Control: SWITCHER-COMMIT-CONTROL, one Tab."
-  (with-switcher-test-mode
-    (with-session (display)
-      (wait-for-seat)
-      (await-binding "Super+Tab")
-      (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
-        (is (equal (list c (list c b a)) (seat-focus-and-history)))
-        (destructuring-bind (focus history)
-            (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:key "Tab")
-                                            (:release "Super"))
-                                  :entry-modes '(*switcher-keymap* *root-keymap*))
-          (is (eq a focus) "the second Tab did not reach the third window")
-          (is (equal (list a c b) history) "history after the commit: ~S" history))
-        (check-types-only-into display a-file (list b-file c-file))))))
+  (with-entered-keymap ('enter-test-switcher '*switcher-keymap*)
+    (with-test-switcher (:root (test-keymap "Super+Tab" 'enter-test-switcher)
+                         :switcher *test-switcher-keymap*)
+      (with-session (display)
+        (wait-for-seat)
+        (await-binding "Super+Tab")
+        (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
+          (is (equal (list c (list c b a)) (seat-focus-and-history)))
+          (destructuring-bind (focus history)
+              (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:key "Tab")
+                                              (:release "Super"))
+                                    :entry-modes '(*switcher-keymap* *root-keymap*))
+            (is (eq a focus) "the second Tab did not reach the third window")
+            (is (equal (list a c b) history) "history after the commit: ~S" history))
+          (check-types-only-into display a-file (list b-file c-file)))))))
 
 (test switcher-commit-control
   "One Tab commits the second window in the history: a second Tab that never
 arrived cannot pass SWITCHER-COMMIT, and this row shows one Tab alone stops at b."
-  (with-switcher-test-mode
-    (with-session (display)
-      (wait-for-seat)
-      (await-binding "Super+Tab")
-      (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
-        (destructuring-bind (focus history)
-            (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:release "Super"))
-                                  :entry-modes '(*switcher-keymap* *root-keymap*))
-          (is (eq b focus) "one Tab did not reach the second window")
-          (is (equal (list b c a) history) "history after the commit: ~S" history))
-        (check-types-only-into display b-file (list a-file c-file))))))
+  (with-entered-keymap ('enter-test-switcher '*switcher-keymap*)
+    (with-test-switcher (:root (test-keymap "Super+Tab" 'enter-test-switcher)
+                         :switcher *test-switcher-keymap*)
+      (with-session (display)
+        (wait-for-seat)
+        (await-binding "Super+Tab")
+        (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
+          (destructuring-bind (focus history)
+              (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:release "Super"))
+                                    :entry-modes '(*switcher-keymap* *root-keymap*))
+            (is (eq b focus) "one Tab did not reach the second window")
+            (is (equal (list b c a) history) "history after the commit: ~S" history))
+          (check-types-only-into display b-file (list a-file c-file)))))))
 
 (test switcher-cancel
   "Super held, Tab, Super+F12 (the test cancel key the mode injects, held bit
 ORed in), Super released: the switch is discarded, the focus and the stored
 history are as before, and text goes to the window that had the focus."
-  (with-switcher-test-mode
-    ;; The injected cancel is Super+F12 and not Escape: pure, on the test's own keymap.
-    (let ((injected (keymap-with-cancel-keys *test-switcher-keymap* (test-cancel-keys)
-                                             'leave-keymap)))
-      (is (eq 'leave-keymap (keymap-lookup injected (parse-key "Super+F12"))))
-      (is (null (keymap-lookup injected (parse-key "Super+Escape")))))
-    (with-session (display)
-      (wait-for-seat)
-      (await-binding "Super+Tab")
-      (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
-        (destructuring-bind (focus history)
-            (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:key "F12")
-                                            (:release "Super")))
-          (is (eq c focus) "the cancel did not restore the focus")
-          (is (equal (list c b a) history) "the cancel changed the history: ~S" history))
-        (check-types-only-into display c-file (list a-file b-file))))))
+  (with-entered-keymap ('enter-test-switcher '*switcher-keymap*)
+    (with-test-switcher (:root (test-keymap "Super+Tab" 'enter-test-switcher)
+                         :switcher *test-switcher-keymap*)
+      ;; The injected cancel is Super+F12 and not Escape: pure, on the test's own keymap.
+      (let ((injected (keymap-with-cancel-keys *test-switcher-keymap* (test-cancel-keys)
+                                               'leave-keymap)))
+        (is (eq 'leave-keymap (keymap-lookup injected (parse-key "Super+F12"))))
+        (is (null (keymap-lookup injected (parse-key "Super+Escape")))))
+      (with-session (display)
+        (wait-for-seat)
+        (await-binding "Super+Tab")
+        (destructuring-bind ((a-file . a) (b-file . b) (c-file . c)) (spawn-recording-windows 3)
+          (destructuring-bind (focus history)
+              (run-switcher-gesture display '((:hold "Super") (:key "Tab") (:key "F12")
+                                              (:release "Super")))
+            (is (eq c focus) "the cancel did not restore the focus")
+            (is (equal (list c b a) history) "the cancel changed the history: ~S" history))
+          (check-types-only-into display c-file (list a-file b-file)))))))
 
 (test passthrough
   "From root, a toggle key enters a sticky mode built with no cancel keys and no
