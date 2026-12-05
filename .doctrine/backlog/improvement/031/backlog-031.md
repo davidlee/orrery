@@ -24,6 +24,8 @@ Bar toggle needs no orrery code: `noctalia msg bar-toggle` releases the
 bar's exclusive zone, and river's next non_exclusive_area relays out. The
 user added the binding to the default binds.
 
-Open until checked live: REQ-019's criterion (a bar reserving an edge, no
-tiled window overlaps it) with noctalia under nested river, including hide
-and show.
+Checked live (2026-12-05, user, nested river with noctalia): windows start
+below the bar; Super+b hides it and windows take the space; a second
+Super+b brings it back. REQ-019's criterion holds. The bind is the
+`toggle-bar` command (commit qrrtvqtp); a lambda in `defkeymap` fails
+macroexpansion.

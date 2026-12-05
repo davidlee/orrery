@@ -5,10 +5,10 @@ id = 31
 slug = "reserve-space-for-a-panel-bar"
 title = "Reserve space for a status or panel bar (layer-shell exclusive zones or an orrery panel)"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
