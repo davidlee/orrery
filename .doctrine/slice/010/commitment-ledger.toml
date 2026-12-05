@@ -1,0 +1,4845 @@
+schema = "commitment-ledger/1"
+
+# Extracted from design.md, locked at design-run revision 55.
+# Satisfaction sites, proofs and verdicts filled against plan.toml (steps 2-3).
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "9ae6dae80cd8"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "60135a859223"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "04af28d31294"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "571de3321e2d"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "68658915713c"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "4c3fb7ac48ad"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "c2ba12bbb029"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "33bdf10c93c7"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "ac96b39eabeb"
+
+[[extracted]]
+section = "sec-10"
+fingerprint = "4e766d6634ba"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+A *context* is a named place for one task's windows. Exactly one context is
+current, and only its windows are shown. A window can be in several contexts
+at once. This slice builds contexts on today's single output.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-07/EX-1"]
+how = "the WM holds contexts, one current; the real switch shows only its windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+ADR-005 fixes the model: a *cell* is one context on one output and owns one
+layout tree. Until now the WM has held exactly one cell. After this slice it
+holds a list of contexts, and each context owns one cell.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "contexts list; each context owns one cell from make-cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- The WM holds contexts, not a cell. `current-cell` stays the only way code
+  finds a cell (DEC-091, DEC-093).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 keeps current-cell the only way to a cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- Contexts form a *sequence* that the user steps along. The last context in
+  it is always empty, so there is always somewhere new to go, and there is no
+  "create" command (DEC-099).'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-1"]
+how = "tidy keeps a blank last context; EX-1 lists no create command"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- A window is in a context when it is a leaf of that context's tree. *Attach*,
+  *detach* and *move* change that. A window in no context is an *orphan*:
+  alive, hidden, and brought back by one command (DEC-096, DEC-098).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-5", "PHASE-04/EX-6", "PHASE-05/EX-2"]
+how = "membership is a leaf; attach, detach, move, attach-orphans"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- Render hides every live window that the current plan does not mention.
+  Nothing stores whether a window is visible (DEC-094).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "render-operations hides windows outside the plan; nothing stored"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+- A seat's focus history becomes one list of *occurrences*. An occurrence is
+  one window in one cell. Every narrower history is a filter over that list
+  (DEC-095).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "occurrence history in L1, held per seat in L2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+| most recently used (MRU) | which context is current; `last-context`; later, a picker's order | the WM's list itself |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-2"]
+how = "contexts list is MRU-first; last-context reads it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+| sequence | `next-context`, `previous-context`, a position such as 3 | each context's `ordinal`, sorted on demand |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-2"]
+how = "context-sequence sorts by ordinal; adjacent commands read it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-02", heading = "Scope" }
+quote = '''
+In scope: the context struct and its operations in `src/wm/`; the pure
+sequence rules, the occurrence history and the hide rule in `src/model/`; the
+commands and default keys in `src/commands/`; tests.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-1", "PHASE-05/EX-1"]
+how = "new code lands in the named layers and files"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-02", heading = "Scope" }
+quote = '''
+Not in scope, with where each goes:
+
+- More than one output, grafting and restore: IMP-004. This slice keeps one
+  cell per context. IMP-004 replaces that slot with a collection keyed by an
+  output key, and puts the focused output on the context (DEC-093).
+- Borrow, tags and views of several contexts (PRD-001 OQ-1): IDE-013.
+- History traversal across contexts, by application or by output: IMP-049.
+  The history built here already holds what those commands need.
+- A picker, text entry, and choosing by key a window that is not shown: these
+  wait on the control interface (QUE-002).
+- Insertion steered by SL-008's selection: IDE-011. A context where orphans
+  land automatically: IDE-012.
+- Reordering contexts in the sequence; context persistence across restarts
+  (PRD-001 OQ-3).
+- Floating windows, scratchpads, pinned windows, window rules.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "EX-6 forbids each exclusion over the whole diff; VA-3 checks"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "implicit"
+source = { section = "sec-02", heading = "Sequencing" }
+quote = '''
+| SL-007 | landed | `*new-window-policy*`; the property suite stepped through real entry points on a test WM (`step-wm` in `t/properties.lisp`) |'''
+satisfied_by = []
+how = "relies on SL-007/008/009 names; PHASE-01/EN-2 is an entry criterion checked by grep"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "implicit"
+source = { section = "sec-02", heading = "Sequencing" }
+quote = '''
+| SL-008 | built, in audit | the seat's selection and `seat-stored-history`, compared with `eq` (DEC-083) |'''
+satisfied_by = []
+how = "relies on SL-007/008/009 names; PHASE-01/EN-2 is an entry criterion checked by grep"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "implicit"
+source = { section = "sec-02", heading = "Sequencing" }
+quote = '''
+| SL-009 | design locked, not built | the WM's minter and its one namespace (DEC-085); `make-cell` requires `:minter` and stamps its root; lookup without a registry (DEC-086); a tab bar's key is its container's id (DEC-088) |'''
+satisfied_by = []
+how = "relies on SL-007/008/009 names; PHASE-01/EN-2 is an entry criterion checked by grep"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "Sequencing" }
+quote = '''
+SL-009's code lands before this slice's. It gives the WM a default cell in
+an `initialize-instance :after` method; this slice replaces that method's
+body (§ Contexts and the sequence). If SL-009's implementation departs from
+its locked design in one of the rows above, this design is revisited before
+its plan is executed.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 replaces the initialize-instance :after body"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+A context is a mutable struct in the WM layer (L2), in a new file
+`src/wm/context.lisp` (DEC-091).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the struct and file as designed"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+(defstruct (context (:constructor make-context (id ordinal cell)))
+  "A context: a place for one task's windows."
+  (id nil :read-only t)         ; minted by the WM's minter (SL-009, DEC-085)
+  (ordinal 0 :read-only t)      ; its place in the sequence; set once
+  (name nil)                    ; nil, or a string no other context has
+  (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
+  (visited-p nil)               ; true once it has been current; never reset
+  (cell nil :read-only t))      ; its one cell (DEC-093)'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the struct and file as designed"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `id` | the constructor | nothing in this slice; it exists for later consumers (DEC-086 adds a lookup when one arrives) |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "id read-only (EX-1); minted by the WM's minter (EX-3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `ordinal` | the constructor: 1 + the largest ordinal in the WM, or 1 | `context-sequence` |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 gives the next ordinal, 1 + the largest or 1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `name` | `name-context` | `find-context` |'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-2"]
+how = "name-context writes it; find-context reads it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `new-window-policy` | the REPL or init code only, with `setf` | `context-policy` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the slot; REPL-only writer is not asserted"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `visited-p` | construction of the WM's first context; `enter-context` | `last-context` (§ Commands) |'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-05/EX-2"]
+how = "visited set in construction and enter-context; last-context reads it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+| `cell` | the constructor | `current-cell`, and each context operation |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "cell read-only; current-cell reads it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+`context-policy (context)` returns the slot, or `*new-window-policy*` when
+the slot is nil. It is the one reader of the policy.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines context-policy / context-blank-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-03", heading = "The context" }
+quote = '''
+A context is *blank* when it has no name and its cell's tree has no window.
+`context-blank-p` is the only test the sequence rules need.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines context-policy / context-blank-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+The WM's `cell` slot becomes `contexts`: a list of contexts, most recently
+used first. The first is the current context.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+| `current-context (&optional wm)` | the first of the list; guarded by `check-wm-thread`, as `current-cell` is today |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+| `current-cell (&optional wm)` | the current context's cell; still the only way code finds a cell to show |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+| `context-sequence (wm)` | the contexts sorted by `ordinal`, as a new list |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+| `find-context (wm designator)` | the context in the WM's list that a designator names, or nil |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+A *designator* is a context, a string (the context with that name) or a
+positive integer (a 1-based position in the sequence). Positions are read
+when the call is made: they shift when a context ahead is collected.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 defines the slot and each reader"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+`find-context` only ever returns a member of the WM's list. A context object
+is looked up in the list by identity, like any other designator. Lisp code
+can keep a context after it was removed or collected; that object names
+nothing, and `find-context` returns nil for it. Its cell may still hold
+windows that have since closed, so it must never become current again.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5"]
+how = "find-context returns list members only; operations signal on absent contexts"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-03", heading = "The WM's list" }
+quote = '''
+The WM keeps no second list and no index. A closed context takes its cell
+with it (DEC-091).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: no second list and no index"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+Two rules hold after every operation that writes contexts (DEC-099, DEC-104):
+
+1. The last context in the sequence is blank.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-06/EX-2"]
+how = "tidy-contexts after each operation; invariant 4 checks both rules"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+2. No other blank context exists, unless it is current.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-06/EX-2"]
+how = "tidy-contexts after each operation; invariant 4 checks both rules"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+One pure function in the model layer (L1) decides what the rules require. It
+knows nothing about contexts: it takes any list, the current item and the
+blank test.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 states tidy-sequence as designed"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+(defun tidy-sequence (sequence current blank-p)
+  "Two values: the items of SEQUENCE to keep, in order, and whether a new
+blank item must follow them. An item goes when BLANK-P accepts it and it is
+neither last nor CURRENT. A new one is needed unless the last kept item is
+blank."
+  (let ((kept (loop for (item . rest) on sequence
+                    unless (and rest
+                                (not (eq item current))
+                                (funcall blank-p item))
+                      collect item)))
+    (values kept
+            (not (and kept (funcall blank-p (first (last kept))))))))'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 states tidy-sequence as designed"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+`tidy-contexts (wm)` applies the answer in L2: it removes the contexts that
+were not kept from the WM's list, then adds a context when one is needed. A
+new context goes to the back of the most-recently-used list and takes the
+next ordinal, so it is last in both orders.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 applies tidy-sequence and removes from the list"
+needs = ["C-37"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+A removed context is blank, so it has no window, no history entry, no
+insertion hint and no chrome. Removing it from the list is the whole
+operation.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 applies tidy-sequence and removes from the list"
+needs = []
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+| `mail* ·` | `next-context` | `mail ·*` (the blank one is last: kept) |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-03/EX-10"]
+how = "invariant 4 each step; EX-10 collect and keep cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+| `mail ·*` | a window opens | `mail 2* ·` (rule 1 adds a context) |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-03/EX-10"]
+how = "invariant 4 each step; EX-10 collect and keep cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+| `mail 2* ·` | its window closes; `previous-context` | `mail* ·` (rule 2 removes the middle one) |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-03/EX-10"]
+how = "invariant 4 each step; EX-10 collect and keep cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+| `mail* ·` | `(switch-context "web")` | `mail web* ·` (the last one is named; rule 1 adds a context) |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-03/EX-10"]
+how = "invariant 4 each step; EX-10 collect and keep cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-03", heading = "The sequence rules" }
+quote = '''
+| `mail web* ·` | `previous-context`, with "web" still empty | `mail* web ·` (a named context is not blank: kept) |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-03/EX-10"]
+how = "invariant 4 each step; EX-10 collect and keep cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Construction" }
+quote = '''
+SL-009 gives the WM an `initialize-instance :after` method that makes a
+default cell. This slice replaces its body. The `:cell` initarg stays, for
+the test fixture: when given, the method wraps that cell in the first
+context.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 constructs the first context and tidies"
+needs = ["C-17"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-03", heading = "Construction" }
+quote = '''
+Then it calls `tidy-contexts`, which adds the trailing context, or
+the only one when no cell was given.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 constructs the first context and tidies"
+needs = ["C-38"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "Construction" }
+quote = '''
+The first context of the list is current
+from the start, so it is marked visited.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 constructs the first context and tidies"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-03", heading = "Construction" }
+quote = '''
+A WM therefore satisfies both rules
+from its first moment, and `current-context` is never nil.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 constructs the first context and tidies"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+Each is an L2 function that takes the WM and a context, and ends by calling
+`tidy-contexts`.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+how = "each operation ends with tidy"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+**Precondition: the context is in the WM's list.** Each operation here and in
+§ Memberships checks it first, through one shared check, and signals an error
+otherwise.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-10"]
+how = "one shared check signals an error; EX-10 tests it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+The commands never trip the error, because they
+resolve every context through `find-context` and stop with a warning on nil.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "commands resolve through find-context and warn on nil"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+**`enter-context (wm context)`** is the one way a context becomes current. It
+is internal to `context.lisp`:'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 states enter-context and switch-to-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+1. Raise the context in the WM's list (`mru-raise`, § Focus history) and mark
+   it visited.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 raises with mru-raise and marks visited"
+needs = ["C-92", "C-22"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+2. Settle each seat on the incoming cell: drop its pending switch, then raise
+   the seat's most recent history entry in that cell, if it has one.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 states enter-context and switch-to-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+**`switch-to-context (wm context)`.** Does nothing when the context is
+current. Otherwise `enter-context`, then tidy.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 states enter-context and switch-to-context"
+needs = ["C-52"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+A switch sends no request and touches no window. The next manage sequence
+plans the new current cell and sends the focus; the next render shows and
+hides windows (§ Visibility).'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-8"]
+how = "a switch sends no request; manage plans the new cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+**`name-context (wm context name)`.** `name` is a non-empty string, or nil to
+remove the name. A name another context holds is refused with a warning. The
+context's own name changes nothing.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 states name-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+Naming the trailing context makes it
+non-blank, so rule 1 adds a new trailing context.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 states name-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+**`remove-context (wm context)`.** Refused with a warning for the last
+context in the sequence, which is always blank (DEC-098, DEC-099). Otherwise:'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+1. Count the windows that are in this context's cell and in no other.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+2. Remove the context from the WM's list.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+3. Drop the context's history entries from every seat (§ Focus history).'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 calls forget-occurrences for its cell"
+needs = ["C-110"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+4. When the removed context was current, `enter-context` on the context now
+   first in the list. It becomes current and is marked visited.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = ["C-52"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+5. Tidy.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+6. When the count is above zero, warn with it: those windows are now orphans
+   (§ Memberships).'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+No client window is closed.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states remove-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-03", heading = "Operations on contexts" }
+quote = '''
+Removing a name with nil is allowed (DEC-108). An empty context whose name
+was removed is blank, so a switch away lets tidy collect it like any other
+blank one.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-10"]
+how = "nil removes the name; EX-10 tests collection after unnaming"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-03", heading = "Visited contexts" }
+quote = '''
+`visited-p` records it. `last-context` (§ Commands) reads it, so that it
+never enters a context the user has not been in. The slot is written once per
+context and never cleared, so it cannot drift.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-05/EX-2"]
+how = "visited-p written by construction and enter-context, read by last-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-03", heading = "Visited contexts" }
+quote = '''
+Two operations make a context current: a switch, and the removal of the
+current context, which promotes the next one. Both go through
+`enter-context`, so both mark it. A context the user reached only because
+the current one was closed has been current and is visited.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+how = "both operations go through enter-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+A live window can now be absent from the current plan: it is only in another
+context, or it is an orphan. Render hides it (DEC-094).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "render-operations hides windows outside the plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+(defun render-operations (plan live size-of focused)
+  "Operations that put PLAN on screen: in plan order, :show and :position for
+a visible window, :hide for a hidden one; then :hide for each window of LIVE
+that PLAN does not mention; then (:top FOCUSED) when FOCUSED has a visible
+entry."
+  (let ((focused-placement (plan-placement plan focused)))
+    (append (loop for (window . placement) in (plan-windows plan)
+                  append (window-render-operations window placement size-of))
+            (loop for window in live
+                  unless (plan-placement plan window)
+                    collect (list :hide window))
+            (when (and focused-placement
+                       (placement-visible-p focused-placement))
+              (list (list :top focused))))))'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "render-operations hides windows outside the plan"
+needs = ["C-72"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+`render` in `src/wm/wm.lisp` passes as `live` the WM's windows that are
+adopted and not closed. A window river announced after the last manage
+sequence is not adopted yet and gets no request until it is.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "render passes adopted, not-closed windows as LIVE"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+`live` decides one thing: which windows outside the plan are hidden. It does
+not filter the plan. A window the plan mentions gets the requests its entry
+asks for, whether or not it is in `live`.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+how = "LIVE does not filter the plan; Tier 1 tests it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+That is safe because of a
+precondition render already depends on (REQ-031): when a manage sequence
+ends, the stored plan names only windows whose proxies are live.'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-03/EX-10"]
+how = "reap empties every cell's plan; EX-10 tests REQ-031 for hidden cells"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- Reap empties the stored plan of every cell before it destroys a proxy
+  (§ The manage sequence and window lifecycle), so the precondition holds for
+  hidden cells as well as the current one.'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-03/EX-10"]
+how = "reap removes from every cell, clearing plans"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- A window river closes between a manage sequence and its render is still in
+  the plan and is marked closed. Its proxy is not destroyed until the next
+  reap, and river ignores every request but `destroy` on a closed window. It
+  gets its plan requests and no extra `hide`.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "LIVE does not filter the plan, so closed plan windows get plan requests"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "no test for a closed window still in the plan"
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- Nothing stores whether a window is visible. A context switch, a detach and
+  a context removal all rely on this one rule.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-7"]
+how = "visibility derived at render; no slot added"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- A window in the current plan is never hidden by the rule, so a window
+  shared by the outgoing and incoming contexts stays shown.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-10"]
+how = "never hides a plan entry; shared window stays shown"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- Each render sends one redundant `hide` per live window outside the plan.
+  river treats `hide` on a hidden window as a flag write.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "emits :hide for each live window outside the plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "Target behaviour" }
+quote = '''
+- Everything shown must have a plan entry. Floating windows meet this
+  already: ADR-004 §7 merges them into the plan.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "invariant 8: shown windows are exactly the plan's visible entries"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "implicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+Chrome (focus rings, tab bars, the selection outline) needs no change.
+`wm-desired-chrome` already derives it from the current cell's stored plan,
+and `chrome-operations` reconciles that against what is live, matching items
+by key. After a switch the desired set comes from the incoming cell:'''
+satisfied_by = ["PHASE-03/EX-10", "PHASE-07/EX-7"]
+how = "EX-10 chrome on a switch; chrome code otherwise unchanged (gates)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+| a ring strip of a window only the outgoing cell shows | the window and an edge | destroyed |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 covers chrome on a switch"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+| a ring strip of a window only the incoming cell shows | the window and an edge | created |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 covers chrome on a switch"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+| a ring strip of a window both cells show | the window and an edge: the same key in both | kept; redrawn only when its size or colours differ |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 covers chrome on a switch"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+| a tab bar | its container's id (DEC-088), which belongs to one cell | the outgoing cell's destroyed, the incoming cell's created |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 covers chrome on a switch"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+| the selection outline | one per seat | gone: the selection does not apply in the incoming cell (§ Focus history) |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "selection void after a switch away and back"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-04", heading = "Governance" }
+quote = '''
+ADR-004 §6 says the applier reads the stored plan only. After this slice it
+reads the stored plan and the list of live windows; the plan stays the only
+source of geometry. The ADR is revised at reconcile (§ Code impact).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "applier reads plan and live windows; ADR text revised at reconcile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-05", heading = "Occurrences" }
+quote = '''
+An *occurrence* is one window in one cell. Each seat's history becomes one
+list of occurrences, most recently used first (DEC-095). The model layer
+treats the cell as an opaque value.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "occurrences held per seat"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-05", heading = "Occurrences" }
+quote = '''
+An occurrence is the cons `(cell . window)`. Two occurrences are the same
+when `equal` says so. Cells, windows and contexts are structs, and `equal`
+compares structs by identity, so this means "the same cell and the same
+window".'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "equal comparison in mru-raise and switch; cons shape not asserted (STD-002)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-05", heading = "Occurrences" }
+quote = '''
+Raising an entry keeps the order of the others, so each cell's order is
+exactly what a separate list per cell would hold. The one list also keeps the
+order between cells, which later traversal commands need (IMP-049).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Tier 1: raising leaves other cells' order unchanged"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+One comparison serves every most-recently-used list: `equal`. The WM's list
+of contexts, a seat's occurrences and a pending switch's snapshot all use the
+same function.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "equal in mru-raise and the pending switch"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `mru-raise (list item)` | a new list with `item` first and nowhere else; always a new list, even when `item` was already first |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 states mru-raise"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+`mru-raise` replaces `history-raise`. `history-remove` goes: its callers use
+`history-drop`.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "history-raise, history-remove and forget-window gone from src/ and t/"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `occurrence (cell window)` | the occurrence; `occurrence-cell` and `occurrence-window` read it |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 states each function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `history-in (history cell)` | the occurrences of `cell`, in order |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 states each function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `history-windows (history cell)` | the windows of those occurrences, in order |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 states each function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `history-append (history occurrence)` | `history` itself when it holds the occurrence; otherwise a new list with it last |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 states each function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+| `history-drop (history predicate)` | a new list without the occurrences `predicate` accepts |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 states each function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+The pending switch (`src/model/switch.lisp`, DEC-058) keeps its shape: a
+snapshot and a position. Its entries become occurrences, and its three
+comparisons change from `eq` to `equal`. One function is added:
+`switch-drop (switch predicate)`, which applies `switch-forget` to each
+snapshot entry the predicate accepts.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 states the pending switch and effective-history"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+`effective-history` is unchanged in
+meaning: the stored list with the switch's candidate raised.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 states the pending switch and effective-history"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-05", heading = "Model layer (L1)" }
+quote = '''
+**Departure in the letter (DEC-106).** DEC-095's consequence says the L1
+operations "take a test or key". They take none: the comparison is fixed to
+`equal`, which is right for every item kind today. The purpose (one set of
+functions for windows, occurrences and contexts) is met with less code. A
+later list whose items need another comparison adds a `test` keyword that
+defaults to `equal`; no existing caller changes.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "mru-raise compares with equal, takes no test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+The seat does not know which cell is current. Each reader that depends on it
+takes the cell as an argument, and passes it to L1 unread.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "seat ignorant of the current cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `seat-stored-history (seat)` | unchanged: the stored list, now of occurrences. SL-008 compares it with `eq` (DEC-083) |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `seat-history (seat)` | new: the stored list with a pending switch's candidate raised |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `seat-focus-history (seat cell)` | the windows of `cell` in `seat-history`; what the plan and the commands read |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states seat-focus-history over occurrences"
+needs = ["C-94"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `seat-focus (seat cell)` | the first of those, or nil |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `previous-window (seat cell)` | the second, or nil |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `focus-window (seat cell window)` | raises that occurrence in the stored list |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `remember-window (seat cell window)` | appends that occurrence when absent; used by an attach to a context that is not current |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states each seat function"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| `forget-occurrences (wm predicate)` | replaces `forget-window`: for every seat, `history-drop` on the stored list and `switch-drop` on a pending switch |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states forget-occurrences"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "EX-1 adds 'removed seats included', beyond the design's 'every seat'"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+`forget-occurrences` has three callers, each with its own predicate:'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-5"]
+how = "the three callers' exits"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| reap | of the closed windows, in every cell |'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "reap forgets the closed windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| detach | equal to (that cell, that window) |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "detach forgets that cell and window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+| remove a context | of that context's cell |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "remove-context forgets its cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+Focus fallback needs no code. When the focused window leaves a cell, the
+seat's focus there is the next entry in that cell.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "detach moves the focus to the next window in that cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-05", heading = "Seat (L2)" }
+quote = '''
+**Callers gain an argument.** Every caller of `seat-focus`,
+`seat-focus-history`, `previous-window` and `focus-window` now passes a cell.
+In `src/` that is about 15 sites, each already holding `current-cell`. In
+`t/` it is about 115 sites; a test with a seat and no WM passes any object as
+the cell, because the seat does not read it.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-7"]
+how = "callers in src/ and t/ pass a cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+`switch-window` starts the pending switch over the current cell's
+occurrences: `(start-switch (history-in (seat-history seat) (current-cell)))`.
+It cycles within the current context only.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "switch-window over history-in the current cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+`leave-mode` with `:commit` stores `(seat-history seat)`: the full list with
+one occurrence raised (DEC-104). Today it stores the list the plan reads,
+which would now be a filtered list of windows and would discard every other
+context's entries.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "leave-mode commit stores seat-history"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-05", heading = "The switcher" }
+quote = '''
+A context switch drops the pending switch (§ Contexts and the sequence). The
+seat stays in its mode. Leaving it later commits nothing.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "enter-context drops the pending switch; seat stays in mode"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "implicit"
+source = { section = "sec-05", heading = "The selection" }
+quote = '''
+SL-008's selection is valid only when the seat's focus, the cell's tree and
+the seat's stored history are the ones it was made under, each compared with
+`eq`. This slice changes none of that code.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "SL-008 selection tests pass unchanged"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-05", heading = "The selection" }
+quote = '''
+- After a switch the tree is another cell's tree, so the selection does not
+  apply there.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "selection void after a switch away and back"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-05", heading = "The selection" }
+quote = '''
+- On return, the switch has raised the returning cell's top entry.
+  `mru-raise` always makes a new list, so the stored history is a new object
+  and the selection is void. This is why `mru-raise` must not return its
+  argument.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "selection void after a switch away and back"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-05", heading = "The selection" }
+quote = '''
+- Any other write to the seat's history voids the selection too: an attach to
+  another context, or a window closing in a hidden context (DEC-104).'''
+satisfied_by = ["PHASE-03/EX-10", "PHASE-04/EX-8"]
+how = "EX-10 hidden-context close, EX-8 attach to a non-current context void the selection"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-05", heading = "Telling river" }
+quote = '''
+Target: `send-focus` compares `(seat-focus seat (current-cell wm))` with
+`sent-focus`. When they differ it sends `focus_window` for a window, or
+river's `clear_focus` request for nil, and records the new value. A seat that
+has never had a focus has nil in both, so nothing is sent.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-8", "PHASE-03/EX-10"]
+how = "send-focus clears focus on nil; tests send clear_focus once"
+needs = ["C-106"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "implicit"
+source = { section = "sec-05", heading = "Limits kept" }
+quote = '''
+- An attach or an adoption gives an occurrence to one seat. Another seat
+  gains one when it first focuses the window. This is today's multi-seat
+  limit, unchanged.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "place-in-context gives an occurrence to the one seat given"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "implicit"
+source = { section = "sec-05", heading = "Limits kept" }
+quote = '''
+- The plan is evaluated from the primary seat's history (`plan-inputs`). A
+  focus change on another seat does not change which child a container shows.
+  So when a binding on a second seat attaches a window into a tabbed or
+  overlay container, that seat focuses the window but the container keeps
+  showing the primary seat's active child. REQ-007's "visible and focused" is
+  therefore met for the primary seat only. This is the same limit every focus
+  move on a second seat has today; this slice neither adds nor removes it.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-04/EX-8"]
+how = "plan-inputs reads the primary seat; second-seat attach test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "implicit"
+source = { section = "sec-05", heading = "Limits kept" }
+quote = '''
+- With one output, a cell and a context identify each other. IMP-004 adds the
+  output to the cell's identity; the occurrence already names the cell, so
+  the history needs no change then.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "each context owns one cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-06", heading = "What a membership is" }
+quote = '''
+A window is in a context when it is a leaf of that context's cell's tree
+(DEC-096). There is no join table. `tree-insert` already returns the tree
+unchanged when the window is present, so a window is in a cell at most once
+by construction (ADR-005).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 states membership readers and attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-06", heading = "What a membership is" }
+quote = '''
+| `window-contexts (wm window)` | the contexts whose cell holds the window |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 states membership readers and attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-06", heading = "What a membership is" }
+quote = '''
+| `orphans (wm)` | the WM's windows that are adopted, not closed, and in no context |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 states membership readers and attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-06", heading = "What a membership is" }
+quote = '''
+A window river has announced but orrery has not yet adopted is not an orphan.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 states membership readers and attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-06", heading = "What a membership is" }
+quote = '''
+orphan is alive and hidden (§ Visibility). orrery never closes a client to
+leave a state.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-06/EX-2"]
+how = "remove-context closes no client; invariant 7"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+**`attach-to-context (wm seat window context)`** and `place-in-context`
+below replace `adopt-window`.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-1"]
+how = "EX-3 and attachable-p"
+needs = ["C-135"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+When the window is not attachable: warn, change nothing and return nil. A
+window is *attachable* when it is in the WM's list of windows, adopted (not
+marked new) and not marked closed. Otherwise return what `place-in-context`
+returns.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-1"]
+how = "EX-3 and attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+**`place-in-context (wm seat window context)`** is internal to
+`context.lisp`. It does the placement, with no eligibility check:'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 states place-in-context"
+needs = ["C-17"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+1. Signal an error when the context is not in the WM's list (the shared
+   precondition, § Contexts and the sequence).'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 states place-in-context"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+2. When the window is already in the context's cell: change nothing and
+   return nil. The insertion hint is not taken.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 states place-in-context"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+3. Insert the window into the cell's tree at
+   `(policy-position (context-policy context) (seat-focus seat cell) (take-hint cell))`.
+   The three inputs are gathered for the target cell (DEC-097): the anchor is
+   the seat's focus in that cell, and the hint is that cell's.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 states place-in-context"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+4. With a seat: when the context is current, `focus-window` (REQ-007: an
+   attached window is focused). Otherwise `remember-window`, so the window is
+   the least recent entry in that cell and does not take the focus there.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 focus-window or remember-window"
+needs = ["C-108", "C-109"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+5. Tidy, and return true.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 states place-in-context"
+needs = ["C-38"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+The eligibility check is the one gate through which a command's window
+enters a tree. Adoption is the only other caller of `place-in-context`. A
+command can name a window in three transitional states, and none is
+attachable:'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "attach and adoption are the only callers (VA-1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+| announced, not adopted | river registers the window before `manage`, and commands run while the mailbox drains, before adoption | adoption must place it in the current context first; an earlier attach would leave it in two contexts after adoption |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "tests for kept, closed and announced windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+| closed, not reaped | river's `closed` event arrives before the next reap | it is leaving every cell |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "tests for kept, closed and announced windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+| reaped | Lisp code kept the object | its proxies are destroyed |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "tests for kept, closed and announced windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+`orphans` applies the same tests, and one predicate, `attachable-p (wm
+window)`, serves both.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "orphans uses attachable-p"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+**Adoption.** `adopt-new-windows` takes each window marked new, in order:'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 states adopt-new-windows"
+needs = ["C-135"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+1. When the window is in no cell: `place-in-context` with the primary seat
+   and the current context.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 states the three steps, new-p last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+2. Send `set_tiled` and `use_ssd`, as today.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 states the three steps, new-p last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+3. Clear `new-p`.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 states the three steps, new-p last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+The mark is cleared last, as today. Placement can fail: a context's policy
+set from the REPL to an unsupported value makes `policy-position` signal. The
+window then stays marked new, the `skip-event` restart keeps the WM running,
+and the next manage sequence resumes the adoption.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-8"]
+how = "adoption retried; EX-8 tests it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+Resuming after a partial
+failure is safe. Step 1 skips placement for a window already in a cell, so
+the window lands in exactly one context even if the current context changed
+in between; when the failure came after the insertion, the resumed adoption
+does not give it the focus.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-8"]
+how = "EX-4 resume after partial failure; EX-8 retry test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+The two requests in step 2 are idempotent. While it stays marked
+new, the window is not attachable and not an orphan.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-1"]
+how = "requests idempotent; a new window is not attachable"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+Commands and adoption share the placement, so any later placement policy
+serves both.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-2"]
+how = "adoption and commands share place-in-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+1. When the window is not attachable: warn and change nothing. Reap removes a
+   closed window from every cell. When the window is not in the context's
+   cell: change nothing.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 states detach-from-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+2. `cell-remove-windows` on the cell: this removes the leaf, clears the
+   stored plan, and clears the hint when the window was its target.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 states detach-from-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+3. `forget-occurrences` for (that cell, that window). Each seat's focus there
+   falls to its next entry.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 calls forget-occurrences"
+needs = ["C-110"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+4. When the window is now an orphan, warn.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 states detach-from-context"
+needs = ["C-130"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+5. Tidy.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 states detach-from-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+Every check runs before either cell changes:'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6 states the checks and branches"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+1. `source` and `destination` the same: change nothing (DEC-104). Attach then
+   detach would otherwise remove the window.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6 states the checks and branches"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+2. The window not attachable: warn and change nothing.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6 states the checks and branches"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+3. The window not in `source`: warn and change nothing.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6 states the checks and branches"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+4. When the window is already in `destination`, detach it from `source`.
+   Otherwise attach it to `destination`, then detach it from `source`.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6 states the checks and branches"
+needs = ["C-133"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+After the checks, the attach cannot be refused, so the move never detaches a
+window it failed to attach, and the window is never in no context. When the
+attach signals (an unsupported policy on the destination), the detach does
+not run and the window stays in the source.'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-04/EX-8"]
+how = "EX-6 detach does not run when attach signals; EX-8 tests it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+The move
+decides from these checks, not from the attach's return value: nil from
+`attach-to-context` means either "refused" or "already present".'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "EX-6: decides from the checks, not the return value"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-06", heading = "The three operations" }
+quote = '''
+Each step tidies, and the two sequence rules hold between the steps as well
+as after them.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-06/EX-2"]
+how = "each step tidies; invariant 4 each step"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-06", heading = "Orphans" }
+quote = '''
+A window in no context is an orphan. Nothing marks it: `orphans` computes the
+list. Two events create orphans: a detach from a window's only context, and
+the removal of a context (DEC-098). Each logs a warning, which is the only
+report; orrery has no notification surface.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-04/EX-5"]
+how = "both events warn"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-06", heading = "Orphans" }
+quote = '''
+`attach-orphans` attaches every orphan to the current context.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 states attach-orphans"
+needs = ["C-130", "C-133"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-06", heading = "Orphans" }
+quote = '''
+Coverage of
+that invariant is recorded at audit; property invariant 1 (§ Verification) is
+its verifier.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "invariant 1 verifies reachability"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "coverage of PRD-001's reachability invariant is recorded at audit"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+A window in two contexts has two occurrences. State that can differ between
+them must not sit on the window (DEC-100; ADR-005 § Negative).'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7: no new slot; width and height stay on the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+| weight in its container | the `child` in that cell's tree | differs per context |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "no slot on the child or window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+| focus order | the seats' occurrence history | differs per context |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "focus order lives in the seat's occurrences"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+| visibility | nothing: derived at render | § Visibility |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "visibility derived at render"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+| insertion hint | the cell | one per cell (DEC-025) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "hint taken from the target cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+| proxy, node, width, height, title, app id, `new-p`, `closed-p`, id | the window struct | what river reports about the client, and what orrery needs to talk to it |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "no slot on the child or window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+This slice adds no slot to the window or to the `child`. A later feature that
+adds state says which side it is on. When floating windows arrive, a
+membership widens to "a leaf or a floating entry of the cell", and
+`window-contexts`, `orphans` and reap must follow.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7: no new slot; width and height stay on the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-06", heading = "Where state lives" }
+quote = '''
+A shared window's `width` and `height` stay on the window: they are what the
+client last reported. A switch proposes the incoming cell's size, and the
+client resizes (DEC-101).'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7: no new slot; width and height stay on the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-07", heading = "Target order" }
+quote = '''
+M["mailbox<br/>commands run here; each context operation tidies"]
+  R["reap closed windows<br/>every context's cell, every seat's history"]
+  A["adopt new windows<br/>attach to the current context"]
+  T["tidy contexts"]
+  Rec["reconcile bindings and seats"]
+  Arr["arrange<br/>plan the current cell only"]
+  F["send-focus<br/>focus_window or clear_focus"]
+  M --> R --> A --> T --> Rec --> Arr --> F'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-8 states the manage order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-07", heading = "Target order" }
+quote = '''
+- **Tidy runs in two places.** Each context operation tidies before it
+  returns, so two commands in one mailbox batch each see a valid sequence.
+  The case that needs it: two `(switch-context "new-name")` calls in one
+  batch must not both take the same trailing context (DEC-104). Manage also
+  tidies after reap and adopt, because reap can empty a context without going
+  through a context operation.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-8", "PHASE-05/EX-5"]
+how = "tidy in operations and manage; test of two switches in one batch"
+needs = ["C-38"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-07", heading = "Target order" }
+quote = '''
+- **Only the current cell is planned.** A hidden cell keeps its tree. Its
+  stored plan is stale until the cell is current again, and nothing reads it
+  meanwhile.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "arrange plans the current cell only"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+1. Destroy each closed window's chrome, as today.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 states reap's order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+2. `cell-remove-windows` on every context's cell. The cells are read from the
+   WM's contexts; there is no list of cells.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-8"]
+how = "reap over the cell, then every context's cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+3. `forget-occurrences` for the closed windows.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 states reap's order"
+needs = ["C-110"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+4. Destroy each window's node and window proxies.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 states reap's order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+5. Drop the windows from the WM's list.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 states reap's order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-07", heading = "Reap" }
+quote = '''
+A context whose last window closed is blank unless it is named. The tidy that
+follows collects it in the same manage sequence, unless it is current.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "a context emptied by reap is collected in the same manage"
+needs = ["C-25"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-07", heading = "A context switch, end to end" }
+quote = '''
+K->>W: mailbox runs next-context
+  W->>W: raise the context in the list
+  W->>S: drop pending switch, raise the incoming cell's top entry
+  W->>W: tidy
+  W->>W: arrange: plan the incoming cell
+  W->>R: propose a size for each of its windows
+  W->>R: focus_window, or clear_focus for an empty context
+  R->>W: render start
+  W->>R: show and position the plan's windows
+  W->>R: hide every other live window
+  W->>R: chrome: destroy the outgoing cell's, create the incoming cell's'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-8", "PHASE-07/EX-1"]
+how = "switch then ordinary manage and render; real switch on river"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-07", heading = "A context switch, end to end" }
+quote = '''
+The switch itself is the first three WM steps. Everything after them is the
+ordinary manage and render work, reading `current-cell`.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-8 manage order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-07", heading = "Invariants and boundary conditions" }
+quote = '''
+- `current-context` is never nil: a WM is built with one context and the last
+  one cannot be removed.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "current-context never nil"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-07", heading = "Invariants and boundary conditions" }
+quote = '''
+- The current context changes only in `switch-to-context` and
+  `remove-context`, both through `enter-context`, which marks it visited.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+how = "only enter-context makes a context current"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-07", heading = "Invariants and boundary conditions" }
+quote = '''
+- Every history entry names a cell of a live context and a leaf of its tree.
+  Three events remove a leaf or a cell: reap, detach and context removal.
+  Each calls `forget-occurrences`.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-06/EX-2"]
+how = "each removal calls forget-occurrences; invariant 5"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-07", heading = "Invariants and boundary conditions" }
+quote = '''
+- An empty current context has no focus on any seat: `send-focus` clears
+  river's focus, and render hides every live window.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-10", "PHASE-07/EX-2"]
+how = "clear_focus on nil; render hides all; keys reach no client"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands" }
+quote = '''
+Commands live in `src/commands/commands.lisp`, the top layer (L5). They
+gather inputs and call the L2 operations; they decide nothing (ADR-003).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+For the REPL, an init file, or a lambda bound to a key (DEC-103). A `context`
+argument is a designator (§ Contexts and the sequence), resolved with
+`find-context`. A designator that names no context of this WM is a warning
+and nothing changes, except where the table says otherwise. That includes a
+context object kept from before it was removed or collected. A `window`
+argument that is not attachable (§ Memberships) is likewise a warning.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `switch-context (designator)` | switches to that context. A string no context has names the trailing context, then switches to it: this is how a named context is created (DEC-099) |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `rename-context (name &optional context)` | `name-context`; `context` defaults to the current one |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `close-context (&optional context)` | `remove-context`; defaults to the current one |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `attach-window (&optional window context)` | `attach-to-context` with the current seat; defaults: the focused window, the current context |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `detach-window (&optional window context)` | `detach-from-context`; same defaults |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+| `move-window (&optional window destination source)` | `move-to-context`; `destination` and `source` default to the current context |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 states the functions and designators"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+`(attach-window window)` with an explicit window brings a window from another
+context into the current one. This is REQ-007's "attach from another
+context". Choosing that window by key needs a picker, which waits on the
+control interface (QUE-002).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "attach-window with an explicit window test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-08", heading = "Functions with arguments" }
+quote = '''
+There is no create command. A context comes into use when the user enters the
+trailing one, pushes a window into it, or switches to a new name.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 lists no create command"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "no exit asserts there is no create command"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+Bound by default (DEC-103). *Adjacent* means the context before or after the
+current one in the sequence; at either end there is none, and the command
+does nothing.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 states adjacent-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `previous-context`, `next-context` | switch to the adjacent context | `Super+Prior`, `Super+Next` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "EX-2 commands and EX-3 keys"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `move-to-previous-context`, `move-to-next-context` | move the focused window to the adjacent context; the user stays | `Super+Shift+Prior`, `Super+Shift+Next` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "EX-2 commands and EX-3 keys"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `attach-to-previous-context`, `attach-to-next-context` | attach the focused window to the adjacent context as well | `Super+Ctrl+Prior`, `Super+Ctrl+Next` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "EX-2 commands and EX-3 keys"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `last-context` | switch to the most recently used other context that has been visited; nothing when there is none | `Super+grave` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "EX-2 last-context, EX-3 key"
+needs = ["C-22"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `detach-window` | detach the focused window from the current context | `Super+Ctrl+d` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "detach-window function and key"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `attach-orphans` | attach every orphan to the current context | `Super+Ctrl+o` |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "EX-2 commands and EX-3 keys"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+| `close-context` | remove the current context | `Super+Ctrl+Shift+q` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "close-context function and key"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+The six adjacent commands share one helper, `adjacent-context (direction)`,
+built on the existing `neighbour` list function without wrapping.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 states adjacent-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+`move-to-next-context` from the last context that has windows fills the
+trailing context, and rule 1 adds a new one. This is how a window gets a
+context of its own.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "EX-2 states it; EX-5 tests filling the trailing context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+`last-context` takes the first visited context after the current one in the
+WM's list. A context that was collected is gone from the list and cannot be
+returned to (DEC-104). A context that was never current is skipped: after
+start-up, with one context in use and the blank trailing one behind it,
+`last-context` does nothing.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-5"]
+how = "EX-2 and tests of collected and unvisited contexts"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-08", heading = "Commands of no arguments" }
+quote = '''
+`focus-next`, `focus-previous`, `swap-next` and `swap-previous` lose their
+default keys to the context commands and stay as commands. The user chooses
+new keys for them later.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 removes the four default keys"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-08", heading = "Existing commands" }
+quote = '''
+Every command that reads the seat's focus passes `(current-cell)`. Most go
+through `focused-window`, which changes in one place. `switch-window` starts
+its pending switch over the current cell's occurrences (§ Focus history).'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "callers pass current-cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-09", heading = "The layering stays" }
+quote = '''
+That seam
+now exists: `requests-sent` in `t/fixtures/requests.lisp` records the river
+requests a step would send, and `make-test-wm` builds a WM with no
+compositor. The trigger is discharged and the layering stays (DEC-102).'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "Tier 2 tests use requests-sent and make-test-wm"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-09", heading = "Four tiers" }
+quote = '''
+| 1. L1 unit | pure values | `mru-raise`, the history functions, `switch-drop`, `tidy-sequence`, `render-operations` |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Tier 1 unit tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-09", heading = "Four tiers" }
+quote = '''
+| 2. WM-level | a hand-built WM with recorded requests | each context operation, reap across cells, `clear_focus`, the manage order |'''
+satisfied_by = ["PHASE-03/EX-10", "PHASE-04/EX-8", "PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "Tier 2 tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-09", heading = "Four tiers" }
+quote = '''
+| 3. Property suite | the same WM, stepped through real entry points | eight invariants after every step |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "property suite"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-09", heading = "Four tiers" }
+quote = '''
+| 4. Headless river | a real compositor | only what no other tier can show |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "headless tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-09", heading = "Four tiers" }
+quote = '''
+Tests are pure where the decision is pure. Tier 4 stays small.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "Tier 1 tests are pure"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `mru-raise` returns a new list when the item is already first.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- Raising an occurrence in one cell leaves every other cell's order unchanged.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `history-windows` gives one cell's windows and ignores the rest.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `history-append` leaves a present occurrence where it is.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `history-drop` removes by window, by cell, and by one occurrence.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `switch-drop` keeps the candidate when another entry goes, and gives nil
+  when the snapshot empties.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `tidy-sequence`: keeps a blank last item; removes a blank middle item;
+  keeps a blank current item; asks for a new item when the last is not blank;
+  asks for one for the empty sequence.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 1: key cases" }
+quote = '''
+- `render-operations` hides a live window outside the plan and never one
+  inside it; it emits no `:hide` for a window outside both the plan and the
+  live list; a plan entry gets its own operations whether or not it is live.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "EX-7 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A new WM has one current context, and it is blank.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Switching away and back restores the tree and the focus (REQ-008).'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `switch-context` with an unknown name names the trailing context and adds a
+  new trailing one.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Two `switch-context` calls with new names in one mailbox batch make two
+  contexts (DEC-104).'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A blank context left behind is collected; a named empty one is kept.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `last-context` returns to the previous context; a collected context cannot
+  be returned to.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `last-context` on a new WM with one context in use does nothing. Separately:
+  it skips a context that a push filled but the user never entered.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A context made current by closing the current one is visited: start in A,
+  push a window into B without entering it, close A so B is current, switch
+  to C; `last-context` returns to B.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A context object kept across `close-context` names nothing afterwards:
+  `switch-context` on it warns and the list is unchanged. The same for one
+  kept across automatic collection. The L2 operation given such a context
+  signals an error.'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-03/EX-10"]
+how = "EX-5 tests the warning; EX-10 the error"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A taken name is refused with a warning; a context's own name changes
+  nothing.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A nil name removes the name; an empty context so unnamed is collected after
+  a switch away (DEC-108).'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Removing a context orphans the windows only it held and warns with their
+  number; removing the trailing context is refused.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `attach-window` with an explicit window from another context attaches it to
+  the current one and focuses it (REQ-007).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- An attach to another context leaves the focus there unchanged, uses that
+  cell's hint and that cell's focus as the anchor, and honours the context's
+  own policy.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- An attach of a window already present changes nothing and keeps the hint.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A detach moves the focus to the next window in that cell; a detach from a
+  window's only context warns.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `move-window` with the same source and destination changes nothing; a
+  window not in the source is a warning and nothing is attached.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `attach-orphans` leaves no orphan.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `attach-window` with a window kept across its reap warns; no tree, history
+  or plan gains it, and a following manage and render send no request for it.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `attach-window`, in the mailbox batch of the manage sequence that follows
+  river's `closed` event for that window, warns and attaches nothing.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `attach-window` to a hidden context, in the mailbox batch of the manage
+  sequence that follows river's announcement of that window, warns and
+  attaches nothing. Adoption in the same sequence puts the window in the
+  current context only.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `move-window` and `detach-window`, on a window river has closed but reap
+  has not removed, warn and leave both cells unchanged; reap then removes it.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- `move-window` to a destination that already holds the window detaches it
+  from the source only.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A failed adoption is retried. With the current context's policy set to an
+  unsupported value, a window is announced and manage signals during
+  adoption: the window stays marked new and in no cell. After the policy is
+  corrected, the next manage sequence adopts it into the current context
+  once and clears the mark.'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Two seats, an overlay container showing window A for the primary seat: an
+  attach of B by the second seat focuses B on that seat, and the container
+  still shows A (the limit stated in § Focus history).'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "EX-8 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Reap removes a closed window from every cell and every seat's history, and
+  destroys its proxies last.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- After a manage sequence that reaped a window shared by two contexts, no
+  cell's stored plan names it (REQ-031, for hidden cells too).'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A context emptied by reap is collected in the same manage sequence.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Entering an empty context sends `clear_focus` once.'''
+satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-10"]
+how = "clear_focus once tested in both"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Render shows a window shared by both contexts and hides the windows only
+  the outgoing context holds.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- Committing a window switch keeps every other context's history entries.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "EX-8 commit keeps other cells' entries"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "tested with two cell values, not two contexts"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- A selection is void after a switch away and back.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "EX-10 lists the case"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 2: key cases" }
+quote = '''
+- **A to B to A with a shared window** that has a different size and a
+  different focus order in each context. The expected arrangements are
+  written by hand, not read from a stored plan (DEC-104). Property invariant
+  8 passes when render faithfully applies the wrong cell's plan; this test is
+  what catches that.'''
+satisfied_by = ["PHASE-04/EX-9"]
+how = "EX-9 A to B to A with hand-written expectations"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+The suite extends SL-007's stepped test WM in `t/properties.lisp`. Its steps
+grow from tree edits to a random sequence of: open a window, close one,
+attach, detach, move, switch (by position, by name, next, previous, last),
+rename, remove a context, attach-orphans. Each step runs through the real
+entry point, then one manage sequence and one render, with requests recorded.
+Steps name windows and contexts by index, drawn when the step is taken, as
+the existing steps do.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1 states the steps"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+1. Every live window is in some cell or in `orphans`; after
+   `attach-orphans`, `orphans` is empty.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+2. No window is twice in one cell.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+3. Exactly one context is current.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+4. The last context is blank, and no other blank context exists unless it is
+   current.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+5. Every history entry names a live context's cell and a leaf of its tree.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+6. Names are unique among named contexts, and ids are unique.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+7. No close or destroy request is sent for a window river did not report
+   closed.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+8. After a render, the windows sent `show` are exactly the plan's visible
+   entries, and every other live window was sent `hide`.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 lists the invariant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+PRD-001 §7 puts the randomized checks "against headless river". This design
+runs them on the stepped WM, which takes thousands of sequences where
+headless river takes tens (DEC-104). The PRD wording is revised at reconcile.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "suite runs on the stepped WM; PRD wording revised at reconcile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 3: the property suite" }
+quote = '''
+ADR-005 § Negative warns that state sorted wrongly between the window and the
+occurrence is a quiet bug. The property suite cannot see it. The table in
+§ Memberships is the rule review applies, and the A to B to A test is its one
+directed check.'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-04/EX-9"]
+how = "no state slot added; A to B to A directed check"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+- A real switch hides the outgoing windows and shows the incoming ones.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "EX-1 headless switch"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "VT-1 keywords are next-context and p95 only"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+- After a switch to an empty context, typed keys reach no client.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "EX-2 keys reach no client"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "VT-1 keywords do not exercise typed keys"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+- **REQ-023 timing**, for a context switch at about 20 windows in 4
+  contexts, with chrome on. The bound is 50 ms at the 95th percentile.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 timing control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+REQ-023 measures from the key press to the visible result. Neither end can
+  be read directly: the test's key injection starts a process and waits 100
+  ms before the key, and the existing request record marks a request before
+  it is sent and carries no time. The measurement is therefore defined as:'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "EX-3 timestamps"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+| start | the time orrery receives river's `pressed` event for the `next-context` binding |'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "EX-3 timestamps"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+| finish | the time the `render_finish` request has been sent for the first render sequence after that event in which the windows sent `show` are exactly the incoming context's windows, and the outgoing context's other windows are sent `hide` |'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "EX-3 finish after the send"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+The expected sets come from the test's own record of
+  which windows it put in each context, not from a stored plan.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+A render that
+  does not match is not a finish: when no render matches within one second,
+  the sample fails, and a failed sample fails the test.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+The headless harness gains these two timestamps.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "EX-3 adds the two timestamps"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+This slice claims that share only (DEC-107): the evidence record
+  says the result is a lower bound and does not verify REQ-023.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "evidence record states lower bound, not REQ-023"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+**Negative controls.** Each must make the test fail:'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+- A command that sleeps 60 ms before it switches reports a time over the
+    bound. A harness that cannot see that delay proves nothing.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+- A `next-context` that does nothing gives no matching render, so it
+    yields no sample at all.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+The result is unmeasured today. A result over the bound goes back to the
+  user; it is not tuned silently.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 states the control"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-09", heading = "Tier 4: headless river" }
+quote = '''
+REQ-023 also names the focus move. This slice does not change the focus
+  move's path and makes no timing claim for it. IMP-050 owns the rest of
+  REQ-023: the focus move with this harness, and the key-to-visible
+  measurement for both commands (DEC-107).'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 disclaims a focus-move timing claim"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-09", heading = "By hand: one-step switches (REQ-022)" }
+quote = '''
+REQ-022 requires that a switch appears in one step, with no frame showing a
+partly applied arrangement. No test can see an intermediate frame: a final
+snapshot of visibility passes whatever happened before it. PRD-001 §7
+verifies REQ-022 by hand.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "VH-1 by hand"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-09", heading = "By hand: one-step switches (REQ-022)" }
+quote = '''
+The design gives the reason to expect it: every `show`, `hide` and position
+of a switch is sent inside one render sequence, which river applies as one
+step.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "VH-1 by hand"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-09", heading = "By hand: one-step switches (REQ-022)" }
+quote = '''
+The check: the author switches between two contexts with different
+arrangements, with and without a shared window, with chrome on, and looks for
+an overlapping or gapped frame. The result is recorded as evidence at audit.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "VH-1 by hand"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-09", heading = "Fixtures and standing rules" }
+quote = '''
+- `make-test-wm` keeps `:tree`, `:plan` and `:focus`, which now describe the
+  first context. It gains one way to build several contexts from literals.
+  Per STD-003 this is one helper in `t/fixtures/wm.lisp`, not one per test
+  file.'''
+satisfied_by = ["PHASE-03/EX-9"]
+how = "EX-9 one helper in t/fixtures/wm.lisp"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-09", heading = "Fixtures and standing rules" }
+quote = '''
+- A test with a seat and no WM passes any object as the cell.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "tests with a seat and no WM pass any object"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-09", heading = "Fixtures and standing rules" }
+quote = '''
+- No test reads the default keymap or a default variable value (STD-001): a
+  test that depends on `*new-window-policy*` binds it.'''
+satisfied_by = ["PHASE-07/EX-8"]
+how = "EX-8 states STD-001 and STD-002 over the slice's tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-09", heading = "Fixtures and standing rules" }
+quote = '''
+- Tests state behaviour, not shape (STD-002): none asserts the cons shape of
+  an occurrence or the slots of a context.'''
+satisfied_by = ["PHASE-07/EX-8"]
+how = "EX-8 states STD-001 and STD-002 over the slice's tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-09", heading = "Fixtures and standing rules" }
+quote = '''
+- POL-001: zero warnings. POL-002: the slice ends with the
+  default-perturbation run green.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-9", "PHASE-03/EX-12", "PHASE-04/EX-11", "PHASE-05/EX-7", "PHASE-06/EX-3", "PHASE-07/EX-7"]
+how = "every gate exit requires lint at zero warnings; PHASE-07/EX-7 adds the default-perturbation run"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/model/lists.lisp` | add `mru-raise` and `tidy-sequence` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "EX-1 and EX-2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/model/focus-history.lisp` | occurrences; `history-in`, `history-windows`, `history-append`, `history-drop`; `history-raise` and `history-remove` go |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "EX-3; history-raise and history-remove go in PHASE-02"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/model/switch.lisp` | compare entries with `equal`; add `switch-drop` |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/model/plan.lisp` | `render-operations` takes the live windows and hides those outside the plan |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/wm/context.lisp` (new) | the context struct; the WM's readers; `tidy-contexts`; switch, name, remove; attach, detach, move; `window-contexts`, `orphans` |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+how = "EX-1 and operations"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/wm/wm.lisp` | the `contexts` slot replaces `cell`; the `initialize-instance :after` body; `current-cell`; reap over every cell; adoption through `place-in-context`, `new-p` cleared last; tidy in `manage`; the cell passed to the seat readers; `render` passes the live windows. `adopt-window` goes |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-8", "PHASE-04/EX-4"]
+how = "wm.lisp changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/wm/seat.lisp` | the readers take a cell; `seat-history`, `remember-window`, `forget-occurrences`; `send-focus` sends `clear_focus`. `forget-window` goes |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "seat.lisp changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/wm/mode.lisp` | `leave-mode :commit` stores `seat-history` |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/commands/commands.lisp` | the context commands and default keys; existing commands pass the cell |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "commands.lisp changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `src/packages.lisp` | exports for the three layers and the user package |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-03/EX-11", "PHASE-04/EX-10", "PHASE-05/EX-4"]
+how = "exports per phase"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `orrery.asd` | `wm/context` after `wm/seat`; the new test file |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-10"]
+how = "asd order and the new test file"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `t/` | a new context test file; `t/fixtures/wm.lisp`; the stepped WM and the context invariants in `t/properties.lisp`; the existing seat, focus-history, switch, plan, command, mode and headless tests follow the changed signatures |'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-03/EX-9", "PHASE-03/EX-10", "PHASE-06/EX-1"]
+how = "t/ changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+| `README.md` | the context commands and their keys |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "README documents the commands"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-10", heading = "Paths and intended changes" }
+quote = '''
+`src/wm/context.lisp` loads after `seat.lisp` because it uses seats.
+`current-cell` in `wm.lisp` refers forward to it, as `wm.lisp` already refers
+forward to the seat functions.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 loads context.lisp after seat"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-10", heading = "Coupling" }
+quote = '''
+- The seat no longer answers "what is focused" alone: the caller supplies the
+  cell. The seat stays ignorant of contexts and of the WM.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "seat ignorant"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-10", heading = "Coupling" }
+quote = '''
+- The model layer learns no new type. `tidy-sequence` and `mru-raise` work on
+  any list; the history treats a cell as an opaque value.'''
+satisfied_by = ["PHASE-07/EX-6"]
+how = "EX-6: the model layer has no context type"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-10", heading = "Coupling" }
+quote = '''
+- `context.lisp` is the only file that writes the WM's list of contexts.
+  `cell.lisp` is unchanged, and its writers stay the only writers of a tree,
+  a plan and a hint.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-07/EX-6"]
+how = "EX-3 only writer; EX-6 cell.lisp unchanged"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-10", heading = "Coupling" }
+quote = '''
+- The commands layer calls L2 operations and `find-context`; it does not read
+  context slots other than through them.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "commands read no slot except through L2 and find-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| ADR-005 | the model: contexts × outputs, one tree per cell, a window in many cells, one current context read through one accessor |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "contexts list, one cell per context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| ADR-004 §5, §6 | focus memory is derived from history; the applier reads the stored plan. §6 is revised (below) |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "applier reads plan and live windows; ADR revised at reconcile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| ADR-003 | decisions are pure in L1; L2 applies them. Its revisit trigger is discharged (DEC-102) |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "layer check in the lint gate"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| ADR-002 | contexts are WM-thread state; `current-context` is guarded like `current-cell` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "current-context guarded by check-wm-thread"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| PRD-001 | REQ-006, REQ-007, REQ-008, REQ-022, REQ-023; the invariants: every window reachable, no client closed unasked, one context current |'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6", "PHASE-03/EX-10", "PHASE-07/EX-4", "PHASE-07/EX-5"]
+how = "REQ-006, 007, 008, 023, 022 tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| SPEC-001 | REQ-031: when a manage sequence ends, the stored plan names only windows whose proxies are live |'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "REQ-031 test for hidden cells"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| POL-001, POL-002 | zero warnings; the default-perturbation run green at the slice's end |'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-9", "PHASE-03/EX-12", "PHASE-04/EX-11", "PHASE-05/EX-7", "PHASE-06/EX-3", "PHASE-07/EX-7"]
+how = "every gate exit requires lint at zero warnings; PHASE-07/EX-7 adds the default-perturbation run"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| STD-001, STD-002, STD-003 | tests supply their config, state behaviour, and share fixtures |'''
+satisfied_by = ["PHASE-03/EX-9", "PHASE-07/EX-8"]
+how = "EX-9 one fixture helper; PHASE-07/EX-8 states STD-001..003"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-10", heading = "Governance that binds this design" }
+quote = '''
+| SL-009's decisions | DEC-085 (one minter), DEC-086 (no registry), DEC-088 (a bar's key is its container's id) |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 mints ids with the WM's minter"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-10", heading = "Decisions this design implements" }
+quote = '''
+DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102 and DEC-103: read
+it with them. DEC-106 amends DEC-095's consequence on the L1 operations.'''
+satisfied_by = []
+how = "reading rule, no obligation"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reading rule, no obligation"
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-10", heading = "Revisions at reconcile" }
+quote = '''
+This design changes the meaning of text in accepted documents. Each is
+revised when the slice is reconciled, not before:
+
+- ADR-004 §6: the applier reads the plan and the live window list (DEC-094).
+- ADR-003 § Negative: the sentence on whole-WM simulation tests (DEC-102).
+- PRD-001: OQ-2 is answered (DEC-098). REQ-006: "create", and "returns to the
+  context current before the last switch" gains "if it still exists"
+  (DEC-099, DEC-104) and "and was visited" (DEC-105). REQ-007: "from another context" (DEC-103, DEC-104).
+  §7: "against headless river" (DEC-104).
+- REQ-031: "the stored plan" becomes every cell's stored plan.
+- REQ-007: its "visible and focused" holds for the primary seat (§ Focus
+  history, limits kept).
+- DEC-008's note and SPEC-002's glossary entry "focus history: one per seat"
+  (DEC-095).
+- SPEC-001, SPEC-002, CPT-001: wording that says there is one cell today.
+- RFC-001 recommendation 1: DEC-100's wording.'''
+satisfied_by = []
+how = "revisions happen at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { review = "RV-040", finding = "F-5" }
+quote = '''
+Both contest points are correct, checked against the design. First, every render sends show for each visible plan entry and hide for every other live window, so the finish predicate any show or hide matched any render, including one after a no-op switch. Second, the interval from receipt of pressed to sending render_finish is a lower bound on REQ-023's key-to-visible interval and cannot establish its p95.
+
+Repairs. The finish is now the render_finish of the first render after the press whose shown windows are exactly the incoming context's windows and whose hides cover the outgoing context's other windows; the expected sets come from the test's own record of placement, not from a stored plan; no matching render within one second fails the sample and the test. The user chose the narrower claim, recorded as DEC-107: SL-010 claims orrery's share only, and the evidence record states it is a lower bound that does not verify REQ-023. IMP-050 is widened to own the focus move and the end-to-end key-to-visible measurement for both commands.
+
+Control criterion for the host phase. It must assert: p95 of orrery's share under 50 ms at about 20 windows in 4 contexts with chrome, each sample tied to the independently expected A-to-B visibility; and both incorrect candidates rejected: a next-context that sleeps 60 ms before switching reports over the bound, and a next-context that does nothing yields no successful sample and fails the test. Placement constraint: the host phase needs the headless harness with the two timestamps and the context commands; it cannot precede them.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "EX-4 transcribes F-5 (sets, one second, both controls, lower bound)"
+needs = []
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-6"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-7"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-6", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-5", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-6", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-7", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-8", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-11", "PHASE-03/EX-12"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-8", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-7", "PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-10", "PHASE-04/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VA-3"
+proves = ["PHASE-07/EX-6", "PHASE-07/EX-8"]
+
+[[proof]]
+criterion = "PHASE-07/VH-1"
+proves = ["PHASE-07/EX-5"]

@@ -1,0 +1,245 @@
+# Implementation plan for SL-010 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-010"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Array order is execution order. Ids are immutable; criteria ids are local to
+# their phase. Cross-phase references are phase-qualified (PHASE-03/EX-2).
+# "The design" is .doctrine/slice/010/design.md (locked at run rev 55); § names
+# its sections. commitment-ledger.toml links each design commitment to these
+# exits.
+#
+# Citations name a file and a function, not a line: SL-009's PHASE-04 lands
+# between this plan and its execution and moves lines.
+#
+# Gates, every phase: just test (unit), just lint (zero warnings, style
+# warnings included, plus the layer check; POL-001) and just integration
+# (headless river). A phase that cannot end with all three green stops and
+# consults; it does not land red. No test reads the default keymap or a
+# default variable value (STD-001): a test that depends on *new-window-policy*
+# binds it. Tests state behaviour, not shape (STD-002): none asserts the cons
+# shape of an occurrence or the slots of a context. Shared test support lives
+# in t/fixtures/, one helper per idea (STD-003).
+#
+# Exports: a new name is exported from the layer package that defines it
+# (orrery.model, orrery.wm, orrery.commands); the user-facing commands also
+# join the ORRERY facade. *facade-exports* and the other pins in t/layers.lisp
+# follow every name added or removed.
+#
+# Each phase is TDD: red, green, refactor. The working copy is shared with
+# other sessions: commit by explicit path.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Pure list, history and render decisions"
+objective = "Add the L1 functions the rest of the slice builds on (design § Focus history → Model layer; § Contexts and the sequence → The sequence rules; § Visibility → Target behaviour): mru-raise and tidy-sequence; occurrences and the history filters; switch-drop and equal comparison in the pending switch; render-operations taking the live windows and hiding those outside the plan, with render passing them. With one cell nothing behaves differently yet: every adopted window is in the plan."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-010's design is locked (run dr-01a24531-88af-7a20-b1c1-5310837b7339, revision 55). Its design review RV-040 is concluded with all eight findings verified. One finding is routed: RV-040 F-5 (control), transcribed onto PHASE-07 (PHASE-07/EX-4), the earliest phase its placement constraint allows." },
+  { id = "EN-2", text = "SL-009 has landed: its four phases are completed and its code is in the working copy's parent. The names design § Boundaries and sequencing relies on resolve by grep in src/: make-minter (src/model/ids.lisp); wm-minter, and make-cell taking :minter; the wm's initialize-instance :after method; bar-key taking a container id (DEC-088). From SL-008 and SL-007: seat-stored-history, seat-selection, outlined-container, *new-window-policy*, step-wm (t/properties.lisp), requests-sent (t/fixtures/requests.lisp), make-test-wm (t/fixtures/wm.lisp). Every existing function the design names resolves too: current-cell, adopt-window, adopt-new-windows, reap-closed-windows, render, manage, wm-desired-chrome, plan-inputs, send-focus, seat-focus, seat-focus-history, previous-window, focus-window, forget-window, history-raise, history-remove, start-switch, switch-forget, effective-history, neighbour, render-operations, policy-position, leave-mode, chrome-operations, cell-remove-windows, take-hint, focused-window, switch-window, and river-seat-v1-clear-focus in the generated bindings. A rename alone is a realisation variance in commitment-ledger.toml; a changed shape returns to /design (design § Boundaries and sequencing)." },
+  { id = "EN-3", text = "Baseline on the post-SL-009 tree, recorded in the slice notes with its commit: just test, just lint (0 warnings) and just integration green, with check counts; the default-perturbation run (sbcl --script scripts/perturb-defaults.lisp) green." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/lists.lisp: mru-raise (list item) returns a new list with ITEM first and nowhere else, comparing with equal; it is a new list even when ITEM was already first." },
+  { id = "EX-2", text = "src/model/lists.lisp: tidy-sequence (sequence current blank-p) returns two values as design § The sequence rules gives it: the items to keep, in order (an item goes when BLANK-P accepts it and it is neither last nor CURRENT), and whether a new blank item must follow them (unless the last kept item is blank). It knows nothing about contexts." },
+  { id = "EX-3", text = "src/model/focus-history.lisp: occurrence (cell window), occurrence-cell, occurrence-window; history-in (history cell) the occurrences of CELL in order; history-windows (history cell) their windows in order; history-append (history occurrence) HISTORY itself when it holds the occurrence, otherwise a new list with it last; history-drop (history predicate) a new list without the occurrences PREDICATE accepts. The cell is opaque: nothing here reads it. history-raise and history-remove stay until their callers move in PHASE-02 (PHASE-02/EX-1)." },
+  { id = "EX-4", text = "src/model/switch.lisp: the pending switch keeps its shape (a snapshot and a position); its three comparisons use equal, not eq. switch-drop (switch predicate) applies switch-forget to each snapshot entry PREDICATE accepts. effective-history keeps its meaning: the stored list with the candidate raised (by mru-raise)." },
+  { id = "EX-5", text = "src/model/plan.lisp: render-operations (plan live size-of focused) emits, in plan order, :show and :position or :hide for each plan entry; then (:hide window) for each window of LIVE that PLAN does not mention; then (:top FOCUSED) when FOCUSED has a visible entry. LIVE does not filter the plan. src/wm/wm.lisp: render passes as LIVE the WM's windows that are adopted and not closed." },
+  { id = "EX-6", text = "orrery.model exports the new names; the pins in t/layers.lisp agree." },
+  { id = "EX-7", text = "Unit tests cover every case of design § Verification → Tier 1 that this phase's functions own: mru-raise returns a new list when the item is already first; raising an occurrence in one cell leaves every other cell's order unchanged; history-windows gives one cell's windows and ignores the rest; history-append leaves a present occurrence where it is; history-drop removes by window, by cell, and by one occurrence; switch-drop keeps the candidate when another entry goes and gives nil when the snapshot empties; tidy-sequence keeps a blank last item, removes a blank middle item, keeps a blank current item, asks for a new item when the last is not blank, and asks for one for the empty sequence; render-operations hides a live window outside the plan and never one inside it, emits no :hide for a window outside both the plan and the live list, and gives a plan entry its own operations whether or not it is live." },
+  { id = "EX-8", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the list helpers define mru-raise and tidy-sequence", test_file = "src/model/lists.lisp", keywords = ["(defun mru-raise (list item)", "(defun tidy-sequence (sequence current blank-p)", "#'equal"], waived = false },
+  { id = "VT-2", expects = "the history defines occurrences and the four filters", test_file = "src/model/focus-history.lisp", keywords = ["(defun occurrence (cell window)", "(defun history-in (history cell)", "(defun history-windows (history cell)", "(defun history-append (history occurrence)", "(defun history-drop (history predicate)"], waived = false },
+  { id = "VT-3", expects = "the pending switch compares with equal and gains switch-drop", test_file = "src/model/switch.lisp", keywords = ["(defun switch-drop (switch predicate)", "#'equal", "mru-raise"], waived = false },
+  { id = "VT-4", expects = "render-operations takes the live windows", test_file = "src/model/plan.lisp", keywords = ["(defun render-operations (plan live size-of focused)", "(list :hide window)"], waived = false },
+  { id = "VT-5", expects = "the list unit tests cover mru-raise and tidy-sequence", test_file = "t/lists.lisp", keywords = ["mru-raise", "tidy-sequence"], waived = false },
+  { id = "VT-6", expects = "the switch tests cover switch-drop", test_file = "t/switch.lisp", keywords = ["switch-drop"], waived = false },
+  { id = "VT-7", expects = "the plan tests cover the hide rule", test_file = "t/plan.lisp", keywords = ["render-operations", ":hide"], waived = false },
+  { id = "VA-1", text = "Agent confirms: every Tier 1 case named in EX-7 has a test, and each would fail against the obvious wrong implementation (mru-raise returning its argument when the item is first; tidy-sequence dropping a blank current item; render-operations hiding a plan entry that is not live). eq appears in no comparison in src/model/switch.lisp. The history functions do not call any accessor on the cell." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Occurrence history in the seat"
+objective = "Move each seat's history from windows to occurrences while the WM still has one cell (design § Focus history → Seat, The switcher, Telling river; § The manage sequence and window lifecycle → Reap): the seat readers take a cell; seat-history, remember-window and forget-occurrences; leave-mode commits the full list; the switcher runs over the current cell's occurrences; send-focus sends clear_focus; reap removes every reference before the proxies go. Every caller in src/ and t/ passes a cell."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 is completed: mru-raise, the history filters and switch-drop exist (PHASE-01/EX-1, EX-3, EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/seat.lisp: the stored history holds occurrences. seat-stored-history (seat) is unchanged in meaning (the stored list, compared with eq by SL-008). New: seat-history (seat), the stored list with a pending switch's candidate raised. seat-focus-history (seat cell) the windows of CELL in seat-history; seat-focus (seat cell) the first of those or nil; previous-window (seat cell) the second or nil; focus-window (seat cell window) raises that occurrence in the stored list; remember-window (seat cell window) appends that occurrence when absent; forget-occurrences (wm predicate) applies history-drop to every seat's stored list and switch-drop to its pending switch, removed seats included. forget-window, history-raise and history-remove have no occurrence in src/ or t/. A nil seat still reads as an empty history." },
+  { id = "EX-2", text = "The seat stays ignorant of contexts and of which cell is current: no seat reader reads current-cell or the WM; the caller passes the cell and the seat passes it to L1 unread." },
+  { id = "EX-3", text = "src/wm/mode.lisp: leave-mode with :commit stores (seat-history seat), the full list with one occurrence raised (DEC-104)." },
+  { id = "EX-4", text = "src/commands/commands.lisp: switch-window starts the pending switch over (history-in (seat-history seat) (current-cell)). Every caller in src/ of seat-focus, seat-focus-history, previous-window and focus-window passes a cell, read from current-cell (focused-window changes in one place). plan-inputs evaluates from the primary seat's history in the current cell." },
+  { id = "EX-5", text = "src/wm/seat.lisp: send-focus compares (seat-focus seat (current-cell wm)) with sent-focus. When they differ it sends focus_window for a window, or river's clear_focus for nil, and records the new value. A seat that has never had a focus has nil in both and sends nothing." },
+  { id = "EX-6", text = "src/wm/wm.lisp: reap-closed-windows runs, in order: destroy each closed window's chrome; cell-remove-windows on the cell; forget-occurrences for the closed windows; destroy each window's node and window proxies; drop the windows from the WM's list." },
+  { id = "EX-7", text = "Every caller in t/ passes a cell. A test with a seat and no WM passes any object as the cell. step-wm's (:remove WINDOWS) step uses forget-occurrences in reap's order." },
+  { id = "EX-8", text = "Tests: committing a window switch keeps every other cell's history entries (two distinct cell values in one stored history); a pending switch cycles over one cell's occurrences only; entering a state where the primary seat's focus becomes nil (the last window closes and is reaped) sends clear_focus once, and the next manage sequence sends nothing more; reap's requests destroy the proxies after the chrome, and no seat's history names a reaped window. The SL-008 selection tests pass unchanged in meaning." },
+  { id = "EX-9", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the seat readers take a cell, and the occurrence writers exist", test_file = "src/wm/seat.lisp", keywords = ["(defun seat-history (seat)", "(defun seat-focus-history (seat cell)", "(defun seat-focus (seat cell)", "(defun previous-window (seat cell)", "(defun focus-window (seat cell window)", "(defun remember-window (seat cell window)", "(defun forget-occurrences (wm predicate)", "river-seat-v1-clear-focus"], waived = false },
+  { id = "VT-2", expects = "the commit stores the full history", test_file = "src/wm/mode.lisp", keywords = ["(seat-history seat)"], waived = false },
+  { id = "VT-3", expects = "the switcher runs over the current cell's occurrences", test_file = "src/commands/commands.lisp", keywords = ["history-in", "seat-history", "current-cell"], waived = false },
+  { id = "VT-4", expects = "the seat tests cover clear_focus and the commit", test_file = "t/seat.lisp", keywords = ["clear-focus", "seat-history"], waived = false },
+  { id = "VA-1", text = "Agent confirms by grep: forget-window, history-raise and history-remove have no occurrence in src/ or t/; every call of seat-focus, seat-focus-history, previous-window and focus-window passes two or three arguments; seat.lisp does not call current-cell inside a seat reader; reap-closed-windows calls forget-occurrences before any destroy request. The clear_focus test would fail against today's send-focus." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Contexts and the sequence"
+objective = "Replace the WM's cell with a list of contexts (design § Contexts and the sequence; § The manage sequence and window lifecycle): the context struct in the new src/wm/context.lisp; current-context, current-cell, context-sequence and find-context; tidy-contexts; enter-context, switch-to-context, name-context and remove-context behind one membership precondition; construction; reap over every context's cell; tidy in manage. The fixture builds several contexts from literals."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 is completed: the seat's history holds occurrences and every reader takes a cell (PHASE-02/EX-1), so a second cell cannot disturb the first cell's focus; forget-occurrences exists (PHASE-02/EX-1) for remove-context and reap." },
+  { id = "EN-2", text = "PHASE-01's tidy-sequence and mru-raise exist (PHASE-01/EX-1, EX-2)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/context.lisp exists, loaded after seat in orrery.asd's wm module. It defines the context struct as design § The context gives it: constructor make-context (id ordinal cell); id, ordinal and cell read-only; name (nil or a string no other context has); new-window-policy (nil: use *new-window-policy*); visited-p (never reset). context-policy (context) is the one reader of the policy: the slot, or *new-window-policy* when nil. context-blank-p: no name and no window in its cell's tree." },
+  { id = "EX-2", text = "src/wm/wm.lisp: the contexts slot, most recently used first, replaces the cell slot. current-context (&optional wm) returns the first, guarded by check-wm-thread. current-cell returns the current context's cell and is still the only way code finds a cell to show. context-sequence (wm) returns the contexts sorted by ordinal as a new list. find-context (wm designator) returns the member of the WM's list that a designator names, or nil: a context (by identity, in the list), a string (by name) or a positive integer (a 1-based position in the sequence, read when called). The WM keeps no second list and no index." },
+  { id = "EX-3", text = "tidy-contexts (wm) applies tidy-sequence to (context-sequence wm) with the current context and context-blank-p: it removes the contexts not kept from the WM's list, then, when one is needed, adds a context with a minted id, the next ordinal (1 + the largest, or 1) and a new cell from make-cell with the WM's minter, at the back of the list. context.lisp is the only file that writes the WM's list." },
+  { id = "EX-4", text = "Construction: the wm's initialize-instance :after method keeps the :cell initarg for the fixture. Given a cell, it wraps it in the first context; then it calls tidy-contexts, which adds the trailing context, or the only one when no cell was given. The first context is marked visited. current-context is never nil." },
+  { id = "EX-5", text = "Every operation in context.lisp that takes a context checks first, through one shared check, that it is in the WM's list, and signals an error otherwise. enter-context (wm context), internal: raises the context with mru-raise and marks it visited; then for each seat drops its pending switch (the seat stays in its mode) and raises its most recent history entry in the incoming cell, if any. switch-to-context does nothing when the context is current, else enter-context then tidy. A switch sends no request." },
+  { id = "EX-6", text = "name-context (wm context name): NAME is a non-empty string or nil, which removes the name (DEC-108). A name another context holds is refused with a warning; the context's own name changes nothing. Tidy follows, so naming the trailing context adds a new one." },
+  { id = "EX-7", text = "remove-context (wm context): refused with a warning for the last context in the sequence. Otherwise: count the windows in this context's cell and in no other; remove it from the list; forget-occurrences for its cell; when it was current, enter-context on the context now first; tidy; when the count is above zero, warn with it. No client window is closed." },
+  { id = "EX-8", text = "src/wm/wm.lisp, manage: the order is the mailbox, reap, adopt, tidy-contexts, reconcile bindings and seats, arrange (the current cell only), send-focus. reap-closed-windows runs cell-remove-windows on every context's cell, read from the WM's contexts, in PHASE-02/EX-6's order." },
+  { id = "EX-9", text = "t/fixtures/wm.lisp: make-test-wm keeps :tree, :plan and :focus, which now describe the first context, and gains one way to build several contexts from literals (one helper, STD-003)." },
+  { id = "EX-10", text = "A new test file (t/context.lisp, listed in orrery.asd) holds these design § Verification → Tier 2 cases: a new WM has one current context and it is blank; switching away and back restores the tree and the focus (REQ-008); a blank context left behind is collected and a named empty one is kept; the L2 operation given a context removed from the list signals an error; a taken name is refused with a warning and a context's own name changes nothing; a nil name removes the name and an empty context so unnamed is collected after a switch away; removing a context orphans the windows only it held and warns with their number; removing the trailing context is refused; reap removes a closed window from every cell and every seat's history and destroys its proxies last; after a manage sequence that reaped a window shared by two contexts no cell's stored plan names it (REQ-031); a context emptied by reap is collected in the same manage sequence; entering an empty context sends clear_focus once; render shows a window shared by both contexts and hides the windows only the outgoing context holds; a selection is void after a switch away and back, and after a window closes in a hidden context; across a switch between two contexts that share a window, the chrome applier keeps that window's ring strips (the same live surfaces), destroys the ring strips of windows only the outgoing cell shows and creates those only the incoming cell shows, destroys the outgoing cell's tab bars and creates the incoming cell's, and leaves no selection outline (design § Visibility → Chrome; no chrome code changes)." },
+  { id = "EX-11", text = "orrery.wm exports the new names; the pins in t/layers.lisp agree." },
+  { id = "EX-12", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the context file defines the struct, the readers and the operations", test_file = "src/wm/context.lisp", keywords = ["(defstruct (context (:constructor make-context (id ordinal cell)))", "(defun context-policy (context)", "(defun context-blank-p", "(defun tidy-contexts (wm)", "(defun enter-context (wm context)", "(defun switch-to-context (wm context)", "(defun name-context (wm context name)", "(defun remove-context (wm context)", "tidy-sequence", "forget-occurrences"], waived = false },
+  { id = "VT-2", expects = "the WM holds contexts and current-cell reads the current context", test_file = "src/wm/wm.lisp", keywords = ["(defun current-context", "(defun context-sequence (wm)", "(defun find-context (wm designator)", "tidy-contexts"], waived = false },
+  { id = "VT-3", expects = "the context tests cover the sequence rules and the lifecycle", test_file = "t/context.lisp", keywords = ["switch-to-context", "name-context", "remove-context", "clear-focus", "reap-closed-windows"], waived = false },
+  { id = "VT-4", expects = "the fixture builds several contexts", test_file = "t/fixtures/wm.lisp", keywords = ["context"], waived = false },
+  { id = "VA-1", text = "Agent confirms: (setf (wm-contexts …)) or any write to the contexts slot occurs only in src/wm/context.lisp and in the wm's initialize-instance method through tidy-contexts; the shared precondition is one function called by every exported operation that takes a context; the model layer gains no context type; the REQ-008 test compares the restored tree and focus with values written by hand." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Memberships, adoption and orphans"
+objective = "Let windows join and leave contexts (design § Memberships): attachable-p, window-contexts and orphans; place-in-context and attach-to-context; adoption through place-in-context with new-p cleared last; detach-from-context and move-to-context. adopt-window goes."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 is completed: contexts, tidy-contexts and the shared precondition exist (PHASE-03/EX-1 to EX-5); remember-window exists (PHASE-02/EX-1)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/context.lisp: attachable-p (wm window) is true when WINDOW is in the WM's list of windows, adopted (not new-p) and not closed-p. window-contexts (wm window) returns the contexts whose cell's tree holds the window as a leaf. orphans (wm) returns the WM's attachable windows that are in no context." },
+  { id = "EX-2", text = "place-in-context (wm seat window context), internal, with no eligibility check: signal the shared precondition's error when CONTEXT is not in the list; when the window is already in the context's cell, change nothing (the hint is not taken) and return nil; otherwise insert it at (policy-position (context-policy context) (seat-focus seat cell) (take-hint cell)), all three gathered for the target cell (DEC-097); with a seat, focus-window when the context is current, else remember-window; tidy; return true." },
+  { id = "EX-3", text = "attach-to-context (wm seat window context): when the window is not attachable, warn, change nothing and return nil; otherwise return what place-in-context returns." },
+  { id = "EX-4", text = "src/wm/wm.lisp: adopt-new-windows takes each window marked new, in order: when it is in no cell, place-in-context with the primary seat and the current context; send set_tiled and use_ssd; clear new-p last. adopt-window has no occurrence in src/ or t/, and is not exported. step-wm's adopt step goes through the adoption path. A resumed adoption skips placement for a window already in a cell, so the window lands in exactly one context even if the current context changed in between, and does not give it the focus again." },
+  { id = "EX-5", text = "detach-from-context (wm window context): when the window is not attachable, warn and change nothing; when it is not in the context's cell, change nothing; otherwise cell-remove-windows on the cell, forget-occurrences for (that cell, that window), warn when the window is now an orphan, tidy." },
+  { id = "EX-6", text = "move-to-context (wm seat window destination source): every check runs before either cell changes. Source and destination the same: change nothing (DEC-104). Window not attachable: warn and change nothing. Window not in source: warn and change nothing. When the window is already in destination, detach it from source; otherwise attach it to destination, then detach it from source. The move decides from these checks, not from the attach's return value. When the attach signals (an unsupported policy on the destination), the detach does not run and the window stays in the source." },
+  { id = "EX-7", text = "This slice adds no slot to the window struct or to the child. A shared window's width and height stay on the window." },
+  { id = "EX-8", text = "t/context.lisp holds these design § Verification → Tier 2 cases at the L2 functions: an attach to another context leaves the focus there unchanged, uses that cell's hint and that cell's focus as the anchor, and honours the context's own policy; an attach of a window already present changes nothing and keeps the hint; a detach moves the focus to the next window in that cell, and a detach from a window's only context warns; move-to-context to a destination that already holds the window detaches it from the source only; a failed adoption is retried (with the current context's policy set to an unsupported value the window stays marked new and in no cell; after the policy is corrected the next manage sequence adopts it into the current context once and clears the mark); two seats with an overlay container showing window A for the primary seat: an attach of B by the second seat focuses B on that seat and the container still shows A; a move whose attach signals leaves the window in the source only; an attach to a context that is not current voids the seat's selection." },
+  { id = "EX-9", text = "t/context.lisp holds the A to B to A test (DEC-104): a window shared by contexts A and B, with a different size and a different focus order in each, switched A to B to A through manage and render; the expected arrangement at each step is written by hand, not read from a stored plan." },
+  { id = "EX-10", text = "orrery.wm exports the new names; the pins in t/layers.lisp agree." },
+  { id = "EX-11", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the membership operations exist", test_file = "src/wm/context.lisp", keywords = ["(defun attachable-p (wm window)", "(defun window-contexts (wm window)", "(defun orphans (wm)", "(defun place-in-context (wm seat window context)", "(defun attach-to-context (wm seat window context)", "(defun detach-from-context (wm window context)", "(defun move-to-context (wm seat window destination source)", "remember-window", "context-policy"], waived = false },
+  { id = "VT-2", expects = "adoption goes through place-in-context and clears the mark last", test_file = "src/wm/wm.lisp", keywords = ["place-in-context", "(setf (window-new-p window) nil)"], waived = false },
+  { id = "VT-3", expects = "the membership tests and the A to B to A test exist", test_file = "t/context.lisp", keywords = ["attach-to-context", "detach-from-context", "move-to-context", "orphans"], waived = false },
+  { id = "VA-1", text = "Agent confirms: adopt-window has no occurrence in src/ or t/; place-in-context is not exported and its only callers are attach-to-context and adopt-new-windows; in adopt-new-windows the new-p write follows both requests; the window and child structs gained no slot over the slice; the A to B to A test would fail if render applied A's stored plan while B is current." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Commands and default keys"
+objective = "Give the user the context operations (design § Commands): the functions with arguments, which resolve designators through find-context and warn on nil; the commands of no arguments over adjacent-context and last-context; the default keys; exports and README."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 is completed: every L2 operation the commands call exists (PHASE-03/EX-5 to EX-7, PHASE-04/EX-1 to EX-6)." },
+  { id = "EN-2", text = "src/commands/commands.lisp may carry the user's uncommitted edits (when this plan was written: a commented Super+b line in *root-keymap*). Before editing the file, ask the user whether to commit them first. Never commit them in a phase commit without the user's word; keep them intact in the working copy." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/commands.lisp, functions with arguments: switch-context (designator), where a string no context has names the trailing context and then switches to it; rename-context (name &optional context); close-context (&optional context); attach-window (&optional window context), with the current seat; detach-window (&optional window context); move-window (&optional window destination source). Defaults: the focused window and the current context. A designator that names no context of this WM, including a context object kept from before it was removed or collected, is a warning and nothing changes. The commands decide nothing: they gather inputs and call the L2 operations and find-context, and read no context slot other than through them." },
+  { id = "EX-2", text = "Commands of no arguments: previous-context and next-context switch to the adjacent context; move-to-previous-context and move-to-next-context move the focused window there and the user stays; attach-to-previous-context and attach-to-next-context attach the focused window there as well; last-context switches to the first visited context after the current one in the WM's list, and does nothing when there is none; attach-orphans attaches every orphan to the current context. The six adjacent commands share adjacent-context (direction), built on neighbour without wrap; at either end they do nothing." },
+  { id = "EX-3", text = "Default keys in *root-keymap*: Super+Prior previous-context, Super+Next next-context, Super+Shift+Prior move-to-previous-context, Super+Shift+Next move-to-next-context, Super+Ctrl+Prior attach-to-previous-context, Super+Ctrl+Next attach-to-next-context, Super+grave last-context, Super+Ctrl+d detach-window, Super+Ctrl+o attach-orphans, Super+Ctrl+Shift+q close-context. focus-next, focus-previous, swap-next and swap-previous lose their default keys and stay as commands." },
+  { id = "EX-4", text = "src/packages.lisp exports the commands from orrery.commands and the ORRERY facade; the pins in t/layers.lisp agree. README.md documents the context commands and their keys." },
+  { id = "EX-5", text = "Tests (design § Verification → Tier 2), through the commands with keys bound by the test where a key is needed: switch-context with an unknown name names the trailing context and adds a new trailing one; two switch-context calls with new names in one mailbox batch make two contexts; last-context returns to the previous context, and a collected context cannot be returned to; last-context on a new WM with one context in use does nothing; it skips a context a push filled but the user never entered; a context made current by closing the current one is visited (start in A, push a window into B without entering it, close A so B is current, switch to C; last-context returns to B); a context object kept across close-context names nothing afterwards (switch-context on it warns and the list is unchanged), and the same for one kept across automatic collection; move-to-next-context from the last context that has windows fills the trailing context, and a new trailing context is added." },
+  { id = "EX-6", text = "Tests (design § Verification → Tier 2, memberships through the commands): attach-window with an explicit window from another context attaches it to the current one and focuses it (REQ-007); move-window with the same source and destination changes nothing; a window not in the source is a warning and nothing is attached; attach-orphans leaves no orphan; attach-window with a window kept across its reap warns, and no tree, history or plan gains it, and a following manage and render send no request for it; attach-window in the mailbox batch of the manage sequence that follows river's closed event for that window warns and attaches nothing; attach-window to a hidden context in the mailbox batch of the manage sequence that follows river's announcement of that window warns and attaches nothing, and adoption in the same sequence puts the window in the current context only; move-window and detach-window on a window river has closed but reap has not removed warn and leave both cells unchanged, and reap then removes it." },
+  { id = "EX-7", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the context commands and their keys exist", test_file = "src/commands/commands.lisp", keywords = ["(defun switch-context (designator)", "(defun rename-context", "(defun close-context", "(defun attach-window", "(defun detach-window", "(defun move-window", "(defun adjacent-context (direction)", "(defun last-context", "(defun attach-orphans", "find-context", "\"Super+grave\"", "\"Super+Ctrl+o\""], waived = false },
+  { id = "VT-2", expects = "the command tests cover designators, last-context and the eligibility gate", test_file = "t/context.lisp", keywords = ["switch-context", "last-context", "attach-window", "move-window", "attach-orphans"], waived = false },
+  { id = "VT-3", expects = "README documents the context commands", test_file = "README.md", keywords = ["next-context", "last-context", "attach-orphans"], waived = false },
+  { id = "VA-1", text = "Agent confirms: no test reads *root-keymap* or another default; the commands call no context-slot accessor other than through find-context and the L2 operations; the user's uncommitted edits in commands.lisp are intact and were not committed without their word; focus-next, focus-previous, swap-next and swap-previous are still exported commands." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Property suite over contexts"
+objective = "Extend SL-007's stepped test WM to contexts and check ADR-005's eight invariants after every step (design § Verification → Tier 3)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 is completed: every step the suite takes has a real entry point (PHASE-05/EX-1, EX-2)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "t/properties.lisp: step-wm's steps grow to a random sequence of: open a window, close one, attach, detach, move, switch (by position, by name, next, previous, last), rename, remove a context, attach-orphans. Each step runs through the real entry point, then one manage sequence and one render, with requests recorded. Steps name windows and contexts by index, drawn when the step is taken." },
+  { id = "EX-2", text = "After every step these hold: 1. every live window is in some cell or in orphans, and after attach-orphans orphans is empty; 2. no window is twice in one cell; 3. exactly one context is current; 4. the last context is blank, and no other blank context exists unless it is current; 5. every history entry names a live context's cell and a leaf of its tree; 6. names are unique among named contexts, and ids are unique; 7. no close or destroy request is sent for a window river did not report closed; 8. after a render, the windows sent show are exactly the plan's visible entries, and every other live window was sent hide." },
+  { id = "EX-3", text = "just test, just lint (0 warnings, layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the stepped WM takes context steps and checks the invariants", test_file = "t/properties.lisp", keywords = ["step-wm", "switch-context", "attach-orphans", "orphans", "remove-context"], waived = false },
+  { id = "VA-1", text = "Agent confirms, by seeding one defect at a time in a scratch copy and running the suite (nothing committed): the suite fails when tidy keeps a blank middle context (invariant 4); when detach does not forget the occurrence (invariant 5); when render omits the hide for windows outside the plan (invariant 8); and when remove-context drops a window from the WM instead of orphaning it (invariant 1). Agent confirms each step calls the same function a command or river event calls." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Headless river, timing and the slice's end"
+objective = "Show on a real compositor what no other tier can (design § Verification → Tier 4, By hand): a real switch hides and shows; an empty context takes the keyboard from every client; orrery's share of REQ-023 for a context switch, with the two harness timestamps and both negative controls (RV-040 F-5); REQ-022 by hand. End the slice with every gate and the default-perturbation run green."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 is completed: the context commands and their bindings exist (PHASE-05/EX-1 to EX-3). RV-040 F-5's placement constraint: the host phase needs the headless harness with the two timestamps and the context commands; it cannot precede them. The timestamps are built in this phase (EX-3)." },
+  { id = "EN-2", text = "PHASE-06 is completed." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "A new file t/context-headless.lisp, listed in orrery/integration beside t/chrome-headless.lisp, holds the context tests on a real compositor; the timing harness (EX-3) lives in t/headless.lisp, which the other headless files share. A real switch hides the outgoing windows and shows the incoming ones." },
+  { id = "EX-2", text = "Headless: after a switch to an empty context, typed keys reach no client." },
+  { id = "EX-3", text = "The headless harness gains two timestamps: the time orrery receives river's pressed event for the next-context binding; and the time the render_finish request has been sent (after the send, not the mark recorded before it) for the first render sequence after that event in which the windows sent show are exactly the incoming context's windows and the outgoing context's other windows are sent hide." },
+  { id = "EX-4", text = "REQ-023 timing control (RV-040 F-5): with about 20 windows in 4 contexts and chrome on, the test asserts that the p95 of orrery's share (EX-3's interval) of a context switch is under 50 ms, each sample tied to the independently expected A-to-B visibility: the expected sets come from the test's own record of which windows it put in each context, not from a stored plan; no matching render within one second fails the sample, and a failed sample fails the test. Both incorrect candidates are rejected: a next-context that sleeps 60 ms before switching reports a time over the bound; a next-context that does nothing yields no successful sample and fails the test. The evidence record states the result is a lower bound on REQ-023's interval and does not verify REQ-023 (DEC-107). A result over the bound goes back to the user; it is not tuned silently. The slice makes no timing claim for the focus move; IMP-050 owns it." },
+  { id = "EX-5", text = "REQ-022 by hand (VH-1) is done and recorded as evidence in the slice notes." },
+  { id = "EX-6", text = "What the design leaves out stays out, over the whole slice's diff: no keyed collection of cells and no focused output on a context; no borrow, tags or multi-context view; no picker or text entry; no command that creates a context; no reordering of the sequence; no persistence of contexts; no history traversal across contexts; no selection-steered insertion; no orphan landing context; no choosing by key a window that is not shown; no restore or grafting; no floating windows, scratchpads, pinned windows or window rules; no new slot on the window or the child; the model layer has no context type; src/wm/cell.lisp is unchanged by the slice, so its writers stay the only writers of a tree, a plan and a hint." },
+  { id = "EX-7", text = "just test, just lint (0 warnings, layer check) and just integration pass; the default-perturbation run (sbcl --script scripts/perturb-defaults.lisp) is green (POL-002)." },
+  { id = "EX-8", text = "Over the slice's tests: no test reads the default keymap or a default variable value, and a test that depends on *new-window-policy* binds it (STD-001); none asserts the cons shape of an occurrence or the slots of a context (STD-002); the several-context fixture is one helper in t/fixtures/wm.lisp (STD-003)." },
+]
+verification = [
+  { id = "VT-1", expects = "the headless switch, empty-context focus and timing tests exist with both controls", test_file = "t/context-headless.lisp", keywords = ["next-context", "p95", "sleep"], waived = false },
+  { id = "VA-1", text = "Agent confirms: the timing test's expected sets are built from the test's own placement record; the start timestamp is taken on receipt of pressed, not around the key injection; the finish timestamp is taken after the render_finish send; the sleep control and the no-op control each make the test fail when substituted for next-context (run once each, not committed); the evidence record in the slice notes states the p95, the sample count, the window and context counts, and the lower-bound wording of DEC-107." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint, just integration and the default-perturbation run, and records the results in the slice notes." },
+  { id = "VA-3", text = "Agent confirms over the whole slice diff (from the slice's base commit): each exclusion of EX-6 holds, src/wm/cell.lisp is unchanged, and EX-8's test conventions hold (grep t/ for *root-keymap*, unbound *new-window-policy* reads, car/cdr on occurrences, and context slot accessors in assertions)." },
+  { id = "VH-1", text = "Human, in a live session: switch between two contexts with different arrangements, with and without a shared window, with chrome on, and look for an overlapping or gapped frame (REQ-022). The result is recorded as evidence in the slice notes." },
+]
+specs             = []
+requirements      = []
