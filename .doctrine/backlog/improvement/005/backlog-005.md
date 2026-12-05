@@ -8,7 +8,10 @@ stops in the debugger (river stalls meanwhile; ADR-002).
 Gated on QUE-001 (embedded slynk and crash survival). Needs IMP-002: a WM
 without key bindings is not usable as the session WM.
 
-## Progress (2026-12-06, branch `session-wm`, no slice by the user's call)
+## Progress (2026-12-06; no slice, by the user's call)
+
+The code, QUE-001's answer and REV-011 are on branch `session-wm`
+(`.worktrees/session-wm`), not yet merged to main.
 
 QUE-001 answered. The IMP-008 prerequisite was removed (the user agreed):
 starting the session does not need a state feed.
@@ -40,9 +43,36 @@ exhaustion (RSK-003). One end-to-end test (`t/session-script.lisp`): river
 runs the script, and the init file sees orrery running. A mutation check
 showed it fails when the init file loads before `start`.
 
-Open:
-- REQ-003 AC3 ("river reports no window manager") is a river behaviour that
-  river 0.5.2 does not show. The restart loop recovers the session instead.
-  The criterion needs rewording; that is a spec change for the user.
-- Not verified: attaching a real Emacs to a real session (VH: the human's
-  live check). A watchdog for a hung WM thread is deferred.
+REQ-003 AC3 was reworded by REV-011: river 0.5.2 does not report a missing
+WM, so the criterion is now that the session recovers without a manual step.
+
+Next:
+1. Supervision: a systemd user unit in `~/flakes` (agreed in principle,
+   2026-12-06), modelled on `umbriel.service` / `umbriel-session.target`.
+   The README's `while true` loop stays as the option without systemd.
+   Points the unit must get right:
+   - river's init imports `WAYLAND_DISPLAY` into the user manager
+     (`systemctl --user import-environment`) and starts a session target;
+   - `Restart=always`, because `(orrery:stop)` exits 0 and is meant to
+     restart orrery;
+   - `StartLimitIntervalSec=0`, because giving up leaves a session with no
+     working keys;
+   - the unit stops when river ends (`PartOf=`/`BindsTo=` a session target
+     that is stopped on river's exit). Otherwise it restarts against a
+     display that no longer exists.
+   `ExecStart` runs `sbcl --script <orrery>/scripts/session.lisp` with the
+   flake's SBCL.
+2. Live check (VH, the human's): first in the nested river, with slynk
+   started from `~/.config/orrery/init.lisp` and `M-x sly-connect` from the
+   desktop Emacs. That covers AC2. Then in the real session, which is the only
+   setup where the Emacs doing the debugging is itself a client orrery manages
+   (the reason for QUE-001). In both, force an error from SLY, for example by
+   redefining a manage step to signal, and check that `(orrery:recent-errors)`
+   shows it while the session keeps running.
+3. Code review of branch `session-wm`, then merge it to main.
+4. Decide after the live check whether to close RSK-003 and RSK-004. Both are
+   handled when orrery runs through `main`; a developer's REPL session still
+   gets the debugger, by design.
+
+Deferred: a watchdog for a hung WM thread. QUE-001's recorded answer (point 3)
+still cites AC3's old wording.
