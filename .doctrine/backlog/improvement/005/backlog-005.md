@@ -88,9 +88,19 @@ Next:
      `bb3e2a4`: the hook is bound around the WM thread's run when
      `*skip-wm-errors*` (set by `main`); unit tests for both settings, and the
      end-to-end test replays this (red with the binding removed).
-   Still to see, on `bb3e2a4` (needs `(orrery:stop)` to load it): live edits
-   (AC2), F11 pressed more than once listed by `(orrery:recent-errors)`, REPL
-   errors opening the SLY debugger, and `(orrery:stop)` → restart → reconnect. Original plan: first in the nested river, with slynk
+   On `bb3e2a4`, nested check passed (2026-12-06):
+   - `(orrery:stop)` → `orrery exited: 0` → the loop started a new orrery
+     → SLY reconnected;
+   - live edits (AC2): `orrery:bind` forms evaluated from SLY took effect at
+     once on the running WM;
+   - Super+F11 pressed three times with SLY connected: three `skipped an
+     event: Control stack exhausted` lines, the guard page re-armed between
+     them, no debugger;
+   - `(error "repl")` opened SLY's debugger, and the WM stayed live while it
+     was open (the user's report).
+   Not observed by me: the `(orrery:recent-errors)` listing.
+   Remaining: the real-session boot (the user's; stop the nested river first,
+   it holds port 4008). Original plan: first in the nested river, with slynk
    started from `~/.config/orrery/init.lisp` and `M-x sly-connect` from the
    desktop Emacs. That covers AC2. Then in the real session, which is the only
    setup where the Emacs doing the debugging is itself a client orrery manages
