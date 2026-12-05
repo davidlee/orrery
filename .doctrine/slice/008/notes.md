@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · reconcile (audit done) · 6de45461
+fresh-as-of: 2026-12-05 · close · 1b85131d
 
 ### Produced
 - PHASE-01 66a71bb8, PHASE-03 c955c479, PHASE-02 b06e3329, PHASE-04 452e831d — via /super-orchestrator (C1–C3); per-phase evidence in § Implementation run, decisions in § Autonomy log
@@ -15,13 +15,14 @@ fresh-as-of: 2026-12-05 · reconcile (audit done) · 6de45461
 - audit fix 6de45461 (RV-041 F-3, the user's call): style-selection-width / -colour exported from orrery.model and the facade
 - RV-036, RV-037 (plan reviews) verified and concluded by a fresh reviewer during audit
 - minted earlier: ISS-008 — lint fails on a cold fasl cache
+- reconcile 1b85131d: REV-009 done (SPEC-002, PRD-002); dated notes on 11 DECs and CPT-005; selectors + design.md (RV-041 F-1, F-2); research restamped (F-7); RV-041 § Reconciliation Outcome
+- close: `doctrine check gate` 3347/3347, lint 0; IMP-047 resolved
 
 ### Learned
 - mem.fact.orrery.pi-sandbox-dev-env — jail lint advisory until ISS-008
 - friction observations recorded by C1 and C2 (record-delta after `completed`; a red run failing only on undefined functions can hide a broken fixture)
 
 ### Open
-- reconcile: RV-041 § Reconciliation Brief — selector registry + design.md edits (F-1, F-2), REVs for DEC-029, DEC-020, DEC-037, SPEC-002, DEC-077, DEC-041, DEC-069, DEC-064, DEC-011/DEC-030, DEC-008, DEC-074, PRD-002, CPT-005 (F-8)
 - RV-033 — design pass left unconcluded (user waiver)
 - QUE-007 — multi-window selection cardinality (deferred)
 - ISS-008 — outside this slice
