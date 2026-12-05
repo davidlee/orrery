@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 69
+slug = "a-transient-selection-is-valid-while-its-window-is-focused-and-the-cells-tree-is-the-one-it-was"
+title = "A transient selection is valid while its window is focused and the cell's tree is the one it was taken in"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-064's (window, levels) shifts by a level when an edit changes the depth between the window and the selected container. Hooks on focus or tree writers are forbidden (DEC-019, DEC-058)."
+choice = "Valid while the window is focused and the cell's tree is eq to the stored tree; selection-aware commands re-store the tree; otherwise void."
+alternatives = ["A: anchor check only (window focused and in the tree); the depth gap stays open", "C: explicit resets in focus-window and edit-tree"]
+rationale = "Closes the depth gap without hooks or cell-to-seat coupling, and makes window-level commands void the selection with no per-command rule."
+consequences = ["an unrelated edit clears the selection; the marker disappears", "inq-4 reduces to focus moves", "a cell switch voids the selection"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

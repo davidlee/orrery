@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 73
+slug = "container-level-commands-act-on-the-selections-container-and-keep-the-selection"
+title = "Container-level commands act on the selection's container and keep the selection"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "With a selection, container-level commands need a rule for which container they reach at each level, and whether acting ends the selection."
+choice = "Act on the selection's container (a window stands for its parent); keep the selection after acting; lower the level by any lineage shortening the edit caused."
+alternatives = ["B: always act on the selection's parent (level 1 reaches the grandparent)", "clear the selection after acting"]
+rationale = "Matches the edit-target meaning and i3; the marker shows what changes; keeping the selection lets cycle-rule repeat; the lineage adjustment keeps the selection on the same container or its replacement after a collapse."
+consequences = ["the first select-parent shows the marker without reaching a new container", "cycle-root-rule voids the selection"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"
