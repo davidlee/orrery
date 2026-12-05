@@ -129,26 +129,33 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c
+fresh-as-of: 2026-12-05 · PHASE-11 (pre-audit) · f39a2e6
 
 ### Produced
-- scope + selectors; fulfils CHR-012, IMP-036, CHR-006, CHR-010 (bca197df)
-- RV-027 closed: F-1 → ISS-007, F-2..F-5 → CHR-014 (c1125954)
-- RV-029 — code review of 591c9de0..bca197df; F-1..F-11 folded into scope, F-12 → CHR-014 (4e3ab9bc)
-- research/research.md (gitignored) — governance + code map
-- design inquiry: DEC-063, DEC-065, DEC-066, DEC-068, DEC-070, DEC-071, DEC-072 (58f472c); inq-7/9/12 answers are design-text only (run snapshot)
-- no code changed; no gate run needed
+- PHASE-01..11 done via /super-orchestrator (C1–C7); per-phase commits in orchestration.md → Morning report and Run progress; per-phase results above
+- final host gate at qrvquzoz: gate 3145 / 0 warnings, integration 419, style-independence, perturbation 11/11, isolation 33/33, verify-vt 33/33
+- flake: dev-tools closure carries every projectEnv path (tykkzrvy, zkvyqrwk) — pi forms run unit tests + lint
+- `scripts/perturb-defaults.lisp`; `just style-independence` now calls it (old recipe proved nothing)
+- minted: RSK-010 — no check that shipped keymaps' targets exist; QUE-008 — chrome-key-edge keep / delete / test
 
 ### Learned
-- a concurrent session (SL-008) shares the jj working copy: commit by explicit path
+- mem.fact.orrery.asdf-test-system-reloads — a runtime redefinition before asdf:test-system is undone
+- mem.fact.orrery.pi-sandbox-dev-env — rewritten: forms run test + lint; integration host-only; dev-env.sh obsolete
+- a concurrent session shares the jj working copy: commit by explicit path; `record-delta --force` when foreign commits fall in a phase span (observation recorded)
 
 ### Open
-- Design erratum (a) (reconcile): design § Test fixtures' table lists only `with-saved-values` and `with-zero-style` under `globals`; the § Test independence prose (design.md L818-819) moves all four save macros (`with-saved-global`, `with-saved-values`, `with-saved-root-keymap`, `with-saved-style`). The plan follows the prose (PHASE-01/EX-2).
-- Design erratum (b) (reconcile): design § Test independence → Checking the rule lists example perturbations ("for example"); the runs cover every variable in the defaults table, `*new-window-policy*` and `*passthrough-keymap*` included (PHASE-03/EX-7, PHASE-11/EX-3).
-- Design erratum (c) (reconcile): `with-orrery` takes `:style` (default: the zero style); `with-session` passes it through. The design says `with-session` supplies the style, but 3 callers set their own style first and 7 tests (t/modes.lisp, t/shutdown.lisp, t/bindings.lisp) call `with-orrery` directly (RV-032 F-1). Plan: PHASE-03/EX-5.
-- sufficiency-accepted not yet given by the user (design run gate to drafting)
+- QUE-008 — chrome-key-edge: user decision, carried into /audit
+- Design errata (a), (b), (c) — see Errata detail below; fold into design at reconcile
+- Autonomy log "decided" lines — audit checks each against the design (notably: style-independence recipe body, README renames, container-position params, out-of-list chrome-key-kind reads, make-test-wm :tree)
+- design says the perturbation driver lives in slice state; it is `scripts/perturb-defaults.lisp` — reconcile
 - DEC-068 amends DEC-027's home — note on DEC-027 at reconcile
-- governance text naming renamed code (SPEC-002, DEC-024/025/031/042/047) — REV at reconcile
-- SPEC-002 is also being edited by SL-008 (uncommitted in the shared working copy)
-- Reconcile (user, 2026-12-05): review design.md and these notes for durable governance the slice implies (ADR, POL, STD), e.g. test-independence rules, fixture conventions, one-helper-per-idea; write and promote those as part of /reconcile.
+- governance text naming renamed code (SPEC-002, DEC-024/025/027/031/042/047) — REV at reconcile; SPEC-002 also edited by SL-008
+- Reconcile (user, 2026-12-05): extract and promote durable governance (ADR / POL / STD) the slice implies
+- close: resolve CHR-012, IMP-036, CHR-006, CHR-010 (per its note)
 - ISS-007 — refocus does not reclaim the keyboard from a layer surface; behaviour question for the user
+- RV-030 stays unconcluded (user waiver)
+
+### Errata detail (reconcile)
+- (a) design § Test fixtures' table lists only `with-saved-values` and `with-zero-style` under `globals`; § Test independence prose moves all four save macros. Plan followed the prose (PHASE-01/EX-2).
+- (b) design § Test independence → Checking the rule lists example perturbations; the runs cover every variable in the defaults table (PHASE-03/EX-7, PHASE-11/EX-3).
+- (c) `with-orrery` takes `:style` (default zero style); `with-session` passes it through (as a second `&optional`, see Autonomy log PHASE-03). RV-032 F-1; PHASE-03/EX-5.

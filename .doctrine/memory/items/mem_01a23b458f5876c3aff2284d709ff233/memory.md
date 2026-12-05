@@ -1,18 +1,20 @@
-Quotient pi workers (`implement`/`read` profiles) run in a sandbox that:
+Quotient pi workers (`implement`/`read` profiles) run in a jail that mounts
+only the `dev-tools` closure. A store path named only in an env string (e.g.
+`WAYLAND_PROTOCOL_DIRS`) is not mounted unless it is in that closure.
 
-- has `sbcl`, `just`, `river`, `foot` on PATH, but no `direnv`, `python3`, `wtype` or `jj`;
-- exposes only part of the Nix store: the `WAYLAND_PROTOCOL_DIRS` entries for
-  wayland-scanner and wayland-protocols are missing, so `just test` fails with
-  "Unable to locate protocol definition";
-- has no `/run/user/<uid>`, so `just integration` fails ("Headless river did not start").
+Since 2026-12-05 (SL-007 preflight, commits tykkzrvy, zkvyqrwk) `flake.nix`
+puts everything `projectEnv` names into `dev-tools`' `paths`
+(nativeLibs, fonts, `wayland-scanner.out`, wayland-protocols, the fonts.conf
+via linkFarm). With the forms rebuilt and re-approved (`quotient allow`):
 
-Workaround (SL-002 PHASE-01, 2026-12-03): `.doctrine/state/dev-env.sh` (gitignored)
-exports `WAYLAND_PROTOCOL_DIRS` pointing at copies of the protocol XMLs under
-`.doctrine/state/protocols/`, plus `LD_LIBRARY_PATH` and `XDG_DATA_DIRS` from
-`direnv exec . env`. Briefs tell workers to `. .doctrine/state/dev-env.sh` before
-`just test` / `just lint`. The orchestrator runs `just integration` itself.
+- `just test` and `just lint` run green in the write form; no env script needed.
+- `just integration` hangs (river never starts: no `XDG_RUNTIME_DIR`, no
+  session bus). The orchestrator runs it on the host.
+- `jj` is absent: pi never commits.
 
-Regenerate both after a flake update changes store paths. Widening the sandbox
-instead needs the operator (`quotient allow` + server restart).
+The old workaround `.doctrine/state/dev-env.sh` is obsolete.
+
+When adding an env path to `projectEnv`, add its package to `dev-tools`
+`paths` too, then rebuild the forms and approve them again.
 
 Related: mem.fact.orrery.agent-shell-dev-env.

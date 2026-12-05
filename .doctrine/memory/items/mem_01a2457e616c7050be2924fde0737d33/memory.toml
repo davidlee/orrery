@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2457e616c7050be2924fde0737d33"
+memory_key = "mem.fact.orrery.asdf-test-system-reloads"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "asdf:test-system can undo a runtime perturbation by reloading sources"
+summary = "asdf:test-system reloads changed sources, so a runtime redefinition made before it is silently undone"
+created = "2026-12-05"
+updated = "2026-12-05"
+
+[scope]
+paths = []
+globs = []
+commands = ["just style-independence"]
+tags = ["asdf", "testing"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b2f17a96252ac512cf0c75fd9b3840b66ba3f8ea"
+ref_name = ""
+checkout_state_id = "d8c245a529b2fe264689627c7b56b60e50849bb381b91ba98448047217bff014"
+base_commit = "f39a2e6c81e8c3e0fea38269e7a06c0c3e43db06"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[source]]
+kind = "commit"
+ref = "skmwoqom"
+
