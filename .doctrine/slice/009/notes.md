@@ -38,3 +38,19 @@ fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready;
 - drafting choices no decision covers, accepted with the design: `rebuild-container` returns its argument when nothing differs; `make-minter` replaces `mint-id`; `make-minter` sits in L1; fixtures stamp; one probabilistic seed test
 - reconcile rows: design § Code impact "Governance to revise at reconcile" (ADR-004, SPEC-002, DEC-042, DEC-064, IMP-029)
 - code lands after SL-008; SL-010 (contexts) is designed in parallel against DEC-085, DEC-086, DEC-092
+
+## Implementation run
+
+Seat: /super-orchestrator, 2026-12-05. Charters per `orchestration.md` (C1 PHASE-01+02, C2 PHASE-03, C3 PHASE-04). Main worktree, jj.
+
+- **Baseline re-run at parent 6de45461** (SL-008's RV-041 F-3 fix landed after 95fd0b65), host: `just test` 3347 checks pass; `just lint` 0 warnings; `just integration` 437 checks pass; `just style-independence` pass. Unchanged from the PHASE-01 gate record.
+- **Host gate command**: plain `just test`, `just lint`, `just integration`, `just style-independence` from the repo root (direnv puts the dev tools on PATH; no `nix develop` wrapper needed).
+- **pi forms** (re-probed): read form has sbcl, just, git (guarded), rg; no jj, no nix; root read-only. Write form runs `just test` (3347) and `just lint` (0 warnings) green. **Sandbox-only failures**: `just integration` and `just style-independence` (the latter runs headless river cases). Both run on the host only, by the sub-orchestrator.
+- **Background tasks**: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset: spawns run in the background and wake the parent by notification. **Spawn depth**: `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset (ok). Permission mode: auto (not `default`).
+- **Other writers' dirty paths at start** (not the slice's; never commit, edit or revert): `src/commands/commands.lisp`; `.doctrine/slice/008/*`; `.doctrine/slice/010/*`; `.doctrine/review/031`, `036`, `037`, `040`, `041*`; `.doctrine/observations/records/*`; memory records.
+- **Operator inputs**: none needed.
+- **User constraints**: pi for directed implementation; Sonnet for tests transcribed from the design and for ledger bookkeeping. Cite file and function, never a line. PHASE-04/EX-12 (VH-1) is the human's: record it as pending. No /audit.
+
+## Autonomy log
+
+(phase · what · why · tier: decided / deferred / escalated)
