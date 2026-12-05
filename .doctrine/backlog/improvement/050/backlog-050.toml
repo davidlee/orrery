@@ -1,0 +1,22 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 50
+slug = "req-023-focus-move-timing-measure-with-sl-010s-headless-timing-harness-pressed-event-to-render"
+title = "REQ-023 focus-move timing: measure with SL-010's headless timing harness (pressed event to render_finish sent), with its negative control"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }

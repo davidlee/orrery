@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 105
+slug = "last-context-goes-only-to-a-context-that-has-been-visited-a-context-records-that-it-was-current"
+title = "last-context goes only to a context that has been visited; a context records that it was current"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-040 F-7: a new context joins the back of the WM's most-recently-used list without having been current, so with one visited context the second in the list is an unvisited one, possibly the blank trailing context. DEC-104 says last-context goes to the most recent context that still exists."
+choice = "The context struct gets a visited-p slot: true for the WM's first context and set by switch-to-context; never cleared. last-context switches to the first visited context after the current one in the WM's list and does nothing when there is none."
+alternatives = ["skip blank contexts only: no new state; but a context filled by a push and never entered is still reachable", "keep the draft: last-context may enter the trailing blank context"]
+rationale = "Matches DEC-104's wording. The slot is written once per context and never cleared, so it cannot drift."
+consequences = ["REQ-006's revision at reconcile gains: and was visited", "two directed tests: a new WM with one context in use; a context filled by a push but never entered"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

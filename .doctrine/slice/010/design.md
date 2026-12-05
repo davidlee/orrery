@@ -117,6 +117,7 @@ A context is a mutable struct in the WM layer (L2), in a new file
   (ordinal 0 :read-only t)      ; its place in the sequence; set once
   (name nil)                    ; nil, or a string no other context has
   (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
+  (visited-p nil)               ; true once it has been current; never reset
   (cell nil :read-only t))      ; its one cell (DEC-093)
 ```
 
@@ -126,6 +127,7 @@ A context is a mutable struct in the WM layer (L2), in a new file
 | `ordinal` | the constructor: 1 + the largest ordinal in the WM, or 1 | `context-sequence` |
 | `name` | `name-context` | `find-context` |
 | `new-window-policy` | the REPL or init code only, with `setf` | `context-policy` |
+| `visited-p` | construction of the WM's first context; `switch-to-context` | `last-context` (§ Commands) |
 | `cell` | the constructor | `current-cell`, and each context operation |
 
 `context-policy (context)` returns the slot, or `*new-window-policy*` when
@@ -144,11 +146,17 @@ used first. The first is the current context.
 | `current-context (&optional wm)` | the first of the list; guarded by `check-wm-thread`, as `current-cell` is today |
 | `current-cell (&optional wm)` | the current context's cell; still the only way code finds a cell to show |
 | `context-sequence (wm)` | the contexts sorted by `ordinal`, as a new list |
-| `find-context (wm designator)` | the context a designator names, or nil |
+| `find-context (wm designator)` | the context in the WM's list that a designator names, or nil |
 
-A *designator* is a context (itself), a string (the context with that name)
-or a positive integer (a 1-based position in the sequence). Positions are
-read when the call is made: they shift when a context ahead is collected.
+A *designator* is a context, a string (the context with that name) or a
+positive integer (a 1-based position in the sequence). Positions are read
+when the call is made: they shift when a context ahead is collected.
+
+`find-context` only ever returns a member of the WM's list. A context object
+is looked up in the list by identity, like any other designator. Lisp code
+can keep a context after it was removed or collected; that object names
+nothing, and `find-context` returns nil for it. Its cell may still hold
+windows that have since closed, so it must never become current again.
 
 The WM keeps no second list and no index. A closed context takes its cell
 with it (DEC-091).
@@ -205,18 +213,27 @@ SL-009 gives the WM an `initialize-instance :after` method that makes a
 default cell. This slice replaces its body. The `:cell` initarg stays, for
 the test fixture: when given, the method wraps that cell in the first
 context. Then it calls `tidy-contexts`, which adds the trailing context, or
-the only one when no cell was given. A WM therefore satisfies both rules from
-its first moment, and `current-context` is never nil.
+the only one when no cell was given. The first context of the list is current
+from the start, so it is marked visited. A WM therefore satisfies both rules
+from its first moment, and `current-context` is never nil.
 
 ### Operations on contexts
 
 Each is an L2 function that takes the WM and a context, and ends by calling
 `tidy-contexts`.
 
+**Precondition: the context is in the WM's list.** Each operation here and in
+§ Memberships checks it first, through one shared check, and signals an error
+otherwise. The check is not a convenience: `mru-raise` puts an absent item at
+the front, so without it a switch to a removed context would restore that
+context and its stale cell. The commands never trip the error, because they
+resolve every context through `find-context` and stop with a warning on nil.
+
 **`switch-to-context (wm context)`.** Does nothing when the context is
 current. Otherwise:
 
-1. Raise the context in the WM's list (`mru-raise`, § Focus history).
+1. Raise the context in the WM's list (`mru-raise`, § Focus history) and mark
+   it visited.
 2. Settle each seat on the incoming cell: drop its pending switch, then raise
    the seat's most recent history entry in that cell, if it has one.
 3. Tidy.
@@ -250,11 +267,14 @@ No client window is closed.
 - Removing a name with nil is allowed. No decision covers it. It costs
   nothing, and a context whose name was removed is collected like any other
   blank one.
-- `last-context` (§ Commands) goes to the second context in the WM's list. A
-  context that was never visited sits at the back of that list. With only one
-  visited context, the second is therefore an unvisited one, possibly the
-  blank trailing context. Telling "visited" apart would need stored state;
-  this draft adds none.
+
+### Visited contexts
+
+A new context joins the back of the WM's list without having been current, so
+the list's order alone cannot tell "used before" from "never used".
+`visited-p` records it. `last-context` (§ Commands) reads it, so that it
+never enters a context the user has not been in. The slot is written once per
+context and never cleared, so it cannot drift.
 
 <!-- doctrine:section sec-04 -->
 ## Visibility
@@ -292,6 +312,20 @@ entry."
 adopted and not closed. A window river announced after the last manage
 sequence is not adopted yet and gets no request until it is.
 
+`live` decides one thing: which windows outside the plan are hidden. It does
+not filter the plan. A window the plan mentions gets the requests its entry
+asks for, whether or not it is in `live`. That is safe because of a
+precondition render already depends on (REQ-031): when a manage sequence
+ends, the stored plan names only windows whose proxies are live.
+
+- Reap empties the stored plan of every cell before it destroys a proxy
+  (§ The manage sequence and window lifecycle), so the precondition holds for
+  hidden cells as well as the current one.
+- A window river closes between a manage sequence and its render is still in
+  the plan and is marked closed. Its proxy is not destroyed until the next
+  reap, and river ignores every request but `destroy` on a closed window. It
+  gets its plan requests and no extra `hide`.
+
 Consequences:
 
 - Nothing stores whether a window is visible. A context switch, a detach and
@@ -307,10 +341,16 @@ Consequences:
 
 Chrome (focus rings, tab bars, the selection outline) needs no change.
 `wm-desired-chrome` already derives it from the current cell's stored plan,
-and `chrome-operations` reconciles that against what is live. After a switch
-the desired set comes from the incoming cell, so the outgoing cell's chrome
-is destroyed and the incoming cell's is created (DEC-088 accepted this for
-tab bars; DEC-094 extends it to rings).
+and `chrome-operations` reconciles that against what is live, matching items
+by key. After a switch the desired set comes from the incoming cell:
+
+| chrome | key | on a switch |
+|---|---|---|
+| a ring strip of a window only the outgoing cell shows | the window and an edge | destroyed |
+| a ring strip of a window only the incoming cell shows | the window and an edge | created |
+| a ring strip of a window both cells show | the window and an edge: the same key in both | kept; redrawn only when its size or colours differ |
+| a tab bar | its container's id (DEC-088), which belongs to one cell | the outgoing cell's destroyed, the incoming cell's created |
+| the selection outline | one per seat | gone: the selection does not apply in the incoming cell (§ Focus history) |
 
 This churn is the main cost against REQ-023, which bounds a context switch at
 50 ms at the 95th percentile. § Verification measures it.
@@ -472,6 +512,13 @@ has never had a focus has nil in both, so nothing is sent.
 - An attach or an adoption gives an occurrence to one seat. Another seat
   gains one when it first focuses the window. This is today's multi-seat
   limit, unchanged.
+- The plan is evaluated from the primary seat's history (`plan-inputs`). A
+  focus change on another seat does not change which child a container shows.
+  So when a binding on a second seat attaches a window into a tabbed or
+  overlay container, that seat focuses the window but the container keeps
+  showing the primary seat's active child. REQ-007's "visible and focused" is
+  therefore met for the primary seat only. This is the same limit every focus
+  move on a second seat has today; this slice neither adds nor removes it.
 - With one output, a cell and a context identify each other. IMP-004 adds the
   output to the cell's identity; the occurrence already names the cell, so
   the history needs no change then.
@@ -523,16 +570,27 @@ gather the defaults.
 
 **`attach-to-context (wm seat window context)`** replaces `adopt-window`.
 
-1. When the window is already in the context's cell: change nothing and
+1. When the window is not attachable: warn, change nothing and return nil.
+   A window is *attachable* when it is in the WM's list of windows and is not
+   marked closed.
+2. When the window is already in the context's cell: change nothing and
    return nil. The insertion hint is not taken.
-2. Insert the window into the cell's tree at
+3. Insert the window into the cell's tree at
    `(policy-position (context-policy context) (seat-focus seat cell) (take-hint cell))`.
    The three inputs are gathered for the target cell (DEC-097): the anchor is
    the seat's focus in that cell, and the hint is that cell's.
-3. With a seat: when the context is current, `focus-window` (REQ-007: an
+4. With a seat: when the context is current, `focus-window` (REQ-007: an
    attached window is focused). Otherwise `remember-window`, so the window is
    the least recent entry in that cell and does not take the focus there.
-4. Tidy, and return true.
+5. Tidy, and return true.
+
+Step 1 is the one gate through which a window enters any tree. Lisp code can
+keep a window object after reap has destroyed its proxies and dropped it from
+the WM's list; a command can also name a window river has just closed, before
+reap runs. Neither is attachable, so neither can reach a tree, a history or a
+plan. A newly announced window is in the list and not closed, so adoption
+passes the gate. `orphans` applies the same two tests, and one predicate,
+`attachable-p (wm window)`, serves both.
 
 Adopting a new window is `attach-to-context` with the primary seat and the
 current context. Any later placement policy therefore serves both.
@@ -552,6 +610,7 @@ current context. Any later placement policy therefore serves both.
 - `source` and `destination` the same: change nothing (DEC-104). Attach then
   detach would otherwise remove the window.
 - The window not in `source`: warn and change nothing; nothing is attached.
+  A window that is no longer attachable is in no cell, so it stops here.
 - Otherwise attach to `destination`, then detach from `source`. The window is
   never in no context.
 
@@ -690,9 +749,11 @@ gather inputs and call the L2 operations; they decide nothing (ADR-003).
 ### Functions with arguments
 
 For the REPL, an init file, or a lambda bound to a key (DEC-103). A `context`
-argument is a designator (§ Contexts and the sequence). A designator that
-names no context is a warning and nothing changes, except where the table
-says otherwise.
+argument is a designator (§ Contexts and the sequence), resolved with
+`find-context`. A designator that names no context of this WM is a warning
+and nothing changes, except where the table says otherwise. That includes a
+context object kept from before it was removed or collected. A `window`
+argument that is not attachable (§ Memberships) is likewise a warning.
 
 | function | does |
 |---|---|
@@ -722,7 +783,7 @@ does nothing.
 | `previous-context`, `next-context` | switch to the adjacent context | `Super+Prior`, `Super+Next` |
 | `move-to-previous-context`, `move-to-next-context` | move the focused window to the adjacent context; the user stays | `Super+Shift+Prior`, `Super+Shift+Next` |
 | `attach-to-previous-context`, `attach-to-next-context` | attach the focused window to the adjacent context as well | `Super+Ctrl+Prior`, `Super+Ctrl+Next` |
-| `last-context` | switch to the most recently used other context | `Super+grave` |
+| `last-context` | switch to the most recently used other context that has been visited; nothing when there is none | `Super+grave` |
 | `detach-window` | detach the focused window from the current context | `Super+Ctrl+d` |
 | `attach-orphans` | attach every orphan to the current context | `Super+Ctrl+o` |
 | `close-context` | remove the current context | `Super+Ctrl+Shift+q` |
@@ -733,6 +794,12 @@ built on the existing `neighbour` list function without wrapping.
 `move-to-next-context` from the last context that has windows fills the
 trailing context, and rule 1 adds a new one. This is how a window gets a
 context of its own.
+
+`last-context` takes the first visited context after the current one in the
+WM's list. A context that was collected is gone from the list and cannot be
+returned to (DEC-104). A context that was never current is skipped: after
+start-up, with one context in use and the blank trailing one behind it,
+`last-context` does nothing.
 
 `focus-next`, `focus-previous`, `swap-next` and `swap-previous` lose their
 default keys to the context commands and stay as commands. The user chooses
@@ -785,8 +852,9 @@ Tests are pure where the decision is pure. Tier 4 stays small.
 - `tidy-sequence`: keeps a blank last item; removes a blank middle item;
   keeps a blank current item; asks for a new item when the last is not blank;
   asks for one for the empty sequence.
-- `render-operations` hides a live window outside the plan, never one inside
-  it, and sends nothing for a window that is not live.
+- `render-operations` hides a live window outside the plan and never one
+  inside it; it emits no `:hide` for a window outside both the plan and the
+  live list; a plan entry gets its own operations whether or not it is live.
 
 ### Tier 2: key cases
 
@@ -801,6 +869,12 @@ Contexts:
 - A blank context left behind is collected; a named empty one is kept.
 - `last-context` returns to the previous context; a collected context cannot
   be returned to.
+- `last-context` on a new WM with one context in use does nothing. Separately:
+  it skips a context that a push filled but the user never entered.
+- A context object kept across `close-context` names nothing afterwards:
+  `switch-context` on it warns and the list is unchanged. The same for one
+  kept across automatic collection. The L2 operation given such a context
+  signals an error.
 - A taken name is refused with a warning; a context's own name changes
   nothing.
 - Removing a context orphans the windows only it held and warns with their
@@ -819,11 +893,20 @@ Memberships:
 - `move-window` with the same source and destination changes nothing; a
   window not in the source is a warning and nothing is attached.
 - `attach-orphans` leaves no orphan.
+- `attach-window` with a window kept across its reap warns; no tree, history
+  or plan gains it, and a following manage and render send no request for it.
+- `attach-window`, in the mailbox batch of the manage sequence that follows
+  river's `closed` event for that window, warns and attaches nothing.
+- Two seats, an overlay container showing window A for the primary seat: an
+  attach of B by the second seat focuses B on that seat, and the container
+  still shows A (the limit stated in § Focus history).
 
 Lifecycle and focus:
 
 - Reap removes a closed window from every cell and every seat's history, and
   destroys its proxies last.
+- After a manage sequence that reaped a window shared by two contexts, no
+  cell's stored plan names it (REQ-031, for hidden cells too).
 - A context emptied by reap is collected in the same manage sequence.
 - Entering an empty context sends `clear_focus` once.
 - Render shows a window shared by both contexts and hides the windows only
@@ -874,10 +957,46 @@ directed check.
 
 - A real switch hides the outgoing windows and shows the incoming ones.
 - After a switch to an empty context, typed keys reach no client.
-- **REQ-023 timing.** Switch time at about 20 windows in 4 contexts, with
-  chrome on. The bound is 50 ms at the 95th percentile. This is unmeasured
-  today. A result over the bound goes back to the user; it is not tuned
-  silently.
+- **REQ-023 timing**, for a context switch at about 20 windows in 4
+  contexts, with chrome on. The bound is 50 ms at the 95th percentile.
+
+  REQ-023 measures from the key press to the visible result. Neither end can
+  be read directly: the test's key injection starts a process and waits 100
+  ms before the key, and the existing request record marks a request before
+  it is sent and carries no time. The measurement is therefore defined as:
+
+  | end | observation |
+  |---|---|
+  | start | the time orrery receives river's `pressed` event for the `next-context` binding |
+  | finish | the time the `render_finish` request has been sent for the first render sequence after that event whose requests include a `show` or `hide` |
+
+  The headless harness gains these two timestamps. The interval is orrery's
+  share of the latency. It leaves out river's input handling before the event
+  and river's frame after `render_finish`; the evidence record says so.
+
+  **Negative control.** The same measurement, with a command that sleeps 60
+  ms before it switches, must report a time over the bound. A harness that
+  cannot see that delay proves nothing.
+
+  The result is unmeasured today. A result over the bound goes back to the
+  user; it is not tuned silently.
+
+  REQ-023 also names the focus move. This slice does not change the focus
+  move's path and makes no timing claim for it. The harness above measures it
+  with a different key; IMP-050 owns that measurement.
+
+### By hand: one-step switches (REQ-022)
+
+REQ-022 requires that a switch appears in one step, with no frame showing a
+partly applied arrangement. No test can see an intermediate frame: a final
+snapshot of visibility passes whatever happened before it. PRD-001 §7
+verifies REQ-022 by hand.
+
+The design gives the reason to expect it: every `show`, `hide` and position
+of a switch is sent inside one render sequence, which river applies as one
+step. The check: the author switches between two contexts with different
+arrangements, with and without a shared window, with chrome on, and looks for
+an overlapping or gapped frame. The result is recorded as evidence at audit.
 
 ### Fixtures and standing rules
 
@@ -938,7 +1057,8 @@ forward to the seat functions.
 | ADR-004 §5, §6 | focus memory is derived from history; the applier reads the stored plan. §6 is revised (below) |
 | ADR-003 | decisions are pure in L1; L2 applies them. Its revisit trigger is discharged (DEC-102) |
 | ADR-002 | contexts are WM-thread state; `current-context` is guarded like `current-cell` |
-| PRD-001 | REQ-006, REQ-007, REQ-008, REQ-023; the invariants: every window reachable, no client closed unasked, one context current |
+| PRD-001 | REQ-006, REQ-007, REQ-008, REQ-022, REQ-023; the invariants: every window reachable, no client closed unasked, one context current |
+| SPEC-001 | REQ-031: when a manage sequence ends, the stored plan names only windows whose proxies are live |
 | POL-001, POL-002 | zero warnings; the default-perturbation run green at the slice's end |
 | STD-001, STD-002, STD-003 | tests supply their config, state behaviour, and share fixtures |
 | SL-009's decisions | DEC-085 (one minter), DEC-086 (no registry), DEC-088 (a bar's key is its container's id) |
@@ -964,6 +1084,7 @@ is deferred (IDE-013).
 | DEC-102 | the four test tiers and eight invariants |
 | DEC-103 | the commands and default keys |
 | DEC-104 | tidy after every context operation; the commit raises one occurrence; `move-window`'s arguments; the suite runs on the stepped WM |
+| DEC-105 | `last-context` goes only to a context that has been visited |
 
 DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102 and DEC-103: read
 it with them.
@@ -977,8 +1098,11 @@ revised when the slice is reconciled, not before:
 - ADR-003 § Negative: the sentence on whole-WM simulation tests (DEC-102).
 - PRD-001: OQ-2 is answered (DEC-098). REQ-006: "create", and "returns to the
   context current before the last switch" gains "if it still exists"
-  (DEC-099, DEC-104). REQ-007: "from another context" (DEC-103, DEC-104).
+  (DEC-099, DEC-104) and "and was visited" (DEC-105). REQ-007: "from another context" (DEC-103, DEC-104).
   §7: "against headless river" (DEC-104).
+- REQ-031: "the stored plan" becomes every cell's stored plan.
+- REQ-007: its "visible and focused" holds for the primary seat (§ Focus
+  history, limits kept).
 - DEC-008's note and SPEC-002's glossary entry "focus history: one per seat"
   (DEC-095).
 - SPEC-001, SPEC-002, CPT-001: wording that says there is one cell today.
@@ -988,9 +1112,9 @@ revised when the slice is reconciled, not before:
 
 - PRD-001 OQ-1 (borrow, tags, views of several contexts): IDE-013.
 - The picker and the pull form of attach by key: QUE-002.
-- REQ-023 with chrome churn is unmeasured (§ Verification).
-- Three choices this draft made without a decision, for review to confirm:
+- REQ-023 with chrome churn is unmeasured (§ Verification). The focus
+  move's timing is IMP-050.
+- Two choices this draft made without a decision, for the user to confirm:
   `equal` as the one fixed comparison (§ Focus history); a nil name removes a
-  name; `last-context` may enter a context that was never visited
-  (§ Contexts and the sequence).
+  name (§ Contexts and the sequence).
 

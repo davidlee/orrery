@@ -6,13 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design, reviewing (run revision 43; review pass RV-040)
+fresh-as-of: 2026-12-05 · design, reviewing (run revision 45; RV-040: 7 findings answered, awaiting the raiser)
 
 ### Produced
 
 - Decisions: DEC-091, DEC-093, DEC-094, DEC-095, DEC-096, DEC-097, DEC-098,
-  DEC-099, DEC-100, DEC-101, DEC-102, DEC-103, DEC-104.
-- Backlog: IMP-049, IDE-011, IDE-012, IDE-013. Fulfils IMP-003, IMP-025.
+  DEC-099, DEC-100, DEC-101, DEC-102, DEC-103, DEC-104, DEC-105.
+- Backlog: IMP-049, IMP-050, IDE-011, IDE-012, IDE-013. Fulfils IMP-003, IMP-025.
 - Scope amended (`slice-010.md`). Design sections sec-01 to sec-10 drafted
   and materialised; none reviewed. 13 design-target selectors recorded.
 
@@ -35,8 +35,7 @@ fresh-as-of: 2026-12-05 · design, reviewing (run revision 43; review pass RV-04
 - REQ-023 timing with chrome churn: unmeasured (DEC-102).
 - Drafting choices no decision covers, listed in the design's last section
   for review: `equal` as the one fixed MRU comparison (DEC-095's consequence
-  says "take a test or key"); a nil name removes a name; `last-context` may
-  enter a never-visited context.
+  says "take a test or key"); a nil name removes a name.
 - Drafting choices within the decisions, also for review: the pending switch
   holds occurrences, so `leave-mode` needs no cell; the L2 names
   `attach-to-context`, `detach-from-context`, `move-to-context`,
