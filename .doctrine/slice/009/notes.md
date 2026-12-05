@@ -19,6 +19,8 @@ fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready;
 - plan.toml (4 phases: minter; container ids in L1; cell, WM and windows; chrome), plan.md, commitment-ledger.toml (147 rows, 1 variance on C-96); written before SL-008 landed, cited by file and function
 - plan reviews RV-038 (commitments, 3 findings) and RV-039 (sequencing, 5 findings): all answered fix-now and integrated; verified by fresh reviewers. Two were contested once and fixed: RV-038 F-2 (the root clause of PHASE-02/EX-8 had no proof) and RV-039 F-3 (a pure fault record may keep its literal bar key)
 
+- orchestration.md: sketch for /super-orchestrator (C1 PHASE-01 and 02, C2 PHASE-03, C3 PHASE-04); PHASE-01 phase sheet drafted in the state tree; ledger staleness check 2026-12-05: not stale
+
 ### Learned
 - a design run orders sections by creation (alphabetical inside one batch) and has no verb to retire one: declare `sec-01…` in reading order from the start. Here the markers `sec-ids` and `sec-overview` hold "Overview" and "Boundaries and sequencing"
 - `doctrine knowledge edit decision --consequences` splits on commas: put amendments in the body with `--body-mode append`
