@@ -1,0 +1,46 @@
+memory_uid = "mem_01a244663f2670819a8f94f25d8801c3"
+memory_key = "mem.fact.lisp.let-of-undefined-special-is-lexical"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "A let of a not-yet-defvar'd special in a red test binds it lexically"
+summary = "A test compiled before its special variable is defvar'd binds it lexically; recompile after the defvar lands"
+created = "2026-12-05"
+updated = "2026-12-05"
+
+[scope]
+paths = []
+globs = ["t/*.lisp"]
+commands = []
+tags = ["lisp", "tdd"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "3178126c0dc485a34df63b1f3830676e21563709"
+ref_name = ""
+checkout_state_id = "3216306456fbd916273d83abb62a1bf5138c245493c81c3ad034471ff2accb5b"
+base_commit = "cc1ce96c527ee74bfc60cdfb2a212395878df619"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-006"
+

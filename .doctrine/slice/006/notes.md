@@ -210,40 +210,28 @@ User rule from this exchange: no test may depend on the default config
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · ready (design locked run rev 56; plan 7 phases; RV-023/024/025 concluded) · 93ea9eee
+fresh-as-of: 2026-12-05 · audited (RV-028 concluded; 7/7 phases completed; VH-1 passed) · next: /reconcile
 
 ### Produced
-- design run: 11 inquiries disposed → DEC-052..DEC-062 (DEC-054 amended:
-  Ctrl+g; DEC-055, DEC-056, DEC-059 annotated after the Codex warm-up)
-- design.md: nine sections (sec-01..sec-09), materialised rev 45; 23
-  design-target selectors; no code
-- RV-023 (design review pass): F-1..F-3 verified; F-4..F-10 answered
-- slice-006.md scope aligned with DEC-052..062 (review.scope)
-- research/research.md (gitignored runtime evidence; raw/ threads)
-- minted: RSK-005 — stuck key-eating mode; IMP-036 — tests independent of
-  default config; ASM-001, ASM-002 (below)
-- IMP-002 resolved (fulfilled by SL-002)
+- design run: DEC-052..DEC-062; design.md (sec-01..sec-09); RV-023 design review
+- plan: 7 phases (order 01, 02, 03, 04, 07, 05, 06); RV-024, RV-025 plan reviews; commitment ledger (248 rows)
+- code: 3f31c315, d27dc001, c39594ee, f14962a9, da0db45d, 7c12ee3a, 8749a915, 2419dde7
+- knowledge: ASM-001, ASM-002 held under test; RSK-005 (mitigated, residual open)
+- audit: RV-028 (12 findings: 10 design-wrong for reconcile, F-7 aligned, F-8/F-9 tolerated, F-12 → CHR-013)
+- backlog minted during run and audit: RSK-008, RSK-009, IMP-044, IMP-045, CHR-013
 
 ### Learned
-- mem.fact.river.input-held-while-manage-due — river holds queued input
-  while a manage sequence is due; research X1 refuted (RV-023 F-8)
-- mem.fact.river.xkb-seat-eat-flag — eat flag semantics; stop drops a
-  buffered cancel
-- user rule: no test depends on the default config (Claude memory
-  tests-independent-of-default-config; IMP-036)
-- linking a record to the slice moves the governance edges and invalidates
-  governance-confirmed; relate assumptions by citation, not link
-- user ruling on RV-023 F-4: stop proceeds even if the stop-time cancel
-  fails (§ Review pass RV-023 above)
+- mem.fact.river.input-held-while-manage-due; mem.fact.river.xkb-seat-eat-flag
+- mem.fact.wayland.bitfield-event-args-are-conses (PHASE-04 bug found by ASM-001)
+- mem.fact.lisp.let-of-undefined-special-is-lexical (PHASE-06 sheet R7)
+- user rule: no test depends on the default config (IMP-036)
+- user ruling on RV-023 F-4: stop proceeds even if the stop-time cancel fails
+- negative controls must be re-run after a review fix that moves error containment (friction, 43ddc358)
 
 ### Open
-- next: charter B, PHASE-03 (PHASE-01 3f31c315+d27dc001, PHASE-02 c39594ee done; order 03, 04, 07, 05, 06)
-- reconcile: defkeymap takes `(:release …)` literally (design says :exit is evaluated); pending-switch BOA makes EX-4's slot defaults unused
-- ASM-001 (PHASE-07/EX-4) and ASM-002 (PHASE-04/EX-1): settle empirically;
-  failure → /consult
-- reconcile list in § Planning (stale river cites, sec-04 manage order)
-- DEC-060 — governance owed at reconcile (PRD-001, PRD-002 revisions;
-  SL-002 DEC-004/005/010 notes) and IMP-006 at close
+- reconcile: RV-028 § Reconciliation Brief (per-slice F-1, F-2, F-3, F-5, F-6, F-11; governance F-4, F-10)
+- close: IMP-006 fulfilled (C-200); RSK-005 note VH-1 result; CHR-013 after close
+- Super+Escape untested by hand (RV-028 F-8): check when orrery first runs top-level
 
 ## Implementation run (2026-12-05, /super-orchestrator seat)
 

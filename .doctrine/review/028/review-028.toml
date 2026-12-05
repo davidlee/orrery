@@ -1,0 +1,402 @@
+id    = 28
+slug  = "reconciliation-review-of-sl-006"
+title = "reconciliation review of SL-006"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance self-audit of SL-006 after all seven phases completed and VH-1 passed. Examined: slice conformance (after narrowing PHASE-03 and PHASE-06 deltas to their own commits), every deferred-to-reconcile and design-clarification entry in notes § Autonomy log against the code, DEC-056/058/060 and RSK-005 against design and code, the commitment ledger's deferred and weak rows, the phase sheets' risks, and the gates (just gate 3249 unit / 0 lint warnings, just integration 415, doctrine check gate, slice verify-vt). No code defect; 10 design/governance drift findings carried in the reconciliation brief.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-006"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Design-target selectors should cover every path SL-006 edited; 10 paths touched by its own commits are undeclared"
+detail = """
+Expected: `doctrine slice conformance 6` reports no undeclared paths once the phase deltas hold only SL-006 commits.
+Observed (after narrowing PHASE-03 to f14962a9 and PHASE-06 to 2419dde7): 10 undeclared, each from an SL-006 commit:
+- README.md (2419dde, PHASE-06 D11; user assented 2026-12-05)
+- src/model/mailbox.lisp, t/mailbox.lisp (8749a91; PHASE-05 EX-4 names mailbox.lisp, so the plan declared it and the selectors did not)
+- t/fixtures.lisp (every phase but 06; the request recorder and stand-ins, Gate 0 ruling)
+- t/arrangement.lisp, t/chrome-headless.lisp (8749a91; helpers moved to t/headless.lisp)
+- t/cell.lisp (f14962a, da0db45), t/chrome-applier.lisp (da0db45), t/package.lisp (f14962a), t/session.lisp (3f31c31)
+None is scope creep: each is a test helper move, a fixture extension or a doc line the phases needed. The selector registry is incomplete.
+"""
+disposition = "design-wrong"
+response = """
+Selector registry gap, not scope creep. Reconcile adds design-target selectors for the 10 paths with `doctrine slice selector add` (load-bearing: conformance reads slice-006.toml) and mirrors them in design § Code impact. Brief: Per-slice F-1.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Selector registry gap, not scope creep. Reconcile adds design-target selectors for the 10 paths with `doctrine slice selector add` (load-bearing: conformance reads slice-006.toml) and mirrors them in design § Code impact. Brief: Per-slice F-1.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design § Stopping should describe cancel-eating as built: the applier clears eating-p, each seat is contained, and it lives in bindings.lisp"
+detail = """
+Expected: design § Stopping (design.md:690-692) and § Code impact describe cancel-eating.
+Observed:
+1. Design: "cancel-eating clears eating-p on each live seat that has it set, then sends cancel_ensure_next_key_eaten through the same applier". Read literally, a caller that clears the flag first makes apply-xkb-state send nothing, because eat-request sees no change. Code (src/wm/bindings.lisp:76-87) calls (apply-xkb-state seat (seat-watched seat) nil); the applier writes eating-p before sending, so the intended property (a failed send is not retried) holds.
+2. Code contains each seat separately (run-contained per seat; PHASE-05 review F-3), so one failed send cannot leave other armed seats behind the ordinary steps. The design does not say so.
+3. § Code impact lists cancel-eating under src/wm/wm.lisp; it is in src/wm/bindings.lisp beside apply-xkb-state (PHASE-05 D1, cohesion).
+4. Design: in the stopping sequence reconcile-xkb-seats "sends nothing". An on-release eating mode can still get modifiers_watch 0 there; the sentence holds for eat requests only (PHASE-05 autonomy log).
+"""
+disposition = "design-wrong"
+response = """
+The code is right (seat ruling 1, PHASE-05 review F-3, D1); the design text is wrong or silent. Reconcile rewrites design § Stopping (design.md:690-695) and the § Code impact row. Brief: Per-slice F-2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right (seat ruling 1, PHASE-05 review F-3, D1); the design text is wrong or silent. Reconcile rewrites design § Stopping (design.md:690-695) and the § Code impact row. Brief: Per-slice F-2.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design § Mode transitions should state that entering *root-keymap* is an exit and that both transitions do nothing on a removed seat"
+detail = """
+Expected: enter-mode / leave-mode docstrings in design § Mode transitions (design.md:197-206) match src/wm/mode.lisp:25-50.
+Observed:
+1. enter-mode with *root-keymap* calls leave-mode (discarding the switch) instead of storing the root symbol as a mode. Without it a pending switch was stranded at root (PHASE-03 review F1; DEC-058 requires every exit to settle the switch). Design silent.
+2. leave-mode does nothing whenever seat-mode-keymap is NIL (root or removed), and enter-mode does nothing on a removed seat, so a queued modifiers or unbound-key message after removal cannot revive the seat (PHASE-03 D2). Design silent.
+"""
+disposition = "design-wrong"
+response = """
+Both behaviours are needed for DEC-058 and seat removal to hold; the design must state them. Reconcile edits the enter-mode / leave-mode docstrings in design § Mode transitions. Brief: Per-slice F-3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Both behaviours are needed for DEC-058 and seat removal to hold; the design must state them. Reconcile edits the enter-mode / leave-mode docstrings in design § Mode transitions. Brief: Per-slice F-3.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "DEC-058 should say the effective history is the live stored history with the candidate raised, not the snapshot raised"
+detail = """
+Expected: accepted decision DEC-058 describes the code.
+Observed: DEC-058's choice reads "the seat's focus history reads as the snapshot with the candidate raised". The design (§ The switcher, design.md:519-525) and the code (src/model/switch.lisp effective-history; PHASE-02 EX-4) raise the candidate in the live stored history, so a window adopted mid-switch keeps its place and survives the commit. The snapshot fixes only the order of candidates. A unit test pins commit-from-live-history (notes:438). DEC-058 is stale; design and code agree.
+"""
+disposition = "design-wrong"
+response = """
+Governance drift: the accepted decision is stale, design and code agree. Reconcile amends DEC-058's choice text through a REV. Brief: Governance F-4.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance drift: the accepted decision is stale, design and code agree. Reconcile amends DEC-058's choice text through a REV. Brief: Governance F-4.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Design file:line citations should resolve; at least 12 point at moved or rewritten code"
+detail = """
+Expected: citations in design.md lead to the code they describe.
+Observed: 12 `file.lisp:N` citations; spot checks: adopt-window cited at src/wm/wm.lisp:106-110 is at :163; plan-inputs cited at :132-135 is at :191; inject-keymap-failure cited at t/arrangement.lisp:166 moved to t/headless.lisp (PHASE-05); t/bindings.lisp:249 and t/commands.lisp:533-538 are now default-table-names-commands (PHASE-06). Gate 0 already counted nine stale cites before implementation began.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile replaces file:line citations with file plus symbol names (stable under edits) where the citation still matters, and drops those describing pre-slice code that no longer exists, keeping the historical note in the Overview. Brief: Per-slice F-5.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile replaces file:line citations with file plus symbol names (stable under edits) where the citation still matters, and drops those describing pre-slice code that no longer exists, keeping the historical note in the Overview. Brief: Per-slice F-5.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Design § Keymaps with mode options should say a (:release NAME...) :exit is taken literally; any other :exit form is evaluated"
+detail = """
+Expected: design text matches defkeymap (src/session/keymaps.lisp:49-54).
+Observed: design.md:158 says ":exit is evaluated", while its own example (design.md:152) writes (:exit (:release "Super")) unquoted. The macro takes a (:release ...) list literally and evaluates any other form; its docstring says so (PHASE-01 autonomy log).
+"""
+disposition = "design-wrong"
+response = """
+Reconcile corrects design.md:158 to match the macro. Brief: Per-slice F-6.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile corrects design.md:158 to match the macro. Brief: Per-slice F-6.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "pending-switch slot defaults are unreachable through the BOA constructor %make-pending-switch (snapshot position)"
+detail = """
+Expected: PHASE-02 EX-4 gives snapshot a default of '() and position a default of 1.
+Observed: src/model/switch.lisp:10-13 declares those initforms, but the BOA constructor takes both arguments as required, so the initforms are never used. Struct is exactly as the design writes it (PHASE-02 autonomy log, deferred to reconcile).
+"""
+disposition = "aligned"
+response = """
+No defect. A defstruct slot that carries :type or :read-only must be written with an initform in first position, so the initforms are syntax, not a promise of defaults; the BOA constructor deliberately requires both arguments (start-switch and switch-at-position are the only callers). Code matches the design's struct verbatim. EX-4's "defaulting to" wording is plan text, which reconcile does not edit; no change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+No defect. A defstruct slot that carries :type or :read-only must be written with an initform in first position, so the initforms are syntax, not a promise of defaults; the BOA constructor deliberately requires both arguments (start-switch and switch-at-position are the only callers). Code matches the design's struct verbatim. EX-4's "defaulting to" wording is plan text, which reconcile does not edit; no change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "VH-1 should exercise every Super+Escape path by hand; none was, because the host WM takes Super+Escape"
+detail = """
+Expected: VH-1 checklist items 3 (Super+Escape cancels the switcher), 4 (Super+Escape leaves a mode) and 5 (passthrough toggle) felt with a physical keyboard.
+Observed: VH-1 passed 2026-12-05 (notes § VH-1 result). Under `just nested`, the host WM (Umbriel) binds Super+Escape to its own passthrough, which must be on for the nested river to get keys, so Super+Escape never reached orrery. Ctrl+g / Super+Ctrl+g recovery was felt. The user entered passthrough via a REPL rebind to Super+p (exit failed only because of a typo in the user's config: IMP-045). Automated cover: PHASE-06 headless rows switcher-cancel and passthrough, with mutants M3, M4, M5 failing them. Step 6 edge cases not reported.
+"""
+disposition = "tolerated"
+response = """
+Accepted gap. Cause is environmental: the host WM owns Super+Escape and must stay in passthrough for nested testing, so no nested session can deliver it. The three paths are covered by headless rows run against real river with real key events (wtype), each shown to fail against a mutant (PHASE-06 VA-3 M3, M4, M5), and Ctrl+g recovery, the escape hatch RSK-005 cares about, was felt by hand. Residual risk: none of the timing feel of Super+Escape itself, which is the same release/press path the switcher's Super+Tab already exercised by hand. Revisit the first time orrery runs as the top-level WM.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Accepted gap. Cause is environmental: the host WM owns Super+Escape and must stay in passthrough for nested testing, so no nested session can deliver it. The three paths are covered by headless rows run against real river with real key events (wtype), each shown to fail against a mutant (PHASE-06 VA-3 M3, M4, M5), and Ctrl+g recovery, the escape hatch RSK-005 cares about, was felt by hand. Residual risk: none of the timing feel of Super+Escape itself, which is the same release/press path the switcher's Super+Tab already exercised by hand. Revisit the first time orrery runs as the top-level WM.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Plan wording diverges from the code in two places: PHASE-03 EX-5 names river.lisp ambiguously and VA-1's write list omits step-switch and forget-window"
+detail = """
+Expected: plan criteria name the files and writers exactly.
+Observed: PHASE-03 EX-5 says river.lisp for the seat-removed handler (it is src/river/river.lisp:88, river-seat-v1-removed calling mark-seat-removed, D13). PHASE-03 VA-1's list of switch-slot writers omits step-switch and forget-window, which EX-4 and EX-5 themselves mandate. Both were read correctly during execution (autonomy log).
+"""
+disposition = "tolerated"
+response = """
+Plan criteria are immutable-append and the phases are complete; both ambiguities were resolved correctly during execution and recorded in the autonomy log (D13, VA-1 reading). Nothing downstream reads these criteria again. No change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Plan criteria are immutable-append and the phases are complete; both ambiguities were resolved correctly during execution and recorded in the autonomy log (D13, VA-1 reading). Nothing downstream reads these criteria again. No change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Governance owed by DEC-060 should be written at reconcile: PRD-001 and PRD-002 revisions and notes on SL-002's DEC-004, DEC-005, DEC-010"
+detail = """
+Expected: the governance updates the design commits to (design § Code impact; DEC-060; commitments C-15, C-197, C-198, C-199, all verdict deferred-to-reconcile) exist after reconcile.
+Observed: none written yet, as planned. Owed:
+- PRD-001 revision: move binding modes out of §2 Later (C-197).
+- PRD-002 revision: add mode, exit rule, cancel key, pending switch, effective history, passthrough mode; focused window becomes the head of the effective history; key eating keeps river's word (C-15, C-199).
+- Appended notes (accepted decisions are annotated, not reworded): DEC-004 (exit behaviour settled by DEC-054), DEC-005 (always-root replaced by DEC-053), DEC-010 (modifier release via modifiers_watch, DEC-055; released stays a no-op) (C-198).
+Already satisfied, checked here: C-195 (RSK-005 names its mitigations: cancel injection DEC-054, early watch DEC-055/061, two-phase stop DEC-062) and C-196 (DEC-056 carries the note withdrawing research X1). C-200 (IMP-006 fulfilled) is owed at close.
+"""
+disposition = "design-wrong"
+response = """
+Planned governance writes, carried by DEC-060. Reconcile writes them by REV (two spec revisions) and appended decision notes. Brief: Governance F-10.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Planned governance writes, carried by DEC-060. Reconcile writes them by REV (two spec revisions) and appended decision notes. Brief: Governance F-10.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Design's river 0.5.2 citations and sec-04's manage order should match the source and sec-07"
+detail = """
+Expected: design citations of river 0.5.2 resolve, and the manage order in § The bindings-seat agrees with § Stopping.
+Observed (notes § Planning, re-grepped at /plan): sec-03 KeyboardGroup.zig:406-421 → 433-440 (mods_update); sec-04 Seat.zig:804 → 807, Seat.zig:933-965 → about 940-969, KeyboardGroup.zig:339-343 → 354-357 (eaten key). Substance holds in each. sec-04's manage order omits leave-for-stop, which sec-07 (§ Stopping) places before the ordinary steps when a stop is requested; the code (src/wm/wm.lisp manage) follows sec-07.
+"""
+disposition = "design-wrong"
+response = """
+Reconcile corrects the four river cites and adds leave-for-stop to sec-04's manage order (pointing to § Stopping). Brief: Per-slice F-11.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconcile corrects the four river cites and adds leave-for-stop to sec-04's manage order (pointing to § Stopping). Brief: Per-slice F-11.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "t/mode.lisp (L1 mode decisions) and t/modes.lisp (headless mode tests) should have distinguishable names"
+detail = """
+Expected: test file names say what they hold, as t/chrome.lisp and t/chrome-headless.lisp do.
+Observed: t/mode.lisp holds the L1 mode-decision suite; t/modes.lisp holds the headless mode tests (orrery.asd:112). The names differ by one letter (notes § Planning reconcile list). plan.toml cites t/modes.lisp 9 times as test files, and plan criteria are immutable, so a rename before close would break VT test-file references.
+"""
+disposition = "follow-up"
+response = """
+Code naming, not spec. Routed to backlog because the rename is blocked by immutable plan criteria until close, not because it is large: CHR-013.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Code naming, not spec. Routed to backlog because the rename is blocked by immutable plan criteria until close, not because it is large: CHR-013.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
