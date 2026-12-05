@@ -171,7 +171,7 @@ Next:
      `.worktrees/session-wm` to `.worktrees/stable`; remove the `session-wm`
      worktree only after the session has restarted onto the new path;
    - later, maybe: a Nix-built pinned image (IMP-077 territory).
-4. Decide after the live check whether to close RSK-003 and RSK-004. Both are
+4. RSK-003 resolved (mitigated), 2026-12-06. Decide whether to close RSK-004. Both are
    handled when orrery runs through `main`; a developer's REPL session still
    gets the debugger, by design.
 
