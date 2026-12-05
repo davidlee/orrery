@@ -201,3 +201,20 @@ phase at /plan and is verified after `slice phases`.
 
 No pass beyond RV-040's re-verification is planned. The slice scope was
 reconciled with DEC-104 and DEC-105 in the same sitting.
+
+## Implementation run
+
+Seat: /super-orchestrator, 2026-12-05/06. Charters per `orchestration.md` (C1 PHASE-01+02, C2 PHASE-03, C3 PHASE-04, C4 PHASE-05, C5 PHASE-06, C6 PHASE-07). Main worktree, jj. Halt before audit.
+
+- **Baseline at parent 4a74dcef** (host, = PHASE-01/EN-3 baseline): `just test` 3553 checks, 0 failures; `just lint` 0 warnings; `just integration` 444 checks, 0 failures; `just style-independence` pass. Same as SL-009's PHASE-04 gate.
+- **Host gate command**: plain `just test`, `just lint`, `just integration`, `just style-independence` from the repo root (direnv supplies the tools).
+- **pi forms** (re-probed): write form has sbcl, just, git (guarded), rg; no jj, no nix; root writable. It runs `just test` (3553, 0 fail) and `just lint` (0 warnings) green. **Sandbox-only**: `just integration` and `just style-independence` (headless river hangs in the jail): host only, run by the sub-orchestrator. Known noise: the `TEST-EXIT-RULE` run-time warning; ISS-008 (cold-cache lint: run twice).
+- **Background tasks**: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset, so spawns run in the background and wake the parent. **Spawn depth**: `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset (ok). Permission mode: auto, as in SL-009's run.
+- **Other writers' dirty paths at start** (never commit, edit or revert): `.doctrine/observations/records/b3/…`, `…/e4/…`, `.doctrine/review/031/review-031.toml`. `src/` and `t/` clean.
+- **Operator inputs**: none needed.
+- **User rulings (2026-12-05)**: start now, before SL-009's VH-1 and audit; 6 charters. Update from the user mid-preflight: SL-009 has since passed VH-1 and is in reconcile, so the ordering question is moot. A fix landing from SL-009's reconcile in a file a phase owns is still the "other writer" interrupt.
+- **User constraints**: pi for directed implementation; Sonnet for tests transcribed from the design and ledger bookkeeping; Opus only for real judgement, each spawn with a reason. Cite file and function, never a line. PHASE-07/VH-1 (REQ-022 by hand) is the human's: record it pending. REQ-023 over 50 ms p95 is an interrupt.
+
+## Autonomy log
+
+(sub-orchestrators append: phase · what · why · decided / deferred / escalated)
