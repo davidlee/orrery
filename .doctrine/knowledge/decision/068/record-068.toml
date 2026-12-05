@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 68
+slug = "directional-focus-home"
+title = "Directional focus moves to src/model/neighbour.lisp (amends DEC-027's home)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-3: direction.lisp holds tree moves (handlers, entry-anchor, tree-move; read the tree) and directional focus (side-span .. plan-neighbour; read only a plan). DEC-027 recorded direction.lisp as directional focus's home."
+choice = "New L1 file src/model/neighbour.lisp, loaded after plan.lisp, holds side-span, doubled-centre, beyond-p, strict-p, centre-distance-squared, nearest-window and plan-neighbour, unchanged. direction.lisp keeps tree moves and its name. DEC-027's behaviour (visible entries only, no wrap, hidden start allowed) is unchanged; only its home changes."
+alternatives = ["Append to plan.lisp (mixes the evaluator with a plan query)", "Keep in direction.lisp with a section comment (declines F-3)"]
+rationale = "One concept per file: a pure query over plan geometry belongs beside the plan, not beside tree edits. It stays the handlers' test oracle (DEC-022) and the group-<side> partner (DEC-026)."
+consequences = ["DEC-027 gains an amendment note at reconcile", "SPEC-002 Structure and Verification rows updated at reconcile", "t/direction.lisp's plan-neighbour tests move to t/neighbour.lisp"]
+decided_by = "user (SL-007 design, inq-6: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

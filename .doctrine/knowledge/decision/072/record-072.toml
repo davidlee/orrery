@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 72
+slug = "test-fixtures-module"
+title = "Shared test fixtures live in a t/fixtures/ module, one file per concept, loaded first"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-7, RV-029 F-2/F-4/F-5: shared helpers live in ordinary test files reached by load order, and one-job helpers exist in parallel; t/fixtures.lisp is the only shared file."
+choice = "t/fixtures/ in orrery/tests, loaded first: globals (with-saved-values, with-zero-style), wm (make-test-wm, run-command(-as), seats, outputs), styles (test-style, ringed and tab-bar styles, *test-font*), plans (evaluated-plan, *wide-area*, reported-sizes, visible-chrome), keymaps (test-keymap, test-cancel-keys, one switcher fixture, with-entered-keymap, *super*), requests (one table row per request, requests-sent), rules (*built-in-rules*, subsets derived by trait), answers (one handler-answer helper). tree-literal.lisp and named-trees.lisp stay. No test file defines a helper another file uses."
+alternatives = ["One t/fixtures.lisp of ~450 lines over eight concepts"]
+rationale = "One concept per file; one helper per idea; nothing reached by load order."
+consequences = ["orrery.asd test components gain the fixtures module", "SPEC-002 Verification 'Fixtures' row updated at reconcile"]
+decided_by = "user (SL-007 design, inq-11: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

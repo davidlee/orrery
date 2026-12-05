@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 70
+slug = "hint-value-type"
+title = "The insertion hint is a model value: (hint target side), read-only"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-12: the hint (target side) (DEC-025) is a bare list built and read in src/wm/cell.lisp and destructured in src/model/tree.lisp policy-position. F-11: cell-hint is exported as public wm surface though only tests read it."
+choice = "tree.lisp defines (defstruct (hint (:constructor hint (target side))) target side) with read-only slots, beside policy-position. set-hint stores (hint target side); cell-remove-windows reads hint-target; policy-position reads hint-target and hint-side. cell-hint moves to the test-hooks export block."
+alternatives = ["WM owns it: policy-position takes target and side separately; the model never sees a hint"]
+rationale = "Insertion hint is a PRD-002 term consumed by a pure decision; ADR-003 puts the data shape in the model. DEC-025's contract (one slot on the cell, one shot, consumed via (:beside target side)) is unchanged."
+consequences = ["Tests compare hints through hint-target / hint-side", "DEC-025 mechanism wording gets a note at reconcile"]
+decided_by = "user (SL-007 design, inq-8: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

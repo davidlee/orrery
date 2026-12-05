@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 71
+slug = "properties-step-a-test-wm"
+title = "Property runs step a test WM through real entry points; forget-windows is extracted from reap-closed-windows"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-022 F-2: t/properties.lisp step-run reimplements adopt/hint/remove and diverges from the WM. DEC-031 already decided properties run the real split, adopt and remove paths in the compositor-free WM fixture."
+choice = "run-state becomes a make-test-wm. Steps: (:focus :nth i) -> focus-window on the primary seat; (:split side) replaces (:hint :nth i side) and runs the split command via run-command; (:adopt w policy) -> adopt-window with *new-window-policy* bound; (:remove ws) -> new forget-windows (wm windows) = cell-remove-windows + forget-window each, extracted from reap-closed-windows, which calls it; tree edits and :group -> edit-tree with the model edit. Oracles follow the real behaviour: adopt always focuses; removing the focused window falls back to the seat's history. Any other disagreement halts the run for the user. unfocused-hint-is-ignored and its generator are deleted (F-8); the ignore-errors around evaluate go (F-9)."
+alternatives = ["Call set-hint directly for :hint (skips the real split path DEC-031 names)", "Mark window structs closed and drive reap-closed-windows (needs proxies the fixture lacks)"]
+rationale = "Implements DEC-031; the property suite tests the code that runs, and the two known divergences become the real behaviour."
+consequences = ["src/wm/wm.lisp gains forget-windows; reap-closed-windows calls it", "DEC-031 gets a note at reconcile pointing at the test-WM runner"]
+decided_by = "user (SL-007 design, inq-10: 'y')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

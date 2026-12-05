@@ -98,13 +98,20 @@ Phases run serially; they share files.
   change only where a finding targets them or a rename reaches them.
 - POL-001: zero compiler warnings after every phase.
 
-### Open questions
+### Settled in design (2026-12-05)
 
-- OQ-1: does the property run step through the WM's public entry points
-  (adopt, hint, remove) or through `make-test-wm` plus internal hooks? Settle
-  in design.
-- OQ-2: where does the side/axis vocabulary live: `geometry.lisp`, a new file,
-  or `plan.lisp`?
+- OQ-1 (properties via the real WM): DEC-031, made concrete by DEC-071. Adds
+  one src change: `forget-windows` extracted from `reap-closed-windows`.
+- OQ-2 (side vocabulary home): DEC-066, `src/model/side.lisp`.
+- Names: DEC-063 (tree / container position), DEC-065 (`*entry-policy*`,
+  `*new-window-policy*`; CHR-006 via `recent-child`), DEC-068
+  (`src/model/neighbour.lisp`), DEC-070 (hint value type), DEC-072 (test
+  fixtures module). `move-window` becomes `reorder-window`.
+- CHR-010 closes without a helper: the shared step is already `neighbour`.
+- RV-029 F-7/F-8: chrome wrappers dropped; the model owns the chrome key's
+  constructors and readers.
+- Config names change (`*entry-position*`, `*new-window-position*`): a
+  surface rename, not a behaviour change.
 
 ### Verification and closure
 
