@@ -147,9 +147,14 @@ Next:
      it must not run from `main`;
    - after the merge, create branch `stable` at the merge commit, with a
      worktree at `.worktrees/stable`; never edit there;
-   - advance it only by `git -C .worktrees/stable merge --ff-only main`
-     once the gate and integration are green on that commit; roll back by
+   - advance it only by `git -C .worktrees/stable merge --ff-only <commit>`,
+     naming a trunk commit on which the gate and integration are green; not
+     `main`: git's `main` ref is stale (jj owns the trunk). Roll back by
      resetting it and restarting orrery;
+   - DONE 2026-12-06: `stable` created at merge `ba0f3e4`, worktree
+     `.worktrees/stable`, fasls built. `session-wm` fast-forwarded to the same
+     commit (the user's request, to check SL-010 in the live session) and its
+     fasls built; it takes effect at the next orrery restart;
    - ASDF caches fasls by absolute source path, so dev builds never touch
      the stable copy;
    - the flakes agent repoints `~/.config/river/init` from
