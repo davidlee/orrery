@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 78
+slug = "group-children-parameter-names"
+title = "group-children's child-struct parameters are anchor-child and member-children (refines DEC-063 for inq-3)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "inq-3 asked what group-children's anchor and members (child structs; PRD-002 uses the words for windows) and its local entry become. DEC-063, adopted for inq-3, names positions only."
+choice = "anchor -> anchor-child, members -> member-children; the lambdas' entry -> member-child, the final loop's entry -> candidate."
+alternatives = ["Drafter proposes names; user approves at section review"]
+rationale = "One meaning per word (DEC-063 rationale): anchor and members keep their window meaning; entry keeps its entry-question meaning."
+consequences = ["src/model/tree.lisp group-children lambda list and locals renamed"]
+decided_by = "user (SL-007 design review r1, Q3: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "refines DEC-063"
+target = "DEC-063"
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

@@ -76,7 +76,9 @@ Phases run serially; they share files.
 ### Affected surface
 
 - `src/model/direction.lisp`, `src/model/tree.lisp`, `src/model/plan.lisp`,
-  `src/model/resize.lisp` (themes 4, 5)
+  `src/model/rule.lisp` (themes 4, 5); new `src/model/side.lisp` (DEC-066) and
+  `src/model/neighbour.lisp` (DEC-068); `orrery.asd` (new files and the
+  `t/fixtures/` module, DEC-072)
 - `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/packages.lisp` (theme 6, renames)
 - `src/model/chrome.lisp`, `src/wm/chrome.lisp`, `src/wm/mode.lisp`
   (theme 6, RV-029)
@@ -100,13 +102,16 @@ Phases run serially; they share files.
 
 ### Settled in design (2026-12-05)
 
-- OQ-1 (properties via the real WM): DEC-031, made concrete by DEC-071. Adds
-  one src change: `forget-windows` extracted from `reap-closed-windows`.
-- OQ-2 (side vocabulary home): DEC-066, `src/model/side.lisp`.
+- OQ-1 (properties via the real WM): DEC-031, made concrete by DEC-071 and
+  refined by DEC-075: no src change; the runner calls the existing WM test
+  hooks in reap's order.
+- OQ-2 (side vocabulary home): DEC-066, `src/model/side.lisp`; `*sides*` is a
+  test fixture (DEC-076).
 - Names: DEC-063 (tree / container position), DEC-065 (`*entry-policy*`,
   `*new-window-policy*`; CHR-006 via `recent-child`), DEC-068
   (`src/model/neighbour.lisp`), DEC-070 (hint value type), DEC-072 (test
-  fixtures module). `move-window` becomes `reorder-window`.
+  fixtures module), DEC-078 (`group-children`'s `anchor-child`,
+  `member-children`). `move-window` becomes `reorder-window`.
 - CHR-010 closes without a helper: the shared step is already `neighbour`.
 - RV-029 F-7/F-8: chrome wrappers dropped; the model owns the chrome key's
   constructors and readers.

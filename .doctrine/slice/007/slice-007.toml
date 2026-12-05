@@ -24,11 +24,167 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/side.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/**"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/package.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/paint.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/keymap.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layer-shell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/tree-literal.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/modes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"

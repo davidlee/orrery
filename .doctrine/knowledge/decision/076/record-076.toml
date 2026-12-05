@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 76
+slug = "sides-is-a-test-fixture"
+title = "*sides* is a test fixture, not model surface (refines DEC-066)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-066 exports *sides* from src/model/side.lisp so tests share it; no src code reads it. DEC-072 is the home for shared test vocabulary."
+choice = "*sides* is defined once in t/fixtures/ (DEC-072); src/model/side.lisp holds axis-step, side-direction, side-rule and side-ordered only."
+alternatives = ["Keep *sides* exported from side.lisp (DEC-066 as written)"]
+rationale = "YAGNI: no production surface for tests, the class RV-022 F-11 and RV-029 F-7 remove."
+consequences = ["DEC-066's *sides* clause is superseded by this record"]
+decided_by = "user (SL-007 design review r1, Q2: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "refines DEC-066"
+target = "DEC-066"
+
+[[relation]]
+label = "shapes"
+target = "SL-007"

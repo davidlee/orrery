@@ -4,6 +4,19 @@ Durable per-slice scratchpad — tracked in git. The place to lift anything from
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 `rm -rf` before the slice close-out audit harvests it.
 
+## Design review passes
+
+Informal passes on the design run (2026-12-05), each after the one before:
+
+- r1: the inquiry, by GPT and pi.
+- r2: pi on the draft.
+- r3: GPT on the draft.
+- r4: pi, verify-only. It confirmed all 19 items from r2 and r3, and found two
+  contradictions between sections. Both are fixed at run rev 40.
+
+No further pass is needed. The findings narrowed from mechanism (r1) to slips
+in the recipe (r3, r4). The phases' red/green tests catch slips at that level.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c

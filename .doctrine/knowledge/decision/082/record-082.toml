@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 82
+slug = "headless-chrome-style-stays-separate"
+title = "The headless chrome-test-style stays separate from barred-style (waives RV-029 F-5's tab-bar style item)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-029 F-5 lists tab-bar styles among parallel test helpers. barred-style (t/chrome.lisp) and chrome-test-style (t/chrome-headless.lisp) share only the bar height; building the headless style from barred-style overrides 7 of its 8 slots."
+choice = "Keep chrome-test-style; its docstring says why it differs from barred-style. The tab-bar style part of RV-029 F-5 is waived."
+alternatives = ["chrome-test-style becomes barred-style plus overrides of every differing slot"]
+rationale = "The two are distinct data; merging them is DRY in name only and couples the headless pixel tests to barred-style's values."
+consequences = ["SL-007 design § Test fixtures keeps chrome-test-style"]
+decided_by = "user (SL-007 design review r2, Q4: 'Q4 A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-007"
