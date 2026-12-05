@@ -44,8 +44,8 @@ not yet in main): 7 symbols from a 32-symbol alphabet with no look-alikes;
 4. **Derived keys recorded, not built.** A cell is (context-id, output-key); a
    membership is (cell, window-id) (RFC-001 rec. 2).
 5. **Minting.** L1 edits make id-less containers; `edit-tree` stamps them
-   with a pure `stamp-ids` over (tree, minter), and `make-cell` stamps its
-   root (DEC-084). The WM owns one minter for every id; its set of issued ids
+   with a pure `stamp-ids` over (tree, minter). A cell holds its minter,
+   given at `make-cell`, which stamps its root (DEC-084). The WM owns one minter for every id; its set of issued ids
    only grows (DEC-085).
 6. **Lookup.** No id registry. `find-container` over (tree, id) is built;
    `window-by-id` waits for its first consumer (DEC-086).
