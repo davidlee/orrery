@@ -29,3 +29,15 @@ exit.
 
 Verification: SL-006's manual nested-river check covers stuck-mode recovery
 (DEC-059).
+
+## SL-006 outcome (2026-12-05)
+
+All three mitigations shipped (cancel injection, the early watch, the
+two-phase stop) with headless tests, each shown to fail against a mutant.
+VH-1 passed by hand under `just nested`: switcher feel, fast tap, and
+stuck-mode recovery with Ctrl+g and Super+Ctrl+g (SL-006 notes § VH-1
+result). Super+Escape was not pressed by hand, because the host WM takes it
+(RV-028 F-8, tolerated).
+
+Stays open for the residual above: a watch that starts while its modifier is
+held is not detected; the cancel keys still exit.

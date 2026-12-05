@@ -210,7 +210,7 @@ User rule from this exchange: no test may depend on the default config
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · audited (RV-028 concluded; 7/7 phases completed; VH-1 passed) · next: /reconcile
+fresh-as-of: 2026-12-05 · done (RV-028 concluded; REV-006 done; IMP-006 resolved)
 
 ### Produced
 - design run: DEC-052..DEC-062; design.md (sec-01..sec-09); RV-023 design review
@@ -229,8 +229,8 @@ fresh-as-of: 2026-12-05 · audited (RV-028 concluded; 7/7 phases completed; VH-1
 - negative controls must be re-run after a review fix that moves error containment (friction, 43ddc358)
 
 ### Open
-- reconcile: RV-028 § Reconciliation Brief (per-slice F-1, F-2, F-3, F-5, F-6, F-11; governance F-4, F-10)
-- close: IMP-006 fulfilled (C-200); RSK-005 note VH-1 result; CHR-013 after close
+- reconciled: RV-028 § Reconciliation Outcome; REV-006
+- CHR-013 (rename t/modes.lisp) now unblocked; RSK-005 open for its residual
 - Super+Escape untested by hand (RV-028 F-8): check when orrery first runs top-level
 
 ## Implementation run (2026-12-05, /super-orchestrator seat)
