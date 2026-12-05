@@ -1290,14 +1290,12 @@ in COLUMN."
   "c's container is the share-v one, level 1 above c.")
 
 (defun outline-wm (&key (stale nil) (seats (list (make-focused-seat :primary 'c))))
-  "A WM holding *OUTLINE-FORM* with its plan evaluated from that tree under an
-outline style, a seat on c by default. With STALE the root's rule is then
-changed: the new tree shares the share-v subtree with the plan's tree, but the
-stored plan is of the tree before the edit."
-  (let* ((tree (tree-of *outline-form*))
-         (wm (make-test-wm
-              :tree tree :seats seats
-              :plan (evaluate tree (rect 0 0 400 300) '(c) (outline-style)))))
+  "A WM holding *OUTLINE-FORM* with its plan evaluated from the cell's own
+\(stamped) tree under an outline style, a seat on c by default. With STALE the
+root's rule is then changed: the new tree shares the share-v subtree with the
+plan's tree, but the stored plan is of the tree before the edit."
+  (let ((wm (make-test-wm :tree *outline-form* :seats seats)))
+    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style))
     (when stale
       (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))

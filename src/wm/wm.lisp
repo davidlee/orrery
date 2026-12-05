@@ -3,8 +3,10 @@
 ;;; WM state and the two protocol steps that act on it. Everything here runs
 ;;; on the WM thread; other threads reach it only through the mailbox.
 
-(defstruct (window (:constructor make-window (proxy node)))
+(defstruct (window (:constructor make-window (proxy node &optional id)))
   "A river window and what orrery knows about it."
+  (id nil :read-only t)            ; minted when river announces it;
+                                   ; names it outside the tree
   proxy
   node
   (width 0 :type integer)          ; the size it actually took
@@ -13,6 +15,13 @@
   (closed-p nil)
   (title nil)                      ; the last title river sent: a string or nil
   (app-id nil))                    ; the last app id river sent: a string or nil
+
+(setf (documentation 'window-id 'function)
+      "The id WINDOW was given when river announced it: a name ORRERY minted,
+not one the client chose."
+      (documentation 'window-app-id 'function)
+      "The app id river last sent for WINDOW: a name the client chose, not one
+ORRERY minted.")
 
 (defun window-label (window)
   "What to call WINDOW: its title; without one, its app id; without either, \"\"."
@@ -44,9 +53,15 @@ sent. Only END-SESSION, LEAVE-FOR-STOP and MANAGE write it.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "Every window river has announced and not yet
-reported closed, in arrival order. Where each one goes is the cell's business.")
-   (cell :initarg :cell :initform (make-cell) :reader wm-cell
-         :documentation "The tree and its plan. Find it with CURRENT-CELL.")
+reported closed, in arrival order. Where each one goes is the cell's business.
+Only ANNOUNCE-WINDOW adds to it and only REAP-CLOSED-WINDOWS removes from it.")
+   (minter :initarg :minter :initform (make-minter) :reader wm-minter
+           :documentation "Returns a new id on each call: every window and
+container id in the session comes from it.")
+   (cell :initarg :cell :reader wm-cell
+         :documentation "The tree and its plan. Find it with CURRENT-CELL. A cell
+passed as :CELL must be built with the WM's minter; without one the WM builds
+its own from that minter.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -65,6 +80,13 @@ chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
    (unmapped :initform '() :accessor wm-unmapped
              :documentation "Chrome-surfaces taken off screen by a synced null
 attach, destroyed at the start of the next render sequence's chrome step.")))
+
+(defmethod initialize-instance :after ((wm wm) &key (cell nil cell-p))
+  "Give WM a default cell, built from its own minter, unless a cell was passed:
+a slot initform cannot read another slot."
+  (declare (ignore cell))
+  (unless cell-p
+    (setf (slot-value wm 'cell) (make-cell :minter (wm-minter wm)))))
 
 (defvar *wm* nil
   "The running WM, or NIL.")
@@ -141,7 +163,15 @@ cancel."
        (arrange wm)
        (send-focus wm)))))
 
-;;; Reap and adopt: the windows river closed leave the tree, new ones enter it.
+;;; Announce, reap and adopt: a window river announced enters the WM, then
+;;; the tree and the seats; one it closed leaves them.
+
+(defun announce-window (wm proxy node)
+  "Make the window river announced as PROXY, with NODE and an id from WM's
+minter, and add it last to WM's windows; return it."
+  (let ((window (make-window proxy node (funcall (wm-minter wm)))))
+    (setf (wm-windows wm) (append (wm-windows wm) (list window)))
+    window))
 
 (defun reap-closed-windows (wm)
   "Drop every window river reported closed: first from the tree (and the stale

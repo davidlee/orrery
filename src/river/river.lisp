@@ -31,7 +31,7 @@
 
 (defmethod river-window-manager-v1-window ((manager river-window-manager-v1) proxy)
   (let ((node (river-window-v1-get-node proxy (make-instance 'river-node-v1))))
-    (setf (wm-windows *wm*) (append (wm-windows *wm*) (list (make-window proxy node))))))
+    (announce-window *wm* proxy node)))
 
 (defmethod river-window-manager-v1-output ((manager river-window-manager-v1) proxy)
   (setf (wm-outputs *wm*) (append (wm-outputs *wm*) (list (make-output proxy)))))

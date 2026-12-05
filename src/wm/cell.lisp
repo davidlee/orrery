@@ -1,7 +1,11 @@
 (in-package #:orrery.wm)
 
-;;; The cell: one tree and the plan last evaluated from it. See design
-;;; § Cell, manage sequence and appliers.
+;;; The cell: one tree and the plan last evaluated from it, and the minter
+;;; that names the tree's containers. See design § Cell, manage sequence and
+;;; appliers.
+;;;
+;;; The cell is given its minter when it is made and stamps every tree it
+;;; stores: each container of a cell's tree carries an id from that minter.
 ;;;
 ;;; Writers are few by design. EDIT-TREE is the only writer of the tree.
 ;;; REPLAN and CELL-REMOVE-WINDOWS are the only writers of the plan.
@@ -43,10 +47,24 @@ nothing is focused).")
 (defstruct (cell (:conc-name cell-%)
                  (:predicate nil)
                  (:constructor make-cell
-                     (&key (tree (container (first *rules*))) (plan (make-plan)))))
-  "A tree, the plan last evaluated from it and an insertion hint. Read it with
-CELL-TREE and CELL-PLAN (the tests also read CELL-HINT); the writers are named
-in the header."
+                     (&key (minter (error "A cell needs a minter."))
+                           ((:tree tree-argument) (container (first *rules*)))
+                           (plan (make-plan))
+                      &aux (tree (stamp-ids tree-argument minter)))))
+  "A tree whose every container carries an id from MINTER, the plan last
+evaluated from it and an insertion hint. Read it with CELL-TREE and CELL-PLAN
+\(the tests also read CELL-HINT); the writers are named in the header.
+
+A tree enters a cell at two points only: as the tree it is made with, and as
+the result of an EDIT-TREE function. At both it must meet two conditions:
+each id is empty or came from this cell's minter, and no id is on two
+containers of the tree. STAMP-IDS fills the empty ids and checks neither, so
+a tree that breaks one is the caller's error; the result is wrong chrome, not
+a failure: FIND-CONTAINER returns the first match, depth first, and two bars
+with one key are reconciled as one. A speculative tree, such as a drop
+preview recomputed per event, is not stored through EDIT-TREE: each store of
+a tree with a new group mints an id and destroys and creates a tab bar."
+  minter
   tree
   plan
   (hint nil))
@@ -61,9 +79,10 @@ cell, never to be modified."
   (cell-%plan cell))
 
 (defun edit-tree (cell function)
-  "Replace CELL's tree with the result of calling FUNCTION on it; return the
-new tree. The only writer of the tree."
-  (setf (cell-%tree cell) (funcall function (cell-%tree cell))))
+  "Replace CELL's tree with the result of calling FUNCTION on it, stamped with
+CELL's minter; return the new tree. The only writer of the tree."
+  (setf (cell-%tree cell)
+        (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell))))
 
 (defun cell-hint (cell)
   "The insertion hint of CELL (see HINT), or NIL."

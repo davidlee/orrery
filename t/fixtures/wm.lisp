@@ -28,18 +28,24 @@ literal (a new cell's empty plan without one); SEATS its seats, by default one; 
 windows the first seat focuses, in focus order, the most recent last; AREA
 \(x y width height) an output river has sized. MANAGER and XKB-BINDINGS are the
 global proxies, by default keyword stand-ins that the request recorders ignore;
-LAYER-SHELL the river_layer_shell_v1 proxy, by default NIL: not bound."
-  (let ((wm (make-instance
-             'wm :manager manager :xkb-bindings xkb-bindings :layer-shell layer-shell
-                 :cell (apply #'make-cell
-                              (append (when tree
-                                        (list :tree (if (container-p tree)
-                                                        tree
-                                                        (tree-of tree))))
-                                      (when plan
-                                        (list :plan (if (plan-p plan)
-                                                        plan
-                                                        (plan-from-literal plan)))))))))
+LAYER-SHELL the river_layer_shell_v1 proxy, by default NIL: not bound. The WM and
+its cell share one new counting minter. The cell stores TREE stamped, a copy
+whenever TREE has a container without an id: read the tree back with CELL-TREE,
+and evaluate a plan from that, never from TREE."
+  (let* ((minter (counting-minter))
+         (wm (make-instance
+              'wm :minter minter :manager manager :xkb-bindings xkb-bindings
+                  :layer-shell layer-shell
+                  :cell (apply #'make-cell
+                               :minter minter
+                               (append (when tree
+                                         (list :tree (if (container-p tree)
+                                                         tree
+                                                         (tree-of tree))))
+                                       (when plan
+                                         (list :plan (if (plan-p plan)
+                                                         plan
+                                                         (plan-from-literal plan)))))))))
     (setf (wm-seats wm) seats)
     (focus-in-order (first seats) focus)
     (when area

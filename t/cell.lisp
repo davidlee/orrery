@@ -19,7 +19,7 @@
   "A new cell's root takes the first of the rules, which the test binds to a
 list led by a rule other than master-stack; its plan starts empty."
   (let* ((*rules* '(share-v share-h overlay tabbed master-stack))
-         (cell (make-cell)))
+         (cell (make-cell :minter (counting-minter))))
     (is-tree '(share-v ()) (cell-tree cell))
     (is (null (plan-windows (cell-plan cell))))
     (is (null (plan-containers (cell-plan cell))))
@@ -28,7 +28,7 @@ list led by a rule other than master-stack; its plan starts empty."
 ;;; The insertion hint
 
 (test a-new-cell-has-no-hint-and-set-hint-replaces-it
-  (let ((cell (make-cell)))
+  (let ((cell (make-cell :minter (counting-minter))))
     (is (null (cell-hint cell)))
     (is (equal '(a :bottom) (hint-data (set-hint cell 'a :bottom))))
     (is (equal '(a :bottom) (hint-data (cell-hint cell))))
@@ -36,7 +36,7 @@ list led by a rule other than master-stack; its plan starts empty."
     (is (equal '(b :left) (hint-data (cell-hint cell))))))
 
 (test take-hint-returns-the-hint-and-clears-it
-  (let ((cell (make-cell)))
+  (let ((cell (make-cell :minter (counting-minter))))
     (is (null (take-hint cell)))
     (set-hint cell 'a :bottom)
     (is (equal '(a :bottom) (hint-data (take-hint cell))))
@@ -46,7 +46,7 @@ list led by a rule other than master-stack; its plan starts empty."
 ;;; edit-tree
 
 (test edit-tree-stores-and-returns-the-new-tree
-  (let* ((cell (make-cell :tree (tree-of '(share-h () a))))
+  (let* ((cell (make-cell :tree (tree-of '(share-h () a)) :minter (counting-minter)))
          (seen nil)
          (result (edit-tree cell (lambda (tree)
                                    (setf seen tree)
@@ -55,11 +55,107 @@ list led by a rule other than master-stack; its plan starts empty."
     (is-tree '(share-v () b) result)
     (is (eq result (cell-tree cell)))))
 
+;;; The minter: ids of a cell's containers
+
+(defun make-cell-without-a-minter ()
+  "Call MAKE-CELL with no minter. Through FUNCALL of the name, so that the
+compiler does not warn about the missing argument at this call."
+  (funcall 'make-cell))
+
+(test make-cell-without-a-minter-is-an-error
+  (signals error (make-cell-without-a-minter))
+  (is (string= "A cell needs a minter."
+               (handler-case (make-cell-without-a-minter)
+                 (error (condition) (princ-to-string condition))))))
+
+(test a-new-cells-root-has-an-id
+  (is-ids '(1) (cell-tree (make-cell :minter (counting-minter))))
+  (is-ids '(1 a (2 b c))
+          (cell-tree (make-cell :tree (tree-of '(share-h () a (share-v () b c)))
+                                :minter (counting-minter)))))
+
+(test edit-tree-leaves-no-container-without-an-id
+  (let* ((cell (make-cell :tree (tree-of '(master-stack () a b c))
+                          :minter (counting-minter)))
+         (result (edit-tree cell (lambda (tree) (tree-group tree 'b '(b c) 'share-v)))))
+    (is-ids '(1 a (2 b c)) result)
+    (is (eq result (cell-tree cell)))))
+
+(test an-edit-that-changes-nothing-leaves-the-tree-eq
+  (let* ((cell (make-cell :tree (tree-of '(master-stack () a b))
+                          :minter (counting-minter)))
+         (before (cell-tree cell)))
+    (is (eq before (edit-tree cell #'identity)))
+    (is (eq before (cell-tree cell)))))
+
+(test an-edit-that-returns-a-different-root-keeps-the-id-that-root-carries
+  (let* ((minter (counting-minter))
+         (cell (make-cell :tree (tree-of '(share-h () a)) :minter minter))
+         (other (stamped '(share-v () b) minter)))
+    (edit-tree cell (constantly other))
+    (is-ids '(2 b) (cell-tree cell))
+    (is (eq other (cell-tree cell)))))
+
+(test an-edit-that-returns-a-root-with-no-id-gets-a-new-one
+  (let ((cell (make-cell :tree (tree-of '(share-h () a)) :minter (counting-minter))))
+    (edit-tree cell (lambda (tree)
+                      (declare (ignore tree))
+                      (tree-of '(share-v () b))))
+    (is-ids '(2 b) (cell-tree cell))))
+
+;;; The minter: the WM owns it, and windows and containers draw from it
+
+(defun wm-with-minter (minter)
+  "A WM that MINTER serves, with the default cell: none is passed."
+  (make-instance 'wm :minter minter))
+
+(test the-default-cell-uses-the-wms-minter
+  (let* ((minter (counting-minter))
+         (wm (wm-with-minter minter)))
+    (is (eq minter (wm-minter wm)))
+    (is-ids '(1) (cell-tree (current-cell wm)))
+    (is (= 2 (funcall minter)) "the cell took exactly one id from the WM's minter")))
+
+(test a-window-id-and-a-container-id-from-one-wm-never-collide
+  (let* ((wm (wm-with-minter (counting-minter)))
+         (window (announce-window wm nil nil)))
+    (edit-tree (current-cell wm)
+               (lambda (tree)
+                 (declare (ignore tree))
+                 (tree-of '(master-stack () a (share-v () b c)))))
+    (is (= 2 (window-id window)))
+    (is-ids '(3 a (4 b c)) (cell-tree (current-cell wm)))))
+
+(test announce-window-gives-each-window-a-distinct-id-and-adds-it-last
+  (let* ((wm (wm-with-minter (counting-minter)))
+         (first-window (announce-window wm :p1 :n1))
+         (second-window (announce-window wm :p2 :n2)))
+    (is (not (eql (window-id first-window) (window-id second-window))))
+    (is (equal (list first-window second-window) (wm-windows wm)))
+    (is (eq :p2 (window-proxy second-window)))))
+
+(test an-id-issued-to-a-closed-window-is-not-issued-to-a-container
+  ;; The generator offers x again after the window that holds it has gone; a
+  ;; minter that forgot issued ids would give that x to the new container.
+  (let* ((wm (wm-with-minter (make-minter (scripted-generator '("w" "x" "x" "y")))))
+         (window (announce-window wm nil nil)))
+    (is (equal "x" (window-id window)))
+    (setf (wm-windows wm) '())
+    (edit-tree (current-cell wm) (lambda (tree)
+                                   (declare (ignore tree))
+                                   (tree-of '(share-v () a))))
+    (is-ids '("y" a) (cell-tree (current-cell wm)))))
+
+(test a-window-has-the-id-it-is-given-and-none-by-default
+  (is (null (window-id (make-window nil nil))))
+  (is (eql 7 (window-id (make-window :proxy :node 7)))))
+
 ;;; cell-remove-windows
 
 (test cell-remove-windows-empties-the-plan-and-edits-the-tree
   (let ((cell (make-cell :tree (tree-of '(master-stack () a b c))
-                         :plan (stale-plan))))
+                         :plan (stale-plan)
+                         :minter (counting-minter))))
     (cell-remove-windows cell '(a z))
     (is-tree '(master-stack () b c) (cell-tree cell))
     (is (null (plan-windows (cell-plan cell))) "the stale plan survived the removal")))
@@ -68,7 +164,8 @@ list led by a rule other than master-stack; its plan starts empty."
 
 (test cell-remove-windows-clears-a-hint-on-a-removed-window
   (let ((cell (make-cell :tree (tree-of '(master-stack () a b c))
-                         :plan (stale-plan))))
+                         :plan (stale-plan)
+                         :minter (counting-minter))))
     (set-hint cell 'b :bottom)
     (cell-remove-windows cell '(b z))
     (is (null (cell-hint cell)) "the hint on a removed window survived")
@@ -76,7 +173,7 @@ list led by a rule other than master-stack; its plan starts empty."
     (is-tree '(master-stack () a c) (cell-tree cell))))
 
 (test cell-remove-windows-keeps-a-hint-on-a-window-that-stays
-  (let ((cell (make-cell :tree (tree-of '(master-stack () a b c)))))
+  (let ((cell (make-cell :tree (tree-of '(master-stack () a b c)) :minter (counting-minter))))
     (set-hint cell 'a :bottom)
     (cell-remove-windows cell '(b))
     (is (equal '(a :bottom) (hint-data (cell-hint cell))))))
@@ -295,7 +392,8 @@ whose rule is RULE-FUNCTION, in AREA. Return the warnings of each replan, and
 the cell."
   (with-rules ((root))
     (let ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
-                           :plan (stale-plan))))
+                           :plan (stale-plan)
+                           :minter (counting-minter))))
       (with-rule-functions ((root rule-function))
         (flet ((replan-warnings ()
                  (warnings-from (lambda () (replan cell area '() (make-style))))))
@@ -304,7 +402,8 @@ the cell."
 
 (test replan-stores-and-returns-the-plan-of-the-tree-in-the-area
   (let* ((cell (make-cell :tree (tree-of '(share-h () a b))
-                          :plan (stale-plan)))
+                          :plan (stale-plan)
+                          :minter (counting-minter)))
          (style (make-style))
          (plan (replan cell (rect 0 0 100 50) '() style)))
     (is (eq plan (cell-plan cell)))
@@ -326,7 +425,7 @@ the cell."
 (test replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan
   ;; the rule signals; the evaluator contains it like any rule failure
   (with-rule-traits (('share-h :transparent-p t))
-    (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan)))
+    (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan) :minter (counting-minter)))
            (warnings (warnings-from (lambda () (replan cell *replan-area* '() (make-style))))))
       (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
       (is (null (plan-windows (cell-plan cell)))))))
@@ -347,7 +446,8 @@ the cell."
 (test replan-empties-the-plan-when-a-non-error-condition-escapes-a-rule
   (with-rules ((root))
     (let ((cell (make-cell :tree (tree-of (list root nil 'a 'b))
-                           :plan (stale-plan))))
+                           :plan (stale-plan)
+                           :minter (counting-minter))))
       (with-rule-functions ((root (lambda (children params rect active)
                                     (declare (ignore children params rect
                                                      active))
@@ -361,7 +461,7 @@ the cell."
 
 (test evaluate-cell-returns-the-plan-of-the-tree-and-stores-nothing
   (let* ((stale (stale-plan))
-         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
+         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale :minter (counting-minter)))
          (tree (cell-tree cell))
          (style (make-style))
          (plan (evaluate-cell cell (rect 0 0 100 50) '() style)))
@@ -372,7 +472,7 @@ the cell."
 
 (test evaluate-cell-without-an-area-is-empty-and-stores-nothing
   (let* ((stale (stale-plan))
-         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale))
+         (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale :minter (counting-minter)))
          (plan :unset)
          (warnings (warnings-from
                     (lambda () (setf plan (evaluate-cell cell nil '() (make-style)))))))
@@ -386,7 +486,7 @@ the cell."
 (test evaluate-cell-with-a-failing-rule-warns-and-is-empty
   (with-rules ((root))
     (let* ((stale (stale-plan))
-           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter)))
            (plan :unset))
       (with-rule-functions ((root (lambda (children params rect active)
                                     (declare (ignore children params rect active))
@@ -406,7 +506,7 @@ the cell."
 (test evaluate-cell-with-an-invalid-reserve-warns-and-is-empty
   (with-rules ((root :reserve reserve) (reserve))
     (let* ((stale (stale-plan))
-           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale))
+           (cell (make-cell :tree (tree-of (list root nil 'a 'b)) :plan stale :minter (counting-minter)))
            (plan :unset))
       (with-rule-functions ((reserve (lambda (params rect style)
                                        (declare (ignore params style))

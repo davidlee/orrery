@@ -140,7 +140,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
   (:export
    ;; the WM and its state, for the layers above and the REPL
-   #:wm #:*wm* #:wm-area #:wm-windows #:wm-finished-p #:wm-thread #:wm-display
+   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-finished-p #:wm-thread
+   #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings #:wm-layer-shell #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
@@ -153,7 +154,8 @@ mailbox and gate locks."))
    ;; setting the cell's insertion hint, and a plan evaluated without storing it
    #:set-hint #:fresh-plan
    ;; windows
-   #:make-window #:window-proxy #:window-width #:window-height
+   #:make-window #:announce-window #:window-id #:window-proxy #:window-width
+   #:window-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
@@ -331,4 +333,8 @@ cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-007 lands: it changes the layout
 of the cell's insertion hint, now a struct, so a running image cannot be
-reloaded across it."))
+reloaded across it.
+
+Start a fresh Lisp image once more after SL-009 lands: it adds a slot to the
+structs container, window and cell, so a running image cannot be reloaded
+across it."))
