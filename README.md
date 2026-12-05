@@ -55,13 +55,17 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; Default keys (Super+...):
 ;;   arrow            focus the window on that side (focus-left ...)
 ;;   Shift+arrow      move the focused window towards that side (move-left ...)
-;;   Alt+arrow        split: the next new window goes on that side of the
-;;                    focused one (split-left ...)
-;;   Alt+Shift+arrow  group the focused window with its neighbour on that side
-;;                    (group-left ...)
-;;   Ctrl+arrow       grow the focused window's edge (grow-left ...),
-;;                    by orrery:*resize-step* of the container whose edge moves
-;;   Ctrl+Shift+arrow shrink it (shrink-left ...), by the same step
+;;   s, then arrow    split-mode: the next new window goes on that side of the
+;;                    focused one (split-left ...); one key, then it exits
+;;   g, then arrow    group-mode: group the focused window with its neighbour
+;;                    on that side (group-left ...); one key, then it exits
+;;   r                resize-mode, until space: arrow (no Super) grows the
+;;                    focused window's edge (grow-left ...), Shift+arrow
+;;                    shrinks it (shrink-left ...), each by
+;;                    orrery:*resize-step* of the container whose edge moves;
+;;                    Super+arrow and Super+Shift+arrow still focus and move
+;;   b                toggle-bar: hide or show noctalia's bar; hidden, it
+;;                    gives up its reserved space
 ;;   Next / Prior     (Page Down / Page Up) focus-next / focus-previous: the
 ;;                    next / previous window in tree order, wrapping; how a
 ;;                    hidden (overlay) tab is reached
@@ -100,8 +104,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; orrery:*entry-policy* sets where a move lands a window in a container it
 ;; enters across the axis: :after-recent (default) or :last.
 ;; Bind your own at the REPL; a target is a function name or a function.
-(orrery:bind "Super+b" (lambda () (orrery:spawn "foot")))
-(orrery:unbind "Super+b")
+(orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
+(orrery:unbind "Super+y")
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
 
 ;; A rule is a function named by a symbol:
