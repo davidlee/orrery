@@ -72,6 +72,9 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-04 (rlzorqys ca3aaca8): host `just gate` 3136 checks (= PHASE-03; suite only moved), 0 warnings; `just integration` 419 green; `just style-independence` green. VA-1: every top-level form of rule/tree/direction/plan + t/direction compared old vs new by name — only active-child, entry-anchor (:after-recent → `(recent-child children history)`) and the new recent-child differ; side-order included unchanged; orrery.* exported-symbol sets identical (`.doctrine/state/slice/007/exports.sh`, sorted, before/after diff empty). Isolation load: 33 files clean (neighbour added to the script's list). verify-vt PHASE-04 VT-1..4 PASS.
 - pi passes PHASE-04: implement (deepseek-flash) $0.03, 32 requests, no misses.
 
+- PHASE-05 (urxntoss 2ceabd7d): host `just gate` 3136 checks, 0 warnings; `just integration` 419 green; perturbation driver all 11 rows pass (rows now new-window-policy, entry-policy; style row = style-independence). EX-6 whole-symbol grep over src t: empty (exit 1); case-insensitive docstring check empty; `entry-position` remains only as t/chrome-headless.lisp's local helper (design keeps it). VA-1: every hunk read — identifier, docstring or comment renames, docstring re-fills, and re-indentation of renamed call forms; no logic change. The :last entry tests pass (missed-site guard). Isolation load 33 clean. verify-vt PHASE-05 VT-1..4 PASS.
+- pi passes PHASE-05: implement (deepseek-flash) $0.05, 39 requests. pi miss: `sed s/move-window/.../g` hit `remove-window` / `tree-remove-windows` (substring), caught by its own red run and repaired before the final green.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -91,6 +94,9 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-03 · record-delta --force for 7262f7f0 · foreign doctrine commit b436ccd sits inside the stamped span; the phase is one commit · decided
 - PHASE-03 · RSK-010 (no check that shipped keymap targets exist) · pi review F-2: the deleted default-table-names-commands was the only fboundp check; out of scope · deferred
 - PHASE-04 · isolation-load.sh unit list gains `neighbour` (gitignored helper) · new test file t/neighbour.lisp must be isolation-checked; PHASE-11 reuses the script · decided
+- PHASE-05 · reorder-window's local and tree-insert's insert-at parameter `position` → `container-position` (not in the design table) · design § Names target: name the kind wherever both kinds meet, which is inside tree-insert · decided
+- PHASE-05 · test move-enters-a-container-at-the-end-when-the-entry-position-is-last renamed …-entry-policy-is-last · its name named the renamed variable; no alias left behind · decided
+- PHASE-05 · README.md's three user-facing mentions of the policy variables renamed (EX-4's list names src/t only) · a stale name in user docs would point users at an unbound variable · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

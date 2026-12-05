@@ -133,3 +133,8 @@ logs its reason.
   `*new-window-position*` must update the driver's table in
   `scripts/perturb-defaults.lisp`. Perturbation runs:
   `sbcl --script scripts/perturb-defaults.lisp`.
+- C3 done (PHASE-04 rlzorqys/llmkuytm, PHASE-05 urxntoss). Gate 3136,
+  integration 419, style-independence green, perturbation 11/11 (rows
+  renamed new-window-policy, entry-policy). No Claude spawns; pi ≈ $0.08.
+  `exports.sh` (gitignored, `.doctrine/state/slice/007/`) prints the sorted
+  external symbols of every orrery package, for export-set checks.
