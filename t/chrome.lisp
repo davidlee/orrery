@@ -22,7 +22,7 @@
   "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
 \((window width height) ...) having taken that size."
   (chrome-of-kind :ring (desired-chrome plan (apply #'reported-sizes plan reports)
-                                        #'title-of focused)))
+                                        #'title-of focused nil)))
 
 (defun strip-picture (plan window edge &key focused)
   "The picture of the ring strip of WINDOW at EDGE in PLAN."
@@ -351,7 +351,7 @@ transparent unfocused."
 (defun bars-of (plan &key focused (label-of #'title-of))
   "The tab bars of PLAN with FOCUSED focused."
   (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
-                                       focused)))
+                                       focused nil)))
 
 (defun bar-picture (plan n &key focused)
   "The picture of the Nth tab bar of PLAN."
@@ -467,7 +467,7 @@ in COLUMN."
          (rects (loop for item in (visible-chrome
                                    plan (desired-chrome
                                          plan (reported-sizes plan)
-                                         #'title-of 'a))
+                                         #'title-of 'a nil))
                       append (screen-fill-rects plan item)))
          (rows (loop for row from 5 below 595 collect row)))
     (is (equal rows (rows-covered rects 5)))
@@ -854,7 +854,7 @@ in COLUMN."
 (test desired-chrome-is-the-strips-then-the-bars
   (let* ((plan (barred-plan *worked-tree*))
          (size-of (reported-sizes plan))
-         (chrome (desired-chrome plan size-of #'title-of 'a)))
+         (chrome (desired-chrome plan size-of #'title-of 'a nil)))
     (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left) (:ring a :right)
                  (:ring b :top) (:ring b :bottom) (:ring b :left) (:ring b :right)
                  (:ring c :top) (:ring c :bottom) (:ring c :left) (:ring c :right)
@@ -863,15 +863,179 @@ in COLUMN."
 
 (test desired-chrome-of-the-empty-plan-is-nothing
   (let ((size-of (lambda (window) (declare (ignore window)) (values 0 0))))
-    (is (null (desired-chrome (make-plan) size-of #'title-of nil)))))
+    (is (null (desired-chrome (make-plan) size-of #'title-of nil nil)))))
 
 (test desired-chrome-reads-the-plans-style-not-the-global-one
   (let* ((plan (barred-plan *worked-tree*))
          (size-of (reported-sizes plan))
-         (expected (chrome-literal (desired-chrome plan size-of #'title-of 'a)))
+         (expected (chrome-literal (desired-chrome plan size-of #'title-of 'a
+                                                    nil)))
          (other (test-style :inner-gap 99 :rings '((9 1 1)) :bar-height 3)))
     (is-chrome expected (let ((*style* other))
-                          (desired-chrome plan size-of #'title-of 'a)))))
+                          (desired-chrome plan size-of #'title-of 'a nil)))))
+
+(test desired-chrome-appends-the-selection-outline-after-the-bars
+  (let* ((plan (barred-plan *worked-tree*
+                            :style (barred-style
+                                    :selection-width 2
+                                    :selection-colour #x83a598ff)))
+         (size-of (reported-sizes plan))
+         (root (container-entry-container (first (plan-containers plan))))
+         (without (desired-chrome plan size-of #'title-of 'a nil))
+         (with (desired-chrome plan size-of #'title-of 'a root)))
+    (is (= 4 (- (length with) (length without))))
+    (is (equal (chrome-literal without)
+               (chrome-literal (subseq with 0 (length without)))))
+    (is (equal '((:selection :top) (:selection :bottom) (:selection :left)
+                 (:selection :right))
+               (mapcar #'chrome-item-key (last with 4))))
+    (is (equal '((:bar 0)) (mapcar #'chrome-item-key
+                                   (chrome-of-kind :bar with))))
+    (is (null (chrome-of-kind :selection without)))))
+
+;;; The selection outline (SL-008). A plan of one visible container entry,
+;;; (10 20 100 60), under a style with the selection width 3 and colour
+;;; #x83a598ff: the inset rect is (13 23 94 54), so the strips are the border of
+;;; width 3 just inside the entry, the top and bottom strips owning the corners.
+
+(defparameter *outline-colour* #x83a598ff)
+
+(defun outline-style (&optional (width 3))
+  "A style with the selection WIDTH and *OUTLINE-COLOUR*, and nothing else."
+  (test-style :selection-width width :selection-colour *outline-colour*))
+
+(defun outlined-plan (&key (style (outline-style)) (rect '(10 20 100 60)))
+  "A plan under STYLE of one container entry at RECT, (x y width height)."
+  (plan-from-literal (list :windows '()
+                           :containers (list (append '(overlay) rect
+                                                     '(:active a)))
+                           :style style)))
+
+(defun the-container (plan)
+  "The container of PLAN's first container entry."
+  (container-entry-container (first (plan-containers plan))))
+
+(defun outline-of (plan container)
+  "The selection outline of CONTAINER in PLAN."
+  (orrery.model::selection-outline plan container))
+
+(test a-selection-key-is-of-the-selection-kind
+  (let ((key (orrery.model::selection-key :left)))
+    (is (equal '(:selection :left) key))
+    (is (eq :selection (chrome-key-kind key)))))
+
+(test the-outline-is-four-strips-inside-the-entry-rect
+  (let ((plan (outlined-plan)))
+    (is-chrome
+     `(((:selection :top) (:screen 10 20) 100 3
+        ((:fill 0 0 100 3 ,*outline-colour*)))
+       ((:selection :bottom) (:screen 10 77) 100 3
+        ((:fill 0 0 100 3 ,*outline-colour*)))
+       ((:selection :left) (:screen 10 23) 3 54
+        ((:fill 0 0 3 54 ,*outline-colour*)))
+       ((:selection :right) (:screen 107 23) 3 54
+        ((:fill 0 0 3 54 ,*outline-colour*))))
+     (outline-of plan (the-container plan)))))
+
+(test a-different-width-moves-the-strips-in-step
+  (let ((plan (outlined-plan :style (outline-style 1))))
+    (is (equal '(((:selection :top) (:screen 10 20) 100 1)
+                 ((:selection :bottom) (:screen 10 79) 100 1)
+                 ((:selection :left) (:screen 10 21) 1 58)
+                 ((:selection :right) (:screen 109 21) 1 58))
+               (chrome-geometry (outline-of plan (the-container plan)))))))
+
+(test an-inset-rect-of-one-pixel-still-has-four-strips
+  ;; (10 20 7 7) inset by 3 is (13 23 1 1): the smallest outline
+  (let ((plan (outlined-plan :rect '(10 20 7 7))))
+    (is (equal '(((:selection :top) (:screen 10 20) 7 3)
+                 ((:selection :bottom) (:screen 10 24) 7 3)
+                 ((:selection :left) (:screen 10 23) 3 1)
+                 ((:selection :right) (:screen 14 23) 3 1))
+               (chrome-geometry (outline-of plan (the-container plan)))))))
+
+(test no-outline-for-no-container
+  (is (null (outline-of (outlined-plan) nil))))
+
+(test no-outline-for-a-container-without-an-entry-in-the-plan
+  (let ((other-tree (container 'overlay)))
+    (is (null (outline-of (outlined-plan) other-tree)))))
+
+(test no-outline-for-a-hidden-entry-with-area
+  ;; overlay (a, share-v (b, c)) with a active: the share-v entry is hidden
+  (let* ((plan (evaluated-plan '(overlay () a (share-v () b c)) :history '(a)
+                               :style (outline-style)))
+         (hidden (second (plan-containers plan))))
+    (is (not (container-entry-visible-p hidden)))
+    (is (has-area-p (container-entry-rect hidden)))
+    (is (null (outline-of plan (container-entry-container hidden))))
+    (is (= 4 (length (outline-of plan (the-container plan)))))))
+
+(test no-outline-for-a-zero-width
+  (let ((plan (outlined-plan :style (outline-style 0))))
+    (is (null (outline-of plan (the-container plan))))))
+
+(test no-outline-for-an-inset-rect-without-area
+  ;; (10 20 6 60) inset by 3 is 0 wide; so is a width of 3 in a 5 wide rect
+  (dolist (rect '((10 20 6 60) (10 20 100 6) (10 20 5 60)))
+    (let ((plan (outlined-plan :rect rect)))
+      (is (null (outline-of plan (the-container plan))) "rect ~S" rect))))
+
+(test no-outline-for-a-plan-without-a-style
+  (let ((plan (outlined-plan :style nil)))
+    (is (null (outline-of plan (the-container plan))))))
+
+(test a-transparent-selection-colour-gives-pictureless-strips
+  (let* ((plan (outlined-plan :style (test-style :selection-width 3)))
+         (items (outline-of plan (the-container plan))))
+    (is (= 4 (length items)))
+    (is (every (lambda (item) (null (chrome-item-picture item))) items))))
+
+;;; The stale plan: unedited subtrees are shared between trees, so only
+;;; PLAN-TREE through OUTLINED-CONTAINER voids a selection made in another tree.
+
+(test the-selection-of-a-stale-plan-draws-no-outline
+  (let* ((tree-0 (tree-of '(share-h () (share-v () w y) z)))
+         (inner (second (lineage tree-0 'w)))
+         ;; tree-1 is tree-0 edited elsewhere: its root is new, inner is shared
+         (tree-1 (container 'share-h :params '(:marker t)
+                                     :children (container-children tree-0)))
+         (history (history-raise nil 'w))
+         (plan (evaluate tree-0 *wide-area* '(w) (outline-style))))
+    (is (eq inner (outlined-container (raise-selection nil tree-1 'w history)
+                                      tree-1 'w history))
+        "the selection stands for the shared container in tree-1")
+    (is (null (outline-of
+               plan (outlined-container (raise-selection nil tree-1 'w history)
+                                        (plan-tree plan) 'w history)))
+        "made in tree-1, voided against the plan's tree-0")
+    (is (= 4 (length
+              (outline-of
+               plan (outlined-container (raise-selection nil tree-0 'w history)
+                                        (plan-tree plan) 'w history))))
+        "made in tree-0, it outlines the container")))
+
+;;; visible-entries and plan-tree
+
+(test visible-entries-are-the-visible-container-entries-in-plan-order
+  ;; history c: of the overlay's tabbed children only the second is visible
+  (let* ((plan (barred-plan '(overlay () (tabbed () a b) (tabbed () c d))
+                            :history '(c)))
+         (entries (plan-containers plan)))
+    (is (equal '(t nil t) (mapcar #'container-entry-visible-p entries)))
+    (is (equal (list (first entries) (third entries))
+               (orrery.model::visible-entries plan)))))
+
+(test visible-entries-of-the-empty-plan-is-nothing
+  (is (null (orrery.model::visible-entries (make-plan)))))
+
+(test plan-tree-is-the-root-the-plan-was-evaluated-from
+  (let* ((tree (tree-of '(share-h () (tabbed () a b) c)))
+         (plan (evaluate tree *wide-area* '() (make-style))))
+    (is (eq tree (plan-tree plan)))))
+
+(test plan-tree-of-the-empty-plan-is-nil
+  (is (null (plan-tree (make-plan)))))
 
 ;;; Reconcile (design § Reconcile)
 
@@ -986,7 +1150,7 @@ in COLUMN."
 (defun chrome-of (plan &key focused (label-of #'title-of) reports)
   "The desired chrome of PLAN with FOCUSED focused, each window of REPORTS
 \((window width height) ...) having taken that size."
-  (desired-chrome plan (apply #'reported-sizes plan reports) label-of focused))
+  (desired-chrome plan (apply #'reported-sizes plan reports) label-of focused nil))
 
 (defun strip-keys (window &optional (kind :draw))
   "The four (KIND key) pairs for the ring strips of WINDOW, in strip order."

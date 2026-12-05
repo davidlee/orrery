@@ -954,7 +954,7 @@ first share) and the style's outer band."
                 (history (gen-history)))
         (let* ((plan (evaluate (tree-of form) area history style))
                (chrome (desired-chrome plan (reported-sizes plan)
-                                       #'princ-to-string (first history)))
+                                       #'princ-to-string (first history) nil))
                (defect (fill-overlap-defect plan (visible-chrome plan chrome))))
           (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
               form area style history defect)
@@ -1027,6 +1027,21 @@ chance has it, one window of PLAN takes half of it (at least 1 x 1)."
   "The distinct kinds of OPERATIONS."
   (remove-duplicates (mapcar #'first operations)))
 
+(defun random-selected-container (plan)
+  "A random container of PLAN's tree, or nil: one time in three, or when PLAN
+has none."
+  (let ((entries (plan-containers plan)))
+    (when (and entries (not (chance-p 3)))
+      (container-entry-container (alexandria:random-elt entries)))))
+
+(defun draws-selection-p (operations)
+  "True when OPERATIONS :move or :draw an item with a (:selection edge) key."
+  (some (lambda (operation)
+          (destructuring-bind (kind payload) operation
+            (and (member kind '(:move :draw))
+                 (eq :selection (chrome-key-kind (chrome-item-key payload))))))
+        operations))
+
 (test chrome-operations-converge
   ;; LIVE and DESIRED are the chrome of two plans: one tree or, a third of the
   ;; time, a second one over the same window pool, in the same area and style;
@@ -1035,23 +1050,29 @@ chance has it, one window of PLAN takes half of it (at least 1 x 1)."
   ;; origins move with the reporters, pictures with focus and labels.
   (with-fixed-random-state
     (let ((trials-with-destroy 0) (trials-with-create 0)
-          (trials-with-move 0) (trials-with-draw 0))
+          (trials-with-move 0) (trials-with-draw 0)
+          (trials-with-selection 0))
       (for-all ((form-a (gen-tree-literal :rules *built-in-rules*))
                 (form-b (gen-tree-literal :rules *built-in-rules*))
                 (area (gen-area))
                 (style (gen-chrome-style))
                 (history-a (gen-history))
                 (history-b (gen-history)))
-        (let* ((plan-a (evaluate (tree-of form-a) area history-a style))
+        (let* ((style (style-with style
+                                  :selection-width (random-between 1 4)
+                                  :selection-colour (first (random-colour-pair))))
+               (plan-a (evaluate (tree-of form-a) area history-a style))
                (history (if (chance-p 3) history-a history-b))
                (form (if (chance-p 3) form-b form-a))
                (plan-b (evaluate (tree-of form) area history style))
                (live (desired-chrome plan-a (random-size-reporter plan-a)
                                      (random-label-function)
-                                     (first history-a)))
+                                     (first history-a)
+                                     (random-selected-container plan-a)))
                (desired (desired-chrome plan-b (random-size-reporter plan-b)
                                         (random-label-function)
-                                        (first history)))
+                                        (first history)
+                                        (random-selected-container plan-b)))
                (operations (chrome-operations live desired))
                (kinds (operation-kinds operations)))
           (is (null (chrome-operations desired desired))
@@ -1066,11 +1087,15 @@ chance has it, one window of PLAN takes half of it (at least 1 x 1)."
           (when (member :destroy kinds) (incf trials-with-destroy))
           (when (member :create kinds) (incf trials-with-create))
           (when (member :move kinds) (incf trials-with-move))
-          (when (member :draw kinds) (incf trials-with-draw))))
+          (when (member :draw kinds) (incf trials-with-draw))
+          (when (draws-selection-p operations)
+            (incf trials-with-selection))))
       (is (plusp trials-with-destroy) "no trial destroyed an item")
       (is (plusp trials-with-create) "no trial created an item")
       (is (plusp trials-with-move) "no trial moved an item")
-      (is (plusp trials-with-draw) "no trial drew an item"))))
+      (is (plusp trials-with-draw) "no trial drew an item")
+      (is (plusp trials-with-selection)
+          "no trial moved or drew a selection outline"))))
 
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 

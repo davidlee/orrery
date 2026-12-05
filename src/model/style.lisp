@@ -18,7 +18,8 @@
 
 (defstruct (style (:constructor %make-style
                       (inner-gap padding rings bar-height tab-focused tab-active
-                       tab-inactive font-family font-size))
+                       tab-inactive font-family font-size selection-width
+                       selection-colour))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -31,7 +32,9 @@ the style and must not be modified."
   (tab-active nil :read-only t)
   (tab-inactive nil :read-only t)
   (font-family nil :read-only t)
-  (font-size 0 :read-only t))
+  (font-size 0 :read-only t)
+  (selection-width 0 :read-only t)
+  (selection-colour 0 :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -112,11 +115,13 @@ window. Signals an error on an invalid value."
 
 (defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
                      (bar-height 0) tab-focused tab-active tab-inactive
-                     font-family (font-size 0))
+                     font-family (font-size 0) (selection-width 0)
+                     (selection-colour 0))
   "A style; with no arguments, the zero style. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
-TAB-* is nil or (fill text) colour designators. Lists and strings are
-copied. Signals an error on an invalid value."
+TAB-* is nil or (fill text) colour designators. SELECTION-* are the selection
+outline's width in pixels and its colour. Lists and strings are copied.
+Signals an error on an invalid value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
                (checked-rings rings)
@@ -125,7 +130,9 @@ copied. Signals an error on an invalid value."
                (checked-colour-pair :tab-active tab-active)
                (checked-colour-pair :tab-inactive tab-inactive)
                (checked-font-family font-family)
-               (checked-count :font-size font-size)))
+               (checked-count :font-size font-size)
+               (checked-count :selection-width selection-width)
+               (checked-colour :selection-colour selection-colour)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -140,7 +147,9 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :tab-active (style-tab-active style)
                        :tab-inactive (style-tab-inactive style)
                        :font-family (style-font-family style)
-                       :font-size (style-font-size style)))))
+                       :font-size (style-font-size style)
+                       :selection-width (style-selection-width style)
+                       :selection-colour (style-selection-colour style)))))
 
 ;;; Derived values
 

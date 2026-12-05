@@ -679,7 +679,8 @@ fixture check that the literal's keys are the model's, not the evidence."
                                  (lambda (window)
                                    (values (window-width window) (window-height window)))
                                  #'window-label
-                                 (seat-focus (current-seat))))))
+                                 (seat-focus (current-seat))
+                                 nil))))
 
 (defun live-chrome-keys ()
   "The keys of the live chrome table, read on the WM thread."

@@ -234,5 +234,6 @@ top. The chrome functions are in chrome.lisp."
     (destroy-unmapped-chrome wm)
     (apply-chrome wm (chrome-operations (live-chrome-items wm)
                                         (desired-chrome plan #'window-size
-                                                        #'window-label focused)))
+                                                        #'window-label focused
+                                                        nil)))
     (raise-tab-bars wm)))

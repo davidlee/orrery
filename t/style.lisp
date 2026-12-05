@@ -35,7 +35,9 @@
     (is (null (style-tab-active style)))
     (is (null (style-tab-inactive style)))
     (is (null (style-font-family style)))
-    (is (eql 0 (style-font-size style)))))
+    (is (eql 0 (style-font-size style)))
+    (is (eql 0 (orrery.model::style-selection-width style)))
+    (is (eql 0 (orrery.model::style-selection-colour style)))))
 
 (test make-style-stores-what-it-is-given
   (let* ((ring (make-ring :width 2))
@@ -44,7 +46,8 @@
                             :tab-focused '(#xff0000ff "#00ff00")
                             :tab-active '("#0000ff80" "#ffffff")
                             :tab-inactive '(0 1)
-                            :font-family "Some Font" :font-size 13)))
+                            :font-family "Some Font" :font-size 13
+                            :selection-width 3 :selection-colour "#83a598")))
     (is (eql 8 (style-inner-gap style)))
     (is (equal '(1 -2 3 -4) (style-padding style)))
     (is (equal (list ring) (style-rings style)))
@@ -53,7 +56,9 @@
     (is (equal '(#x0000ff80 #xffffffff) (style-tab-active style)))
     (is (equal '(0 1) (style-tab-inactive style)))
     (is (string= "Some Font" (style-font-family style)))
-    (is (eql 13 (style-font-size style)))))
+    (is (eql 13 (style-font-size style)))
+    (is (eql 3 (orrery.model::style-selection-width style)))
+    (is (eql #x83a598ff (orrery.model::style-selection-colour style)))))
 
 ;;; colour
 
@@ -104,7 +109,17 @@
     (signals error (make-style :bar-height negative))
     (signals error (make-style :bar-height fraction))
     (signals error (make-style :font-size negative))
-    (signals error (make-style :font-size word))))
+    (signals error (make-style :font-size word))
+    (signals error (make-style :selection-width negative))
+    (signals error (make-style :selection-width fraction))
+    (signals error (make-style :selection-width word))))
+
+(test make-style-rejects-a-bad-selection-colour
+  (let ((short "#12") (negative -1) (symbol 'red) (nothing nil))
+    (signals error (make-style :selection-colour short))
+    (signals error (make-style :selection-colour negative))
+    (signals error (make-style :selection-colour symbol))
+    (signals error (make-style :selection-colour nothing))))
 
 (test make-style-rejects-bad-padding
   (let ((three '(1 2 3)) (five '(1 2 3 4 5)) (fraction '(1 2 3 1/2))
@@ -255,6 +270,20 @@
     (:tab-active (style-tab-active style))
     (:tab-inactive (style-tab-inactive style))))
 
+(test style-with-keeps-and-changes-the-selection-slots
+  (let* ((base (make-style :inner-gap 3 :selection-width 2
+                           :selection-colour "#112233"))
+         (same (style-with base))
+         (new-width (style-with base :selection-width 5))
+         (new-colour (style-with base :selection-colour "#445566")))
+    (is (eql 2 (orrery.model::style-selection-width same)))
+    (is (eql #x112233ff (orrery.model::style-selection-colour same)))
+    (is (eql 5 (orrery.model::style-selection-width new-width)))
+    (is (eql #x112233ff (orrery.model::style-selection-colour new-width)))
+    (is (eql 2 (orrery.model::style-selection-width new-colour)))
+    (is (eql #x445566ff (orrery.model::style-selection-colour new-colour)))
+    (is (eql 3 (style-inner-gap new-colour)))))
+
 (test style-with-an-invalid-value-signals-and-changes-nothing
   (let* ((style (make-style :inner-gap 3 :padding '(1 2 3 4)))
          (negative -1) (short '(1 2 3)) (text "x") (bad-colours '("#12" "#34"))
@@ -268,6 +297,8 @@
                            (list :tab-inactive bad-colours)
                            (list :font-family 12)
                            (list :font-size text)
+                           (list :selection-width negative)
+                           (list :selection-colour (first bad-colours))
                            ;; one good change does not rescue a bad one
                            (list :inner-gap 4 :bar-height negative)))
       (let ((result :untouched))
@@ -291,7 +322,8 @@
                     (setf style-rings) (setf style-bar-height)
                     (setf style-tab-focused) (setf style-tab-active)
                     (setf style-tab-inactive) (setf style-font-family)
-                    (setf style-font-size)))
+                    (setf style-font-size) (setf orrery.model::style-selection-width)
+                    (setf orrery.model::style-selection-colour)))
     (is-false (fboundp writer) "~S exists" writer)))
 
 (test style-and-ring-have-no-copier

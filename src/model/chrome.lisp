@@ -7,13 +7,13 @@
 
 (defstruct (chrome-item (:copier nil))
   "One piece of chrome as a plain value. KEY identifies it across plans, built
-by RING-KEY or BAR-KEY. ORIGIN is where it sits: (:window window dx dy)
-relative to its window's client, the client being the window as sized by
-the client itself, or (:screen x y). WIDTH and HEIGHT are its planned size.
-PICTURE is the list of its drawing steps in item coordinates, painted in
-order: (:fill x y width height colour), and (:text string x y width height
-colour family size), STRING on one line from the left of its rect, centred
-vertically and clipped to it. Colours are integers #xRRGGBBAA."
+by RING-KEY, BAR-KEY or SELECTION-KEY. ORIGIN is where it sits: (:window
+window dx dy) relative to its window's client, the client being the window as
+sized by the client itself, or (:screen x y). WIDTH and HEIGHT are its
+planned size. PICTURE is the list of its drawing steps in item coordinates,
+painted in order: (:fill x y width height colour), and (:text string x y
+width height colour family size), STRING on one line from the left of its
+rect, centred vertically and clipped to it. Colours are integers #xRRGGBBAA."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
@@ -30,8 +30,13 @@ vertically and clipped to it. Colours are integers #xRRGGBBAA."
   "The key of the Nth tab bar returned."
   (list :bar n))
 
+(defun selection-key (edge)
+  "The key of the selection outline's strip on EDGE, one of :top :bottom :left
+:right."
+  (list :selection edge))
+
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring or :bar."
+  "KEY's kind: :ring, :bar or :selection."
   (first key))
 
 (defun chrome-key-window (key)
@@ -168,18 +173,21 @@ down to the lower edge of the one it gives way to, else 0."
 
 (defun bar-box (entry style drop)
   "The screen box of the bar of ENTRY starting DROP lower, or nil when there is
-no bar: ENTRY is hidden, has no reserve with area, or the bar has no area. The
-bar is the reserve moved in by the gap shares on its left, top and right and
-reaching the outer band below its seam, within its container's rect inset by
-the gap shares."
+no bar: ENTRY has no reserve with area, or the bar has no area. The bar is the
+reserve moved in by the gap shares on its left, top and right and reaching the
+outer band below its seam, within its container's rect inset by the gap shares."
   (let ((reserve (container-entry-reserve entry)))
-    (when (and (container-entry-visible-p entry) reserve (has-area-p reserve))
+    (when (and reserve (has-area-p reserve))
       (multiple-value-bind (before after) (gap-shares style)
         (box-overlap
          (rect-box (inset-rect reserve (+ before drop) after
                                (- (+ before (outer-band style))) before))
          (rect-box (inset-rect (container-entry-rect entry)
                                before after after before)))))))
+
+(defun visible-entries (plan)
+  "PLAN's visible container entries, in plan order."
+  (remove-if-not #'container-entry-visible-p (plan-containers plan)))
 
 (defun placed-bars (plan)
   "The bars PLAN draws, as placed bars in container-entry order; none when PLAN
@@ -188,7 +196,7 @@ inside its container."
   (let ((style (plan-style plan))
         (bars '()))
     (when style
-      (dolist (entry (plan-containers plan))
+      (dolist (entry (visible-entries plan))
         (let* ((drop (bar-drop entry bars style))
                (box (bar-box entry style drop)))
           (when box
@@ -394,6 +402,37 @@ inside the tab area, the bar inside its rings; a bar with none has no tabs."
        :picture (append (bar-ring-fills bar (plan-style plan) focused-p)
                         (bar-tab-steps bar plan label-of focused-p))))))
 
+;;; The selection outline. One outline at a time, inside the selected
+;;; container's entry rect: each strip is a strip of the style's selection
+;;; width, so on the inset rect the strips lie inside the entry.
+
+(defun selection-outline (plan container)
+  "The selection outline of CONTAINER in PLAN: four chrome items keyed
+\(:selection edge), :top :bottom :left :right, each a strip of the style's
+selection width inside CONTAINER's entry rect, filled with its selection
+colour, at a (:screen x y) origin. None when CONTAINER is nil or has no entry
+in PLAN, or its entry is hidden, PLAN has no style, the width is 0, or the
+rect inset by the width has no area."
+  (let ((style (plan-style plan))
+        (entry (and container
+                    (find container (visible-entries plan)
+                          :key #'container-entry-container :test #'eq))))
+    (when (and style entry)
+      (let ((width (style-selection-width style)))
+        (when (plusp width)
+          (let ((rect (inset-rect (container-entry-rect entry)
+                                  width width width width)))
+            (when (has-area-p rect)
+              (loop for edge in '(:top :bottom :left :right)
+                    for (x y w h) = (strip-rect edge rect width)
+                    collect (make-chrome-item
+                             :key (selection-key edge)
+                             :origin (list :screen x y)
+                             :width w :height h
+                             :picture (fill-steps
+                                       (list 0 0 w h)
+                                       (style-selection-colour style)))))))))))
+
 ;;; Labels
 
 (defun active-window (container plan)
@@ -430,13 +469,15 @@ window or nil. The style is the plan's."
         for n from 0
         collect (bar-item n bar plan label-of focused)))
 
-(defun desired-chrome (plan size-of label-of focused)
-  "The chrome PLAN asks for: its ring strips, then its tab bars. SIZE-OF maps a
-window to the (values width height) its client reports, LABEL-OF to its label;
-FOCUSED is the focused window or nil."
+(defun desired-chrome (plan size-of label-of focused selected)
+  "The chrome PLAN asks for: its ring strips, then its tab bars, then the
+selection outline of SELECTED, a container of PLAN's tree or nil. SIZE-OF maps
+a window to the (values width height) its client reports, LABEL-OF to its
+label; FOCUSED is the focused window or nil."
   (let ((bars (placed-bars plan)))
     (append (ring-strips plan size-of focused bars)
-            (tab-bars plan label-of focused bars))))
+            (tab-bars plan label-of focused bars)
+            (selection-outline plan selected))))
 
 ;;; Reconcile
 

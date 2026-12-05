@@ -212,6 +212,13 @@ rule's or a reserve's result cannot be used."
   "The placement of WINDOW in PLAN, or nil."
   (cdr (assoc window (plan-windows plan) :test #'eq)))
 
+(defun plan-tree (plan)
+  "The tree PLAN was evaluated from: its first container entry's container;
+nil for a plan with no container entries."
+  (let ((entry (first (plan-containers plan))))
+    (when entry
+      (container-entry-container entry))))
+
 ;;; Operations
 
 (defun sendable-rect (placed)

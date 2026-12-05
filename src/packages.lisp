@@ -76,6 +76,7 @@ caller-owned memory, and shared memory."))
    #:border-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
+   #:plan-tree
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-visible-p
    #:container-entry-active
