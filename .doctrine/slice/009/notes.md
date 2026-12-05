@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · plan (authored, reviewed once, phase sheets materialised; status plan) · 80e8a5a2
+fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready; execution waits for SL-008) · 7e19fd01
 
 ### Produced
 - design inquiry, 8 questions: DEC-084, DEC-085, DEC-086, DEC-087, DEC-088, DEC-089, DEC-090, DEC-092
@@ -17,7 +17,7 @@ fresh-as-of: 2026-12-05 · plan (authored, reviewed once, phase sheets materiali
 - RV-034 done: five findings verified; the raiser concluded again against run rev 38
 - further review pass (written after RV-034's second conclusion): none needed before the plan. The pass covered all eight sections, and every later revision answered one of its findings and was verified by the raiser. A later pass would probe what the design cannot settle on paper: bar-surface churn in use (the bound in DEC-088), and whether hand-written `edit-tree` functions keep the unchecked one-occurrence contract (DEC-084)
 - plan.toml (4 phases: minter; container ids in L1; cell, WM and windows; chrome), plan.md, commitment-ledger.toml (147 rows, 1 variance on C-96); written before SL-008 landed, cited by file and function
-- plan reviews RV-038 (commitments, 3 findings) and RV-039 (sequencing, 5 findings): all answered fix-now and integrated; raisers have not verified
+- plan reviews RV-038 (commitments, 3 findings) and RV-039 (sequencing, 5 findings): all answered fix-now and integrated; verified by fresh reviewers. Two were contested once and fixed: RV-038 F-2 (the root clause of PHASE-02/EX-8 had no proof) and RV-039 F-3 (a pure fault record may keep its literal bar key)
 
 ### Learned
 - a design run orders sections by creation (alphabetical inside one batch) and has no verb to retire one: declare `sec-01…` in reading order from the start. Here the markers `sec-ids` and `sec-overview` hold "Overview" and "Boundaries and sequencing"
@@ -29,8 +29,8 @@ fresh-as-of: 2026-12-05 · plan (authored, reviewed once, phase sheets materiali
 - a headless session's WM is built by `connect` with the random minter: headless tests read ids from the cell's tree (RV-039 F-3)
 
 ### Open
-- RV-038 and RV-039: eight findings answered, none verified. A fresh reviewer verifies or contests; then `doctrine slice status 9 ready`
-- execution waits for SL-008 (PHASE-01/EN-2, EN-3): re-resolve the named functions and record the baseline first
+- execution waits for SL-008 (PHASE-01/EN-2, EN-3): re-resolve the named functions and record the baseline first. Seen 2026-12-05 at 7e19fd01: SL-008 has 4/4 phases completed and its code committed, but its status is started, PHASE-04/EX-8 waits for VH-1, and another session holds an uncommitted edit to src/commands/commands.lisp
+- PHASE-03: outline-wm (t/chrome.lisp) evaluates its :plan from the tree it passes to make-test-wm; EX-9 names the remedy (plan given after construction, e.g. replan). EX-4's docstrings on window-id and window-app-id are defstruct accessors: they need (setf documentation)
 - planning choices the user may overrule (plan.md § Notes): exports from layer packages and not the facade; file placements; the added manual look PHASE-04/VH-1
 - design inaccuracy, no effect on the plan: § Verification places an ordinal-named test in t/properties.lisp; both are in t/chrome.lisp (C-108 note)
 - drafting choices no decision covers, accepted with the design: `rebuild-container` returns its argument when nothing differs; `make-minter` replaces `mint-id`; `make-minter` sits in L1; fixtures stamp; one probabilistic seed test

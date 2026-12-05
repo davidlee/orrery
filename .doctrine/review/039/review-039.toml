@@ -22,7 +22,7 @@ ref   = "SL-009"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 cannot end green: the ported nanoid tests read +id-alphabet+, which EX-4 does not export"
 detail = """
@@ -55,9 +55,14 @@ disposition = "fix-now"
 route = "review"
 response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): PHASE-01/EX-4 and VA-1 export make-minter, nanoid and +id-alphabet+; the ported tests read +id-alphabet+ unqualified and t/package.lisp uses orrery.model; t/layers.lisp pins only the facade. PHASE-01 can end green."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03 makes a cell's tree a new object; tests that keep the tree they passed to make-cell/make-test-wm break, and the plan does not look for them"
 detail = """
@@ -82,9 +87,14 @@ disposition = "fix-now"
 route = "review"
 response = "Accepted as a risk that the post-SL-008 tree decides. PHASE-03/EX-9 states that the cell's tree is no longer eq to the tree a test passed and that such a test reads cell-tree back; PHASE-03/VA-1 gains the grep; PHASE-04/EX-5 covers a plan handed to make-test-wm :plan."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): the pattern exists once today, outline-wm in t/chrome.lisp (tree passed to make-test-wm and evaluated into :plan in the same call; four tests use it). PHASE-03/EX-9 names the pattern and the SL-008 tests, VA-1 greps for it, PHASE-04/EX-5 covers :plan. Two residues, fixed in the same revision as F-3's contest: VA-1 said 'after it' though the evaluate sits inside the call; EX-9's only remedy was cell-tree, which that call cannot use."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04: headless sessions mint random ids, so the existing (:bar 0) session checks cannot stay literal, and VA-1's 'no WM without a test minter' fails"
 detail = """
@@ -98,7 +108,7 @@ Fix: state in PHASE-04/EX-6 that live-session bar keys are read from the cell's 
 """
 disposition = "fix-now"
 route = "review"
-response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment (C-96) in commitment-ledger.toml."
+response = "Contest accepted; observed t/chrome-headless.lisp's fault-record fixture holds '(:bar 0) with no session or cell. PHASE-04/EX-6 now requires run-time keys only for bars of a live session and allows a literal in a pure record; VA-1 forbids only a literal id compared with a live session's. Also in this revision: EX-6 names the post-SL-008 raise test (raise-screen-chrome-places-bars-then-selection-strips-on-top); PHASE-03/EX-9 adds the remedy for a tree evaluated into :plan inside the make-test-wm call (outline-wm): the plan is given after construction from the cell's tree; PHASE-03/VA-1's grep covers 'inside that call or after it'; the two ledger how texts drop 'four'."
 
 [[finding.turn]]
 act = "raise"
@@ -119,9 +129,26 @@ disposition = "fix-now"
 route = "review"
 response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment (C-96) in commitment-ledger.toml."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): the scoping to unit tests, the run-time bar keys and the C-96 variance are in place. One clause overreaches: PHASE-04/EX-6 says no (:bar n) literal remains in t/chrome-headless.lisp and VA-1 says no headless test writes an id as a literal. That file's fault-record fixture holds '(:bar 0) in a pure record with no session and no cell, so the key cannot be built from a cell's tree; the finding itself said that one can stay. Asked: scope both clauses to keys read from a live session."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted; observed t/chrome-headless.lisp's fault-record fixture holds '(:bar 0) with no session or cell. PHASE-04/EX-6 now requires run-time keys only for bars of a live session and allows a literal in a pure record; VA-1 forbids only a literal id compared with a live session's. Also in this revision: EX-6 names the post-SL-008 raise test (raise-screen-chrome-places-bars-then-selection-strips-on-top); PHASE-03/EX-9 adds the remedy for a tree evaluated into :plan inside the make-test-wm call (outline-wm): the plan is given after construction from the cell's tree; PHASE-03/VA-1's grep covers 'inside that call or after it'; the two ledger how texts drop 'four'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer, second round: PHASE-04/EX-6 requires run-time keys only for bars of a live session and allows a literal in a pure record; VA-1 forbids only a literal id compared with a live session's. The fault record's '(:bar 0) is allowed. Residue fixes also checked: PHASE-03/EX-9 remedy is achievable with replan after make-test-wm; ids unchanged, no dangling reference."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Vacuous VT keywords after SL-008: PHASE-04/VT-5 entirely; parts of PHASE-04/VT-2, VT-3 and PHASE-02/VT-3"
 detail = """
@@ -145,9 +172,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-04/VT-5 names a new test (raise-follows-the-desired-chrome-order, required by EX-8); VT-2 keeps only the new defun signature; VT-3 keys on the let binding of the desired list; PHASE-02/VT-3 drops the keywords the file already holds, and VA-1 confirms both rule-change routes."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): counted every VT keyword in its test_file on the post-SL-008 tree: each VT row in all four phases has at least one keyword absent today, including PHASE-04/VT-2, VT-3, VT-5 and PHASE-02/VT-3."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "edit-tree caller count is stale after SL-008"
 detail = """
@@ -165,6 +197,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted: PHASE-03/EX-1 and VA-1 say no caller changes and give the count only as the design's, noting SL-008 adds to it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): five edit-tree callers today (cell.lisp, wm.lisp, three in commands.lisp); PHASE-03/EX-1 and VA-1 assert no count. Residue fixed alongside: two ledger how texts still said 'four callers'."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

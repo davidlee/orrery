@@ -22,7 +22,7 @@ ref   = "SL-009"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/EX-4 and the negative clauses of EX-5 have no real proof"
 detail = """
@@ -47,9 +47,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct: PHASE-03/VA-1 did not name EX-4 or the negative clauses of EX-5. VA-1 now confirms the window struct shape and the two docstrings (EX-4), that nothing in src/ reads window-id, that adopt-window is unchanged and reap-closed-windows is the only remover (EX-5), and the cell.lisp header comment (EX-1). The ledger proof row for PHASE-03/VA-1 adds EX-4."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author): PHASE-03/VA-1 now names the id slot, make-window's two required arguments and the two docstrings (EX-4), and the three negative clauses of EX-5; the ledger proof row for VA-1 proves EX-4. Residue, not contested: VA-1 does not name the nil default that C-68 rests on."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-61: no criterion shows that L1 edits keep the root's id"
 detail = """
@@ -60,7 +65,7 @@ The first claim, that an L1 edit leaves the root's id alone, has no criterion. P
 Fix: add to PHASE-02/EX-8 (or EX-9) that the identity cases include a rule, param, weight, reorder and group edit applied at the root and assert the root's id is unchanged, and link C-61 to PHASE-02/EX-8 as well.
 """
 disposition = "fix-now"
-response = "Correct: no criterion asserted that an L1 edit keeps the root's id (C-61). PHASE-02/EX-8 gains a root group: after each kind of L1 edit in the identity table the root has the id it had before. C-61 is now satisfied by PHASE-02/EX-8 as well as PHASE-03/EX-8."
+response = "Contest accepted: the clause had no proof. PHASE-02/VA-1 now confirms that for each kind of L1 edit in the identity table a case asserts the root has the id it had before (EX-8). PHASE-02/VT-3's expects names the root; no keyword added, because the plan names no root test and a keyword would be invented. C-61's how now covers the first claim. Same class, fixed with it: PHASE-02/VA-1 confirms the generated edits include a no-op and a group-making edit (EX-9 property 3 could pass vacuously); PHASE-03/VA-1 names the nil default of the window id slot (F-1 residue, C-68)."
 
 [[finding.turn]]
 act = "raise"
@@ -72,9 +77,25 @@ role = "responder"
 disposition = "fix-now"
 response = "Correct: no criterion asserted that an L1 edit keeps the root's id (C-61). PHASE-02/EX-8 gains a root group: after each kind of L1 edit in the identity table the root has the id it had before. C-61 is now satisfied by PHASE-02/EX-8 as well as PHASE-03/EX-8."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Fresh reviewer (not the plan's author). The clause landed: PHASE-02/EX-8 now ends with the root group, and C-61 is satisfied by PHASE-02/EX-8. But no proof names it. PHASE-02/VT-3's expects and keywords omit the root; PHASE-02/VA-1 confirms 'each event row of the identity table has a test' and does not mention the root; C-61's how still describes only the edit-tree contract case. The root group can be left out and every PHASE-02 proof still passes: the defect class of F-1. Asked: PHASE-02/VA-1 confirms a root case exists for each kind of L1 edit and asserts the unchanged root id; VT-3's expects names the root; C-61's how covers the first claim."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: the clause had no proof. PHASE-02/VA-1 now confirms that for each kind of L1 edit in the identity table a case asserts the root has the id it had before (EX-8). PHASE-02/VT-3's expects names the root; no keyword added, because the plan names no root test and a keyword would be invented. C-61's how now covers the first claim. Same class, fixed with it: PHASE-02/VA-1 confirms the generated edits include a no-op and a group-making edit (EX-9 property 3 could pass vacuously); PHASE-03/VA-1 names the nil default of the window id slot (F-1 residue, C-68)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer, second round: PHASE-02/VA-1 now confirms a root case for each kind of L1 edit (EX-8), VT-3's expects names the root, and C-61's how covers the first claim. A PHASE-02 proof now fails if the root group is left out. Ids and ledger quotes unchanged; no dangling reference."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Stale ledger notes (C-11, C-55); EX-9 restates property 3 more weakly"
 detail = """
@@ -98,6 +119,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Correct on all three. The stale notes on C-11 and C-55 are cleared. PHASE-02/EX-9 property 3 now states the consequences: zero for a no-op and for an edit that makes no group, one for a group that survives normalise."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fresh reviewer: C-11 and C-55 notes are empty; PHASE-02/EX-9 property 3 now states the independent count as design § Verification does."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

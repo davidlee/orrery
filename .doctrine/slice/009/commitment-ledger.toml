@@ -519,7 +519,7 @@ source = { section = "sec-01", heading = "The cell holds its minter" }
 quote = '''
 `edit-tree` keeps its signature, so its four callers do not change.'''
 satisfied_by = ["PHASE-03/EX-1"]
-how = "edit-tree signature and its four callers do not change"
+how = "edit-tree signature and its callers do not change"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -921,7 +921,7 @@ The root is never collapsed or removed (`normalise`), so no L1 edit changes
 the root's id. An `edit-tree` function may still return a different tree. Its
 root then has its own id, or none and is stamped with a new one.'''
 satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-8"]
-how = "contract case: an edit-tree function returning a different root leaves the cell's root with that root's id or a new one"
+how = "root group in t/tree.lisp: after each kind of L1 edit the root has the id it had before (confirmed by PHASE-02/VA-1); contract case: an edit-tree function returning a different root leaves the cell's root with that root's id or a new one"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -2042,7 +2042,7 @@ quote = '''
 The four callers of `edit-tree` and every L1 edit function keep their
 signatures.'''
 satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-1"]
-how = "every L1 edit function keeps its signature; edit-tree and its four callers do not change"
+how = "every L1 edit function keeps its signature; edit-tree and its callers do not change"
 needs = []
 verdict = "proportionate"
 note = ""
