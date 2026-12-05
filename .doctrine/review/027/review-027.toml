@@ -27,7 +27,7 @@ ref   = "IMP-039"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Focusing the already-focused window should reclaim the keyboard from a layer surface; it sends nothing"
 detail = """
@@ -53,14 +53,27 @@ and passive manages stay silent.
 Severity minor: the user can still dismiss the launcher (focus_none).
 Decide whether this is wanted before fixing.
 """
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. ISS-007: behaviour question, decide before fixing."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. ISS-007: behaviour question, decide before fixing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item captures the finding with current locations."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "focus_window send failure should be retried next manage; sent-focus is written first, so it is not"
 detail = """
@@ -75,14 +88,27 @@ orrery's focus changes. The reason looks copied from the get_seat case.
 Low probability: a send failure here needs a bad proxy, and closed windows
 are reaped before send-focus.
 """
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item captures the finding with current locations."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "bind-global :if-absent should reject unknown values; any non-:error value silently means optional"
 detail = """
@@ -94,14 +120,27 @@ optional with no signal. The `connect` flet (line 65) restates the default
 `(if-absent :error)` to pass it through. Suggest `(ecase if-absent (:error
 ...) ((nil) nil))`, and `&rest` / `apply` in the flet so the default lives once.
 """
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item captures the finding with current locations."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Edited docstrings should be refilled; three run to 99-105 columns"
 detail = """
@@ -112,14 +151,27 @@ Observed: lines were extended in place, not refilled:
 - src/wm/seat.lisp `reap-removed-seats` docstring, line 2 (100 cols).
 - t/headless.lisp, comment of the quiet-after-stop allowlist (99 cols).
 """
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item captures the finding with current locations."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "focus_none handler should use a layer-seat-of helper like its siblings; it inlines the find"
 detail = """
@@ -131,10 +183,23 @@ Observed: `river-layer-shell-seat-v1-focus-none` inlines
 is small. It breaks the file's pattern, and the next handler on this
 interface (focus_exclusive for chrome, say) will duplicate it.
 """
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Routed to backlog 2026-12-05; still live at that date. CHR-014 collects F-2..F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Backlog item captures the finding with current locations."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
