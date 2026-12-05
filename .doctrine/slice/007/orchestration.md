@@ -148,3 +148,9 @@ logs its reason.
   fired (probe: all five tab-label cases show through tab-texts). One Sonnet
   worker (PHASE-09); pi ≈ $0.04. The `(= 13 (length chrome))` carry-over is
   done; t/chrome.lisp's other `(= 13 (length after))` is a different test.
+- C6 done (PHASE-10 yoxksqyq). Gate 3131 → 3144 (+13: oracle and
+  evaluation-error checks), integration 419, style-independence pass;
+  only t/properties.lisp changed. Halt rule not fired (3000-trial run
+  green). Sonnet: drafter→implementer, fresh oracle reviewer; no pi, no
+  Opus. Carry to C7: make-test-wm's discarded default root reads
+  `(first *rules*)` under the rules perturbation (harmless; note it).
