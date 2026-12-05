@@ -52,8 +52,11 @@ fresh-as-of: 2026-12-05 · ready (plan authored, 7 phases; plan reviews RV-042, 
   the rest.
 - RV-040 F-5's control runs at PHASE-07 (EX-3, EX-4): execution of the
   controls and the timing evidence remain for that phase and audit.
-- `src/commands/commands.lisp` carries the user's uncommitted keymap edit;
-  PHASE-02/EN-2 and PHASE-05/EN-2 ask before editing it.
+- `src/commands/commands.lisp` was clean at the end of planning (the user's
+  keymap edit is no longer in the working copy). The plan-wide rule on
+  uncommitted user edits still applies at PHASE-02/EN-2 and PHASE-05/EN-2.
+- SL-009: PHASE-04 landed (vpvozvln); its EX-12 waits on the human check
+  VH-1. PHASE-01/EN-2 needs its phases completed and its code in the parent.
 - Next: `/phase-plan` PHASE-01. Its EN-3 baseline (test, lint, integration,
   perturbation) is not yet recorded.
 - Reconcile-time revisions: the design's "Revisions at reconcile" list.
