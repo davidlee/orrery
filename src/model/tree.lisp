@@ -203,18 +203,6 @@ lapses."
           ((:first :last) policy)
           (:after-focused (if focused (list :after focused) :last))))))
 
-(defun side-rule (side)
-  "The rule of a container made beside a window on SIDE: share-h for :left and
-:right, share-v for :top and :bottom."
-  (ecase side ((:left :right) 'share-h) ((:top :bottom) 'share-v)))
-
-(defun side-ordered (side item anchor)
-  "ITEM and ANCHOR in the order they take in a container made on SIDE of
-ANCHOR: ITEM first for :left and :top."
-  (ecase side
-    ((:left :top) (list item anchor))
-    ((:right :bottom) (list anchor item))))
-
 (defun group-children (children anchor members rule)
   "CHILDREN with their member ANCHOR replaced by a child holding a container of
 RULE over MEMBERS, in order, and the other members of CHILDREN removed. ANCHOR

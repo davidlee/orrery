@@ -94,15 +94,17 @@ ITEM, a container, holds at any depth; nil when there is none."
       (nth-value 1 (most-recent-child (container-children item) positions))
       (values (gethash item positions))))
 
-(defun active-child (container history)
-  "The child of CONTAINER the focus history points at: the one holding the
-first window of HISTORY (most recent first) found inside CONTAINER, else the
-first child; nil when CONTAINER is empty. Visits each window of HISTORY and of
-CONTAINER once."
-  (let ((children (container-children container))
-        (positions (history-positions history)))
+(defun recent-child (children history)
+  "The child of CHILDREN holding the first window of HISTORY (most recent
+first) found among them, at any depth, else the first child; nil when
+CHILDREN is empty."
+  (let ((positions (history-positions history)))
     (or (and positions (most-recent-child children positions))
         (first children))))
+
+(defun active-child (container history)
+  "The child of CONTAINER the focus history points at (see RECENT-CHILD)."
+  (recent-child (container-children container) history))
 
 ;;; Leaf step
 

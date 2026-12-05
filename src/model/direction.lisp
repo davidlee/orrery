@@ -1,8 +1,7 @@
 (in-package #:orrery.model)
 
-;;;; Direction: the default and master-stack direction handlers, entry-anchor,
-;;;; tree-move and directional focus (plan-neighbour). See design § Rules and
-;;;; direction, § Directional move, § Directional focus.
+;;;; Direction: the default and master-stack direction handlers, entry-anchor
+;;;; and tree-move. See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ):
 ;;;; step and beside answer a position or nil ("not in this container"), entry
@@ -12,15 +11,6 @@
 ;;;; tree-move enters one when a step names it.
 
 ;;; Sides and positions
-
-(defun side-order (rule side)
-  "Which neighbour SIDE means in a container of RULE: along its axis, as
-AXIS-STEP says; for a rule with no axis, :next for :right and :bottom and
-:previous for :left and :top."
-  (let ((axis (rule-axis rule)))
-    (if axis
-        (axis-step axis side)
-        (or (axis-step :horizontal side) (axis-step :vertical side)))))
 
 (defun toward (direction anchor)
   "The position next to ANCHOR towards DIRECTION: (:after ANCHOR) for :next,
@@ -44,10 +34,7 @@ child holding the most recently focused window of HISTORY (most recent first),
 else the first child; :last: the last child. Nil when CHILDREN is empty."
   (ecase entry-position
     (:last (first (last children)))
-    (:after-recent
-     (let ((positions (history-positions history)))
-       (or (and positions (most-recent-child children positions))
-           (first children))))))
+    (:after-recent (recent-child children history))))
 
 ;;; Default handlers
 
@@ -167,65 +154,3 @@ or nothing has a place for it; a type error when WINDOW is nil or :root."
                                (climb-beside lineage child side inputs))))
                (and moved (normalise moved))))
         tree)))
-
-;;; Directional focus
-
-(defun side-span (rect side)
-  "The extent of RECT along SIDE's axis as (values near far), signed so that
-towards SIDE is always greater: :right (x, x + width), :left (-(x + width), -x),
-:bottom (y, y + height), :top (-(y + height), -y)."
-  (ecase side
-    (:right (values (rect-x rect) (+ (rect-x rect) (rect-width rect))))
-    (:left (values (- (+ (rect-x rect) (rect-width rect))) (- (rect-x rect))))
-    (:bottom (values (rect-y rect) (+ (rect-y rect) (rect-height rect))))
-    (:top (values (- (+ (rect-y rect) (rect-height rect))) (- (rect-y rect))))))
-
-(defun doubled-centre (rect side)
-  "Twice the coordinate of RECT's centre along SIDE's axis, signed as by
-SIDE-SPAN: an integer when RECT's are, so comparisons need no division."
-  (multiple-value-bind (near far) (side-span rect side)
-    (+ near far)))
-
-(defun beyond-p (rect from side)
-  "True when RECT's centre is strictly past FROM's towards SIDE."
-  (> (doubled-centre rect side) (doubled-centre from side)))
-
-(defun strict-p (rect from side)
-  "True when RECT lies beyond FROM towards SIDE with its near edge at or past
-FROM's far edge."
-  (and (beyond-p rect from side)
-       (>= (side-span rect side) (nth-value 1 (side-span from side)))))
-
-(defun centre-distance-squared (a b)
-  "The squared distance between the doubled centres of rects A and B."
-  (flet ((gap (side) (- (doubled-centre a side) (doubled-centre b side))))
-    (+ (expt (gap :right) 2) (expt (gap :bottom) 2))))
-
-(defun nearest-window (candidates from)
-  "The window of the first of CANDIDATES, (window . rect) pairs, whose rect's
-centre is nearest FROM's; nil when there are none."
-  (let ((best nil) (best-distance nil))
-    (loop for candidate in candidates
-          for distance = (centre-distance-squared (cdr candidate) from)
-          when (or (null best-distance) (< distance best-distance))
-            do (setf best candidate best-distance distance))
-    (car best)))
-
-(defun plan-neighbour (plan window side)
-  "The visible window nearest WINDOW towards SIDE in PLAN, or nil. WINDOW's own
-rect is read even when it is hidden; with no entry the answer is nil. Of the
-other visible entries, those strictly past WINDOW's far edge form the pool, or
-all those whose centre is past WINDOW's when none is (the diagonal fallback).
-The nearest centre wins, a tie going to the earlier entry; no wrap."
-  (let ((me (plan-placement plan window)))
-    (when me
-      (let* ((from (placement-rect me))
-             (beyond (loop for (other . placed) in (plan-windows plan)
-                           when (and (not (eq other window))
-                                     (placement-visible-p placed)
-                                     (beyond-p (placement-rect placed) from side))
-                             collect (cons other (placement-rect placed))))
-             (strict (remove-if-not (lambda (candidate)
-                                      (strict-p (cdr candidate) from side))
-                                    beyond)))
-        (nearest-window (or strict beyond) from)))))

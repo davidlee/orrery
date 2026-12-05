@@ -49,12 +49,3 @@ content) that cuts a reserve from the container's rect, or is nil for none."
       (:step (or (rule-traits-step traits) 'default-step))
       (:beside (or (rule-traits-beside traits) 'default-beside))
       (:entry (or (rule-traits-entry traits) 'default-entry)))))
-
-(defun axis-step (axis side)
-  "Which neighbour SIDE means along AXIS: :previous (:left, :top), :next
-\(:right, :bottom), or nil across AXIS or when AXIS is nil."
-  (ecase side
-    (:left (and (eq axis :horizontal) :previous))
-    (:right (and (eq axis :horizontal) :next))
-    (:top (and (eq axis :vertical) :previous))
-    (:bottom (and (eq axis :vertical) :next))))

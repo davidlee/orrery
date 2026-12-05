@@ -46,7 +46,9 @@ caller-owned memory, and shared memory."))
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
-   #:rule-axis #:rule-handler #:rule-reserve #:axis-step
+   #:rule-axis #:rule-handler #:rule-reserve
+   ;; sides
+   #:axis-step #:side-rule #:side-ordered
    ;; direction handlers, by name
    #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
@@ -56,7 +58,7 @@ caller-owned memory, and shared memory."))
    #:child #:child-item #:child-weight
    #:tree-windows #:tree-container-of #:policy-position
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
-   #:tree-group #:side-rule #:side-ordered
+   #:tree-group
    #:tree-set-rule #:tree-set-param
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
