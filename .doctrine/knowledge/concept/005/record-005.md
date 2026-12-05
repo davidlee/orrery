@@ -2,7 +2,7 @@ From the SL-008 design inquiry (user, 2026-12-05). Elaborates IDE-004's 'design 
 
 A *selection* is a marker on a cell's layout, held outside the tree and naming a window (DEC-023). Every kind has:
 
-- an anchor window;
+- the selection's window (the window it names; "anchor" is a group's anchor in PRD-002);
 - a resolver against the current tree (what the selection stands for now);
 - a validity check made at read time, never by hooks (DEC-019, DEC-058);
 - a policy for a failed check: void (fall back), repair (fall back to a default), or consume (one shot);

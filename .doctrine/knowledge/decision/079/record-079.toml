@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 79
+slug = "terms-selection-seat-selection-selections-window-selection-outline"
+title = "Terms: selection, seat selection, selection's window, selection outline"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "PRD-002 requires new terms for the selection and its drawn marker; 'frame' is reserved and 'anchor' is taken."
+choice = "selection (general), seat selection (SL-008's kind), selection's window, selection outline; style keys :selection-width, :selection-colour."
+alternatives = ["marker for the general mechanism, selection only for the seat kind"]
+rationale = "Selection is the natural general word; 'marker' reads as the drawn thing; terms name concepts, not representations (PRD-002 §3)."
+consequences = ["CPT-005's 'anchor window' reworded to selection's window", "PRD-002 gains four terms at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"
