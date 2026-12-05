@@ -12,10 +12,17 @@
 [:hidden])."
   (plan-from-literal (list :windows entries :style style)))
 
+(defun chrome-of-kind (kind items)
+  "The ITEMS whose key is of KIND, :ring or :bar."
+  (remove-if-not (lambda (item)
+                   (eq kind (chrome-key-kind (chrome-item-key item))))
+                 items))
+
 (defun strips-of (plan &key focused reports)
   "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
 \((window width height) ...) having taken that size."
-  (ring-strips plan (apply #'reported-sizes plan reports) focused))
+  (chrome-of-kind :ring (desired-chrome plan (apply #'reported-sizes plan reports)
+                                        #'title-of focused)))
 
 (defun strip-picture (plan window edge &key focused)
   "The picture of the ring strip of WINDOW at EDGE in PLAN."
@@ -343,16 +350,21 @@ transparent unfocused."
 
 (defun bars-of (plan &key focused (label-of #'title-of))
   "The tab bars of PLAN with FOCUSED focused."
-  (tab-bars plan label-of focused))
+  (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
+                                       focused)))
 
 (defun bar-picture (plan n &key focused)
   "The picture of the Nth tab bar of PLAN."
   (chrome-item-picture (nth n (bars-of plan :focused focused))))
 
-(defun tab-steps (plan &key focused (bar 0))
-  "The picture of the bar BAR of PLAN after its six ring steps (two reserved
-rings: a top run, a left and a right column each): separators, fills, texts."
-  (nthcdr 6 (bar-picture plan bar :focused focused)))
+(defun tab-steps (plan &key focused (bar 0) (label-of #'title-of))
+  "The tab steps of the bar BAR of PLAN: separators, fills, texts, without the
+ring fills. A bar is focused when FOCUSED lies inside its container."
+  (let ((placed (nth bar (placed-bars plan))))
+    (bar-tab-steps placed plan label-of
+                   (member focused (tree-windows
+                                    (container-entry-container
+                                     (placed-bar-entry placed)))))))
 
 (defun tab-texts (plan bar)
   "The strings of the :text steps of the bar BAR of PLAN."
@@ -670,11 +682,10 @@ in COLUMN."
   (let ((plan (barred-plan '(tabbed () a) :area *odd-area*
                                           :style (barred-style :font-size 13))))
     (is (equal '(((:bar 0) (:screen 5 5) 991 22))
-               (chrome-geometry (tab-bars plan (constantly "") nil))))
+               (chrome-geometry (bars-of plan :label-of (constantly "")))))
     (is (equal '((:fill 3 3 985 19 #x00a000ff)
                  (:text "" 9 3 973 19 #x00b000ff "Sans" 13))
-               (nthcdr 6 (chrome-item-picture
-                          (first (tab-bars plan (constantly "") nil))))))))
+               (tab-steps plan :label-of (constantly ""))))))
 
 (test two-tabs-share-the-width-and-the-second-has-a-separator
   ;; w = 985: spans [0 492) and [492 985), offset 3: x 3-495 and 495-988. The
@@ -745,26 +756,23 @@ in COLUMN."
                (tab-steps (barred-plan '(tabbed () a b) :style style))))))
 
 (test tab-labels-name-windows-and-the-active-descendant-of-containers
-  (let* ((style (barred-style))
-         (tree (tree-of '(share-h () a (share-h () b c d) (share-v () e)
-                          (tabbed () (share-h () f g) h) (share-v ()))))
-         (children (container-children tree)))
-    (flet ((labels-for (history)
-             (let ((plan (evaluate tree *wide-area* history style)))
-               (mapcar (lambda (child) (tab-label child plan #'title-of))
-                       children))))
-      ;; a window; a container's first window and the other windows; one
-      ;; window, no suffix; descent through the tabbed's active child
-      ;; (share-h f g); an empty container
-      (is (equal '("title of a" "title of b +2" "title of e" "title of f +2"
-                   "")
-                 (labels-for '())))
-      ;; the history picks the active child at each level: c, then g
-      (is (equal '("title of a" "title of c +2" "title of e" "title of g +2"
-                   "")
-                 (labels-for '(c g))))
-      ;; h is the tabbed's active child
-      (is (equal "title of h +2" (fourth (labels-for '(h))))))))
+  (flet ((labels-for (history)
+           (tab-texts (barred-plan '(tabbed () a (share-h () b c d) (share-v () e)
+                                     (tabbed () (share-h () f g) h)
+                                     (share-v ()))
+                                   :history history)
+                      0)))
+    ;; a window; a container's first window and the other windows; one window,
+    ;; no suffix; descent through the tabbed's active child (share-h f g); an
+    ;; empty container
+    (is (equal '("title of a" "title of b +2" "title of e" "title of f +2" "")
+               (labels-for '())))
+    ;; the history picks the active child at each level: c, then g
+    (is (equal '("title of a" "title of c +2" "title of e" "title of g +2" "")
+               (labels-for '(c g))))
+    ;; h is the tabbed's active child
+    (is (equal '("title of a" "title of b +2" "title of e" "title of h +2" "")
+               (labels-for '(h))))))
 
 ;;; Narrow bars
 
@@ -847,18 +855,15 @@ in COLUMN."
   (let* ((plan (barred-plan *worked-tree*))
          (size-of (reported-sizes plan))
          (chrome (desired-chrome plan size-of #'title-of 'a)))
-    (is (= 13 (length chrome)))
-    (is-chrome (chrome-literal (append (ring-strips plan size-of 'a)
-                                       (tab-bars plan #'title-of 'a)))
-               chrome)
-    (is (every (lambda (item) (eq :ring (first (chrome-item-key item))))
-               (subseq chrome 0 12)))
-    (is (equal '(:bar 0) (chrome-item-key (first (last chrome)))))))
+    (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left) (:ring a :right)
+                 (:ring b :top) (:ring b :bottom) (:ring b :left) (:ring b :right)
+                 (:ring c :top) (:ring c :bottom) (:ring c :left) (:ring c :right)
+                 (:bar 0))
+               (mapcar #'chrome-item-key chrome)))))
 
 (test desired-chrome-of-the-empty-plan-is-nothing
   (let ((size-of (lambda (window) (declare (ignore window)) (values 0 0))))
-    (is (null (desired-chrome (make-plan) size-of #'title-of nil)))
-    (is (null (tab-bars (make-plan) #'title-of nil)))))
+    (is (null (desired-chrome (make-plan) size-of #'title-of nil)))))
 
 (test desired-chrome-reads-the-plans-style-not-the-global-one
   (let* ((plan (barred-plan *worked-tree*))
@@ -1047,10 +1052,7 @@ in COLUMN."
                                                 "renamed"
                                                 (title-of window))))))
     (is (equal '((:bar 0) (:bar 1))
-               (mapcar #'chrome-item-key
-                       (remove :ring before
-                               :key (lambda (item)
-                                      (first (chrome-item-key item)))))))
+               (mapcar #'chrome-item-key (chrome-of-kind :bar before))))
     (is (equal '((:draw (:bar 0)) (:draw (:bar 1)))
                (operation-keys (chrome-operations before after))))))
 

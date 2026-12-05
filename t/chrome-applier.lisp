@@ -552,7 +552,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
     (is (null (wm-unmapped wm)))
     (is (not (fd-open-p (made-fd calls))) "the descriptor was closed")
     (is (contained-p calls) "calls were ~S" calls)
-    (is (warning-names-p calls ":CREATE" (format nil "~S" (first (chrome-item-key item))))
+    (is (warning-names-p calls ":CREATE" (format nil "~S" (chrome-key-kind (chrome-item-key item))))
         "the warning names the operation and key: ~S" (calls-named :warning calls))))
 
 (test create-failing-before-the-commit-destroys-a-ring-strip-then-its-buffer

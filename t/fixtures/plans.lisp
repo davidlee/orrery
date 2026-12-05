@@ -34,9 +34,9 @@
   "ITEMS without the ring strips of the hidden windows of PLAN."
   (remove-if (lambda (item)
                (let ((key (chrome-item-key item)))
-                 (and (eq :ring (first key))
+                 (and (eq :ring (chrome-key-kind key))
                       (not (placement-visible-p
-                            (plan-placement plan (second key)))))))
+                            (plan-placement plan (chrome-key-window key)))))))
              items))
 
 (defun item-position (plan item)

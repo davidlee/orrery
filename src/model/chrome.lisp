@@ -6,10 +6,9 @@
 ;;; Items
 
 (defstruct (chrome-item (:copier nil))
-  "One piece of chrome as a plain value. KEY identifies it across plans: a ring
-strip is (:ring window edge), EDGE one of :top :bottom :left :right; a tab bar
-is (:bar n), the Nth bar returned. ORIGIN is where it sits: (:window window dx
-dy) relative to its window's client, the client being the window as sized by
+  "One piece of chrome as a plain value. KEY identifies it across plans, built
+by RING-KEY or BAR-KEY. ORIGIN is where it sits: (:window window dx dy)
+relative to its window's client, the client being the window as sized by
 the client itself, or (:screen x y). WIDTH and HEIGHT are its planned size.
 PICTURE is the list of its drawing steps in item coordinates, painted in
 order: (:fill x y width height colour), and (:text string x y width height
@@ -20,6 +19,32 @@ vertically and clipped to it. Colours are integers #xRRGGBBAA."
   (width 0 :read-only t)
   (height 0 :read-only t)
   (picture '() :read-only t))
+
+;;; Keys. A key stays a list; read it only through the readers.
+
+(defun ring-key (window edge)
+  "The key of WINDOW's ring strip on EDGE, one of :top :bottom :left :right."
+  (list :ring window edge))
+
+(defun bar-key (n)
+  "The key of the Nth tab bar returned."
+  (list :bar n))
+
+(defun chrome-key-kind (key)
+  "KEY's kind: :ring or :bar."
+  (first key))
+
+(defun chrome-key-window (key)
+  "The window of the ring key KEY."
+  (second key))
+
+(defun chrome-key-edge (key)
+  "The edge of the ring key KEY."
+  (third key))
+
+(defun chrome-key-ordinal (key)
+  "The ordinal N of the bar key KEY."
+  (second key))
 
 ;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
 
@@ -236,7 +261,7 @@ keeps, of the outer band, only the rows from that edge down."
         (loop for edge in '(:top :bottom :left :right)
               for (x y width height) = (strip-rect edge rect total)
               collect (make-chrome-item
-                       :key (list :ring window edge)
+                       :key (ring-key window edge)
                        :origin (list :window window (- x ax) (- y ay))
                        :width width :height height
                        :picture (strip-fills
@@ -245,9 +270,13 @@ keeps, of the outer band, only the rows from that edge down."
                                    (let ((row (- bar-edge y)))
                                      (list 0 row width (- height row)))))))))))
 
-(defun placed-ring-strips (plan size-of focused bars)
-  "The ring strips of every window of PLAN with area, as RING-STRIPS gives
-them, BARS being the placed bars of PLAN."
+(defun ring-strips (plan size-of focused bars)
+  "The ring strips of every window of PLAN with area, hidden or not, as chrome
+items: per window, in plan order, the :top, :bottom, :left and :right strips.
+SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
+is the focused window or nil; BARS are the placed bars of PLAN. The style is
+the plan's. A window whose border box top lies in the outer band below a tab
+bar of a container holding it gives way."
   (let ((style (plan-style plan)))
     (when style
       (loop for (window . placement) in (plan-windows plan)
@@ -256,15 +285,6 @@ them, BARS being the placed bars of PLAN."
                     window rect style (eq window focused) size-of
                     (giving-way-edge window (rect-y (border-box rect style))
                                      bars style))))))
-
-(defun ring-strips (plan size-of focused)
-  "The ring strips of every window of PLAN with area, hidden or not, as chrome
-items: per window, in plan order, the :top, :bottom, :left and :right strips.
-SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
-is the focused window or nil. The style is the plan's. A window whose border
-box top lies in the outer band below a tab bar of a container holding it gives
-way."
-  (placed-ring-strips plan size-of focused (placed-bars plan)))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
 ;;; left and right, outermost first; it has no bottom edge. Its tabs share the
@@ -372,7 +392,7 @@ inside the tab area, the bar inside its rings; a bar with none has no tabs."
                                       (placed-bar-entry bar)))))
     (destructuring-bind (x y width height) (placed-bar-box bar)
       (make-chrome-item
-       :key (list :bar n)
+       :key (bar-key n)
        :origin (list :screen x y)
        :width width :height height
        :picture (append (bar-ring-fills bar (plan-style plan) focused-p)
@@ -405,26 +425,22 @@ when it holds N other windows, or \"\" when it has none."
 
 ;;; Desired chrome
 
-(defun placed-tab-bars (plan label-of focused bars)
-  "The tab bars of PLAN as TAB-BARS gives them, BARS being its placed bars."
+(defun tab-bars (plan label-of focused bars)
+  "The tab bars of PLAN as chrome items keyed by BAR-KEY, in container-entry
+order: one per placed bar in BARS, the visible container entries with a
+reserve with area. LABEL-OF maps a window to its label; FOCUSED is the focused
+window or nil. The style is the plan's."
   (loop for bar in bars
         for n from 0
         collect (bar-item n bar plan label-of focused)))
-
-(defun tab-bars (plan label-of focused)
-  "The tab bars of PLAN as chrome items keyed (:bar n), in container-entry
-order: one per visible container entry with a reserve with area, when the bar
-has area. LABEL-OF maps a window to its label; FOCUSED is the focused window
-or nil. The style is the plan's."
-  (placed-tab-bars plan label-of focused (placed-bars plan)))
 
 (defun desired-chrome (plan size-of label-of focused)
   "The chrome PLAN asks for: its ring strips, then its tab bars. SIZE-OF maps a
 window to the (values width height) its client reports, LABEL-OF to its label;
 FOCUSED is the focused window or nil."
   (let ((bars (placed-bars plan)))
-    (append (placed-ring-strips plan size-of focused bars)
-            (placed-tab-bars plan label-of focused bars))))
+    (append (ring-strips plan size-of focused bars)
+            (tab-bars plan label-of focused bars))))
 
 ;;; Reconcile
 

@@ -928,7 +928,8 @@ first share) and the style's outer band."
           (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
               form area style history defect)
           (when (find :bar chrome :key (lambda (item)
-                                         (first (chrome-item-key item))))
+                                         (chrome-key-kind
+                                          (chrome-item-key item))))
             (incf trials-with-bars)
             (when (window-top-under-bar-p plan #'top-on-seam-p)
               (incf trials-with-giving-way))

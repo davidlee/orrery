@@ -157,10 +157,9 @@ holds, current and retired, released or not: nothing can show them now."
 
 (defun window-chrome-p (chrome-surface window)
   "True when CHROME-SURFACE shows a ring strip of WINDOW."
-  (destructuring-bind (kind &optional owner &rest rest)
-      (chrome-item-key (chrome-surface-item chrome-surface))
-    (declare (ignore rest))
-    (and (eq kind :ring) (eq owner window))))
+  (let ((key (chrome-item-key (chrome-surface-item chrome-surface))))
+    (and (eq :ring (chrome-key-kind key))
+         (eq window (chrome-key-window key)))))
 
 (defun destroy-window-chrome (wm window)
   "Destroy the ring strips of WINDOW, which river closed, live or unmapped,
@@ -231,17 +230,17 @@ decoration's offset from its window, (:screen x y) its node's position."
     (wl-region-destroy region)))
 
 (defun give-chrome-role (wm chrome-surface key)
-  "Give CHROME-SURFACE's wl_surface the role KEY needs: a ring strip (:ring
-window edge) a decoration above its window; a tab bar (:bar n) a shell surface
-with a node and an empty input region. Each object goes into its slot as it
-is made."
+  "Give CHROME-SURFACE's wl_surface the role KEY needs: a ring strip a
+decoration above its window; a tab bar a shell surface with a node and an empty
+input region. Each object goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
-    (ecase (first key)
+    (ecase (chrome-key-kind key)
       (:ring
        (setf (chrome-surface-role chrome-surface)
-             (river-window-v1-get-decoration-above (window-proxy (second key))
-                                                   (make-instance 'river-decoration-v1)
-                                                   surface)))
+             (river-window-v1-get-decoration-above
+              (window-proxy (chrome-key-window key))
+              (make-instance 'river-decoration-v1)
+              surface)))
       (:bar
        (let ((role (river-window-manager-v1-get-shell-surface
                     (wm-manager wm) (make-instance 'river-shell-surface-v1) surface)))
@@ -345,7 +344,8 @@ handler: one that fails, its cleanup included, warns and the next proceeds."
   (loop for (nil . chrome-surface)
           in (sort (loop for key being the hash-keys of (wm-chrome wm)
                            using (hash-value chrome-surface)
-                         when (eq :bar (first key))
-                           collect (cons (second key) chrome-surface))
+                         when (eq :bar (chrome-key-kind key))
+                           collect (cons (chrome-key-ordinal key)
+                                         chrome-surface))
                    #'< :key #'car)
         do (river-node-v1-place-top (chrome-surface-node chrome-surface))))

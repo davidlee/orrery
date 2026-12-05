@@ -829,7 +829,7 @@ disarms it; nil if none."
        (destructuring-bind (&optional name at wanted-operation kind) (fault-kit-armed kit)
          (when (and name operation (eq at point)
                     (member wanted-operation (list nil operation))
-                    (member kind (list nil (first (chrome-item-key item)))))
+                    (member kind (list nil (chrome-key-kind (chrome-item-key item)))))
            (setf (fault-kit-armed kit) nil
                  (fault-kit-unsettled kit) name)
            (push name (fault-kit-fired kit))
