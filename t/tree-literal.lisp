@@ -45,6 +45,26 @@
   "The literal for TREE: the inverse of TREE-OF."
   (item-form tree))
 
+;;; Ids: the tree-of literal has none; STAMPED gives them, ID-FORM shows them
+
+(defun stamped (form &optional (mint (counting-minter)))
+  "The tree of the container FORM with an id from MINT, a new counting minter by
+default, on each container (see STAMP-IDS)."
+  (stamp-ids (tree-of form) mint))
+
+(defun id-form (tree)
+  "The id skeleton of TREE: a container is (ID CHILD-FORM ...), a window is
+itself. Rules, params and weights do not appear."
+  (if (container-p tree)
+      (cons (container-id tree)
+            (mapcar (lambda (child) (id-form (child-item child)))
+                    (container-children tree)))
+      tree))
+
+(defun is-ids (expected tree)
+  "Check that TREE's id skeleton reads as EXPECTED (see ID-FORM)."
+  (is (equal expected (id-form tree))))
+
 (defmacro with-rules (bindings &body body)
   "Bind each variable in BINDINGS to a fresh uninterned rule symbol. A binding
 is (VAR . TRAIT-INITARGS); with initargs the symbol gets those rule traits,

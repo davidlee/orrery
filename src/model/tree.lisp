@@ -8,14 +8,18 @@
 ;;;; See design § The tree and its edits.
 
 (defstruct (container
+            (:copier nil)
             (:constructor container
-                (rule &key ((:params params-argument))
+                (rule &key id
+                        ((:params params-argument))
                         ((:children children-argument))
                  &aux (params (copy-list params-argument))
                       (children (copy-list children-argument)))))
-  "A container: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). The
-constructor copies the lists it is given; the readers return the stored lists,
-which are shared with the tree and must not be modified."
+  "A container: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). ID
+names the container across edits: nil until a cell stamps it. The constructor
+copies the lists it is given; the readers return the stored lists, which are
+shared with the tree and must not be modified."
+  (id nil :read-only t)
   (rule nil :type symbol :read-only t)
   (params nil :type list :read-only t)
   (children nil :type list :read-only t))
@@ -145,19 +149,46 @@ nil."
 window, or nil for a window not in TREE. A type error for nil."
   (first (target-lineage tree target)))
 
+(defun find-container (tree id)
+  "The container of TREE whose id is ID, or nil."
+  (when (container-p tree)
+    (if (equal id (container-id tree))
+        tree
+        (some (lambda (child) (find-container (child-item child) id))
+              (container-children tree)))))
+
 ;;; Rebuilding with sharing
 
-(defun rebuild-container (container &key (rule (container-rule container))
+(defun rebuild-container (container &key (id (container-id container))
+                                      (rule (container-rule container))
                                       (params (container-params container))
                                       (children (container-children container)))
-  "CONTAINER with the given slots replaced."
-  (container rule :params params :children children))
+  "CONTAINER with the given slots replaced; CONTAINER itself when none differs."
+  (if (and (equal id (container-id container))
+           (eq rule (container-rule container))
+           (eq params (container-params container))
+           (eq children (container-children container)))
+      container
+      (container rule :id id :params params :children children)))
 
 (defun replace-children (container children)
   "CONTAINER with CHILDREN; CONTAINER itself when they are its own."
   (if (same-members-p children (container-children container))
       container
       (rebuild-container container :children children)))
+
+(defun stamp-ids (tree mint)
+  "TREE with an id from MINT, a function of no arguments, on each container
+that has none: a container before the containers inside it, in order. TREE
+itself when no container lacks an id."
+  (let ((id (or (container-id tree) (funcall mint)))
+        (children (mapcar (lambda (child)
+                            (let ((item (child-item child)))
+                              (if (container-p item)
+                                  (reitem child (stamp-ids item mint))
+                                  child)))
+                          (container-children tree))))
+    (rebuild-container (replace-children tree children) :id id)))
 
 (defun edit-container (tree target fn)
   "TREE, normalised, with FN (container to container) applied to the container

@@ -1488,3 +1488,142 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
                 form (plan-neighbour plan window side) window side defects))))
       (is (plusp answers) "no generated focus move found a neighbour")
       (is (plusp fallbacks) "no generated focus move was a diagonal fallback"))))
+
+;;; Container ids over random edit sequences (SL-009)
+
+(defun tree-edit-p (edit)
+  "True when APPLY-EDIT takes EDIT: it changes the tree and nothing else (see
+STEP-WM for the kinds that need a WM)."
+  (not (member (first edit) '(:focus :split :adopt :remove))))
+
+(defstruct (id-step (:constructor id-step (edit before edited after minted)))
+  "One edit of a sequence taken on a stamped tree: the EDIT, the stamped tree
+BEFORE it, its unstamped result EDITED, the stamped tree AFTER it, and MINTED,
+how many ids stamping EDITED took."
+  edit before edited after minted)
+
+(defun id-steps (root-form edits)
+  "The tree edits among EDITS taken in turn from ROOT-FORM, stamped by one
+counting minter after the root and after each edit, as a cell stamps: a list of
+ID-STEPs."
+  (let* ((count 0)
+         (base (counting-minter))
+         (mint (lambda () (incf count) (funcall base)))
+         (tree (stamp-ids (tree-of root-form) mint)))
+    (loop for edit in (remove-if-not #'tree-edit-p edits)
+          collect (let ((edited (apply-edit tree edit)))
+                    (setf count 0)
+                    (let ((after (stamp-ids edited mint)))
+                      (prog1 (id-step edit tree edited after count)
+                        (setf tree after)))))))
+
+(defmacro for-all-id-sequences ((steps) &body body)
+  "Run BODY, which makes one check, with STEPS bound to the ID-STEPS of random
+edit sequences; then check that the sequences held some steps."
+  (alexandria:with-gensyms (total root edits)
+    `(let ((,total 0))
+       (for-all-edit-sequences (,root ,edits)
+         (let ((,steps (id-steps ,root ,edits)))
+           (incf ,total (length ,steps))
+           ,@body))
+       (is (plusp ,total) "no generated sequence took a step"))))
+
+(defun tree-ids (tree)
+  "The ids of the containers of TREE, depth first, by a walk of the tree."
+  (mapcar #'container-id (tree-containers tree)))
+
+(defun containers-without-id (tree)
+  "How many containers of TREE have no id, by a walk of the tree."
+  (count nil (tree-ids tree)))
+
+(defun step-edit (step)
+  "The edit of STEP, or nil for no step: a failure message's argument."
+  (and step (id-step-edit step)))
+
+(test ids-are-unique-in-a-tree
+  (with-fixed-random-state
+    (for-all-id-sequences (steps)
+      (let ((step (find-if (lambda (step)
+                             (let ((ids (tree-ids (id-step-after step))))
+                               (/= (length ids)
+                                   (length (remove-duplicates ids :test #'equal)))))
+                           steps)))
+        (is (null step) "an id occurs twice after ~S" (step-edit step))))))
+
+(test every-container-of-a-stamped-tree-has-an-id
+  (with-fixed-random-state
+    (for-all-id-sequences (steps)
+      (let ((step (find-if (lambda (step)
+                             (plusp (containers-without-id (id-step-after step))))
+                           steps)))
+        (is (null step) "a container has no id after ~S" (step-edit step))))))
+
+(test an-edit-mints-one-id-per-container-that-lacked-one
+  (with-fixed-random-state
+    (let ((no-ops 0) (groups 0))
+      (for-all-id-sequences (steps)
+        (let ((step (find-if (lambda (step)
+                               (/= (id-step-minted step)
+                                   (containers-without-id (id-step-edited step))))
+                             steps)))
+          (incf no-ops (count-if (lambda (step)
+                                   (eq (id-step-before step) (id-step-edited step)))
+                                 steps))
+          (incf groups (count 1 steps :key (lambda (step)
+                                             (containers-without-id (id-step-edited step)))))
+          (is (null step) "~S minted ~D ids for ~D containers without one"
+              (step-edit step) (and step (id-step-minted step))
+              (and step (containers-without-id (id-step-edited step))))))
+      (is (plusp no-ops) "no generated edit changed nothing")
+      (is (plusp groups) "no generated edit made a group that survived"))))
+
+(defun holder-edit-p (step)
+  "True when STEP is a rule, param, weight or reorder edit: one that changes no
+container's membership, so a window's holder only changes by a collapse."
+  (member (first (id-step-edit step)) '(:set-rule :set-param :set-weight :swap :promote)))
+
+(defun misplaced-id-window (step)
+  "NIL, or a window of STEP's tree whose holder after the step has another
+container's id: it has neither the id its holder had before, nor is that id gone
+from the tree."
+  (find-if (lambda (window)
+             (let ((was (container-id (tree-container-of (id-step-before step) window)))
+                   (holder (tree-container-of (id-step-after step) window)))
+               (and holder
+                    (not (eql was (container-id holder)))
+                    (find-container (id-step-after step) was))))
+           (tree-windows (id-step-before step))))
+
+(test a-windows-holder-keeps-its-id-or-loses-it-with-the-container
+  (with-fixed-random-state
+    (let ((checked 0))
+      (for-all-id-sequences (steps)
+        (let* ((steps (remove-if-not #'holder-edit-p steps))
+               (step (find-if #'misplaced-id-window steps)))
+          (incf checked (length steps))
+          (is (null step) "after ~S a window's holder has another container's id"
+              (step-edit step))))
+      (is (plusp checked) "no generated sequence had a rule, param, weight or reorder edit"))))
+
+(defun revived-id (steps)
+  "NIL, or the first id that a step of STEPS brings back after it had left the
+tree. Second value: how many ids left the tree."
+  (let ((gone '()))
+    (dolist (step steps)
+      (let* ((now (tree-ids (id-step-after step)))
+             (revived (find-if (lambda (id) (member id gone :test #'equal)) now)))
+        (when revived
+          (return-from revived-id (values revived (length gone))))
+        (setf gone (union gone (set-difference (tree-ids (id-step-before step)) now
+                                               :test #'equal)
+                          :test #'equal))))
+    (values nil (length gone))))
+
+(test an-id-that-has-left-the-tree-does-not-come-back
+  (with-fixed-random-state
+    (let ((departed 0))
+      (for-all-id-sequences (steps)
+        (multiple-value-bind (revived left) (revived-id steps)
+          (incf departed left)
+          (is (null revived) "id ~S came back after it left the tree" revived)))
+      (is (plusp departed) "no generated sequence removed a container"))))

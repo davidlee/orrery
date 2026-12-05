@@ -57,9 +57,11 @@ caller-owned memory, and shared memory."))
    ;; ids
    #:nanoid #:+id-alphabet+ #:make-minter
    ;; tree
-   #:container #:container-rule #:container-params #:container-children
+   #:container #:container-id #:container-rule #:container-params
+   #:container-children
    #:child #:child-item #:child-weight
-   #:tree-windows #:tree-container-of #:policy-position
+   #:tree-windows #:tree-container-of #:find-container #:stamp-ids
+   #:policy-position
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-group

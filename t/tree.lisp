@@ -890,3 +890,239 @@ result literal, or :UNCHANGED for the very tree it was given."
     (dolist (focused '(nil w))
       (is (equal (policy-position policy focused)
                  (policy-position policy focused nil))))))
+
+;;; ids: the helpers
+
+(test id-form-shows-each-container-as-its-id-and-its-children
+  (let* ((inner (container 'inner :id 8 :children (list (child 'b))))
+         (tree (container 'outer :id 7 :children (list (child 'a 3) (child inner)))))
+    (is (equal '(7 a (8 b)) (id-form tree)))
+    (is (equal '(nil a (nil b)) (id-form (tree-of '(outer () (a 3) (inner () b))))))))
+
+(test stamped-gives-every-container-an-id
+  (is-ids '(1 a (2 b) (3 c)) (stamped '(share-h () a (share-v () b) (share-v () c)))))
+
+(test stamped-without-a-minter-starts-a-new-counting-minter
+  (is-ids '(1 a) (stamped '(share-h () a)))
+  (is-ids '(1 a) (stamped '(share-h () a))))
+
+;;; ids: stamp-ids, rebuild-container and find-container
+
+(test stamp-ids-fills-every-empty-id-a-container-before-the-containers-inside-it
+  (is-ids '(1 a (2 b (3 c)) (4 d))
+          (stamped '(share-h () a (share-v () b (overlay () c)) (share-v () d)))))
+
+(test stamp-ids-keeps-an-id-already-present
+  (let* ((mint (counting-minter))
+         (inner (stamped '(share-v () b) mint))
+         (tree (container 'share-h :children (list (child 'a) (child inner)))))
+    (is-ids '(1 b) inner)
+    (is-ids '(2 a (1 b)) (stamp-ids tree mint))))
+
+(test stamp-ids-returns-its-input-by-eq-when-no-id-is-empty
+  (let* ((mint (counting-minter))
+         (tree (stamped '(share-h () a (share-v () b)) mint)))
+    (is (eq tree (stamp-ids tree mint)))
+    (is (= 3 (funcall mint)) "stamping a stamped tree minted an id")))
+
+(test stamp-ids-shares-each-unchanged-subtree-by-eq
+  (let* ((mint (counting-minter))
+         (left (stamped '(share-v () b c) mint))
+         (tree (container 'share-h :children (list (child left)
+                                                    (child (tree-of '(share-v () d e))))))
+         (result (stamp-ids tree mint)))
+    (is-ids '(2 (1 b c) (3 d e)) result)
+    (is (eq left (child-item (first (container-children result)))))))
+
+(test rebuild-container-returns-its-argument-when-no-slot-differs
+  (let ((tree (stamped '(share-h (:k 1) a (share-v () b)))))
+    (is (eq tree (orrery.model::rebuild-container tree)))
+    (is (eq tree (orrery.model::rebuild-container
+                  tree :id (container-id tree) :rule (container-rule tree)
+                       :params (container-params tree)
+                       :children (container-children tree))))))
+
+(test rebuild-container-keeps-the-id-unless-given-another
+  (let ((tree (stamped '(share-h () a))))
+    (is-ids '(1 a) (orrery.model::rebuild-container tree :rule 'share-v))
+    (is-ids '(7 a) (orrery.model::rebuild-container tree :id 7))))
+
+(test find-container-finds-the-root
+  (let ((tree (stamped '(share-h () a (share-v () b (overlay () c))))))
+    (is (eq tree (find-container tree 1)))))
+
+(test find-container-finds-a-nested-container
+  (let ((tree (stamped '(share-h () a (share-v () b (overlay () c))))))
+    (is-tree '(share-v () b (overlay () c)) (find-container tree 2))
+    (is-tree '(overlay () c) (find-container tree 3))))
+
+(test find-container-gives-nil-for-an-unknown-id
+  (is (null (find-container (stamped '(share-h () a (share-v () b))) 99))))
+
+;;; ids: identity across edits (design § Identity across edits)
+
+(defun is-ids-edited (before after edit &optional (form '(share-h () a (share-v () b c) (overlay () d))))
+  "Stamp FORM, which reads (1 a (2 b c) (3 d)) by default, and check its ids read
+BEFORE. Apply EDIT, a function of the tree, and stamp the result with the same
+minter, as a cell does. Check that it is another tree, whose ids read AFTER."
+  (let* ((mint (counting-minter))
+         (tree (stamped form mint))
+         (result (stamp-ids (funcall edit tree) mint)))
+    (is-ids before tree)
+    (is (not (eq tree result)) "the edit changed nothing")
+    (is-ids after result)))
+
+(defun lineage-rule-edit (window rule)
+  "A function of a tree that sets, through EDIT-LINEAGE and CONTAINER-WITH-RULE,
+the rule of the container holding WINDOW to RULE: the selection's route."
+  (lambda (tree)
+    (orrery.model::edit-lineage (rest (lineage tree window))
+                                (lambda (container)
+                                  (container-with-rule container rule)))))
+
+(test the-root-keeps-its-id-through-each-kind-of-l1-edit
+  (let ((tree (stamped '(share-h () a (share-v () b c) d))))
+    (dolist (edit (list (lambda (tree) (tree-set-rule tree :root 'tabbed))
+                        (lambda (tree) (tree-set-param tree :root :k 1))
+                        (lambda (tree) (tree-set-weight tree 'a 2))
+                        (lambda (tree) (tree-swap tree 'a :next))
+                        (lambda (tree) (tree-promote tree 'd))
+                        (lambda (tree) (tree-insert tree 'e :last))
+                        (lambda (tree) (tree-remove-windows tree '(a)))
+                        (lambda (tree) (tree-move tree 'a :right))
+                        (lambda (tree) (tree-move tree 'b :left))
+                        (lambda (tree) (tree-group tree 'a '(a d) 'tabbed))))
+      (is (eql 1 (container-id (funcall edit tree)))))))
+
+;; change a rule or a param
+
+(test tree-set-rule-keeps-the-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lambda (tree) (tree-set-rule tree 'b 'tabbed)))
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lambda (tree) (tree-set-rule tree :root 'tabbed))))
+
+(test container-with-rule-keeps-the-id-through-edit-container
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lambda (tree)
+                   (edit-container tree 'b (lambda (container)
+                                             (container-with-rule container 'tabbed))))))
+
+(test tree-set-param-keeps-the-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lambda (tree) (tree-set-param tree 'd :k 1))))
+
+;; change a weight; reorder children
+
+(test tree-set-weight-keeps-the-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lambda (tree) (tree-set-weight tree 'b 2))))
+
+(test reorder-window-keeps-each-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c b) (3 d))
+                 (lambda (tree)
+                   (orrery.model::reorder-window tree 'c (lambda (children child)
+                                                           (declare (ignore children child))
+                                                           :first)))))
+
+(test tree-swap-keeps-each-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c b) (3 d))
+                 (lambda (tree) (tree-swap tree 'b :next))))
+
+(test tree-promote-keeps-each-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c b) (3 d))
+                 (lambda (tree) (tree-promote tree 'c))))
+
+;; a window enters or leaves a container
+
+(test insert-at-keeps-every-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b e c) (3 d))
+                 (lambda (tree) (tree-insert tree 'e '(:after b))))
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d) e)
+                 (lambda (tree) (tree-insert tree 'e :last))))
+
+(test remove-window-keeps-every-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (2 b c) (3 d))
+                 (lambda (tree) (tree-remove-windows tree '(a))))
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c) (3 d))
+                 (lambda (tree) (orrery.model::remove-window tree 'b))))
+
+(test enter-container-keeps-each-containers-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (2 b c a) (3 d))
+                 (lambda (tree) (tree-move tree 'a :right :entry-policy :last))))
+
+(test vacate-keeps-each-containers-id
+  (is-ids-edited '(1 a (2 b c e) (3 d)) '(1 a b (2 c e) (3 d))
+                 (lambda (tree) (tree-move tree 'b :left))
+                 '(share-h () a (share-v () b c e) (overlay () d))))
+
+;; an edit through the selection
+
+(test edit-lineage-through-the-selection-keeps-the-id
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d))
+                 (lineage-rule-edit 'b 'tabbed)))
+
+;; a group is made
+
+(test tree-group-gives-the-group-the-next-id-and-the-parent-keeps-its-own
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (4 a) (2 b c) (3 d))
+                 (lambda (tree) (tree-group tree 'a '(a) 'tabbed))))
+
+(test insert-beside-gives-the-group-the-next-id-and-the-parent-keeps-its-own
+  (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (4 e a) (2 b c) (3 d))
+                 (lambda (tree) (tree-insert tree 'e '(:beside a :top)))))
+
+;; normalise
+
+(test a-collapsed-container-takes-its-id-with-it-and-the-replacement-keeps-its-own
+  (is-ids-edited '(1 a (2 (3 b c))) '(1 a (3 b c)) #'normalise
+                 '(share-h () a (share-v () (overlay () b c)))))
+
+(test an-emptied-container-takes-its-id-with-it
+  (is-ids-edited '(1 a (2) b) '(1 a b) #'normalise '(share-h () a (share-v ()) b)))
+
+(test a-no-op-mints-nothing-and-returns-the-same-tree-by-eq
+  (let* ((mint (counting-minter))
+         (tree (stamped '(share-h () a (share-v () b c) (overlay () d)) mint)))
+    (dolist (result (list (tree-set-rule tree 'b 'share-v)
+                          (tree-swap tree 'd :next)
+                          (normalise tree)))
+      (is (eq tree result))
+      (is (eq tree (stamp-ids result mint))))
+    (is (= 4 (funcall mint)) "a no-op minted an id")))
+
+;;; ids: a rule change, both outcomes, on both routes
+
+(defparameter *rule-change-form* '(share-h () x (tabbed () a))
+  "A container that a rule change either keeps (to overlay) or collapses (to
+share-v, which is transparent).")
+
+(test a-rule-change-that-keeps-a-container-keeps-its-id
+  (is-ids-edited '(1 x (2 a)) '(1 x (2 a))
+                 (lambda (tree) (tree-set-rule tree 'a 'overlay))
+                 *rule-change-form*))
+
+(test a-rule-change-that-collapses-a-container-drops-its-id
+  (is-ids-edited '(1 x (2 a)) '(1 x a)
+                 (lambda (tree) (tree-set-rule tree 'a 'share-v))
+                 *rule-change-form*))
+
+(test the-selection-route-keeps-the-id-of-a-surviving-container
+  (is-ids-edited '(1 x (2 a)) '(1 x (2 a)) (lineage-rule-edit 'a 'overlay)
+                 *rule-change-form*))
+
+(test the-selection-route-drops-the-id-of-a-collapsed-container
+  (is-ids-edited '(1 x (2 a)) '(1 x a) (lineage-rule-edit 'a 'share-v)
+                 *rule-change-form*))
+
+;;; ids: identity depends on the path taken
+
+(test grouping-all-children-of-a-transparent-non-root-container-gives-a-new-id
+  (is-ids-edited '(1 z (2 a b)) '(1 z (3 a b))
+                 (lambda (tree) (tree-group tree 'a '(a b) 'tabbed))
+                 '(share-h () z (share-v () a b))))
+
+(test tree-set-rule-on-that-container-keeps-its-id
+  (is-ids-edited '(1 z (2 a b)) '(1 z (2 a b))
+                 (lambda (tree) (tree-set-rule tree 'a 'tabbed))
+                 '(share-h () z (share-v () a b))))
