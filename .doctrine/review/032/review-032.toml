@@ -26,6 +26,11 @@ note = """
 Replayed all eight findings against plan repair a2a455e6, the current Lisp call sites, the commitment ledger, notes.md erratum (c), and the recorded design waiver. F-1 and F-3–F-5, F-7–F-8 verified at plan level. F-2 contested on nil hint inputs at the interim representation boundary, reproduced in SBCL. F-6 contested because the newly tracked driver is under the DoctrineTouch import prohibition and no primary-tree handoff is specified. The tab-label and side-symbol keyword controls were checked in memory. No full implementation or integration run was claimed.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verify-only round 5: replayed F-2 and F-6 against e3fcd729c300. The nil-safe interim reads match the prior list behavior, and the tracked driver path is covered by the worker import scope. Both findings verified at plan level; no new findings."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-007"
 
@@ -82,7 +87,7 @@ Verified at plan commit a2a455e6. PHASE-03/EX-5 puts the style at with-orrery fo
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-07 changes hint representation before migrating the live property callers"
 detail = """
@@ -140,6 +145,13 @@ Accepted. A run state starts with a nil hint (adopt clears it at t/properties.li
 Fix (revisions-r5.md item 1): both interim reads become `(first (hint-data hint))`. hint-data is the PHASE-07 fixture that returns nil for nil, so the read keeps FIRST's old nil behaviour and adds no new helper.
 
 The unhinted paths are already exercised. Most generated sequences remove or adopt with no hint, and run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves removes after the hint is spent. PHASE-07/EX-5 (both suites green) therefore fails on an unguarded read. PHASE-07/VA gains one line confirming both sites read through hint-data.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified plan repair e3fcd729c300. PHASE-07/EX-4 and VA-1 explicitly route both interim reads (t/properties.lisp:321 and :1310) through FIRST of HINT-DATA, which returns NIL for NIL. Replayed the old and planned reads in memory in SBCL: absent hints, real targets, and NIL-target hints matched the old target and removal decisions across twelve inputs. C-044/C-045 record the nil-safe interim contract, and PHASE-10/EN-1 still requires EX-4. The phase suite is future execution evidence.
 """
 
 [[finding]]
@@ -261,7 +273,7 @@ PHASE-09/VA-1 now checks tab-label references and the package export separately.
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-11 entry omits the ignored perturbation driver it must run"
 detail = """
@@ -317,6 +329,13 @@ Fix (revisions-r5.md item 2): the driver moves to scripts/perturb-defaults.lisp,
 - slice-007.toml gains a design-target selector for that exact path, so a worker can import it in any execution mode.
 - PHASE-03/EX-7, PHASE-11/EN-2 and EX-3, and C-107/C-108 name the new path.
 - The notes record the invocation, which carries no handoff protocol.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified plan repair e3fcd729c300. PHASE-03/EX-7 and VA-2 produce and run scripts/perturb-defaults.lisp. PHASE-11/EN-2 and EX-3 consume that tracked file and update the policy names before replay; C-107/C-108 agree. Parsed slice-007.toml and confirmed an exact design-target selector. The path bypasses the .doctrine/ prefix refusal in worktree/import.rs and is covered at the selector check. orrery.asd enumerates its scripts components and does not load the driver. Driver creation and invocation remain phase work.
 """
 
 [[finding]]
