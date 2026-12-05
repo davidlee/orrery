@@ -285,44 +285,57 @@ STYLE."
 
 ;;; clamp-transfer
 
-(test minimum-share-defaults-to-one-twentieth
-  (is (eql 1/20 *minimum-share*)))
-
 (test clamp-transfer-passes-a-delta-the-floor-allows
-  (is (eql 1/10 (clamp-transfer 1/2 1/2 1/10)))
-  (is (eql -1/10 (clamp-transfer 1/2 1/2 -1/10))))
+  (with-minimum-share
+    (is (eql 1/10 (clamp-transfer 1/2 1/2 1/10)))
+    (is (eql -1/10 (clamp-transfer 1/2 1/2 -1/10)))))
 
 (test clamp-transfer-of-zero-is-zero
-  (is (eql 0 (clamp-transfer 1/2 1/2 0))))
+  (with-minimum-share
+    (is (eql 0 (clamp-transfer 1/2 1/2 0)))))
 
 (test clamp-transfer-growing-stops-at-the-givers-floor
-  ;; giver 1/4 may lose 1/4 - 1/20 = 1/5
-  (is (eql 1/5 (clamp-transfer 3/4 1/4 1/2))))
+  ;; giver 1/4 may lose what it holds above the floor
+  (with-minimum-share
+    (is (eql (- 1/4 *minimum-share*) (clamp-transfer 3/4 1/4 1/2)))))
 
 (test clamp-transfer-shrinking-stops-at-the-growers-floor
-  ;; grower 3/10 may lose 3/10 - 1/20 = 1/4
-  (is (eql -1/4 (clamp-transfer 3/10 7/10 -1/2))))
+  ;; grower 3/10 may lose what it holds above the floor
+  (with-minimum-share
+    (is (eql (- *minimum-share* 3/10) (clamp-transfer 3/10 7/10 -1/2)))))
 
 (test clamp-transfer-never-shrinks-a-giver-at-or-below-the-floor
-  (is (eql 0 (clamp-transfer 19/20 1/20 1/10)))
-  (is (eql 0 (clamp-transfer 99/100 1/100 1/10))))
+  ;; the giver is at the floor, then below it
+  (with-minimum-share
+    (is (eql 0 (clamp-transfer (- 1 *minimum-share*) *minimum-share* 1/10)))
+    (is (eql 0 (clamp-transfer (- 1 (/ *minimum-share* 2))
+                               (/ *minimum-share* 2) 1/10)))))
 
 (test clamp-transfer-never-shrinks-a-grower-at-or-below-the-floor
-  (is (eql 0 (clamp-transfer 1/20 19/20 -1/10)))
-  (is (eql 0 (clamp-transfer 1/100 99/100 -1/10))))
+  ;; the grower is at the floor, then below it
+  (with-minimum-share
+    (is (eql 0 (clamp-transfer *minimum-share* (- 1 *minimum-share*) -1/10)))
+    (is (eql 0 (clamp-transfer (/ *minimum-share* 2)
+                               (- 1 (/ *minimum-share* 2)) -1/10)))))
 
 (test clamp-transfer-lets-a-side-at-or-below-the-floor-grow
-  (is (eql 1/10 (clamp-transfer 1/20 19/20 1/10)))
-  (is (eql 1/10 (clamp-transfer 1/100 99/100 1/10)))
-  (is (eql -1/10 (clamp-transfer 19/20 1/20 -1/10)))
-  (is (eql -1/10 (clamp-transfer 99/100 1/100 -1/10))))
+  (with-minimum-share
+    (is (eql 1/10 (clamp-transfer *minimum-share* (- 1 *minimum-share*) 1/10)))
+    (is (eql 1/10 (clamp-transfer (/ *minimum-share* 2)
+                                  (- 1 (/ *minimum-share* 2)) 1/10)))
+    (is (eql -1/10 (clamp-transfer (- 1 *minimum-share*) *minimum-share* -1/10)))
+    (is (eql -1/10 (clamp-transfer (- 1 (/ *minimum-share* 2))
+                                   (/ *minimum-share* 2) -1/10)))))
 
 (test clamp-transfer-follows-minimum-share
-  ;; giver 1/5: default floor 1/20 leaves 3/20, floor 1/10 leaves 1/10
-  (is (eql 3/20 (clamp-transfer 4/5 1/5 1/2)))
-  (let ((*minimum-share* 1/10))
-    (is (eql 1/10 (clamp-transfer 4/5 1/5 1/2)))
-    (is (eql -1/10 (clamp-transfer 1/5 4/5 -1/2)))))
+  ;; giver 1/5: the floor bound above leaves 1/5 - floor, and the floor bound
+  ;; here, half of it, leaves more
+  (with-minimum-share
+    (is (eql (- 1/5 *minimum-share*) (clamp-transfer 4/5 1/5 1/2)))
+    (is (eql (- *minimum-share* 1/5) (clamp-transfer 1/5 4/5 -1/2)))
+    (let ((*minimum-share* (/ *minimum-share* 2)))
+      (is (eql (- 1/5 *minimum-share*) (clamp-transfer 4/5 1/5 1/2)))
+      (is (eql (- *minimum-share* 1/5) (clamp-transfer 1/5 4/5 -1/2))))))
 
 ;;; trade-weight
 
@@ -437,11 +450,12 @@ indices into them."
 
 (test edge-move-steps-the-same-share-on-every-press
   ;; b's share: 1/3, then 13/30, then 16/30; each press moves it by delta
-  (let* ((tree0 (tree-of '(share-h () a b c)))
-         (tree1 (tree-move-edge tree0 'b :right 1/10))
-         (tree2 (tree-move-edge tree1 'b :right 1/10)))
-    (is (eql 1/10 (- (child-share tree1 'b) (child-share tree0 'b))))
-    (is (eql 1/10 (- (child-share tree2 'b) (child-share tree1 'b))))))
+  (with-minimum-share
+    (let* ((tree0 (tree-of '(share-h () a b c)))
+           (tree1 (tree-move-edge tree0 'b :right 1/10))
+           (tree2 (tree-move-edge tree1 'b :right 1/10)))
+      (is (eql 1/10 (- (child-share tree1 'b) (child-share tree0 'b))))
+      (is (eql 1/10 (- (child-share tree2 'b) (child-share tree1 'b)))))))
 
 ;;; master-stack-move-edge: the divider
 
@@ -465,48 +479,69 @@ indices into them."
   (is (equal '(master-stack (:ratio 3/5) m a b)
              (move-edge-form '(master-stack () m a b) 'a :left -1/10))))
 
+(defun divider-form (ratio)
+  "A master-stack tree literal of a master m and one stack window a whose
+divider ratio is RATIO."
+  (list 'master-stack (list :ratio ratio) 'm 'a))
+
 (test master-stack-divider-clamps-the-giver-at-the-floor
-  ;; ratio 3/5, stack 2/5 may lose 2/5 - 1/20 = 7/20: 3/5 + 7/20 = 19/20
-  (is (equal '(master-stack (:ratio 19/20) m a)
-             (move-edge-form '(master-stack (:ratio 3/5) m a) 'm :right 1/2)))
-  ;; ratio 2/5, master may lose 7/20: 2/5 - 7/20 = 1/20
-  (is (equal '(master-stack (:ratio 1/20) m a)
-             (move-edge-form '(master-stack (:ratio 2/5) m a) 'a :left 1/2))))
+  ;; the stack may lose only what it holds above the floor: the master takes
+  ;; the rest
+  (with-minimum-share
+    (is (equal `(master-stack (:ratio ,(- 1 *minimum-share*)) m a)
+               (move-edge-form '(master-stack (:ratio 3/5) m a) 'm :right 1/2)))
+    ;; the master may lose only what it holds above the floor: it keeps the floor
+    (is (equal `(master-stack (:ratio ,*minimum-share*) m a)
+               (move-edge-form '(master-stack (:ratio 2/5) m a) 'a :left 1/2)))))
 
 (test master-stack-divider-clamps-the-shrinking-grower-at-the-floor
-  ;; master 3/5 may lose 3/5 - 1/20 = 11/20: 3/5 - 11/20 = 1/20
-  (is (equal '(master-stack (:ratio 1/20) m a)
-             (move-edge-form '(master-stack (:ratio 3/5) m a) 'm :right -1))))
+  ;; the master may lose only down to the floor
+  (with-minimum-share
+    (is (equal `(master-stack (:ratio ,*minimum-share*) m a)
+               (move-edge-form '(master-stack (:ratio 3/5) m a) 'm :right -1)))))
 
 (test master-stack-divider-clamps-the-stack-shrinking-at-the-floor
-  ;; stack 2/5 may lose 7/20: ratio 3/5 + 7/20 = 19/20
-  (is (equal '(master-stack (:ratio 19/20) m a)
-             (move-edge-form '(master-stack (:ratio 3/5) m a) 'a :left -1))))
+  ;; the stack may lose only down to the floor, leaving the master the rest
+  (with-minimum-share
+    (is (equal `(master-stack (:ratio ,(- 1 *minimum-share*)) m a)
+               (move-edge-form '(master-stack (:ratio 3/5) m a) 'a :left -1)))))
 
 (test master-stack-ratio-below-the-floor-cannot-shrink-the-master
-  (is-edge-move-noop '(master-stack (:ratio 1/100) m a) 'm :right -1/10)
-  (is-edge-move-noop '(master-stack (:ratio 1/100) m a) 'a :left 1/10))
+  (with-minimum-share
+    (let ((form (divider-form (/ *minimum-share* 10))))
+      (is-edge-move-noop form 'm :right -1/10)
+      (is-edge-move-noop form 'a :left 1/10))))
 
 (test master-stack-ratio-below-the-floor-can-grow-the-master
-  (is (equal '(master-stack (:ratio 11/100) m a)
-             (move-edge-form '(master-stack (:ratio 1/100) m a) 'm :right 1/10)))
-  (is (equal '(master-stack (:ratio 11/100) m a)
-             (move-edge-form '(master-stack (:ratio 1/100) m a) 'a :left -1/10))))
+  (with-minimum-share
+    (let* ((ratio (/ *minimum-share* 10))
+           (form (divider-form ratio)))
+      (is (equal `(master-stack (:ratio ,(+ ratio 1/10)) m a)
+                 (move-edge-form form 'm :right 1/10)))
+      (is (equal `(master-stack (:ratio ,(+ ratio 1/10)) m a)
+                 (move-edge-form form 'a :left -1/10))))))
 
 (test master-stack-ratio-below-the-floor-grows-the-master-to-the-stacks-floor
-  ;; stack 99/100 may lose 99/100 - 1/20 = 47/50: 1/100 + 47/50 = 19/20
-  (is (equal '(master-stack (:ratio 19/20) m a)
-             (move-edge-form '(master-stack (:ratio 1/100) m a) 'm :right 1))))
+  ;; the stack may lose only down to the floor, leaving the master the rest
+  (with-minimum-share
+    (is (equal `(master-stack (:ratio ,(- 1 *minimum-share*)) m a)
+               (move-edge-form (divider-form (/ *minimum-share* 10))
+                               'm :right 1)))))
 
 (test master-stack-ratio-above-the-floor-complement-cannot-grow-the-master
-  (is-edge-move-noop '(master-stack (:ratio 99/100) m a) 'm :right 1/10)
-  (is-edge-move-noop '(master-stack (:ratio 99/100) m a) 'a :left -1/10))
+  (with-minimum-share
+    (let ((form (divider-form (- 1 (/ *minimum-share* 10)))))
+      (is-edge-move-noop form 'm :right 1/10)
+      (is-edge-move-noop form 'a :left -1/10))))
 
 (test master-stack-ratio-above-the-floor-complement-can-shrink-the-master
-  (is (equal '(master-stack (:ratio 89/100) m a)
-             (move-edge-form '(master-stack (:ratio 99/100) m a) 'm :right -1/10)))
-  (is (equal '(master-stack (:ratio 89/100) m a)
-             (move-edge-form '(master-stack (:ratio 99/100) m a) 'a :left 1/10))))
+  (with-minimum-share
+    (let* ((ratio (- 1 (/ *minimum-share* 10)))
+           (form (divider-form ratio)))
+      (is (equal `(master-stack (:ratio ,(- ratio 1/10)) m a)
+                 (move-edge-form form 'm :right -1/10)))
+      (is (equal `(master-stack (:ratio ,(- ratio 1/10)) m a)
+                 (move-edge-form form 'a :left 1/10))))))
 
 ;;; master-stack-move-edge: the stack
 

@@ -15,16 +15,9 @@
 (def-suite :integration)
 
 (defun run-suite (suite)
-  "Run SUITE with *STYLE* set to the zero style; signal an error when any check
-fails, so scripts exit non-zero. *STYLE* is set globally, not bound: the WM
-thread reads it, and a binding is invisible there. The previous value comes
-back when the run ends."
-  (let ((previous *style*))
-    (setf *style* (make-style))
-    (unwind-protect
-         (unless (run! suite)
-           (error "Test suite ~S failed." suite))
-      (setf *style* previous))))
+  "Run SUITE; signal an error when any check fails, so scripts exit non-zero."
+  (unless (run! suite)
+    (error "Test suite ~S failed." suite)))
 
 (defvar *test-keymap* (empty-keymap)
   "A keymap variable for unit tests: a mode target or a bound root. Tests set

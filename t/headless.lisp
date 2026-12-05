@@ -48,9 +48,11 @@ IS-TRUE's."
 (defmacro with-headless-river ((display) &body body)
   `(call-with-headless-river (lambda (,display) ,@body)))
 
-(defmacro with-orrery ((display) &body body)
-  "Run BODY with orrery managing DISPLAY."
-  `(progn
+(defmacro with-orrery ((display &key (style '(make-style))) &body body)
+  "Run BODY with orrery managing DISPLAY, under STYLE (default: the zero style)
+as the global *STYLE* for the whole run, start to stop."
+  `(with-saved-values (*style*)
+     (setf *style* ,style)
      (start :display ,display)
      (unwind-protect (progn ,@body)
        (stop))))
@@ -81,21 +83,24 @@ temporary directory, deleted afterwards."
 WITH-ORRERY runs to keep recording windows' files across a restart."
   `(call-with-session-directory (lambda () ,@body)))
 
-(defun call-with-session (function)
+(defun call-with-session (function &key (style (make-style)))
   "Call FUNCTION with the display name of a fresh headless river that orrery
-manages, and a fresh temporary *SESSION-DIRECTORY*, deleted afterwards: the
-river, orrery and directory parts, nested."
+manages under STYLE (see WITH-ORRERY), and a fresh temporary
+*SESSION-DIRECTORY*, deleted afterwards: the river, orrery and directory
+parts, nested."
   (with-headless-river (display)
-    (with-orrery (display)
+    (with-orrery (display :style style)
       (with-session-directory (funcall function display)))))
 
-(defmacro with-session ((&optional display) &body body)
+(defmacro with-session ((&optional display (style '(make-style))) &body body)
   "Run BODY as CALL-WITH-SESSION describes, with DISPLAY, when given, bound to
-the display name."
+the display name, under STYLE. (An &optional pair, not &key: SBCL warns of
+both in one lambda list.)"
   (let ((variable (or display (gensym "DISPLAY"))))
     `(call-with-session (lambda (,variable)
                           ,@(unless display `((declare (ignore ,variable))))
-                          ,@body))))
+                          ,@body)
+                        :style ,style)))
 
 (defmacro in-wm (&body body)
   "Run BODY on the WM thread, inside a manage sequence."

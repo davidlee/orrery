@@ -713,21 +713,19 @@ and the requests of every interface the WM thread could send between an
 emit's requests, so \"straight after\" means what it says), once the four
 windows have their planned sizes and the tree is a tabbed container holding b
 and a nested container of c and d, beside a, with b focused."
-  (with-saved-style
-    (setf *style* (chrome-test-style))
-    (with-session ()
-      (with-observer
-        (with-release-observer
-          (call-with-request-observer
-           *render-side-interfaces*
-           (lambda ()
-             (spawn-windows 4)
-             (await-plan-sizes)
-             (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
-               (in-wm-settled
-                 (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
-                 (focus-window (current-seat) (leaf 'b leaves)))
-               (funcall function leaves)))))))))
+  (with-session (nil (chrome-test-style))
+    (with-observer
+      (with-release-observer
+        (call-with-request-observer
+         *render-side-interfaces*
+         (lambda ()
+           (spawn-windows 4)
+           (await-plan-sizes)
+           (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
+             (in-wm-settled
+               (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
+               (focus-window (current-seat) (leaf 'b leaves)))
+             (funcall function leaves))))))))
 
 (defmacro with-chrome-session ((leaves) &body body)
   "Run BODY with LEAVES bound as CALL-WITH-CHROME-SESSION describes."

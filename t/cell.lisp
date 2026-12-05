@@ -16,13 +16,14 @@
 ;;; Defaults
 
 (test cell-defaults
-  (let ((cell (make-cell)))
-    (is-tree '(master-stack ()) (cell-tree cell))
+  "A new cell's root takes the first of the rules, which the test binds to a
+list led by a rule other than master-stack; its plan starts empty."
+  (let* ((*rules* '(share-v share-h overlay tabbed master-stack))
+         (cell (make-cell)))
+    (is-tree '(share-v ()) (cell-tree cell))
     (is (null (plan-windows (cell-plan cell))))
     (is (null (plan-containers (cell-plan cell))))
-    (is (null (plan-style (cell-plan cell)))))
-  (is (equal '(master-stack share-h share-v overlay tabbed) *rules*))
-  (is (eq :after-focused *new-window-position*)))
+    (is (null (plan-style (cell-plan cell))))))
 
 ;;; The insertion hint
 
@@ -216,15 +217,20 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
 
 (defun split-wm (form focus split)
   "A WM whose cell holds the tree FORM and whose one seat focuses FOCUS, after
-the command SPLIT (split-down, say) has run."
-  (let ((wm (make-test-wm :tree form :focus (list focus))))
+the command SPLIT (split-down, say) has run. *NEW-WINDOW-POSITION* is bound to
+:AFTER-FOCUSED, as ADOPT-INTO binds its policy, so the test supplies the
+placement the adopts below read."
+  (let ((*new-window-position* :after-focused)
+        (wm (make-test-wm :tree form :focus (list focus))))
     (run-command wm split)
     wm))
 
 (defun form-after-adopting (wm window)
-  "Adopt WINDOW into WM as a new window; return the literal for the cell's tree."
-  (adopt-window wm window)
-  (cell-form wm))
+  "Adopt WINDOW into WM as a new window under the placement policy ADOPT-INTO
+binds; return the literal for the cell's tree."
+  (let ((*new-window-position* :after-focused))
+    (adopt-window wm window)
+    (cell-form wm)))
 
 (test an-unused-hint-lapses-at-the-next-adopt
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
@@ -443,32 +449,28 @@ the cell."
       (is (equal '(c) history) "a removed first seat did not yield the primary seat to the second"))))
 
 (test plan-inputs-answer-the-current-style
-  ;; the one test that touches *style*: it sets a style of its own and puts the
-  ;; previous value back, and never reads the default
   (let ((wm (make-test-wm :area '(0 0 800 600)))
-        (mine (test-style :inner-gap 3))
-        (previous *style*))
-    (unwind-protect
-         (progn
-           (setf *style* mine)
-           (is (eq mine (nth-value 2 (plan-inputs wm)))))
-      (setf *style* previous))))
+        (mine (test-style :inner-gap 3)))
+    (with-saved-style
+      (setf *style* mine)
+      (is (eq mine (nth-value 2 (plan-inputs wm)))))))
 
 (test fresh-plan-evaluates-the-cell-and-stores-nothing
-  (let* ((stale (stale-plan))
-         (wm (make-test-wm :tree '(share-h () a b) :plan stale
-                           :area '(0 0 100 50)))
-         (cell (current-cell wm)))
-    (is-plan '((a 0 0 50 50) (b 50 0 50 50)) (fresh-plan wm))
-    (is (eq stale (cell-plan cell)) "fresh-plan stored a plan")
-    (edit-tree cell (lambda (tree)
-                      (declare (ignore tree))
-                      (tree-of '(share-h () a b c d))))
-    (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-             (fresh-plan wm) "fresh-plan did not see the tree edit")
-    (is (eq stale (cell-plan cell)))
-    (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
-             (run-command wm #'fresh-plan) "fresh-plan did not default to *wm*")))
+  (with-zero-style
+    (let* ((stale (stale-plan))
+           (wm (make-test-wm :tree '(share-h () a b) :plan stale
+                             :area '(0 0 100 50)))
+           (cell (current-cell wm)))
+      (is-plan '((a 0 0 50 50) (b 50 0 50 50)) (fresh-plan wm))
+      (is (eq stale (cell-plan cell)) "fresh-plan stored a plan")
+      (edit-tree cell (lambda (tree)
+                        (declare (ignore tree))
+                        (tree-of '(share-h () a b c d))))
+      (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+               (fresh-plan wm) "fresh-plan did not see the tree edit")
+      (is (eq stale (cell-plan cell)))
+      (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
+               (run-command wm #'fresh-plan) "fresh-plan did not default to *wm*"))))
 
 (test fresh-plan-off-the-wm-thread-names-call-in-wm
   (let ((text (error-text #'fresh-plan (wm-on-another-thread))))
@@ -566,29 +568,30 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
     window))
 
 (test render-sends-each-operation
-  ;; An 800x600 output at (100 50). W2 is smaller on both axes, so render
-  ;; centres it: (100 + 200, 50 + 150).
-  (let* ((w1 (sized-window :w1 :w1-node 800 600))
-         (w2 (sized-window :w2 :w2-node 400 300))
-         (w3 (sized-window :w3 :w3-node 800 300))
-         (wm (make-test-wm :tree (list 'overlay nil w1 w2 w3)
-                           :focus (list w1)
-                           :area '(100 50 800 600)))
-         (proposals '((:propose-dimensions :w1 800 600)
-                      (:propose-dimensions :w2 800 600)
-                      (:propose-dimensions :w3 800 600))))
-    (is (equal (append proposals
-                       '((:show :w1) (:set-position :w1-node 100 50)
-                         (:hide :w2) (:hide :w3)
-                         (:place-top :w1-node)))
-               (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
-    (focus-window (first (wm-seats wm)) w2)
-    (is (equal (append proposals
-                       '((:hide :w1)
-                         (:show :w2) (:set-position :w2-node 300 200)
-                         (:hide :w3)
-                         (:place-top :w2-node)))
-               (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))))
+  (with-zero-style
+    ;; An 800x600 output at (100 50). W2 is smaller on both axes, so render
+    ;; centres it: (100 + 200, 50 + 150).
+    (let* ((w1 (sized-window :w1 :w1-node 800 600))
+           (w2 (sized-window :w2 :w2-node 400 300))
+           (w3 (sized-window :w3 :w3-node 800 300))
+           (wm (make-test-wm :tree (list 'overlay nil w1 w2 w3)
+                             :focus (list w1)
+                             :area '(100 50 800 600)))
+           (proposals '((:propose-dimensions :w1 800 600)
+                        (:propose-dimensions :w2 800 600)
+                        (:propose-dimensions :w3 800 600))))
+      (is (equal (append proposals
+                         '((:show :w1) (:set-position :w1-node 100 50)
+                           (:hide :w2) (:hide :w3)
+                           (:place-top :w1-node)))
+                 (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
+      (focus-window (first (wm-seats wm)) w2)
+      (is (equal (append proposals
+                         '((:hide :w1)
+                           (:show :w2) (:set-position :w2-node 300 200)
+                           (:hide :w3)
+                           (:place-top :w2-node)))
+                 (requests-sent *render-requests* (lambda () (arrange wm) (render wm))))))))
 
 (test adopt-new-windows-sends-use-ssd-once-beside-set-tiled
   (let* ((a (make-window :a-proxy :a-node))

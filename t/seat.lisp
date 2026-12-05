@@ -681,38 +681,40 @@ seat is back at root with the previous window stored first."
 ;;; its history with the candidate raised, and the plan follows the primary seat.
 
 (test preview-while-pending
-  (with-test-cancel-keys
-    (let* ((*test-keymap* (test-keymap))
-           (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)))
-           (seat (first (wm-seats wm))))
-      ;; the stored history (a b) shows a; guards the fixture
-      (is (equal '(a b) (seat-focus-history seat)))
-      (is (fresh-visible-p wm 'a))
-      (is (not (fresh-visible-p wm 'b)))
-      ;; a pending switch makes b the candidate: focus and the fresh plan follow
-      (setf (seat-keymap seat) '*test-keymap*
-            (seat-switch seat) (start-switch (seat-focus-history seat)))
-      (is (eq 'b (seat-focus seat)))
-      (is (placement-visible-p (plan-placement (fresh-plan wm) 'b)))
-      (is (not (fresh-visible-p wm 'a)))
-      ;; leaving without a commit restores the stored history, which never changed
-      (leave-mode seat)
-      (is (equal '(a b) (seat-focus-history seat)))
-      (is (fresh-visible-p wm 'a)))))
+  (with-zero-style
+    (with-test-cancel-keys
+      (let* ((*test-keymap* (test-keymap))
+             (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)))
+             (seat (first (wm-seats wm))))
+        ;; the stored history (a b) shows a; guards the fixture
+        (is (equal '(a b) (seat-focus-history seat)))
+        (is (fresh-visible-p wm 'a))
+        (is (not (fresh-visible-p wm 'b)))
+        ;; a pending switch makes b the candidate: focus and the fresh plan follow
+        (setf (seat-keymap seat) '*test-keymap*
+              (seat-switch seat) (start-switch (seat-focus-history seat)))
+        (is (eq 'b (seat-focus seat)))
+        (is (placement-visible-p (plan-placement (fresh-plan wm) 'b)))
+        (is (not (fresh-visible-p wm 'a)))
+        ;; leaving without a commit restores the stored history, which never changed
+        (leave-mode seat)
+        (is (equal '(a b) (seat-focus-history seat)))
+        (is (fresh-visible-p wm 'a))))))
 
 (test secondary-seat-preview-moves-focus-only
-  (with-test-cancel-keys
-    (let* ((*test-keymap* (test-keymap))
-           (primary (make-focused-seat :primary 'a 'b))
-           (secondary (make-focused-seat :secondary 'a 'b))
-           (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50)
-                             :seats (list primary secondary))))
-      (setf (seat-keymap secondary) '*test-keymap*
-            (seat-switch secondary) (start-switch (seat-focus-history secondary)))
-      (is (eq 'b (seat-focus secondary)))
-      (is (eq 'a (seat-focus primary)))
-      (is (fresh-visible-p wm 'a) "a secondary seat's preview moved the plan")
-      (is (not (fresh-visible-p wm 'b))))))
+  (with-zero-style
+    (with-test-cancel-keys
+      (let* ((*test-keymap* (test-keymap))
+             (primary (make-focused-seat :primary 'a 'b))
+             (secondary (make-focused-seat :secondary 'a 'b))
+             (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50)
+                               :seats (list primary secondary))))
+        (setf (seat-keymap secondary) '*test-keymap*
+              (seat-switch secondary) (start-switch (seat-focus-history secondary)))
+        (is (eq 'b (seat-focus secondary)))
+        (is (eq 'a (seat-focus primary)))
+        (is (fresh-visible-p wm 'a) "a secondary seat's preview moved the plan")
+        (is (not (fresh-visible-p wm 'b)))))))
 
 ;;; The bindings-seat: made, watched and armed by RECONCILE-XKB-SEATS, destroyed in
 ;;; REAP-REMOVED-SEATS. Every test below records every request it sends. A seat's

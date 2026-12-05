@@ -15,3 +15,10 @@ them all.")
     (share-v :top :bottom :left :right))
   "Each share rule, the edges before and after a window along its axis, and
 the two edges across it.")
+
+(defmacro with-minimum-share (&body body)
+  "Run BODY with *MINIMUM-SHARE* bound to the tests' own floor, 1/10. Edge-move
+tests read it back through *MINIMUM-SHARE* to say what the floor leaves, so no
+expectation is written down from the shipped floor."
+  `(let ((*minimum-share* 1/10))
+     ,@body))

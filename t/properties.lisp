@@ -1141,12 +1141,13 @@ to depth 2, none empty, and an edge move of one of its windows."
               (random-delta))))))
 
 (test edge-move-climbs
-  (with-fixed-random-state
-    (dolist (generator (list (gen-edge-move) (gen-nested-edge-move)))
-      (for-all (((form window edge delta) generator))
-        (let ((defect (edge-move-defect form window edge delta)))
-          (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
-              edge window delta form defect))))))
+  (with-minimum-share
+    (with-fixed-random-state
+      (dolist (generator (list (gen-edge-move) (gen-nested-edge-move)))
+        (for-all (((form window edge delta) generator))
+          (let ((defect (edge-move-defect form window edge delta)))
+            (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
+                edge window delta form defect)))))))
 
 (test edge-move-generator-reaches-an-ancestor
   ;; guards the property against passing for want of climbs: some random move

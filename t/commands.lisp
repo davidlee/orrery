@@ -105,33 +105,41 @@ changes nothing may still rebuild the tree."
 
 ;;; cycle-rule, set-rule
 
+(defparameter *cycle-rules* '(master-stack share-h share-v overlay tabbed)
+  "The rule order the cycle-rule and cycle-root-rule tests bind to *RULES*: a
+test that cycles a rule supplies the order it steps through.")
+
 (test cycle-rule-steps-through-the-rules-and-wraps
-  (is (equal '(share-h () a b) (form-after '(master-stack () a b) 'a #'cycle-rule)))
-  (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
-  (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))
-  (is (equal '(tabbed () a b) (form-after '(overlay () a b) 'a #'cycle-rule)))
-  (is (equal '(master-stack () a b) (form-after '(tabbed () a b) 'a #'cycle-rule))))
+  (let ((*rules* *cycle-rules*))
+    (is (equal '(share-h () a b) (form-after '(master-stack () a b) 'a #'cycle-rule)))
+    (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
+    (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))
+    (is (equal '(tabbed () a b) (form-after '(overlay () a b) 'a #'cycle-rule)))
+    (is (equal '(master-stack () a b) (form-after '(tabbed () a b) 'a #'cycle-rule)))))
 
 (test cycle-rule-from-an-unlisted-rule-goes-to-the-first
-  (with-rules ((unlisted))
-    (is (eq 'master-stack
-            (first (form-after (list unlisted nil 'a 'b) 'a #'cycle-rule)))))
-  ;; the list it steps through is *rules*
-  (let ((*rules* '(share-v overlay)))
-    (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
-    (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule)))))
+  (let ((*rules* *cycle-rules*))
+    (with-rules ((unlisted))
+      (is (eq 'master-stack
+              (first (form-after (list unlisted nil 'a 'b) 'a #'cycle-rule)))))
+    ;; the list it steps through is *rules*
+    (let ((*rules* '(share-v overlay)))
+      (is (equal '(share-v () a b) (form-after '(share-h () a b) 'a #'cycle-rule)))
+      (is (equal '(overlay () a b) (form-after '(share-v () a b) 'a #'cycle-rule))))))
 
 (test cycle-rule-acts-on-the-container-holding-the-focus
-  (is (equal '(master-stack () a (overlay () b c))
-             (form-after '(master-stack () a (share-v () b c)) 'b #'cycle-rule)))
-  (is (equal '(share-h () a (share-v () b c))
-             (form-after '(master-stack () a (share-v () b c)) 'a #'cycle-rule))))
+  (let ((*rules* *cycle-rules*))
+    (is (equal '(master-stack () a (overlay () b c))
+               (form-after '(master-stack () a (share-v () b c)) 'b #'cycle-rule)))
+    (is (equal '(share-h () a (share-v () b c))
+               (form-after '(master-stack () a (share-v () b c)) 'a #'cycle-rule)))))
 
 (test cycle-rule-without-focus-acts-on-the-root
-  (dolist (focus '(nil :no-seat))
-    (is (equal '(share-h () a (share-v () b c))
-               (form-after '(master-stack () a (share-v () b c)) focus
-                           #'cycle-rule)))))
+  (let ((*rules* *cycle-rules*))
+    (dolist (focus '(nil :no-seat))
+      (is (equal '(share-h () a (share-v () b c))
+                 (form-after '(master-stack () a (share-v () b c)) focus
+                             #'cycle-rule))))))
 
 (test set-rule-acts-on-the-container-holding-the-focus
   (is (equal '(master-stack () a (overlay () b c))
@@ -150,7 +158,8 @@ changes nothing may still rebuild the tree."
 ;;; An explicit target, and a focus outside the tree (D7)
 
 (test set-rule-and-cycle-rule-take-an-explicit-target
-  (let ((form '(master-stack () a (share-v () b c))))
+  (let ((*rules* *cycle-rules*)
+        (form '(master-stack () a (share-v () b c))))
     ;; the focus is nested; the target names the root all the same
     (is (equal '(overlay () a (share-v () b c))
                (form-after form 'c (lambda () (set-rule 'overlay :root)))))
@@ -161,8 +170,9 @@ changes nothing may still rebuild the tree."
 
 (test set-rule-and-cycle-rule-ignore-a-focus-outside-the-tree
   ;; no fallback to the root: the focused window is not in the tree
-  (dolist (command (list (lambda () (set-rule 'overlay)) #'cycle-rule))
-    (is-command-noop '(master-stack () a (share-v () b c)) 'elsewhere command)))
+  (let ((*rules* *cycle-rules*))
+    (dolist (command (list (lambda () (set-rule 'overlay)) #'cycle-rule))
+      (is-command-noop '(master-stack () a (share-v () b c)) 'elsewhere command))))
 
 ;;; move-edge, grow-*, shrink-*
 
@@ -186,9 +196,6 @@ different tree.")
   (is (equal (expected-edge-move *three-across* :left -1/10)
              (form-after *three-across* 'b (lambda () (move-edge :left -1/10))))))
 
-(test resize-step-defaults-to-a-twentieth
-  (is (eql 1/20 *resize-step*)))
-
 (defun resize-cases ()
   "(COMMAND EDGE SIGN FORM) for each of the eight resize commands."
   `((grow-left :left 1 ,*three-across*) (grow-right :right 1 ,*three-across*)
@@ -197,12 +204,13 @@ different tree.")
     (shrink-up :top -1 ,*three-down*) (shrink-down :bottom -1 ,*three-down*)))
 
 (test resize-commands-move-their-edge-by-the-step
-  (loop for (command edge sign form) in (resize-cases)
-        for expected = (expected-edge-move form edge (* sign *resize-step*))
-        do (is (not (equal form expected))
-               "~S: the expected move changes nothing" command)
-           (is (equal expected (form-after form 'b command))
-               "~S should move ~S by ~D step" command edge sign)))
+  (let ((*resize-step* 1/10))
+    (loop for (command edge sign form) in (resize-cases)
+          for expected = (expected-edge-move form edge (* sign *resize-step*))
+          do (is (not (equal form expected))
+                 "~S: the expected move changes nothing" command)
+             (is (equal expected (form-after form 'b command))
+                 "~S should move ~S by ~D step" command edge sign))))
 
 (test resize-commands-read-the-resize-step
   (let ((*resize-step* 1/10))
@@ -312,11 +320,9 @@ bound to INVOKING, in a WM with SEATS."
     (run-command-as wm invoking command)
     (cell-form wm)))
 
-(test entry-position-defaults-to-after-recent
-  (is (eq :after-recent *entry-position*)))
-
 (test move-enters-a-container-after-its-recent-child
-  (let ((seat (make-focused-seat :one 'a 'c)))
+  (let ((seat (make-focused-seat :one 'a 'c))
+        (*entry-position* :after-recent))
     (is (equal '(share-h () (share-v () b c a d) e)
                (entry-form-after (list seat) nil 'move-right)))))
 
@@ -329,6 +335,7 @@ bound to INVOKING, in a WM with SEATS."
 (test move-takes-the-history-of-the-invoking-seat
   ;; Recent children: primary c, invoking d; the first child is b, the last f.
   (let ((*entry-form* '(share-h () a (share-v () b c d f) e))
+        (*entry-position* :after-recent)
         (primary (make-focused-seat :primary 'a 'c))
         (invoking (make-focused-seat :invoking 'a 'd)))
     (is (equal '(share-h () (share-v () b c d a f) e)
@@ -419,17 +426,20 @@ bound to INVOKING, in a WM with SEATS."
   "A root whose children are all containers.")
 
 (test cycle-root-rule-changes-only-the-root-with-a-focus
-  (is (equal '(share-v () (share-v () a b) (share-v () c d))
-             (form-after *columns-in-row* 'a 'cycle-root-rule))))
+  (let ((*rules* *cycle-rules*))
+    (is (equal '(share-v () (share-v () a b) (share-v () c d))
+               (form-after *columns-in-row* 'a 'cycle-root-rule)))))
 
 (test cycle-rule-changes-only-the-column-holding-the-focus
-  (is (equal '(share-h () (overlay () a b) (share-v () c d))
-             (form-after *columns-in-row* 'a 'cycle-rule))))
+  (let ((*rules* *cycle-rules*))
+    (is (equal '(share-h () (overlay () a b) (share-v () c d))
+               (form-after *columns-in-row* 'a 'cycle-rule)))))
 
 (test cycle-root-rule-changes-the-root-without-a-focus
-  (dolist (focus '(nil :no-seat))
-    (is (equal '(share-v () (share-v () a b) (share-v () c d))
-               (form-after *columns-in-row* focus 'cycle-root-rule)))))
+  (let ((*rules* *cycle-rules*))
+    (dolist (focus '(nil :no-seat))
+      (is (equal '(share-v () (share-v () a b) (share-v () c d))
+                 (form-after *columns-in-row* focus 'cycle-root-rule))))))
 
 ;;; Freshness (DEC-032): commands read the tree as it is now, not the stored
 ;;; plan. Each test stores a plan as arrange would, sending nothing, then runs
@@ -490,7 +500,8 @@ primary seat invokes); check the stored plan is the same object afterwards."
   ;; The stored plan still shows b in the source and d in the destination.
   (let ((wm (make-test-wm :tree *two-overlays*
                           :seats (list (make-focused-seat :primary 'b 'c 'd 'a 'e))
-                          :area *plan-area*)))
+                          :area *plan-area*))
+        (*entry-position* :after-recent))
     (run-on-stored-plan wm '(move-right move-right move-right))
     (is (equal '(share-h () (overlay () a c) (overlay () d b e)) (cell-form wm)))
     (is (fresh-visible-p wm 'c) "the source does not show its next most recent tab")
@@ -498,44 +509,6 @@ primary seat invokes); check the stored plan is the same object afterwards."
     (is (fresh-visible-p wm 'b) "the destination does not show the moved window")
     (is (not (fresh-visible-p wm 'd)))
     (is (not (fresh-visible-p wm 'e)))))
-
-;;; The default keymap: the design's table, written out
-
-(defparameter *default-bindings*
-  '(("Super+Left" focus-left) ("Super+Right" focus-right)
-    ("Super+Up" focus-up) ("Super+Down" focus-down)
-    ("Super+Shift+Left" move-left) ("Super+Shift+Right" move-right)
-    ("Super+Shift+Up" move-up) ("Super+Shift+Down" move-down)
-    ("Super+Alt+Left" split-left) ("Super+Alt+Right" split-right)
-    ("Super+Alt+Up" split-up) ("Super+Alt+Down" split-down)
-    ("Super+Alt+Shift+Left" group-left) ("Super+Alt+Shift+Right" group-right)
-    ("Super+Alt+Shift+Up" group-up) ("Super+Alt+Shift+Down" group-down)
-    ("Super+Ctrl+Left" grow-left) ("Super+Ctrl+Right" grow-right)
-    ("Super+Ctrl+Up" grow-up) ("Super+Ctrl+Down" grow-down)
-    ("Super+Ctrl+Shift+Left" shrink-left) ("Super+Ctrl+Shift+Right" shrink-right)
-    ("Super+Ctrl+Shift+Up" shrink-up) ("Super+Ctrl+Shift+Down" shrink-down)
-    ("Super+Next" focus-next) ("Super+Prior" focus-previous)
-    ("Super+Shift+Next" swap-next) ("Super+Shift+Prior" swap-previous)
-    ("Super+w" cycle-rule) ("Super+Shift+w" cycle-root-rule)
-    ("Super+Return" spawn-terminal) ("Super+Tab" switch-window)
-    ("Super+Escape" *passthrough-keymap*)
-    ("Super+Shift+q" close-window) ("Super+Shift+Return" promote))
-  "The design's default root keymap: (KEY-STRING TARGET) for each binding, a
-command or a keymap variable.")
-
-(test default-table-names-commands
-  "The table, built into a keymap of the test's own (as defkeymap or bind
-would), has 35 distinct keys, each looking up its row's target, and each target
-is a command or a defined variable. No shipped keymap is read."
-  (let ((keymap (apply #'test-keymap (apply #'append *default-bindings*))))
-    (is (= 35 (length *default-bindings*)))
-    (is (= 35 (length (keymap-keys keymap))) "the table binds a key twice")
-    (loop for (key-string target) in *default-bindings*
-          do (is (eq target (lookup keymap key-string))
-                 "~A should run ~S, not ~S" key-string target
-                 (lookup keymap key-string))
-             (is (or (fboundp target) (boundp target))
-                 "~S is neither a command nor a defined variable" target))))
 
 ;;; set-style, with orrery not running
 

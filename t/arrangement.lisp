@@ -104,7 +104,11 @@ connection through the hides and shows."
   (with-session ()
     (with-observer
       (spawn-windows 3)
-      (in-wm (edit-tree (current-cell) (lambda (tree) (tree-set-param tree :root :ratio 1/3))))
+      ;; the test supplies its starting rule: a new root takes the first of *rules*
+      (in-wm (edit-tree (current-cell)
+                        (lambda (tree)
+                          (tree-set-param (tree-set-rule tree :root 'master-stack)
+                                          :root :ratio 1/3))))
       (await-plan-sizes)
       (let* ((before (in-wm (plan-sizes (current-plan))))
              (area (in-wm (wm-area *wm*)))
@@ -170,25 +174,30 @@ after b, as a third column."
                    "the windows never reported ~S" expected))))))
 
 (test move-right-takes-the-window-out-of-its-column
-  "Super+Shift+Right (move-right) takes c, last in the column (b c) of the row
-(a (b c)), out beside the column, which collapses to b: the row is flat."
-  (with-session (display)
-    (with-observer
-      (spawn-windows 3)
-      (await-plan-sizes)
-      (let* ((leaves (named-windows '(a b c)))
-             (area (in-wm-settled
-                     (install-tree '(share-h () a (share-v () b c)) leaves)
-                     (focus-window (current-seat) (leaf 'c leaves))
-                     (wm-area *wm*)))
-             (proxies (leaf-proxies leaves))
-             (column (literal-sizes '(share-h () a (share-v () b c)) proxies area))
-             (flat (literal-sizes '(share-h () a b c) proxies area)))
-        (is-true (await-observed-sizes column) "the column never reported ~S" column)
-        (is (not (equal column flat)) "fixture: the move changes no size")
-        (press display "Super+Shift+Right")
-        (is-true (await-observed-sizes flat)
-                 "after the move the windows never reported ~S" flat)))))
+  "MOVE-RIGHT, on a key this test binds itself inside WITH-SAVED-ROOT-KEYMAP,
+takes c, last in the column (b c) of the row (a (b c)), out beside the column,
+which collapses to b: the row is flat."
+  (with-saved-root-keymap
+    (with-session (display)
+      (wait-for-seat)
+      (bind-and-wait "Super+Shift+Right" 'move-right)
+      (with-observer
+        (spawn-windows 3)
+        (await-plan-sizes)
+        (let* ((leaves (named-windows '(a b c)))
+               (area (in-wm-settled
+                       (install-tree '(share-h () a (share-v () b c)) leaves)
+                       (focus-window (current-seat) (leaf 'c leaves))
+                       (wm-area *wm*)))
+               (proxies (leaf-proxies leaves))
+               (column (literal-sizes '(share-h () a (share-v () b c)) proxies area))
+               (flat (literal-sizes '(share-h () a b c) proxies area)))
+          (is-true (await-observed-sizes column)
+                   "the column never reported ~S" column)
+          (is (not (equal column flat)) "fixture: the move changes no size")
+          (press display "Super+Shift+Right")
+          (is-true (await-observed-sizes flat)
+                   "after the move the windows never reported ~S" flat))))))
 
 (defun failing-on-children (count)
   "A rule that lays children out as share-h, but fails when it is given COUNT."

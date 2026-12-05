@@ -30,3 +30,9 @@ restore runs after orrery has stopped."
 (defmacro with-saved-style (&body body)
   "Run BODY, then restore the global *STYLE* (see WITH-SAVED-VALUES)."
   `(with-saved-values (*style*) ,@body))
+
+(defmacro with-zero-style (&body body)
+  "Run BODY with the global *STYLE* the zero style, then restore it."
+  `(with-saved-values (*style*)
+     (setf *style* (make-style))
+     ,@body))
