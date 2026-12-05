@@ -207,6 +207,10 @@ lapses."
           ((:first :last) policy)
           (:after-focused (if focused (list :after focused) :last))))))
 
+(defun fresh-child (child)
+  "A new child holding CHILD's item at weight 1: CHILD re-entering elsewhere."
+  (child (child-item child)))
+
 (defun group-children (children anchor-child member-children rule)
   "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
 container of RULE over MEMBER-CHILDREN, in order, and the other member children
@@ -222,7 +226,7 @@ params."
                            (if (and (rest siblings)
                                     (member member-child siblings))
                                member-child
-                               (child (child-item member-child))))
+                               (fresh-child member-child)))
                          member-children))
          (group (child (container rule :children inside)
                        (reduce #'+ siblings :key #'child-weight))))
@@ -238,6 +242,27 @@ other TREE-POSITION is itself."
       :last
       tree-position))
 
+(defun insert-at (container new container-position)
+  "CONTAINER with the child NEW placed at CONTAINER-POSITION."
+  (replace-children container
+                    (place-child (container-children container)
+                                 new container-position)))
+
+(defun insert-beside (container new target-child side)
+  "CONTAINER with the child NEW beside its member TARGET-CHILD on SIDE: at the
+container position its beside handler gives, or, given nil, grouped with
+TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
+  (let ((container-position
+          (funcall (rule-handler (container-rule container) :beside)
+                   container target-child side)))
+    (if container-position
+        (insert-at container new container-position)
+        (replace-children container
+                          (group-children (container-children container)
+                                          target-child
+                                          (side-ordered side new target-child)
+                                          (side-rule side))))))
+
 (defun tree-insert (tree window tree-position)
   "TREE with WINDOW, a TREE-WINDOW, added with weight 1 at TREE-POSITION: :first
 or :last in the root, or (:before other) or (:after other) in the container
@@ -246,33 +271,20 @@ beside handler of the target's container gives a container position, or nil,
 and then WINDOW and the target are grouped on SIDE (see GROUP-CHILDREN).
 Unchanged when WINDOW is already in TREE."
   (check-type window tree-window)
-  (let* ((resolved (resolve-position tree tree-position))
-         (other (and (consp resolved) (second resolved)))
-         (new (child window)))
-    (labels ((insert-at (container container-position)
-               (replace-children container
-                                 (place-child (container-children container)
-                                              new container-position)))
-             (insert-beside (container anchor side)
-               (let ((place (funcall (rule-handler (container-rule container) :beside)
-                                     container anchor side)))
-                 (if place
-                     (insert-at container place)
-                     (replace-children
-                      container
-                      (group-children (container-children container) anchor
-                                      (side-ordered side new anchor)
-                                      (side-rule side)))))))
-      (cond ((lineage tree window) tree)
-            (other
+  (let ((resolved (resolve-position tree tree-position))
+        (new (child window)))
+    (cond ((lineage tree window) tree)
+          ((atom resolved)
+           (edit-container tree :root
+                           (lambda (container) (insert-at container new resolved))))
+          (t
+           (destructuring-bind (kind other &optional side) resolved
              (edit-holder tree other
-                          (lambda (container anchor)
-                            (if (eq (first resolved) :beside)
-                                (insert-beside container anchor (third resolved))
-                                (insert-at container (list (first resolved) anchor))))))
-            (t (edit-container tree :root
-                               (lambda (container)
-                                 (insert-at container resolved))))))))
+                          (lambda (container other-child)
+                            (if (eq kind :beside)
+                                (insert-beside container new other-child side)
+                                (insert-at container new
+                                           (list kind other-child))))))))))
 
 (defun remove-window (tree window)
   "TREE without WINDOW, not normalised; TREE itself when WINDOW is absent."

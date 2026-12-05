@@ -94,6 +94,20 @@ newcomer becomes the master; :last otherwise."
 
 ;;; The edit
 
+(defun enter-container (container child side inputs)
+  "CONTAINER with CHILD's item entered at weight 1, at the container position
+CONTAINER's entry handler answers towards SIDE with INPUTS."
+  (insert-at container (fresh-child child)
+             (apply (rule-handler (container-rule container) :entry)
+                    container side inputs)))
+
+(defun vacate (lineage child)
+  "The root of LINEAGE, (P . above), with CHILD, a member of P, removed from P.
+Not normalised."
+  (let ((parent (first lineage)))
+    (replant lineage
+             (replace-children parent (remove child (container-children parent))))))
+
 (defun take-step (parent child answer side inputs)
   "PARENT after CHILD takes the step ANSWER, which names a sibling: CHILD moves
 among the children, keeping its weight, when the sibling holds a window;
@@ -105,13 +119,8 @@ that container's entry answer towards SIDE."
     (replace-children
      parent
      (if (container-p target)
-         (let ((entry (apply (rule-handler (container-rule target) :entry)
-                             target side inputs)))
-           (with-item (remove child children) sibling
-                      (replace-children target
-                                        (place-child (container-children target)
-                                                     (child (child-item child))
-                                                     entry))))
+         (with-item (remove child children) sibling
+                    (enter-container target child side inputs))
          (move-child children child answer)))))
 
 (defun climb-beside (lineage child side inputs)
@@ -125,11 +134,8 @@ ancestor whose beside handler has a place towards SIDE. Nil when none has."
         (let* ((holder-child (find-child (container-children ancestor) holder))
                ;; placed before the holder is rebuilt: ANSWER names its old child
                (placed (place-child (container-children ancestor)
-                                    (child (child-item child)) answer))
-               (vacated (replant (ldiff lineage (rest tail))
-                                 (replace-children (first lineage)
-                                                   (remove child (container-children
-                                                                  (first lineage)))))))
+                                    (fresh-child child) answer))
+               (vacated (vacate (ldiff lineage (rest tail)) child)))
           (replant (cons ancestor above)
                    (replace-children ancestor
                                      (with-item placed holder-child vacated))))))))
