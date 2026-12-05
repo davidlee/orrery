@@ -111,3 +111,14 @@ logs its reason.
   host-only.
 - `.doctrine/review/031/review-031.toml` was dirty at preflight and is not
   the seat's; leave it.
+
+## Run progress
+
+- C1 done (PHASE-01 ruknnzsz/nxpyrxyl, PHASE-02 pspkowtx/zuzouqzl). Gate
+  3212 checks (−37 by EX-9 deletions), integration 415. No Claude spawns;
+  pi ≈ $0.19. Isolation-load script: `.doctrine/state/slice/007/isolation-load.sh`
+  (gitignored; PHASE-11 reuses it).
+- Carry to C5 (PHASE-09): the `(= 13 (length chrome))` deletion was left
+  to PHASE-09 (PHASE-02's objective excludes chrome items).
+- Friction: `record-delta` needs `--force` when another session commits
+  inside a phase span (observation recorded).
