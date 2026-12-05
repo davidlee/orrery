@@ -60,6 +60,17 @@ the WM thread only."
 along."
   (sort (copy-list (wm-contexts wm)) #'< :key #'context-ordinal))
 
+(defun trailing-context (wm)
+  "The last context of WM's sequence: the blank one the sequence rules keep at
+the end."
+  (car (last (context-sequence wm))))
+
+(defun last-visited-context (wm)
+  "The first of WM's contexts, after the current one in its most recently used
+list, that has been visited, or NIL: where the command LAST-CONTEXT goes. A
+context the user never entered is not one, and a collected one is gone."
+  (find-if #'context-visited-p (rest (wm-contexts wm))))
+
 (defun context-cells (wm)
   "The cell of each of WM's contexts, in most recently used order, as a new
 list. There is no other list of cells."
@@ -277,7 +288,7 @@ follows a failed attach."
 their number. Refused with a warning for the last context of the sequence,
 which is always blank. No client window is closed."
   (check-context-member wm context)
-  (if (eq context (car (last (context-sequence wm))))
+  (if (eq context (trailing-context wm))
       (warn "orrery: the last context of the sequence cannot be removed.")
       (let* ((cell (context-cell context))
              (current-p (eq context (current-context wm)))

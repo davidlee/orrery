@@ -151,9 +151,10 @@ mailbox and gate locks."))
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-policy #:context-new-window-policy #:context-blank-p
-   #:current-context #:context-sequence #:context-cells #:find-context
+   #:current-context #:context-sequence #:trailing-context #:context-cells
+   #:find-context
    #:window-contexts #:attachable-p #:orphans #:attach-to-context
-   #:detach-from-context #:move-to-context
+   #:detach-from-context #:move-to-context #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context
    #:remove-context
    ;; the style evaluations read
@@ -259,6 +260,13 @@ mailbox and gate locks."))
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
+   ;; contexts
+   #:switch-context #:rename-context #:close-context
+   #:attach-window #:detach-window #:move-window
+   #:previous-context #:next-context
+   #:move-to-previous-context #:move-to-next-context
+   #:attach-to-previous-context #:attach-to-next-context
+   #:last-context #:attach-orphans
    ;; the style
    #:set-style)
   (:documentation "L5: commands and the default keymap."))
@@ -306,6 +314,14 @@ mailbox and gate locks."))
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
+   ;; contexts
+   #:current-context #:find-context #:context-new-window-policy
+   #:switch-context #:rename-context #:close-context
+   #:attach-window #:detach-window #:move-window
+   #:previous-context #:next-context
+   #:move-to-previous-context #:move-to-next-context
+   #:attach-to-previous-context #:attach-to-next-context
+   #:last-context #:attach-orphans
    ;; default commands
    #:spawn-terminal #:toggle-bar #:close-window #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule

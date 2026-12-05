@@ -66,11 +66,21 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    Super+arrow and Super+Shift+arrow still focus and move
 ;;   b                toggle-bar: hide or show noctalia's bar; hidden, it
 ;;                    gives up its reserved space
-;;   Next / Prior     (Page Down / Page Up) focus-next / focus-previous: the
-;;                    next / previous window in tree order, wrapping; how a
-;;                    hidden (overlay) tab is reached
-;;   Shift+Next / Shift+Prior  swap-next / swap-previous: swap the focused
-;;                    window with its next / previous sibling
+;;   Next / Prior     (Page Down / Page Up) next-context / previous-context:
+;;                    switch to the next / previous context in the sequence
+;;   Shift+Next / Shift+Prior  move-to-next-context / move-to-previous-context:
+;;                    move the focused window to the next / previous context;
+;;                    the user stays where they are
+;;   Ctrl+Next / Ctrl+Prior  attach-to-next-context / attach-to-previous-context:
+;;                    attach the focused window to the next / previous context
+;;                    as well, leaving it where it is
+;;   grave            last-context: back to the last context the user was in
+;;   Ctrl+d           detach-window: the focused window leaves this context
+;;                    (and is in no context, unless another one holds it)
+;;   Ctrl+o           attach-orphans: attach every window in no context to
+;;                    this one
+;;   Ctrl+Shift+q     close-context: remove this context; the windows only it
+;;                    held stay open, in no context
 ;;   w                cycle-rule: the rule of the selection's container, through
 ;;                    orrery:*rules*
 ;;   Shift+w          cycle-root-rule: the same, for the root container
@@ -85,6 +95,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Escape           passthrough: every key reaches the window until
 ;;                    Super+Escape
 ;;   (focus-last stays a command, unbound)
+;;   (focus-next, focus-previous, swap-next and swap-previous likewise: the
+;;   context commands took their keys, and they stay as commands)
 ;;   Shift+q          close-window
 ;;   Shift+Return     promote: the focused window to first place
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
@@ -244,6 +256,47 @@ it. To set it by hand:
 (orrery:call-in-wm (lambda () (orrery:set-rule 'orrery:tabbed)))
 ```
 
+### Contexts
+
+A *context* is a named place for one task's windows: its own layout tree, its
+own focus per seat. Exactly one is current, and only its windows are shown.
+The WM's contexts are ordered twice: by use, most recent first, and by
+position in the sequence, along which the adjacent commands step. The
+sequence always ends in a blank context to step into; while that blank one is
+current there is nowhere further to step.
+
+```lisp
+;; a string no context has names the trailing context, then enters it
+(orrery:call-in-wm (lambda () (orrery:switch-context "web")))
+(orrery:call-in-wm #'orrery:last-context)                 ; back again
+(orrery:call-in-wm (lambda () (orrery:switch-context 2))) ; by position
+```
+
+A context argument is a context, its name (a string) or a positive integer,
+its 1-based position in the sequence; one that names no context warns and
+changes nothing. The functions with arguments, for the REPL or a lambda
+binding:
+
+| function | does |
+|---|---|
+| `(orrery:switch-context designator)` | switch to it; a name no context has creates a context |
+| `(orrery:rename-context name [context])` | name it, or remove the name with nil; default the current one |
+| `(orrery:close-context [context])` | remove it; the windows only it held stay open, in no context |
+| `(orrery:attach-window [window context])` | put a window in a context as well; defaults the focused window and the current context |
+| `(orrery:detach-window [window context])` | take it out of a context; same defaults |
+| `(orrery:move-window [window destination source])` | move it from one context to another; the window defaults to the focused one and the two contexts to the current one |
+
+The commands of no arguments, most bound above: `previous-context`,
+`next-context`, `move-to-previous-context`, `move-to-next-context`,
+`attach-to-previous-context`, `attach-to-next-context`, `last-context`,
+`attach-orphans`, and `detach-window` and `close-context` on the focused
+window and the current context.
+
+An *orphan* is a window in no context. It stays open but is not shown;
+`attach-orphans` brings them all back into the current context. A context's
+new-window policy is `orrery:context-new-window-policy`, which falls back to
+`orrery:*new-window-policy*` when it is nil.
+
 ## Design
 
 Source is split into six layers (ADR-003), one package each. A package uses
@@ -347,7 +400,7 @@ code of its own.
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, `*entry-policy*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

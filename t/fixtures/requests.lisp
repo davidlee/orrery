@@ -90,3 +90,23 @@ fail, as for REQUESTS-SENT."
 (defun kinds (requests)
   "The keyword of each of REQUESTS, in order."
   (mapcar #'first requests))
+
+(defun calls-named (keyword calls)
+  "The calls of CALLS recorded under KEYWORD."
+  (remove-if-not (lambda (call) (eq keyword (first call))) calls))
+
+(defun warning-names-p (calls &rest fragments)
+  "True when the one warning of CALLS contains each of FRAGMENTS: the operation
+kind and the key it failed on."
+  (let ((text (second (first (calls-named :warning calls)))))
+    (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
+
+(defun manage-after-posting (wm &rest thunks)
+  "Post each of THUNKS to WM's mailbox, in order, as commands from other threads
+arrive, then run one MANAGE of WM with *WM* bound, as the WM thread does; return
+what MANAGE-SENT returns. The commands run in that manage's mailbox batch,
+before reap and adoption."
+  (dolist (thunk thunks)
+    (post (wm-mailbox wm) thunk))
+  (let ((*wm* wm))
+    (manage-sent wm)))

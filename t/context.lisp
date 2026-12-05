@@ -8,10 +8,6 @@
 
 (def-suite* contexts :in :unit)
 
-(defun trailing-context (wm)
-  "The last context of WM's sequence."
-  (car (last (context-sequence wm))))
-
 (defun cell-tree-form (cell)
   "The literal for CELL's tree."
   (tree-form (cell-tree cell)))
@@ -693,3 +689,338 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (manage-sent wm)
       (is (equal (list web) (window-contexts wm fresh)))
       (is (eq fresh (primary-focus wm))))))
+
+;;; Commands: the context functions and commands of no arguments. A command
+;;; runs through RUN-COMMAND (it reads *WM*); the mailbox cases post it and
+;;; manage. Keys are not under test: a test binds none and reads no default.
+
+(defun command-warnings (wm command &rest arguments)
+  "The text of each warning COMMAND, called with ARGUMENTS on WM, signals."
+  (warnings-from (lambda () (apply #'run-command wm command arguments))))
+
+;;; Switching and naming
+
+(test switch-context-with-an-unknown-name-names-the-trailing-context-and-adds-a-new-one
+  (destructuring-bind (a) (adopted-windows :a)
+    (let ((wm (contexts-wm (list a))))
+      (is (null (command-warnings wm #'switch-context "web")))
+      (let ((web (find-context wm "web")))
+        (is (not (null web)))
+        (is (eq web (current-context wm)))
+        (is (= 3 (length (context-sequence wm))))
+        (is (eq web (second (context-sequence wm))))
+        (is (context-blank-p (trailing-context wm)))
+        (is (not (eq web (trailing-context wm))))))))
+
+(test two-switch-context-calls-with-new-names-in-one-mailbox-batch-make-two-contexts
+  (with-test-root ((test-keymap))
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (contexts-wm (list a))))
+        (manage-after-posting wm
+                              (lambda () (switch-context "x"))
+                              (lambda () (switch-context "y")))
+        (let ((x (find-context wm "x"))
+              (y (find-context wm "y")))
+          (is (and x y (not (eq x y))) "the two names share a context")
+          (is (eq y (current-context wm)))
+          (is (= 4 (length (context-sequence wm))))
+          (is (context-blank-p (trailing-context wm))))))))
+
+(test the-designators-resolve-through-find-context-and-an-unresolvable-one-warns-and-changes-nothing
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (contexts-wm (list a) '(:name "b")))
+           (home (current-context wm))
+           (second (find-context wm 2)))
+      (is (null (command-warnings wm #'rename-context "work")))
+      (is (eq home (find-context wm "work")) "rename without a context names the current one")
+      (is (null (command-warnings wm #'rename-context "second" 2)))
+      (is (eq second (find-context wm "second")))
+      (is (null (command-warnings wm #'switch-context 2)))
+      (is (eq second (current-context wm)) "a position designates a context")
+      (is (null (command-warnings wm #'switch-context "work")))
+      (is (eq home (current-context wm)))
+      (let ((before (context-sequence wm)))
+        (is (= 1 (length (command-warnings wm #'switch-context 99))))
+        (is (= 1 (length (command-warnings wm #'switch-context :nope))))
+        (is (= 1 (length (command-warnings wm #'close-context 99))))
+        (is (= 1 (length (command-warnings wm #'rename-context "x" 99))))
+        (is (equal before (context-sequence wm)))
+        (is (eq home (current-context wm))))
+      (is (null (command-warnings wm #'close-context "second")))
+      (is (null (find-context wm "second")))
+      (is (= 2 (length (context-sequence wm)))))))
+
+;;; last-context
+
+(test last-context-returns-to-the-previous-context-and-back
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a) (list :windows (list b) :name "b")))
+           (home (current-context wm))
+           (other (find-context wm "b")))
+      (run-command wm #'switch-context "b")
+      (run-command wm #'last-context)
+      (is (eq home (current-context wm)))
+      (run-command wm #'last-context)
+      (is (eq other (current-context wm))))))
+
+(test last-context-cannot-return-to-a-collected-context
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a) (list :windows (list w))))
+           (home (current-context wm))
+           (left (find-context wm 2)))
+      (run-command wm #'switch-context 2)
+      (warnings-from (lambda () (detach-from-context wm w left)))
+      (run-command wm #'switch-context 1)
+      (is (not (member left (context-sequence wm))) "the blank context was not collected")
+      (let ((before (context-sequence wm)))
+        (is (null (command-warnings wm #'last-context)))
+        (is (eq home (current-context wm)))
+        (is (equal before (context-sequence wm)))))))
+
+(test last-context-does-nothing-on-a-new-wm-and-skips-a-context-the-user-never-entered
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((fresh (contexts-wm (list a)))
+           (fresh-before (context-sequence fresh))
+           (wm (contexts-wm (list a) (list :windows (list b))))
+           (home (current-context wm)))
+      (is (null (command-warnings fresh #'last-context)))
+      (is (equal fresh-before (context-sequence fresh)))
+      (is (eq (first fresh-before) (current-context fresh)))
+      ;; B holds a window and was never current: not a place to return to
+      (is (null (command-warnings wm #'last-context)))
+      (is (eq home (current-context wm)))
+      (run-command wm #'switch-context 3)
+      (run-command wm #'last-context)
+      (is (eq home (current-context wm)) "it entered the context nobody had visited"))))
+
+(test a-context-made-current-by-closing-the-current-one-is-visited
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a) (list :windows (list b))))
+           (pushed-into (find-context wm 2)))
+      (is (= 1 (length (command-warnings wm #'close-context))) "a is orphaned")
+      (is (eq pushed-into (current-context wm)))
+      (run-command wm #'switch-context "c")
+      (is (not (eq pushed-into (current-context wm))))
+      (run-command wm #'last-context)
+      (is (eq pushed-into (current-context wm))))))
+
+(test a-context-kept-across-close-context-or-collection-names-nothing-afterwards
+  (destructuring-bind (a w x) (adopted-windows :a :w :x)
+    (let* ((wm (contexts-wm (list a)
+                            (list :windows (list w))
+                            (list :windows (list x))))
+           (home (current-context wm))
+           (closed (find-context wm 2))
+           (collected (find-context wm 3)))
+      (warnings-from (lambda () (run-command wm #'close-context closed)))
+      (is (not (member closed (context-sequence wm))))
+      (run-command wm #'switch-context collected)
+      (warnings-from (lambda () (detach-from-context wm x collected)))
+      (run-command wm #'switch-context home)
+      (is (not (member collected (context-sequence wm))))
+      (let ((before (context-sequence wm)))
+        (dolist (kept (list closed collected))
+          (is (= 1 (length (command-warnings wm #'switch-context kept))))
+          (is (equal before (context-sequence wm)))
+          (is (eq home (current-context wm))))))))
+
+;;; The adjacent commands
+
+(test the-adjacent-commands-follow-the-sequence-not-the-recency-order
+  (destructuring-bind (wa wb wc) (adopted-windows :a :b :c)
+    (let* ((wm (contexts-wm (list wa)
+                            (list :windows (list wb) :name "b")
+                            (list :windows (list wc) :name "c")))
+           (home (current-context wm))
+           (context-c (find-context wm "c")))
+      ;; recency order is now b A c, the sequence A b c
+      (run-command wm #'switch-context "c")
+      (run-command wm #'switch-context 1)
+      (run-command wm #'switch-context "b")
+      (run-command wm #'next-context)
+      (is (eq context-c (current-context wm)) "it took the next in recency order")
+      (run-command wm #'switch-context "b")
+      (run-command wm #'previous-context)
+      (is (eq home (current-context wm))))))
+
+(test at-either-end-the-adjacent-commands-do-nothing
+  (destructuring-bind (x) (adopted-windows :x)
+    (let* ((wm (contexts-wm (list x)))
+           (home (current-context wm))
+           (before (membership-state wm)))
+      (dolist (command (list #'previous-context #'move-to-previous-context
+                             #'attach-to-previous-context))
+        (is (null (command-warnings wm command))))
+      (is (eq home (current-context wm)))
+      (is (equal before (membership-state wm)))
+      (switch-to-context wm (trailing-context wm))
+      (let ((last (current-context wm))
+            (before (membership-state wm)))
+        (dolist (command (list #'next-context #'move-to-next-context
+                               #'attach-to-next-context))
+          (is (null (command-warnings wm command))))
+        (is (eq last (current-context wm)))
+        (is (equal before (membership-state wm)))))))
+
+(test move-to-next-context-from-the-last-used-context-fills-the-trailing-one-and-adds-a-new-one
+  (destructuring-bind (x) (adopted-windows :x)
+    (let* ((wm (contexts-wm (list x)))
+           (home (current-context wm))
+           (trailing (trailing-context wm))
+           (*new-window-policy* :last))
+      (is (null (command-warnings wm #'move-to-next-context)))
+      (is (equal (list trailing) (window-contexts wm x)))
+      (is (eq home (current-context wm)) "the user did not follow the window")
+      (is (context-blank-p home))
+      (is (= 3 (length (context-sequence wm))))
+      (is (context-blank-p (trailing-context wm)))
+      (is (not (eq trailing (trailing-context wm)))))))
+
+(test attach-to-next-context-attaches-as-well-and-move-to-previous-context-moves
+  (destructuring-bind (x y) (adopted-windows :x :y)
+    (let* ((wm (contexts-wm (list x) (list :windows (list y) :name "b")))
+           (home (current-context wm))
+           (home-cell (current-cell wm))
+           (other (find-context wm "b"))
+           (*new-window-policy* :last))
+      (is (null (command-warnings wm #'attach-to-next-context)))
+      (is (equal (list home other) (window-contexts wm x)))
+      (is (equal (list 'share-h nil x) (cell-form wm)))
+      (is (eq home (current-context wm)))
+      (run-command wm #'switch-context "b")
+      (is (null (command-warnings wm #'move-to-previous-context)))
+      (is (equal (list home) (window-contexts wm y)))
+      (is (equal (list 'share-h nil x y) (cell-tree-form home-cell)))
+      (is (eq other (current-context wm)) "the user did not follow the window"))))
+
+;;; Memberships through the commands
+
+(test attach-window-with-an-explicit-window-attaches-it-to-the-current-context-and-focuses-it
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a) (list :windows (list w) :name "b")))
+           (home (current-context wm))
+           (other (find-context wm "b"))
+           (*new-window-policy* :after-focused))
+      (is (null (command-warnings wm #'attach-window w)))
+      (is (equal (list 'share-h nil a w) (cell-form wm)))
+      (is (eq w (primary-focus wm)))
+      (is (equal (list home other) (window-contexts wm w)) "the window left its context"))))
+
+(test move-window-with-the-same-source-and-destination-changes-nothing
+  (destructuring-bind (a w b) (adopted-windows :a :w :b)
+    (let* ((*new-window-policy* :last)
+           (wm (contexts-wm (list a w) (list :windows (list b) :name "b")))
+           (home (current-context wm))
+           (before (membership-state wm)))
+      (is (null (command-warnings wm #'move-window w home home)))
+      (is (null (command-warnings wm #'move-window w)) "both default to the current context")
+      (is (equal before (membership-state wm)))
+      (is (equal (list home) (window-contexts wm w))))))
+
+(test move-window-of-a-window-not-in-the-source-warns-and-attaches-nothing
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a) (list :windows (list w) :name "b")))
+           (home (current-context wm))
+           (destination (trailing-context wm))
+           (before (membership-state wm)))
+      (is (= 1 (length (command-warnings wm #'move-window w destination home))))
+      (is (equal before (membership-state wm)))
+      (is (null (intersection (list destination) (window-contexts wm w)))))))
+
+(test attach-orphans-attaches-every-orphan-to-the-current-context
+  (destructuring-bind (a o1 o2) (adopted-windows :a :o1 :o2)
+    (let* ((wm (register-windows (contexts-wm (list a)) a o1 o2))
+           (home (current-context wm))
+           (*new-window-policy* :last))
+      (is (equal (list o1 o2) (orphans wm)))
+      (is (null (command-warnings wm #'attach-orphans)))
+      (is (null (orphans wm)))
+      (is (equal (list 'share-h nil a o1 o2) (cell-form wm)))
+      (is (equal (list home) (window-contexts wm o2))))))
+
+(test attach-orphans-brings-back-a-window-detached-from-its-only-context
+  (destructuring-bind (a w b) (adopted-windows :a :w :b)
+    (let ((wm (contexts-wm (list a w) (list :windows (list b) :name "b")))
+          (*new-window-policy* :last))
+      (is (= 1 (length (command-warnings wm #'detach-window w))) "the orphan warning")
+      (is (equal (list w) (orphans wm)))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (null (command-warnings wm #'attach-orphans)))
+      (is (null (orphans wm)))
+      (is (equal (list 'share-h nil a w) (cell-form wm))))))
+
+(test attach-window-with-a-window-kept-across-its-reap-warns-and-nothing-names-it-afterwards
+  (with-test-root ((test-keymap))
+    (with-zero-style
+      (destructuring-bind (a w) (adopted-windows :a :w)
+        (let ((wm (register-windows
+                   (make-test-wm :tree (list 'share-h nil a w) :focus (list w a)
+                                 :area '(0 0 100 50))
+                   a w)))
+          (setf (window-closed-p w) t)
+          (reap-sent wm)
+          (is (not (member w (wm-windows wm))))
+          (let ((before (membership-state wm)))
+            (is (= 1 (length (command-warnings wm #'attach-window w))))
+            (is (equal before (membership-state wm))))
+          (is (not (names-window-p wm w)))
+          (let ((sent (append (manage-sent wm) (rendered wm))))
+            (is (find :a sent :key #'second) "the control: a was planned and shown")
+            (is (notany (lambda (request) (member (second request) '(:w :w-node))) sent)
+                "a request names the reaped window")))))))
+
+(test attach-window-in-the-mailbox-batch-after-a-closed-event-warns-and-attaches-nothing
+  (with-test-root ((test-keymap))
+    (destructuring-bind (a w) (adopted-windows :a :w)
+      (let ((wm (contexts-wm (list a) (list :windows (list w) :name "b"))))
+        (setf (window-closed-p w) t)
+        (let ((sent (manage-after-posting wm (lambda () (attach-window w)))))
+          (is (= 1 (count :warning sent :key #'first)))
+          (is (warning-names-p sent "not an adopted, open window"))
+          (is (= 1 (count :destroy-node sent :key #'first)) "reap removed it")
+          (is (not (member w (wm-windows wm))))
+          (is (not (names-window-p wm w)))
+          (is (equal (list 'share-h nil a) (cell-form wm)))
+          (is (null (window-contexts wm w))))))))
+
+(test attach-window-to-a-hidden-context-in-the-batch-after-an-announcement-warns-and-adoption-places-it-in-the-current-one
+  (with-test-root ((test-keymap))
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((fresh (make-window :fresh :fresh-node))
+             (wm (register-windows (contexts-wm (list a) (list :windows (list b) :name "b"))
+                                   a b fresh))
+             (home (current-context wm))
+             (hidden (find-context wm "b"))
+             (*new-window-policy* :last))
+        (let ((sent (manage-after-posting wm (lambda () (attach-window fresh hidden)))))
+          (is (= 1 (count :warning sent :key #'first)))
+          (is (warning-names-p sent "not an adopted, open window"))
+          (is (equal (list home) (window-contexts wm fresh)) "it is in the hidden one too")
+          (is (equal (list 'share-h nil b) (cell-tree-form (second (context-cells wm))))
+              "the hidden context gained it")
+          (is (not (orrery.wm::window-new-p fresh))))))))
+
+(test move-window-and-detach-window-on-a-closed-window-reap-has-not-removed-warn-and-change-nothing
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a w) (list :windows (list w) :name "b")))
+           (home (current-context wm))
+           (other (find-context wm "b")))
+      (setf (window-closed-p w) t)
+      (let ((before (membership-state wm)))
+        (is (= 1 (length (command-warnings wm #'move-window w other home))))
+        (is (= 1 (length (command-warnings wm #'detach-window w home))))
+        (is (equal before (membership-state wm)))
+        (is (equal (list home other) (window-contexts wm w))))
+      (reap-sent wm)
+      (is (not (names-window-p wm w)) "reap left it somewhere"))))
+
+(test commands-on-the-focused-window-do-nothing-silently-without-a-focus
+  (let* ((wm (make-test-wm :contexts '((:name "b"))))
+         (before (membership-state wm))
+         (sequence (context-sequence wm)))
+    (dolist (command (list #'attach-window #'detach-window #'move-window
+                           #'move-to-next-context #'attach-to-next-context
+                           #'move-to-previous-context #'attach-to-previous-context))
+      (is (null (command-warnings wm command))))
+    (is (equal before (membership-state wm)))
+    (is (equal sequence (context-sequence wm)))))

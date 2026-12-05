@@ -315,6 +315,140 @@ DOCSTRING describes the family in terms of SIDE."
                       "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
+;;; The context commands. A context argument is a designator: a context, a
+;;; string (its name) or a positive integer (its place in the sequence). These
+;;; decide nothing: they resolve a designator and call the WM's own operation,
+;;; which warns when it must refuse. See design § Commands.
+
+(defun unresolved-context (designator)
+  "Warn that DESIGNATOR names no context of the current WM, and return NIL."
+  (warn "orrery: ~S names no context of this WM." designator)
+  nil)
+
+(defun resolve-context (designator)
+  "The context of the current WM that DESIGNATOR names, or NIL after a warning."
+  (or (find-context *wm* designator) (unresolved-context designator)))
+
+(defmacro with-contexts (bindings &body body)
+  "Run BODY with each VARIABLE of BINDINGS bound to the context its DESIGNATOR
+names: each binding is (VARIABLE DESIGNATOR), and the designators are resolved
+in order, so every one that names no context warns. Do nothing when any of them
+names none."
+  `(let* ,(loop for (variable designator) in bindings
+                collect `(,variable (resolve-context ,designator)))
+     (when (and ,@(mapcar #'first bindings))
+       ,@body)))
+
+(defun switch-context (designator)
+  "Switch to the context DESIGNATOR names. A string no context has names the
+trailing context, then switches to it: so a new name makes a new context. Any
+other designator that names no context warns, and nothing changes."
+  (let ((context (find-context *wm* designator)))
+    (cond (context (switch-to-context *wm* context))
+          ((not (stringp designator)) (unresolved-context designator))
+          (t
+           ;; NAME-CONTEXT warns when it refuses the name, an empty string.
+           (name-context *wm* (trailing-context *wm*) designator)
+           (let ((named (find-context *wm* designator)))
+             (when named
+               (switch-to-context *wm* named)))))))
+
+(defun rename-context (name &optional (context (current-context)))
+  "Name the context CONTEXT NAME, a non-empty string; by default the current
+one. A name another context has is refused with a warning."
+  (with-contexts ((target context))
+    (name-context *wm* target name)))
+
+(defun close-context (&optional (context (current-context)))
+  "Remove the context CONTEXT, orphaning the windows only it holds; by default
+the current one. No window is closed."
+  (with-contexts ((target context))
+    (remove-context *wm* target)))
+
+(defun attach-window (&optional (window (focused-window))
+                      (context (current-context)))
+  "Put WINDOW in the context CONTEXT as well: by default the focused window and
+the current context. Without a focused window it does nothing, silently."
+  (when window
+    (with-contexts ((target context))
+      (attach-to-context *wm* (current-seat) window target))))
+
+(defun detach-window (&optional (window (focused-window))
+                      (context (current-context)))
+  "Remove WINDOW from the context CONTEXT; the defaults are ATTACH-WINDOW's."
+  (when window
+    (with-contexts ((target context))
+      (detach-from-context *wm* window target))))
+
+(defun move-window (&optional (window (focused-window))
+                      (destination (current-context))
+                      (source (current-context)))
+  "Move WINDOW from the context SOURCE to the context DESTINATION: by default
+the focused window, moved within the current context."
+  (when window
+    (with-contexts ((to destination) (from source))
+      (move-to-context *wm* (current-seat) window to from))))
+
+(defun adjacent-context (direction)
+  "The context DIRECTION (:next or :previous) of the current one in the
+sequence, or NIL at either end."
+  (neighbour (context-sequence *wm*) (current-context) direction))
+
+(defun to-adjacent (direction function)
+  "Call FUNCTION with the adjacent context DIRECTION of the current one, if
+there is one."
+  (let ((context (adjacent-context direction)))
+    (when context
+      (funcall function context))))
+
+(defun window-to-adjacent (direction function)
+  "Call FUNCTION with the focused window, then the adjacent context DIRECTION of
+the current one, if there is a window and one."
+  (let ((window (focused-window)))
+    (when window
+      (to-adjacent direction
+                   (lambda (context) (funcall function window context))))))
+
+(defun previous-context ()
+  "Switch to the context before the current one in the sequence."
+  (to-adjacent :previous #'switch-context))
+
+(defun next-context ()
+  "Switch to the context after the current one in the sequence."
+  (to-adjacent :next #'switch-context))
+
+(defun move-to-previous-context ()
+  "Move the focused window to the context before the current one; the user
+stays."
+  (window-to-adjacent :previous #'move-window))
+
+(defun move-to-next-context ()
+  "Move the focused window to the context after the current one; the user
+stays."
+  (window-to-adjacent :next #'move-window))
+
+(defun attach-to-previous-context ()
+  "Attach the focused window to the context before the current one as well."
+  (window-to-adjacent :previous #'attach-window))
+
+(defun attach-to-next-context ()
+  "Attach the focused window to the context after the current one as well."
+  (window-to-adjacent :next #'attach-window))
+
+(defun last-context ()
+  "Switch to the first visited context after the current one in the WM's list,
+if there is one: back to where the user was."
+  (let ((context (last-visited-context *wm*)))
+    (when context
+      (switch-context context))))
+
+(defun attach-orphans ()
+  "Attach every orphan, a window in no context, to the current context."
+  (let ((seat (current-seat))
+        (context (current-context)))
+    (dolist (window (orphans *wm*))
+      (attach-to-context *wm* seat window context))))
+
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
   ("Super+Tab" switch-next)
   ("Super+Shift+Tab" switch-previous))
@@ -374,10 +508,16 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+r" resize-mode)
   ("Super+b" toggle-bar)
 
-  ("Super+Next" focus-next)
-  ("Super+Prior" focus-previous)
-  ("Super+Shift+Next" swap-next)
-  ("Super+Shift+Prior" swap-previous)
+  ("Super+Next" next-context)
+  ("Super+Prior" previous-context)
+  ("Super+Shift+Next" move-to-next-context)
+  ("Super+Shift+Prior" move-to-previous-context)
+  ("Super+Ctrl+Next" attach-to-next-context)
+  ("Super+Ctrl+Prior" attach-to-previous-context)
+  ("Super+grave" last-context)
+  ("Super+Ctrl+d" detach-window)
+  ("Super+Ctrl+o" attach-orphans)
+  ("Super+Ctrl+Shift+q" close-context)
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)

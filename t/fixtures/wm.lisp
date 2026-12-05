@@ -97,6 +97,26 @@ plan from that, never from the literal."
             (push (sized-output width height :x x :y y) (wm-outputs wm))))
         wm))))
 
+(defun contexts-wm (home-windows &rest other-contexts)
+  "A WM whose current context holds HOME-WINDOWS and whose further contexts,
+most recently used after it, are OTHER-CONTEXTS, each a plist of :WINDOWS and
+:NAME. Each context's tree is a SHARE-H of its windows, focused on the first of
+them; every window is registered once. Each window is an adopted one."
+  (labels ((cell-spec (windows)
+             (when windows
+               (list :tree (list* 'share-h nil windows)
+                     :focus (reverse windows))))
+           (context-spec (spec)
+             (destructuring-bind (&key windows name) spec
+               (append (cell-spec windows) (when name (list :name name))))))
+    (let* ((groups (cons home-windows
+                         (mapcar (lambda (spec) (getf spec :windows)) other-contexts)))
+           (wm (apply #'make-test-wm
+                      :contexts (mapcar #'context-spec other-contexts)
+                      (cell-spec home-windows))))
+      (apply #'register-windows wm (remove-duplicates (apply #'append groups)
+                                                     :from-end t)))))
+
 (defun wm-with-minter (minter)
   "A WM that MINTER serves, with the default context and cell: none is passed."
   (make-instance 'wm :minter minter))

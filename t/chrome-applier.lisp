@@ -51,10 +51,6 @@ returns its value."
   (loop for (keyword . value) in alist
         collect (cons keyword (constantly value))))
 
-(defun calls-named (keyword calls)
-  "The calls of CALLS recorded under KEYWORD."
-  (remove-if-not (lambda (call) (eq keyword (first call))) calls))
-
 (defun sized-item (width height)
   "A chrome item of WIDTH by HEIGHT with an empty picture. The sizes pass
 through ordinary arguments so a deliberately bad one is no compile-time error."
@@ -509,12 +505,6 @@ causes."
   (and (= 1 (length (calls-named :warning calls)))
        (null (calls-named :error calls))
        (null (calls-named :manage-dirty calls))))
-
-(defun warning-names-p (calls &rest fragments)
-  "True when the one warning of CALLS contains each of FRAGMENTS: the operation
-kind and the key it failed on."
-  (let ((text (second (first (calls-named :warning calls)))))
-    (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
 
 (defun held-buffer (chrome)
   "CHROME's current buffer; NIL for no chrome-surface."
