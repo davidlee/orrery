@@ -154,3 +154,10 @@ logs its reason.
   green). Sonnet: drafter→implementer, fresh oracle reviewer; no pi, no
   Opus. Carry to C7: make-test-wm's discarded default root reads
   `(first *rules*)` under the rules perturbation (harmless; note it).
+- C7 done (PHASE-11 qrvquzoz 68d703dc). Gate 3144 → 3145 (+1: raise-tab-bars
+  ordinal test), integration 419, style-independence pass, perturbation 11/11,
+  isolation 33 clean, EX-1 grep empty, coverage table all landed, verify-vt
+  33/33 PASS across PHASE-01..10. Mutation probe 21 mutants: chrome-key-ordinal
+  survivor now killed by a new test; chrome-key-edge survives (no caller,
+  inq-12) — reported for the human. C6 carry-over fixed (run-steps passes its
+  root to make-test-wm). One Sonnet spawn (probe); pi ≈ $0.03. Next: /audit SL-007.
