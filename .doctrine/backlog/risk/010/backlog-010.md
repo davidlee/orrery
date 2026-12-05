@@ -1,0 +1,17 @@
+# RSK-010: No check that each shipped keymap target names a command or keymap
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+SL-007 PHASE-03 deleted `default-table-names-commands` (t/commands.lisp), a
+copy of the shipped root keymap checked against itself (design § Test
+independence, RV-029 F-3). Its `fboundp`/`boundp` arm was the only check that
+each shipped binding's target exists. `defkeymap` / `keymap-bind` only
+`check-type` the target as a symbol (src/model/keymap.lisp:57-60), so a typo'd
+or removed command in src/commands/commands.lisp's keymaps fails nothing.
+
+A fix must not pin the shipped table (IMP-036): e.g. a load-time check in
+`defkeymap`, or a test that walks every keymap the commands file defines and
+asserts each target is a command or keymap, without naming keys. Source: pi
+review of PHASE-03, finding F-2.

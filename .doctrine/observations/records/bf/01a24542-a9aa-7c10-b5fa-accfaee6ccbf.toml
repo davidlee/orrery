@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24542-a9aa-7c10-b5fa-accfaee6ccbf"
+recorded_at = "2026-12-05T08:12:06.442063638Z"
+kind = "friction"
+summary = "asdf:test-system reloads orrery's sources, so perturb-then-test recipes undo themselves"
+detail = "SL-007 PHASE-03: just style-independence redefined default-style then called asdf:test-system; the log showed 'redefining ORRERY.WM:DEFAULT-STYLE in DEFUN' before the suites ran, so the check was vacuous. Fixed by running run-suite directly after load-system (scripts/perturb-defaults.lisp)."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
