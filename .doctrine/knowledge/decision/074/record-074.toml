@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 74
+slug = "window-level-commands-and-focus-moves-act-as-now-the-selection-voids"
+title = "Window-level commands and focus moves act as now; the selection voids"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-069 voids the selection on any edit not made through it; focus moves change the anchor without editing the tree."
+choice = "All window-level commands and focus moves behave as today; the selection voids by DEC-069's check."
+alternatives = ["B: i3-style focus moves between containers at the selection's level (IDE-008)"]
+rationale = "Fits a selection for immediate action and needs no new code; container-level directional focus is real scope that overlaps the ambient kind and IDE-007."
+consequences = ["moving focus clears the marker", "IDE-008 holds the i3 behaviour"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"
