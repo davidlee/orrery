@@ -4933,3 +4933,21 @@ basis = "PHASE-04 sheet decision D3"
 phase = "PHASE-04"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-213"
+class = "realisation"
+change = "the rule lives in L2: last-visited-context (wm) in src/wm/context.lisp, exported from orrery.wm, returns the first visited context after the current one in the WM's list or NIL; the command last-context only switches to it"
+basis = "PHASE-05 sheet decision D1 (commands read no context slot and decide nothing)"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-22"
+class = "realisation"
+change = "visited-p is read by last-visited-context in context.lisp, not by the command last-context; no visited-p reader is exported"
+basis = "PHASE-05 sheet decision D1"
+phase = "PHASE-05"
+retires = false
+successor = ""
