@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 75
+slug = "property-remove-via-test-hooks"
+title = "Property runs remove windows through the existing test hooks; reap-closed-windows is unchanged (refines DEC-071)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-071 extracts forget-windows from reap-closed-windows. Reap destroys each window's proxies between cell-remove-windows and forget-window (src/wm/wm.lisp), so any extraction reorders them and changes the partial-failure outcome. Both are already WM test hooks."
+choice = "The property runner's (:remove ws) calls cell-remove-windows on the current cell, then forget-window for each window, in reap's order. src/wm/wm.lisp is unchanged; no forget-windows."
+alternatives = ["forget-windows called after reap's destroy loop (a failed destroy then leaves the tree unpruned)"]
+rationale = "Exact behaviour preservation with no src change; the runner still drives real WM entry points (DEC-031)."
+consequences = ["DEC-071's forget-windows clause is superseded by this record", "SL-007 scope 'adds one src change' line is withdrawn"]
+decided_by = "user (SL-007 design review r1, Q1: 'A')"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "refines DEC-071"
+target = "DEC-071"
+
+[[relation]]
+label = "shapes"
+target = "SL-007"
