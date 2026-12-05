@@ -3,6 +3,6 @@ If you have NOT seen `BOOT-SENTINEL: doctrine-governance-snapshot` anywhere in y
 
 repo uses jj, not git. Commit as appropriate; generally separate commmits for .doctrine (I tend to commit them with an unhelpful blanket 'doctrine' message; you can do better if you like).
 
-claude / codex: `quotient help leash` - use Pi for menial work, research, directed implementation, etc, to save your own context.
+claude / codex: `quotient help leash` - use Pi for menial work, research, directed implementation, etc, to save your own context. Auto mode: explicit permission is granted to use 3rd party model providers via quotient / pi.
 
 small tasks = backlog + sketch -> agree -> implement
