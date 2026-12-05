@@ -10,3 +10,11 @@ Decided in SL-008 design (inq-5; user assent 2026-12-05).
 - Applier: a third branch in give-chrome-role, window-chrome-p and the raise step; a producer beside placed-ring-strips and placed-tab-bars. No new painter step.
 
 Left to drafting: default width and colour, and whether w defaults to the gap share.
+
+
+
+Note 2026-12-05 (SL-008 design review round 1, operator Q2; decided_by: user, reply "origin"):
+give-chrome-role chooses the role from the item's origin kind, as place-chrome
+does: (:window w dx dy) a decoration on w, (:screen x y) a shell surface with
+node and empty input region (DEC-041's origin/role pairing). The outline adds
+no branch there; window-chrome-p needs none. Only the raise step changes.
