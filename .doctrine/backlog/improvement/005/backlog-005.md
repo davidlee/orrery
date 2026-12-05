@@ -155,6 +155,15 @@ Next:
      `.worktrees/stable`, fasls built. `session-wm` fast-forwarded to the same
      commit (the user's request, to check SL-010 in the live session) and its
      fasls built; it takes effect at the next orrery restart;
+   - DONE 2026-12-06 (flakes agent): `~/.config/river/init` and IMP-077's
+     `ExecStart` point at `.worktrees/stable/scripts/session`. river's init
+     reads the path once per river session, so the switch needs a river
+     re-login (the user re-logged 2026-12-06). orrery's flake environment is
+     also built once per river session: a change to stable's flake.nix (a new
+     Lisp dependency) needs a river restart, not only `(orrery:stop)`;
+   - NEXT: confirm the session runs from stable (`pgrep -af
+     'stable/scripts/session'`), then remove the `session-wm` and
+     `session-wm-rv045` worktrees and branches;
    - ASDF caches fasls by absolute source path, so dev builds never touch
      the stable copy;
    - the flakes agent repoints `~/.config/river/init` from
