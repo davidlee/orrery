@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 99
+slug = "contexts-form-a-sequence-with-one-empty-context-always-at-the-end-unnamed-empties-are-collected-a"
+title = "Contexts form a sequence with one empty context always at the end; unnamed empties are collected; a name is optional"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Orrery has no prompt and no control interface (QUE-002 open), and nothing displays a context’s name. The user cares about the sequence more than names until a picker exists, and likes umbriel’s model: an ordered list stepped with next and previous, always one empty workspace at the end, extra empties collected when left. A binding target may be a lambda, so functions taking a name or position are bindable."
+choice = "Each context carries its place in a sequence, set at creation; the WM’s one list stays the MRU list (DEC-091) and the sequence is read by sorting on that place. Two rules run once per manage sequence, as a pure L1 function over the sequence (empty, named, current) whose answer L2 applies: (1) the last context is always empty and unnamed: when a window enters it or it is named, a new empty context is appended; (2) an empty, unnamed context that is neither last nor current is removed. A named context is kept while empty. A name is an optional unique string: naming or renaming to a taken name is refused with a warning; renaming to its own name is a no-op. switch-context takes a position or a name; with a name no context has, it names the trailing empty context and switches to it. There is no create command and no auto-name. Rename is a Lisp function for the REPL, init file or a lambda binding."
+alternatives = ["explicit create with auto-names (1, 2, ...) and switch-creates-when-absent: withdrawn for the user’s sequence model", "collect named empty contexts too: simpler to state, but a named context’s position would move each time it is recreated", "switch-context matches existing names only (argen): each named binding would need a matching create"]
+rationale = "Until names can be shown or fuzzy-matched, position is how the user finds a context. The trailing empty context makes creation implicit, and collection keeps the sequence short."
+consequences = ["DEC-091 gains a sequence slot on the context; the MRU list still answers toggle-previous and, later, the picker’s order", "DEC-098’s refusal becomes: closing the trailing empty context is refused", "property invariants: the last context is empty and unnamed; no other empty unnamed context exists unless it is current", "reordering contexts in the sequence is not built", "REQ-006’s create is met by naming the trailing context; the PRD wording is checked at reconcile", "an external fuzzy picker (QUE-002) later calls the same functions"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

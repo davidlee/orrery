@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 102
+slug = "adr-003s-revisit-trigger-is-discharged-the-layering-stays-contexts-are-verified-in-four-tiers-with"
+title = "ADR-003’s revisit trigger is discharged: the layering stays; contexts are verified in four tiers with eight property invariants"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-003 said to reassess the strict functional core when IMP-003 starts or when whole-WM simulation tests are wanted, because such tests were not possible without a request seam. t/fixtures/requests.lisp (requests-sent) now swaps the generated request functions for recorders, make-test-wm builds a WM with no compositor, and SL-007 PHASE-10 steps the property suite through real entry points on it. ADR-005 § Verification asks for property tests over random event and command sequences."
+choice = "Keep ADR-003’s decision: per-step conversion, no strict core; the benefit the strict core was to bring is available without it. Tiers: L1 unit tests (MRU operations, history filters, the context tidy rules, render-operations hiding live windows outside the plan); WM-level tests on a hand-built WM with recorded requests (switch, attach, detach, move, close-context, attach-orphans, reap across cells, clear_focus, manage order); the property suite on the same WM; headless river only for what nothing else shows (a real switch hides and shows, the keyboard leaves a hidden window, REQ-023 timing with chrome churn at about 20 windows in 4 contexts). Property invariants after every step of a random sequence of open, close, attach, detach, move, switch (position, name, next, previous, toggle), rename, close-context, attach-orphans: (1) every live window is in some cell or the orphan list, and attach-orphans empties it; (2) no window twice in one cell; (3) exactly one context current; (4) the last context is empty and unnamed and no other empty unnamed context exists unless current; (5) every history entry names a live context’s cell and a leaf of its tree; (6) names and ids unique; (7) no close or destroy request for a window river did not report closed; (8) after a render the windows sent show are exactly the plan’s visible entries and every other live window was sent hide."
+alternatives = ["adopt the strict functional core now: rewrites manage, arrange, reap and focus for a benefit the request recorders already give"]
+rationale = "The trigger’s premise is stale. Every decision of this slice already puts its logic in L1."
+consequences = ["ADR-003 § Negative’s sentence on whole-WM simulation tests is revised at reconcile", "if chrome churn breaks REQ-023’s 50 ms bound the finding goes back to the user, not tuned silently", "no test reads the default keymap or default variable values (user’s standing rule; IMP-036)", "the suite depends on SL-007 PHASE-10’s stepped test WM landing first"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

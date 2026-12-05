@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 103
+slug = "context-commands-functions-take-a-position-name-window-or-context-no-argument-commands-step-the"
+title = "Context commands: functions take a position, name, window or context; no-argument commands step the sequence; Page keys are the default context keys"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Commands are no-argument functions bound in keymaps; a binding target may also be a lambda. Contexts form a sequence (DEC-099) and an MRU list (DEC-091). PRD-001 requires every command to be reachable from a key binding. No picker exists, so a key cannot choose among windows that are not shown."
+choice = "Functions with arguments, for the REPL, init file and lambda bindings: switch-context (position or name); rename-context (name; context defaults to current); close-context (context defaults to current); attach-window, detach-window, move-window (window and context, defaulting to the focused window and the current context). No-argument commands and default keys: previous-context / next-context, stepping the sequence and stopping at its ends, on Super+Prior / Super+Next; move-to-previous-context / move-to-next-context, moving the focused window one context along while the user stays, on Super+Shift+Prior / Super+Shift+Next; attach-to-previous-context / attach-to-next-context on Super+Ctrl+Prior / Super+Ctrl+Next; last-context (the MRU toggle, named after focus-last) on Super+grave; detach-window on Super+Ctrl+d; attach-orphans on Super+Ctrl+o; close-context on Super+Ctrl+Shift+q. focus-next, focus-previous, swap-next and swap-previous lose their default keys and stay as commands."
+alternatives = ["Ctrl+arrows as the context keys: the user chose the Page keys", "move the four displaced commands to Super+Alt+Page keys: the user will choose their keys later"]
+rationale = "previous and next mean the sequence, as focus-previous and focus-next mean tree order; last means most recently used, as focus-last does. Attach by key is a push because a pull needs a picker; the push keeps every command reachable from a key."
+consequences = ["tree-order focus stepping, the only focus move under a rule with no axis, has no default key until the user rebinds it", "the pull form of attach (REQ-007’s wording, from another context) arrives with a picker; attach-orphans covers orphans", "moving a window to the next context from the last real one fills the trailing empty context, which is how a window gets a context of its own", "default keys are taste: no test reads them"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

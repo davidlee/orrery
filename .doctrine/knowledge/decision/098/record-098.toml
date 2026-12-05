@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 98
+slug = "closing-a-context-orphans-the-windows-that-were-only-in-it-closing-the-only-context-is-refused"
+title = "Closing a context orphans the windows that were only in it; closing the only context is refused"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "PRD-001 OQ-2: what happens to windows that belong only to a closed context: move them to the previous context, to an unsorted context, or refuse. It blocked the contexts slice. DEC-094 hides a live window with no plan entry; DEC-096 derives orphans and ships attach-orphans with a default key."
+choice = "close-context removes the context from the MRU list; the next context becomes current. Windows that were only in it are in no cell: they are orphans, hidden by render and brought back by attach-orphans. Close logs a warning naming how many it orphaned. Closing the only context is refused with a warning. No client window is closed."
+alternatives = ["1: attach the sole-member windows to the context that becomes current: nothing disappears, but the landing context gains unrelated windows", "3: refuse while sole-member windows exist: safe, makes closing a finished task a chore", "4: an unsorted context collects them: a special context with its own rules, where derived orphans already give the holding place", "closing the only context creates a fresh auto-named one (argen): amounts to a rename with the windows orphaned"]
+rationale = "The user chose it for now: with a key bound to attach-orphans, bringing them back by hand is easy, and the landing context stays clean. It needs no code beyond removing the context."
+consequences = ["PRD-001 OQ-2 is answered; the PRD text is revised at reconcile", "a forgotten orphan keeps running unseen until attach-orphans; the log warning is the only report", "follow-up: a setting that names one context where orphans land automatically (user’s suggestion; backlog)", "possible refinement with IMP-004’s grafting: bring a closed context’s arrangement into another as one group"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

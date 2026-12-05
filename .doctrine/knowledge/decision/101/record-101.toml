@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 101
+slug = "reap-removes-a-closed-window-from-every-contexts-cell-and-every-seats-history-before-its-proxies-go"
+title = "Reap removes a closed window from every context’s cell and every seat’s history before its proxies go; only the current cell is planned"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "reap-closed-windows removes a closed window from the current cell only, then destroys its proxies (src/wm/wm.lisp); with several cells a dead window would stay in hidden trees (research X2; IMP-025, which must land with IMP-003)."
+choice = "Reap, in order: destroy the window’s chrome; remove it from every context’s cell (clearing each cell’s stored plan and hint); remove its occurrences from every seat’s history (DEC-095); destroy its proxies. The cells are read from the contexts; the WM keeps no list of cells (DEC-091). A new window is attached to the current context (DEC-096). Each manage sequence plans and proposes sizes for the current cell only; a hidden cell keeps its tree and its plan is recomputed when it next becomes current. The context rules of DEC-099 run after reap and adopt: mailbox, reap, adopt, tidy contexts, reconcile steps, arrange, send-focus."
+alternatives = ["plan every cell each sequence: work for cells nothing shows"]
+rationale = "Follows from DEC-091, DEC-095, DEC-096 and DEC-099; fulfils IMP-025."
+consequences = ["a shared window gets a new size proposal on a switch and its client resizes; the window’s width and height stay per window (what the client last reported, DEC-100)", "a context whose last window closed is collected in the same manage sequence unless it is current or named", "a hidden cell’s stored plan is stale until it is current; nothing reads it meanwhile"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

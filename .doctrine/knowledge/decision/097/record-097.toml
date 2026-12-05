@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 97
+slug = "placement-is-one-decision-gathered-per-target-cell-a-context-may-override-the-new-window-position"
+title = "Placement is one decision gathered per target cell; a context may override the new-window position"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "policy-position decides where a window enters a tree from three inputs: *new-window-position* (global), the focused window (per seat) and the insertion hint (per cell, one shot, DEC-025). Attach is adopt-window with the cell as a parameter (DEC-096). The user asked whether placement should be settable per context and how it interacts with the focus and SL-008’s selection."
+choice = "Attach and adopt share policy-position, with its inputs gathered for the target cell: the anchor is the seat’s focus in that cell, read from the occurrence history (DEC-095); the hint is that cell’s, taken as a new window takes it. The policy is read through one function of the context: the context has a new-window-position slot that overrides *new-window-position* when set and is nil by default. The hint stays on the cell across a context switch. The selection is not an input."
+alternatives = ["no per-context slot until something sets it: the user chose to add it now since it is cheap", "clear the hint on a context switch: left to IMP-048, which may move the hint onto the selection mechanism, where it would lapse on a switch", "a live selection anchors the insert at the selected container (i3): changes SL-008’s behaviour for every new window; backlog, with IMP-048"]
+rationale = "One placement function means any later policy applies to attach and adopt alike. The slot costs one reader; the context struct is expected to grow (DEC-091)."
+consequences = ["only the REPL or init code sets the slot in this slice; contexts do not persist across restarts", "a hint set in one context still applies on return if its target is still focused there", "attach into the current cell edits its tree and moves focus, so it voids SL-008’s selection as an adoption does; attach into another cell does not"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

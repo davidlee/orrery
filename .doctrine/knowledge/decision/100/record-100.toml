@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 100
+slug = "per-occurrence-state-lives-in-the-cell-on-the-occurrences-record-the-window-struct-holds-only-what"
+title = "Per-occurrence state lives in the cell, on the occurrence’s record; the window struct holds only what river reports about the client"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window in two contexts has two occurrences (ADR-005). ADR-005 § Negative: sorting state wrongly between per-window and per-membership is a quiet bug, and the property suite cannot see it. RFC-001 rec. 1 proposes the child as the occurrence record. The child holds item and weight (src/model/tree.lisp). ADR-004 §7 puts floating windows outside the tree, as boxes on the cell, so a floating occurrence has no child."
+choice = "State that can differ between contexts lives in the cell, on the occurrence’s own record: the child for a tiled window, the cell’s floating entry for a floating one. It never goes on the window struct. The window struct holds only what river reports about the client and what orrery needs to talk to it (today: proxy, node, width, height, new-p, closed-p, title, app-id). Each later feature that adds state says which side it is on. SL-010 adds no slot: weight is the only per-occurrence state, visibility is derived (DEC-094), focus order is in the seats’ history (DEC-095)."
+alternatives = ["RFC-001’s wording, the child is the occurrence record: does not cover a floating occurrence", "decide when a consumer needs it: the first consumer would then set the rule under its own pressure, with no test to catch a wrong choice"]
+rationale = "Recording the rule costs nothing to build and gives review a test to apply; review is the only check this class of bug gets."
+consequences = ["when floating arrives, DEC-096’s membership widens from a leaf of the cell’s tree to a leaf or a floating entry; orphan derivation and reap, which walk trees, must follow", "floating (ADR-004 §7) and borrow (IDE-013) are the first features to apply the rule", "RFC-001 rec. 1 is answered with this wording at the RFC’s next revision"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

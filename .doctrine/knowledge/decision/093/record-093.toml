@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 93
+slug = "a-context-holds-one-cell-until-imp-004-defines-the-output-key-the-focused-output-is-remembered-per"
+title = "A context holds one cell until IMP-004 defines the output key; the focused output is remembered per context"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A cell is one context on one output and outlives its output (ADR-005), so its key cannot be the output struct. An output today holds a proxy and geometry only; what a stable output-key is belongs to IMP-004. SL-010 scope said the matrix is built for many outputs and exercised with one."
+choice = "The context struct has one cell slot. current-cell stays the only way code finds a cell. IMP-004 replaces the slot with a collection keyed by output-key and adds the context’s focused output: which output is focused is a property of the context, as in argen and ADR-005, never a global of the WM."
+alternatives = ["a collection keyed by output-key now, with a placeholder key for the one output: guesses IMP-004’s design and adds code no test can exercise with one output"]
+rationale = "Callers already go through current-cell, so widening the storage later changes the context struct and that accessor only. A placeholder key would be rewritten when IMP-004 settles the real one."
+consequences = ["SL-010 scope objective 2 is amended: one cell per context; the accessor is the seam for many outputs", "IMP-004 must put the focused output on the context, not on the WM or the seat", "SL-009’s recorded derived key cell = (context-id, output-key) stands; it is not built here"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

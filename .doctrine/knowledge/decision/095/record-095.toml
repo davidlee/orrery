@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 95
+slug = "focus-history-is-one-mru-list-of-occurrences-cell-window-per-seat-every-narrower-history-is-a"
+title = "Focus history is one MRU list of occurrences (cell, window) per seat; every narrower history is a filter over it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window can sit in several cells (ADR-005), so one history of windows per seat would let focus in one context change the active child in another (DEC-008’s note). The user listed the questions history must answer: MRU traversal of windows across contexts, for one application, within one context, within one display, and spanning displays with the focused display following. Per-cell pools cannot give the order between cells; one list filtered gives every per-cell order exactly, because raising an entry keeps the relative order of the rest."
+choice = "Each seat holds one MRU list of occurrences; an occurrence names a cell and a window (RFC-001’s membership key). Focusing a window raises its occurrence in the current cell. Per-cell history (what the plan reads for active children), a seat’s focus (the first entry in the current cell), per-context, per-application and per-output histories are filters. A context switch raises the incoming cell’s top entry. When a window leaves a cell its occurrence is removed from every seat; when a context closes all its occurrences are removed; one removal function with a predicate serves both. send-focus sends river’s clear_focus when a seat’s focus becomes nil (an empty context). The switcher (DEC-058) cycles the current cell’s entries and a pending switch is dropped on a context switch. SL-008’s selection lapses on a context switch (DEC-083’s eq test)."
+alternatives = ["histories on the cell, one per seat: structural cleanup, but no order between cells; a comprehensive history would have to be zipped from pools", "histories on the seat keyed by cell: the same loss, plus two coordinated writes"]
+rationale = "The user: it is easier to filter a comprehensive queue than to zipper one together from disparate pools. The list is exactly as informative as per-cell pools for each cell and adds the cross-cell order."
+consequences = ["the MRU list of contexts (DEC-091) stays separate: it answers previous-context and the jump-menu order, and an empty context has no occurrence", "an entry’s cell is identified by its context today; IMP-004 adds the output, and following an entry sets the context’s focused output (DEC-093)", "new invariant for the property suite: every entry’s window is a leaf of its cell’s tree", "the L1 MRU operations take a test or key so they serve windows, occurrences and contexts", "DEC-008’s note and SPEC-002’s glossary (focus history: one per seat) are revised at reconcile", "cross-context and per-application traversal commands are a follow-up backlog item, not built here"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

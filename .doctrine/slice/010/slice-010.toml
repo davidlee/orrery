@@ -35,6 +35,10 @@ label = "fulfils"
 target = "IMP-003"
 
 [[relation]]
+label = "fulfils"
+target = "IMP-025"
+
+[[relation]]
 label = "governed_by"
 target = "ADR-003"
 

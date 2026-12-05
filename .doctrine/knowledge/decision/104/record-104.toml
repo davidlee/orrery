@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 104
+slug = "context-invariants-hold-after-every-context-operation-history-writes-void-the-selection-move-window"
+title = "Context invariants hold after every context operation; history writes void the selection; move-window to its own context is a no-op; the property suite runs on the stepped WM"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A Codex source review (supplied by the user, 2026-12-05) found four interactions between DEC-096 to DEC-103, each checked against the sources: (1) commands run while the mailbox drains (DEC-009) but DEC-101 tidies after it, so two switch-context calls with new names in one batch take the same trailing context; (2) leave-mode writes the effective history back whole (src/wm/mode.lisp), which would discard other contexts’ entries once that reader is filtered, and SL-008 tests selection validity by eq on the seat’s stored history, which a filtered list never satisfies and a push-attach changes, against DEC-097’s consequence; (3) attach-then-detach with source equal to destination detaches the window; (4) REQ-007 describes a pull, and PRD-001 §7 puts the randomized checks against headless river where DEC-102 puts them on the stepped test WM."
+choice = "(1) DEC-099’s two rules hold after every operation that writes contexts: each ends by running the tidy function; manage also runs it after reap and adopt. last-context goes to the most recent context that still exists; a collected context cannot be returned to. (2) Committing a window switch raises one occurrence in the seat’s full list. SL-008’s validity test stays as written, eq on the seat’s stored full list: any write to the seat’s history voids the selection, including a push-attach and a window closing in a hidden context. (3) move-window takes the window, the destination and the source, which defaults to the current context; source equal to destination is a no-op; a window not in the source is a no-op with a warning and nothing is attached. (4) REQ-007’s pull is met by attach-window with an explicit window into the current context, asserted by a WM-level test; choosing that window by key waits on a picker. The randomized invariant checks run on the stepped test WM, not headless river. A directed test switches A to B to A with a shared window that has different geometry and focus order in each, asserting arrangements written independently of the stored plan."
+alternatives = ["selection compares only the current cell’s entries: order equality cannot see focus leaving and returning, so it would need a per-seat counter of focus writes", "keep the randomized checks on headless river as PRD-001 §7 says: tens of sequences where the stepped WM runs thousands"]
+rationale = "Each resolution is the smallest change that removes the interaction. SL-008’s reader and test are unchanged. Property invariant 8 passes when render faithfully applies the wrong cell’s plan, so the directed test covers what it cannot."
+consequences = ["amends DEC-099 and DEC-101 (when the rules run), DEC-097 (a push-attach voids the selection), DEC-096 and DEC-103 (move-window’s arguments), DEC-102 (the directed test; the PRD departure)", "REQ-006 gains: if it still exists; PRD-001 §7’s against headless river is revised; both at reconcile", "a window closing in a hidden context voids the selection: surprising, harmless", "directed test: two switch-context calls with new names in one mailbox batch", "POL-002 and STD-001 to STD-003, accepted during this design, bind the slice’s tests"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

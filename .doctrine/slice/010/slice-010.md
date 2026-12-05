@@ -25,31 +25,48 @@ code follows SL-009's.
 
 ## Scope & Objectives
 
-1. **Contexts as entities** (REQ-006). A context has a minted id (SL-009's
-   minter) and a name; it can be created, switched to by name, switched back
-   to the previous, renamed and closed. Exactly one is current.
-2. **The cell matrix on today's one output** (ADR-005). One cell per context
-   on the current output; the current context's cell is shown; windows not in
-   it are hidden. Switching away and back restores the arrangement (REQ-008).
-3. **Memberships** (REQ-007). Attach a window to the current context (from
-   another context) and detach it; a window in no context stays alive and
-   reachable (PRD-001 invariant).
-4. **Focus history per (seat, cell).** The seam is `seat-focus-history`
-   (IMP-003 note, SL-003 PHASE-10), so focus in one context does not change
-   the active child in another.
-5. **Commands and default bindings** for the operations above, through the
-   existing commands layer (L5).
-6. **ADR-005's verification**: property tests over random event and command
-   sequences: every window stays reachable, a window is at most once per
-   cell, exactly one context is current.
+Amended 2026-12-05 by the design inquiry (DEC-091, DEC-093 to DEC-103).
+
+1. **Contexts as entities** (REQ-006). A context is an L2 struct with a
+   minted id (SL-009's minter), an optional unique name and its place in a
+   sequence. The last context in the sequence is always empty and unnamed;
+   other unnamed empty contexts are collected when not current. There is no
+   create command: a context comes into use by entering the trailing one, or
+   by switching to a name no context has. A context can be switched to by
+   position or name, stepped to along the sequence, toggled with the most
+   recently used, renamed and closed. Exactly one is current.
+2. **One cell per context** (ADR-005, DEC-093). `current-cell` stays the one
+   accessor and is the seam for many outputs. The current context's cell is
+   shown; render hides every live window with no entry in its plan. Switching
+   away and back restores the arrangement (REQ-008).
+3. **Memberships** (REQ-007). A membership is a leaf in a cell's tree.
+   Attach, detach and move. A window in no context is an orphan: derived,
+   hidden, and brought back by `attach-orphans` (PRD-001 invariant). Closing
+   a context orphans the windows that were only in it.
+4. **Focus history as occurrences.** Each seat holds one MRU list of
+   (cell, window) occurrences; per-cell history and focus are filters over
+   it. `send-focus` clears river's focus when a seat's focus becomes nil.
+5. **Window lifecycle across cells.** Reap removes a closed window from every
+   cell and every seat's history (fulfils IMP-025).
+6. **Commands and default bindings** (DEC-103), through the commands layer
+   (L5).
+7. **Verification** (DEC-102): ADR-005's property suite with eight
+   invariants, on the stepped test WM.
 
 ## Non-Goals
 
 - More than one output, output hot-plug, grafting and restore (IMP-004,
-  REQ-018). The matrix is built for many outputs and exercised with one.
+  REQ-018). A keyed collection of cells and the per-context focused output
+  come with IMP-004 (DEC-093).
 - Context persistence across restarts (PRD-001 OQ-3).
-- Tags or multi-context views (OQ-1), unless design adopts RFC-001's borrow
-  as the answer; see open questions.
+- Borrow, tags and multi-context views (PRD-001 OQ-1; IDE-013).
+- History traversal across contexts, per application or per output
+  (IMP-049).
+- Selection-steered insertion (IDE-011); an orphan landing context
+  (IDE-012).
+- Text entry, a picker, or the pull form of attach: they wait on the control
+  interface (QUE-002).
+- Reordering contexts in the sequence.
 - Pinned windows and scratchpads (OQ-4, OQ-10); the predicate layer and
   window rules (RFC-001 rec. 4, IMP-033).
 - Feed and control interface (IMP-008, QUE-002).
@@ -61,31 +78,19 @@ code follows SL-009's.
 
 - `src/wm/wm.lisp`, `src/wm/cell.lisp`: the matrix, the current-context
   accessor, show/hide on switch.
-- `src/wm/seat.lisp`, `src/model/focus-history.lisp`: history scoped per
-  cell.
+- `src/wm/seat.lisp`, `src/model/focus-history.lisp`: the occurrence history
+  and its filters; `clear_focus`.
+- `src/model/plan.lisp`: `render-operations` hides live windows outside the
+  plan.
 - `src/model/`: new pure decisions (a context and membership model).
 - `src/commands/commands.lisp`, `src/packages.lisp`: commands, bindings,
   exports.
 - `t/`: unit, WM-level and property tests.
 
-### Open questions (for design)
+### Open questions
 
-- **OQ-2: closing a context whose windows are only in it.** Move them to the
-  previous context, to an "unsorted" context, or refuse (PRD-001 OQ-2:
-  "blocks the contexts slice").
-- **Per-occurrence state** (RFC-001 rec. 1, and its question to the author):
-  decide the `child` as the occurrence record now, or when a consumer needs
-  it.
-- **Borrow** (RFC-001 rec. 3): is a transient occurrence the first answer to
-  OQ-1, and in this slice or later?
-- **Naming a context from the keyboard.** Switch "by name" and rename need
-  text entry; no prompt or control interface exists. A picker over existing
-  contexts (like the window switcher, `src/model/switch.lisp`) covers
-  switching; creating and renaming need a name source.
-- **Where a newly opened window goes**: the current context only (assumed).
-- **Initial state**: one default context at startup; its name.
-- **Attach placement**: where an attached window lands in the current cell's
-  tree (the new-window policy, presumably).
+Settled by the design inquiry; see the design and DEC-091, DEC-093 to
+DEC-103. PRD-001 OQ-2 is answered by DEC-098; OQ-1 stays open (IDE-013).
 
 ### Risks and assumptions
 

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 91
+slug = "a-context-is-an-l2-struct-that-owns-its-cells-the-wm-holds-one-mru-list-of-contexts-first-is-current"
+title = "A context is an L2 struct that owns its cells; the WM holds one MRU list of contexts, first is current"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-005 needs contexts, a current one read through one accessor, and a cell per context and output. Current and previous are the first and second of a most-recently-used list; raising and removing are the operations history-raise and history-remove already perform on the focus history (src/model/focus-history.lisp)."
+choice = "L2 (orrery.wm) gets a context struct: id (minted by the WM minter, DEC-085), name, and its cells. The WM holds one MRU list of contexts, edited with the existing pure L1 list operations, renamed from history-* to say they serve any MRU list. The first context is current, the second is previous; current-cell reads the current context. A context is found by id or by name with a search over that list, behind one named function, with no index (DEC-086)."
+alternatives = ["A: an immutable L1 contexts value (records of id and name, own create/switch/rename/close operations) stored by the WM beside a table from (context-id, output-key) to cell: two structures to keep in step, and an L1 module that duplicates the MRU functions"]
+rationale = "One structure: a closed context takes its cells with it, so nothing drifts (the objection DEC-086 made to a registry). Less code: one struct, the MRU functions reused. The decisions stay pure in L1 (ADR-003). The user expects the context record to grow, and sees contexts beside seat and cell as core L2 state; a struct takes new slots more readily than a value with its own operation set."
+consequences = ["a context is mutable (rename sets a slot): it cannot be snapshotted or read off the WM thread as a tree can", "context behaviour is tested through a test WM (SL-007 PHASE-10), not as a pure value", "exactly one context is current as long as the list is non-empty: close must keep it so (inq-5)", "how a context keys its cells is inq-13"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

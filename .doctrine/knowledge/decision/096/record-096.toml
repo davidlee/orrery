@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 96
+slug = "a-membership-is-a-leaf-in-a-cells-tree-attach-detach-and-move-are-the-operations-orphans-are"
+title = "A membership is a leaf in a cell’s tree; attach, detach and move are the operations; orphans are derived and attach-orphans is the way back"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-005: windows join cells many-to-many, at most once per cell; a window in no cell stays alive and reachable. RFC-001 rec. 3 proposes a closed operation set. PRD-001 expects a window detached from its last context to remain reachable and be reported, but nothing builds or requires the way back. tree-insert returns the tree unchanged when the window is present."
+choice = "No join table: a window is in a context when it is a leaf of that context’s cell’s tree. Three L2 functions take the window and the context explicitly. attach inserts the window in the context’s cell and is a no-op when it is there; it is adopt-window with the cell as a parameter, so adopting a new window is attach to the current context and one placement policy serves both. detach removes the window from that cell, its hint and the seats’ occurrence history (DEC-095); focus falls back to the next entry in the cell. move is attach then detach and never leaves the window in no context. Attach into the current context focuses the window (REQ-007); into another context its occurrence goes to the back of the history. Orphans are derived: live windows in no cell’s tree. The command attach-orphans attaches every orphan to the current context and has a default key. A detach that orphans a window logs a warning."
+alternatives = ["a stored membership table beside the trees: two structures to keep in step", "refuse a detach that would orphan: contradicts PRD-001’s stated behaviour, and close-context may need the orphan state", "an orphan flag on the window: state that can drift (DEC-094 keeps visibility derived for the same reason)"]
+rationale = "At most once per cell holds by construction. The slice that first makes the orphan state reachable ships a testable way back instead of accepting an invariant with no verifier."
+consequences = ["property invariant: every live window is in some cell or in the orphan list; after attach-orphans the list is empty", "the orphan report is a log warning; orrery has no notification surface", "where an attached window lands, and whether a context, the focus or SL-008’s selection can steer it, is examined separately (inq-14)", "how a binding names the window or context is inq-6"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

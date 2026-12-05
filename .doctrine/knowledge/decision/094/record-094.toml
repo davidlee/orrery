@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 94
+slug = "render-hides-every-live-window-that-has-no-entry-in-the-plan-nothing-stores-visibility"
+title = "Render hides every live window that has no entry in the plan; nothing stores visibility"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "render-operations emits :show or :hide per plan entry and nothing for a window outside the plan. With contexts a window can be alive and absent from the current cell’s plan: it is only in another cell, or it was detached. river’s hide sets a flag, has no effect on a hidden window, hides the window’s decorations, and is legal in a render sequence (protocol XML; river/Window.zig:650)."
+choice = "render-operations takes the plan and the WM’s live windows. A window in the plan is shown or hidden as its entry says; a live window with no entry is hidden. A context switch does no window work: it raises a context in the MRU list (DEC-091) and the next render settles visibility. Chrome is unchanged: it is already reconciled as desired against live."
+alternatives = ["2: remember the plan last rendered and hide only what was visible there and is absent now: fewer requests, but a stored value to keep right across reap, detach and errors", "3: each of switch, detach and close-context hides the outgoing windows minus the incoming ones: the shared-window subtraction repeated per operation; argen’s hideAll has this shape and hides shared windows"]
+rationale = "No new state, so visibility cannot drift; one rule covers switch, detach, close-context and orphans; a window in the plan is never hidden by the rule, so a shared window stays shown. The cost is one redundant hide per out-of-plan window per render, which river treats as a flag write; render already re-sends show and position for every visible window."
+consequences = ["ADR-004 §6 is revised at reconcile: the applier reads the stored plan and the live window list; a live window with no plan entry is hidden; the plan stays the only source of geometry", "everything shown must have a plan entry: floating boxes (ADR-004 §7 already merges them into the plan), a scrolling rule’s viewport, a scratchpad shown over a context; the user confirmed this expectation", "rings and tab bars of the outgoing cell are destroyed on a switch and created on return (extends DEC-088’s acceptance from bars to rings)", "that chrome churn is the main cost against REQ-023’s 50 ms switch bound: measured in verification, not assumed"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"
