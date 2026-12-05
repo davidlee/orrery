@@ -165,8 +165,13 @@ TARGET names (see TREE-CONTAINER-OF). TREE itself, not normalised, when TARGET
 is a window not in TREE."
   (let ((lineage (target-lineage tree target)))
     (if lineage
-        (normalise (replant-with lineage fn))
+        (edit-lineage lineage fn)
         tree)))
+
+(defun edit-lineage (lineage fn)
+  "The root of LINEAGE, normalised, with FN (container to container) applied
+to LINEAGE's first item."
+  (normalise (replant-with lineage fn)))
 
 (defun edit-holder (tree window fn)
   "Like EDIT-CONTAINER for the container holding WINDOW, a TREE-WINDOW (a type

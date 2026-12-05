@@ -61,6 +61,9 @@ caller-owned memory, and shared memory."))
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-group
    #:tree-set-rule #:tree-set-param
+   ;; seat selection
+   #:selected-lineage #:raise-selection #:lower-selection
+   #:edit-through-selection #:outlined-container
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:master-and-stack

@@ -1,0 +1,117 @@
+;;;; Seat selection: a seat's selection, the resolver that maps it to a
+;;;; lineage, raise and lower, acting through it, and the outline's input.
+;;;;
+;;;; A selection is a value: every function takes the stored one and returns a
+;;;; new one, and only this file reads the struct's slots (DEC-064). Its level
+;;;; is how many levels above the seat's focus it stands for, 0 being the
+;;;; window itself. See design § Representation and resolver.
+
+(in-package #:orrery.model)
+
+(defstruct (seat-selection (:constructor make-seat-selection
+                                (window levels tree history))
+                           (:copier nil) (:predicate nil))
+  "A seat selection: WINDOW, the selection's window; LEVELS, how many levels
+above it, 0 being the window; TREE, the cell tree and HISTORY, the seat's
+stored focus history, it was made or last acted under. Immutable. Read only in
+this file (DEC-064)."
+  (window nil :read-only t)
+  (levels 0 :type (integer 0) :read-only t)
+  (tree nil :read-only t)
+  (history nil :read-only t))
+
+;;; The level a selection stands for
+
+(defun selection-level (selection tree focus history)
+  "The level SELECTION resolves to in TREE for FOCUS under HISTORY: the level
+it stores when it applies (see SELECTED-LINEAGE), otherwise 0."
+  (if (and selection
+           (eq focus (seat-selection-window selection))
+           (eq tree (seat-selection-tree selection))
+           (eq history (seat-selection-history selection)))
+      (seat-selection-levels selection)
+      0))
+
+;;; The resolver
+
+(defun selected-lineage (selection tree focus history)
+  "The lineage in TREE of what SELECTION stands for, given FOCUS and HISTORY:
+FOCUS's lineage from the selected level up. The level is SELECTION's when it
+applies (its window is FOCUS, its tree is TREE and its history is HISTORY);
+otherwise 0. TREE's lineage, (TREE), without a FOCUS; nil when FOCUS is not in
+TREE."
+  (if focus
+      (let ((lineage (lineage tree focus)))
+        (and lineage
+             (nthcdr (selection-level selection tree focus history) lineage)))
+      (list tree)))
+
+;;; Raise and lower
+
+(defun moved-selection (selection tree focus history delta)
+  "The selection DELTA levels from SELECTION's in TREE under HISTORY, naming
+FOCUS and clamped to the root; SELECTION itself when FOCUS is nil or not in
+TREE."
+  (let ((lineage (lineage tree focus)))
+    (if lineage
+        (make-seat-selection
+         focus
+         (min (1- (length lineage))
+              (max 0 (+ delta (selection-level selection tree focus history))))
+         tree history)
+        selection)))
+
+(defun raise-selection (selection tree focus history)
+  "The selection one level above SELECTION's, clamped at the root, made in
+TREE under HISTORY, naming FOCUS. SELECTION itself when FOCUS is nil or not in
+TREE."
+  (moved-selection selection tree focus history 1))
+
+(defun lower-selection (selection tree focus history)
+  "The selection one level below SELECTION's, floored at FOCUS, made in TREE
+under HISTORY, naming FOCUS. SELECTION itself when FOCUS is nil or not in
+TREE."
+  (moved-selection selection tree focus history -1))
+
+;;; Acting through the selection
+
+(defun selection-shortening (old-tree new-tree focus)
+  "How many levels the edit from OLD-TREE to NEW-TREE removed from FOCUS's
+lineage: the difference in their lengths."
+  (- (length (lineage old-tree focus))
+     (length (lineage new-tree focus))))
+
+(defun edit-through-selection (selection tree focus history fn)
+  "Apply FN, a container-to-container function, to the container SELECTION
+stands for in TREE: a selected container itself, or the container holding a
+selected window. Returns (values new-tree new-selection). NEW-TREE is
+normalised. NEW-SELECTION names FOCUS, stores NEW-TREE and HISTORY, and lowers
+its level by the number of levels the edit removed from FOCUS's lineage,
+floored at 0. TREE and SELECTION unchanged when the resolver gives nil;
+NEW-SELECTION is nil without a FOCUS."
+  (let ((lineage (selected-lineage selection tree focus history)))
+    (if lineage
+        (let* ((target (if (container-p (first lineage))
+                           lineage
+                           (rest lineage)))
+               (new-tree (edit-lineage target fn)))
+          (if focus
+              (values new-tree
+                      (make-seat-selection
+                       focus
+                       (max 0 (- (selection-level selection tree focus history)
+                                 (selection-shortening tree new-tree focus)))
+                       new-tree history))
+              (values new-tree nil)))
+        (values tree selection))))
+
+;;; The outline's input
+
+(defun outlined-container (selection tree focus history)
+  "The container SELECTION stands for in TREE when it is a container, level 1
+or above; nil at level 0, when void, or without a FOCUS in TREE."
+  (let ((container (first (selected-lineage selection tree focus history))))
+    (and focus
+         (plusp (selection-level selection tree focus history))
+         (container-p container)
+         container)))
