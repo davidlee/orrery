@@ -17,6 +17,49 @@ Informal passes on the design run (2026-12-05), each after the one before:
 No further pass is needed. The findings narrowed from mechanism (r1) to slips
 in the recipe (r3, r4). The phases' red/green tests catch slips at that level.
 
+## Implementation run
+
+Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
+`orchestration.md`. Every charter reads this section; it is not restated.
+
+### Host gate (authoritative)
+
+- After every phase: `just gate` (unit tests + zero-warning lint, POL-001)
+  and `just integration` (headless river). From PHASE-03 on, also
+  `just style-independence`. Run on the host, from the main working copy;
+  the session PATH already carries the current dev-tools.
+- Baseline (oooqkwxl, 2026-12-05): `just gate` 3249 checks, 0 warnings,
+  3.2 s; `just integration` 415 checks, 27.6 s.
+- End of phase: `doctrine slice verify-vt SL-007`.
+
+### pi sandbox (quotient forms, rebuilt and approved 2026-12-05)
+
+- The write form runs `just test` (3249/3249) and `just lint` (0 warnings).
+  pi workers may run both, and targeted tests, themselves.
+- Known gap: `just integration` hangs in the jail (river never starts; no
+  `XDG_RUNTIME_DIR`, no session bus). Never give a pi worker integration;
+  the sub-orchestrator runs it on the host. Not a form gap to widen.
+- `jj` is absent in the jail: pi never commits. The sub-orchestrator commits
+  on the host, by explicit path.
+
+### Other writers
+
+- SL-008's session shares this working copy. Its files, SPEC-001, SPEC-002,
+  DEC-069 and DEC-077 are not ours: never commit, revert or edit them.
+  Another writer in a phase's `src/` or `t/` files is an interrupt.
+- `.doctrine/review/031/review-031.toml` was dirty at preflight and is not
+  the seat's; leave it.
+
+### Operator rulings
+
+- Permission mode: auto (the human, 2026-12-05).
+- RV-030 stays unconcluded (the user waived the design review).
+- Background tasks enabled; spawn depth default.
+
+## Autonomy log
+
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c

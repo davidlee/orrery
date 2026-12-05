@@ -33,12 +33,9 @@ runs in parallel; the phases share `t/` and `src/model/`.
   3249 checks and 0 warnings. PHASE-03 (VA-3) and PHASE-11 (VA-5) also run
   `just style-independence`. Running it after every phase from PHASE-03 on
   costs little.
-- **pi cannot run the suites today.** The pi sandbox has no Wayland protocol
-  XML (seen in the design review), so `just test` and `just lint` fail there.
-  The seat's preflight item 2 must probe this. Proposed form change: expose the
-  protocol directory, and `river` for integration, to the `implement` and
-  `review` forms. Until then, pi workers edit and the sub-orchestrator runs
-  every gate on the host.
+- **pi runs unit tests and lint, not integration** (fixed at preflight:
+  the dev-tools closure now carries the protocol XML). `just integration`
+  hangs in the jail; the sub-orchestrator runs it on the host.
 - **Design errata** (`notes.md` → Open): (a) `t/fixtures/globals` holds all
   four save macros; (b) the perturbation runs cover every variable in the
   defaults table; (c) `with-orrery` takes `:style`, defaulting to the zero
@@ -88,12 +85,11 @@ logs its reason.
 
 ## Open, for the seat to settle at preflight
 
-1. The quotient form gap above (Wayland protocol XML, `river`). This needs a
-   human approval (`quotient allow`) before the first charter.
+1. ~~The quotient form gap~~ — settled at preflight (see Preflight status).
 2. `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` and
    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` are unset in the planning session:
    spawns run in the background, and the depth is the default (OK).
-3. The permission mode for an unattended run.
+3. ~~The permission mode~~ — auto (the human).
 
 ## Preflight status (seat, 2026-12-05)
 
@@ -107,10 +103,11 @@ logs its reason.
   wayland-protocols, the fonts.conf via linkFarm). Verified: every path in
   `WAYLAND_PROTOCOL_DIRS`, `LD_LIBRARY_PATH` and `FONTCONFIG_FILE` is in the
   closure.
-- Next, after the human rebuilds the forms, runs `quotient allow` and
-  reloads the session: re-probe both forms; in the write form run
-  `just test`, `just lint`, `just integration` (river may need
-  `XDG_RUNTIME_DIR`); diff against the host; settle the permission mode;
-  write `## Implementation run` in notes.md; slice → `started`; charter C1.
+- Forms rebuilt and approved; re-probed: write form runs `just test` and
+  `just lint` green; `just integration` hangs in the jail (no river). Host
+  integration 415 checks green. Permission mode: auto. Preflight closed;
+  details in notes.md → Implementation run. Slice → `started`.
+- Pending charter facts: pi may run unit tests and lint; integration is
+  host-only.
 - `.doctrine/review/031/review-031.toml` was dirty at preflight and is not
   the seat's; leave it.
