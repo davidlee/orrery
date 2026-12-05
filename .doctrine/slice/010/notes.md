@@ -6,13 +6,31 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-05 · design, drafting (run revision 38) · rkpysvmvkklm cf46dc6c5af5
 
 ### Produced
 
+- Decisions: DEC-091, DEC-093, DEC-094, DEC-095, DEC-096, DEC-097, DEC-098,
+  DEC-099, DEC-100, DEC-101, DEC-102, DEC-103, DEC-104.
+- Backlog: IMP-049, IDE-011, IDE-012, IDE-013. Fulfils IMP-003, IMP-025.
+- Scope amended (`slice-010.md`). Design sections sec-01, sec-02 drafted in
+  the run, unreviewed.
+
 ### Learned
 
+- DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102, DEC-103: read
+  it with them.
+- river: `hide` is idempotent and hides decorations; `clear_focus` exists
+  (protocol XML). `send-focus` sends nothing on a nil focus today.
+- `t/fixtures/requests.lisp` (`requests-sent`) is the request seam ADR-003
+  said was missing.
+
 ### Open
+
+- PRD-001 OQ-1 (IDE-013). QUE-002 (picker, pull-attach by key).
+- REQ-023 timing with chrome churn: unmeasured (DEC-102).
+- The name `move-window`: SL-007 retires a tree edit of that name
+  (`reorder-window`); DEC-096/103 reuse it at L5. Not yet put to the user.
 
 ## Design triage (2026-12-05, exploring)
 
@@ -125,3 +143,66 @@ Revise at reconcile:
 - RFC-001 rec. 1: DEC-100's wording.
 
 Governance accepted during the design: POL-002, STD-001, STD-002, STD-003.
+
+## Drafting proposals (2026-12-05; the first author's working, not decisions)
+
+Tier-4 proposals worked out before the handover. The decisions above bind;
+these are one way to meet them. Check each against the code before using it.
+
+Suggested sections after sec-01 Overview and sec-02 Boundaries: Contexts;
+Cells and visibility; Focus history; Memberships; Window lifecycle; Commands;
+Verification; Code impact (with reconcile-time revisions and the decision
+list).
+
+- **Context struct** (new `src/wm/context.lisp`, after `cell.lisp`): `id`
+  (read-only), `ordinal` (read-only; its place in the sequence; a new one is
+  1 + the largest, so no counter is stored), `name` (string or nil),
+  `new-window-policy` (nil = use `*new-window-policy*`), `cell`.
+- **WM**: slot `contexts` (MRU, first current) replaces `cell`; SL-009's
+  `initialize-instance :after` makes the first context instead of a default
+  cell. `current-context` guarded like `current-cell`; `current-cell` =
+  the current context's cell; `context-sequence` sorts on `ordinal`.
+  `find-context` takes a context, a name (string) or a 1-based position
+  (integer). No lookup by id yet (DEC-086: waits for a consumer).
+- **L1 MRU**: one `mru-raise (list item &key test)` in `src/model/lists.lisp`
+  serving contexts and occurrences; `history-remove` is plain `remove`.
+- **L1 history** (`src/model/focus-history.lisp`): an occurrence is
+  (cell . window), the cell opaque and compared with `eq`. `history-raise`,
+  `history-append` (at the back unless present), `history-in (history cell)`
+  → that cell's windows in order, `history-drop (history predicate)`.
+- **Seat**: `seat-focus-history (seat &optional cell)` = effective history
+  over `history-in`; `seat-stored-history` (SL-008) returns the full list
+  unchanged; `focus-window` raises (cell, window); one
+  `forget-occurrences (wm predicate)` serves reap (window), detach (cell and
+  window) and close (cell). `leave-mode :commit` becomes "focus the switch's
+  candidate" (one raise; also settles CHR-015).
+- **send-focus**: when focus differs from `sent-focus`: `focus_window` for a
+  window, `clear_focus` for nil. Initial nil = nil sends nothing.
+- **Switch**: raise the context in the MRU list; per seat drop a pending
+  switch and raise the incoming cell's top entry; tidy.
+- **L1 tidy** (`tidy-sequence`): input the sequence as (key empty-p named-p
+  current-p); output the keys to keep and whether to append. Rule 2 first
+  (drop empty, unnamed, not current, not last), then rule 1 (append when the
+  last is named or not empty). A collected context is empty, so it has no
+  occurrences, windows or chrome to clean up. A new context joins the back
+  of the MRU list.
+- **Attach** = `adopt-window` with (seat, window, context): present → no
+  change and the hint is not taken; else `policy-position` from the
+  context's policy, the seat's focus in that cell and that cell's hint;
+  focus when the context is current, else `history-append`. Adopt passes the
+  primary seat; commands the current seat. A second seat gets no occurrence
+  (existing multi-seat limit).
+- **Orphans**: live, not `new-p`, not `closed-p`, in no cell's tree. A window
+  announced but not yet adopted is not an orphan.
+- **render-operations** gains the live windows (L2 passes those not
+  `closed-p`); entries first as now, then `:hide` for the rest.
+- **Close**: refused for the trailing context; else drop its occurrences,
+  remove it; if it was current, do the switch steps for the new first; warn
+  with the orphan count.
+- **Tests**: `make-test-wm` keeps `:tree`/`:plan` for the first context; a
+  fixture for several contexts goes in `t/fixtures/wm.lisp` (STD-003).
+  Property steps extend SL-007's `(:adopt …)`, `(:remove …)` vocabulary.
+- **Selectors** (draft.selectors): `src/wm/{context,wm,cell,seat,mode}.lisp`,
+  `src/model/{focus-history,lists,plan}.lisp`, a new L1 file for
+  `tidy-sequence`, `src/commands/commands.lisp`, `src/packages.lisp`,
+  `orrery.asd`, `t/`.
