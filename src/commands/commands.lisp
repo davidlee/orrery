@@ -52,6 +52,11 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
   "Start a terminal, foot. Safe to call from any thread."
   (spawn "foot"))
 
+(defun toggle-bar ()
+  "Hide noctalia's bar, or show it again. Hidden, it gives up its reserved
+space, and windows take it. Safe to call from any thread."
+  (spawn "noctalia msg bar-toggle"))
+
 (defun focus-last ()
   "Focus the current seat's previously focused window, if it has one."
   (let ((seat (current-seat)))
@@ -361,6 +366,7 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+s" split-mode)
   ("Super+g" group-mode)
   ("Super+r" resize-mode)
+  ("Super+b" toggle-bar)
 
   ("Super+Next" focus-next)
   ("Super+Prior" focus-previous)

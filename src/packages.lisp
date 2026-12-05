@@ -233,7 +233,7 @@ mailbox and gate locks."))
         #:orrery.river
         #:orrery.session)
   (:export
-   #:spawn-terminal #:close-window
+   #:spawn-terminal #:toggle-bar #:close-window
    ;; focus
    #:focus-last #:focus-next #:focus-previous
    ;; the switcher and passthrough
@@ -297,7 +297,7 @@ mailbox and gate locks."))
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; default commands
-   #:spawn-terminal #:close-window #:focus-last #:focus-next #:focus-previous
+   #:spawn-terminal #:toggle-bar #:close-window #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
