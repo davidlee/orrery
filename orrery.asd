@@ -24,6 +24,7 @@
                              (:file "style")
                              (:file "rule")
                              (:file "side")
+                             (:file "ids")
                              (:file "tree")
                              (:file "selection")
                              (:file "builtin-rules")
@@ -77,6 +78,7 @@
                 :serial t
                 :components ((:file "globals")
                              (:file "sides")
+                             (:file "ids")
                              (:file "wm")
                              (:file "styles")
                              (:file "plans")
@@ -89,6 +91,7 @@
                (:file "geometry")
                (:file "style")
                (:file "rules")
+               (:file "ids")
                (:file "tree")
                (:file "selection")
                (:file "plan")

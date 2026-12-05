@@ -54,6 +54,8 @@ caller-owned memory, and shared memory."))
    #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
    #:neighbour
+   ;; ids
+   #:nanoid #:+id-alphabet+ #:make-minter
    ;; tree
    #:container #:container-rule #:container-params #:container-children
    #:child #:child-item #:child-weight
