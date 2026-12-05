@@ -76,15 +76,3 @@ the mode and commits. This is documented, not detected."
 nothing without a pending switch."
   (when (seat-switch seat)
     (setf (seat-switch seat) (switch-step (seat-switch seat) direction))))
-
-(defun enter-keymap (keymap-symbol)
-  "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
-  (let ((seat (current-seat)))
-    (when seat
-      (enter-mode seat keymap-symbol))))
-
-(defun leave-keymap ()
-  "Return the current seat to root, discarding a pending switch."
-  (let ((seat (current-seat)))
-    (when seat
-      (leave-mode seat))))

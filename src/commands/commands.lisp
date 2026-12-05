@@ -21,10 +21,14 @@ among the container's children: :after-recent, after the child holding the
 invoking seat's most recently focused window (the first child when it focused
 none there), or :last, at the end. See ENTRY-ANCHOR.")
 
+(defun focused-window ()
+  "The current seat's focused window, or nil, as without a seat."
+  (seat-focus (current-seat)))
+
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the current cell's tree to
 \(FUNCTION tree window . ARGUMENTS)."
-  (let ((window (seat-focus (current-seat))))
+  (let ((window (focused-window)))
     (when window
       (edit-tree (current-cell)
                  (lambda (tree) (apply function tree window arguments))))))
@@ -37,7 +41,7 @@ none there), or :last, at the end. See ENTRY-ANCHOR.")
 (defun focus-in-tree-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in the
 current cell's tree order, wrapping. Does nothing without a focus in the tree."
-  (let ((window (seat-focus (current-seat))))
+  (let ((window (focused-window)))
     (when window
       (let ((target (neighbour (tree-windows (cell-tree (current-cell)))
                                window direction :wrap t)))
@@ -56,6 +60,22 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
         (when window
           (focus-window seat window))))))
 
+(defun enter-keymap (keymap-symbol)
+  "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
+  (let ((seat (current-seat)))
+    (when seat
+      (enter-mode seat keymap-symbol))))
+
+;; Keep the export in orrery.wm: seat-active-keymap names this symbol as data.
+(defun leave-keymap ()
+  "Return the current seat to root, discarding a pending switch."
+  (let ((seat (current-seat)))
+    (when seat
+      (leave-mode seat))))
+
+(defconstant +switch-window-keymap+ '*switcher-keymap*
+  "The keymap SWITCH-WINDOW enters, by name.")
+
 (defun switch-window ()
   "Start a pending switch on the current seat at its previous window, and
 enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
@@ -63,9 +83,9 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
     (when seat
       (let ((switch (start-switch (seat-focus-history seat))))
         (when switch
-          (enter-mode seat '*switcher-keymap* switch))))))
+          (enter-mode seat +switch-window-keymap+ switch))))))
 
-(setf (entered-keymap 'switch-window) '*switcher-keymap*)
+(setf (entered-keymap 'switch-window) +switch-window-keymap+)
 
 (defun switch-next ()
   "Move the current seat's pending switch to the next older window."
@@ -89,7 +109,7 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
 
 (defun close-window ()
   "Ask river to close the current seat's focused window, if it has one."
-  (let ((window (seat-focus (current-seat))))
+  (let ((window (focused-window)))
     (when window
       (request-close window))))
 
@@ -107,7 +127,7 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
 
 (defun focused-target ()
   "The focused window, or :root without a focus."
-  (or (seat-focus (current-seat)) :root))
+  (or (focused-window) :root))
 
 (defun set-rule (rule &optional (target (focused-target)))
   "Set the rule of the container TARGET names (:root, or the container holding
@@ -158,7 +178,7 @@ manage sequence. An invalid value signals here, and nothing is changed."
 (defun focused-neighbour (side)
   "The window on SIDE of the focused window in the current cell's fresh plan,
 or NIL, as without a focus."
-  (let ((window (seat-focus (current-seat))))
+  (let ((window (focused-window)))
     (and window (plan-neighbour (fresh-plan) window side))))
 
 (defun focus (side)
@@ -180,7 +200,7 @@ invoking seat's focus history."
   "Hint that the current cell's next new window goes on SIDE of the focused
 window, if that window still has the primary seat's focus when the new one
 arrives."
-  (let ((window (seat-focus (current-seat))))
+  (let ((window (focused-window)))
     (when window
       (set-hint (current-cell) window side))))
 

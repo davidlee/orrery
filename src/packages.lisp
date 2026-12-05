@@ -261,7 +261,8 @@ mailbox and gate locks."))
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry #:rule-axis #:axis-step
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
+   #:rule-axis #:axis-step
    #:entry-anchor
    ;; styles
    #:*style* #:set-style #:make-style #:make-ring #:ring-width
