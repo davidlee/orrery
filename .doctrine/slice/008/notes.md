@@ -44,3 +44,78 @@ is the SL-007 refresh, due before SL-008's plan once SL-007 lands:
 - the `(:selection edge)` key against SL-007's key constructors and
   `chrome-key-kind` (`:ring` / `:bar` only), and the applier sites that will
   read it (`give-chrome-role`, `raise-screen-chrome`).
+
+## Implementation run
+
+Seat: /super-orchestrator, 2026-12-05. Charters C1 (PHASE-01, PHASE-03),
+C2 (PHASE-02), C3 (PHASE-04), serial, per `orchestration.md`. Every charter
+reads this section; it is not restated.
+
+### Host gate (authoritative)
+
+- After every phase, on the host, from the main working copy:
+  `just gate` (unit tests + zero-warning lint, POL-001), `just integration`
+  (headless river), `just style-independence`. The session PATH carries the
+  current dev-tools.
+- Baseline (82312e24, 2026-12-05, re-run at preflight): `just gate` 3145
+  checks, 0 warnings; `just integration` 419 checks.
+- End of phase: `doctrine slice verify-vt SL-008`.
+- Never run a host compile (gate, integration, lint) while a pi worker is
+  compiling: both write the same source tree's fasls.
+
+### pi sandbox (quotient forms, re-probed 2026-12-05)
+
+- The write form has just, sbcl, river, foot, git (guarded); no jj. Root is
+  writable. `just test` runs green in the jail (3145/3145).
+- **`just lint` in the jail is advisory only.** The jail's `~/.cache` does
+  not persist, so lint compiles vendored code cold and fails: `lint: 4
+  warnings` (deferred undefined `DESTROY-PROXY` from vendored
+  cl-wayland-client), once "compilation unit aborted, 2 fatal ERROR
+  conditions". Reproduced on the host with an empty `XDG_CACHE_HOME`
+  (4 warnings), then 0 warnings warm. Pre-existing defect, ISS-008; not a
+  form gap to widen. A pi worker treats a lint failure that names only
+  `DESTROY-PROXY` (or the abort) as this noise and reports any other warning;
+  the sub-orchestrator runs host `just lint` as the authority.
+- `just integration` is host-only (hangs in the jail: no river session).
+- `jj` is absent in the jail: pi never commits. The sub-orchestrator commits
+  on the host, by explicit path (`jj commit <paths> -m …`).
+
+### Other writers
+
+- Dirty at preflight and not ours: `.doctrine/backlog/{idea/011..013,
+  improvement/049}`, `.doctrine/knowledge/decision/091..102`,
+  `.doctrine/observations/…`, `.doctrine/policy/002*`,
+  `.doctrine/review/031/review-031.toml`, `.doctrine/revision/008*`,
+  `.doctrine/slice/007/{design.md,slice-007.toml}`,
+  `.doctrine/slice/009/{commitment-ledger.toml,plan.md,plan.toml}`,
+  `.doctrine/slice/010/notes.md`. Sessions for SL-007 (reconcile), SL-009 and
+  SL-010 hold them. Never commit, revert or edit them. No `src/`, `t/`,
+  `scripts/` or README file was dirty: another writer appearing in a phase's
+  source files is an interrupt.
+
+### Operator rulings
+
+- Permission mode: auto; third-party models via quotient/pi permitted.
+- Sonnet for mechanical commitment-ledger work (variances, sites, proofs);
+  Opus keeps the judgement.
+- No test depends on the default config: keymap, `default-style`, default
+  `*rules*`.
+- RV-033 stays unconcluded (design review waived). RV-036 and RV-037 are left
+  for audit.
+- PHASE-04/EX-8 is the human's manual check (VH-1): PHASE-04 completes with
+  EX-8 recorded "pending VH-1".
+- Halt before audit.
+
+### Session settings
+
+- Background tasks enabled (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset):
+  spawns run in the background and wake the parent by notification.
+- Spawn depth unset (default): sub-orchestrators may spawn Sonnet/Opus.
+
+### Phase results
+
+(one entry per phase, appended by the sub-orchestrators)
+
+## Autonomy log
+
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
