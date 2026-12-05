@@ -17,10 +17,27 @@ than i3.
 - **On demand.** Tools to interrogate the structure: a tree display, a mode
   with hover states, others to be found.
 
+## Drawn names must be typeable
+
+Added from `docs/GLIVER-VS-ARGEN.md` §3, re-read 2026-12-05.
+
+Any identifier this draws — a container's position, a window's stack number, a
+container id — should be one a command accepts, so what the user sees and what
+the user can type are the same vocabulary. gliver does this once, well: the
+numbers in its tab indicator are the numbers `window-pull-by-number` takes.
+
+After DEC-090 an id is an opaque object (a 7-character nanoid) and the minter
+owns the format. A tree display therefore has to decide what it shows: the id
+itself, a short display form, or a positional path — and if the display form is
+meant to be typed (into a command, a REPL form or the control surface,
+IMP-056), then the reader that accepts it must exist too. Decide the display
+form here; do not invent a second naming scheme beside the ids.
+
 ## Relations
 
 - IDE-001 lists WM-drawn overlays; this item adds "show the structure" as
   their purpose.
+- IMP-056 (control surface) is the other consumer of a typeable name.
 - SL-008 (container selection) draws one container's outline; SL-009 gives
   containers ids that a tree display can name.
 - IDE-010 depends on this: once structure is visible, auto-collapse may not
