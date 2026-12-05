@@ -161,9 +161,10 @@ Next:
      re-login (the user re-logged 2026-12-06). orrery's flake environment is
      also built once per river session: a change to stable's flake.nix (a new
      Lisp dependency) needs a river restart, not only `(orrery:stop)`;
-   - NEXT: confirm the session runs from stable (`pgrep -af
-     'stable/scripts/session'`), then remove the `session-wm` and
-     `session-wm-rv045` worktrees and branches;
+   - DONE 2026-12-06, after the user's re-login: the session's SBCL runs
+     `.worktrees/stable/scripts/session.lisp` and holds slynk's port 4008.
+     The `session-wm` and `session-wm-rv045` worktrees and branches are
+     removed (both contained in `stable`);
    - ASDF caches fasls by absolute source path, so dev builds never touch
      the stable copy;
    - the flakes agent repoints `~/.config/river/init` from
