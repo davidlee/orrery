@@ -14,3 +14,22 @@ available, so state stays consistent, but with the debugger disabled the
 session ends. Options: handle `SERIOUS-CONDITION` (SBCL recovers from control
 stack exhaustion) at both containment points, or document the limit for rule
 authors. Weigh with IMP-024 (rule-failure diagnostics).
+
+## Resolution (2026-12-06): mitigated, by IMP-005
+
+Closed at the user's request. As the session WM (`orrery:main`), the WM
+thread binds the session debugger hook (src/session/skipping.lisp): a stack
+exhaustion with SKIP-EVENT in reach, such as a runaway rule in a manage
+sequence or an overflowing bound command, is recorded in
+`orrery:recent-errors`, reported on stderr, and its event skipped. The
+session goes on. `call-in-wm` returns the condition to its caller.
+Evidence: unit test `skips-stack-exhaustion` (t/skipping.lisp), e2e
+`session-script-starts-orrery-then-loads-the-init-file` (stack overflow in
+the session's own process, under a global hook set as slynk sets it), and
+the live check (Super+F11 three times, session kept running).
+
+Residual, accepted:
+- `evaluate-or-warn` and `run-contained` still handle only ERROR, so an
+  overflow skips its whole event rather than one rule or thunk: ISS-009.
+- A developer's REPL session (`orrery:start`, not `main`) still gets the
+  debugger, by design.
