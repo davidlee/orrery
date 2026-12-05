@@ -4,8 +4,9 @@
 ;;; must never wait in the debugger: river stalls until the handler returns,
 ;;; and every client with it, the Emacs one would debug from included
 ;;; (QUE-001). So an error with a SKIP-EVENT restart in reach is recorded and
-;;; the event skipped. Any other, for example one in a REPL thread, goes to
-;;; the hook this one replaced.
+;;; the event skipped. Any other ends the WM thread (END-WM-THREAD). The hook
+;;; is bound on the WM thread only: other threads, the REPL's included, get the
+;;; debugger as usual.
 
 (defstruct (skipped-error (:constructor make-skipped-error (condition backtrace)))
   (condition nil :read-only t)
@@ -36,20 +37,24 @@
   (with-output-to-string (stream)
     (sb-debug:print-backtrace :stream stream :count 40)))
 
-(defun skipping-debugger-hook (previous)
+(defun skipping-debugger-hook (fallback)
   "A hook for SB-EXT:*INVOKE-DEBUGGER-HOOK*: when a SKIP-EVENT restart is in
 reach, record the condition and a backtrace in *ERROR-LOG*, report it on
-*ERROR-OUTPUT*, and skip the event; else call PREVIOUS, if any."
+*ERROR-OUTPUT*, and skip the event; else call FALLBACK, if any."
   (lambda (condition hook)
     (let ((restart (find-restart 'skip-event condition)))
       (cond (restart
-             ;; Recording or reporting must not stop the skip: an error here
-             ;; would reach the debugger this hook exists to keep away from.
-             (ignore-errors
-              (log-error *error-log* (make-skipped-error condition (backtrace-string)))
-              (format *error-output* "~&orrery: skipped an event: ~A~%" condition))
+             ;; Recording or reporting must not stop the skip: whatever they
+             ;; signal, ERROR or not, would reach the debugger this hook
+             ;; exists to keep away from (SBCL binds the hook to NIL while it
+             ;; runs).
+             (handler-case
+                 (progn
+                   (log-error *error-log* (make-skipped-error condition (backtrace-string)))
+                   (format *error-output* "~&orrery: skipped an event: ~A~%" condition))
+               (serious-condition () nil))
              (invoke-restart restart))
-            (previous (funcall previous condition hook))))))
+            (fallback (funcall fallback condition hook))))))
 
 (defvar *skip-wm-errors* nil
   "True when the WM thread skips errors in event handlers instead of entering

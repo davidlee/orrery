@@ -2,17 +2,17 @@
 
 ;;;; The session debugger hook: an error with a SKIP-EVENT restart in reach is
 ;;;; recorded and skipped, so the WM thread never waits in the debugger
-;;;; (QUE-001); any other goes to the hook it replaced.
+;;;; (QUE-001); any other goes to the hook's fallback.
 
 (def-suite* wm-error-skipping :in :unit)
 
-(defun call-unhandled (thunk &key (log (make-error-log)) previous
+(defun call-unhandled (thunk &key (log (make-error-log)) fallback
                                   (output (make-broadcast-stream)))
   "Call THUNK inside a SKIP-EVENT restart, with the session debugger hook over
-PREVIOUS, *ERROR-LOG* bound to LOG and *ERROR-OUTPUT* to OUTPUT. What THUNK
+FALLBACK, *ERROR-LOG* bound to LOG and *ERROR-OUTPUT* to OUTPUT. What THUNK
 signals goes straight to the debugger, as if unhandled: FiveAM would handle it
 first. Return :SKIPPED if the event was skipped, else THUNK's value."
-  (let ((sb-ext:*invoke-debugger-hook* (skipping-debugger-hook previous))
+  (let ((sb-ext:*invoke-debugger-hook* (skipping-debugger-hook fallback))
         (*error-log* log)
         (*error-output* output))
     (restart-case (handler-bind ((serious-condition #'invoke-debugger))
@@ -41,21 +41,40 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
     (is (search "a distinctive failure" report)
         "the report does not name the error: ~S" report)))
 
+(defclass exhausted-stream (sb-gray:fundamental-character-output-stream) ()
+  (:documentation "An output stream whose every write signals stack
+exhaustion: a serious condition that is not an ERROR."))
+
+(defmethod sb-gray:stream-write-char ((stream exhausted-stream) char)
+  (declare (ignore char))
+  (error 'storage-condition))
+
+(test skips-when-reporting-fails
+  ;; While the hook runs, SBCL binds it to NIL: what escapes the hook goes to
+  ;; *DEBUGGER-HOOK*, then the debugger.
+  (is (eq :skipped
+          (catch 'debugger
+            (let ((*debugger-hook* (lambda (condition hook)
+                                     (declare (ignore condition hook))
+                                     (throw 'debugger :debugger))))
+              (call-unhandled (lambda () (error "boom"))
+                              :output (make-instance 'exhausted-stream)))))))
+
 (test skips-stack-exhaustion
   (let ((log (make-error-log)))
     (is (eq :skipped (call-unhandled (lambda () (recurse-forever 0)) :log log)))
     (is (typep (skipped-error-condition (first (recent-errors log)))
                'storage-condition))))
 
-(test passes-on-what-it-cannot-skip
+(test calls-the-fallback-on-what-it-cannot-skip
   (let ((log (make-error-log)))
-    (is (eq :previous
-            (catch 'previous
+    (is (eq :fallback
+            (catch 'fallback
               (let ((sb-ext:*invoke-debugger-hook*
                       (skipping-debugger-hook
                        (lambda (condition hook)
                          (declare (ignore condition hook))
-                         (throw 'previous :previous))))
+                         (throw 'fallback :fallback))))
                     (*error-log* log))
                 (invoke-debugger (make-condition 'simple-error
                                                  :format-control "no restart in reach"))))))
