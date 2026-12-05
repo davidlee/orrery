@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24617-485c-7653-82c8-3ad50a641d15"
+recorded_at = "2026-12-05T12:04:20.700757259Z"
+kind = "friction"
+summary = "Another session's uncommitted src/commands/commands.lisp broke the shared build mid-phase"
+detail = 'SL-009 PHASE-02: a (bind "Super+b" ...) form added to a defkeymap in src/commands/commands.lisp fails macroexpansion (too many elements for lambda list (KEY TARGET)), so just test and just lint fail in the repo for every session. Gates ran on the host in a copy of the working tree with commands.lisp taken from the parent commit (jj file show -r @-); only that file differed.'
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
