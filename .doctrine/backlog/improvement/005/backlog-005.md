@@ -47,7 +47,7 @@ REQ-003 AC3 was reworded by REV-011: river 0.5.2 does not report a missing
 WM, so the criterion is now that the session recovers without a manual step.
 
 Next:
-1. Supervision: a systemd user unit in `~/flakes` (agreed in principle,
+1. Supervision: tracked in `flakes:IMP-077`. A systemd user unit in `~/flakes` (agreed in principle,
    2026-12-06), modelled on `umbriel.service` / `umbriel-session.target`.
    The README's `while true` loop stays as the option without systemd.
    Points the unit must get right:
