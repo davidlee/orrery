@@ -48,6 +48,7 @@
                              (:file "wm")
                              (:file "chrome")
                              (:file "seat")
+                             (:file "context")
                              (:file "mode")
                              (:file "bindings")))
                (:module "river"
@@ -111,6 +112,7 @@
                (:file "seat")
                (:file "layer-shell")
                (:file "cell")
+               (:file "context")
                (:file "commands")
                (:file "reconcile")
                (:file "session")

@@ -37,5 +37,11 @@ element of RINGS is a ring, or a short form (width focused unfocused
                        :tab-inactive '(#x0000a0ff #x0000b0ff)
                        :font-family "Sans" :font-size 10))))
 
+(defparameter *outline-colour* #x83a598ff)
+
+(defun outline-style (&optional (width 3))
+  "A style with the selection WIDTH and *OUTLINE-COLOUR*, and nothing else."
+  (test-style :selection-width width :selection-colour *outline-colour*))
+
 (defparameter *test-font* "Hasklug Nerd Font Propo"
   "The pinned font family, spelt out so no test reads the style.")

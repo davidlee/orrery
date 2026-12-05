@@ -55,15 +55,17 @@ sent. Only END-SESSION, LEAVE-FOR-STOP and MANAGE write it.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "Every window river has announced and not yet
-reported closed, in arrival order. Where each one goes is the cell's business.
-Only ANNOUNCE-WINDOW adds to it and only REAP-CLOSED-WINDOWS removes from it.")
+reported closed, in arrival order. Which contexts hold each one is the trees'
+business. Only ANNOUNCE-WINDOW adds to it and only REAP-CLOSED-WINDOWS removes
+from it.")
    (minter :initarg :minter :initform (make-minter) :reader wm-minter
            :documentation "Returns a new id on each call: every window and
 container id in the session comes from it.")
-   (cell :initarg :cell :reader wm-cell
-         :documentation "The tree and its plan. Find it with CURRENT-CELL. A cell
-passed as :CELL must be built with the WM's minter; without one the WM builds
-its own from that minter.")
+   (contexts :initform '() :accessor wm-contexts
+             :documentation "The contexts, most recently used first: the first is
+current. The only cell code shows is the current context's, found with
+CURRENT-CELL. Written only by context.lisp; built from the :CELL initarg when
+the WM is made.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -86,12 +88,11 @@ chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
              :documentation "Chrome-surfaces taken off screen by a synced null
 attach, destroyed at the start of the next render sequence's chrome step.")))
 
-(defmethod initialize-instance :after ((wm wm) &key (cell nil cell-p))
-  "Give WM a default cell, built from its own minter, unless a cell was passed:
-a slot initform cannot read another slot."
-  (declare (ignore cell))
-  (unless cell-p
-    (setf (slot-value wm 'cell) (make-cell :minter (wm-minter wm)))))
+(defmethod initialize-instance :after ((wm wm) &key cell)
+  "Give WM its contexts: the first wraps CELL when one was passed, and a
+blank one follows when that is not blank. A slot initform cannot read another
+slot, and a cell passed as :CELL must be built with the WM's minter."
+  (initialize-contexts wm cell))
 
 (defvar *wm* nil
   "The running WM, or NIL.")
@@ -103,11 +104,6 @@ call-in-wm."
   (let ((thread (wm-thread wm)))
     (unless (or (null thread) (eq thread sb-thread:*current-thread*))
       (error "orrery: WM state read off the WM thread; use call-in-wm."))))
-
-(defun current-cell (&optional (wm *wm*))
-  "The cell of WM: the only way code finds a cell. On the WM thread only."
-  (check-wm-thread wm)
-  (wm-cell wm))
 
 (defun laid-out-output (wm)
   "The output windows are laid out on: the first one river has sized, or NIL."
@@ -192,6 +188,7 @@ cancel."
          (leave-for-stop wm))
        (reap-closed-windows wm)
        (adopt-new-windows wm)
+       (tidy-contexts wm)
        (reconcile-bindings wm)
        (reconcile-xkb-seats wm)
        (reconcile-layer-seats wm)
@@ -211,16 +208,17 @@ minter, and add it last to WM's windows; return it."
     window))
 
 (defun reap-closed-windows (wm)
-  "Drop every window river reported closed: first from the tree (and the stale
-plan with it), then from every seat's history, then destroy its proxies and
-drop it from the WM's list."
+  "Drop every window river reported closed: first from every context's cell
+\(and the stale plan with it), then from every seat's history, then destroy its
+proxies and drop it from the WM's list."
   (let ((closed (remove-if-not #'window-closed-p (wm-windows wm))))
     (when closed
       ;; River has taken the windows and their decorations off screen; their
       ;; chrome goes before the objects it decorates.
       (dolist (window closed)
         (destroy-window-chrome wm window))
-      (cell-remove-windows (current-cell wm) closed)
+      (dolist (cell (context-cells wm))
+        (cell-remove-windows cell closed))
       ;; The occurrences go before the proxies do, so no seat names a window
       ;; river no longer has; each falls back to the next window of its own.
       (forget-occurrences wm (lambda (occurrence)

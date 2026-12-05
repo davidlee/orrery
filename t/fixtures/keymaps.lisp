@@ -24,6 +24,17 @@
   "The cancel keys tests use, never *CANCEL-KEYS*'s default: F12 and Ctrl+F12."
   (list (parse-key "F12") (parse-key "Ctrl+F12")))
 
+(defmacro with-test-cancel-keys (&body body)
+  "Run BODY with *CANCEL-KEYS* bound to TEST-CANCEL-KEYS, never its default."
+  `(let ((*cancel-keys* (test-cancel-keys)))
+     ,@body))
+
+(defmacro with-test-root ((root-keymap) &body body)
+  "Run BODY with *ROOT-KEYMAP* bound to ROOT-KEYMAP and the test cancel keys."
+  `(with-test-cancel-keys
+     (let ((*root-keymap* ,root-keymap))
+       ,@body)))
+
 (defmacro with-test-switcher ((&key (root '(test-keymap))
                                     (switcher '(empty-keymap :exit '(:release "Super"))))
                               &body body)

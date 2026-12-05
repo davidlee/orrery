@@ -162,10 +162,11 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
 
 ;;; release-buffer
 
-(defun chrome-test-wm ()
-  "A test WM whose compositor and shm are stand-ins, as its manager is: the
-request recorders ignore them."
-  (let ((wm (make-test-wm)))
+(defun chrome-test-wm (&rest make-test-wm-keys)
+  "A test WM, built as MAKE-TEST-WM builds it from MAKE-TEST-WM-KEYS, whose
+compositor and shm are stand-ins, as its manager is: the request recorders
+ignore them."
+  (let ((wm (apply #'make-test-wm make-test-wm-keys)))
     (setf (wm-compositor wm) :compositor
           (wm-shm wm) :shm)
     wm))
@@ -869,3 +870,72 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
                (requests-sent *render-requests*
                               (lambda ()
                                 (orrery.wm::raise-screen-chrome wm desired)))))))
+
+;;; Across a context switch (SL-010 PHASE-03, design § Visibility → Chrome): the
+;;; desired chrome comes from the incoming cell and is reconciled against what
+;;; the outgoing cell left live, by key. No chrome code changes.
+
+(defun live-chrome-keys-of (wm kind)
+  "The keys of WM's live chrome-surfaces of KIND, :ring, :bar or :selection."
+  (loop for key being the hash-keys of (wm-chrome wm)
+        when (eq kind (chrome-key-kind key))
+          collect key))
+
+(defun ring-surfaces (wm window)
+  "The live chrome-surface of each of WINDOW's four ring strips, NIL for a strip
+that is not live."
+  (loop for edge in '(:top :bottom :left :right)
+        collect (gethash (list :ring window edge) (wm-chrome wm))))
+
+(defun apply-desired-chrome (wm)
+  "Apply the operations that turn WM's live chrome into what its current cell
+asks for, as render does; return the calls recorded."
+  (applied wm (chrome-operations (orrery.wm::live-chrome-items wm)
+                                 (orrery.wm::wm-desired-chrome wm))))
+
+(test a-context-switch-keeps-the-shared-windows-chrome-and-swaps-the-rest
+  (let* ((a (make-window :a-window :a-node))
+         (b (make-window :b-window :b-node))
+         (c (make-window :c-window :c-node))
+         (wm (chrome-test-wm
+              :tree (list 'share-h nil a (list 'tabbed nil b))
+              :focus (list b)
+              :contexts (list (list :tree (list 'share-h nil a (list 'tabbed nil c))))))
+         (style (barred-style :selection-width 2 :selection-colour #x83a598ff))
+         (outgoing-cell (first (context-cells wm)))
+         (incoming-cell (second (context-cells wm))))
+    (replan outgoing-cell (rect 0 0 1000 600) (list b) style)
+    (replan incoming-cell (rect 0 0 1000 600) (list c) style)
+    (unwind-protect
+         (progn
+           (with-saved-style
+             ;; the selection replans the cell from *style*: the test's own
+             (setf *style* style)
+             (run-command-as wm (first (wm-seats wm)) #'select-parent))
+           (apply-desired-chrome wm)
+           (let ((a-before (ring-surfaces wm a))
+                 (bars-before (live-chrome-keys-of wm :bar)))
+             (is (every #'identity a-before) "a has no ring before the switch")
+             (is (every #'identity (ring-surfaces wm b)) "b has no ring before the switch")
+             (is (= 1 (length bars-before)))
+             (is (live-chrome-keys-of wm :selection) "no selection outline before the switch")
+             (switch-to-context wm (find-context wm 2))
+             (let ((calls (apply-desired-chrome wm)))
+               (is (every #'eq a-before (ring-surfaces wm a))
+                   "a's ring strips were not the same live surfaces")
+               (is (notany #'identity (ring-surfaces wm b)) "b's rings outlived the switch")
+               (is (every #'identity (ring-surfaces wm c)) "c has no ring after the switch")
+               (let ((bars-after (live-chrome-keys-of wm :bar)))
+                 (is (= 1 (length bars-after)))
+                 (is (null (intersection bars-before bars-after :test #'equal))
+                     "the outgoing tab bar was kept"))
+               (is (null (live-chrome-keys-of wm :selection)) "the selection outline survived")
+               (is (null (destroyed calls)) "the switch destroyed before render's end")
+               (is (destroyed (requests-sent
+                               *applier-requests*
+                               (lambda () (orrery.wm::destroy-unmapped-chrome wm))))
+                   "the unmapped chrome was not destroyed at render's end"))))
+      (apply #'release-real-buffers
+             (loop for chrome in (orrery.wm::chrome-surfaces wm)
+                   collect (held-buffer chrome)
+                   append (chrome-surface-retired chrome))))))

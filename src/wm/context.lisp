@@ -1,0 +1,184 @@
+(in-package #:orrery.wm)
+
+;;; Contexts: a named place for one task's windows. Exactly one is current,
+;;; and only its cell is planned and shown. The WM holds them most recently
+;;; used first; the first is current. The sequence, a second order of the same
+;;; contexts, is their ordinal.
+;;;
+;;; Two rules hold after every operation that writes contexts: the last
+;;; context of the sequence is blank, and no other blank context exists unless
+;;; it is current. TIDY-CONTEXTS applies them through TIDY-SEQUENCE. A removed
+;;; context is blank, so taking it out of the WM's list is the whole removal.
+;;;
+;;; Every operation taking a context checks first that it is in the WM's list:
+;;; MRU-RAISE puts an absent item first, so without the check a switch to a
+;;; removed context would restore it and its stale cell. See design § Contexts
+;;; and the sequence (DEC-091, DEC-099, DEC-104).
+
+(defstruct (context (:constructor make-context (id ordinal cell)))
+  "A context: a place for one task's windows."
+  (id nil :read-only t)         ; minted by the WM's minter (DEC-085)
+  (ordinal 0 :read-only t)      ; its place in the sequence; set once
+  (name nil)                    ; nil, or a string no other context has
+  (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
+  (visited-p nil)               ; true once it has been current; never reset
+  (cell nil :read-only t))      ; its one cell (DEC-093)
+
+(defun context-policy (context)
+  "The new-window policy in force in CONTEXT: its own, or *NEW-WINDOW-POLICY*
+when it has none. The one reader of the policy."
+  (or (context-new-window-policy context) *new-window-policy*))
+
+(defun context-blank-p (context)
+  "True when CONTEXT has no name and no window in its cell's tree. The only
+test the sequence rules need."
+  (and (null (context-name context))
+       (null (tree-windows (cell-tree (context-cell context))))))
+
+;;; The WM's list of contexts
+
+(defun current-context (&optional (wm *wm*))
+  "The first of WM's contexts: the current one. On the WM thread only."
+  (check-wm-thread wm)
+  (first (wm-contexts wm)))
+
+(defun current-cell (&optional (wm *wm*))
+  "The cell of WM's current context: the only way code finds a cell to show. On
+the WM thread only."
+  (context-cell (current-context wm)))
+
+(defun context-sequence (wm)
+  "WM's contexts sorted by ordinal, as a new list: the order the user steps
+along."
+  (sort (copy-list (wm-contexts wm)) #'< :key #'context-ordinal))
+
+(defun context-cells (wm)
+  "The cell of each of WM's contexts, in most recently used order, as a new
+list. There is no other list of cells."
+  (mapcar #'context-cell (wm-contexts wm)))
+
+(defun find-context (wm designator)
+  "The context of WM that DESIGNATOR names, or NIL: a context in WM's list
+\(looked up by identity), a string (the context with that name) or a positive
+integer (its 1-based position in the sequence, read now). A context kept after
+it was removed or collected names nothing."
+  (cond ((context-p designator)
+         (find designator (wm-contexts wm) :test #'eq))
+        ((stringp designator)
+         (find designator (wm-contexts wm) :key #'context-name :test #'equal))
+        ((and (integerp designator) (plusp designator))
+         (nth (1- designator) (context-sequence wm)))))
+
+(defun window-contexts (wm window)
+  "The contexts of WM whose cell's tree holds WINDOW as a leaf."
+  (remove-if-not (lambda (context)
+                   (member window (tree-windows (cell-tree (context-cell context)))))
+                 (wm-contexts wm)))
+
+;;; Writing the list
+
+(defun check-context-member (wm context)
+  "Signal an error unless CONTEXT is one of WM's contexts: the shared
+precondition of every operation taking a context."
+  (unless (member context (wm-contexts wm) :test #'eq)
+    (error "orrery: ~A names no context of this WM." context)))
+
+(defun add-context (wm &optional cell)
+  "Add a context to the back of WM's list, its cell CELL or a new one from WM's
+minter, and return it. The context's id is minted before its cell's, so a WM
+with neither draws the context's id and then the cell root's (DEC-085)."
+  (let* ((id (funcall (wm-minter wm)))
+         (ordinal (1+ (reduce #'max (wm-contexts wm)
+                              :key #'context-ordinal :initial-value 0)))
+         (context (make-context id ordinal
+                                (or cell (make-cell :minter (wm-minter wm))))))
+    (setf (wm-contexts wm) (append (wm-contexts wm) (list context)))
+    context))
+
+(defun initialize-contexts (wm cell)
+  "Give WM its first context, wrapping CELL when one is given, mark it visited
+and tidy the sequence. The WM has no other contexts yet."
+  (let ((context (add-context wm cell)))
+    (setf (context-visited-p context) t)
+    (tidy-contexts wm)
+    context))
+
+(defun tidy-contexts (wm)
+  "Apply the sequence rules to WM's contexts: drop the blank ones that are
+neither current nor last, then add a trailing context when the last kept one is
+not blank."
+  (multiple-value-bind (kept add-p)
+      (tidy-sequence (context-sequence wm) (current-context wm)
+                     #'context-blank-p)
+    (setf (wm-contexts wm)
+          (remove-if-not (lambda (context) (member context kept :test #'eq))
+                         (wm-contexts wm)))
+    (when add-p
+      (add-context wm))))
+
+;;; The operations
+
+(defun enter-context (wm context)
+  "Make CONTEXT current: raise it in WM's list and mark it visited, then settle
+each seat on the incoming cell. The one way a context becomes current."
+  (check-context-member wm context)
+  (setf (wm-contexts wm) (mru-raise (wm-contexts wm) context)
+        (context-visited-p context) t)
+  (let ((cell (context-cell context)))
+    (dolist (seat (wm-seats wm))
+      (setf (seat-switch seat) nil)
+      (let ((window (seat-focus seat cell)))
+        (when window
+          (focus-window seat cell window))))))
+
+(defun switch-to-context (wm context)
+  "Make CONTEXT current unless it already is, then tidy. Sends no request and
+touches no window: the next manage sequence plans the incoming cell and the
+next render shows and hides windows."
+  (check-context-member wm context)
+  (unless (eq context (current-context wm))
+    (enter-context wm context)
+    (tidy-contexts wm)))
+
+(defun name-context (wm context name)
+  "Name CONTEXT NAME, a non-empty string, or remove its name with NIL, then
+tidy. A name another context holds, and one that is neither a non-empty string
+nor NIL, is refused with a warning; CONTEXT's own name changes nothing."
+  (check-context-member wm context)
+  (cond ((and (stringp name) (plusp (length name)))
+         (let ((holder (find-context wm name)))
+           (cond ((eq holder context))
+                 (holder
+                  (warn "orrery: ~S is already the name of another context." name))
+                 (t
+                  (setf (context-name context) name)
+                  (tidy-contexts wm)))))
+        ((null name)
+         (when (context-name context)
+           (setf (context-name context) nil)
+           (tidy-contexts wm)))
+        (t
+         (warn "orrery: a context name is a non-empty string or NIL, not ~S." name))))
+
+(defun remove-context (wm context)
+  "Remove CONTEXT from WM's list, orphan the windows only it held and warn with
+their number. Refused with a warning for the last context of the sequence,
+which is always blank. No client window is closed."
+  (check-context-member wm context)
+  (if (eq context (car (last (context-sequence wm))))
+      (warn "orrery: the last context of the sequence cannot be removed.")
+      (let* ((cell (context-cell context))
+             (current-p (eq context (current-context wm)))
+             ;; its own cell's windows that no other context holds
+             (orphaned (count-if (lambda (window)
+                                   (null (rest (window-contexts wm window))))
+                                 (tree-windows (cell-tree cell)))))
+        (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
+        (forget-occurrences wm (lambda (occurrence)
+                                 (eq (occurrence-cell occurrence) cell)))
+        (when current-p
+          (enter-context wm (current-context wm)))
+        (tidy-contexts wm)
+        (when (plusp orphaned)
+          (warn "orrery: a context was removed; ~D window~:P now in no context."
+                orphaned)))))

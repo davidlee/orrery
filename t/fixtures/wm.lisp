@@ -11,6 +11,13 @@
           (output-height output) height)
     output))
 
+(defun sized-window (proxy node width height)
+  "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
+  (let ((window (make-window proxy node)))
+    (setf (window-width window) width
+          (window-height window) height)
+    window))
+
 ;;; Focus order is part of a seat's history, so the fixtures below go through
 ;;; FOCUS-IN-ORDER or build occurrences.
 
@@ -33,37 +40,55 @@ what SWITCH-WINDOW starts."
   (start-switch (window-occurrences windows cell)))
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
-                       (manager :manager) (xkb-bindings :xkb-bindings) layer-shell)
-  "A WM built by hand. TREE is its cell's tree, a tree or a tree literal (a new
-cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
+                       (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
+                       contexts)
+  "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
+\(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
-windows the first seat focuses, in focus order, the most recent last; AREA
-\(x y width height) an output river has sized. MANAGER and XKB-BINDINGS are the
-global proxies, by default keyword stand-ins that the request recorders ignore;
-LAYER-SHELL the river_layer_shell_v1 proxy, by default NIL: not bound. The WM and
-its cell share one new counting minter. The cell stores TREE stamped, a copy
-whenever TREE has a container without an id: read the tree back with CELL-TREE,
-and evaluate a plan from that, never from TREE."
-  (let* ((minter (counting-minter))
-         (wm (make-instance
-              'wm :minter minter :manager manager :xkb-bindings xkb-bindings
-                  :layer-shell layer-shell
-                  :cell (apply #'make-cell
-                               :minter minter
-                               (append (when tree
-                                         (list :tree (if (container-p tree)
-                                                         tree
-                                                         (tree-of tree))))
-                                       (when plan
-                                         (list :plan (if (plan-p plan)
-                                                         plan
-                                                         (plan-from-literal plan)))))))))
-    (setf (wm-seats wm) seats)
-    (focus-in-order (first seats) (current-cell wm) focus)
-    (when area
-      (destructuring-bind (x y width height) area
-        (push (sized-output width height :x x :y y) (wm-outputs wm))))
-    wm))
+windows the first seat focuses in that cell, in focus order, the most recent last;
+AREA (x y width height) an output river has sized. CONTEXTS describes the further
+contexts, most recently used first after the first: a list of plists, one per
+context, whose keys are all optional, :TREE, :PLAN and :FOCUS as above for that
+context's cell and :NAME its name. The sequence rules apply, so a further context
+that is blank, unnamed and not last is collected, and a trailing blank one is
+added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
+stand-ins that the request recorders ignore; LAYER-SHELL the
+river_layer_shell_v1 proxy, by default NIL: not bound. The WM and its cells share
+one new counting minter. A cell stores its tree stamped, a copy whenever the tree
+has a container without an id: read the tree back with CELL-TREE, and evaluate a
+plan from that, never from the literal."
+  (let ((minter (counting-minter)))
+    (labels ((new-cell (tree plan)
+               (apply #'make-cell
+                      :minter minter
+                      (append (when tree
+                                (list :tree (if (container-p tree) tree (tree-of tree))))
+                              (when plan
+                                (list :plan (if (plan-p plan) plan (plan-from-literal plan)))))))
+             (add-further-context (wm spec)
+               (destructuring-bind (&key tree plan focus name) spec
+                 (let* ((cell (new-cell tree plan))
+                        (context (add-context wm cell)))
+                   (focus-in-order (first (wm-seats wm)) cell focus)
+                   (when name
+                     (name-context wm context name))))))
+      (let ((wm (make-instance
+                 'wm :minter minter :manager manager :xkb-bindings xkb-bindings
+                     :layer-shell layer-shell :cell (new-cell tree plan))))
+        (setf (wm-seats wm) seats)
+        (focus-in-order (first seats) (current-cell wm) focus)
+        (dolist (spec contexts)
+          (add-further-context wm spec))
+        (when contexts
+          (tidy-contexts wm))
+        (when area
+          (destructuring-bind (x y width height) area
+            (push (sized-output width height :x x :y y) (wm-outputs wm))))
+        wm))))
+
+(defun wm-with-minter (minter)
+  "A WM that MINTER serves, with the default context and cell: none is passed."
+  (make-instance 'wm :minter minter))
 
 (defun primary-focus (wm)
   "The window the primary seat of WM has in focus in its current cell, or NIL."
@@ -109,3 +134,28 @@ press."
                               (muffle-warning condition))))
       (funcall thunk))
     (nreverse texts)))
+
+;;; A WM with something selected, for the selection outline.
+
+(defparameter *outline-form* '(share-h () a (share-v () b c))
+  "c's container is the share-v one, level 1 above c.")
+
+(defun outline-wm (&key (stale nil) (seats (list (make-seat :primary))) contexts)
+  "A WM holding *OUTLINE-FORM* with its plan evaluated from the cell's own
+\(stamped) tree under an outline style, its first seat focused on c. With STALE the
+root's rule is then changed: the new tree shares the share-v subtree with the
+plan's tree, but the stored plan is of the tree before the edit. CONTEXTS as for
+MAKE-TEST-WM."
+  (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c)
+                          :contexts contexts)))
+    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style))
+    (when stale
+      (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
+    wm))
+
+(defun outline-edges (wm)
+  "The edges of the (:selection edge) items WM's wm-desired-chrome asks for."
+  (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
+        for key = (chrome-item-key item)
+        when (eq :selection (chrome-key-kind key))
+          collect (second key)))

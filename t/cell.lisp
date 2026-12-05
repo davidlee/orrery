@@ -105,16 +105,13 @@ compiler does not warn about the missing argument at this call."
 
 ;;; The minter: the WM owns it, and windows and containers draw from it
 
-(defun wm-with-minter (minter)
-  "A WM that MINTER serves, with the default cell: none is passed."
-  (make-instance 'wm :minter minter))
-
-(test the-default-cell-uses-the-wms-minter
+(test the-default-context-and-cell-use-the-wms-minter
   (let* ((minter (counting-minter))
          (wm (wm-with-minter minter)))
     (is (eq minter (wm-minter wm)))
-    (is-ids '(1) (cell-tree (current-cell wm)))
-    (is (= 2 (funcall minter)) "the cell took exactly one id from the WM's minter")))
+    (is-ids '(2) (cell-tree (current-cell wm)))
+    (is (= 3 (funcall minter))
+        "construction took exactly two ids from the WM's minter: the context's, then its cell's root")))
 
 (test a-window-id-and-a-container-id-from-one-wm-never-collide
   (let* ((wm (wm-with-minter (counting-minter)))
@@ -123,8 +120,8 @@ compiler does not warn about the missing argument at this call."
                (lambda (tree)
                  (declare (ignore tree))
                  (tree-of '(master-stack () a (share-v () b c)))))
-    (is (= 2 (window-id window)))
-    (is-ids '(3 a (4 b c)) (cell-tree (current-cell wm)))))
+    (is (= 3 (window-id window)))
+    (is-ids '(4 a (5 b c)) (cell-tree (current-cell wm)))))
 
 (test announce-window-gives-each-window-a-distinct-id-and-adds-it-last
   (let* ((wm (wm-with-minter (counting-minter)))
@@ -135,16 +132,17 @@ compiler does not warn about the missing argument at this call."
     (is (eq :p2 (window-proxy second-window)))))
 
 (test an-id-issued-to-a-closed-window-is-not-issued-to-a-container
-  ;; The generator offers x again after the window that holds it has gone; a
-  ;; minter that forgot issued ids would give that x to the new container.
-  (let* ((wm (wm-with-minter (make-minter (scripted-generator '("w" "x" "x" "y")))))
+  ;; The context takes w and its cell's root x. The generator offers y again
+  ;; after the window that holds it has gone; a minter that forgot issued ids
+  ;; would give that y to the new container.
+  (let* ((wm (wm-with-minter (make-minter (scripted-generator '("w" "x" "y" "y" "z")))))
          (window (announce-window wm nil nil)))
-    (is (equal "x" (window-id window)))
+    (is (equal "y" (window-id window)))
     (setf (wm-windows wm) '())
     (edit-tree (current-cell wm) (lambda (tree)
                                    (declare (ignore tree))
                                    (tree-of '(share-v () a))))
-    (is-ids '("y" a) (cell-tree (current-cell wm)))))
+    (is-ids '("z" a) (cell-tree (current-cell wm)))))
 
 (test a-window-has-the-id-it-is-given-and-none-by-default
   (is (null (window-id (make-window nil nil))))
@@ -234,7 +232,7 @@ compiler does not warn about the missing argument at this call."
 
 ;;; current-cell
 
-(test current-cell-is-the-wms-one-cell
+(test current-cell-is-the-current-contexts-cell
   (let* ((wm (make-test-wm :tree '(share-h () a)))
          (cell (current-cell wm)))
     (is-tree '(share-h () a) (cell-tree cell))
@@ -695,13 +693,6 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
     (finishes (render wm))))
 
 ;;; The appliers: the river requests arrange and render send
-
-(defun sized-window (proxy node width height)
-  "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
-  (let ((window (make-window proxy node)))
-    (setf (window-width window) width
-          (window-height window) height)
-    window))
 
 (test render-sends-each-operation
   (with-zero-style

@@ -256,11 +256,6 @@ FORM, once the seat has focused each of FOCUSED in order."
 ;;; mode targets are *TEST-KEYMAP* and *TEST-SUBMAP* (one-shot), *TEST-STICKY-KEYMAP*
 ;;; and *TEST-RELEASE-KEYMAP* (on release of Super), let-bound when they need keys.
 
-(defmacro with-test-cancel-keys (&body body)
-  "Run BODY with *CANCEL-KEYS* bound to TEST-CANCEL-KEYS, never its default."
-  `(let ((*cancel-keys* (test-cancel-keys)))
-     ,@body))
-
 (defun seat-in-mode (keymap-symbol &key history (known 0) (modifiers 0) (watched 0) switch)
   "A live seat whose mode is KEYMAP-SYMBOL, set directly to arrange a starting
 state, with focus HISTORY (most recent first) and the given modifier state and
@@ -790,12 +785,6 @@ seat is back at root with the previous window stored first."
 ;;; REAP-REMOVED-SEATS. Every test below records every request it sends. A seat's
 ;;; requests in one sequence run get_seat, watch, eat (the last eat request wins).
 
-(defmacro with-test-root ((root-keymap) &body body)
-  "Run BODY with *ROOT-KEYMAP* bound to ROOT-KEYMAP and the test cancel keys."
-  `(with-test-cancel-keys
-     (let ((*root-keymap* ,root-keymap))
-       ,@body)))
-
 (defun fresh-xkb-seat ()
   "A river-xkb-bindings-seat-v1 object that is connected to nothing."
   (make-instance 'xkb-bindings:river-xkb-bindings-seat-v1))
@@ -1012,11 +1001,6 @@ makes requests fail, as for REQUESTS-SENT."
          stranger (rwm:river-seat-v1-unmarshal-modifiers 0)
          (rwm:river-seat-v1-unmarshal-modifiers *super*)))
       (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
-
-(defun manage-sent (wm &key signals)
-  "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
-fail, as for REQUESTS-SENT."
-  (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals))
 
 (test manage-runs-xkb-seats-between-bindings-and-reap
   ;; design § The bindings-seat: reconcile-bindings, then reconcile-xkb-seats, then

@@ -82,6 +82,11 @@ muffled; an error it lets escape is recorded last as (:error text)."
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
     (nreverse sent)))
 
+(defun manage-sent (wm &key signals)
+  "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
+fail, as for REQUESTS-SENT."
+  (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals))
+
 (defun kinds (requests)
   "The keyword of each of REQUESTS, in order."
   (mapcar #'first requests))

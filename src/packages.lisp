@@ -149,6 +149,11 @@ mailbox and gate locks."))
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   ;; contexts: the WM's most recently used list, its sequence, and its names
+   #:context #:context-policy #:context-new-window-policy #:context-blank-p
+   #:current-context #:context-sequence #:context-cells #:find-context
+   #:window-contexts #:tidy-contexts #:switch-to-context #:name-context
+   #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
    #:*new-window-policy*
@@ -179,6 +184,7 @@ mailbox and gate locks."))
    #:end-session
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
+   #:add-context
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known

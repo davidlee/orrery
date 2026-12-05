@@ -956,12 +956,6 @@ in COLUMN."
 ;;; #x83a598ff: the inset rect is (13 23 94 54), so the strips are the border of
 ;;; width 3 just inside the entry, the top and bottom strips owning the corners.
 
-(defparameter *outline-colour* #x83a598ff)
-
-(defun outline-style (&optional (width 3))
-  "A style with the selection WIDTH and *OUTLINE-COLOUR*, and nothing else."
-  (test-style :selection-width width :selection-colour *outline-colour*))
-
 (defun outlined-plan (&key (style (outline-style)) (rect '(10 20 100 60)))
   "A plan under STYLE of one container entry at RECT, (x y width height)."
   (plan-from-literal (list :windows '()
@@ -1383,27 +1377,6 @@ lists, that concern a tab bar."
 ;;; The primary seat's selection outline in a WM (SL-008, DEC-077, DEC-081).
 ;;; wm-desired-chrome reads the cell's stored plan and draws the primary seat's
 ;;; selected container resolved in the plan's tree.
-
-(defparameter *outline-form* '(share-h () a (share-v () b c))
-  "c's container is the share-v one, level 1 above c.")
-
-(defun outline-wm (&key (stale nil) (seats (list (make-seat :primary))))
-  "A WM holding *OUTLINE-FORM* with its plan evaluated from the cell's own
-\(stamped) tree under an outline style, its first seat focused on c. With STALE the
-root's rule is then changed: the new tree shares the share-v subtree with the
-plan's tree, but the stored plan is of the tree before the edit."
-  (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c))))
-    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style))
-    (when stale
-      (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
-    wm))
-
-(defun outline-edges (wm)
-  "The edges of the (:selection edge) items WM's wm-desired-chrome asks for."
-  (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
-        for key = (chrome-item-key item)
-        when (eq :selection (chrome-key-kind key))
-          collect (second key)))
 
 (test the-primary-seats-container-selection-draws-four-outline-strips
   (let ((wm (outline-wm)))
