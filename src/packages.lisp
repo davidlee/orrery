@@ -204,7 +204,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
-  (:export)
+  (:export #:skip-event)
   (:documentation "L3: thin adapters from river protocol events to WM state."))
 
 (defpackage #:orrery.session
@@ -219,10 +219,14 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn
+   #:start #:stop #:refresh #:call-in-wm #:spawn #:main
    #:bind #:unbind #:defkeymap
+   ;; skipping WM errors
+   #:skip-wm-errors #:recent-errors #:*error-log* #:make-error-log
+   #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
    ;; test hooks: used only by the tests
-   #:not-running #:no-answer #:update-keymap)
+   #:not-running #:no-answer #:update-keymap #:skipping-debugger-hook
+   #:load-init-file)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
 (defpackage #:orrery.commands
@@ -263,7 +267,9 @@ mailbox and gate locks."))
         #:orrery.commands)
   (:export
    ;; session
-   #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm*
+   #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
+   #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
+   #:skipped-error-time
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; modes

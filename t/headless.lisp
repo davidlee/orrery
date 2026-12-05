@@ -20,21 +20,26 @@ IS-TRUE's."
 ;;; A headless river: no window on the desktop, and its own Wayland socket,
 ;;; which the init command writes to a file.
 
-(defun launch-headless-river (socket-file log-file)
+(defun launch-headless-river (init-command log-file)
+  "Launch a headless river that runs the shell command INIT-COMMAND, logging
+to LOG-FILE."
   (uiop:launch-program
    (list "env" "-u" "WAYLAND_DISPLAY" "-u" "DISPLAY"
          "WLR_BACKENDS=headless" "WLR_RENDERER=pixman"
-         "river" "-no-xwayland" "-log-level" "info"
-         "-c" (format nil "printf %s \"$WAYLAND_DISPLAY\" > '~A'"
-                      (uiop:native-namestring socket-file)))
+         "river" "-no-xwayland" "-log-level" "info" "-c" init-command)
    :output log-file :error-output :output :if-output-exists :supersede))
+
+(defun write-display-command (socket-file)
+  "An init command that writes river's display name to SOCKET-FILE."
+  (format nil "printf %s \"$WAYLAND_DISPLAY\" > '~A'"
+          (uiop:native-namestring socket-file)))
 
 (defun call-with-headless-river (function)
   "Call FUNCTION with the Wayland display name of a fresh headless river."
   (uiop:with-temporary-file (:pathname socket-file)
     (let* ((log-file (uiop:tmpize-pathname
                       (uiop:merge-pathnames* "orrery-river.log" (uiop:temporary-directory))))
-           (river (launch-headless-river socket-file log-file)))
+           (river (launch-headless-river (write-display-command socket-file) log-file)))
       (unwind-protect
            (let ((display (wait-for (lambda ()
                                       (let ((name (uiop:read-file-string socket-file)))
@@ -685,43 +690,29 @@ installed, oldest first, read under its lock."
 
 ;;; Skipping WM-thread errors. `just integration` runs SBCL with the debugger
 ;;; disabled, so an error nothing handles on the WM thread ends the process.
-;;; While installed, this debugger hook takes every such error that arose in
-;;; an event handler, records it and invokes river.lisp's SKIP-EVENT restart,
-;;; as a user at the debugger would. It skips every error, not only an
-;;; expected one (RV-009 F-2), so a test asserts on what was recorded. Errors
-;;; with no SKIP-EVENT restart in reach go to the previous hook.
+;;; These tests install the session's own hook (src/session/skipping.lisp),
+;;; which skips every error in an event handler, not only an expected one
+;;; (RV-009 F-2), so a test asserts on what was recorded.
 
-(defvar *skipped-errors* nil
-  "While errors are being skipped: (lock . conditions), newest first.")
-
-(defun skipping-debugger-hook (previous)
-  "A debugger hook that skips and records an event handler's error, else
-calls PREVIOUS, if any."
-  (lambda (condition hook)
-    (let ((restart (find-restart 'orrery.river::skip-event condition))
-          (record *skipped-errors*))
-      (cond ((and restart record)
-             (sb-thread:with-mutex ((car record))
-               (push condition (cdr record)))
-             (invoke-restart restart))
-            (previous (funcall previous condition hook))))))
+(defun call-skipping-wm-errors (function)
+  "Call FUNCTION with the session debugger hook installed and a fresh, unbounded
+error log. Set globally, not bound: the errors arise on the WM thread."
+  (let ((previous sb-ext:*invoke-debugger-hook*)
+        (log *error-log*))
+    (setf *error-log* (make-error-log :capacity most-positive-fixnum)
+          sb-ext:*invoke-debugger-hook* (skipping-debugger-hook previous))
+    (unwind-protect (funcall function)
+      (setf sb-ext:*invoke-debugger-hook* previous
+            *error-log* log))))
 
 (defmacro with-skipped-wm-errors (&body body)
   "Run BODY skipping and recording every error in a WM-thread event handler.
 Wrap it outside WITH-SESSION, so errors while orrery stops are skipped too."
-  (let ((previous (gensym "PREVIOUS")))
-    `(let ((,previous sb-ext:*invoke-debugger-hook*))
-       (setf *skipped-errors* (cons (sb-thread:make-mutex :name "orrery skipped errors") '())
-             sb-ext:*invoke-debugger-hook* (skipping-debugger-hook ,previous))
-       (unwind-protect (progn ,@body)
-         (setf sb-ext:*invoke-debugger-hook* ,previous
-               *skipped-errors* nil)))))
+  `(call-skipping-wm-errors (lambda () ,@body)))
 
 (defun skipped-errors ()
   "The conditions skipped so far, oldest first."
-  (let ((record (or *skipped-errors* (error "WM errors are not being skipped."))))
-    (sb-thread:with-mutex ((car record))
-      (reverse (cdr record)))))
+  (mapcar #'skipped-error-condition (recent-errors)))
 
 ;;; A fault in the ordinary steps of a manage sequence, for tests that skip
 ;;; the errors it causes.

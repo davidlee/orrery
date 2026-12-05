@@ -195,7 +195,8 @@ reference in a higher layer's file, and files directly under src/, are not."
         "src/ should have no upward layer references, got ~S" violations)))
 
 (defparameter *facade-exports*
-  '(start stop refresh call-in-wm spawn *wm*
+  '(start stop refresh call-in-wm spawn *wm* main
+    recent-errors skipped-error-condition skipped-error-backtrace skipped-error-time
     bind unbind defkeymap *root-keymap* parse-key invalid-key
     enter-keymap leave-keymap *cancel-keys* entered-keymap
     spawn-terminal toggle-bar close-window focus-last focus-next focus-previous

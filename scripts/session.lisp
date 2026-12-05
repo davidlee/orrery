@@ -1,0 +1,19 @@
+;;;; orrery as the session's window manager. River's init command:
+;;;;
+;;;;   river -c 'sbcl --script /path/to/orrery/scripts/session.lisp'
+;;;;
+;;;; with an SBCL that has orrery's Lisp dependencies (the flake's). --script
+;;;; disables the debugger: an error orrery cannot skip ends the process, and
+;;;; river then runs with no window manager.
+
+(require :asdf)
+
+(let ((root (uiop:pathname-parent-directory-pathname
+             (uiop:pathname-directory-pathname *load-truename*))))
+  (asdf:initialize-source-registry
+   `(:source-registry (:directory ,root)
+                      (:tree ,(merge-pathnames "vendor/" root))
+                      :inherit-configuration)))
+
+(asdf:load-system "orrery")
+(uiop:symbol-call '#:orrery '#:main)
