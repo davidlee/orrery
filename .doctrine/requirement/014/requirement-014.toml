@@ -15,7 +15,7 @@ description = "The user can move focus between windows, move a window within and
 tags = []
 acceptance_criteria = [
   "Focus moves to the next/previous window.",
-  "Focus moves by direction (left, right, up, down) to the nearest visible window in that direction, in any layout.",
+  "Directional focus (left, right, up, down) considers other visible windows whose centres lie farther in the requested direction, in any layout. If any candidate's near edge is at or beyond the focused window's far edge in that direction, use only those candidates. Focus the candidate with the nearest centre. If there is no candidate, keep focus where it is.",
   "A window moves by direction one step within its container where the container's rule has a place on that side; it enters a neighbouring container it meets; otherwise it climbs to the nearest ancestor with a place beside it. A rule with neither an axis nor a direction handler orders by next/previous.",
   "A window can be swapped with its neighbour or promoted to master.",
   "Close asks the client to close; the client may decline.",
