@@ -20,7 +20,7 @@ rational weight. The container's rule interprets each weight relative to
 the weights of its siblings.
 
 ```
-container = (rule, params, children)
+container = (id, rule, params, children)
 child     = (item, weight)
 item      = window | container
 ```
@@ -37,6 +37,20 @@ container with one child by that child's item. The item inherits the weight
 of the place the container held.
 The root always remains, including when empty. An edit that changes nothing
 returns the original tree by identity (`eq`).
+
+**Container ids.** A container's id is opaque to the engine and compared
+with `equal` (DEC-090). Layout edits never mint ids. Edits that rebuild a
+container (rule, param or weight changes; inserting, removing or reordering
+children) keep its id. `normalise` drops the id of a container it removes or
+collapses. A group made by `tree-group` or a beside insertion has no id.
+`stamp-ids` then gives an id to each container that has none, parent before
+children, and returns the tree itself (`eq`) when every container already has
+one. The cell stamps every tree it stores (SPEC-001; DEC-084). One minter,
+owned by the window manager, issues every container and window id, and its
+set of issued ids only grows (DEC-085). `find-container` is the one lookup
+(DEC-086). Identity follows the path taken: grouping all children of a
+transparent container under a new rule mints a new id, while `tree-set-rule`
+keeps the old one (DEC-087).
 
 Container-level edits accept `:root` or a window that identifies its
 immediate container (REQ-036). Window-level edits take a window. An absent
@@ -211,8 +225,9 @@ The two 50 px tiles still meet at their shared edge.
 | Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its reserve if present, its visibility and its active child. |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
-A container entry refers to a container in that plan's tree. Consumers need
-a separate identity if they want to track containers across edits.
+A container entry refers to a container in that plan's tree. A consumer
+that tracks a container across edits uses its id; a tab bar's chrome key is
+`(:bar id)` (DEC-088).
 An empty tree produces no entries. If evaluation signals an error,
 the WM wrapper reports it and supplies an empty plan (SPEC-001).
 Plan readers return stored values that callers must treat as immutable.
@@ -258,8 +273,9 @@ live in `plan.lisp`, with rect arithmetic in `geometry.lisp` and style
 values in `style.lisp`. The directional query `plan-neighbour` lives in
 `neighbour.lisp` (DEC-068). `chrome.lisp` derives desired chrome from a
 plan through one entry point, `desired-chrome`. It also owns the chrome
-key: `ring-key` and `bar-key` build one, and `chrome-key-kind`,
-`chrome-key-window` and `chrome-key-ordinal` read one (DEC-042).
+key: `ring-key` and `bar-key` build one, and `chrome-key-kind` and
+`chrome-key-window` read one (DEC-042, DEC-088). `ids.lisp` holds `nanoid`
+and the minter.
 
 SPEC-001 owns the cell and protocol application.
 `src/commands/commands.lisp` calls into the engine
@@ -268,6 +284,7 @@ and also implements input commands (IMP-034).
 | What to check | Evidence |
 |---|---|
 | Edit targets, canonical form, no-op identity and window membership | `t/tree.lisp`, `t/properties.lisp` |
+| Container ids kept, dropped and minted; the minter | `t/tree.lisp`, `t/properties.lisp`, `t/ids.lisp` |
 | Rule defaults, directional handlers and resize | `t/rules.lisp`, `t/direction.lisp`, `t/properties.lisp` |
 | Result validation, entry coverage, rounding, padding, gaps and reserves | `t/plan.lisp`, `t/geometry.lisp`, `t/style.lisp`, `t/properties.lisp` |
 | Directional focus over the plan | `t/neighbour.lisp`, `t/properties.lisp` |

@@ -90,10 +90,6 @@ intent = "design-target"
 selector = "t/ids.lisp"
 intent = "design-target"
 
-[[selector]]
-selector = "t/layers.lisp"
-intent = "design-target"
-
 [[relation]]
 label = "fulfils"
 target = "IMP-029"

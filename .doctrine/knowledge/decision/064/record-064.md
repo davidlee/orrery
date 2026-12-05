@@ -11,3 +11,6 @@ Moving to a container id later (IMP-029) replaces the slot and the resolver only
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the clamp lives in raise (raise-selection). A stored level never exceeds the stored tree's depth (DEC-069, DEC-073), so the resolver needs no clamp.
+
+
+Note 2026-12-06 (SL-009 reconcile, RV-044 F-1; user reply "agreed"): alternative B (a stable container id) is now available. Containers carry ids since SL-009 (DEC-087), and `find-container` resolves one. IMP-058 tracks moving the selection to an id.

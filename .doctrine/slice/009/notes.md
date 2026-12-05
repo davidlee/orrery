@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · audit (RV-044) · 4a17de7d
+fresh-as-of: 2026-12-06 · reconcile (REV-010) · 23451fb4
 
 ### Produced (audit)
 - PHASE-01..04 code: b7f57120, 4709729a, 67dd9dda, eaed30c4; VH-1 passed
@@ -14,9 +14,10 @@ fresh-as-of: 2026-12-05 · audit (RV-044) · 4a17de7d
 ### Learned (audit)
 - mem.pattern.tests.stamped-trees-and-ids — read the stored tree back; one minter per identity comparison; headless ids at run time
 
+- reconcile: REV-010 — ADR-004, SPEC-002, SPEC-001 revised; DEC-042, DEC-064 notes; IMP-029 resolved; RV-044 § Reconciliation Outcome
+
 ### Open (audit)
-- reconcile owes: RV-044 § Reconciliation Brief (ADR-004, SPEC-002, DEC-042, DEC-064, IMP-029; selector rm t/layers.lisp; design § Verification text; slice Follow-Ups)
-- RSK-011 — latent stale selection across a stamping edit-tree
+- RSK-011 — latent stale selection across a stamping edit-tree; remedy IMP-058
 
 ### Produced (design and plan)
 - design inquiry, 8 questions: DEC-084, DEC-085, DEC-086, DEC-087, DEC-088, DEC-089, DEC-090, DEC-092

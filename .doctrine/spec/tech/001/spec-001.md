@@ -76,9 +76,12 @@ schedules a manage sequence after the press (DEC-009). REPL callers can use
 
 ### The cell and its plans
 
-Today the WM has one cell. It holds the layout tree, the stored plan and the
-insertion hint for the next new window. `edit-tree` is the single path for
-replacing the tree. The cell replaces its stored plan on replanning and
+Today the WM has one cell. It holds the layout tree, the stored plan, the
+insertion hint for the next new window and its minter. `edit-tree` is the
+single path for replacing the tree. `make-cell` and `edit-tree`, the only
+writers of the tree, stamp ids on containers that lack one (SPEC-002).
+`announce-window` gives each new window an id from the same minter
+(DEC-092). The cell replaces its stored plan on replanning and
 clears it when removing closed windows.
 
 Both the stored plan and a command's fresh plan use `plan-inputs`. It

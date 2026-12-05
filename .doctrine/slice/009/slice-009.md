@@ -110,8 +110,7 @@ tabbed container keeps its bar's key. POL-001: zero warnings.
 ## Follow-Ups
 
 - Selection names its container by id and survives edits that keep it
-  (revisits SL-008's DEC-069 / DEC-083).
-- If ids are ever kept across a restart, the minter's set is seeded with
-  them (DEC-085). No backlog item covers restart persistence yet.
+  (revisits SL-008's DEC-069 / DEC-083): IMP-058; RSK-011.
+- A minter operation that admits ids from outside the session (IMP-059).
+- `window-by-id`, built with its first consumer (IMP-060).
 - Structure observability (IDE-009) and a revisit of auto-collapse (IDE-010).
-- Reconcile: revise ADR-004 §1 and §6, SPEC-002, DEC-042.

@@ -596,8 +596,7 @@ Fixtures and callers that change:
   each form once, so two views of the same tree have the same ids.
 - The two tests named for ordinals are rewritten for ids:
   `no-bar-for-a-hidden-container-and-ordinals-skip-it` and
-  `bar-ordinals-follow-the-container-entries` (`t/chrome.lisp`,
-  `t/properties.lisp`).
+  `bar-ordinals-follow-the-container-entries` (`t/chrome.lisp`).
 
 A test that evaluates a plan and never asks for its chrome does not change.
 
@@ -654,8 +653,8 @@ so the first two surfaces would pass to other containers.
 
 ### Policy
 
-POL-001: the three systems compile with zero warnings. The new exports are
-added to the export tests in `t/layers.lisp` where those pin the list.
+POL-001: the three systems compile with zero warnings. `t/layers.lisp` pins
+only the facade, which gains and loses no SL-009 name, so it needs no edit.
 
 <!-- doctrine:section sec-06 -->
 ## Code impact

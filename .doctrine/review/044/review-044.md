@@ -93,3 +93,35 @@ the design; a closure, not a global).
 - F-1 — DEC-064: note that its alternative B (a stable container id) is now
   available → amend.
 - F-1 — IMP-029: fulfilled by SL-009 → resolve (done).
+
+## Reconciliation Outcome
+
+User agreement: reply "agreed" (2026-12-05) to the drafted passages, the
+SPEC-001 extension included.
+
+### Direct edits applied
+- Selector registry: `doctrine slice selector rm 9 t/layers.lisp`;
+  conformance now 20 conformant, 0 undeclared, 0 undelivered (F-2).
+- design.md § Verification → Policy: `t/layers.lisp` needs no edit (F-2
+  mirror).
+- design.md § Verification → Helpers: the ordinal-named tests were in
+  `t/chrome.lisp` only (F-4).
+- slice-009.md § Follow-Ups: IMP-058 / RSK-011, IMP-059, IMP-060; the done
+  reconcile bullet removed (F-6).
+
+### REVs completed
+- REV-010 (`reconcile-sl-009`): done — ADR-004 §1 and §6, SPEC-002 (tree
+  shape, container ids, plan identity line, source boundaries), SPEC-001 (the
+  cell's minter and stamping). Covers F-1. Rationale in revision-010.md.
+
+### Knowledge and backlog (outside the REV)
+- DEC-042: dated note, superseded in part by DEC-088 (F-1).
+- DEC-064: dated note, alternative B now available; IMP-058 (F-1).
+- IMP-029: resolved (done), fulfilled by SL-009 (F-1).
+
+### Withdrawn / tolerated / follow-up
+- F-3: tolerated — VT-6 keyword variance; rationale in the disposition.
+- F-5: follow-up — RSK-011 and IMP-058.
+- F-6, F-7: fixed during audit.
+
+Reconcile pass complete — handoff to /close.

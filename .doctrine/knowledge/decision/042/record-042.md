@@ -12,3 +12,6 @@ is owned by the model (`src/model/chrome.lisp`). `ring-key` and `bar-key`
 build keys, and the WM applier reads them only through `chrome-key-kind`,
 `chrome-key-window` and `chrome-key-ordinal`. There is no edge reader:
 nothing reads a ring key's edge (QUE-008). The key is still a list.
+
+
+Note 2026-12-06 (SL-009 reconcile, RV-044 F-1; user reply "agreed"): superseded in part by DEC-088. The tab-bar key is now (:bar container-id), and `chrome-key-ordinal` is deleted. "Nothing else changes" did not hold: `raise-screen-chrome` follows the desired chrome list instead of sorting by ordinal, and the pool is gone. A bar's surface lives while its bar is drawn, so each change that shows or hides a bar costs one destroy or one create. Ring keys are unchanged.
