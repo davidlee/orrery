@@ -26,7 +26,7 @@ SL-009's.
 ## Scope & Objectives
 
 Amended 2026-12-05 by the design inquiry and review RV-040 (DEC-091,
-DEC-093 to DEC-107).
+DEC-093 to DEC-108).
 
 1. **Contexts as entities** (REQ-006). A context is an L2 struct with a
    minted id (SL-009's minter), an optional unique name and its place in a
@@ -102,7 +102,7 @@ DEC-093 to DEC-107).
 ### Open questions
 
 Settled by the design inquiry and RV-040; see the design and DEC-091,
-DEC-093 to DEC-107. PRD-001 OQ-2 is answered by DEC-098; OQ-1 stays open (IDE-013).
+DEC-093 to DEC-108. PRD-001 OQ-2 is answered by DEC-098; OQ-1 stays open (IDE-013).
 
 ### Risks and assumptions
 

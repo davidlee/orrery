@@ -263,11 +263,9 @@ context in the sequence, which is always blank (DEC-098, DEC-099). Otherwise:
 
 No client window is closed.
 
-### Assumptions the draft adds
-
-- Removing a name with nil is allowed. No decision covers it. It costs
-  nothing, and a context whose name was removed is collected like any other
-  blank one.
+Removing a name with nil is allowed (DEC-108). An empty context whose name
+was removed is blank, so a switch away lets tidy collect it like any other
+blank one.
 
 ### Visited contexts
 
@@ -903,6 +901,8 @@ Contexts:
   signals an error.
 - A taken name is refused with a warning; a context's own name changes
   nothing.
+- A nil name removes the name; an empty context so unnamed is collected after
+  a switch away (DEC-108).
 - Removing a context orphans the windows only it held and warns with their
   number; removing the trailing context is refused.
 
@@ -1134,6 +1134,7 @@ is deferred (IDE-013).
 | DEC-105 | `last-context` goes only to a context that has been visited |
 | DEC-106 | every most-recently-used list compares with `equal`; no test argument until a list needs one |
 | DEC-107 | the timing check claims orrery's share of REQ-023 only; IMP-050 owns the rest |
+| DEC-108 | a nil name removes a context's name |
 
 DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102 and DEC-103: read
 it with them. DEC-106 amends DEC-095's consequence on the L1 operations.
@@ -1164,6 +1165,4 @@ revised when the slice is reconciled, not before:
 - REQ-023 with chrome churn is unmeasured (§ Verification). This slice
   claims orrery's share only; the focus move and the key-to-visible
   measurement are IMP-050 (DEC-107).
-- One choice this draft made without a decision, for the user to confirm: a
-  nil name removes a name (§ Contexts and the sequence).
 

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 108
+slug = "name-context-nil-removes-the-name"
+title = "name-context accepts nil to remove a context's name"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-010's design lets name-context take a non-empty string or nil. No decision covered nil. A context is blank when it has no name and no window; DEC-099 collects a blank context that is neither last nor current."
+choice = "name-context with nil removes the context's name. An empty context left without a name is blank and is collected by the next tidy unless it is current."
+alternatives = ["refuse nil: no way to remove a name except closing the context"]
+rationale = "It costs nothing and follows DEC-099's existing blank-context rules; nothing else depends on it."
+consequences = ["renaming an empty context to nil and then switching away removes it", "a tier 2 test covers both: the name is removed; the unnamed empty context is collected after a switch away"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"
