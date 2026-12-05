@@ -1,4 +1,4 @@
-# Container selection: select-parent and select-child, drawn as a frame
+# Container selection: select-parent and select-child, drawn as an outline
 
 ## Context
 
@@ -28,10 +28,12 @@ lowers it; container-level commands then act on the focused container.
    `cycle-rule` and any other command that targets a container use the
    selected container when the selection is above the window. DEC-020's
    target resolver is the one place this enters.
-4. **Drawn.** The selected container is marked on screen (a frame around its
-   area) while the selection is above the window.
-5. **Lifetime.** Define when the selection resets: focus change, a tree edit
-   that removes or reshapes its container, a command that acts on it.
+4. **Drawn.** The selected container is marked on screen by a selection
+   outline (four strips inside its container entry's rect) while the selection
+   is above the window. Only the primary seat's outline is drawn (DEC-081).
+5. **Lifetime.** The selection voids on any focus change or any tree edit not
+   made through it (DEC-069, DEC-083). Container-level commands acting on it
+   keep it (DEC-073); window-level commands and focus moves void it (DEC-074).
 
 ## Non-Goals
 
@@ -52,9 +54,12 @@ lowers it; container-level commands then act on the focused container.
 - `src/model/tree.lisp` — ancestor lookup; target resolution (DEC-020).
 - `src/commands/commands.lisp` — the two commands; container-level commands
   read the selection.
-- `src/session/keymaps.lisp` — default bindings.
-- `src/model/chrome.lisp`, `src/wm/chrome.lisp`, `src/wm/paint.lisp`,
-  `src/model/style.lisp` — the selection frame.
+- `src/model/selection.lisp` (new) — the seat selection's private
+  representation and resolver (DEC-064).
+- `src/model/chrome.lisp`, `src/wm/chrome.lisp`, `src/wm/wm.lisp`,
+  `src/model/style.lisp` — the selection outline. The bindings live in
+  `commands.lisp`, and the painter needs no new step (DEC-077), so
+  `src/session/keymaps.lisp` and `src/wm/paint.lisp` do not change.
 - `t/` — matching tests.
 
 ## Design decisions (SL-008 design inquiry, 2026-12-05)
@@ -63,7 +68,8 @@ lowers it; container-level commands then act on the focused container.
   SL-008 builds its shape with only the seat-selection kind.
 - DEC-064: (window, levels) private to one resolver; IMP-029 not needed.
 - DEC-069: valid while its window is focused and the cell's tree is the one it
-  was taken in; otherwise void.
+  was taken in; otherwise void. DEC-083: also void on any focus change, so it
+  never revives.
 - DEC-073: container-level commands act on the selection's container and keep
   it. DEC-074: window-level commands and focus moves act as now and void it.
 - DEC-077: selection outline — four input-transparent strips inside the
@@ -89,19 +95,19 @@ lowers it; container-level commands then act on the focused container.
 
 ## Risks and assumptions
 
-- **SL-007 overlap.** SL-007 (RV-022 refactor, in design) renames and splits
-  tree-edit code (`tree-insert`, `entry-anchor`, `focused-window` reader) in
-  the same files. Sequence or rebase; whichever lands second absorbs the
-  renames.
-- Assumes DEC-035's plan container frames carry each container's rectangle,
-  so the frame needs no new geometry.
+- **SL-007 overlap.** SL-007 (RV-022 refactor, planned) renames and splits
+  code in the same files, moves the test fixtures and adds chrome key readers.
+  SL-008 is implemented after SL-007 lands; its design's citations, fixture
+  paths and names are refreshed before SL-008's plan (design § Code impact).
+- Assumes DEC-035's container entries carry each container's rect, so the
+  outline needs no new geometry.
 
 ## Verification intent
 
 - Pure tests: selection raise/lower/clamp, target resolution through the
-  selection, reset rules.
-- Headless WM tests: commands act on the selected container; the frame is
-  drawn while selected and removed after reset.
+  selection, void rules.
+- Headless WM tests: commands act on the selected container; the outline is
+  drawn while selected and removed once the selection voids.
 - Manual (VH): navigate a three-level tree by key and change an intermediate
   container's rule.
 

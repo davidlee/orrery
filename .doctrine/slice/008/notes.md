@@ -1,4 +1,4 @@
-# Notes SL-008: Container selection: select-parent and select-child, drawn as a frame
+# Notes SL-008: Container selection: select-parent and select-child, drawn as an outline
 
 Durable per-slice scratchpad — tracked in git. The place to lift anything from a
 disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
@@ -26,3 +26,21 @@ fresh-as-of: 2026-12-05 · design (drafting, run rev 40) · e8b80cbb
 - reconcile rows in design § Code impact / Records: DEC-020, DEC-029, DEC-037, DEC-041, DEC-074 (split does not void), DEC-077, DEC-069, DEC-008, DEC-011/DEC-030, SPEC-002, PRD-002 (DEC-079 terms)
 - QUE-007 — multi-window selection cardinality (deferred)
 - sequencing with SL-007 (renames in commands.lisp / tree.lisp)
+
+## Review passes
+<!-- runbook review.passes; written 2026-12-05 at run rev 45, after the last pass -->
+Passes run (informal; pass ledger RV-033, no findings raised on it — findings
+and rulings are in `.doctrine/state/slice/008/review/`, gitignored): pi first
+pass; Codex gpt-6.2-sol pass 2 (G-1…G-8); pi verify-only pass over R-1…R-24
+(all present; three leftover citation/pointer slips fixed at run rev 41).
+
+A further pass on the design as it stands is not needed: the verify pass found
+no contradictions, and its leftovers are fixed. What a further pass would probe
+is the SL-007 refresh, due before SL-008's plan once SL-007 lands:
+- every file:line citation, fixture path and name in design.md, against the
+  post-SL-007 code (design § Code impact, "SL-007 overlap");
+- § Verification's `*default-bindings*` rows: SL-007 deletes that table, so
+  the DEC-080 binding checks need a new site;
+- the `(:selection edge)` key against SL-007's key constructors and
+  `chrome-key-kind` (`:ring` / `:bar` only), and the applier sites that will
+  read it (`give-chrome-role`, `raise-screen-chrome`).
