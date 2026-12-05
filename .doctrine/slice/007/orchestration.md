@@ -122,3 +122,14 @@ logs its reason.
   to PHASE-09 (PHASE-02's objective excludes chrome items).
 - Friction: `record-delta` needs `--force` when another session commits
   inside a phase span (observation recorded).
+- C2 done (PHASE-03 skmwoqom/skqynqyu). Gate 3136 (−76 by EX-1/EX-4),
+  integration 419, style-independence green, perturbation 11/11 rows.
+  Consult not fired (reach: 0 red on removing the zero-style set; 4 unit +
+  6 integration red under a perturbed default, all fixed). One Sonnet spawn
+  (style plumbing + driver). pi ≈ $0.21. Old style-independence recipe
+  proved nothing (asdf reload undid the perturbation); now calls
+  `sbcl --script scripts/perturb-defaults.lisp style`. RSK-010 deferred.
+- Carry to C3 (PHASE-05): the renames of `*entry-position*` /
+  `*new-window-position*` must update the driver's table in
+  `scripts/perturb-defaults.lisp`. Perturbation runs:
+  `sbcl --script scripts/perturb-defaults.lisp`.
