@@ -111,7 +111,7 @@ spawn logs its reason.
   the parent: true at planning time (PHASE-04 landed, vpvozvln). EN-3's
   baseline is not yet recorded; C1 records it first.
 - **SL-009's open items.** Its EX-12 waits on the human's VH-1, and its
-  audit has not run. See "Open, for the seat to settle" below.
+  audit has not run. The user ruled: start anyway (Open, item 4).
 - **Phase sheets.** Each phase runs `/phase-plan` just before it, then
   `/execute`: flip `in_progress` → TDD red/green/**refactor** → green →
   `completed`. A sub-orchestrator reads the test, not a keyword hit, and
@@ -144,8 +144,12 @@ spawn logs its reason.
    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`: both unset at planning
    (spawns run in the background; depth ok). Permission mode: check and log.
 3. `jj st` at preflight: note what other sessions hold dirty.
-4. Ordering with SL-009 (VH-1, audit): the human's ruling, recorded in
-   notes § Implementation run.
+4. Ordering with SL-009: **ruled 2026-12-05 by the user: start now.** SL-009's
+   VH-1 and audit happen whenever. A chrome fault VH-1 finds later is fixed
+   against SL-010's changes; if one lands mid-run in a file a phase owns,
+   that is the "other writer" interrupt. Copy this ruling into notes
+   § Implementation run.
+5. Charters: **6, as sketched (user, 2026-12-05).**
 
 ## Run progress
 
