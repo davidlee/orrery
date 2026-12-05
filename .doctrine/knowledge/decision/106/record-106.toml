@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 106
+slug = "mru-lists-compare-with-equal"
+title = "Most-recently-used lists compare items with equal; a test argument is added only when a list needs another comparison"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-095's consequence says the L1 most-recently-used operations take a test or key so one set serves windows and occurrences and contexts. The draft fixed the comparison to equal instead. Occurrences are conses of cell and window; contexts and windows are structs; equal compares conses by parts and structs by identity."
+choice = "Every most-recently-used list (the WM's contexts; a seat's occurrences; a pending switch's snapshot) compares items with equal. The L1 functions take no test argument."
+alternatives = ["take a test or key as DEC-095 says: an argument every caller passes and none needs today"]
+rationale = "equal is correct for every current item kind and needs no argument threaded through. Adding a test later is backward compatible: a keyword defaulting to equal leaves every caller and test unchanged and touches about five pure L1 functions in three files."
+consequences = ["amends DEC-095's consequence (take a test or key) in the letter; its purpose is kept", "a list whose items need another comparison adds a test keyword defaulting to equal to mru-raise and history-append and the switch comparisons", "risk carried: an item kind needing value comparison of structs would compare silently by identity"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-010"

@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Reviewed all ten sections of the revision 43 design against its accepted decisions, PRD-001 and SPEC-001, the current WM, command, layout and chrome code, and the checked-in River protocol and harness. Replayed the retained-context MRU path in a small SBCL model, the draft render operation builder with stubs, and the current ring reconciler. The pass records two lifecycle blockers, three major findings and two minor findings. Compositor behavior and timing remain unmeasured."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed all seven original findings against the materialised revision 45 design, the accepted visited-context decision, the current event/mailbox/adoption order, and the River protocol. Verified F-1 through F-4 and F-6 as design repairs. Contested the remaining timing and close-fallback defects in F-5 and F-7. Raised F-8 on the independent pending-adoption and closed-move cases during the mailbox interval. State and request examples were modelled. The proposed timing control and compositor checks remain unrun."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-010"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "A retained context designator can restore a removed cell with dead windows"
 detail = "The object form of find-context is specified as the context itself (design.md:142–154). switch-to-context then raises it with an operation that adds absent items (design.md:216–222, 366–371). Retain A, remove A while its only window W is alive, then let River close W. Reap visits only cells on the WM list (design.md:631–640), so the retained A still references W. switch-context on that object can return A to the list, and arrange can propose dimensions on W's destroyed proxy, violating REQ-031. A small SBCL model of the specified raise confirmed that it reintroduces the removed record. Require context designators to resolve to a member of this WM by identity and cover retained references after explicit removal and automatic collection."
@@ -45,9 +50,14 @@ response = """
 Correct. The draft let a context object resolve to itself, and mru-raise adds an absent item, so a removed context could come back with a stale cell. Repaired in the design, section Contexts and the sequence: find-context returns only a member of the WM's list, looked up by identity; every L2 context and membership operation has the stated precondition that the context is in the list and signals an error otherwise; commands resolve through find-context and warn on nil (section Commands). Class swept: every command taking a context argument goes through the same resolver, for explicit removal and for automatic collection. Tests added in Verification tier 2: a context kept across close-context, one kept across collection, and the L2 error.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 45 closes the retained-context counterexample at both layers. find-context returns the identity only if it is still in this WM (design.md:149–159), and the L2 check precedes the MRU raise (225–239). Tests separately cover a retained closed context, a collected context, and direct L2 use (874–877)."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "An explicit window argument can reattach a window after its proxies were destroyed"
 detail = "attach-window accepts a retained window object from Lisp (design.md:690–709). Its L2 operation checks only whether the window already appears in the target tree, then inserts and focuses it (design.md:524–538). Keep W, allow ordinary reap to destroy its proxies and remove it from wm-windows, then call attach-window with W and a valid current context. tree-insert checks the tree-window type and presence in the tree, with no proxy or WM membership check (src/model/tree.lisp:275–288). Arrange and send-focus can then attempt requests for W, even if render's live filter is corrected. Define eligibility at the membership entry point using WM ownership and lifecycle state, with an explicit path for adoption. Exercise a reaped argument and a window marked closed before the mailbox drains. The adopted/live filter on orphans already handles the bulk recovery path."
@@ -70,9 +80,14 @@ response = """
 Correct. Attach checked only presence in the target tree. Repaired in section Memberships: attach-to-context step 1 refuses a window that is not attachable, meaning in the WM's window list and not marked closed; this is the one gate through which a window enters a tree, and adoption passes it because a new window is in the list and not closed. The orphans reader uses the same predicate, attachable-p. Detach and move of such a window stop because it is in no cell. Tests added in tier 2: a window kept across its reap, and an attach in the mailbox batch that follows the closed event.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 45 rejects the original two attach cases before any insertion, hint use or history update. A reaped W is absent from wm-windows, and a just-closed W is flagged before mailbox dispatch (design.md:571–593; src/river/river.lisp:47–48, src/wm/wm.lisp:125–136). Both witnesses are named at design.md:896–899. This verdict concerns reaped and closed arguments to attach. The separate pending-adoption and internal move counterexamples are recorded independently."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Render's LIVE contract excludes dead windows only from the extra hide loop"
 detail = "The tier 1 case promises no request for a window that is not live (design.md:788–789). The draft render-operations walks every plan entry and raises any visible FOCUSED entry regardless of LIVE (design.md:274–293). In SBCL, the extracted draft body with stub operations returned both show and top for a visible planned window absent from LIVE. State whether LIVE is authoritative for all render intents, including the callers that derive chrome, or whether a plan entirely contained in LIVE is a required precondition. In the latter case, replace the impossible unit claim with a test of the precondition across manage and reap. Preserve concealment for entries the plan itself marks hidden."
@@ -95,9 +110,14 @@ response = """
 Correct: the tier 1 claim was false for plan entries. The design now states the contract in section Visibility: the live list decides only which windows outside the plan are hidden and does not filter the plan; safety rests on the precondition REQ-031 already states, that the stored plan names only windows with live proxies when a manage sequence ends. Reap empties every cell's stored plan before destroying a proxy, so it holds for hidden cells. A window closed between manage and render keeps its plan requests; its proxy is not destroyed until the next reap and river ignores requests on a closed window (protocol XML, closed event). Entries the plan marks hidden still get hide. The tier 1 case is reworded, and a tier 2 case checks that no cell's stored plan names a reaped shared window. REQ-031's wording is added to the revisions at reconcile.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 45 chooses the REQ-031 precondition explicitly (design.md:311–327). LIVE governs extra hides only. Plan-marked hidden entries still get their plan operations. The tiers now distinguish the pure operation contract from the all-cell reap witness, and the governance revision extends REQ-031 to every stored plan (855–857, 906–909, 1103). Read 'never one inside it' at 855–856 as referring to the extra hide rule."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A secondary-seat attach can focus a window that the primary-seat plan hides"
 detail = "The attach command passes the current seat and updates only that seat (design.md:524–538, 702, 470–474). The working WM feeds the primary seat's history into plan evaluation (src/wm/wm.lisp:191–207). Give the primary seat focus on A in a flat overlay, then have a secondary-seat binding pull B into that cell. The secondary seat newly focuses B, but overlay still shows the primary history's A (src/model/plan.lisp:105, src/model/builtin-rules.lisp:64). REQ-007 requires the attached window to be visible and focused. Define that contract for secondary-seat attaches or record the limitation explicitly. A directed two-seat overlay case distinguishes the outcomes."
@@ -120,9 +140,14 @@ response = """
 Correct observation; recorded as a kept limit, not changed. The plan is evaluated from the primary seat's history today, so any focus change on a second seat does not change a container's shown child; attach inherits this. Section Focus history, limits kept, now says REQ-007's visible-and-focused is met for the primary seat only, and the revisions at reconcile carry that to REQ-007. A tier 2 two-seat overlay case pins the behaviour. Changing which seat drives the plan is outside this slice.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 45 states the primary-seat-only REQ-007 guarantee and carries it to reconciliation (design.md:515–521, 1104–1105). The two-seat overlay witness at 900–902 pins the outcome of replaying the original example. This verifies the scope decision in the design."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "contested"
 severity = "major"
 title = "The compositor checks need a visible-result timing endpoint and atomic-switch evidence"
 detail = "Tier 4 specifies a switch time without a start or finish observation and lists no focus-move timing (design.md:873–880). REQ-023 measures from the key press to the visible result and names context switch and focus move (.doctrine/requirement/023/requirement-023.toml:13–17). The existing input helper starts a process and includes a 100 ms keyboard setup delay (t/headless.lisp:145–155). The render-finish marks are recorded before the request is sent (t/headless.lisp:407–418). Neither wall time around press nor the outgoing request timestamp is the required measurement. Name the key and compositor observation for each required timing claim or identify already-current focus-move evidence. Also carry the PRD's visual REQ-022 switch check into the verification section. A final visibility snapshot cannot detect an intermediate gapped frame (.doctrine/spec/product/001/spec-001.md:236–239)."
@@ -145,9 +170,14 @@ response = """
 Correct on all three points, checked against requirement 023, the gesture helper and the request observer. Section Verification now defines the timing: start is the time orrery receives the pressed event for the next-context binding; finish is the time render_finish has been sent for the first render sequence after it that carries a show or hide. The harness gains those two timestamps. The interval is stated as orrery's share, leaving out river's input handling and its frame; the evidence record must say so. Incorrect candidate the check must reject: a command that sleeps 60 ms before switching must be reported over the 50 ms bound. The criterion must assert both the p95 result at about 20 windows in 4 contexts with chrome and the control's rejection; its host phase needs the headless harness and the context commands to exist. Focus-move timing is not claimed by this slice and is owned by IMP-050. REQ-022 is added as a by-hand check recorded as evidence, as PRD-001 section 7 prescribes, with the reason a test cannot see an intermediate frame.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The REQ-022 visual check is now specified (design.md:988–999), and IMP-050 gives the deferred focus-move work an owner. The switch timing claim still uses the wrong acceptance interval. A result below 50 ms from receipt of pressed to sending render_finish is a lower bound on the key-to-visible latency in REQ-023, and cannot establish its p95. Also, the proposed finish predicate needs only any show or hide (design.md:960–979). A next-context no-op followed by a render of A meets it, since A is shown and B is hidden again. A 60 ms delay tests that the timer sees delay but cannot reject that wrong result. Tie a sample to independently expected A-to-B visibility and either observe both required endpoints or record an explicit decision accepting the narrower measurement and deferring the end-to-end claim. A no-op control should fail without yielding a successful sample."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Shared-window rings are reused by the specified chrome applier"
 detail = "The Visibility section promises that outgoing chrome is destroyed and incoming chrome created, including rings, while retaining the existing applier (design.md:306–316). A shared window's ring key contains only its window and edge (src/model/chrome.lisp:25–27). chrome-operations matches by key and reuses it if present on both sides (src/model/chrome.lisp:484–513). An SBCL replay of the current reconciler produced no operation for identical rings and draw when the same key changed width. Describe surviving shared-window rings separately from outgoing-only rings and context-specific bars, or specify a lifecycle change if replacement of those surfaces is intentional."
@@ -168,6 +198,11 @@ response = """
 Correct. Ring strips are keyed by window and edge, so a shared window's rings survive a switch and are redrawn only when they differ. Section Visibility now has a table separating outgoing-only rings, incoming-only rings, shared rings, tab bars and the selection outline. No lifecycle change is intended.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The shared window's ring key now survives in the design, which agrees with the existing key and reconciler (design.md:340–353, src/model/chrome.lisp:25–27, 484–513). Only unmatched ring keys are removed and created. Same-key placement or content changes follow the existing move/draw path."
+
 [[finding]]
 id = "F-7"
 status = "answered"
@@ -176,7 +211,7 @@ title = "last-context can enter a context that has never been visited"
 detail = "After the first populated context A gains a trailing blank B, the code as specified has MRU [A, B] even if no switch ever occurred (design.md:182–185, 248–257). last-context selects B, while the command table describes the most recently used other context (design.md:725) and DEC-104 specifies the most recent still-existing context. The draft identifies entry into an unvisited slot as an assumption. Resolve it explicitly in the command contract and REQ-006 revision, or preserve previous-context semantics. Cover the startup case independently of the case where a previously visited context was collected."
 disposition = "design-wrong"
 response = """
-Correct. Put to the user, who chose visited-only: recorded as DEC-105. The context gains a write-once visited-p slot; last-context goes to the first visited context after the current one and does nothing when there is none. Sections Contexts and the sequence, Commands and Verification are updated; the start-up case and the pushed-but-never-entered case are separate tier 2 tests; REQ-006's revision gains the wording.
+Correct. Checked at design.md: only switch-to-context set visited-p, and remove-context promoted the next context without it. Repaired in section Contexts and the sequence: a new internal enter-context is the one way a context becomes current; it raises the context, marks it visited and settles the seats. switch-to-context and remove-context (when the removed context was current) both call it. Swept: the invariant list in section The manage sequence names enter-context as the only path that changes the current context; no other operation changes it. DEC-105's wording (visited means it has been current) already covers the close path, so the decision record is unchanged. Tier 2 adds the directed sequence: start in A, push into never-entered B, close A so B is current, switch to C; last-context returns to B.
 """
 
 [[finding.turn]]
@@ -189,6 +224,52 @@ role = "responder"
 disposition = "design-wrong"
 response = """
 Correct. Put to the user, who chose visited-only: recorded as DEC-105. The context gains a write-once visited-p slot; last-context goes to the first visited context after the current one and does nothing when there is none. Sections Contexts and the sequence, Commands and Verification are updated; the start-up case and the pushed-but-never-entered case are separate tier 2 tests; REQ-006's revision gains the wording.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "DEC-105 and revision 45 correctly skip a never-entered trailing or pushed context on an ordinary last-context call. The other entry path omits the write. The slot table and switch-to-context mark only initialization and explicit switches, but closing the current context directly promotes the next list member (design.md:130, 235–239, 250–259). Start in A, push a window into never-entered B, close A so B becomes current, then switch to C. B stays in the list and was current, but last-context skips it because its flag is still nil. Mark entry through close and cover that directed sequence. Carry the close fallback through the DEC-105 wording as well."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Correct. Checked at design.md: only switch-to-context set visited-p, and remove-context promoted the next context without it. Repaired in section Contexts and the sequence: a new internal enter-context is the one way a context becomes current; it raises the context, marks it visited and settles the seats. switch-to-context and remove-context (when the removed context was current) both call it. Swept: the invariant list in section The manage sequence names enter-context as the only path that changes the current context; no other operation changes it. DEC-105's wording (visited means it has been current) already covers the close path, so the decision record is unchanged. Tier 2 adds the directed sequence: start in A, push into never-entered B, close A so B is current, switch to C; last-context returns to B.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "Membership commands can run on windows mid-transition before adopt or reap"
+detail = "Revision 45 makes the public attach gate true for every registered, not-closed window, including a just-announced window still marked new (design.md:571–596, 751–765). River registers it before manage, and the mailbox drains before adopt (src/river/river.lisp:32–34, src/wm/wm.lisp:119–136, 175–186). With A current, explicitly attach that new W to hidden B from the mailbox. The approved operation updates B but does not clear new-p. Normal adoption then adds W to A, contradicting the specified Announced transition into one current context (design.md:543–553). The same interval has an inverse case: a just-closed W is unattachable and still present in its source before reap. The internal move procedure assumes unattachable implies absent and proceeds to detach after the destination attach refuses (design.md:608–615). A keyed adjacent move calls the internal move path. An already-present destination is a valid attach no-op, so a bare false return alone cannot distinguish that case from rejection. Give explicit commands an adopted/live eligibility check, keep a distinct internal admission for adoption, and validate the compound move before mutating either cell. Cover the announced and closed mailbox cases through their actual entry points."
+disposition = "design-wrong"
+route = "review"
+response = """
+Correct on both counts, checked against the source: river registers a window in wm-windows with new-p set before manage (src/river/river.lisp:32-34), the mailbox drains before adopt-new-windows (src/wm/wm.lisp:128-136), and a closed window stays in its cells until reap. The move procedure also read nil from attach as refusal, though nil also means already present.
+
+Repaired in section Memberships. attachable-p now requires the window to be in the WM's list, adopted (not marked new) and not marked closed; a table names the three transitional states and why each is refused. Adoption keeps the single gate rather than a second admission: adopt-new-windows clears new-p and then calls attach-to-context, so the new window passes the same check. detach-from-context refuses a non-attachable window with a warning; reap owns closed windows. move-to-context runs every check before either cell changes (same cell; not attachable; not in source), then detaches only when the destination already holds the window, otherwise attaches then detaches; it never decides from the attach's return value.
+
+Swept: orphans and render's live set already use adopted and not closed; the commands section's rule that a non-attachable window argument is a warning now covers detach and move as well. Tier 2 adds, through the mailbox entry point: attach to a hidden context in the batch after the announcement (warns; adoption places it in the current context only); move and detach of a closed but unreaped window (warn; cells unchanged; reap removes it); a move whose destination already holds the window (detaches from the source only).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Correct on both counts, checked against the source: river registers a window in wm-windows with new-p set before manage (src/river/river.lisp:32-34), the mailbox drains before adopt-new-windows (src/wm/wm.lisp:128-136), and a closed window stays in its cells until reap. The move procedure also read nil from attach as refusal, though nil also means already present.
+
+Repaired in section Memberships. attachable-p now requires the window to be in the WM's list, adopted (not marked new) and not marked closed; a table names the three transitional states and why each is refused. Adoption keeps the single gate rather than a second admission: adopt-new-windows clears new-p and then calls attach-to-context, so the new window passes the same check. detach-from-context refuses a non-attachable window with a warning; reap owns closed windows. move-to-context runs every check before either cell changes (same cell; not attachable; not in source), then detaches only when the destination already holds the window, otherwise attaches then detaches; it never decides from the attach's return value.
+
+Swept: orphans and render's live set already use adopted and not closed; the commands section's rule that a non-attachable window argument is a warning now covers detach and move as well. Tier 2 adds, through the mailbox entry point: attach to a hidden context in the batch after the announcement (warns; adoption places it in the current context only); move and detach of a closed but unreaped window (warn; cells unchanged; reap removes it); a move whose destination already holds the window (detaches from the source only).
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
