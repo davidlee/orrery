@@ -94,3 +94,23 @@ logs its reason.
    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` are unset in the planning session:
    spawns run in the background, and the depth is the default (OK).
 3. The permission mode for an unattended run.
+
+## Preflight status (seat, 2026-12-05)
+
+- Host baseline re-taken: `just gate` green, 3249 checks, 0 warnings, 3.2 s.
+- Form probe (read form, before the fix): forms built Dec 3 from a stale
+  flake. Missing in the jail: `wtype`, `jj` (fine), scanner `share/wayland`,
+  wayland-protocols, cairo. The jail mounts the dev-tools closure only; a
+  store path named only in an env string is absent.
+- Fix committed (tykkzrvy, zkvyqrwk): `dev-tools` paths now carry everything
+  `projectEnv` names (nativeLibs, fonts, `wayland-scanner.out`,
+  wayland-protocols, the fonts.conf via linkFarm). Verified: every path in
+  `WAYLAND_PROTOCOL_DIRS`, `LD_LIBRARY_PATH` and `FONTCONFIG_FILE` is in the
+  closure.
+- Next, after the human rebuilds the forms, runs `quotient allow` and
+  reloads the session: re-probe both forms; in the write form run
+  `just test`, `just lint`, `just integration` (river may need
+  `XDG_RUNTIME_DIR`); diff against the host; settle the permission mode;
+  write `## Implementation run` in notes.md; slice → `started`; charter C1.
+- `.doctrine/review/031/review-031.toml` was dirty at preflight and is not
+  the seat's; leave it.
