@@ -33,7 +33,7 @@ PHASE-01/EX-4 enumerates the orrery.model exports as make-minter and nanoid only
 Fix: add +id-alphabet+ to EX-4's export list (and VA-1), or have EX-5 say the tests name it orrery.model::+id-alphabet+. Exporting matches the workspace and the design's statement that the alphabet is part of the id file.
 """
 disposition = "fix-now"
-route = "refresh"
+route = "review"
 response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
 
 [[finding.turn]]
@@ -45,6 +45,14 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 route = "refresh"
+response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "route corrected: a plan defect settled in prose, not a lagging record"
+disposition = "fix-now"
+route = "review"
 response = "Verified: three workspace tests read the alphabet unqualified and orrery/tests uses orrery.model. PHASE-01/EX-4 and VA-1 now export the alphabet with make-minter and nanoid, as the workspace does."
 
 [[finding]]
@@ -89,8 +97,8 @@ Also: the plan header and design § Verification say every WM under test gets it
 Fix: state in PHASE-04/EX-6 that live-session bar keys are read from the cell's tree (as EX-9's new case does), and scope the header and VA-1 to unit tests.
 """
 disposition = "fix-now"
-route = "refresh"
-response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment in commitment-ledger.toml."
+route = "review"
+response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment (C-96) in commitment-ledger.toml."
 
 [[finding.turn]]
 act = "raise"
@@ -102,6 +110,14 @@ role = "responder"
 disposition = "fix-now"
 route = "refresh"
 response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment in commitment-ledger.toml."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "route corrected: a plan defect settled in prose, not a lagging record"
+disposition = "fix-now"
+route = "review"
+response = "Verified: connect builds the WM without a minter, and t/chrome-headless.lisp writes (:bar 0) and (bar-buffer-proxy 0). PHASE-04/EX-6 now requires every bar key in that file to be built at run time from container-id; the plan header and PHASE-04/VA-1 scope the test-minter rule to unit tests. Recorded as a realisation variance on the design's no-default commitment (C-96) in commitment-ledger.toml."
 
 [[finding]]
 id = "F-4"
