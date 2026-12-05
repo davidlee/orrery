@@ -5,10 +5,10 @@ id = 39
 slug = "layer-shell-bind-river-layer-shell-v1-so-launchers-bars-and-notifications-can-show"
 title = "Layer shell: bind river_layer_shell_v1 so launchers, bars and notifications can show"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
