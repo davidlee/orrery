@@ -633,3 +633,20 @@ Run `just nested` with a physical keyboard and at least three windows
    stopping orrery (e.g. `(orrery:stop)` from the REPL) while holding Super in
    the switcher leaves the nested river's keyboard working.
 
+
+### VH-1 result (2026-12-05, user; RSK-005)
+
+**Passed**, on the user's reply "VH pass", run under `just nested` with a
+physical keyboard.
+
+- Confirmed: switcher feel (1), fast tap (2), cancel with Super+Ctrl+g (3),
+  stuck-mode recovery with Ctrl+g (4). These cover VH-1's text: switcher feel,
+  fast tap, stuck-mode recovery.
+- Not testable in this setup: every Super+Escape check — cancel in the
+  switcher (3), leaving a mode (4), and the passthrough toggle (5). The host
+  WM (Umbriel) binds Super+Escape to its own passthrough, which must be on for
+  the nested river to get keys at all, so Super+Escape never reaches orrery.
+  The headless tests cover these paths (PHASE-06 VA-3 mutants M3, M4, M5) but
+  no human has felt them. To close the gap: rebind passthrough to an unclaimed
+  key at the REPL, or run orrery as the top-level WM.
+- Step 6 edge cases were not reported.
