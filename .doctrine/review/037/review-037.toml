@@ -10,13 +10,21 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+All nine findings checked against plan.toml, plan.md, commitment-ledger.toml and the implementation at 04d8090c (seat.lisp, wm.lisp, packages.lisp, t/chrome-applier.lisp, scripts/perturb-defaults.lisp, t/chrome-headless.lisp). Gate 3347 checks / 0 lint warnings, integration 437.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-008"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "PHASE-04/EX-1: wm.lisp reads the seat struct reader before seat.lisp defines it (lint fails)"
 detail = "orrery.asd loads src/wm/wm.lisp before src/wm/seat.lisp. PHASE-04/EX-1 has wm-desired-chrome in wm.lisp call (seat-selection seat), the defstruct slot reader added by PHASE-02/EX-1. A struct reader called before its defstruct is seen draws a STYLE-WARNING in one compilation unit (verified with sbcl: 'Previously compiled call to ... could not be inlined'), and just lint / POL-001 allow none. Existing wm.lisp avoids this: render uses only the defuns seat-focus and primary-seat (wm.lisp:231-232). Fix: PHASE-02/EX-1 adds a defun reader, e.g. seat-selection-of / or exposes the selection beside seat-stored-history as a function, and PHASE-04/EX-1 and PHASE-02/EX-7 name that; or place wm-desired-chrome in seat.lisp or later. Also keep VT-1 keywords in step."
@@ -33,9 +41,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed by reproduction (sbcl, accessor called in an earlier file before its defstruct: 'could not be inlined' STYLE-WARNING). PHASE-02/EX-1: slot %selection, read and written through defuns seat-selection and (setf seat-selection) in seat.lisp, as %focus-history is. Realisation variance on C-039 and C-142 (basis RV-037 F-1)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+seat.lisp@04d8090c defines %selection slot with defuns seat-selection and (setf seat-selection); wm.lisp:234 calls the defun, not the struct reader. Gate reported 0 lint warnings; plan EX-1 matches.
+"""
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04: wm-desired-chrome is not exported but tests call it"
 detail = "t/chrome-headless.lisp (PHASE-04/EX-4, VT-3) and t/chrome.lisp (EX-7, VT-5) call wm-desired-chrome. orrery/tests uses orrery.model/orrery.wm exports only; no test in t/ uses :: for orrery symbols (grep). PHASE-04 names no export for it, so those tests read an unbound tests-package symbol and the phase cannot end green. Fix: add an exit criterion adding #:wm-desired-chrome (test hook section) to orrery.wm in src/packages.lisp, as PHASE-03/EX-9 does for plan-tree."
@@ -52,9 +67,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Premise partly wrong: tests do use :: (t/chrome-applier.lisp 10, t/cell.lisp 5, others). wm-desired-chrome has no production caller outside orrery.wm, so it stays internal and tests call it package-qualified; PHASE-04/EX-1 says so."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Plan PHASE-04/EX-1 states wm-desired-chrome is internal with tests package-qualified; t/chrome.lisp:1307 and t/chrome-headless.lisp:679 call orrery.wm::wm-desired-chrome, and it is not in packages.lisp. Resolution consistent and green.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03: new L1 names that tests call are not exported"
 detail = "PHASE-03/EX-7 tests (t/chrome.lisp, t/style.lisp) call selection-outline, visible-entries, selection-key and the readers style-selection-width / style-selection-colour (zero style has width 0). Only plan-tree is exported (EX-9). packages.lisp exports style readers explicitly (lines 41-42) and tests never use ::, so these must be exported, and the new readers belong with style-bar-height etc. in orrery.model (and, for style-*, perhaps the orrery facade; t/layers.lisp facade list is exact, so decide and say so). Fix: widen EX-9 to list every exported name: selection-outline, visible-entries, selection-key (if tested), style-selection-width, style-selection-colour, plan-tree."
@@ -71,9 +93,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Same rule: PHASE-03/EX-9 exports plan-tree (production caller in orrery.wm); selection-outline, visible-entries, selection-key and the style readers stay internal, reached package-qualified by tests."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-03/EX-9 exports only plan-tree (packages.lisp:79); the other names stay internal and tests use ::. Gate green at 3347 checks confirms the approach compiles.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04/EX-2: existing test of raise-tab-bars is not named; rename breaks it"
 detail = "t/chrome-applier.lisp:830-837 test raise-tab-bars-places-each-bar-on-top-in-ordinal-order calls orrery.wm::raise-tab-bars. PHASE-04/EX-2 renames it to raise-screen-chrome and VA-1 requires no remaining occurrence, but no criterion updates or extends this test, and (:selection edge) ordering after bars is otherwise only covered by headless. Fix: add to EX-2 that this test is renamed and gains a (:selection edge) surface asserted after the bars (it already builds wm-chrome entries by hand)."
@@ -90,9 +119,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed (t/chrome-applier.lisp:830-837). PHASE-04/EX-2 now renames that test and adds a selection-strip case; VA-1 searches src/, t/ and scripts/; VT-6 added."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+t/chrome-applier.lisp:854 test raise-screen-chrome-places-bars-then-selection-strips-on-top calls orrery.wm::raise-screen-chrome; no raise-tab-bars remains in src/t/scripts; plan PHASE-04/EX-2 and VT-6 match.
+"""
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "perturb-defaults style form omits the new style keys; style-independence vacuous for them"
 detail = "scripts/perturb-defaults.lisp *style-form* builds a make-style with fixed keys. PHASE-04/EX-3 adds :selection-width/:selection-colour to default-style and gates on just style-independence, but nothing adds them to the perturbed style, so the perturbation leaves them at zero and cannot detect a test that depends on the shipped values. The script is not in the plan or design. Fix: add to PHASE-04/EX-3 that *style-form* gains :selection-width and :selection-colour differing from 3 / #83a598."
@@ -109,9 +145,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Agreed. PHASE-04/EX-3: scripts/perturb-defaults.lisp gives its perturbed style non-default selection keys; VT-7 added."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+scripts/perturb-defaults.lisp:28 sets :selection-width 5 :selection-colour "#00ffff" (non-default); plan PHASE-04/EX-3 and VT-7 present.
+"""
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/VT-3 and EX-4 keyword get_shell_surface cannot occur in t/chrome-headless.lisp"
 detail = "The file spells the request rwm:river-window-manager-v1-get-shell-surface (t/chrome-headless.lisp:23, 282, 501); 'get_shell_surface' (wire name) appears nowhere, so the keyword check on test_file fails after the phase lands. Fix: use get-shell-surface in VT-3 keywords and EX-4 text."
@@ -128,9 +171,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed. PHASE-04/VT-3 keyword is get-shell-surface."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+plan.toml PHASE-04/VT-3 keyword is get-shell-surface, which occurs in t/chrome-headless.lisp:23,282,501. EX-4 prose still says get_shell_surface but it is not a keyword check, so harmless.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-8 points switch cases at t/modes.lisp, an integration (headless river) file"
 detail = "t/modes.lisp is def-suite* modes :in :integration with real wtype gestures (switcher-cancel at line 367 is a headless test); the plan wants WM-level pending-switch cases on make-test-wm via run-command-as. They belong in t/commands.lisp (VT-4) or t/mode.lisp/t/switch.lisp (unit suites). The 'if they sit better' escape sends a worker to the wrong suite. Fix: drop t/modes.lisp from EX-8; name t/commands.lisp (or t/mode.lisp)."
@@ -147,9 +197,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Agreed. PHASE-02/EX-8 names t/commands.lisp or t/mode.lisp (unit); t/modes.lisp is headless."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-02/EX-8 names t/commands.lisp or t/mode.lisp (unit) and notes t/modes.lisp is headless; switch tests shipped in t/commands.lisp:607-628.
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Parallel-safety wording: plan.toml/PHASE-03 EN-1 and plan.md disagree; asd is not shared"
 detail = "PHASE-03/EN-1 says PHASE-02 may run in parallel on disjoint files 'apart from orrery.asd/src/packages.lisp'; plan.md says run serially. PHASE-03 touches no orrery.asd (no new files; PHASE-01 adds selection.lisp and t/selection.lisp). The only shared file is src/packages.lisp (different package forms: PHASE-02 wm/commands/orrery, PHASE-03 model). t/layers.lisp, t/commands.lisp (02) vs t/chrome.lisp, t/style.lisp, t/properties.lisp (03) are disjoint. Fix: say 'apart from src/packages.lisp' in both and pick one stance."
@@ -166,9 +223,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Agreed. plan.md and PHASE-03/EN-1 both say PHASE-03 can run beside PHASE-02; the only shared file is src/packages.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+PHASE-03/EN-1 says it may run beside PHASE-02 with only src/packages.lisp shared; plan.md line 41 says it can run beside PHASE-02. Wording consistent.
+"""
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Ledger: C-009 (PHASE-02) needs C-008, which PHASE-03/EX-4 partly satisfies"
 detail = "C-008 (the selection-mechanism table) is satisfied_by PHASE-01/EX-2,EX-3, PHASE-02/EX-1 and PHASE-03/EX-4; C-009 (PHASE-02, gated_by PHASE-02/EN-1 only) needs it, so the needs edge reaches a phase PHASE-02 does not wait for. Real prerequisite is only the resolver (PHASE-01). Fix: split C-008 by row or point C-009's needs at the resolver commitment."
@@ -184,6 +248,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "C-009's need on C-008 dropped; it needs C-016 (the resolver's check), which PHASE-01 satisfies."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+ledger C-009 now has needs = ["C-016"] (the resolver's check, satisfied in PHASE-01), no longer C-008.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

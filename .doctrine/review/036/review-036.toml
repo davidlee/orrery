@@ -10,13 +10,21 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+All three findings checked against plan.toml, commitment-ledger.toml and the implementation at 04d8090c (packages.lisp exports, t/commands.lisp tests). F-2 partial acceptance: C-096 close/adopt stays weak with a recorded note.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-008"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "No exit criterion claims the exports of selection-outline, visible-entries, selection-key, container-with-rule, edit-container or wm-desired-chrome"
 detail = """
@@ -43,9 +51,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Agreed. PHASE-02/EX-7 now names every production name crossing a package: container-with-rule and edit-container from orrery.model, seat-selection, (setf seat-selection) and seat-stored-history from orrery.wm; PHASE-03/EX-9 and PHASE-04/EX-1 state the rule for the outline names. Test-only names stay internal: tests already reach internals with :: (t/chrome-applier.lisp, 10 uses). C-147 repointed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+packages.lisp@04d8090c exports container-with-rule, edit-container, seat-selection, seat-stored-history, plan-tree; PHASE-02/EX-7 and PHASE-03/EX-9 in plan.toml state the production-crossing rule; C-147 satisfied_by repointed. Test-only names reached via :: (t/chrome.lisp:1307).
+"""
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-096 (close / adopt void) is marked weak and left unproved; PHASE-02/EX-8 has no close or adopt case"
 detail = """
@@ -68,9 +83,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Partly. Added to PHASE-02/EX-8: an edit-tree call returning the same tree keeps the selection (C-023). Close and adopt: each is a tree edit plus a focus change, both void causes tested separately in EX-8; adopt-window needs river. C-096 stays weak with that note."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+EX-8 now includes the same-tree case (test an-edit-that-returns-the-same-tree-keeps-the-selection, t/commands.lisp:679). Close/adopt remain untested but C-096 stays weak with an explicit note (adopt-window needs river); accepted as a recorded, reasoned gap.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Behaviour exits are proved only by defun-exists keyword floors; verdicts say proportionate"
 detail = """
@@ -94,6 +116,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Agreed. Proof table extended: each phase's test-file VT now also proves the behaviour exits its tests exercise (PHASE-01/VT-3 → EX-3..6, PHASE-02/VT-4 → EX-3..5, PHASE-03/VT-4 → EX-2..6, PHASE-03/VT-5 → EX-1, PHASE-04/VT-3 → EX-1, EX-2). Switch tests now named in t/mode.lisp or t/commands.lisp (see RV-037 F-7)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Plan.toml proof rows: PHASE-02/VT-4 (t/commands.lisp) and PHASE-03/VT-4 (t/chrome.lisp) carry behaviour keywords; PHASE-04 VT-3/VT-5 likewise; EX-8 names t/commands.lisp or t/mode.lisp. Behavioural tests exist in the shipped t/ files.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

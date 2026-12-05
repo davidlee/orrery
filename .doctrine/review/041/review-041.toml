@@ -1,0 +1,273 @@
+id    = 41
+slug  = "reconciliation-review-of-sl-008"
+title = "reconciliation review of SL-008"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-008 at 6de45461 (phases 66a71bb8, c955c479, b06e3329, 452e831d plus the F-3 fix): source diffs read against design.md (run rev 52) and plan.toml; slice conformance; commitment ledger; verify-vt; just test/lint/integration and the full POL-002 perturbation run on the final tree in a clean workspace; VH-1 record; RV-036/RV-037 closure.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-008"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Conformance: two edited paths undeclared — scripts/perturb-defaults.lisp, t/chrome-applier.lisp"
+detail = """
+Expected: every path the slice edits is matched by a design-target selector (slice conformance: undeclared 0).
+Observed: `doctrine slice conformance 8` → undeclared 2 (M scripts/perturb-defaults.lisp, M t/chrome-applier.lisp); undelivered 0; conformant 20.
+Both edits are plan-mandated, not scope creep: PHASE-04/EX-3 (perturbed style gains the selection keys, from RV-037 F-5) and PHASE-04/EX-2 (the raise test follows the rename, RV-037 F-4). They entered at plan review and never reached the selector registry or design § Code impact.
+"""
+disposition = "design-wrong"
+response = """
+The design's target set is incomplete, not the code: both paths are plan-mandated (PHASE-04/EX-2, EX-3). Reconcile adds design-target selectors via `doctrine slice selector add` for scripts/perturb-defaults.lisp and t/chrome-applier.lisp (load-bearing: conformance reads the registry), mirrored by two § Code impact rows. Reconciliation Brief, per-slice item 1.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The design's target set is incomplete, not the code: both paths are plan-mandated (PHASE-04/EX-2, EX-3). Reconcile adds design-target selectors via `doctrine slice selector add` for scripts/perturb-defaults.lisp and t/chrome-applier.lisp (load-bearing: conformance reads the registry), mirrored by two § Code impact rows. Reconciliation Brief, per-slice item 1.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (RV-041 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Design § Seat state / § Code impact lag the plan-era realisations"
+detail = """
+Expected: design.md describes what shipped, or the commitment ledger's variances are mirrored at reconcile.
+Observed:
+- § Seat state and commands shows the seat slot as `(selection nil)`; shipped is `%selection` read and written through defuns `seat-selection` / `(setf seat-selection)` in src/wm/seat.lisp (variance C-039/C-142, basis RV-037 F-1: wm.lisp loads before seat.lisp, so a struct accessor there would be an undefined-function warning).
+- § Code impact's packages row names "the new L1, L2 and L5 names"; shipped also exports the existing `edit-container` and the split-out `container-with-rule` from orrery.model (PHASE-02/EX-7), since orrery.commands calls them.
+- § Code impact has no rows for scripts/perturb-defaults.lisp or t/chrome-applier.lisp (see F-1).
+"""
+disposition = "design-wrong"
+response = """
+The shipped form is the better one and the plan adopted it on evidence (RV-037 F-1; variances C-039/C-142). Reconcile edits design.md § Seat state and commands (slot `%selection`, defun reader/writer, why) and § Code impact (packages row names edit-container / container-with-rule exports; rows for the two F-1 paths). Reconciliation Brief, per-slice item 2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The shipped form is the better one and the plan adopted it on evidence (RV-037 F-1; variances C-039/C-142). Reconcile edits design.md § Seat state and commands (slot `%selection`, defun reader/writer, why) and § Code impact (packages row names edit-container / container-with-rule exports; rows for the two F-1 paths). Reconciliation Brief, per-slice item 2.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (RV-041 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Selection style readers internal while every other style reader is exported to the facade"
+detail = """
+Expected: a user-settable style key's reader is reachable the way its neighbours' are.
+Observed: src/packages.lisp exports style-inner-gap … style-font-size from orrery.model and again from the orrery facade (";; styles" block, packages.lisp:274-278), for REPL users. README's style table now documents :selection-width and :selection-colour (452e831d). `style-selection-width` / `style-selection-colour` are exported from neither; tests reach them as orrery.model::. This follows PHASE-03/EX-9 ("stay internal unless a production caller in another package needs them"), which was written against the package-crossing rule, not the facade's REPL convention. Logged by the run as an audit question (notes § Autonomy log, PHASE-03).
+"""
+disposition = "fix-now"
+response = """
+Fixed in this unit, on the user's decision during the audit ("Export both"). src/packages.lisp exports style-selection-width and style-selection-colour from orrery.model and from the facade's styles block; t/layers.lisp *facade-exports* lists them (red first: facade-exports-public-api failed 1 check, then green 3347/3347); t/style.lisp reads them unqualified (refactor). PHASE-03/EX-9 is not edited (plan criteria are immutable): this supersedes its "stay internal" for the two readers, recorded in design § Code impact via the Reconciliation Brief item 2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in this unit, on the user's decision during the audit ("Export both"). src/packages.lisp exports style-selection-width and style-selection-colour from orrery.model and from the facade's styles block; t/layers.lisp *facade-exports* lists them (red first: facade-exports-public-api failed 1 check, then green 3347/3347); t/style.lisp reads them unqualified (refactor). PHASE-03/EX-9 is not edited (plan criteria are immutable): this supersedes its "stay internal" for the two readers, recorded in design § Code impact via the Reconciliation Brief item 2.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "6de45461: exported from orrery.model and the facade; facade-exports test red then green; final-tree gate, integration and POL-002 green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "Selection strips' raise order among themselves is not pinned"
+detail = """
+Expected (design § Applier): raise-screen-chrome raises bars, then the live (:selection edge) strips.
+Observed: strips are collected in hash-table order; t/chrome-applier.lisp `raise-screen-chrome-places-bars-then-selection-strips-on-top` pins bars-in-ordinal-first and each strip raised once, sorting the strips before comparing. The strips' relative order is unspecified.
+"""
+disposition = "aligned"
+response = """
+Correct as shipped. The four strips are disjoint (top and bottom own the corners; design § Selection outline, Geometry), so their stacking relative to each other has no visible effect. What matters — strips above every bar and window — is pinned by the applier test and by the headless test's place_top order (negative control: strips raised before bars fails it; notes § Phase results, PHASE-04). Pinning an order would test shape, not behaviour (STD-002).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Correct as shipped. The four strips are disjoint (top and bottom own the corners; design § Selection outline, Geometry), so their stacking relative to each other has no visible effect. What matters — strips above every bar and window — is pinned by the applier test and by the headless test's place_top order (negative control: strips raised before bars fails it; notes § Phase results, PHASE-04). Pinning an order would test shape, not behaviour (STD-002).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "README changes go beyond PHASE-04/EX-5"
+detail = """
+Expected (PHASE-04/EX-5): keys list gains i / Shift+i; w row; commands.lisp source-map row; the fresh-image paragraph.
+Observed: also two :selection-* rows in the style table, the outline in the model/chrome.lisp source-map row, and a new src/model/selection.lisp source-map row (notes § Autonomy log, PHASE-04).
+"""
+disposition = "aligned"
+response = """
+The extra rows document user-settable keys and a new source file the phase owns; omitting them would leave the README's style table and source map wrong. EX-5 is a floor, not a ceiling. No reconcile action.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+The extra rows document user-settable keys and a new source file the phase owns; omitting them would leave the README's style table and source map wrong. EX-5 is a floor, not a ceiling. No reconcile action.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "wm-desired-chrome has no explicit no-primary-seat guard and no WM-level test for that path"
+detail = """
+Expected (design § The selection outline): the outlined container is nil without a primary seat.
+Observed: src/wm/wm.lisp `wm-desired-chrome` passes (primary-seat wm), possibly nil, straight to seat-focus / seat-selection / seat-stored-history; no t/chrome.lisp case runs it with no seat. The run dropped the `(and seat …)` guard deliberately (notes § Autonomy log, PHASE-04).
+"""
+disposition = "aligned"
+response = """
+Behaviour matches the design: with no primary seat every reader returns nil (seat-focus, seat-selection and seat-stored-history are nil-safe, seat.lisp), and outlined-container answers nil without a FOCUS — covered by t/selection.lisp's outline-input test ("nil … without a focus"). The removed guard duplicated that. A WM-level no-seat case would retest the pure rule.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Behaviour matches the design: with no primary seat every reader returns nil (seat-focus, seat-selection and seat-stored-history are nil-safe, seat.lisp), and outlined-container answers nil without a FOCUS — covered by t/selection.lisp's outline-input test ("nil … without a focus"). The removed guard duplicated that. A WM-level no-seat case would retest the pure rule.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "research.md baseline drifted (slice research staleness advisory)"
+detail = """
+Observed: `doctrine slice research 8` → drifted: slice-008.md changed; design.md, plan.md, plan.toml added since the research stamp. Deferred by the run (notes § Autonomy log, PHASE-02).
+"""
+disposition = "tolerated"
+response = """
+research.md is pre-design evidence; design.md (locked) and plan.toml superseded it as authority and the slice is implemented, so no consumer remains that a refresh would serve. Refreshing it now would rewrite history to match the result. Accepted drift; reconcile may restamp (`doctrine slice research 8 --restamp`) with a one-line note that the baseline was consumed by design, not refreshed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+research.md is pre-design evidence; design.md (locked) and plan.toml superseded it as authority and the slice is implemented, so no consumer remains that a refresh would serve. Refreshing it now would rewrite history to match the result. Accepted drift; reconcile may restamp (`doctrine slice research 8 --restamp`) with a one-line note that the baseline was consumed by design, not refreshed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Governance records named in design § Records to reconcile are not yet reconciled"
+detail = """
+Expected: after implementation, the records design § Code impact → Records to reconcile names tell the truth.
+Observed: none has been written yet (commitment ledger C-152..C-157 verdict `deferred`, "made at /reconcile"). The list: DEC-029 (intermediate ancestors now reachable — superseded in part), DEC-020, DEC-037, SPEC-002, DEC-077 (two notes), DEC-041, DEC-069, DEC-064, DEC-011 / DEC-030 (bindings Super+i, Super+Shift+i), DEC-008, DEC-074 (currently lists `split` among voiding commands; shipped `split` keeps the selection — t/commands.lisp `split-keeps-the-selection`), PRD-002 (four terms), CPT-005.
+"""
+disposition = "design-wrong"
+response = """
+Canon, not code, is behind. Each record goes through reconcile's governance surface (REV), per the Reconciliation Brief § Governance/spec. Not follow-up: these are the slice's own reconciliation duties.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Canon, not code, is behind. Each record goes through reconcile's governance surface (REV), per the Reconciliation Brief § Governance/spec. Not follow-up: these are the slice's own reconciliation duties.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (RV-041 § Reconciliation Brief)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

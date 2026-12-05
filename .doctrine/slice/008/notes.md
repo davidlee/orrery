@@ -6,23 +6,25 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · implementation done, pre-audit · 95fd0b65
+fresh-as-of: 2026-12-05 · reconcile (audit done) · 6de45461
 
 ### Produced
-- PHASE-01 66a71bb8, PHASE-03 c955c479, PHASE-02 b06e3329, PHASE-04 452e831d — via /super-orchestrator (C1–C3); per-phase evidence in § Implementation run, decisions in § Autonomy log, run summary in orchestration.md § Morning report
+- PHASE-01 66a71bb8, PHASE-03 c955c479, PHASE-02 b06e3329, PHASE-04 452e831d — via /super-orchestrator (C1–C3); per-phase evidence in § Implementation run, decisions in § Autonomy log
 - VH-1 (PHASE-04/EX-8) passed by the human (95fd0b65)
-- final host gate: gate 3347 / 0 warnings, integration 437, style-independence pass; verify-vt all four phases PASS
-- minted: ISS-008 — lint fails on a cold fasl cache (vendored DESTROY-PROXY counted as deferred)
-- .doctrine changes committed separately from code, per phase
+- audit: RV-041 (reconciliation) — 8 findings, all terminal; § Synthesis holds the closure evidence (gate, integration, POL-002), § Reconciliation Brief the reconcile work
+- audit fix 6de45461 (RV-041 F-3, the user's call): style-selection-width / -colour exported from orrery.model and the facade
+- RV-036, RV-037 (plan reviews) verified and concluded by a fresh reviewer during audit
+- minted earlier: ISS-008 — lint fails on a cold fasl cache
 
 ### Learned
-- mem.fact.orrery.pi-sandbox-dev-env — updated: jail lint advisory until ISS-008
-- friction observations recorded by C1 (phase `completed` re-widens the recorded delta; run record-delta after) and C2 (a red run failing only on undefined functions can hide a broken fixture)
+- mem.fact.orrery.pi-sandbox-dev-env — jail lint advisory until ISS-008
+- friction observations recorded by C1 and C2 (record-delta after `completed`; a red run failing only on undefined functions can hide a broken fixture)
 
 ### Open
-- for /audit: selection style readers internal (EX-9) yet documented in README while neighbours are exported; strips' raise order among themselves unpinned; README rows beyond EX-5; research.md staleness advisory; RV-036, RV-037 await raisers' verify; RV-033 unconcluded (waived)
-- reconcile rows in design § Code impact / Records: DEC-020, DEC-029, DEC-037, DEC-041, DEC-074, DEC-077, DEC-069, DEC-008, DEC-011/DEC-030, SPEC-002, PRD-002
+- reconcile: RV-041 § Reconciliation Brief — selector registry + design.md edits (F-1, F-2), REVs for DEC-029, DEC-020, DEC-037, SPEC-002, DEC-077, DEC-041, DEC-069, DEC-064, DEC-011/DEC-030, DEC-008, DEC-074, PRD-002, CPT-005 (F-8)
+- RV-033 — design pass left unconcluded (user waiver)
 - QUE-007 — multi-window selection cardinality (deferred)
+- ISS-008 — outside this slice
 
 ## Review passes
 <!-- runbook review.passes; written 2026-12-05 at run rev 45, after the last pass -->
