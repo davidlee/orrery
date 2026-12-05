@@ -137,7 +137,11 @@ Next:
    branch `session-wm-rv045` (`03e049a`, worktree `.worktrees/session-wm-rv045`,
    cut from `session-wm` so the live session's source is untouched); gate
    3570/3570, integration 451/451, lint 0. F-1 → ISS-009 (a serious condition
-   in one mailbox thunk drops the batch). Merge `session-wm-rv045` to main. Then the
+   in one mailbox thunk drops the batch). Merged to main (2026-12-06,
+   the user's word): merge commit `ba0f3e4d` (jj change `wnoxsryx`),
+   parents SL-010 trunk `b39c133c` and `session-wm-rv045`. One conflict,
+   `orrery.asd` (both integration files kept). On the merge: unit 3985/3985,
+   integration 514/514, lint 0. Then the
    stable deployment, agreed 2026-12-06:
    - the session loads orrery's source from a worktree at every restart, so
      it must not run from `main`;
