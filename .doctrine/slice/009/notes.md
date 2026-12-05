@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready; execution waits for SL-008) · 7e19fd01
+fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready; PHASE-01 gate baseline recorded) · 95fd0b65
 
 ### Produced
 - design inquiry, 8 questions: DEC-084, DEC-085, DEC-086, DEC-087, DEC-088, DEC-089, DEC-090, DEC-092
@@ -29,7 +29,7 @@ fresh-as-of: 2026-12-05 · plan (authored, both plan reviews done; status ready;
 - a headless session's WM is built by `connect` with the random minter: headless tests read ids from the cell's tree (RV-039 F-3)
 
 ### Open
-- execution waits for SL-008 (PHASE-01/EN-2, EN-3): re-resolve the named functions and record the baseline first. Seen 2026-12-05 at 7e19fd01: SL-008 has 4/4 phases completed and its code committed, but its status is started, PHASE-04/EX-8 waits for VH-1, and another session holds an uncommitted edit to src/commands/commands.lisp
+- PHASE-01 gate (EN-2, EN-3), 2026-12-05, parent 95fd0b65 (SL-008 landed; VH-1 passed; SL-008 status still started, its audit and close are open). EN-2: every name resolves by grep: edit-lineage, container-with-rule, tree-set-rule, tree-set-param, tree-set-weight, reorder-window, tree-swap, tree-promote, insert-at, remove-window, tree-group, insert-beside, normalise (src/model/tree.lisp); enter-container, vacate (src/model/direction.lisp); raise-screen-chrome (src/wm/chrome.lisp); wm-desired-chrome, used in render (src/wm/wm.lisp); bar-key, bar-item, tab-bars, chrome-key-ordinal (src/model/chrome.lisp); edit-tree, make-cell (src/wm/cell.lisp). No rename. EN-3 baseline: just test 3347 checks pass; just lint 0 warnings; just integration 437 checks pass. The working copy also held another session's uncommitted keymap edit to src/commands/commands.lisp (split-mode, group-mode; no edit-tree caller touched). just test prints one run-time compile warning (undefined variable TEST-EXIT-RULE, from a defkeymap form a test in t/session.lisp evaluates); lint does not count it
 - PHASE-03: outline-wm (t/chrome.lisp) evaluates its :plan from the tree it passes to make-test-wm; EX-9 names the remedy (plan given after construction, e.g. replan). EX-4's docstrings on window-id and window-app-id are defstruct accessors: they need (setf documentation)
 - planning choices the user may overrule (plan.md § Notes): exports from layer packages and not the facade; file placements; the added manual look PHASE-04/VH-1
 - design inaccuracy, no effect on the plan: § Verification places an ordinal-named test in t/properties.lisp; both are in t/chrome.lisp (C-108 note)
