@@ -68,7 +68,13 @@
       # What dev-envs builds its jails, forms and shell from.
       dev-tools = pkgs.buildEnv {
         name = "orrery-dev-tools";
-        paths = tools pkgs;
+        # Everything projectEnv names, so jails (which mount this closure,
+        # not paths named only in env strings) can see it.
+        paths =
+          tools pkgs
+          ++ nativeLibs pkgs
+          ++ fonts pkgs
+          ++ (with pkgs; [wayland-scanner wayland-protocols]);
         ignoreCollisions = true;
         passthru.devEnv = {
           env = projectEnv pkgs; # set in every jail, form and shell
