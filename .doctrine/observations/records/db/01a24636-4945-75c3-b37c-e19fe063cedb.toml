@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24636-4945-75c3-b37c-e19fe063cedb"
+recorded_at = "2026-12-05T12:38:12.549717725Z"
+kind = "friction"
+summary = "Another session committed IMP-031 changes to src/wm/wm.lisp and src/packages.lisp (files SL-009 PHASE-04 owns) mid-phase"
+detail = "jj rebased the PHASE-04 working copy onto f349d9aa cleanly; the phase's hunks in both files stayed its own (one export removed; render's desired let). Gated in the repo after the rebase: 3553/0/444/style. Continued rather than halting: the other writer's change was committed and disjoint, so the phase's delta stayed separable."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
