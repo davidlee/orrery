@@ -575,11 +575,19 @@ it on the primary seat. Its position comes from `policy-position`, given
 Each is an L2 function with every input explicit. The commands (§ Commands)
 gather the defaults.
 
-**`attach-to-context (wm seat window context)`** replaces `adopt-window`.
+**`attach-to-context (wm seat window context)`** and `place-in-context`
+below replace `adopt-window`.
 
-1. When the window is not attachable: warn, change nothing and return nil.
-   A window is *attachable* when it is in the WM's list of windows, adopted
-   (not marked new) and not marked closed.
+When the window is not attachable: warn, change nothing and return nil. A
+window is *attachable* when it is in the WM's list of windows, adopted (not
+marked new) and not marked closed. Otherwise return what `place-in-context`
+returns.
+
+**`place-in-context (wm seat window context)`** is internal to
+`context.lisp`. It does the placement, with no eligibility check:
+
+1. Signal an error when the context is not in the WM's list (the shared
+   precondition, § Contexts and the sequence).
 2. When the window is already in the context's cell: change nothing and
    return nil. The insertion hint is not taken.
 3. Insert the window into the cell's tree at
@@ -591,8 +599,10 @@ gather the defaults.
    the least recent entry in that cell and does not take the focus there.
 5. Tidy, and return true.
 
-Step 1 is the one gate through which a window enters any tree. A command can
-name a window in three transitional states, and none is attachable:
+The eligibility check is the one gate through which a command's window
+enters a tree. Adoption is the only other caller of `place-in-context`. A
+command can name a window in three transitional states, and none is
+attachable:
 
 | state | how a command can name it | why it is refused |
 |---|---|---|
@@ -603,9 +613,25 @@ name a window in three transitional states, and none is attachable:
 `orphans` applies the same tests, and one predicate, `attachable-p (wm
 window)`, serves both.
 
-Adopting a new window clears its `new-p` mark, then calls `attach-to-context`
-with the primary seat and the current context. The window passes the same
-gate as every other, and any later placement policy serves both.
+**Adoption.** `adopt-new-windows` takes each window marked new, in order:
+
+1. When the window is in no cell: `place-in-context` with the primary seat
+   and the current context.
+2. Send `set_tiled` and `use_ssd`, as today.
+3. Clear `new-p`.
+
+The mark is cleared last, as today. Placement can fail: a context's policy
+set from the REPL to an unsupported value makes `policy-position` signal. The
+window then stays marked new, the `skip-event` restart keeps the WM running,
+and the next manage sequence resumes the adoption. Resuming after a partial
+failure is safe. Step 1 skips placement for a window already in a cell, so
+the window lands in exactly one context even if the current context changed
+in between; when the failure came after the insertion, the resumed adoption
+does not give it the focus. The two requests in step 2 are idempotent. While it stays marked
+new, the window is not attachable and not an orphan.
+
+Commands and adoption share the placement, so any later placement policy
+serves both.
 
 **`detach-from-context (wm window context)`.**
 
@@ -631,7 +657,9 @@ Every check runs before either cell changes:
    Otherwise attach it to `destination`, then detach it from `source`.
 
 After the checks, the attach cannot be refused, so the move never detaches a
-window it failed to attach, and the window is never in no context. The move
+window it failed to attach, and the window is never in no context. When the
+attach signals (an unsupported policy on the destination), the detach does
+not run and the window stays in the source. The move
 decides from these checks, not from the attach's return value: nil from
 `attach-to-context` means either "refused" or "already present".
 
@@ -931,6 +959,11 @@ Memberships:
   has not removed, warn and leave both cells unchanged; reap then removes it.
 - `move-window` to a destination that already holds the window detaches it
   from the source only.
+- A failed adoption is retried. With the current context's policy set to an
+  unsupported value, a window is announced and manage signals during
+  adoption: the window stays marked new and in no cell. After the policy is
+  corrected, the next manage sequence adopts it into the current context
+  once and clears the mark.
 - Two seats, an overlay container showing window A for the primary seat: an
   attach of B by the second seat focuses B on that seat, and the container
   still shows A (the limit stated in § Focus history).
@@ -1071,7 +1104,7 @@ an overlapping or gapped frame. The result is recorded as evidence at audit.
 | `src/model/switch.lisp` | compare entries with `equal`; add `switch-drop` |
 | `src/model/plan.lisp` | `render-operations` takes the live windows and hides those outside the plan |
 | `src/wm/context.lisp` (new) | the context struct; the WM's readers; `tidy-contexts`; switch, name, remove; attach, detach, move; `window-contexts`, `orphans` |
-| `src/wm/wm.lisp` | the `contexts` slot replaces `cell`; the `initialize-instance :after` body; `current-cell`; reap over every cell; adoption through `attach-to-context`; tidy in `manage`; the cell passed to the seat readers; `render` passes the live windows. `adopt-window` goes |
+| `src/wm/wm.lisp` | the `contexts` slot replaces `cell`; the `initialize-instance :after` body; `current-cell`; reap over every cell; adoption through `place-in-context`, `new-p` cleared last; tidy in `manage`; the cell passed to the seat readers; `render` passes the live windows. `adopt-window` goes |
 | `src/wm/seat.lisp` | the readers take a cell; `seat-history`, `remember-window`, `forget-occurrences`; `send-focus` sends `clear_focus`. `forget-window` goes |
 | `src/wm/mode.lisp` | `leave-mode :commit` stores `seat-history` |
 | `src/commands/commands.lisp` | the context commands and default keys; existing commands pass the cell |

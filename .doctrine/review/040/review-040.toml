@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Replayed all seven original findings against the materialised revision 45 design, the accepted visited-context decision, the current event/mailbox/adoption order, and the River protocol. Verified F-1 through F-4 and F-6 as design repairs. Contested the remaining timing and close-fallback defects in F-5 and F-7. Raised F-8 on the independent pending-adoption and closed-move cases during the mailbox interval. State and request examples were modelled. The proposed timing control and compositor checks remain unrun."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed the F-5 no-op render, the F-7 close-promotes-unvisited-context sequence, and the F-8 mailbox transitions against the materialised revision 52 design. Verified F-5 and F-7 at design level. Contested F-8 after the specified early adoption flag change failed a recovery probe using the current policy-position form. Timing controls, compositor behavior, and slice implementation remain untested."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-010"
 
@@ -147,7 +152,7 @@ note = "Revision 45 states the primary-seat-only REQ-007 guarantee and carries i
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The compositor checks need a visible-result timing endpoint and atomic-switch evidence"
 detail = "Tier 4 specifies a switch time without a start or finish observation and lists no focus-move timing (design.md:873–880). REQ-023 measures from the key press to the visible result and names context switch and focus move (.doctrine/requirement/023/requirement-023.toml:13–17). The existing input helper starts a process and includes a 100 ms keyboard setup delay (t/headless.lisp:145–155). The render-finish marks are recorded before the request is sent (t/headless.lisp:407–418). Neither wall time around press nor the outgoing request timestamp is the required measurement. Name the key and compositor observation for each required timing claim or identify already-current focus-move evidence. Also carry the PRD's visual REQ-022 switch check into the verification section. A final visibility snapshot cannot detect an intermediate gapped frame (.doctrine/spec/product/001/spec-001.md:236–239)."
@@ -192,6 +197,11 @@ Repairs. The finish is now the render_finish of the first render after the press
 Control criterion for the host phase. It must assert: p95 of orrery's share under 50 ms at about 20 windows in 4 contexts with chrome, each sample tied to the independently expected A-to-B visibility; and both incorrect candidates rejected: a next-context that sleeps 60 ms before switching reports over the bound, and a next-context that does nothing yields no successful sample and fails the test. Placement constraint: the host phase needs the headless harness with the two timestamps and the context commands; it cannot precede them.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 52 fixes both remaining design points. The finish at design.md:1002–1012 compares independently derived incoming show and outgoing-only hide sets and fails a sample after one second without a match. A replay of a redraw of A versus the target B bracket rejected A, including with a shared window. Both the 60 ms and no-op controls are required. DEC-107 explicitly limits the claim to the lower bound, and IMP-050 now owns end-to-end context-switch and focus-move measurement. The previously added REQ-022 check remains at 1035–1046. This verifies the control specification and ownership at design review. Host-phase placement, execution of the controls, and timing and frame evidence remain to be checked."
+
 [[finding]]
 id = "F-6"
 status = "verified"
@@ -222,7 +232,7 @@ note = "The shared window's ring key now survives in the design, which agrees wi
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "last-context can enter a context that has never been visited"
 detail = "After the first populated context A gains a trailing blank B, the code as specified has MRU [A, B] even if no switch ever occurred (design.md:182–185, 248–257). last-context selects B, while the command table describes the most recently used other context (design.md:725) and DEC-104 specifies the most recent still-existing context. The draft identifies entry into an unvisited slot as an assumption. Resolve it explicitly in the command contract and REQ-006 revision, or preserve previous-context semantics. Cover the startup case independently of the case where a previously visited context was collected."
@@ -256,6 +266,11 @@ response = """
 Correct. Checked at design.md: only switch-to-context set visited-p, and remove-context promoted the next context without it. Repaired in section Contexts and the sequence: a new internal enter-context is the one way a context becomes current; it raises the context, marks it visited and settles the seats. switch-to-context and remove-context (when the removed context was current) both call it. Swept: the invariant list in section The manage sequence names enter-context as the only path that changes the current context; no other operation changes it. DEC-105's wording (visited means it has been current) already covers the close path, so the decision record is unchanged. Tier 2 adds the directed sequence: start in A, push into never-entered B, close A so B is current, switch to C; last-context returns to B.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 52 makes closing current A call enter-context on promoted B. enter-context marks B visited before settling the seats (design.md:232–241, 252–259), and last-context skips only the untouched entries. Replaying the prior A / never-entered B / C case now returns to B. The exact directed sequence appears at 895–897."
+
 [[finding]]
 id = "F-8"
 status = "answered"
@@ -265,11 +280,11 @@ detail = "Revision 45 makes the public attach gate true for every registered, no
 disposition = "design-wrong"
 route = "review"
 response = """
-Correct on both counts, checked against the source: river registers a window in wm-windows with new-p set before manage (src/river/river.lisp:32-34), the mailbox drains before adopt-new-windows (src/wm/wm.lisp:128-136), and a closed window stays in its cells until reap. The move procedure also read nil from attach as refusal, though nil also means already present.
+Correct, checked against the source: policy-position uses ecase, so a context policy set to an unsupported value signals (src/model/tree.lisp:208-217); the current code clears new-p only after placement and the initial requests (src/wm/wm.lisp:175-186); and the skip-event restart lets a later manage run (src/river/river.lisp:6-12). Clearing the mark first lost the retry.
 
-Repaired in section Memberships. attachable-p now requires the window to be in the WM's list, adopted (not marked new) and not marked closed; a table names the three transitional states and why each is refused. Adoption keeps the single gate rather than a second admission: adopt-new-windows clears new-p and then calls attach-to-context, so the new window passes the same check. detach-from-context refuses a non-attachable window with a warning; reap owns closed windows. move-to-context runs every check before either cell changes (same cell; not attachable; not in source), then detaches only when the destination already holds the window, otherwise attaches then detaches; it never decides from the attach's return value.
+Repaired in section Memberships by keeping command eligibility distinct from internal admission. attach-to-context is now the eligibility check followed by place-in-context, an internal function that does the placement with no eligibility check (precondition, already present, insert, focus or remember, tidy). Adoption calls place-in-context directly, in this order: place only when the window is in no cell; send set_tiled and use_ssd; clear new-p last, as today. A failure at any step leaves the window marked new, and the next manage resumes it. Partial publication is spelled out: placement is skipped for a window already in a cell, so it lands in exactly one context even if the current context changed meanwhile, and it does not regain the focus; the two requests are idempotent; while marked new the window is neither attachable nor an orphan.
 
-Swept: orphans and render's live set already use adopted and not closed; the commands section's rule that a non-attachable window argument is a warning now covers detach and move as well. Tier 2 adds, through the mailbox entry point: attach to a hidden context in the batch after the announcement (warns; adoption places it in the current context only); move and detach of a closed but unreaped window (warn; cells unchanged; reap removes it); a move whose destination already holds the window (detaches from the source only).
+Swept: move-to-context, whose attach can also signal on an unsupported destination policy; the detach then does not run and the window stays in the source. The code-impact row for wm.lisp names place-in-context and the clearing order. Fault witness added in tier 2: with the current context's policy unsupported, a window is announced and adoption signals; the window stays marked new and in no cell; after the policy is corrected the next manage adopts it into the current context once and clears the mark.
 """
 
 [[finding.turn]]
@@ -287,6 +302,24 @@ Correct on both counts, checked against the source: river registers a window in 
 Repaired in section Memberships. attachable-p now requires the window to be in the WM's list, adopted (not marked new) and not marked closed; a table names the three transitional states and why each is refused. Adoption keeps the single gate rather than a second admission: adopt-new-windows clears new-p and then calls attach-to-context, so the new window passes the same check. detach-from-context refuses a non-attachable window with a warning; reap owns closed windows. move-to-context runs every check before either cell changes (same cell; not attachable; not in source), then detaches only when the destination already holds the window, otherwise attaches then detaches; it never decides from the attach's return value.
 
 Swept: orphans and render's live set already use adopted and not closed; the commands section's rule that a non-attachable window argument is a warning now covers detach and move as well. Tier 2 adds, through the mailbox entry point: attach to a hidden context in the batch after the announcement (warns; adoption places it in the current context only); move and detach of a closed but unreaped window (warn; cells unchanged; reap removes it); a move whose destination already holds the window (detaches from the source only).
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The original explicit-command guards now work: registered pending and closed windows fail eligibility, move checks before mutating, and an adopted window already in the destination detaches only from the source (design.md:578–601, 610–636, 926–933). The adoption exception at 606–608 clears new-p before the fallible attachment. With an unsupported configured policy and no applicable hint, the actual policy-position signals at src/model/tree.lisp:208–217 before insertion. A focused SBCL probe replayed the specified flag ordering: after the error and a policy correction, the next manage skips W because new-p is already nil. Existing code clears the mark after attachment and initial River requests (src/wm/wm.lisp:175–186); the current skip-event recovery path permits another manage (src/river/river.lisp:6–12, 23–26). Keep command eligibility distinct from internal admission, or restore a retryable state on failure. Spell out what happens if a failure follows partial publication, and add a fault witness for a failed adoption followed by a corrected retry."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Correct, checked against the source: policy-position uses ecase, so a context policy set to an unsupported value signals (src/model/tree.lisp:208-217); the current code clears new-p only after placement and the initial requests (src/wm/wm.lisp:175-186); and the skip-event restart lets a later manage run (src/river/river.lisp:6-12). Clearing the mark first lost the retry.
+
+Repaired in section Memberships by keeping command eligibility distinct from internal admission. attach-to-context is now the eligibility check followed by place-in-context, an internal function that does the placement with no eligibility check (precondition, already present, insert, focus or remember, tidy). Adoption calls place-in-context directly, in this order: place only when the window is in no cell; send set_tiled and use_ssd; clear new-p last, as today. A failure at any step leaves the window marked new, and the next manage resumes it. Partial publication is spelled out: placement is skipped for a window already in a cell, so it lands in exactly one context even if the current context changed meanwhile, and it does not regain the focus; the two requests are idempotent; while marked new the window is neither attachable nor an orphan.
+
+Swept: move-to-context, whose attach can also signal on an unsupported destination policy; the detach then does not run and the window stays in the source. The code-impact row for wm.lisp names place-in-context and the clearing order. Fault witness added in tier 2: with the current context's policy unsupported, a window is announced and adoption signals; the window stays marked new and in no cell; after the policy is corrected the next manage adopts it into the current context once and clears the mark.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
