@@ -70,3 +70,4 @@ Seat: /super-orchestrator, 2026-12-05. Charters per `orchestration.md` (C1 PHASE
 ### Run progress (seat)
 - C1 (PHASE-01, PHASE-02): completed. Code b7f57120, 4709729a; doctrine 7cb348e3, c97d7fcc, 5365544e. Gates 3498/0/437/style (PHASE-02 in a host copy). One Sonnet spawn (red tests from the design's tables). Context ~110k.
 - Seat ruling: the uncommitted `Super+b` bind in `src/commands/commands.lisp` (another writer's) breaks macroexpansion. Until it is fixed, gate in a host copy of the working tree with that one file taken from the parent; once fixed, gate in the repo and repeat the last host-copy gate there. Human notified. decided
+- C2 (PHASE-03): completed. Code 67dd9dda; doctrine abb78510. Gates in the repo (commands.lisp fixed by its writer): 3521/0/437/style. This repo run also covers PHASE-02's code, which closes the host-copy caveat. Two Sonnet spawns (the sheet; the red tests). RSK-011 deferred. Context ~95k.
