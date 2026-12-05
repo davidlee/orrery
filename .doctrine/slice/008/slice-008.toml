@@ -1,0 +1,72 @@
+id = 8
+slug = "container-selection"
+title = "Container selection: select-parent and select-child, drawn as a frame"
+status = "design"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/session/keymaps.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/paint.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/style.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "fulfils"
+target = "IMP-047"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "related"
+target = "SL-007"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
