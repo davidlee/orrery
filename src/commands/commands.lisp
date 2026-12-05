@@ -311,6 +311,20 @@ DOCSTRING describes the family in terms of SIDE."
 (defkeymap (*passthrough-keymap* :exit :sticky :cancel nil :eat nil)
   ("Super+Escape" leave-keymap))
 
+(defkeymap (split-mode)
+  ("space" leave-keymap)
+  ("Super+Left" split-left)
+  ("Super+Down" split-down)
+  ("Super+Up" split-up)
+  ("Super+Right" split-right))
+
+(defkeymap (group-mode)
+  ("space" leave-keymap)
+  ("Super+Left" group-left)
+  ("Super+Down" group-down)
+  ("Super+Up" group-up)
+  ("Super+Right" group-right))
+
 (defkeymap (resize-mode :exit :sticky :eat nil)
   ("space" leave-keymap)
   ("Left" grow-left)
@@ -334,7 +348,6 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down))
 
-
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
@@ -344,16 +357,9 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Shift+Right" move-right)
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down)
-  ;; TODO move splits into a submap
 
-  ("Super+Alt+Left" split-left)
-  ("Super+Alt+Up" split-up)
-  ("Super+Alt+Right" split-right)
-  ("Super+Alt+Down" split-down)
-  ("Super+Alt+Shift+Left" group-left)
-  ("Super+Alt+Shift+Right" group-right)
-  ("Super+Alt+Shift+Up" group-up)
-  ("Super+Alt+Shift+Down" group-down)
+  ("Super+s" split-mode)
+  ("Super+g" group-mode)
   ("Super+r" resize-mode)
 
   ("Super+Next" focus-next)
