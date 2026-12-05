@@ -40,6 +40,7 @@ caller-owned memory, and shared memory."))
    #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-tab-focused #:style-tab-active
    #:style-tab-inactive #:style-font-family #:style-font-size
+   #:style-selection-width #:style-selection-colour
    #:colour #:gap-shares #:reserved-width #:style-with
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p
@@ -276,6 +277,7 @@ mailbox and gate locks."))
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-tab-focused #:style-tab-active
    #:style-tab-inactive #:style-font-family #:style-font-size
+   #:style-selection-width #:style-selection-colour
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement

@@ -224,7 +224,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     *style* set-style make-style make-ring ring-width ring-focused
     ring-unfocused ring-reserved-p style-inner-gap style-padding style-rings
     style-bar-height style-tab-focused style-tab-active
-    style-tab-inactive style-font-family style-font-size)
+    style-tab-inactive style-font-family style-font-size
+    style-selection-width style-selection-colour)
   "The curated facade API: every name is an external symbol of ORRERY.")
 
 (defun external-symbol-names (package)
