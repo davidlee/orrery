@@ -1,0 +1,38 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 83
+slug = "seat-selection-voids-on-focus-change"
+title = "A seat selection also voids on any focus change: valid only under the focus history it was taken under"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-069 validity revives a selection when focus returns to its window with no tree edit in between."
+choice = "Also require the seat's stored focus history to be eq to the one the selection was taken under; selection-aware commands store it with the tree."
+alternatives = ["A: accept the revival (no change)"]
+rationale = "Same eq-on-immutable-value trick as DEC-069's tree; every focus change already conses a new history; no hooks."
+consequences = ["one more slot in the private representation"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "DEC-069"
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

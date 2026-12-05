@@ -5,3 +5,7 @@ The selection also stores the cell tree it was made or last acted in. It applies
 select-parent, select-child and container-level commands acting through the selection store the resulting tree. Any other edit voids it: adoption, closing, window-level commands, another seat, the REPL, an explicit-target command. A cell switch voids it too.
 
 The check is made by every reader (the resolver); no writer resets it (DEC-019, DEC-058). Seat removal drops it with the seat record (DEC-007). The stored tree is part of the private representation (DEC-064).
+
+
+
+Note 2026-12-05: refined by DEC-083 — the selection also voids on any focus change (stored focus history eq).
