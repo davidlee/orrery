@@ -38,10 +38,10 @@ PHASE-04  Outline on screen (L2)        wm-desired-chrome, role by origin,
   WM-level tests that prove "no selection behaves as today" land with it.
 - **PHASE-03 is the outline's pure half.** It needs only PHASE-01's
   `outlined-container` (for the stale-plan test). It touches L1 and tests,
-  not the seat or commands, so it could run beside PHASE-02. The shared
-  files are `src/packages.lisp` and `orrery.asd`; run serially unless a
-  dispatcher handles those merges. `desired-chrome` gains its fifth argument
-  here and every caller passes nil, so the phase changes no chrome.
+  not the seat or commands, so it can run beside PHASE-02. The only shared
+  file is `src/packages.lisp`, in different package forms. `desired-chrome`
+  gains its fifth argument here and every caller passes nil, so the phase
+  changes no chrome.
 - **PHASE-04 wires it to river.** It needs the seat's selection (PHASE-02)
   and the pure outline (PHASE-03). The headless river test is the only
   check of role, input region and stacking; the manual check covers the
@@ -57,6 +57,14 @@ PHASE-04  Outline on screen (L2)        wm-desired-chrome, role by origin,
   before then nothing draws an outline, so a default would be dead.
 - No test checks the Super+i / Super+Shift+i bindings (design § Verification);
   PHASE-04/VH-1 does.
+- The seat's selection slot is `%selection`, read and written through
+  `seat-selection` defuns in `seat.lisp`. `wm.lisp` loads before `seat.lisp`,
+  and a struct accessor called before its `defstruct` is a lint
+  style-warning (RV-037 F-1). This is a realisation variance on the
+  design's `(selection nil)`; the intent, an opaque per-seat slot, holds.
+- Exports follow production callers only: a name is exported when code in
+  another package calls it. Tests reach internal names package-qualified,
+  as existing tests do.
 
 ## Gates
 

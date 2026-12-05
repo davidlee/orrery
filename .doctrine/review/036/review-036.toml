@@ -1,0 +1,99 @@
+id    = 36
+slug  = "sl-008-plan-review-commitments"
+title = "SL-008 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-008"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "No exit criterion claims the exports of selection-outline, visible-entries, selection-key, container-with-rule, edit-container or wm-desired-chrome"
+detail = """
+Design § Code impact (C-147): "exports of the new L1, L2 and L5 names". The plan's export criteria are PHASE-01/EX-2 (five selection functions), PHASE-02/EX-7 (seat-stored-history, slot reader, select-parent/select-child, facade list) and PHASE-03/EX-9 (plan-tree). C-147 cites exactly those three, so it reads as covered.
+
+src/packages.lisp lists every exported name explicitly, and the test package uses orrery.model, orrery.wm and orrery.commands without `::` for model names. Names the plan needs across packages but no criterion exports:
+- orrery.model: container-with-rule and edit-container. PHASE-02/EX-4 and EX-5 have orrery.commands call both from edit-command-container and set-rule. edit-container is not exported today (packages.lisp:55-63 exports tree-set-rule but not edit-container), so the design's own code does not compile against it.
+- orrery.model: selection-outline and visible-entries (called by PHASE-03/EX-7 tests in t/chrome.lisp), and selection-key if tests build keys.
+- orrery.wm: wm-desired-chrome (called by t/chrome-headless.lisp desired-chrome-keys, PHASE-04/EX-4, and by t/chrome.lisp, PHASE-04/EX-7).
+
+The phase gates (zero warnings) would catch an omission late, but the gap is in what the exits claim.
+Fix: extend PHASE-02/EX-7 to name container-with-rule and edit-container; PHASE-03/EX-9 to name selection-outline, visible-entries and selection-key (or state that tests use `::`); add wm-desired-chrome to a PHASE-04 exit. Repoint C-147's satisfied_by to those exits.
+"""
+disposition = "fix-now"
+response = "Agreed. PHASE-02/EX-7 now names every production name crossing a package: container-with-rule and edit-container from orrery.model, seat-selection, (setf seat-selection) and seat-stored-history from orrery.wm; PHASE-03/EX-9 and PHASE-04/EX-1 state the rule for the outline names. Test-only names stay internal: tests already reach internals with :: (t/chrome-applier.lisp, 10 uses). C-147 repointed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. PHASE-02/EX-7 now names every production name crossing a package: container-with-rule and edit-container from orrery.model, seat-selection, (setf seat-selection) and seat-stored-history from orrery.wm; PHASE-03/EX-9 and PHASE-04/EX-1 state the rule for the outline names. Test-only names stay internal: tests already reach internals with :: (t/chrome-applier.lisp, 10 uses). C-147 repointed."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "C-096 (close / adopt void) is marked weak and left unproved; PHASE-02/EX-8 has no close or adopt case"
+detail = """
+Design § Interactions has two explicit rows: "close: the selection's window closes -> voids" and "a new window is adopted -> voids" (C-096, verdict `weak`, note "covered by those two void tests, not a close test").
+PHASE-02/EX-8 lists focus move, window-level edit, explicit target, cycle-root-rule, focus return, switch, two seats, split. It has no close and no adopt. The `weak` verdict names a known proof gap with no plan action.
+Adopt is the sharpest case: it edits the tree and moves the primary seat's focus (adopt-window), so a regression there would not be caught by a focus-move test.
+Fix: add to PHASE-02/EX-8 "closing the selection's window and adopting a new window each void it; cycle-rule then acts on the focus's container", and set C-096 to proportionate. If the test WM cannot adopt or close without river, say so in C-096's note and mark it `deferred` to PHASE-04's headless test instead of `weak`.
+Related, C-023: the quote's "an edit that changes nothing returns the same tree and keeps the selection" has no case either. A no-op window-level edit keeping the selection could join the same criterion.
+"""
+disposition = "fix-now"
+response = "Partly. Added to PHASE-02/EX-8: an edit-tree call returning the same tree keeps the selection (C-023). Close and adopt: each is a tree edit plus a focus change, both void causes tested separately in EX-8; adopt-window needs river. C-096 stays weak with that note."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Partly. Added to PHASE-02/EX-8: an edit-tree call returning the same tree keeps the selection (C-023). Close and adopt: each is a tree edit plus a focus change, both void causes tested separately in EX-8; adopt-window needs river. C-096 stays weak with that note."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Behaviour exits are proved only by defun-exists keyword floors; verdicts say proportionate"
+detail = """
+Several behavioural exits have as their only proof row a VT whose keywords are `(defun ...)` strings, a keyword floor:
+- PHASE-01/EX-3..EX-6 (resolver, raise/lower, edit-through-selection, outlined-container): proof VT-2 greps for the defuns. VT-3 (the behaviour tests) proves only EX-7, so nothing links the tests to the behaviour they check.
+- PHASE-02/EX-3, EX-4, EX-5 (change-selection, edit-selected-container, set-rule/cycle-rule): proof VT-2 greps defuns. VT-4 proves only EX-8.
+- PHASE-03/EX-2..EX-5 (selection-key, visible-entries, selection-outline, desired-chrome): proof VT-1 greps defuns. VT-4 proves only EX-7.
+- PHASE-02/VT-4 has test_file t/commands.lisp only, but EX-8 allows the switch cases to sit in t/modes.lisp, where the keyword floor cannot see them.
+The ledger gives C-016..C-033, C-043..C-056, C-062..C-066 `proportionate` ("criterion restates the quote") on the strength of these. By the procedure's definition (a keyword floor standing in for behaviour) they are `weak`, unless the behavioural tests are linked.
+Fix, cheaper than new tests: extend the proof table so the behavioural VTs prove the behavioural exits (PHASE-01/VT-3 proves EX-3..EX-6; PHASE-02/VT-4 proves EX-3..EX-5; PHASE-03/VT-4 and VT-5 prove EX-2..EX-5 and EX-1). Add t/modes.lisp to PHASE-02/VT-4 or a sibling VT. Keep the defun keywords as the existence floor.
+"""
+disposition = "fix-now"
+response = "Agreed. Proof table extended: each phase's test-file VT now also proves the behaviour exits its tests exercise (PHASE-01/VT-3 → EX-3..6, PHASE-02/VT-4 → EX-3..5, PHASE-03/VT-4 → EX-2..6, PHASE-03/VT-5 → EX-1, PHASE-04/VT-3 → EX-1, EX-2). Switch tests now named in t/mode.lisp or t/commands.lisp (see RV-037 F-7)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed. Proof table extended: each phase's test-file VT now also proves the behaviour exits its tests exercise (PHASE-01/VT-3 → EX-3..6, PHASE-02/VT-4 → EX-3..5, PHASE-03/VT-4 → EX-2..6, PHASE-03/VT-5 → EX-1, PHASE-04/VT-3 → EX-1, EX-2). Switch tests now named in t/mode.lisp or t/commands.lisp (see RV-037 F-7)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

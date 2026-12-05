@@ -168,7 +168,7 @@ each make the check fail, or drop the seat record (DEC-019, DEC-058,
 DEC-007).'''
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-8"]
 how = "no reset code; WM tests show focus/edit void it"
-needs = ["C-008"]
+needs = ["C-016"]
 verdict = "proportionate"
 note = "no writer resets the selection (design.md L106-108)"
 
@@ -376,7 +376,7 @@ selection. Every
 (`history-raise`, `src/model/focus-history.lisp:10-15`; `src/wm/seat.lisp:39-43`),
 so every focus change voids the selection for good (DEC-083).'''
 satisfied_by = ["PHASE-02/EX-8"]
-how = "focus-return test (DEC-083) exercises the eq history premise"
+how = "focus-return test and the same-tree edit-tree case (no-op edit keeps the selection)"
 verdict = "proportionate"
 note = "eq soundness: edit-tree sole tree writer; no-op edit keeps selection; every focus-window voids (design.md L196-203)"
 
@@ -1260,7 +1260,7 @@ quote = '''
 The empty input region lets pointer input pass through to the windows below
 (`clear-input-region`, `:226-230`). No new painter step: the picture is fills
 only (DEC-041, DEC-077).'''
-satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/VH-1"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-4", "PHASE-04/EX-8"]
 how = "empty input region in the headless test; click-through by hand"
 needs = ["C-077"]
 verdict = "proportionate"
@@ -1455,7 +1455,7 @@ quote = '''
 satisfied_by = ["PHASE-02/EX-8"]
 how = "close = tree edit + focus change; covered by those two void tests, not a close test"
 verdict = "weak"
-note = "closing the selection's window, or adopting a new window, voids (design.md L548-549)"
+note = "close and adopt each are a tree edit plus a focus change; PHASE-02/EX-8 tests both void causes separately; adopt-window needs river, so no direct test. Accepted (RV-036 F-2)"
 
 [[commitment]]
 id = "C-097"
@@ -2011,7 +2011,7 @@ to the share-v. Press Super+w: the share-v's rule cycles, the outline stays.
 Press Super+Shift+i: the outline returns to the tabbed container. Click a
 window under an outline strip: the click reaches the window. Focus `a`: the
 outline goes.'''
-satisfied_by = ["PHASE-04/VH-1"]
+satisfied_by = ["PHASE-04/EX-8"]
 how = "manual check"
 needs = ["C-059", "C-078"]
 verdict = "proportionate"
@@ -2144,8 +2144,8 @@ kind = "explicit"
 source = { section = "sec-09", heading = "Code impact" }
 quote = '''
 | `src/packages.lisp`, `t/layers.lisp` | — | exports of the new L1, L2 and L5 names; `select-parent` and `select-child` in the facade list (`*facade-exports*`) |'''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-7", "PHASE-03/EX-9"]
-how = "criterion restates the quote"
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-7", "PHASE-03/EX-9", "PHASE-04/EX-1"]
+how = "exports follow production callers; tests reach internals package-qualified"
 verdict = "proportionate"
 note = "exports in packages.lisp and layers.lisp; select-parent and select-child in *facade-exports* (design.md L689)"
 
@@ -2285,7 +2285,7 @@ proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "P
 
 [[proof]]
 criterion = "PHASE-01/VT-3"
-proves = ["PHASE-01/EX-7"]
+proves = ["PHASE-01/EX-7", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
@@ -2309,7 +2309,7 @@ proves = ["PHASE-02/EX-2"]
 
 [[proof]]
 criterion = "PHASE-02/VT-4"
-proves = ["PHASE-02/EX-8"]
+proves = ["PHASE-02/EX-8", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5"]
 
 [[proof]]
 criterion = "PHASE-02/VT-5"
@@ -2337,11 +2337,11 @@ proves = ["PHASE-03/EX-6", "PHASE-03/EX-9"]
 
 [[proof]]
 criterion = "PHASE-03/VT-4"
-proves = ["PHASE-03/EX-7"]
+proves = ["PHASE-03/EX-7", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
 
 [[proof]]
 criterion = "PHASE-03/VT-5"
-proves = ["PHASE-03/EX-7"]
+proves = ["PHASE-03/EX-7", "PHASE-03/EX-1"]
 
 [[proof]]
 criterion = "PHASE-03/VT-6"
@@ -2365,7 +2365,7 @@ proves = ["PHASE-04/EX-2"]
 
 [[proof]]
 criterion = "PHASE-04/VT-3"
-proves = ["PHASE-04/EX-4"]
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-1", "PHASE-04/EX-2"]
 
 [[proof]]
 criterion = "PHASE-04/VT-4"
@@ -2376,6 +2376,14 @@ criterion = "PHASE-04/VT-5"
 proves = ["PHASE-04/EX-7"]
 
 [[proof]]
+criterion = "PHASE-04/VT-6"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-7"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
 criterion = "PHASE-04/VA-1"
 proves = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
 
@@ -2383,6 +2391,25 @@ proves = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
 criterion = "PHASE-04/VA-2"
 proves = ["PHASE-04/EX-6"]
 
+
+[[variance]]
+commitment = "C-039"
+class = "realisation"
+change = "the seat slot is %selection, read and written through defuns seat-selection and (setf seat-selection) in seat.lisp, as %focus-history is; wm.lisp loads before seat.lisp and a struct accessor called before its defstruct is a lint style-warning"
+basis = "RV-037 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-142"
+class = "realisation"
+change = "the seat slot is %selection, read and written through defuns seat-selection and (setf seat-selection) in seat.lisp, as %focus-history is; wm.lisp loads before seat.lisp and a struct accessor called before its defstruct is a lint style-warning"
+basis = "RV-037 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
 [[proof]]
 criterion = "PHASE-04/VH-1"
-proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+proves = ["PHASE-04/EX-8"]
