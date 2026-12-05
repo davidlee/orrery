@@ -77,8 +77,20 @@
           (output-height output) height)))
 
 (defmethod river-output-v1-removed ((proxy river-output-v1))
+  (let ((layer-output (output-layer-output (output-of proxy))))
+    (when layer-output
+      (river-layer-shell-output-v1-destroy layer-output)))
   (setf (wm-outputs *wm*) (remove proxy (wm-outputs *wm*) :key #'output-proxy))
   (river-output-v1-destroy proxy))
+
+;;; river_layer_shell_output_v1: river follows the area with a manage
+;;; sequence, which lays windows out in it.
+
+(defmethod river-layer-shell-output-v1-non-exclusive-area
+    ((proxy river-layer-shell-output-v1) x y width height)
+  (let ((output (find proxy (wm-outputs *wm*) :key #'output-layer-output)))
+    (when output
+      (setf (output-non-exclusive-area output) (rect x y width height)))))
 
 ;;; river_seat_v1
 

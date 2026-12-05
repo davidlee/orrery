@@ -115,3 +115,82 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
     (is (equal (list (list :destroy-layer-seat layer) (list :destroy-seat :seat-gone))
                (requests-sent *layer-requests* (lambda () (reap-removed-seats wm)))))
     (is (null (seat-layer-seat gone)))))
+
+;;; The layer-shell output: one per output while the global is bound. Its
+;;; non-exclusive area is where windows are laid out (REQ-019, IMP-031).
+
+(defparameter *layer-output-requests*
+  '((:get-layer-output . layer-shell:river-layer-shell-v1-get-output)
+    (:set-default . layer-shell:river-layer-shell-output-v1-set-default)
+    (:destroy-layer-output . layer-shell:river-layer-shell-output-v1-destroy)
+    (:destroy-output . rwm:river-output-v1-destroy))
+  "The river requests the layer-shell output steps send, by the keyword
+REQUESTS-SENT records them under.")
+
+(defun layer-outputs-sent (wm)
+  "The requests one RECONCILE-LAYER-OUTPUTS of WM sends, oldest first."
+  (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))))
+
+(defun output-removal-sent (wm output)
+  "The requests WM sends when river reports OUTPUT removed, oldest first."
+  (let ((*wm* wm))
+    (requests-sent *layer-output-requests*
+                   (lambda () (rwm:river-output-v1-removed (output-proxy output))))))
+
+(defun proxied-output (width height)
+  "An output river has sized WIDTH by HEIGHT at (0 0), with a river-output-v1
+object that is connected to nothing."
+  (let ((output (sized-output width height)))
+    (setf (output-proxy output) (make-instance 'rwm:river-output-v1))
+    output))
+
+(test one-layer-output-per-output-and-the-laid-out-one-is-default
+  (let* ((unsized (proxied-output 0 0))
+         (sized (proxied-output 1000 800))
+         (wm (make-test-wm :layer-shell :layer-shell)))
+    (setf (wm-outputs wm) (list unsized sized))
+    (let ((sent (layer-outputs-sent wm)))
+      (is (equal (list (list :get-layer-output :layer-shell
+                             (output-layer-output unsized) (output-proxy unsized))
+                       (list :get-layer-output :layer-shell
+                             (output-layer-output sized) (output-proxy sized))
+                       (list :set-default (output-layer-output sized)))
+                 sent)))
+    (is (typep (output-layer-output sized) 'layer-shell:river-layer-shell-output-v1))
+    (is (null (layer-outputs-sent wm)) "a request was sent again")))
+
+(test no-layer-output-without-the-global
+  (let ((wm (make-test-wm :area '(0 0 1000 800))))
+    (is (null (layer-outputs-sent wm)))
+    (is (null (output-layer-output (first (wm-outputs wm)))))))
+
+(test default-follows-the-laid-out-output
+  (let* ((first-output (proxied-output 1000 800))
+         (second-output (proxied-output 1000 800))
+         (wm (make-test-wm :layer-shell :layer-shell)))
+    (setf (wm-outputs wm) (list first-output second-output))
+    (layer-outputs-sent wm)
+    (output-removal-sent wm first-output)
+    (is (equal (list (list :set-default (output-layer-output second-output)))
+               (layer-outputs-sent wm)))))
+
+(test windows-are-laid-out-in-the-non-exclusive-area
+  (let* ((wm (make-test-wm :area '(0 0 1000 800) :layer-shell :layer-shell))
+         (output (first (wm-outputs wm))))
+    (layer-outputs-sent wm)
+    (is (equalp (rect 0 0 1000 800) (wm-area wm)) "no area sent: the whole output")
+    (let ((*wm* wm))
+      (layer-shell:river-layer-shell-output-v1-non-exclusive-area
+       (output-layer-output output) 0 30 1000 770))
+    (is (equalp (rect 0 30 1000 770) (wm-area wm)))))
+
+(test removed-output-destroys-its-layer-output-first
+  (let* ((output (proxied-output 1000 800))
+         (wm (make-test-wm :layer-shell :layer-shell)))
+    (setf (wm-outputs wm) (list output))
+    (layer-outputs-sent wm)
+    (let ((layer (output-layer-output output)))
+      (is (equal (list (list :destroy-layer-output layer)
+                       (list :destroy-output (output-proxy output)))
+                 (output-removal-sent wm output))))
+    (is (null (wm-outputs wm)))))

@@ -170,7 +170,7 @@ mailbox and gate locks."))
    #:press-binding
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
-   #:output-height
+   #:output-height #:output-layer-output #:output-non-exclusive-area
    ;; the manage and render steps
    #:manage #:render
    ;; ending the session, from a manage sequence
@@ -182,6 +182,7 @@ mailbox and gate locks."))
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
+   #:reconcile-layer-outputs
    #:wm-stopping #:leave-for-stop #:cancel-eating
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome

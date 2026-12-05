@@ -32,7 +32,9 @@ ORRERY minted.")
   (x 0 :type integer)
   (y 0 :type integer)
   (width 0 :type integer)
-  (height 0 :type integer))
+  (height 0 :type integer)
+  (layer-output nil)                 ; river_layer_shell_output_v1, or NIL
+  (non-exclusive-area nil))          ; a rect: the output less panels' zones
 
 (defclass wm ()
   ((display :initarg :display :reader wm-display)
@@ -70,6 +72,9 @@ is the primary seat.")
    (layer-shell :initarg :layer-shell :initform nil :reader wm-layer-shell
                 :documentation "The river_layer_shell_v1 global proxy, or NIL
 when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
+   (default-layer-output :initform nil :accessor wm-default-layer-output
+                         :documentation "The layer-shell output set_default
+was last sent for, or NIL. Written only by RECONCILE-LAYER-OUTPUTS.")
    (compositor :initarg :compositor :initform nil :accessor wm-compositor
                :documentation "The wl_compositor global proxy: chrome surfaces.")
    (shm :initarg :shm :initform nil :accessor wm-shm
@@ -104,12 +109,43 @@ call-in-wm."
   (check-wm-thread wm)
   (wm-cell wm))
 
+(defun laid-out-output (wm)
+  "The output windows are laid out on: the first one river has sized, or NIL."
+  (find-if #'plusp (wm-outputs wm) :key #'output-width))
+
 (defun wm-area (wm)
-  "The area to lay windows out in: the first output river has sized."
-  (let ((output (find-if #'plusp (wm-outputs wm) :key #'output-width)))
+  "The area to lay windows out in: the laid-out output's non-exclusive area, or
+the whole output until river sends one."
+  (let ((output (laid-out-output wm)))
     (when output
-      (rect (output-x output) (output-y output)
-            (output-width output) (output-height output)))))
+      (or (output-non-exclusive-area output)
+          (rect (output-x output) (output-y output)
+                (output-width output) (output-height output))))))
+
+;;; The layer-shell output: one river_layer_shell_output_v1 per output while
+;;; the layer-shell global is bound. It reports the area panels leave free
+;;; (REQ-019) and takes set_default, so a layer surface that names no output
+;;; shows on the laid-out one.
+
+(defun reconcile-layer-outputs (wm)
+  "Give each output of WM a layer-shell output if it has none, then make the
+laid-out output's the default when it is not already, when WM has the
+layer-shell global. Each is stored before its request is sent, so a failed
+send is not repeated."
+  (let ((layer-shell (wm-layer-shell wm)))
+    (when layer-shell
+      (dolist (output (wm-outputs wm))
+        (unless (output-layer-output output)
+          (let ((layer-output (make-instance 'river-layer-shell-output-v1)))
+            (setf (output-layer-output output) layer-output)
+            (river-layer-shell-v1-get-output layer-shell layer-output
+                                             (output-proxy output)))))
+      (let* ((output (laid-out-output wm))
+             (layer-output (and output (output-layer-output output))))
+        (unless (or (null layer-output)
+                    (eq layer-output (wm-default-layer-output wm)))
+          (setf (wm-default-layer-output wm) layer-output)
+          (river-layer-shell-output-v1-set-default layer-output))))))
 
 ;;; Manage sequence: window management state.
 
@@ -159,6 +195,7 @@ cancel."
        (reconcile-bindings wm)
        (reconcile-xkb-seats wm)
        (reconcile-layer-seats wm)
+       (reconcile-layer-outputs wm)
        (reap-removed-seats wm)
        (arrange wm)
        (send-focus wm)))))
