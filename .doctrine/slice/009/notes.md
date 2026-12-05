@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · RV-034 done
+fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · design locked (run rev 45)
 
 ### Produced
 - design inquiry, 8 questions: DEC-084, DEC-085, DEC-086, DEC-087, DEC-088, DEC-089, DEC-090, DEC-092
@@ -24,7 +24,8 @@ fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · RV-034 done
 - IMP-004 is "Multiple outputs"; no backlog item covers persistence across a restart
 
 ### Open
-- human pass: 8 section reviews, then review-disposed and design-accepted (user acts), runbook review.scope / review.selectors / review.passes
-- drafting choices no decision covers, for the user to check: `rebuild-container` returns its argument when nothing differs; `make-minter` replaces `mint-id`; `make-minter` sits in L1; fixtures stamp; one probabilistic seed test
+- design locked (run rev 45; RV-034 conducted; user accepted 2026-12-05). Next: /plan
+- a section-attestation submission with a top-level `acceptance` also records `design-accepted`: send section attestations before asking for acceptance, or expect the act
+- drafting choices no decision covers, accepted with the design: `rebuild-container` returns its argument when nothing differs; `make-minter` replaces `mint-id`; `make-minter` sits in L1; fixtures stamp; one probabilistic seed test
 - reconcile rows: design § Code impact "Governance to revise at reconcile" (ADR-004, SPEC-002, DEC-042, DEC-064, IMP-029)
 - code lands after SL-008; SL-010 (contexts) is designed in parallel against DEC-085, DEC-086, DEC-092
