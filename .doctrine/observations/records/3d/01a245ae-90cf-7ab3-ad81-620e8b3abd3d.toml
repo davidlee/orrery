@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a245ae-90cf-7ab3-ad81-620e8b3abd3d"
+recorded_at = "2026-12-05T10:09:57.967581645Z"
+kind = "friction"
+summary = "Red tests that fail on an undefined function can hide a broken fixture"
+detail = "SL-008 PHASE-02: Sonnet's WM-level tests were red only on undefined select-parent; a fixture (history-wm) passed the focus history as one list element, so every test would have stayed red after implementation. pi caught it. Red evidence should include one test that reaches its assertion, or a fixture sanity check."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

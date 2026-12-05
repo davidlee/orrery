@@ -145,6 +145,25 @@ reads this section; it is not restated.
   `orrery.model::style-selection-*`; prose restored after the design's
   sentence). Ordering note: run `record-delta` after `--status completed`;
   completion re-widens the span to the sheet's start stamp.
+- **PHASE-02 (C2), commit qmsolnzx / b06e3329.** Host: `just gate` 3329
+  checks pass, lint 0 warnings; `just integration` 419 pass;
+  `just style-independence` pass; `verify-vt` PHASE-02 VT-1..5 PASS
+  (PHASE-01, -03 still PASS; `record-delta --commit b06e3329 --force` after
+  `completed`). VA-1: `focused-target` absent from src/, t/, scripts/,
+  README; no test names Super+i / Super+Shift+i; `focus-window`,
+  `forget-window`, `mark-seat-removed` identical to d301123. Negative
+  controls: edit-selected-container not storing the kept selection fails 1
+  check; reading the effective instead of the stored history fails 1 check
+  (the pending-switch hold test, added for this). Spawns: Sonnet
+  `capsule-worker` wrote 15 WM-level tests in t/commands.lisp (reason:
+  contract tests transcribed from design § Verification and EX-8). Its red
+  run was vacuous in part: `history-wm` passed the history as one list
+  element, masked by the undefined-function failures; pi found it, the
+  orchestrator fixed it (`apply`). Orchestrator added the select-child test
+  (VT-4 names select-child; Sonnet's tests did not) and the pending-switch
+  hold test. pi `implement` ($0.06, 30 requests) wrote src/ green first
+  try; no misses. Refactor: `seat-selection` nil-safe like `seat-focus`, so
+  `edit-selected-container` drops its `(and seat ...)` guards.
 
 ## Autonomy log
 
@@ -154,3 +173,9 @@ reads this section; it is not restated.
 
 - PHASE-03 · Sonnet wrote every t/ change (outline tests, style tests, property, trailing nil at old call sites), pi only src/ · one contract-test run, one implementation run, no file shared between them · decided
 - PHASE-03 · style-selection-width/-colour kept internal (EX-9) although their neighbours are exported; tests read them package-qualified · plan text is explicit; audit may revisit consistency with the neighbouring readers · decided
+- PHASE-02 · phase sheet drafted by the orchestrator, not Sonnet · the exit criteria were already task-shaped and the design gives the code; a spawn cost more · decided
+- PHASE-02 · pi, not Sonnet, wrote src/ (switch cases, edit-tree closure) · the design gives the code verbatim; tests and a negative control guard the closure · decided
+- PHASE-02 · pi review of unchanged behaviour replaced by orchestrator diff/grep (VA-1) and two negative controls · three greps and a function-level diff answer it directly · decided
+- PHASE-02 · seat-selection returns NIL for a NIL seat (its neighbours seat-focus, seat-stored-history do) · removes guards at the call sites; no contract changes · decided
+- PHASE-02 · added tests beyond EX-8: select-child lowering/flooring, a selection made during a pending switch holds · VT-4 names select-child; the second is the only test that tells stored from effective history · decided
+- PHASE-02 · `doctrine slice research` reports drift (slice files newer than research.md) · not refreshed: the design is locked and is the authority; for audit · deferred
