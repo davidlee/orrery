@@ -154,3 +154,4 @@ spawn logs its reason.
 ## Run progress
 
 (seat appends one entry per charter)
+- **C1 (PHASE-01, PHASE-02)**: done. Code e152b1f5, 6fa32484; gate 3588/0/444/pass. 3 Sonnet spawns (EX-7 tests; PHASE-02 sheet + 218-site inventory; EX-8 tests), no Opus; pi ~$0.35. No escalations. Flags for audit: PHASE-02 record-delta forced to its single commit (default range caught foreign IMP-005 commits); ~12 tests rerouted to build seats inside a WM (no expectation changed) — sample at audit.
