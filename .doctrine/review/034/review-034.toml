@@ -17,12 +17,19 @@ act = "conclude"
 role = "raiser"
 note = "Codex adversarial pass over all eight sections of materialised SL-009 revision 34 (watermark a45cfe59e29eab13d48233b62f2315733543cff4ef7bc2a01e99f64aafa1680e). Checked the accepted ID decisions, ADR-002 through ADR-005, SPEC-002, SL-007/008 contracts, current Lisp entry points and fixtures. An isolated SBCL model probe exercised the proposed stamping and minter logic with the current layout and reconciliation functions, reproducing same-minter duplicate bar keys, focus- and geometry-driven bar churn, changed holder ID after collapse, and root replacement. The probe did not run River or implement the slice. The pass raised F-1 through F-5 for the responder."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Codex rechecked SL-009 design revision 38, watermark 7eb88f7c0104cd5714425082b7f73336ae9c6c185d60baea96ce30d6fe68b25a, after the round-18 re-dispositions. F-1's make-cell and edit-tree contract and root replacement were checked against the original duplicate-version case. F-2's accepted bar-surface bound was checked across design.md Surface lifetime, DEC-088 structured consequences and the slice Risks. The model replay checked alternating focus, an unchanged plan, and loss and restoration of bar area. Both review routes and the three earlier design-level verifications were checked on the ledger. All five findings are verified.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-009"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Same-minter trees can install two live containers with one ID"
 detail = "SL-009 design § Ids and the minter (lines 233–266) permits any edit result whose nonempty IDs came from the cell's minter. That establishes provenance, but value-preserving rebuilds let two immutable versions of a tabbed container share an ID. Save a version with leaves a,b, rebuild the live version with disjoint leaves c,d while preserving the container, and return a share-h root containing both versions from the exported edit-tree callback. Each window appears once, the containers are distinct objects, and both IDs came from the same minter. The draft stamping pass keeps both, so find-container is ambiguous and desired chrome produces two identical bar keys. An isolated SBCL probe with draft stamping and the current layout produced ((:bar 2) (:bar 2)). The same callback boundary also permits a wholly new root (existing test t/cell.lisp:48–56), so the unconditional lifetime claim at design lines 326–327 exceeds the normalise guarantee. Specify the admissible tree-edit and replacement contract at both entry points, including a single live occurrence per container ID and the identity of a replacement root. Make clear whether violations are rejected or are documented caller errors. See src/packages.lisp's REPL facade exports and SPEC-002's tree invariant."
@@ -58,9 +65,16 @@ response = """
 Contest accepted: the disposition lacked a route. Route is review: the finding asks whether to accept the unchecked one-occurrence contract and its stated consequences, which design judgement settles, and the repair is in prose (design § Ids and the minter, 'Contract, not checked'; § Identity across edits). The repair itself is unchanged from the previous response and the raiser's replay agrees with it: provenance and one occurrence per id at both entry points (make-cell :tree, edit-tree result); a violation is a documented caller error with its result stated; the root-lifetime claim is limited to L1 edits; a contract test covers the replacement root.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Revision 38 retains the unchecked provenance and one-occurrence contract at both entry points (design.md:258–283), narrows root permanence to L1 edits, and specifies a replacement root's ID (lines 354–356). The original two-version case remains explicitly outside the contract. The re-disposition now has route review, appropriate for the prose contract. Verified.
+"""
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Focus and geometry can recreate bars without any tree edit"
 detail = "SL-009 design § Chrome, lines 442–457, asserts that the set of bar keys changes only when a stored tree gains or loses a container or the shown cell changes, and uses that claim to satisfy DEC-088's condition on surface churn. The existing overlay fixture in t/chrome.lisp:648–662 has two tabbed child containers and only the active one's bar is drawn. With the same stamped tree, shifting focus from the first child's a to the second child's c changes (:bar 2) to (:bar 3). The ordinal pool previously reused bar 0. An isolated SBCL layout/reconcile probe produced :destroy then :create on that focus change, and a :destroy when the same plan was reevaluated at zero width. src/model/chrome.lisp:173–200 filters by visibility and usable area, which vary independently of identity. State reuse for a bar that remains desired, including the disappearance/reappearance behavior, and settle the extra churn with the user against the existing condition. Reconcile the same claim in scope and DEC-088."
@@ -114,6 +128,13 @@ Contest accepted on all four points. Route is review: the finding asks whether t
 (4) Scope. slice-009.md, Risks: 'never per frame' is replaced by the same bound, and the area cause is added.
 
 Sweep: a search of the slice's files and DEC-088 for 'per frame', 'every frame', 'lives and dies', 'not a frame' now finds only the quoted earlier condition and the quoted old consequence, each named as superseded. No mechanism was added.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Revision 38 design.md:471–507, record-088.toml:18 and slice-009.md:91–97 agree on the accepted bound: one destruction or creation per affected bar when it stops or starts being drawn; unchanged desired chrome adds no reconciliation operation; the frequency of changes is unbounded. The records explicitly supersede the old per-frame condition. An isolated SBCL model replay gave destroy/create on each of three alternating-focus transitions, no operation on the repeated identical plan, and destroy then create when width crossed zero and returned. The response now has route review. Verified the design disposition.
 """
 
 [[finding]]

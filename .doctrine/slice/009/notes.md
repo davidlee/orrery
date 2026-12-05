@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · after RV-034 round 18
+fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · RV-034 done
 
 ### Produced
 - design inquiry, 8 questions: DEC-084, DEC-085, DEC-086, DEC-087, DEC-088, DEC-089, DEC-090, DEC-092
@@ -14,6 +14,9 @@ fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · after RV-034 round 
 - slice scope reconciled to the decisions (slice-009.md)
 - no code changed; no gate run needed
 
+- RV-034 done: five findings verified; the raiser concluded again against run rev 38
+- further review pass (written after RV-034's second conclusion): none needed before the plan. The pass covered all eight sections, and every later revision answered one of its findings and was verified by the raiser. A later pass would probe what the design cannot settle on paper: bar-surface churn in use (the bound in DEC-088), and whether hand-written `edit-tree` functions keep the unchecked one-occurrence contract (DEC-084)
+
 ### Learned
 - a design run orders sections by creation (alphabetical inside one batch) and has no verb to retire one: declare `sec-01…` in reading order from the start. Here the markers `sec-ids` and `sec-overview` hold "Overview" and "Boundaries and sequencing"
 - `doctrine knowledge edit decision --consequences` splits on commas: put amendments in the body with `--body-mode append`
@@ -21,7 +24,6 @@ fresh-as-of: 2026-12-05 · design (reviewing, run rev 38) · after RV-034 round 
 - IMP-004 is "Multiple outputs"; no backlog item covers persistence across a restart
 
 ### Open
-- RV-034: F-3..F-5 verified; F-1 and F-2 were contested (no route; the 'never per frame' claim), re-disposed fix-now with route review, and wait for the raiser (Codex, the user's own thread) to verify. A raise or reopen clears `concluded`: the raiser concludes again
 - human pass: 8 section reviews, then review-disposed and design-accepted (user acts), runbook review.scope / review.selectors / review.passes
 - drafting choices no decision covers, for the user to check: `rebuild-container` returns its argument when nothing differs; `make-minter` replaces `mint-id`; `make-minter` sits in L1; fixtures stamp; one probabilistic seed test
 - reconcile rows: design § Code impact "Governance to revise at reconcile" (ADR-004, SPEC-002, DEC-042, DEC-064, IMP-029)
