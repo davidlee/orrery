@@ -56,9 +56,15 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - RV-030 stays unconcluded (the user waived the design review).
 - Background tasks enabled; spawn depth default.
 
+### Phase results (C1)
+
+- PHASE-01 (ruknnzsz 362ffe6a): VA-2 host `just gate` 3249 checks, 0 warnings; `just integration` 415 checks green. VA-1: t/ diff line multiset — removed == added except file headers/in-package; check count = baseline. VA-3: isolation load (`.doctrine/state/slice/007/isolation-load.sh`, fresh image per file, negative control caught `random-side`, `*built-in-rules*`, `with-switcher-test-mode` in a probe file) — all 32 files clean; no extra moves. verify-vt PHASE-01 VT-1..3 PASS.
+- pi passes: PHASE-01 implement (deepseek-flash) $0.09, 61 requests, hit the 60-request ceiling after finishing the work and gates but before answering; tree verified directly, no continuation needed.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · record-delta --force for 362ffe6a · the phase-start stamp d15df3c spans SL-009's foreign commit 0e23fb7; the phase is exactly one commit · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
