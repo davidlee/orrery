@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2467b-04f0-7400-88d1-24722c57e36d"
+recorded_at = "2026-12-05T13:53:17.040585415Z"
+kind = "friction"
+summary = "Test-helper name collisions across the unit and integration test systems pass lint and just test, and only show in just style-independence"
+detail = "SL-010 PHASE-03: t/chrome-applier.lisp defined live-chrome-keys (wm kind); t/chrome-headless.lisp (integration system) defines live-chrome-keys (). just test and just lint load only orrery/tests, so both passed; style-independence loads orrery/integration, which redefines the helper, and the unit test failed with 'invalid number of arguments: 2'. A lint over orrery/integration that fails on redefinition warnings would catch it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

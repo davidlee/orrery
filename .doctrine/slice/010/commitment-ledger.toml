@@ -4870,3 +4870,30 @@ proves = ["PHASE-07/EX-6", "PHASE-07/EX-8"]
 [[proof]]
 criterion = "PHASE-07/VH-1"
 proves = ["PHASE-07/EX-5"]
+
+[[variance]]
+commitment = "C-182"
+class = "realisation"
+change = "reap reads the cells through context-cells (wm), a reader in context.lisp returning each context's cell as a new list (not stored); wm.lisp may not call context-cell (RV-043 F-1), and the tests read hidden cells through it rather than a context slot (STD-002)"
+basis = "PHASE-03 sheet ruling R1"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-45"
+class = "realisation"
+change = "construction calls initialize-contexts (wm cell), which calls add-context (wm &optional cell): add-context mints the context id, then wraps CELL or makes a new cell from the WM's minter, and appends it. With no cell the only context is made by add-context, not by tidy; the draws (context id, then root id) are the same. tidy-contexts and the test fixture also call add-context, so context.lisp stays the one writer of the list"
+basis = "PHASE-03 sheet ruling R2"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-129"
+class = "realisation"
+change = "window-contexts is defined in PHASE-03, as PHASE-04/EX-1 states it, because remove-context counts the windows only its context held with it (PHASE-03/EX-7); PHASE-04 reuses it"
+basis = "PHASE-03 sheet ruling R5"
+phase = "PHASE-03"
+retires = false
+successor = ""
