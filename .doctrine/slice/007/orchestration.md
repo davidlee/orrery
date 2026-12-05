@@ -138,3 +138,7 @@ logs its reason.
   renamed new-window-policy, entry-policy). No Claude spawns; pi ≈ $0.08.
   `exports.sh` (gitignored, `.doctrine/state/slice/007/`) prints the sorted
   external symbols of every orrery package, for export-set checks.
+- C4 done (PHASE-06 qnuvsqzl, PHASE-07 olyyryut). Gate 3136 → 3135 (−1:
+  unfocused-hint-is-ignored), integration 419, style-independence green,
+  isolation 33 clean. One Sonnet worker (PHASE-06, continued for PHASE-07);
+  pi reviews ≈ $0.04. CHR-010 close note recorded (EX-4).
