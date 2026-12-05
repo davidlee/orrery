@@ -1,0 +1,149 @@
+id    = 45
+slug  = "code-review-review-of-imp-005"
+title = "code-review review of IMP-005"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Read the branch's code delta 4a74dce..session-wm (src/session/{skipping,main,session}.lisp, scripts/session{,.lisp}, orrery.asd, packages, README section, and the tests t/skipping.lisp, t/init-file.lisp, t/session-script.lisp, t/bindings.lisp, t/headless.lisp harness change), plus the code they touch (mailbox run-contained, wm manage, river skip-event, keymaps/style call-in-wm users). Traced every path to the debugger on the WM thread, including abort-thread through run's nested unwind-protect. Verified two SBCL claims by execution. Did not re-run the suites; the handover reports green at d568737 and later commits are doctrine-only.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "IMP-005"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "minor"
+title = "Expected a failing mailbox thunk to cost only itself; observed a non-error serious condition drops the rest of the batch and the sequence"
+detail = """
+Expected: one failing mailbox thunk is contained to itself, whatever it signals,
+as `call-in-wm` now does (bb3e2a4 widened its handler to SERIOUS-CONDITION).
+
+Observed: `run-contained` (src/model/mailbox.lisp:20-27) handles only ERROR.
+`manage` (src/wm/wm.lisp:184) runs the whole `take-all` batch through it. Bound
+commands reach the mailbox as posted thunks (src/river/river.lisp:118). So a
+stack overflow in a bound command (STORAGE-CONDITION, not an ERROR; checked in
+SBCL: `(typep (make-condition 'storage-condition) 'error)` => NIL) escapes
+`run-contained`, reaches the session hook, and SKIP-EVENT unwinds the whole
+manage_start handler (src/river/river.lisp:6-12, 24-25).
+
+Consequences:
+- Evidence (branch e2e, t/session-script.lisp): a `call-in-wm` taken in the
+  same batch answers NO-ANSWER after its timeout; the test retries six times to
+  work around it ("A call taken with the overflowing work is skipped with it").
+- Inference (from wm.lisp:185-199, not executed): other key presses in the
+  batch are dropped silently, and the sequence's reap/adopt/reconcile/arrange
+  steps do not run until river starts another sequence.
+- The same split gives two reporting channels for one user action: an ERROR in
+  a bound command is a warning on stderr; an overflow in the same command is a
+  skipped event in `recent-errors` with a backtrace. The README now documents
+  the split rather than removing it.
+
+Already on the IMP-005 card as an "open edge", but not captured as work.
+
+Suggestion: contain per thunk. Either widen `run-contained` to
+SERIOUS-CONDITION, or give each thunk its own skip restart so the session hook
+records it (backtrace kept) and skips that thunk only. The restart name would
+have to live at or below L1 (ADR-003), not in orrery.river.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "Expected the hook's docs to state its fallback; observed three places still say other errors go to the replaced hook"
+detail = """
+Expected: the docs state what happens to an error the session hook cannot skip.
+
+Observed: since d568737, production builds the hook only as
+`(skipping-debugger-hook #'end-wm-thread)` (src/session/skipping.lisp:75), bound
+on the WM thread only. A REPL thread never sees it, and an error with no
+SKIP-EVENT restart ends the WM thread. But:
+- src/session/skipping.lisp:7-8: "Any other, for example one in a REPL thread,
+  goes to the hook this one replaced." Wrong on both counts.
+- t/skipping.lisp:3-5: "any other goes to the hook it replaced".
+- IMP-005 card, Progress: "Any other error goes to the hook it replaced."
+
+Related: the PREVIOUS parameter of `skipping-debugger-hook` has one production
+argument. Its generality serves the unit tests (`call-unhandled`,
+`passes-on-what-it-cannot-skip`). That is acceptable as a seam, but the name
+"previous" now misdescribes it: it is the fallback, not a replaced hook.
+
+Suggestion: rename the parameter to FALLBACK (or similar), fix the three texts.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "nit"
+title = "Expected the hook to contain any failure while recording; observed IGNORE-ERRORS misses non-error serious conditions"
+detail = """
+Expected (the code's own comment, src/session/skipping.lisp:46-47): "Recording
+or reporting must not stop the skip: an error here would reach the debugger
+this hook exists to keep away from."
+
+Observed: the guard is IGNORE-ERRORS (skipping.lisp:48), which handles only
+ERROR. A STORAGE-CONDITION, SB-SYS:INTERACTIVE-INTERRUPT or SB-EXT:TIMEOUT
+while recording escapes it. Checked in SBCL: inside an *INVOKE-DEBUGGER-HOOK*
+call the variable is bound to NIL, so such a condition goes to the standard
+debugger path, the one place the hook must not send it.
+
+Likelihood is low (a second stack exhaustion inside the hook is fatal in SBCL
+anyway, not a condition), so nit. The fix is one form: a HANDLER-CASE on
+SERIOUS-CONDITION, matching `call-in-wm` and `load-init-file`.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "Expected e2e init programs readable as written; observed quasiquoted forms printed for another image need cl-user:: on every non-CL symbol"
+detail = """
+Expected: an end-to-end init program a maintainer can read and edit without
+knowing how it is serialised.
+
+Observed: t/session-script.lisp `write-init-file` prints a quasiquoted form
+with WITH-STANDARD-IO-SYNTAX; the session image reads it in CL-USER, where
+ORRERY/TESTS does not exist. So every symbol the test package would intern must
+be written `cl-user::` (`cl-user::arguments`, `cl-user::recurse`,
+`cl-user::depth`, `cl-user::try`). A missing qualifier is a reader error in the
+session image, which the test reports only as "the init file never ran; see
+river.log" after a 180 s wait. The handover records that this already bit the
+author (LOOP keywords).
+
+Suggestion: keep the init programs as literal text, for example files under
+t/fixtures/ (STD-003) read verbatim, with the one runtime value (the marker
+path) passed by environment variable in `session-script-command`, or a small
+FORMAT template. Either removes the package-qualification hazard.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
