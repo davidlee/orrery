@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 84
+slug = "container-ids-are-stamped-after-the-edit-l1-edits-make-id-less-containers-edit-tree-stamps-them"
+title = "Container ids are stamped after the edit: L1 edits make id-less containers; edit-tree stamps them"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "L1 edits are pure and hold no global state (ADR-003), so they cannot mint. Only group-children (L1) and the default root (L2) make a new container; every other edit reaches rebuild-container, which copies the id. SPEC-002: a no-op edit returns its input by eq."
+choice = "L1 makes a new container with no id. A pure L1 function, stamp-ids over (tree, minter), gives an id to each container that lacks one and returns the tree eq when none does. L2's edit-tree, the only tree writer, runs it on every tree entering a cell. Ids are meaningful only on a cell's tree."
+alternatives = ["(a) each constructing edit takes a fresh id as an argument: tree-group, insert-beside and every future constructing edit change signature; the caller mints before it knows a container will be made"]
+rationale = "One choke point supplies ids; L1 edit signatures and their tests stay as they are; a no-op edit mints nothing; grafting and restore (SL-010) pass the same point. stamp-ids is pure given its minter, so tests use a counting minter."
+consequences = ["container-id is nil on a tree not yet in a cell; L1 readers of the id must tolerate that", "one tree walk per edit", "the invariant 'a cell's tree is fully stamped' rests on edit-tree staying the only tree writer"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

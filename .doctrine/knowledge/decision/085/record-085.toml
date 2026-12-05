@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 85
+slug = "one-wm-owned-minter-issues-every-id-its-set-of-issued-ids-only-grows"
+title = "One WM-owned minter issues every id; its set of issued ids only grows"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "mint-id retries against a caller's taken-p. Ids must be unique across every cell, because trees are grafted between cells (ADR-005). Context history and the feed (RFC-001 rec. 2, 5) hold ids after the thing has gone."
+choice = "The WM owns one minter: a closure over the set of every id it has issued in the session. Ids never leave the set. Windows, containers and later contexts draw from the same minter, so ids share one namespace. edit-tree passes this minter to stamp-ids (DEC-084)."
+alternatives = ["a registry of live ids kept in step with the trees: needs a diff of old and new tree on every edit, and can drift", "taken-p walks every cell's tree: no state, but a dropped id can be reissued while a snapshot or feed consumer still holds it"]
+rationale = "Nothing to synchronise with the trees; an id never names two things in a session; one namespace lets an id alone identify its thing in a command. The set is small (a few bytes per id ever minted)."
+consequences = ["if ids are ever kept across a restart the minter's set must be seeded with them (no backlog item covers restart persistence yet)", "uniqueness and lookup are separate jobs: this set answers 'taken?' only"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

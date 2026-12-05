@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 87
+slug = "container-identity-is-mechanical-rebuild-keeps-the-id-a-group-always-mints-a-collapse-always-drops"
+title = "Container identity is mechanical: rebuild keeps the id, a group always mints, a collapse always drops; no inheritance"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Containers are constructed at three sites: rebuild-container, group-children and the default root (make-cell); the SL-007 and SL-008 designs add none. Under DEC-084 a new container has no id until stamped."
+choice = "rebuild-container copies the id (rule, param and weight changes; child add, remove, reorder; windows moving in or out). A group made by group-children (tree-group, insert-beside) gets a new id; its parent keeps its own. A transparent one-child container that collapses loses its id; a container taking its place keeps its own. An emptied container loses its id. The root is stamped by make-cell and never dropped. A no-op edit mints nothing."
+alternatives = ["(ii) inherit on collapse: when a container collapses into a child container with no id yet, the child takes its id, so grouping all children of a container under a new rule keeps identity as set-rule does; rejected: normalise gains id logic and depends on the stamping protocol"]
+rationale = "Each function's rule is local and needs no code beyond copying the slot. A command that means 'same container, new rule' calls set-rule; tree-group always means a new container."
+consequences = ["grouping all children of a transparent container under a new rule yields a new id, where set-rule would keep it: identity depends on the path taken", "make-cell must stamp its root, because it does not go through edit-tree", "the path dependence is evidence for revisiting auto-collapse (IDE-010)"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

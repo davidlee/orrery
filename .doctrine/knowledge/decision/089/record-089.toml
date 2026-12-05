@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 89
+slug = "sl-009-tests-tree-form-never-shows-ids-id-tests-read-an-id-skeleton-id-form-from-trees-stamped-by-a"
+title = "SL-009 tests: tree-form never shows ids; id tests read an id skeleton (id-form) from trees stamped by a counting minter"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "About 117 tests compare trees as forms with equal. Under DEC-084, L1 edits never mint, so trees built by tree-of carry no ids; ids appear only after stamp-ids, whose minter is an argument."
+choice = "tree-form (test infrastructure in t/) stays as it is and never shows ids. A new test helper id-form gives a tree's skeleton: a container is (id child...), a window is itself; is-ids compares it. Id tests stamp with a counting minter, which gives ids in depth-first order. L1 tests pass the minter to stamp-ids; WM tests give the WM fixture a counting minter through an initarg. No special variable."
+alternatives = ["(2) one form that shows ids when present: the cell tests see stamped trees and must expect ids", "(3) a dynamic *minter* bound by a with- macro: hidden global state"]
+rationale = "Shape tests and id tests each say one thing; no existing test changes; tests stay independent of defaults."
+consequences = ["properties over random edit sequences with a counting minter: no id twice in a tree; a non-grouping edit mints nothing; a grouping mints exactly one id; the container holding a window keeps its id across rule, param, weight and reorder edits", "this fixes test forms only; how a tree displays at the REPL is a separate matter (inq-7)"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

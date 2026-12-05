@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 86
+slug = "lookup-by-id-is-derived-from-what-already-holds-the-thing-wm-windows-for-windows-the-cells-trees"
+title = "Lookup by id is derived from what already holds the thing: wm-windows for windows, the cells' trees for containers; no id registry"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Windows exist outside any tree; wm-windows holds every live window and window-of already finds one by proxy. Containers exist only inside cells' trees. The user asked whether a registry is needed to track and find things by id."
+choice = "No index from id to thing. A window is found by a search over wm-windows; a container by a pure L1 walk, find-container over (tree, id). Each lookup sits behind one named function. SL-009 builds window-id, container-id and find-container; window-by-id waits for its first consumer (the control interface)."
+alternatives = ["B: add a WM hash index id -> window beside wm-windows: two structures hold the same windows", "C: one registry id -> thing for everything, also answering 'taken?': edit-tree must diff trees to maintain it; it can drift; ids are reused unless dead entries are kept"]
+rationale = "The window registry already exists; a container registry would duplicate the trees. The collections are small. Contexts (SL-010) follow the same shape."
+consequences = ["if a lookup later warrants a hash table, the change is local: the lookup function and the writers of the collection it indexes (wm-windows has two; a cell's tree has one, edit-tree)", "callers must use the named lookup functions, not search the collections themselves"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

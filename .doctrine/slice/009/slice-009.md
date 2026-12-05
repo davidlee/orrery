@@ -28,20 +28,27 @@ not yet in main): 7 symbols from a 32-symbol alphabet with no look-alikes;
    the user can see; IMP-029):
    - `set-rule`, `set-param` and child add, remove and reorder keep it;
    - collapse of a transparent container drops it;
-   - `tree-group` mints a new one.
+   - `tree-group` and insert-beside mint a new one for the group.
+   The rule is mechanical, with no inheritance on collapse (DEC-087). The id
+   is opaque to L1 and compared with `equal` (DEC-090).
    The criterion is checked against every edit as it stands after SL-007
    (`fresh-child`, `insert-at`, `insert-beside`, `enter-container`, `vacate`,
    `normalise`, …) and after SL-008 (`edit-lineage`, `container-with-rule`).
-2. **Window ids.** A window gets a minted id when adopted: RFC-001's external
+2. **Window ids.** A window gets a minted id when river announces it (DEC-092): RFC-001's external
    key for the feed and the control interface. It is a name for the outside;
    in-process code keeps using the window object.
 3. **Chrome's tab-bar key becomes the container id** (DEC-042's planned
    change): the one in-process consumer, and the end-to-end proof that ids
-   survive edits.
+   survive edits. Screen chrome is raised in desired order, not by key; the
+   selection outline's key stays (DEC-088).
 4. **Derived keys recorded, not built.** A cell is (context-id, output-key); a
    membership is (cell, window-id) (RFC-001 rec. 2).
-5. **Minting and the live set.** Who mints (L1 edits are pure), and what
-   `taken-p` checks, are settled in design.
+5. **Minting.** L1 edits make id-less containers; `edit-tree` stamps them
+   with a pure `stamp-ids` over (tree, minter), and `make-cell` stamps its
+   root (DEC-084). The WM owns one minter for every id; its set of issued ids
+   only grows (DEC-085).
+6. **Lookup.** No id registry. `find-container` over (tree, id) is built;
+   `window-by-id` waits for its first consumer (DEC-086).
 
 ## Non-Goals
 
@@ -58,10 +65,13 @@ not yet in main): 7 symbols from a 32-symbol alphabet with no look-alikes;
 
 - `src/model/tree.lisp`: the id slot; every edit keeps, drops or mints.
 - `src/model/ids.lisp`: minting.
-- `src/model/chrome.lisp`: the tab-bar key.
-- `src/wm/` : window ids at adoption; wherever the live set lives.
-- `src/packages.lisp`, `t/`: exports; tree literals and tree comparisons in
-  tests must not break on random ids.
+- `src/model/chrome.lisp`: the tab-bar key; `chrome-key-ordinal` goes.
+- `src/wm/chrome.lisp`: `raise-screen-chrome` raises in desired order.
+- `src/wm/wm.lisp`, `src/river/river.lisp`: the minter; the window id slot;
+  one function that makes a window and adds it to `wm-windows`.
+- `src/wm/cell.lisp`: `edit-tree` and `make-cell` stamp.
+- `src/packages.lisp`, `t/`: exports; `tree-form` never shows ids; id tests
+  use a counting minter and `id-form` (DEC-089).
 
 ### Sequencing
 
@@ -71,14 +81,15 @@ SL-007's plan fixes. IMP-003 follows this slice.
 
 ### Risks, assumptions, open questions
 
-- **Purity.** L1 edits are pure (ADR-003); minting is random. Who mints, and
-  how a pure edit receives a fresh id, is the first design question.
-- **The live set.** `taken-p` needs every id in use across all cells: a
-  registry the WM keeps, or a walk over every tree.
-- **Tests.** Tree literals and tree-comparing helpers compare shape. Random
-  ids must not make equal shapes unequal; tests about ids need to see them.
-- **"The same container" is unverified** against `normalise` and the
-  post-SL-007 helpers.
+- Settled in inquiry: purity (DEC-084), the live set (DEC-085), tests
+  (DEC-089), "the same container" (DEC-087).
+- **Stamping rests on `edit-tree` staying the only tree writer.** `make-cell`
+  is the one other entry and must stamp.
+- **Identity depends on the path taken**: grouping all children of a
+  transparent container yields a new id where `set-rule` keeps it (DEC-087;
+  IDE-010).
+- **Bar surfaces now live and die with their container** (DEC-088). A
+  speculative tree must not be stored through `edit-tree` per event.
 - Assumption: RFC-001's key scheme holds. RFC-001 is open, so a later change
   to it may move this slice's scope.
 
@@ -93,3 +104,7 @@ tabbed container keeps its bar's key. POL-001: zero warnings.
 
 - Selection names its container by id and survives edits that keep it
   (revisits SL-008's DEC-069 / DEC-083).
+- If ids are ever kept across a restart, the minter's set is seeded with
+  them (DEC-085). No backlog item covers restart persistence yet.
+- Structure observability (IDE-009) and a revisit of auto-collapse (IDE-010).
+- Reconcile: revise ADR-004 §1 and §6, SPEC-002, DEC-042.

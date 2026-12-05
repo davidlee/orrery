@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 90
+slug = "an-id-is-opaque-to-l1-nil-or-any-object-compared-with-equal-the-minter-fixes-the-format-no-custom"
+title = "An id is opaque to L1: nil or any object, compared with equal; the minter fixes the format; no custom printer"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The WM's minter gives 7-character strings (nanoid). L1 already treats windows as any object (tree-window). container has no print-object method, so the default struct printer shows every slot."
+choice = "The container id slot holds nil or any object and is compared with equal. Only the minter knows the format. The default struct printer shows the id at the REPL; SL-009 adds no print-object and no tree display."
+alternatives = ["(b) type the slot (or null string): L1 and the minter both fix the format; test minters must produce strings", "(ii) a compact print-object for container: a nested tree no longer prints in full", "(iii) a tree display function in src/: a design of its own, and the subject of IDE-009"]
+rationale = "One owner for the format; test minters can count in integers; the default printer is enough for debugging in this slice."
+consequences = ["a readable tree display with ids is left to IDE-009"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 92
+slug = "a-windows-id-is-a-read-only-slot-minted-when-river-announces-the-window-by-the-one-function-that"
+title = "A window's id is a read-only slot, minted when river announces the window, by the one function that adds to wm-windows"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The river handler makes the window and appends it to wm-windows inline; adopt-window puts it in the tree in the next manage sequence. Windows exist outside trees. Nothing in production reads a window id until the feed or the control interface exists; SL-010 derives membership as (cell, window-id)."
+choice = "window gains a read-only id slot. A WM function (working name announce-window, over wm, proxy and node) makes the window with an id from the WM's minter (DEC-085) and adds it to wm-windows; the river handler calls it. make-window keeps its two arguments, with the id optional."
+alternatives = ["B: mint at adoption: the id is nil between announcement and adoption, the slot is writable, and identity depends on membership", "C: no window id until a consumer exists: SL-010 must add it"]
+rationale = "Identity belongs to the window, not to its place in a cell; it holds for the window's whole life. wm-windows gets the single named add function DEC-086 wants for any later index."
+consequences = ["the slice scope's 'minted when adopted' is corrected to 'when river announces it' (IMP-029: 'minted at creation')", "window-id must not be confused with window-app-id, an external name"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-009"
