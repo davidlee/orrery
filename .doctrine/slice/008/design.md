@@ -6,8 +6,8 @@ that container with the container-level commands, and see it on screen.
 
 **Current behaviour.** Focus is always a window. `set-rule` and
 `cycle-rule` act on the container holding the focused window, or the root
-without a focus (`focused-target`, `src/commands/commands.lisp:108-125`).
-`cycle-root-rule` reaches the root (`:133-136`, DEC-029). A container between
+without a focus (`focused-target`, `src/commands/commands.lisp:128-145`).
+`cycle-root-rule` reaches the root (`:153-156`, DEC-029). A container between
 the root and the focused window's container is unreachable by key (DEC-029).
 
 **Target behaviour.**
@@ -112,15 +112,15 @@ and stays so; IMP-048 may move it onto this shape.
 
 | part | insertion hint today |
 |---|---|
-| owner | the cell, one slot (`cell-hint`, `src/wm/cell.lisp:63-73`) |
+| owner | the cell, one slot (`cell-hint`, `src/wm/cell.lisp:65-76`) |
 | selection's window | the hint's target |
-| resolver | `tree-insert`'s `(:beside target side)` position, through the target container's beside handler (`src/model/tree.lisp:245-251`) |
-| validity check | at the insert: the target is the focused window (`policy-position`, `src/model/tree.lisp:193-204`) |
-| policy | consume: `take-hint` clears it, used or not (`src/wm/cell.lisp:71-73`) |
+| resolver | `tree-insert`'s `(:beside target side)` position, through the target container's beside handler (`insert-beside`, `src/model/tree.lisp:255-268`) |
+| validity check | at the insert: the target is the focused window (`policy-position`, `src/model/tree.lisp:203-212`) |
+| policy | consume: `take-hint` clears it, used or not (`src/wm/cell.lisp:74-76`) |
 | drawn marker | none yet |
 
 One difference from the shape: `cell-remove-windows` clears a hint whose
-target is removed (`src/wm/cell.lisp:93-99`), a writer-side reset. The read-time
+target is removed (`src/wm/cell.lisp:100-102`), a writer-side reset. The read-time
 check already makes such a hint lapse, so IMP-048 can drop that writer.
 
 **The ambient selection on paper (IDE-002, CPT-005).** Owner: a layout
@@ -176,7 +176,7 @@ otherwise 0. TREE's lineage, (TREE), without a FOCUS; nil when FOCUS is not in
 TREE.")
 ```
 
-It is built on `lineage` (`src/model/tree.lisp:80-90`), which returns
+It is built on `lineage` (`src/model/tree.lisp:82-92`), which returns
 `(window parent … root)`, nil when absent.
 
 | input | returns |
@@ -194,7 +194,7 @@ Every new selection names FOCUS. Where the old one applied, its window was
 FOCUS already.
 
 The `eq` tests are sound because trees and histories are immutable values.
-`edit-tree` is the tree's only writer (`src/wm/cell.lisp:58-61`, ADR-004), so
+`edit-tree` is the tree's only writer (`src/wm/cell.lisp:60-63`, ADR-004), so
 every edit that changes the tree, and is not made through the selection,
 replaces it. An edit that changes nothing returns the same tree and keeps the
 selection. Every
@@ -248,7 +248,7 @@ Steps:
 
 Step 5 is the lineage-length adjustment of DEC-073. On a canonical tree only
 the edited container can collapse: `normalise` collapses a transparent
-container with one child (`collapsible-p`, `src/model/tree.lisp:405-409`), and
+container with one child (`collapsible-p`, `src/model/tree.lisp:417-421`), and
 FN changes no child count. Every edit normalises, but a rule's traits
 redefined at the REPL can leave a stored tree non-canonical until its next
 edit; step 5 may then lower the selection one level too far. The outline shows
@@ -261,7 +261,7 @@ it, and one `select-parent` restores it. Examples:
 | `(share-h () x (share-v () w y))` | 1 | any rule edit without collapse | same shape | 1, the share-v |
 
 **The edit primitive (`src/model/tree.lisp`).** `edit-container`
-(`:160-167`) resolves a DEC-020 target to a lineage and then normalises the
+(`:162-169`) resolves a DEC-020 target to a lineage and then normalises the
 replanted tree. The second half becomes its own function, and both
 `edit-container` and `edit-through-selection` call it:
 
@@ -342,7 +342,7 @@ happen in one command on the WM thread, so no reader sees one without the
 other (ADR-002).
 
 **Container-level commands (DEC-073, DEC-069).** `set-rule` and `cycle-rule`
-(`:112-125`) keep their lambda lists' meaning: with no TARGET they act on
+(`:132-145`) keep their lambda lists' meaning: with no TARGET they act on
 the default; with one they act on it. The default changes from
 `focused-target` to the selection:
 
@@ -369,14 +369,14 @@ voids the selection. Otherwise apply it through the current seat's selection."
 - `set-rule` checks RULE as `tree-set-rule` does; the check comes first, so
   an absent target still signals.
 - `container-with-rule (container rule)` moves out of `tree-set-rule`'s
-  lambda (`src/model/tree.lisp:364-372`), which then calls it. One place
+  lambda (`src/model/tree.lisp:376-385`), which then calls it. One place
   sets a rule.
 - `cycle-rule` reads the rule inside the edit, from the container it
   changes. Today it resolves the container first and edits second
-  (`:120-125`); the two steps collapse into one.
-- `cycle-root-rule` stays `(cycle-rule :root)` (`:133-136`). An explicit
+  (`:140-145`); the two steps collapse into one.
+- `cycle-root-rule` stays `(cycle-rule :root)` (`:153-156`). An explicit
   target does not act through the selection, so it voids it (DEC-073).
-- `focused-target` (`:108-110`) loses its callers; its `:root` fallback is
+- `focused-target` (`:128-130`) loses its callers; its `:root` fallback is
   now the resolver's no-focus row. It is removed. SL-007 also edits it
   (RV-022 F-13); whichever slice lands second absorbs the other.
 - Behaviour with no selection is unchanged: a void selection is level 0,
@@ -386,7 +386,7 @@ voids the selection. Otherwise apply it through the current seat's selection."
 No other command changes. Window-level commands and focus moves act on the
 focused window as now; they void the selection by DEC-069's check (DEC-074).
 
-**Default bindings (DEC-080).** `*root-keymap*` (`:270`) gains
+**Default bindings (DEC-080).** `*root-keymap*` (`:290`) gains
 `("Super+i" select-parent)` and `("Super+Shift+i" select-child)`. Neither key
 is bound today.
 
@@ -399,7 +399,7 @@ pipeline is SL-005's: a pure `desired-chrome`, reconciled by key in
 `chrome-operations`, applied by `src/wm/chrome.lisp` (DEC-041, DEC-043).
 
 **Pure input (L1, `src/model/chrome.lisp`).** `desired-chrome`
-(`:421-427`) gains a required fifth argument, the selected container or nil:
+(`:437-443`) gains a required fifth argument, the selected container or nil:
 
 ```lisp
 (defun desired-chrome (plan size-of label-of focused selected)
@@ -422,7 +422,7 @@ rect inset by the width has no area.")
 ```
 
 - **Entry lookup.** The entry is found by `eq` among PLAN's visible
-  entries, as `active-window` finds one among all entries (`:383-390`). A
+  entries, as `active-window` finds one among all entries (`:403-410`). A
   hidden entry draws nothing, as a hidden bar does. One helper owns that
   rule, and both producers use it:
 
@@ -431,8 +431,8 @@ rect inset by the width has no area.")
     "PLAN's visible container entries, in plan order.")
   ```
 
-  `placed-bars` (`:163-175`) iterates `(visible-entries plan)`, and
-  `bar-box` (`:148-162`) loses its `container-entry-visible-p` test and the
+  `placed-bars` (`:188-200`) iterates `(visible-entries plan)`, and
+  `bar-box` (`:173-186`) loses its `container-entry-visible-p` test and the
   "ENTRY is hidden" clause of its docstring. Bars are unchanged: a hidden
   entry never gave a bar, and `bar-drop` reads only placed bars.
   `selection-outline` finds its entry in `(visible-entries plan)`.
@@ -443,16 +443,20 @@ rect inset by the width has no area.")
   between trees.
 - **Geometry.** With *w* the selection width and *r* the entry's rect,
   `(strip-rect edge (inset-rect r w w w w) w)` for each edge
-  (`strip-rect`, `:203-212`; `inset-rect`, `src/model/geometry.lisp:23-30`).
+  (`strip-rect`, `:228-237`; `inset-rect`, `src/model/geometry.lisp:23-30`).
   `strip-rect` places strips outside the rect it is given, so on the inset
   rect they lie inside *r*. The top and bottom strips own the corners. The
   rect lies mid-gap (DEC-077), so the outline never covers a neighbouring
   container.
 - **Picture.** One fill of the whole strip: `(fill-steps (list 0 0 width
-  height) colour)` (`:46-51`). A transparent colour gives an empty picture.
-- **Key.** `(:selection edge)`. At most one outline is drawn, so the key
-  claims no container identity (DEC-042). Per-seat outlines would add the
-  seat to the key (DEC-081).
+  height) colour)` (`:71-76`). A transparent colour gives an empty picture.
+- **Key.** `(:selection edge)`, built by a new constructor `(selection-key
+  edge)` beside `ring-key` and `bar-key`; `chrome-key-kind` returns
+  `:selection` for it and its docstring names the third kind. No edge reader
+  is added: nothing reads a selection key's edge, since `raise-screen-chrome`
+  matches on kind and the strip's position is in its origin. At most one
+  outline is drawn, so the key claims no container identity (DEC-042).
+  Per-seat outlines would add the seat to the key (DEC-081).
 - **Why no area check per strip.** The inset rect having area makes all
   four strips at least 1 by 1, which `buffer-layout` requires
   (`src/wm/chrome.lisp:46-60`, `chrome-side`).
@@ -460,7 +464,7 @@ rect inset by the width has no area.")
 **Resolving the selection for render (L2, `src/wm/wm.lisp`).** `render`
 (`:227-238`) assembles `desired-chrome`'s arguments inline, and the headless
 chrome fixture repeats that assembly (`desired-chrome-keys`,
-`t/chrome-headless.lisp:673-681`). One function now does it, and both call
+`t/chrome-headless.lisp:674-682`). One function now does it, and both call
 it:
 
 ```lisp
@@ -485,20 +489,20 @@ nil for a plan with no container entries.")
 ```
 
 Container entries come in tree pre-order, root first (`plan`,
-`src/model/plan.lisp:23-31`), so the first entry's container is the root.
+`src/model/plan.lisp:23-32`), so the first entry's container is the root.
 
 **Applier (L2, `src/wm/chrome.lisp`).**
 
 | site | today | change |
 |---|---|---|
-| `give-chrome-role` (`:233-251`) | closed `ecase`: `:ring` decoration, `:bar` shell surface + node + empty input region | `ecase` on the origin's kind: `:window` gives a decoration on its window, `:screen` gives a shell surface, node and empty input region; called with the item's origin (`create-chrome`, `:283-284`, already has it), as `place-chrome` switches (DEC-041, DEC-077 note) |
-| `raise-tab-bars` (`:343-351`) | raises live `(:bar n)` surfaces in ascending *n* | renamed `raise-screen-chrome`: bars as now, then the live `(:selection edge)` surfaces, so the outline is above windows and bars (DEC-077) |
-| `window-chrome-p` (`:158-163`) | matches `(:ring window …)` only | no change: a `(:selection edge)` key never matches a window |
-| `place-chrome` (`:216-225`) | `:screen` origin sets the node position | no change |
+| `give-chrome-role` (`:232-250`) | closed `ecase`: `:ring` decoration, `:bar` shell surface + node + empty input region | `ecase` on the origin's kind: `:window` gives a decoration on its window, `:screen` gives a shell surface, node and empty input region; called with the item's origin (`create-chrome`, `:282`, already has it), as `place-chrome` switches (DEC-041, DEC-077 note) |
+| `raise-tab-bars` (`:342-351`) | raises live `(:bar n)` surfaces in ascending *n* | renamed `raise-screen-chrome`: bars as now, then the live `(:selection edge)` surfaces, so the outline is above windows and bars (DEC-077) |
+| `window-chrome-p` (`:158-162`) | matches `(:ring window …)` only | no change: a `(:selection edge)` key never matches a window |
+| `place-chrome` (`:215-224`) | `:screen` origin sets the node position | no change |
 | `chrome-surface` docstring (`:9-15`) | names ring strips and tab bars | names the outline strips |
 
 The empty input region lets pointer input pass through to the windows below
-(`clear-input-region`, `:227-231`). No new painter step: the picture is fills
+(`clear-input-region`, `:226-230`). No new painter step: the picture is fills
 only (DEC-041, DEC-077).
 
 **Style (L1, `src/model/style.lisp`; DEC-079).** Two slots, with the same
@@ -513,7 +517,7 @@ checks as their neighbours:
 both keys. The zero style still yields today's plans and chrome.
 
 **Defaults (left to drafting by DEC-077).** `default-style`
-(`src/wm/cell.lisp:15-28`) sets `:selection-width 3` and
+(`src/wm/cell.lisp:16-29`) sets `:selection-width 3` and
 `:selection-colour "#83a598"`. The width is a plain value, not derived from
 the gap share:
 
@@ -590,7 +594,7 @@ rules are bound with `with-rules` / `with-rule-traits`
 | outline input | `outlined-container` is nil at level 0, when void and without a focus; the container at level ≥ 1 |
 
 **Pure: `t/chrome.lisp`.** `selection-outline` and `desired-chrome`, with a
-style built by the test (`test-style`, `t/fixtures.lisp:68`):
+style built by the test (`test-style`, `t/fixtures/styles.lisp:5`):
 
 - four items keyed `(:selection edge)`, `(:screen x y)` origins, each strip
   inside the entry rect, together covering its inside border of width *w*,
@@ -610,8 +614,8 @@ style built by the test (`test-style`, `t/fixtures.lisp:68`):
 **Pure: `t/style.lisp`.** `make-style` checks both keys like their
 neighbours; `style-with` keeps them; the zero style has width 0.
 
-**Property: `t/properties.lisp`.** The fill-overlap property (`:930`)
-passes nil. Inside the chrome-operations round trip (`:1022-1027`) only, the
+**Property: `t/properties.lisp`.** The fill-overlap property (`chrome-fills-do-not-overlap`, `:941`)
+passes nil. Inside the chrome-operations round trip (`:1030-1052`) only, the
 style is wrapped with `style-with` and `:selection-width (random-between 1 4)
 :selection-colour (first (random-colour-pair))`, and a random container of
 the plan's tree, or nil, is passed as SELECTED to both `desired-chrome`
@@ -619,7 +623,7 @@ calls. A counter of trials whose operations `:move` or `:draw` a
 `(:selection edge)` key must end positive, as the existing `trials-with-*`
 counters do. `gen-chrome-style` stays unchanged.
 
-**WM-level: `t/commands.lisp`.** On `make-test-wm` (`t/fixtures.lisp:25`),
+**WM-level: `t/commands.lisp`.** On `make-test-wm` (`t/fixtures/wm.lisp:23`),
 through `run-command` and `run-command-as`, with rules given explicitly:
 
 - `select-parent` twice then `set-rule` changes the grandparent container
@@ -640,9 +644,10 @@ through `run-command` and `run-command-as`, with rules given explicitly:
 - two seats keep independent selections (DEC-081);
 - existing `set-rule` / `cycle-rule` tests pass unchanged: no selection
   behaves as today;
-- `*default-bindings*` (`t/commands.lisp:504-524`) gains the two DEC-080
-  rows; the test's two counts and its docstring each rise by 2. It is the
-  design's table, not the shipped keymap.
+- no test checks the two DEC-080 bindings: they are shipped configuration,
+  and no test depends on the default config (SL-007 deleted
+  `*default-bindings*` for that reason). The commands' export is checked by
+  `*facade-exports*` (§ Code impact); the bindings by the human check below.
 
 **Headless river: `t/chrome-headless.lisp`.** In `with-chrome-session`,
 with the test's style given a selection width and colour
@@ -656,7 +661,7 @@ with the test's style given a selection width and colour
 2. Focus `c`. The outline keys leave the live table and are unmapped by a
    null attach (`check-null-attaches`).
 
-`desired-chrome-keys` (`:673-681`) calls `wm-desired-chrome`, so the fixture
+`desired-chrome-keys` (`:674-682`) calls `wm-desired-chrome`, so the fixture
 and `render` share one assembly.
 
 **Manual (VH).** In a session, build `share-h(a, share-v(b, tabbed(c, d)))`.
@@ -674,7 +679,7 @@ outline goes.
 | `src/model/selection.lisp` (new) | L1 | `seat-selection` struct (private); `selected-lineage`, `raise-selection`, `lower-selection`, `edit-through-selection`, `outlined-container` |
 | `src/model/tree.lisp` | L1 | `edit-lineage` split out of `edit-container`; `container-with-rule` split out of `tree-set-rule` |
 | `src/model/plan.lisp` | L1 | `plan-tree` |
-| `src/model/chrome.lisp` | L1 | `desired-chrome` gains SELECTED; `selection-outline`; `visible-entries`, used by it and `placed-bars`; `bar-box` drops its own visible test; item docstring names `(:selection edge)` |
+| `src/model/chrome.lisp` | L1 | `desired-chrome` gains SELECTED; `selection-outline`; `visible-entries`, used by it and `placed-bars`; `bar-box` drops its own visible test; `selection-key`; `chrome-key-kind` and item docstrings name `:selection` |
 | `src/model/style.lisp` | L1 | slots and keys `:selection-width`, `:selection-colour` in `%make-style`, `make-style`, `style-with` |
 | `src/wm/seat.lisp` | L2 | seat slot `selection`; reader `seat-stored-history` (DEC-083) |
 | `src/wm/wm.lisp` | L2 | `wm-desired-chrome`; `render` calls it and `raise-screen-chrome` |
@@ -686,26 +691,26 @@ outline goes.
 | `README.md` | docs | the default keys list gains `i` and `Shift+i`; the `w` row (`:70-71`) reads "the selection's container"; the source-map row for `commands.lisp` (`:335`) names `select-parent`, `select-child`; a paragraph "Once, after SL-008: start a fresh Lisp image again", beside the SL-004 and SL-005 ones (`:133-139`): the structs `seat` and `style` change layout |
 | `t/selection.lisp` (new) | unit | § Verification |
 | `t/chrome.lisp`, `t/style.lisp`, `t/properties.lisp` | unit, property | § Verification; existing `desired-chrome` calls pass nil |
-| `t/commands.lisp` | WM-level | § Verification; `*default-bindings*` rows |
+| `t/commands.lisp` | WM-level | § Verification |
 | `t/chrome-headless.lisp` | integration | `desired-chrome-keys` via `wm-desired-chrome`; the outline steps |
 
 `src/session/keymaps.lisp` and `src/wm/paint.lisp`, named in the slice's
 coarse surface, do not change: the bindings live in `commands.lisp`, and the
 outline's picture is fills, which the painter already draws.
 
-**SL-007 overlap.** SL-008 is implemented after SL-007 lands. Before SL-008's
-plan is written, its file:line citations, fixture paths and names are
-refreshed against the post-SL-007 code. The surfaces both slices touch:
+**SL-007 overlap.** SL-008 is implemented after SL-007. Its file:line
+citations, fixture paths and names are refreshed against the post-SL-007
+code (SL-007 phases 1-11 complete). The surfaces both slices touch:
 
 | surface | SL-007 | SL-008 meets it as |
 |---|---|---|
 | `src/commands/commands.lisp` | one private `focused-window`; `focused-target` is `(or (focused-window) :root)`; `*entry-policy*`; `enter-keymap`, `leave-keymap` move here | `focused-target` removed; the selection commands and two root bindings added |
 | `src/model/tree.lisp` | renames (DEC-063, DEC-078); `reorder-window`; insertion split into `fresh-child`, `insert-at`, `insert-beside`; the `hint` struct | `edit-lineage` and `container-with-rule` split out |
-| `src/model/chrome.lisp` | key constructors `ring-key`, `bar-key` and readers `chrome-key-kind`, `chrome-key-window`, `chrome-key-edge`, `chrome-key-ordinal`; wrappers `ring-strips`, `tab-bars` deleted; `placed-ring-strips` → `ring-strips`, `placed-tab-bars` → `tab-bars` | `(:selection edge)` is a key shape SL-007's constructors and `chrome-key-kind` do not know; `placed-bars`, `bar-box`, `desired-chrome` change |
+| `src/model/chrome.lisp` | key constructors `ring-key`, `bar-key` and readers `chrome-key-kind`, `chrome-key-window`, `chrome-key-edge`, `chrome-key-ordinal`; wrappers `ring-strips`, `tab-bars` deleted; `placed-ring-strips` → `ring-strips`, `placed-tab-bars` → `tab-bars` | SL-008 adds the constructor `selection-key` and the kind `:selection` (§ Selection outline); `placed-bars`, `bar-box`, `desired-chrome` change |
 | `src/wm/chrome.lisp` | `window-chrome-p`, `give-chrome-role` and `raise-tab-bars` read keys through the readers | `give-chrome-role` dispatches on origin kind; `raise-tab-bars` → `raise-screen-chrome` |
 | `t/fixtures.lisp` | split into `t/fixtures/*`; `make-test-wm` moves to `t/fixtures/wm`, `test-style` to `t/fixtures/styles` | § Verification's fixture citations move with them |
 | `t/headless.lisp` | `with-orrery` takes `:style` (default the zero style); `with-session` passes it through; tests independent of default config | the outline's integration steps pass their style as `:style` |
-| `t/commands.lisp` | `*default-bindings*` deleted (a copy of the shipped keymap) | § Verification's `*default-bindings*` rows lose their table; the refresh re-sites the DEC-080 binding checks |
+| `t/commands.lisp` | `*default-bindings*` deleted (a copy of the shipped keymap) | no binding test: DEC-080's bindings are shipped config, checked by hand (§ Verification) |
 | tree-wide | the § Names renames and the CHR-010, RV-022, RV-029 renames | names in this design follow them |
 
 **Records to reconcile.**
