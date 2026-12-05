@@ -26,6 +26,39 @@ An id slot on `container`, minted at creation and kept by edits that keep
 collapse. The hard part is defining "the same container" for `normalise`'s
 collapse and for `tree-group`.
 
+## Which things need minted ids (2026-12-05, author discussion)
+
+Mint an id only where no underlying entity can name the thing; derive the
+rest. Containers are structure inside a projection (a cell's tree), with no
+entity behind them, so they need minted ids. Proposed key scheme (unverified):
+
+| thing | key |
+|---|---|
+| window | minted at creation (external key for feed and control) |
+| context | minted, **not its name**: REQ-006 allows rename |
+| output | its connector name (ADR-005 restore on replug) |
+| cell | derived: (context-id, output-key) |
+| membership (`child`) | derived: (cell, window-id); unique, as ADR-005 allows a window once per cell |
+| container | minted (this item) |
+
+Further consumers beyond chrome: context history (diff and reconcile
+snapshots of a cell's tree by id), the state feed naming containers, and
+per-container state kept outside the tree.
+
+## "The same container": a proposed criterion
+
+Identity follows what the user can see.
+
+- `set-rule` keeps the id (ADR-004: changing the rule is lossless).
+- Child add, remove and reorder keep the id.
+- Collapse of a transparent container drops its id; nothing user-facing could
+  refer to it. Chrome attaches only to containers that do not collapse.
+- `tree-group` mints a new id: a new visible container appears.
+- **Grafting (ADR-005):** when an output goes away and its cell's tree is
+  grafted into a surviving cell, the grafted root keeps its id, so restoring
+  it when the output returns finds it by id. This ties the item to the
+  contexts and outputs work (IMP-003, IMP-004), not only to chrome.
+
 ## Origin
 
 SL-005 scoping, 2026-12-04. Sequencing is SL-005's OQ-2.
