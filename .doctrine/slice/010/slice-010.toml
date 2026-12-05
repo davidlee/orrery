@@ -1,0 +1,60 @@
+id = 10
+slug = "contexts"
+title = "Contexts: named task workspaces; a window attaches to several"
+status = "design"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = [{ to = "SL-009", rank = 0 }]                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "fulfils"
+target = "IMP-003"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-005"
+
+[[relation]]
+label = "related"
+target = "RFC-001"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
