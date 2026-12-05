@@ -41,6 +41,12 @@ entity behind them, so they need minted ids. Proposed key scheme (unverified):
 | membership (`child`) | derived: (cell, window-id); unique, as ADR-005 allows a window once per cell |
 | container | minted (this item) |
 
+Minted ids are 6–7 character nanoids (author preference, 2026-12-05):
+short, printable, typeable in commands and readable in the feed. At 7
+characters of the 64-symbol alphabet (42 bits) collisions are negligible
+at a session's scale; mint against the live set and retry on a clash to
+make it certain.
+
 Further consumers beyond chrome: context history (diff and reconcile
 snapshots of a cell's tree by id), the state feed naming containers, and
 per-container state kept outside the tree.
