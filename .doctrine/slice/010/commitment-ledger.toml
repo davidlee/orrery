@@ -4951,3 +4951,12 @@ basis = "PHASE-05 sheet decision D1"
 phase = "PHASE-05"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-263"
+class = "realisation"
+change = "the context steps live in take-world-step (with run-world) beside step-wm in t/properties.lisp, not inside step-wm: they need real windows announced and closed through river's handlers and the run's own record of live and closed windows; step-wm keeps the single-cell tree steps. Remove a context is the close-context command, which calls remove-context"
+basis = "PHASE-06 sheet decision D1"
+phase = "PHASE-06"
+retires = false
+successor = ""
