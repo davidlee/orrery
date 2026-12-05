@@ -9,3 +9,7 @@ The check is made by every reader (the resolver); no writer resets it (DEC-019, 
 
 
 Note 2026-12-05: refined by DEC-083 — the selection also voids on any focus change (stored focus history eq).
+
+
+
+Note 2026-12-05 (SL-008 design review round 2, operator Q3; user reply "A accept it"): the eq check admits A→B→A. Restoring an earlier tree object (a deliberate REPL edit-tree back to a saved tree) restores a selection made in it. Accepted and documented; no tree revision counter.
