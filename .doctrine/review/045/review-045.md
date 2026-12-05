@@ -28,3 +28,32 @@ Lines of attack:
 - Tests: do the e2e and unit tests pin the risks (RSK-003/004, slynk global
   hook, river death), and are they maintainable (STD-002, STD-003)?
 
+
+## Synthesis
+
+**Overall:** acceptable.
+
+**Synopsis.** The branch makes orrery runnable as river's session WM:
+`orrery:main`, a session debugger hook bound on the WM thread, an init file,
+and `scripts/session`. The core move is sound. Binding the hook per thread
+makes it immune to slynk replacing the global hook. The integration harness
+now reuses the production hook instead of a copy (one implementation). The
+end-to-end tests replay the live-check failures (slynk hook, stack overflow,
+river death). Traced and not raised: `end-wm-thread` aborting through
+`run`'s nested `unwind-protect` is safe. A failing cleanup re-enters the hook
+and aborts again, and the inner cleanup still disconnects and clears `*wm*`.
+The only gap is a failing disconnect, which leaves `*wm*` set in a process
+that is about to exit.
+
+Findings: F-2 (stale fallback docs), F-3 (`ignore-errors` too narrow inside
+the hook) and F-4 (printed init forms) are fixed on `session-wm-rv045`
+(`03e049a`). F-1 is accepted as follow-up work in ISS-009: one mailbox
+thunk's stack overflow drops the rest of its batch, and errors and overflows
+in a bound command are reported in two different places. Accepted for now:
+`process-alive-p` reads `/proc` (Linux only; river's platform).
+
+**Haiku**
+
+    The thread binds its hook;
+    slynk rewrites the global.
+    Still the keys answer.
