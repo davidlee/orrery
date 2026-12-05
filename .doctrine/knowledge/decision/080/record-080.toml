@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 80
+slug = "select-parent-is-superi-select-child-is-supershifti"
+title = "select-parent is Super+i, select-child is Super+Shift+i"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "select-parent and select-child need default bindings (REQ-004 AC3); every Super+arrow combination is taken."
+choice = "Super+i for select-parent, Super+Shift+i for select-child."
+alternatives = ["Super+p / Super+c", "Super+a / Super+Shift+a (i3)", "Super+bracketleft / Super+bracketright"]
+rationale = "User's choice for their layout; Shift reverses, as Super+Shift+Tab does."
+consequences = ["DEC-011/DEC-030 binding tables gain two rows at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-05"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-008"

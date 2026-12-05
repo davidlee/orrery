@@ -1,0 +1,1 @@
+Decided in SL-008 design (inq-7; user choice 2026-12-05). Default root keymap gains ("Super+i" select-parent) and ("Super+Shift+i" select-child). Both keys were unbound. Amends the binding tables of DEC-011 / DEC-030 at reconciliation (REQ-004 AC3: every command reachable by key).
