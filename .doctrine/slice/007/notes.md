@@ -69,6 +69,9 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-03 VA-2, perturbation driver (EX-7): invocation `sbcl --script scripts/perturb-defaults.lisp [NAME]` from anywhere (sets its own CL_SOURCE_REGISTRY; logs to `$TMPDIR/orrery-perturb-NAME.log`). One fresh child image per row; each child checks the value changed, then runs `run-suite` :unit and :integration (never asdf:test-system: it reloads the sources). Final run, all 11 rows pass, each 3136 unit + 419 integration checks: rules (reversed), new-window-position (:last), style (default-style redefined + *style*), entry-position (:last), resize-step (1/10), minimum-share (1/10), cancel-keys ((F11)), keymap-root / keymap-switcher / keymap-passthrough / keymap-resize-mode (every binding removed). Negative control: the first full run, before task B, failed rules, new-window-position, entry-position, resize-step, minimum-share and keymap-root on the tests EX-1..EX-4 name (+ 4 master-stack floor tests, 2 integration key tests); a second run failed rules on overlay-and-back (fixed). Sonnet's control: removing one with-zero-style turned the style row red.
 - pi passes PHASE-03: implement B (EX-1..4) $0.11 + continuation $0.01 (hit the 60-request ceiling before the two integration tests; continued with the session); judgement review of the diff $0.08 — F-1 (unbound *resize-step* read) fixed, F-2 → RSK-010, F-3/F-5 accepted (the floor is bound around the only test that reaches below-floor-p; keymaps are perturbed by emptying, as the design says), F-4 (empty TMPDIR) fixed. pi miss: two identical floor macros (merged by the orchestrator). Sonnet spawn (task A: style plumbing + driver): reason — multi-file macro change that must stay warning-free and the evidence driver; host integration needed. Found the vacuous style-independence recipe.
 
+- PHASE-04 (rlzorqys ca3aaca8): host `just gate` 3136 checks (= PHASE-03; suite only moved), 0 warnings; `just integration` 419 green; `just style-independence` green. VA-1: every top-level form of rule/tree/direction/plan + t/direction compared old vs new by name — only active-child, entry-anchor (:after-recent → `(recent-child children history)`) and the new recent-child differ; side-order included unchanged; orrery.* exported-symbol sets identical (`.doctrine/state/slice/007/exports.sh`, sorted, before/after diff empty). Isolation load: 33 files clean (neighbour added to the script's list). verify-vt PHASE-04 VT-1..4 PASS.
+- pi passes PHASE-04: implement (deepseek-flash) $0.03, 32 requests, no misses.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -87,6 +90,7 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-03 · one floor fixture with-minimum-share in t/fixtures/rules.lisp, used by t/rules.lisp and t/properties.lisp · pi wrote two identical macros (one helper per idea) · decided
 - PHASE-03 · record-delta --force for 7262f7f0 · foreign doctrine commit b436ccd sits inside the stamped span; the phase is one commit · decided
 - PHASE-03 · RSK-010 (no check that shipped keymap targets exist) · pi review F-2: the deleted default-table-names-commands was the only fboundp check; out of scope · deferred
+- PHASE-04 · isolation-load.sh unit list gains `neighbour` (gitignored helper) · new test file t/neighbour.lisp must be isolation-checked; PHASE-11 reuses the script · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
