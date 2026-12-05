@@ -135,3 +135,4 @@ reason. No phase is expected to need an Opus child.
 ## Run progress
 
 (seat appends one entry per charter)
+- 2026-12-05: C1, C2, C3 all completed; progress and rulings in notes.md § Run progress (seat). Halted before audit; VH-1 pending.
