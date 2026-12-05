@@ -37,6 +37,7 @@
     # The fonts chrome text may name, pinned so jails (no host fonts) and the
     # host render alike. Hasklug is a placeholder for tab labels.
     fonts = pkgs: [pkgs.nerd-fonts.hasklug];
+    fontsConf = pkgs: pkgs.makeFontsConf {fontDirectories = fonts pkgs;};
 
     # Every tool the project's gate needs. No agents, and no Doctrine: jails and
     # shells use the host's install (DEC-128).
@@ -53,7 +54,7 @@
     projectEnv = pkgs: {
       LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (nativeLibs pkgs);
       # fontconfig (via cairo, and foot) sees exactly these fonts.
-      FONTCONFIG_FILE = "${pkgs.makeFontsConf {fontDirectories = fonts pkgs;}}";
+      FONTCONFIG_FILE = "${fontsConf pkgs}";
       # Where vendor/cl-wayland-client finds protocol XML (wayland.xml,
       # stable/river-*.xml, the wayland-protocols tree), so bindings match the
       # river in this shell. Named here, not left to XDG_DATA_DIRS.
@@ -74,7 +75,17 @@
           tools pkgs
           ++ nativeLibs pkgs
           ++ fonts pkgs
-          ++ (with pkgs; [wayland-scanner wayland-protocols]);
+          ++ [
+            pkgs.wayland-scanner.out
+            pkgs.wayland-protocols
+            # A file, and buildEnv takes directories.
+            (pkgs.linkFarm "orrery-fonts-conf" [
+              {
+                name = "etc/fonts/fonts.conf";
+                path = fontsConf pkgs;
+              }
+            ])
+          ];
         ignoreCollisions = true;
         passthru.devEnv = {
           env = projectEnv pkgs; # set in every jail, form and shell
