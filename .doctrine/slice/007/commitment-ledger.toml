@@ -1,0 +1,2584 @@
+schema = "commitment-ledger/1"
+
+# RV-030, the design review, has no findings: there are no review rows.
+# satisfied_by / how / gated_by / verdict are left for the plan author (step 2: Satisfy).
+# Line numbers in `note` refer to design.md (or slice-007.md where stated) at design run rev 44.
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "846f9a9d49c7"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "4b69388344a9"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "72908a79e06d"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "a86b15323a1f"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "038e01fc4fd9"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "07ca725b17b5"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "ec8e58e20e40"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "37f068d65ba0"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "97fae4f279b2"
+
+[[extracted]]
+section = "sec-10"
+fingerprint = "98c28a1a4412"
+
+[[commitment]]
+id = "C-001"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**What changes.** No user-visible behaviour changes. The changes are:
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6", "PHASE-01/EX-3"]
+how = "every phase ends with the unchanged suites green; PHASE-01 changes no test body"
+verdict = "proportionate"
+note = "What changes: no user-visible change; design.md L13-13"
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**Boundary.** Everything stays inside orrery's own source and tests. The river
+protocol layer, rule geometry, chrome painting and keymaps do not change,
+except where a rename reaches them. Where a test's expectation and the real
+code disagree, this slice halts and asks the user (§ Properties drive the real
+WM). It does not fix either side.
+'''
+satisfied_by = ["PHASE-10/EX-7", "PHASE-08/EX-5", "PHASE-09/EX-6"]
+how = "halt rule in PHASE-10; protocol, chrome pixels and modes tests unchanged in assertions"
+verdict = "proportionate"
+note = "Boundary; design.md L38-42"
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**Governance.** ADR-003 decides where each moved symbol lands. ADR-004 keeps
+every edit a pure tree-to-tree function with one `normalise`, and keeps the
+active child derived from history, never stored. POL-001 requires zero
+compiler warnings after every phase. The decisions this design applies are
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-07/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6"]
+how = "symbols land in their layers (layer check in every gate); active child stays derived (PHASE-04/EX-4); zero warnings every phase"
+verdict = "proportionate"
+note = "Governance; design.md L96-99"
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+DEC-063, DEC-065, DEC-066 (refined by DEC-076), DEC-068, DEC-070, DEC-071
+(refined by DEC-075), DEC-072 and DEC-078. The governance text that names
+renamed code (SPEC-002, DEC-024, DEC-025, DEC-027, DEC-031, DEC-042, DEC-047)
+is updated at reconcile, not in this slice.
+'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "no phase edits governance text; coverage walk prepares reconcile"
+verdict = "deferred"
+note = "Governance: decisions applied; governance text updated at reconcile; design.md L100-103 Deferred: the REV is written at /reconcile."
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+**Target.** The diagram shows the model files that change and the load order
+in `orrery.asd`. A file uses only what loads before it.
+
+```mermaid
+flowchart LR
+  rule["rule.lisp<br/>(loses axis-step)"] --> side["side.lisp (new)<br/>axis-step, side-direction,<br/>side-rule, side-ordered"]
+  side --> tree["tree.lisp<br/>(loses side-rule, side-ordered)"]
+  tree --> br["builtin-rules.lisp"] --> rs["resize.lisp"] --> plan["plan.lisp<br/>recent-child"]
+  plan --> nb["neighbour.lisp (new)<br/>side-span … plan-neighbour"]
+  nb --> chrome["chrome.lisp"] --> dir["direction.lisp<br/>(tree moves only)"]
+```
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "side.lisp after rule, neighbour.lisp after plan in orrery.asd"
+verdict = "proportionate"
+note = "Model module shape: Target, load order; design.md L119-129"
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+A new L1 file. It loads right after `rule.lisp` in the `model` module. It holds
+four functions:
+
+| function | was | signature | returns |
+|---|---|---|---|
+| `axis-step` | `rule.lisp`, moved, same name | `(axis side)` | `:previous`, `:next` or nil |
+| `side-direction` | `direction.lisp` `side-order`, renamed | `(rule side)` | `:next`, `:previous` or nil |
+| `side-rule` | `tree.lisp`, moved, same name | `(side)` | `share-h` or `share-v` |
+| `side-ordered` | `tree.lisp`, moved, same name | `(side item anchor)` | `(item anchor)` or `(anchor item)` |
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-3"]
+how = "four functions in side.lisp (PHASE-04); side-order renamed side-direction (PHASE-05)"
+verdict = "proportionate"
+note = "side.lisp; design.md L133-141"
+
+[[commitment]]
+id = "C-007"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+Each body moves unchanged. `side-direction`'s docstring says it answers in
+`toward`'s vocabulary (`:next` / `:previous`). The new name removes the
+`side-order` / `side-ordered` clash. `default-step` is its only caller.
+
+`*sides*` is not defined here. No source code reads a list of the four sides,
+so the list is a test fixture (DEC-076; § Test fixtures).
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-3"]
+how = "bodies move unchanged (PHASE-04/VA-1); docstring and name in PHASE-05"
+needs = ["C-006"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = "side.lisp: side-direction; *sides* not defined here; design.md L143-148"
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+Exports in `src/packages.lisp`: `axis-step` leaves the "rule form" group, and
+`side-rule` and `side-ordered` leave the "tree" group. All three go into a new
+"sides" group of `orrery.model`. The set of exported symbols does not change.
+`side-direction` stays internal, as `side-order` was.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-3"]
+how = "export regrouping with the set unchanged; side-direction internal"
+verdict = "proportionate"
+note = "side.lisp exports; design.md L150-153"
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+A new L1 file. It loads right after `plan.lisp`. It holds `side-span`,
+`doubled-centre`, `beyond-p`, `strict-p`, `centre-distance-squared`,
+`nearest-window` and `plan-neighbour`, with their bodies unchanged and in the
+same order. It reads only the plan accessors and rect readers, so it can load
+at once after `plan.lisp`. DEC-027's behaviour does not change: visible entries
+only, no wrap, and a hidden window can be the starting point. Only its home
+moves. `direction.lisp` keeps its name and holds only the tree moves. Its
+header comment loses the directional-focus sentence.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "seven functions in order; direction.lisp header trimmed"
+verdict = "proportionate"
+note = "neighbour.lisp; design.md L157-164"
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+Its tests move with it. The whole `directional-focus` suite moves from
+`t/direction.lisp` to a new `t/neighbour.lisp`: the figure plan literal, the
+`side-span` test (R11) and every `plan-neighbour` test. `t/neighbour.lisp`
+loads after `t/direction.lisp`. The `plan-neighbour` property stays in
+`t/properties.lisp`.
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "directional-focus suite moves to t/neighbour.lisp"
+verdict = "proportionate"
+note = "neighbour.lisp tests move; design.md L166-170"
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+`plan.lisp` gains `recent-child`, and both former copies call it:
+
+```lisp
+(defun recent-child (children history)
+  "The child of CHILDREN holding the first window of HISTORY (most recent
+first) found among them, at any depth, else the first child; nil when
+CHILDREN is empty."
+  (let ((positions (history-positions history)))
+    (or (and positions (most-recent-child children positions))
+        (first children))))
+
+(defun active-child (container history)
+  "The child of CONTAINER the focus history points at (see RECENT-CHILD)."
+  (recent-child (container-children container) history))
+```
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "recent-child in plan.lisp; active-child calls it"
+verdict = "proportionate"
+note = "recent-child; design.md L174-188"
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-02", heading = "Model module shape" }
+quote = '''
+`entry-anchor`'s `:after-recent` branch becomes `(recent-child children
+history)`. The two bodies it replaces are the same expression, so the change
+preserves behaviour exactly. The active child stays derived from history and is
+never stored (ADR-004). `recent-child` stays internal: `entry-anchor` and
+`active-child` are its only callers. Their existing tests cover it:
+'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-11/EX-4"]
+how = "entry-anchor branch calls recent-child; internal; mutation probe reaches it"
+verdict = "proportionate"
+note = "recent-child callers; design.md L190-194"
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+**Target.** A parameter or local is named `tree-position` or
+`container-position` wherever its kind is not otherwise clear, and always
+where both kinds meet. Docstrings use the PRD-002 terms. A function name
+changes only where it would mislead. The renames:
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "rename rule and docstring terms"
+verdict = "proportionate"
+note = "Names: target rule; design.md L216-219"
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `place-child` parameter | `position` | `container-position` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L223-223"
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `place-child` destructured local | `anchor` | `sibling` | DEC-063 (a child struct, not a group anchor) |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L224-224"
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `move-child` parameter | `position` | `container-position` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L225-225"
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `toward` parameter | `anchor` | `child` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L226-226"
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `move-window` | function name | `reorder-window` | inq-7 |
+'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "move-window becomes reorder-window"
+verdict = "proportionate"
+note = "Names: rename table; design.md L227-227"
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `reorder-window` parameter | `position-fn` | `container-position-fn` | inq-7, DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "container-position-fn parameter"
+verdict = "proportionate"
+note = "Names: rename table; design.md L228-228"
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `resolve-position` parameter | `position` | `tree-position` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L229-229"
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `tree-insert` parameter | `position` | `tree-position` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L230-230"
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `group-children` parameter | `anchor` | `anchor-child` | DEC-078 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L231-231"
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `group-children` parameter | `members` | `member-children` | DEC-078 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L232-232"
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `group-children` lambda variable | `entry` | `member-child` | DEC-078 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L233-233"
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `group-children` final loop variable | `entry` | `candidate` | DEC-078 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L234-234"
+
+[[commitment]]
+id = "C-026"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+| `adopt-window` local (`src/wm/wm.lisp`) | `position` | `tree-position` | DEC-063 |
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "row of the rename table, listed in PHASE-05/EX-1"
+verdict = "proportionate"
+note = "Names: rename table; design.md L235-235"
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+`candidate` is not `child`, because the same forms call the `child`
+constructor. `reorder-window` stays internal. Its callers are `tree-swap` and
+`tree-promote`, and no test calls it. `policy-position`, `swap-position` and
+`resolve-position` keep their names: each returns the kind of position its
+docstring names. `entry-anchor` keeps its name. It is exported from the facade
+for rule authors, and DEC-063 does not rename functions that do not mislead.
+'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "candidate naming; reorder-window internal with its callers; kept names listed"
+verdict = "proportionate"
+note = "Names: candidate; reorder-window internal; names kept; design.md L237-242"
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+The direction-handler header comment (`direction.lisp`) says that step and
+beside answer "a container position or nil", and that entry always answers a
+container position.
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "header comment wording"
+verdict = "proportionate"
+note = "Names: direction-handler header comment; design.md L243-245"
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun fresh-child (child)
+  "A new child holding CHILD's item at weight 1: CHILD re-entering elsewhere."
+  (child (child-item child)))
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "fresh-child as listed"
+needs = ["C-024"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = "Decomposition: fresh-child; design.md L261-263"
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun insert-at (container new container-position)
+  "CONTAINER with the child NEW placed at CONTAINER-POSITION."
+  (replace-children container
+                    (place-child (container-children container)
+                                 new container-position)))
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "insert-at as listed"
+verdict = "proportionate"
+note = "Decomposition: insert-at; design.md L265-269"
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun insert-beside (container new target-child side)
+  "CONTAINER with the child NEW beside its member TARGET-CHILD on SIDE: at the
+container position its beside handler gives, or, given nil, grouped with
+TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
+  (let ((container-position
+          (funcall (rule-handler (container-rule container) :beside)
+                   container target-child side)))
+    (if container-position
+        (insert-at container new container-position)
+        (replace-children container
+                          (group-children (container-children container)
+                                          target-child
+                                          (side-ordered side new target-child)
+                                          (side-rule side))))))
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "insert-beside as listed"
+needs = ["C-022"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = "Decomposition: insert-beside; design.md L271-284"
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun tree-insert (tree window tree-position)
+  "…docstring as now, in PRD-002 terms…"
+  (check-type window tree-window)
+  (let ((resolved (resolve-position tree tree-position))
+        (new (child window)))
+    (cond ((lineage tree window) tree)
+          ((atom resolved)
+           (edit-container tree :root
+                           (lambda (container) (insert-at container new resolved))))
+          (t
+           (destructuring-bind (kind other &optional side) resolved
+             (edit-holder tree other
+                          (lambda (container other-child)
+                            (if (eq kind :beside)
+                                (insert-beside container new other-child side)
+                                (insert-at container new
+                                           (list kind other-child))))))))))
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "tree-insert dispatch as listed"
+needs = ["C-021"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = "Decomposition: tree-insert; design.md L286-302 The quote elides the docstring; no VT keyword is drawn from the elided part."
+
+[[commitment]]
+id = "C-033"
+kind = "implicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+The resolved tree position is destructured once. The old `other` test, `(and
+(consp resolved) (second resolved))`, becomes `(atom resolved)`. The two are
+the same because `resolve-position` returns a list only when its window is in
+the tree.
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "equivalence argued in PHASE-06/VA-1"
+verdict = "proportionate"
+note = "Decomposition: tree-insert destructure; design.md L305-308"
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun enter-container (container child side inputs)
+  "CONTAINER with CHILD's item entered at weight 1, at the container position
+CONTAINER's entry handler answers towards SIDE with INPUTS."
+  (insert-at container (fresh-child child)
+             (apply (rule-handler (container-rule container) :entry)
+                    container side inputs)))
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "enter-container as listed"
+verdict = "proportionate"
+note = "Decomposition: enter-container; design.md L312-317"
+
+[[commitment]]
+id = "C-035"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+(defun vacate (lineage child)
+  "The root of LINEAGE, (P . above), with CHILD, a member of P, removed from P.
+Not normalised."
+  (let ((parent (first lineage)))
+    (replant lineage
+             (replace-children parent (remove child (container-children parent))))))
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "vacate as listed"
+verdict = "proportionate"
+note = "Decomposition: vacate; design.md L319-324"
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+`take-step`'s container branch becomes `(with-item (remove child children)
+sibling (enter-container target child side inputs))`. `climb-beside` keeps its
+answer-and-tail climb. It uses `(fresh-child child)` in `placed`, and
+`(vacate (ldiff lineage (rest tail)) child)` for `vacated`. Its comment about
+building `placed` before the holder is rebuilt stays, because the dependency
+on order stays. `group-children`'s `(child (child-item member-child))` becomes
+`(fresh-child member-child)`.
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "take-step, climb-beside and group-children use the helpers; comment kept"
+verdict = "proportionate"
+note = "Decomposition: take-step, climb-beside, group-children; design.md L327-333"
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+Each new function is internal. `group-children`, `place-child` and
+`move-child` stay test hooks. The existing tests are the guard:
+`tree-insert-*`, `tree-move-*` and the worked moves, and the `group-children`
+tests. No new test is needed for a helper whose callers' tests already pin
+each branch. The exception is a branch no test reaches: § Verification lists
+the check that finds one.
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-11/EX-4"]
+how = "no test changes; the mutation probe finds any branch no test reaches"
+verdict = "proportionate"
+note = "Decomposition: internal helpers, test hooks, branch coverage; design.md L335-340"
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-03", heading = "Tree-edit naming and decomposition" }
+quote = '''
+CHR-010 asked for one helper for "the neighbour of a child along
+`axis-step`". `step-toward`, `trade-edge` (`src/model/resize.lisp`) and
+`swap-position` already share the step that matters, `neighbour`
+(`src/model/lists.lisp`). Each builds something different from it: a `toward`
+container position, a weight trade, and a `:swap` container position. A shared
+wrapper would add a name and remove nothing (inq-9). CHR-010 is resolved at
+close with that reason.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "notes record the reason; resolved at close"
+verdict = "deferred"
+note = "CHR-010 closes without a helper; design.md L344-350 Deferred: CHR-010 resolved at /close."
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+| `*entry-position*` | `*entry-policy*` | `src/commands/commands.lisp` | `orrery.commands`, facade |
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "*entry-policy* rename with exports"
+verdict = "proportionate"
+note = "Policy names: table; design.md L369-369"
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+| `*new-window-position*` | `*new-window-policy*` | `src/wm/cell.lisp` | `orrery.wm`, facade |
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "*new-window-policy* rename with exports"
+verdict = "proportionate"
+note = "Policy names: table; design.md L370-370"
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+| handler input `:entry-position` | `:entry-policy` | read only by `entry-anchor` | — |
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = ":entry-policy handler input"
+verdict = "proportionate"
+note = "Policy names: table; design.md L371-371"
+
+[[commitment]]
+id = "C-042"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+All sites change in one commit: `entry-anchor`'s lambda list, `move`'s call,
+`tree-move`'s docstring, `adopt-window`, the export lists in
+`src/packages.lisp`, `*facade-exports*` in `t/layers.lisp`, every
+`:entry-position` in `t/direction.lisp`, and the property generator's
+`:entry-position` (`t/properties.lisp`, `random-edit`'s `:move` and
+`apply-move`). There is no compatibility alias. No user config sets either
+variable (checked 2026-12-05).
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "every listed site in one phase, no alias"
+verdict = "proportionate"
+note = "Policy names: one commit, no alias; design.md L373-379"
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+The risk is a missed site. `entry-anchor` takes `&key … &allow-other-keys`,
+so a caller that still passes `:entry-position` gets the default policy and no
+error. The existing tests that pass `:last` guard against this: if one site is
+missed, `:after-recent` comes back and their assertions fail. The
+whole-symbol rename search in § Verification must also find nothing when the
+commit lands. A plain substring search would also hit
+`t/chrome-headless.lisp`'s local helper `entry-position`, which this slice
+keeps.
+'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-11/EX-1"]
+how = ":last tests pass; whole-symbol search empty"
+verdict = "proportionate"
+note = "Policy names: missed-site risk; design.md L381-388"
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+(defstruct (hint (:constructor hint (target side)))
+  "An insertion hint (DEC-025): the next new window goes on SIDE of TARGET if
+TARGET still has the focus when it arrives."
+  (target nil :read-only t)
+  (side nil :read-only t))
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "hint struct, read-only slots"
+verdict = "proportionate"
+note = "Hint: struct; design.md L402-406"
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+(defun policy-position (policy focused &optional hint)
+  "The tree position POLICY gives a new window when FOCUSED, a window or nil,
+is in focus: … HINT, nil or a hint, wins when its target is FOCUSED:
+\(:beside TARGET SIDE). A hint on any other window lapses."
+  (if (and focused hint (eq (hint-target hint) focused))
+      (list :beside focused (hint-side hint))
+      (ecase policy …unchanged…)))
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "policy-position hint branch"
+verdict = "proportionate"
+note = "Hint: policy-position; design.md L408-414 The quote elides the docstring; no VT keyword is drawn from the elided part."
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+The guard is `(and focused hint (eq (hint-target hint) focused))`. A nil
+`hint` still means no hint (R6). The `focused` term keeps today's behaviour:
+the old code needed a non-nil target equal to the focus. Without it, a hint
+whose target is nil, with nothing focused, would go beside nil. The test
+`policy-position-with-nothing-focused-ignores-the-hint` pins exactly that
+case. The review-round revision wrote this guard without the `focused` term.
+That version would break the test, so the design keeps the term.
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-4"]
+how = "guard with the focused term; the nil-target test still passes"
+verdict = "proportionate"
+note = "Hint: guard keeps the focused term; design.md L417-423"
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+- `set-hint` stores `(hint target side)` and returns it.
+- `cell-remove-windows` clears the hint when `(and hint (member (hint-target
+  hint) windows))`, where `hint` is the cell's stored hint.
+- `take-hint` does not change. It returns the stored value, a hint or nil.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "set-hint, cell-remove-windows, take-hint"
+verdict = "proportionate"
+note = "Hint: L2 sites; design.md L427-430"
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+Exports: `hint`, `hint-target` and `hint-side` are external in `orrery.model`,
+in the "tree" group. L2's `set-hint` builds the value, and L2's
+`cell-remove-windows` reads it. `cell-hint` moves from the public block of
+`orrery.wm` to its test-hooks block. `set-hint` stays public, because the
+`split` command (L5) calls it. DEC-025's contract does not change: one slot on
+the cell, used once, and used through `(:beside target side)`.
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "exports and test-hooks placement; DEC-025 contract unchanged"
+verdict = "proportionate"
+note = "Hint: exports, cell-hint to test hooks; design.md L432-437"
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-04", heading = "Placement policies and the insertion hint" }
+quote = '''
+**Tests.** Tests compare hints through a fixture, `hint-data` (`t/fixtures/wm`),
+which returns `(list (hint-target h) (hint-side h))`, or nil for nil. A literal
+`'(a :bottom)` stays readable: `(is (equal '(a :bottom) (hint-data (cell-hint
+cell))))`. The `policy-position` tests in `t/tree.lisp` build their hints with
+`hint`: `(hint 'w :bottom)` in place of `'(w :bottom)`, and `(hint nil
+:bottom)` in place of `'(nil :bottom)`.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "hint-data fixture; hint-built policy-position tests"
+verdict = "proportionate"
+note = "Hint: tests; design.md L439-444"
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+**Target.** One private reader, and each site calls it:
+
+```lisp
+(defun focused-window ()
+  "The current seat's focused window, or nil, as without a seat."
+  (seat-focus (current-seat)))
+
+(defun focused-target ()
+  "The focused window, or :root without a focus."
+  (or (focused-window) :root))
+```
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "focused-window and focused-target"
+verdict = "proportionate"
+note = "focused-window; design.md L458-468"
+
+[[commitment]]
+id = "C-051"
+kind = "implicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+`seat-focus` already answers nil for a nil seat, so the reader adds no guard
+and changes no behaviour. `move` reads the seat's history, not its focus, so
+it does not change. Each site keeps its `let` / `when` and binds the window
+from `(focused-window)`.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "no guard added; move unchanged; sites bind from the reader"
+verdict = "proportionate"
+note = "focused-window: no guard; design.md L470-473"
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+**Target.** Both `defun`s move, unchanged, to `src/commands/commands.lisp`
+(L5), next to `switch-window`. Their **symbols stay exported from
+`orrery.wm`** (`src/packages.lisp`, the modes group) for this reason:
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "defuns move; symbols stay in orrery.wm"
+verdict = "proportionate"
+note = "enter-keymap, leave-keymap: move; design.md L480-482"
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+`seat-active-keymap` in `src/wm/mode.lisp` passes `'leave-keymap` as data
+when it injects the cancel keys into a mode. L2 names the symbol and never
+calls the function. That is allowed by ADR-003, but it needs the symbol to be
+visible in L2. `orrery.commands` `:use`s `orrery.wm`, so the `defun` in
+`commands.lisp` defines that same inherited symbol, `orrery.wm:leave-keymap`.
+The facade's export of both symbols does not change.
+
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "reason carried by the leave-keymap comment; VA-1 checks mode.lisp still passes the symbol"
+verdict = "proportionate"
+note = "enter-keymap, leave-keymap: symbols stay exported from orrery.wm; design.md L483-489"
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+A later tidy must not move the export into `orrery.commands`. L2 could then
+name the symbol only by importing it from L5, an upward reference that the
+layer check refuses. Without the import, `mode.lisp` would intern a different
+`leave-keymap`, and every cancel key would name a function that does not
+exist. The moved
+`leave-keymap` carries a one-line comment that says so. The cancel-key tests
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "one-line comment on the moved leave-keymap"
+verdict = "proportionate"
+note = "enter-keymap, leave-keymap: export must not move; comment; design.md L490-495"
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+guard the injected binding: `t/seat.lisp`'s cancel-key tests and `t/modes.lisp`'s
+headless cancel test. Their assertions stay unchanged. The headless test's
+wrapper, `with-switcher-test-mode`, is replaced by the shared switcher fixture
+`with-test-switcher` (§ Test fixtures).
+'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-02/EX-2"]
+how = "assertions unchanged (PHASE-08); wrapper replaced (PHASE-02)"
+verdict = "proportionate"
+note = "enter-keymap, leave-keymap: cancel-key tests; design.md L496-499"
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+**Target.** One private named constant, used by both forms:
+
+```lisp
+(defconstant +switch-window-keymap+ '*switcher-keymap*
+  "The keymap SWITCH-WINDOW enters, by name.")
+
+(defun switch-window ()
+  "…"
+  … (enter-mode seat +switch-window-keymap+ switch) …)
+
+(setf (entered-keymap 'switch-window) +switch-window-keymap+)
+```
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "defconstant used by both forms"
+verdict = "proportionate"
+note = "switch-window keymap constant; design.md L507-518"
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+The body does not read the trait. `(setf entered-keymap)` is a public writer:
+a user who clears the trait must not break `switch-window`, as it would if the
+body read it (R5). A symbol constant is `eql` to itself when the file is
+reloaded, so `defconstant` is safe here.
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "body does not read the trait"
+verdict = "proportionate"
+note = "switch-window: body does not read the trait; design.md L520-523"
+
+[[commitment]]
+id = "C-058"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+- The wrappers `ring-strips` and `tab-bars` are deleted.
+  `placed-ring-strips` is renamed `ring-strips`, and `placed-tab-bars` is
+  renamed `tab-bars`. Both stay internal. `desired-chrome` is the one entry
+  point, and its body is otherwise unchanged.
+'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "wrappers deleted; placed-* renamed internal; desired-chrome the entry point"
+verdict = "proportionate"
+note = "Chrome: wrappers deleted, placed-* renamed; design.md L536-539"
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+- `tab-label` leaves the export list. The model is its only caller.
+'''
+satisfied_by = ["PHASE-09/EX-1"]
+how = "tab-label unexported"
+verdict = "proportionate"
+note = "Chrome: tab-label unexported; design.md L540-540"
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+- The model owns the key (`src/model/chrome.lisp`, beside `chrome-item`). The
+  key stays a list (DEC-042), so tests may still write literal keys:
+'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "model owns the key; key stays a list"
+verdict = "proportionate"
+note = "Chrome: model owns the key; design.md L541-542"
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+  | function | returns |
+  |---|---|
+  | `ring-key (window edge)` | `(:ring window edge)` |
+  | `bar-key (n)` | `(:bar n)` |
+  | `chrome-key-kind (key)` | `:ring` or `:bar` |
+  | `chrome-key-window (key)` | a ring key's window |
+  | `chrome-key-edge (key)` | a ring key's edge |
+  | `chrome-key-ordinal (key)` | a bar key's n |
+'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "six functions with their returns"
+verdict = "proportionate"
+note = "Chrome: key constructors and readers; design.md L544-551"
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+  `window-ring-strips` and `bar-item` build keys with `ring-key` and `bar-key`.
+  `chrome-key-kind`, `chrome-key-window` and `chrome-key-ordinal` are exported
+  in the "desired chrome" group, because the L2 applier calls them. The
+  constructors and `chrome-key-edge` stay internal. The `chrome-item`
+  docstring points at the constructors and no longer describes the list.
+'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "constructors used; three readers exported; constructors and edge internal; docstring"
+verdict = "proportionate"
+note = "Chrome: builders, exports; design.md L553-557"
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+- The WM applier uses only the readers:
+  - `window-chrome-p` becomes `(and (eq :ring (chrome-key-kind key)) (eq
+    window (chrome-key-window key)))`.
+  - `give-chrome-role` dispatches with `(ecase (chrome-key-kind key) …)` and
+    reads `(chrome-key-window key)`.
+  - `raise-tab-bars` keeps a key when `(eq :bar (chrome-key-kind key))` and
+    sorts by `chrome-key-ordinal`.
+
+  The old `destructuring-bind` in `window-chrome-p` compared a bar's `n`
+  with the window, which is always false. The kind test gives the same result.
+'''
+satisfied_by = ["PHASE-09/EX-3"]
+how = "three WM sites use the readers"
+needs = ["C-062"]
+verdict = "proportionate"
+note = "Chrome: WM applier uses readers only; design.md L558-567"
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+`rule-traits-reserve` joins the "rules" group of the `orrery` facade in
+`src/packages.lisp`, beside its writer `make-rule-traits`, and joins
+`*facade-exports*` in `t/layers.lisp`. `facade-exports-public-api` pins the
+list.
+'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "facade group and *facade-exports*"
+verdict = "proportionate"
+note = "Facade exports rule-traits-reserve; design.md L573-576"
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-05", heading = "Surface and layering tidy" }
+quote = '''
+`hint` becomes an external symbol of `orrery.model`. A running image whose
+`orrery.wm` or test package already interned its own `hint` gets a name
+conflict when the packages are redefined. The facade docstring gains one more
+"start a fresh Lisp image once more after SL-007 lands" line, in the same form
+as the SL-004 and SL-005 lines.
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "fresh-image docstring line lands with the hint export"
+verdict = "proportionate"
+note = "Reloading a running image: facade docstring line; design.md L580-584"
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+**Target.** `t/fixtures.lisp` becomes the module `t/fixtures/`, one file per
+concept. The new load order is `package` → `tree-literal` → `named-trees`
+→ `fixtures/` → the test files. Both test systems see it, because
+`orrery/integration` depends on `orrery/tests`. The fixtures load after the
+tree vocabulary because they use it: `tree-of`, `plan-from-literal`, `*tile*`,
+the `is-tree` macro and `call-with-definitions`. A free reference to `*tile*`
+before its `defparameter` is a compile warning, which POL-001 forbids. No test
+file defines a helper that another file uses. `t/tree-literal.lisp` and
+`t/named-trees.lisp` stay as the shared tree vocabulary. `child-items` moves
+into `t/tree-literal.lisp`.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "module, load order, child-items"
+verdict = "proportionate"
+note = "fixtures module: load order, child-items; design.md L606-615"
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `globals` | `with-saved-values`, `with-zero-style` | `t/headless.lisp` (macro); new |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-5"]
+how = "save macros move in PHASE-01 (all four, per the prose; erratum in notes); with-zero-style in PHASE-03"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L629-629 Erratum: the table names two macros; PHASE-01/EX-2 moves all four, per design L818-819."
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `sides` | `*sides*` (the four sides) | `t/direction.lisp` (DEC-076) |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "moved in PHASE-01"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L630-630"
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `wm` | `make-test-wm`, `run-command`, `run-command-as`, `make-focused-seat`, `focus-in-order`, `sized-output`, `cell-form`, `fresh-visible-p`, `warnings-from`, `hint-data` | `t/fixtures.lisp`; `hint-data` new |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-07/EX-4"]
+how = "moved in PHASE-01; hint-data added in PHASE-07"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L631-631"
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `styles` | `test-style`, `ringed-style`, `barred-style`, `*test-font*` | `t/fixtures.lisp`, `t/plan.lisp`, `t/chrome.lisp`, `t/paint.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "moved in PHASE-01"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L632-632"
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `plans` | `evaluated-plan`, `*wide-area*`, `reported-sizes`, `visible-chrome` | `t/plan.lisp`, `t/chrome.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "moved in PHASE-01"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L633-633"
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `keymaps` | `lookup`, `keymap-options`, `test-keymap`, `test-cancel-keys`, one switcher fixture, `with-entered-keymap` and its test keymaps, `*super*` | `t/fixtures.lisp`, `t/mode.lisp`, `t/seat.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-2"]
+how = "moved in PHASE-01; one switcher fixture in PHASE-02"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L634-634"
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `requests` | `requests-sent`, `signal-due-p`, `kinds`, the request tables, one row per request | `t/fixtures.lisp`, `t/layer-shell.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-5"]
+how = "moved in PHASE-01; layer rows shared in PHASE-02"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L635-635"
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `rules` | `*built-in-rules*`, `*share-axes*`, and subsets derived by trait | `t/properties.lisp`, `t/rules.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-4"]
+how = "*share-axes* moved in PHASE-01; *built-in-rules* and subsets in PHASE-02"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L636-636"
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+| `answers` | `handler-answer`, `answer-data` | `t/rules.lisp`, `t/direction.lisp` |
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-7"]
+how = "answer-data moved in PHASE-01; handler-answer in PHASE-02"
+verdict = "proportionate"
+note = "fixtures module: file table; design.md L637-637"
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+`*sides*` gets a small file of its own because three suites use it: rules,
+direction and properties. It does not belong with the handler answers. The
+inline four-side lists in `t/rules.lisp`, `t/properties.lisp` (`random-side`,
+`random-edit`) and `t/direction.lisp` become `*sides*` (RV-022 F-7).
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-8"]
+how = "*sides* file in PHASE-01; inline lists replaced in PHASE-02"
+verdict = "proportionate"
+note = "fixtures: *sides*; design.md L639-642"
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Cancel keys.** Keep `test-cancel-keys` (F12, Ctrl+F12). Delete
+  `cancel-keys-fixture` (`t/keymap.lisp`), which spells the shipped default
+  (Escape, Ctrl+g). Its tests take `test-cancel-keys`, and their expected keys
+  change to match.
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "cancel-keys-fixture deleted"
+verdict = "proportionate"
+note = "One helper: cancel keys; design.md L646-649"
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Switcher.** Keep one fixture, `with-test-switcher`, in
+  `t/fixtures/keymaps`. It takes the root keymap and the switcher keymap. They
+  default to the unit values: `(test-keymap)` and an empty keymap with `:exit
+  (:release "Super")`. It sets `*root-keymap*`, `*switcher-keymap*` and
+  `*cancel-keys*` (to `(test-cancel-keys)`) through `with-saved-values`, not
+  `let`. A global set is visible to the WM thread, so the unit tests in
+  `t/seat.lisp` and the headless tests in `t/modes.lisp` can share it. The
+  integration caller in `t/modes.lisp` wraps it in `(with-entered-keymap
+  ('enter-test-switcher '*switcher-keymap*) …)` and passes `(test-keymap
+  "Super+Tab" 'enter-test-switcher)` and `*test-switcher-keymap*`.
+  `enter-test-switcher`, its mark and `*test-switcher-keymap*` stay in
+  `t/modes.lisp`, their one user. `with-switcher-test-mode` is deleted.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "one switcher fixture with the stated parameters and caller"
+verdict = "proportionate"
+note = "One helper: switcher; design.md L650-661"
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Tab-bar styles stay two (DEC-082).** `barred-style` moves to
+  `t/fixtures/styles`. `chrome-test-style` stays beside its one user in
+  `t/chrome-headless.lisp`, under its name. The two share only the bar height.
+  Building one from the other would override seven of its eight slots and tie
+  the headless pixel tests to `barred-style`'s values. `chrome-test-style`'s
+  docstring gains one line that says this. DEC-082 waives the tab-bar-style
+  part of RV-029 F-5. `ringed-style` stays as well: it is a rings-only style
+  and does a different job.
+'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-01/EX-2"]
+how = "barred-style moved; chrome-test-style kept with docstring line (DEC-082)"
+verdict = "proportionate"
+note = "One helper: tab-bar styles stay two (DEC-082); design.md L662-669"
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Rule lists.** `*built-in-rules*` lists all five built-in rules. The
+  subsets are functions of it, so a new rule reaches them all. For example,
+  `(rules-without-reserve)` is `(remove-if #'rule-reserve *built-in-rules*)`.
+  The property generators that drew from `share-h`, `share-v`, `master-stack`
+  and `overlay` draw from `(rules-without-reserve)`, which is the same list.
+  `*tabbed-rules*` and `*rules-without-reserve*` are deleted.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "one list, derived subsets, old lists deleted"
+verdict = "proportionate"
+note = "One helper: rule lists; design.md L670-675"
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Request tables.** `*layer-requests*` (`t/layer-shell.lisp`) is built from
+  rows of the shared tables, and no row is repeated.
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "shared rows"
+verdict = "proportionate"
+note = "One helper: request tables; design.md L676-677"
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **The Super bit.** `*super*` is defined once. The literal `64` in
+  `t/seat.lisp` and `t/session.lisp` becomes `*super*`.
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "*super* replaces 64"
+verdict = "proportionate"
+note = "One helper: Super bit; design.md L678-679"
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- **Handler answers.** One helper serves every handler question:
+
+  ```lisp
+  (defun handler-answer (handler form window &rest arguments)
+    "What HANDLER answers for the container of the tree literal FORM, about
+  WINDOW's child, with ARGUMENTS; with WINDOW nil (the entry question) the
+  child is left out. Returns the answer and the container."
+    …)
+  ```
+
+  `answer-data` reads a container position as data. The move-edge tests read
+  the container they get back as `:same` or as a tree literal, in a local
+  reader in `t/rules.lisp`. `direction-answer` and `handler-result` become
+  calls to `handler-answer`.
+'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "handler-answer; local move-edge reader"
+verdict = "proportionate"
+note = "One helper: handler-answer; design.md L680-693 The quote elides part of the docstring; no VT keyword is drawn from the elided part."
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- The assertions that compare a trait's handler slot, or `rule-handler`'s
+  answer, with a handler symbol, or that read the trait slots back: in
+  `t/rules.lisp`, `rule-handler-of-an-untraited-rule-is-the-default-for-every-question`,
+  `rule-handler-of-master-stack-is-master-stack-move-edge`,
+  `rule-handler-of-overlay-is-the-default`,
+  `rule-traits-direction-slots-default-to-nil-and-are-read-back`, and the
+  move-edge slot assertion in
+  `master-stack-traits-have-no-axis-are-transparent-and-have-its-own-move`; in
+  `t/direction.lisp`, `master-stack-names-its-direction-handlers`. The
+  dispatch test `rule-handler-answers-an-override-for-its-question-only`
+  stays, and so does `rule-handler-of-an-unknown-question-signals`.
+  Axis and transparency assertions stay.
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "named deletions; dispatch tests kept"
+verdict = "proportionate"
+note = "Deleted tests: handler-name and slot read-back; design.md L699-710"
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `resolve-position-sends-an-absent-{before,after,beside}-*-last`
+  (`t/tree.lisp`). Each one repeats a `tree-insert` test of the same absent
+  case. `resolve-position` then has no test caller, so it leaves the test-hooks
+  export.
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "resolve-position duplicates deleted; export dropped"
+verdict = "proportionate"
+note = "Deleted tests: resolve-position; design.md L711-714"
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `tree-move-has-sixteen-worked-cases` (`t/direction.lisp`).
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "sixteen-cases test deleted"
+verdict = "proportionate"
+note = "Deleted tests: sixteen worked cases; design.md L715-715"
+
+[[commitment]]
+id = "C-087"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `rule-traits-reserve-has-no-writer` (`t/rules.lisp`).
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "setf-absence test deleted"
+verdict = "proportionate"
+note = "Deleted tests: reserve-no-writer; design.md L716-716"
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- In `tabbed-traits-are-overlays-plus-the-reserve`, the six accessor-by-accessor
+  comparisons and the repeated check of overlay's null reserve.
+  `tabbed-places-as-overlay` covers placement, and the reserve tests cover the
+  bar.
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "tabbed comparisons deleted"
+verdict = "proportionate"
+note = "Deleted tests: tabbed traits; design.md L717-720"
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- The item count `(= 13 (length chrome))` in
+  `desired-chrome-is-the-strips-then-the-bars`.
+'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "count goes with the order-test rewrite"
+verdict = "proportionate"
+note = "Deleted tests: chrome item count; design.md L721-722"
+
+[[commitment]]
+id = "C-090"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `desired-chrome-is-the-strips-then-the-bars` asserts a literal, ordered
+  list of the `chrome-item-key`s of `desired-chrome`: the twelve ring keys of
+  the worked tree's windows, `:top :bottom :left :right` per window in plan
+  order, then `(:bar 0)`. The old test compared `desired-chrome` with the
+  wrappers. Once the wrappers are gone, a filtered `desired-chrome` would be
+  compared with itself.
+'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "literal ordered key list"
+needs = ["C-058"]
+verdict = "proportionate"
+note = "Chrome tests: desired-chrome literal key list; design.md L726-731"
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `strips-of` and `bars-of` filter `desired-chrome` by `chrome-key-kind`.
+  Every test that called `ring-strips` or `tab-bars` goes through them.
+'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "filters through desired-chrome"
+verdict = "proportionate"
+note = "Chrome tests: strips-of, bars-of; design.md L732-733"
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `tab-steps` and the inline `(nthcdr 6 …)` call `bar-tab-steps`
+  (`src/model/chrome.lisp`) on the placed bar, in place of skipping six ring
+  steps of the bar picture. `bar-tab-steps` joins the model's test hooks,
+  beside `placed-bars`. It takes `focused-p`, a boolean: the tests that pass a
+  focused window pass whether that window is inside the bar's container.
+'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "bar-tab-steps test hook"
+verdict = "proportionate"
+note = "Chrome tests: bar-tab-steps; design.md L734-738"
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-06", heading = "Test fixtures" }
+quote = '''
+- `tab-labels-name-windows-and-the-active-descendant-of-containers` reads the
+  labels through `tab-texts` of a tabbed container that holds the same five
+  children, not through `tab-label`. Each of the five label cases (a window, a
+  container with others, a lone window, a descent through an active child, an
+  empty container) must still show as a text step. If one cannot, the phase
+  stops and asks the user before it re-exports `tab-label` as a test hook.
+'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "tab-texts rewrite with stop-and-consult"
+verdict = "proportionate"
+note = "Chrome tests: tab-texts; stop condition; design.md L739-744"
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+A *shipped default* is the value a source file gives one of the variables
+below, or a binding in one of the shipped keymaps:
+
+| variable | home |
+|---|---|
+| `*rules*` | `src/wm/cell.lisp` |
+| `*new-window-policy*` | `src/wm/cell.lisp` |
+| `*style*`, `default-style` | `src/wm/cell.lisp` |
+| `*entry-policy*`, `*resize-step*` | `src/commands/commands.lisp` |
+| `*minimum-share*` | `src/model/resize.lisp` |
+| `*cancel-keys*` | `src/wm/mode.lisp` |
+| `*root-keymap*` (the variable) | `src/wm/seat.lisp` |
+| the bindings of `*root-keymap*`, and `*switcher-keymap*`, `*passthrough-keymap*` and any other keymap the commands file defines | `src/commands/commands.lisp` |
+
+A test may read one of these only after it sets or binds that variable itself,
+directly or through a fixture. A test that exists only to pin a default is
+deleted. A default is config, not behaviour.
+'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
+how = "the table sets the perturbation coverage"
+verdict = "proportionate"
+note = "Test independence: shipped config, the rule; design.md L755-771"
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **Tests that pin a default are deleted:** `entry-position-defaults-to-after-recent`
+  and `resize-step-defaults-to-a-twentieth` (`t/commands.lisp`),
+  `minimum-share-defaults-to-one-twentieth` (`t/rules.lisp`), and the
+  `*rules*` and `*new-window-position*` assertions in
+  `t/cell.lisp`'s new-cell test, `cell-defaults`. That test binds `*rules*`
+  to a literal list whose first rule is not `master-stack`. It asserts that a
+  new cell's root takes that rule, which replaces `(is-tree '(master-stack ())
+  …)`. Its plan assertions stay.
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "pins deleted; cell-defaults rewritten"
+verdict = "proportionate"
+note = "Rule applied: pin-a-default tests deleted; cell-defaults; design.md L775-782"
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **Placement and entry policies.** Each test that adopts a window or moves
+  one across an axis binds `*new-window-policy*` or `*entry-policy*`. The
+  `t/cell.lisp` helpers `split-wm` and `form-after-adopting` bind the policy
+  as `adopt-into` already does. So do the `t/commands.lisp` move tests that
+  RV-022 F-1 names.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-4"]
+how = "policies bound in PHASE-03 under the old names; renamed in PHASE-05"
+verdict = "proportionate"
+note = "Rule applied: policies; design.md L783-787"
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **Rule order.** The `cycle-rule` and `cycle-root-rule` tests bind `*rules*`.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "cycle tests bind *rules*"
+verdict = "proportionate"
+note = "Rule applied: rule order; design.md L788-788"
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **The edge-move floor (RV-029 F-1).** The `clamp-transfer` tests bind
+  `*minimum-share*` in one place, around the group. Their expected values are
+  computed from the bound floor, not written down from 1/20.
+  `clamp-transfer-follows-minimum-share` binds both floors it compares. The
+  edge-move properties in `t/properties.lisp` (`below-floor-p` and the defect
+  check that calls it) bind `*minimum-share*` once, around the property group,
+  in the same way.
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "floor bound in unit tests and properties"
+verdict = "proportionate"
+note = "Rule applied: edge-move floor; design.md L789-795"
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **The shipped root keymap (RV-029 F-3).** `*default-bindings*` and
+  `default-table-names-commands` (`t/commands.lisp`) are deleted. They are a
+  copy of the shipped keymap checked only against itself. The comment in
+  `t/bindings.lisp` that claims a check of the commands file is corrected:
+  no test reads the shipped keymap.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "copy and test deleted; comment fixed"
+verdict = "proportionate"
+note = "Rule applied: shipped root keymap; design.md L796-800"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- **`t/shutdown.lisp`.** The test binds its own key, `Super+F11`, so it does
+  not depend on the default. It changes the live `*root-keymap*`, so it wraps
+  that change in `with-saved-root-keymap`, and the change does not leak into
+  later tests.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "shutdown wrapped in with-saved-root-keymap"
+verdict = "proportionate"
+note = "Rule applied: t/shutdown.lisp; design.md L801-804"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- `with-saved-global`, `with-saved-values`, `with-saved-root-keymap` and
+  `with-saved-style` move from `t/headless.lisp` to `t/fixtures/globals`.
+  The hand-written copy in `t/cell.lisp` uses them. The copy in
+  `t/package.lisp` cannot: that file loads before the fixtures. It goes away
+  because `run-suite` stops setting `*style*`.
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-5"]
+how = "macros moved in PHASE-01; cell.lisp copy uses them and package.lisp copy goes in PHASE-03"
+verdict = "proportionate"
+note = "Style: macros move; design.md L818-822"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- `with-zero-style` (`t/fixtures/globals`) sets `*style*` to `(make-style)`
+  for its body, through `with-saved-values`. It sets a global value, not a
+  binding, because the WM thread reads only global values.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "with-zero-style"
+verdict = "proportionate"
+note = "Style: with-zero-style; design.md L823-825"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- Each test that reads the style without supplying one wraps its body in
+  `with-zero-style`. The integration session fixture (`with-session` in
+  `t/headless.lisp`) does the same for every session it starts. The fixture
+  supplies the style; the shipped default never does.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "wrapping and with-session"
+verdict = "proportionate"
+note = "Style: tests and with-session wrap; design.md L826-829"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- `run-suite` no longer sets `*style*`. The suites then run against the
+  shipped style, so any test that still depends on the zero style fails at
+  once. That makes the rule self-checking for the style.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "run-suite stops setting *style*"
+verdict = "proportionate"
+note = "Style: run-suite stops setting *style*; design.md L830-832"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+- The false comment in `t/cell.lisp` ("the one test that touches `*style*`")
+  goes.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "false comment removed"
+verdict = "proportionate"
+note = "Style: false comment; design.md L833-834"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+**Assumption, named.** With `with-session` supplying the style, most
+integration tests need no change. If removing the global set turns red more
+tests than the sweep can wrap in one phase, the phase stops and consults the
+user. It does not put the global set back.
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "stop-and-consult criterion"
+verdict = "proportionate"
+note = "Style: assumption and stop-and-consult; design.md L836-839"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+A search alone cannot prove that a test binds what it reads. The check runs
+the code instead. It repeats the method RV-022 F-1 used. For each variable in
+the table, the phase runs the unit suite and the integration suite once with
+that default changed to another legal value: for example `*entry-policy*`
+`:last`, `*rules*` reversed, `*minimum-share*` 1/10, `*resize-step*` 1/10,
+`*cancel-keys*` (F11), `*style*` the shipped `default-style` with a different
+gap, and the root keymap emptied. Every run must stay green. The driver script
+lives in the slice's state directory. It is evidence, not part of the shipped
+'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
+how = "every variable in the table, both suites; repeated with final names"
+verdict = "proportionate"
+note = "Checking the rule: default-perturbation runs; design.md L843-850 The list in the quote is examples; the criteria cover the whole table (lead ruling)."
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-07", heading = "Test independence" }
+quote = '''
+lives in the slice's state directory. It is evidence, not part of the shipped
+test suite.
+'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "driver under .doctrine/state/slice/007/"
+verdict = "proportionate"
+note = "Checking the rule: driver script location; design.md L850-851"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+**Target.** The run state is a test WM, built with `make-test-wm`, which
+changes in place. After each step, the runner records a *snapshot*: a value
+holding the tree, the primary seat's focus and the cell's hint. The properties
+read only snapshots, never the WM. A tree is an immutable value, so a snapshot
+can keep the tree struct itself.
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "snapshots of a test WM"
+needs = ["C-044"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = "Target: test WM and snapshots; design.md L870-874"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+(defstruct (snapshot (:constructor snapshot (tree focus hint)))
+  "What a property may observe of the run's WM after a step: the cell's TREE,
+the primary seat's FOCUS (a window or nil) and the cell's HINT (a hint or
+nil)."
+  (tree nil :read-only t)
+  (focus nil :read-only t)
+  (hint nil :read-only t))
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "snapshot struct"
+verdict = "proportionate"
+note = "Snapshot struct; design.md L894-900"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+The runner reads the hint through `cell-hint`, which stays a WM test hook (§
+Placement policies and the insertion hint). The runner function is
+`(run-steps tree edits)`. It returns a list of `(edit before after)`, as today.
+The first argument is now the root tree, not a run state.
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "run-steps (tree edits); hint via cell-hint"
+needs = ["C-048"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = "Runner reads hint via cell-hint; run-steps; design.md L903-906"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+| `(:focus :nth i)` | `focus-window` on `(current-seat wm)`, for the i-th window (modulo) of the tree. Nothing for an empty tree. |
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = ":focus step"
+verdict = "proportionate"
+note = "Steps: :focus; design.md L912-912"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+| `(:split side)` | `(run-command wm #'split side)`: the real command, which hints beside the current focus. Replaces `(:hint :nth i side)`. |
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = ":split step"
+verdict = "proportionate"
+note = "Steps: :split; design.md L913-913"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+| `(:adopt w policy)` | `adopt-window`, with `*new-window-policy*` bound to `policy` |
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = ":adopt step"
+needs = ["C-040"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = "Steps: :adopt; design.md L914-914"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+| `(:remove ws)` | `cell-remove-windows` on the current cell, then `forget-window` for each window, in that order (DEC-075) |
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = ":remove step (DEC-075)"
+verdict = "proportionate"
+note = "Steps: :remove; design.md L915-915"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+| `(:group …)` and every tree edit | `edit-tree` on the current cell, with the model edit as today (`group-windows`, `apply-edit`) |
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "group and tree edits via edit-tree"
+verdict = "proportionate"
+note = "Steps: :group and tree edits; design.md L916-916"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+`(:remove ws)` repeats `reap-closed-windows`'s order: first the tree (with the
+stale plan and any hint on a removed window), then each seat forgets each
+window. Reap destroys each window's proxies between those two steps. The test
+WM has no proxies, so the runner skips the destroy and keeps the order. Both
+functions are already WM test hooks. `src/wm/wm.lisp` does not change, and no
+`forget-windows` is extracted (DEC-075 supersedes that clause of DEC-071).
+'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "reap order kept; wm.lisp unchanged (VA-1)"
+verdict = "proportionate"
+note = "Steps: :remove order (DEC-075); design.md L918-923"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+The sequence generator (`random-edits`) draws a hinted case in place of the
+two it draws today:
+
+- case 0: `(:focus :nth i) (:split side) (:adopt …)`. The hint is on the focus,
+  so the adopt honours it.
+- case 1: `(:focus :nth i) (:split side) (:focus :nth j) (:adopt …)`. The hint is on a
+  window that may no longer have the focus. If it does not, the hint lapses at
+  the adopt.
+'''
+satisfied_by = ["PHASE-10/EX-3"]
+how = "case 0 and case 1"
+verdict = "proportionate"
+note = "Generators: hinted cases; design.md L927-934"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+`random-edit`'s `:hint` kind becomes `:split side`, and its `:move` kind
+passes `:entry-policy`. `unfocused-hint-is-ignored` and its generator
+`gen-unfocused-hint` are deleted (RV-022 F-8). Case 1 now reaches the
+unfocused path through the real adopt, and the `policy-position` examples in
+`t/tree.lisp` cover the decision.
+'''
+satisfied_by = ["PHASE-10/EX-3", "PHASE-05/EX-4"]
+how = ":split kind and deletions in PHASE-10; :entry-policy in PHASE-05"
+verdict = "proportionate"
+note = "Generators: :split, :entry-policy, deletions; design.md L936-940"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+Where the old imitation and the real code disagree, the oracles follow the
+real code (DEC-071). After an adopt, the focus is the adopted window. After a
+remove that takes the focused window, the focus is the next window in the
+seat's history. The rewritten property
+`run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves` states both.
+'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "oracles follow the real code"
+verdict = "proportionate"
+note = "Oracles follow the real code; design.md L944-948"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+The coverage guards stay: `move-generator-includes-steps-enters-and-climbs`
+and the path-coverage assertions of
+`group-and-hint-generators-reach-their-paths`. The hint path classifier reads
+the target of `(snapshot-hint before)`, nil when there is no hint, and
+`(snapshot-focus before)`. A new
+guard asserts that the generators reach both hint paths: an adopt that honours
+a hint (`:beside`) and an adopt where the hint lapses (`:unfocused`).
+'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "guards kept; classifier; new hint-path guard"
+verdict = "proportionate"
+note = "Oracles: coverage guards, new hint-path guard; design.md L950-956"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+`ignore-errors` around `evaluate` is removed from both properties (RV-022
+F-9). An evaluation error now fails the trial and shows its input.
+'''
+satisfied_by = ["PHASE-10/EX-6"]
+how = "no ignore-errors"
+verdict = "proportionate"
+note = "Oracles: ignore-errors removed; design.md L958-959"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-08", heading = "Properties drive the real WM" }
+quote = '''
+**Halt rule.** Pointing the properties at the real WM may show other
+differences. A property can fail because the real code does something the
+property did not expect, beyond the two differences named above. Then the
+phase stops and asks the user. It does not change the WM or loosen the
+property inside this slice (scope, Risks).
+'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "halt criterion"
+verdict = "proportionate"
+note = "Halt rule; design.md L961-965"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+The existing suites are the behaviour-preservation gate. A test changes only
+where a finding targets it or a rename reaches it.
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6"]
+how = "existing suites gate every phase; tests change only where targeted"
+verdict = "proportionate"
+note = "Verification: existing suites are the gate; design.md L970-971"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The unit suite (`orrery/tests`) and the integration suite
+  (`orrery/integration`) are green.
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6"]
+how = "just test and just integration in every gate"
+verdict = "proportionate"
+note = "Gates after every phase: suites green; design.md L975-976"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The build has zero compiler warnings in all three systems (POL-001). The
+  layer check passes (`scripts/lint.lisp`).
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6"]
+how = "just lint, zero warnings and layer check, in every gate"
+verdict = "proportionate"
+note = "Gates after every phase: zero warnings, layer check; design.md L977-978"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- `facade-exports-public-api` passes against the edited `*facade-exports*`.
+  The facade changes are the two policy names and `rule-traits-reserve`.
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6", "PHASE-05/EX-4", "PHASE-08/EX-4"]
+how = "facade test every phase; the policy names and rule-traits-reserve"
+verdict = "proportionate"
+note = "Gates after every phase: facade-exports-public-api; design.md L979-980"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- This search for the old names finds nothing. It matches whole symbols, not
+  substrings:
+
+  ```
+  grep -rnE '(^|[^-a-z*])(\*entry-position\*|:entry-position|\*new-window-position\*|side-order|move-window|placed-ring-strips|placed-tab-bars|step-run|run-state)([^-a-z*]|$)' src t
+  ```
+
+  Today it hits only those old names. It does not hit `remove-window`,
+  `tree-remove-windows`, `cell-remove-windows`, `side-ordered`, or
+  `t/chrome-headless.lisp`'s local helper `entry-position`, none of which is
+  renamed. `entry-anchor`'s keyword parameter `entry-position` becomes
+  `entry-policy`, so the `:entry-position` keyword goes from every caller.
+'''
+satisfied_by = ["PHASE-11/EX-1", "PHASE-05/EX-6"]
+how = "full search at slice end; partial after PHASE-05"
+verdict = "proportionate"
+note = "Gates at end: old-name grep; design.md L984-995"
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The default-perturbation runs (§ Test independence) are all green.
+'''
+satisfied_by = ["PHASE-11/EX-3", "PHASE-03/EX-7"]
+how = "perturbation runs after PHASE-03 and with final names"
+verdict = "proportionate"
+note = "Gates at end: perturbation runs; design.md L996-996"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- No file under `t/` defines a function, macro or variable that another file
+  uses, except `t/fixtures/`, `t/tree-literal.lisp` and `t/named-trees.lisp`.
+  For the integration files only, `t/headless.lisp` is support code too. The
+  check loads each unit test file alone after the fixtures, and each
+  integration file alone after the fixtures and `t/headless.lisp`. That finds
+  any helper still reached by load order.
+'''
+satisfied_by = ["PHASE-02/EX-10", "PHASE-11/EX-2"]
+how = "isolation after PHASE-02 and at slice end"
+verdict = "proportionate"
+note = "Gates at end: no cross-file helpers; design.md L997-1002"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- Each new helper's branches are reached by an existing test: `fresh-child`,
+  `insert-at`, `insert-beside` (both arms), `enter-container`, `vacate`,
+  `recent-child`, `focused-window`, and the chrome key readers. The check is a
+  mutation probe: break each arm and see a test fail. As in earlier slices,
+  this is agent-verified evidence, not a shipped test.
+'''
+satisfied_by = ["PHASE-11/EX-4"]
+how = "mutation probe (agent evidence)"
+verdict = "proportionate"
+note = "Gates at end: mutation probe of new helper branches; design.md L1003-1007"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- `desired-chrome-is-the-strips-then-the-bars`: a literal ordered key list.
+'''
+satisfied_by = ["PHASE-09/EX-4"]
+how = "key test, PHASE-09"
+verdict = "proportionate"
+note = "Key test cases; design.md L1013-1013"
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- `run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves`: on the
+  test WM, with the real focus fallback.
+'''
+satisfied_by = ["PHASE-10/EX-4"]
+how = "key test, PHASE-10"
+verdict = "proportionate"
+note = "Key test cases; design.md L1014-1015"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The new hint-path guard, in `group-and-hint-generators-reach-their-paths`:
+  both hint paths are reached.
+'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "key test, PHASE-10"
+verdict = "proportionate"
+note = "Key test cases; design.md L1016-1017"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The `policy-position` hint tests: values built with `hint`, including
+  `(hint nil :bottom)` with nothing focused, which must still be ignored.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "key test, PHASE-07"
+verdict = "proportionate"
+note = "Key test cases; design.md L1018-1019"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- `tab-labels-name-windows-and-the-active-descendant-of-containers`: read
+  through `tab-texts`.
+'''
+satisfied_by = ["PHASE-09/EX-5"]
+how = "key test, PHASE-09"
+verdict = "proportionate"
+note = "Key test cases; design.md L1020-1021"
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- `cell-defaults` in `t/cell.lisp`: with `*rules*` bound to a literal list
+  whose first rule is not `master-stack`, a new cell's root takes that rule.
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "key test, PHASE-03"
+verdict = "proportionate"
+note = "Key test cases; design.md L1022-1023"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+- The `clamp-transfer` tests and the edge-move properties in
+  `t/properties.lisp`: each binds `*minimum-share*` once around its group and
+  derives its expectations from the bound floor.
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "key tests, PHASE-03"
+verdict = "proportionate"
+note = "Key test cases; design.md L1024-1026"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+Every finding and rider maps to its change. The audit checks each row.
+
+'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "coverage walk prepares the audit"
+verdict = "deferred"
+note = "Coverage: audit checks each row; design.md L1030-1031 Deferred: /audit is the authoritative check."
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+Only one item is waived: the tab-bar-style part of RV-029 F-5 (DEC-082). RV-029 F-12 went to CHR-014 and is out of scope.
+'''
+satisfied_by = ["PHASE-11/EX-5", "PHASE-02/EX-3"]
+how = "waiver recorded; F-12 not planned"
+verdict = "proportionate"
+note = "Coverage: one waiver, F-12 out of scope; design.md L1064-1064"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-09", heading = "Verification" }
+quote = '''
+These records name code this slice renames or moves. They are updated at
+reconcile through a REV, not edited here: SPEC-002 (Structure, Tree edits,
+Verification, Terms), DEC-024, DEC-025 (hint mechanism wording), DEC-027 (an
+amendment note for the new home), DEC-031 (a note that the properties use the
+test WM), DEC-042 (key readers) and DEC-047.
+'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "no phase edits these records"
+verdict = "deferred"
+note = "Reconcile, not this slice; design.md L1068-1072 Deferred: REV at /reconcile."
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-10", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | `model`: add `side` after `rule` and `neighbour` after `plan`. `orrery/tests`: order `package`, `tree-literal`, `named-trees`, then the `fixtures` module (replacing `fixtures`), then the test files; add `neighbour` after `direction` |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "asd edits in PHASE-01 and PHASE-04"
+verdict = "proportionate"
+note = "Code impact: orrery.asd; design.md L1082-1082"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-10", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | model: a "sides" group; `hint`, `hint-target`, `hint-side`; the chrome key readers; drop `ring-strips`, `tab-bars`, `tab-label` and `resolve-position`; add `bar-tab-steps` to the test hooks. wm: `*new-window-policy*`; `cell-hint` to the test hooks. commands and facade: `*entry-policy*`, `*new-window-policy*`, `rule-traits-reserve`. Facade docstring: the fresh-image line |
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-07/EX-3", "PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-09/EX-4", "PHASE-02/EX-9", "PHASE-05/EX-4", "PHASE-08/EX-4"]
+how = "each export change in the phase that makes it"
+verdict = "proportionate"
+note = "Code impact: src/packages.lisp; design.md L1083-1083"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-10", heading = "Code impact" }
+quote = '''
+| `t/package.lisp` | `run-suite` stops setting `*style*` |
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "run-suite stops setting *style*"
+verdict = "proportionate"
+note = "Code impact: t/package.lisp; design.md L1098-1098"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Scope & Objectives" }
+quote = '''
+Order: theme 3 follows theme 2, so the property tests use the shared fixtures.
+Phases run serially; they share files.
+'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "properties after the fixtures; phases serial"
+needs = ["C-066"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = "Scope & Objectives: order; slice-007.md L62-63"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Risks and assumptions" }
+quote = '''
+- **Theme 3 may find real divergence.** F-2 says `step-run` diverges from the
+  real adopt/hint/remove code. Pointing the properties at the real WM may expose
+  a WM bug or a wrong property. Either is a behaviour question: halt and ask
+  the user; do not "fix" either side inside this slice.
+'''
+satisfied_by = ["PHASE-10/EX-7"]
+how = "halt rule"
+verdict = "proportionate"
+note = "Risks and assumptions: theme 3 may find real divergence; slice-007.md L92-95"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Risks and assumptions" }
+quote = '''
+- **Naming is a design decision.** F-5's names, the side-vocabulary names and
+  `move-window`'s new name are settled in `/design` with the user, not chosen
+  by a worker.
+'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "names come from the design; workers choose none"
+verdict = "proportionate"
+note = "Risks and assumptions: naming is a design decision; slice-007.md L96-98"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Verification and closure" }
+quote = '''
+- Every RV-022 finding, RV-029 F-1..F-11, and each rider's ask is addressed or explicitly waived
+'''
+satisfied_by = ["PHASE-11/EX-5"]
+how = "coverage walk; audit maps each"
+verdict = "deferred"
+note = "Verification and closure; slice-007.md L123-123 Deferred: /audit maps each finding."
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Verification and closure" }
+quote = '''
+- Full suite green, unchanged in behaviour; zero warnings.
+- A grep for reads of shipped defaults in `t/` finds none outside tests that
+  bind them.
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-11", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-05/EX-7", "PHASE-06/EX-5", "PHASE-07/EX-5", "PHASE-08/EX-5", "PHASE-09/EX-6", "PHASE-10/EX-8", "PHASE-11/EX-6", "PHASE-03/EX-7", "PHASE-11/EX-3"]
+how = "suites and lint every phase; the design replaces the grep with perturbation runs"
+verdict = "proportionate"
+note = "Verification and closure; slice-007.md L125-127 The scope's grep is realised by the design's perturbation runs (§ Test independence → Checking the rule)."
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { document = "slice-007.md", heading = "Verification and closure" }
+quote = '''
+- CHR-012, IMP-036, CHR-006, CHR-010 resolved at close.
+'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-11/EX-5"]
+how = "resolutions recorded at close"
+verdict = "deferred"
+note = "Verification and closure: close; slice-007.md L128-128 Deferred: /close resolves the backlog items."
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-10"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-8", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-11"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-6", "PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-7", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-6", "PHASE-05/EX-1", "PHASE-05/EX-3", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-3", "PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-4", "PHASE-09/EX-5"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-10/VA-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-6"]
+
+[[proof]]
+criterion = "PHASE-10/VA-2"
+proves = ["PHASE-10/EX-4", "PHASE-10/EX-7"]
+
+[[proof]]
+criterion = "PHASE-10/VA-3"
+proves = ["PHASE-10/EX-8"]
+
+[[proof]]
+criterion = "PHASE-10/VT-1"
+proves = ["PHASE-10/EX-1", "PHASE-10/EX-2", "PHASE-10/EX-5"]
+
+[[proof]]
+criterion = "PHASE-11/VA-1"
+proves = ["PHASE-11/EX-1"]
+
+[[proof]]
+criterion = "PHASE-11/VA-2"
+proves = ["PHASE-11/EX-2"]
+
+[[proof]]
+criterion = "PHASE-11/VA-3"
+proves = ["PHASE-11/EX-3", "PHASE-11/EX-4"]
+
+[[proof]]
+criterion = "PHASE-11/VA-4"
+proves = ["PHASE-11/EX-5"]
+
+[[proof]]
+criterion = "PHASE-11/VA-5"
+proves = ["PHASE-11/EX-6"]

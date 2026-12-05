@@ -33,6 +33,7 @@ fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c
 - a concurrent session (SL-008) shares the jj working copy: commit by explicit path
 
 ### Open
+- Design erratum (reconcile): design § Test fixtures' table lists only `with-saved-values` and `with-zero-style` under `globals`; the § Test independence prose (design.md L818-819) moves all four save macros (`with-saved-global`, `with-saved-values`, `with-saved-root-keymap`, `with-saved-style`). The plan follows the prose (PHASE-01/EX-2).
 - sufficiency-accepted not yet given by the user (design run gate to drafting)
 - DEC-068 amends DEC-027's home — note on DEC-027 at reconcile
 - governance text naming renamed code (SPEC-002, DEC-024/025/031/042/047) — REV at reconcile

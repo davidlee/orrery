@@ -1,0 +1,318 @@
+# Implementation plan for SL-007 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-007"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Array order is execution order. Ids are immutable; criteria ids are local to
+# their phase. Cross-phase references are phase-qualified (PHASE-03/EX-2).
+# "The design" is .doctrine/slice/007/design.md (locked at run rev 44); § names
+# its sections. commitment-ledger.toml links each design commitment to these
+# exits.
+#
+# Gates, every phase (design § Verification → Gates, after every phase):
+# just test (unit), just lint (zero warnings, style warnings included, plus the
+# layer check; POL-001), just integration (headless river), and
+# facade-exports-public-api. A phase that cannot end with all four green stops
+# and consults; it does not land red. Every test a phase writes or rewrites
+# binds the config it reads (design § Test independence): no phase adds a
+# dependency on a shipped default.
+#
+# The working copy is shared with SL-008 and holds the user's uncommitted
+# resize-mode edits in src/commands/commands.lisp. No phase edits those hunks.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Fixtures module: moves only"
+objective = "Turn t/fixtures.lisp into the t/fixtures/ module and move every cross-file test helper into it, bodies unchanged, with the new load order package → tree-literal → named-trees → fixtures/ → test files (design § Test fixtures → The t/fixtures/ module; DEC-072). No helper is merged, renamed or changed; no test body changes."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-007 design locked (run rev 44); RV-030 concluded with no findings. just test, just lint and just integration pass on the current tree, the user's uncommitted resize-mode edits in src/commands/commands.lisp included (baseline 2026-12-05: just gate green, 3249 unit checks)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "orrery.asd, system orrery/tests: components in the order package, tree-literal, named-trees, then a serial module fixtures/ with files globals, sides, wm, styles, plans, keymaps, requests, rules, answers, then the test files. t/fixtures.lisp no longer exists. orrery/integration still depends on orrery/tests, so its files see the fixtures." },
+  { id = "EX-2", text = "Each helper sits in the fixtures file design § Test fixtures' table names, moved with its body unchanged: globals — with-saved-global, with-saved-values, with-saved-root-keymap, with-saved-style (from t/headless.lisp); sides — *sides* (from t/direction.lisp); wm — make-test-wm, run-command, run-command-as, make-focused-seat, focus-in-order, sized-output, cell-form, fresh-visible-p, warnings-from; styles — test-style, ringed-style (t/plan.lisp), barred-style (t/chrome.lisp), *test-font* (t/paint.lisp); plans — evaluated-plan, *wide-area* (t/plan.lisp), reported-sizes, visible-chrome (t/chrome.lisp); keymaps — lookup, keymap-options, test-keymap, test-cancel-keys, with-entered-keymap and its test keymaps, *super* (t/mode.lisp); requests — requests-sent, signal-due-p, kinds and the request tables; rules — *share-axes* (t/rules.lisp); answers — answer-data (t/direction.lisp). child-items moves into t/tree-literal.lisp. A helper with one user and nothing shared stays where it is." },
+  { id = "EX-3", text = "No test body changes in this phase: the diff under t/ outside t/fixtures/ and t/tree-literal.lisp only deletes moved definitions. The test count of just test equals the baseline's." },
+  { id = "EX-4", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the WM fixtures moved into t/fixtures/wm.lisp", test_file = "t/fixtures/wm.lisp", keywords = ["(defun make-test-wm", "(defun run-command", "(defun run-command-as", "(defun cell-form", "(defun warnings-from"], waived = false },
+  { id = "VT-2", expects = "the save macros moved into t/fixtures/globals.lisp", test_file = "t/fixtures/globals.lisp", keywords = ["(defmacro with-saved-global", "(defmacro with-saved-values", "(defmacro with-saved-root-keymap", "(defmacro with-saved-style"], waived = false },
+  { id = "VT-3", expects = "orrery.asd loads tree-literal and named-trees before the fixtures module", test_file = "orrery.asd", keywords = [":module \"fixtures\"", "\"globals\"", "\"sides\"", "\"answers\""], waived = false },
+  { id = "VA-1", text = "Agent diffs t/ against the phase's base: every hunk outside t/fixtures/ and t/tree-literal.lisp is a deleted definition that reappears verbatim in the fixtures; the just test check count equals the baseline's." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "One helper per idea; shape-pinning tests dropped"
+objective = "Merge the parallel test helpers into one each, use *sides* for every inline four-side list, and delete the tests that pin shape rather than behaviour (design § Test fixtures → One helper per idea, Tests that pin shape, not behaviour; RV-022 F-6, F-7, F-15; RV-029 F-5, F-6 except its chrome items; DEC-076, DEC-082). End with every helper reached only through the fixtures."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete: the t/fixtures/ module loads after tree-literal and named-trees (PHASE-01/EX-1), and the moved helpers live there (PHASE-01/EX-2)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Cancel keys: cancel-keys-fixture (t/keymap.lisp) is deleted; its tests take test-cancel-keys (F12, Ctrl+F12) and their expected keys change to match." },
+  { id = "EX-2", text = "Switcher: one fixture, with-test-switcher, in t/fixtures/keymaps. It takes the root keymap and the switcher keymap, defaulting to (test-keymap) and an empty keymap with :exit (:release \"Super\"); it sets *root-keymap*, *switcher-keymap* and *cancel-keys* (to (test-cancel-keys)) through with-saved-values, not let. t/seat.lisp's tests and t/modes.lisp's headless switcher tests both use it; the t/modes.lisp caller wraps it in (with-entered-keymap ('enter-test-switcher '*switcher-keymap*) …) and passes (test-keymap \"Super+Tab\" 'enter-test-switcher) and *test-switcher-keymap*. enter-test-switcher, its mark and *test-switcher-keymap* stay in t/modes.lisp. with-switcher-test-mode is deleted. The cancel-key assertions in t/seat.lisp and t/modes.lisp are unchanged." },
+  { id = "EX-3", text = "Tab-bar styles stay two (DEC-082): barred-style is in t/fixtures/styles; chrome-test-style stays in t/chrome-headless.lisp under its name, and its docstring gains one line saying it shares only the bar height with barred-style. ringed-style stays." },
+  { id = "EX-4", text = "Rule lists: t/fixtures/rules holds *built-in-rules*, all five built-in rules, and (rules-without-reserve) = (remove-if #'rule-reserve *built-in-rules*). The property generators that drew from share-h, share-v, master-stack and overlay draw from (rules-without-reserve); the tab-switch properties draw from *built-in-rules*. *tabbed-rules* and *rules-without-reserve* are deleted." },
+  { id = "EX-5", text = "Request tables: *layer-requests* (t/layer-shell.lisp) is built from rows of the shared tables in t/fixtures/requests; no request row is written twice." },
+  { id = "EX-6", text = "The Super bit: the literal 64 in t/seat.lisp and t/session.lisp becomes *super*, defined once in t/fixtures/keymaps." },
+  { id = "EX-7", text = "Handler answers: t/fixtures/answers holds (handler-answer handler form window &rest arguments), returning the answer and the container (window nil leaves the child out, for :entry), and answer-data. direction-answer (t/direction.lisp) and handler-result (t/rules.lisp) are calls to handler-answer; the :same / tree-literal reading of a move-edge answer is a local reader in t/rules.lisp." },
+  { id = "EX-8", text = "The inline four-side lists in t/rules.lisp, t/properties.lisp (random-side, random-edit) and t/direction.lisp are *sides*." },
+  { id = "EX-9", text = "Deleted tests and assertions: in t/rules.lisp rule-handler-of-an-untraited-rule-is-the-default-for-every-question, rule-handler-of-master-stack-is-master-stack-move-edge, rule-handler-of-overlay-is-the-default, rule-traits-direction-slots-default-to-nil-and-are-read-back, the move-edge slot assertion in master-stack-traits-have-no-axis-are-transparent-and-have-its-own-move, rule-traits-reserve-has-no-writer, and in tabbed-traits-are-overlays-plus-the-reserve the six accessor comparisons and the repeated overlay-null-reserve check; in t/direction.lisp master-stack-names-its-direction-handlers and tree-move-has-sixteen-worked-cases; in t/tree.lisp resolve-position-sends-an-absent-{before,after,beside}-*-last. rule-handler-answers-an-override-for-its-question-only and rule-handler-of-an-unknown-question-signals stay; axis and transparency assertions stay. resolve-position leaves orrery.model's test-hooks export." },
+  { id = "EX-10", text = "File isolation: no file under t/ defines a function, macro or variable another file uses, except t/fixtures/, t/tree-literal.lisp and t/named-trees.lisp, and, for the integration files only, t/headless.lisp." },
+  { id = "EX-11", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "one switcher fixture taking both keymaps and setting the three globals through with-saved-values; the shared super bit; the cancel keys", test_file = "t/fixtures/keymaps.lisp", keywords = ["with-test-switcher", "with-saved-values", "*switcher-keymap*", "*cancel-keys*", "(test-cancel-keys)", "*super*", ":release \"Super\""], waived = false },
+  { id = "VT-2", expects = "one handler-answer helper and answer-data", test_file = "t/fixtures/answers.lisp", keywords = ["(defun handler-answer", "(defun answer-data"], waived = false },
+  { id = "VT-3", expects = "all five built-ins and the reserve-free subset derived from them", test_file = "t/fixtures/rules.lisp", keywords = ["*built-in-rules*", "rules-without-reserve", "rule-reserve", "tabbed", "*share-axes*"], waived = false },
+  { id = "VT-4", expects = "the headless chrome style stays, documented as sharing only the bar height (DEC-082)", test_file = "t/chrome-headless.lisp", keywords = ["chrome-test-style", "barred-style"], waived = false },
+  { id = "VA-1", text = "Isolation check (EX-10): the agent loads each unit test file alone after package, tree-literal, named-trees and the fixtures, and each integration file alone after those and t/headless.lisp, in a fresh image, and records every undefined-function or free-variable warning; none may remain." },
+  { id = "VA-2", text = "Agent greps t/ for the deleted names (cancel-keys-fixture, with-switcher-test-mode, *tabbed-rules*, *rules-without-reserve*, the EX-9 test names, resolve-position) and for the literal 64 as a modifier bit, and finds none; reads the EX-9 deletions against design § Test fixtures' list." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Test independence"
+objective = "Make every test supply the shipped config it reads, delete the tests that pin defaults, and stop run-suite setting the zero style, so the suites pass whatever the shipped defaults are (design § Test independence; IMP-036; RV-022 F-1; RV-029 F-1, F-2, F-3; DEC-048)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: the save macros are in t/fixtures/globals (PHASE-01/EX-2) and every helper is reached through the fixtures (PHASE-02/EX-10)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Default-pinning tests deleted: entry-position-defaults-to-after-recent and resize-step-defaults-to-a-twentieth (t/commands.lisp), minimum-share-defaults-to-one-twentieth (t/rules.lisp). cell-defaults (t/cell.lisp) loses its *rules* and *new-window-position* assertions, binds *rules* to a literal list whose first rule is not master-stack, and asserts that a new cell's root takes that rule in place of (is-tree '(master-stack ()) …); its plan assertions stay." },
+  { id = "EX-2", text = "Each test that adopts a window or moves one across an axis binds *new-window-position* or *entry-position*: split-wm and form-after-adopting (t/cell.lisp) bind the policy as adopt-into does, and so do the t/commands.lisp move tests RV-022 F-1 names. The cycle-rule and cycle-root-rule tests bind *rules*." },
+  { id = "EX-3", text = "The edge-move floor (RV-029 F-1): the clamp-transfer tests (t/rules.lisp) bind *minimum-share* once around the group and compute their expected values from the bound floor; clamp-transfer-follows-minimum-share binds both floors it compares. The edge-move properties in t/properties.lisp (below-floor-p and the defect check that calls it) bind *minimum-share* once around the property group." },
+  { id = "EX-4", text = "The shipped root keymap (RV-029 F-3): *default-bindings* and default-table-names-commands (t/commands.lisp) are deleted; the t/bindings.lisp comment that claims a check of the commands file is corrected (no test reads the shipped keymap). t/shutdown.lisp's Super+F11 test wraps its change to the live *root-keymap* in with-saved-root-keymap." },
+  { id = "EX-5", text = "The style (RV-029 F-2): with-zero-style (t/fixtures/globals) sets *style* to (make-style) for its body through with-saved-values (a global value, not a binding). Each test that reads the style without supplying one wraps its body in it; with-session (t/headless.lisp) does the same for every session it starts. run-suite (t/package.lisp) no longer sets *style*, so t/package.lisp's hand-written save goes. t/cell.lisp's hand-written save uses the fixture macros, and its false comment ('the one test that touches *style*') goes. The justfile's style-independence comment no longer says run-suite replaces *style*." },
+  { id = "EX-6", text = "Stop-and-consult (design § Test independence → Assumption, named): if removing run-suite's global set turns red more tests than this phase can wrap, the phase stops and consults the user before going on; it does not put the global set back." },
+  { id = "EX-7", text = "Default-perturbation runs (design § Test independence → Checking the rule): for every variable in the design's defaults table — *rules*, *new-window-position* (*new-window-policy* after PHASE-05), *style* and default-style, *entry-position* (*entry-policy*), *resize-step*, *minimum-share*, *cancel-keys*, the bindings of *root-keymap*, *switcher-keymap*, *passthrough-keymap* and every other keymap the commands file defines — both suites run once with that default changed to another legal value (for example a policy :last, *rules* reversed, a floor or step of 1/10, *cancel-keys* (F11), default-style with a different gap, a keymap emptied), and every run stays green. The table, not the examples, sets the coverage. The driver script lives under .doctrine/state/slice/007/ and is not part of the shipped suite." },
+  { id = "EX-8", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "cell-defaults binds *rules* to a list led by a rule other than master-stack and asserts the root takes it", test_file = "t/cell.lisp", keywords = ["(test cell-defaults", "*rules*", "with-zero-style"], waived = false },
+  { id = "VT-2", expects = "the clamp-transfer tests bind the floor and derive their expectations", test_file = "t/rules.lisp", keywords = ["*minimum-share*", "clamp-transfer-follows-minimum-share"], waived = false },
+  { id = "VT-3", expects = "with-zero-style is a fixture that saves and sets *style*", test_file = "t/fixtures/globals.lisp", keywords = ["(defmacro with-zero-style", "*style*", "(make-style)"], waived = false },
+  { id = "VT-4", expects = "the integration session supplies the zero style", test_file = "t/headless.lisp", keywords = ["with-zero-style", "(defmacro with-session"], waived = false },
+  { id = "VA-1", text = "Agent confirms t/package.lisp's run-suite no longer sets *style*; t/commands.lisp has no *default-bindings*, default-table-names-commands, entry-position-defaults-to-after-recent or resize-step-defaults-to-a-twentieth; t/rules.lisp has no minimum-share-defaults-to-one-twentieth; t/properties.lisp binds *minimum-share* around the edge-move properties." },
+  { id = "VA-2", text = "Agent runs the EX-7 perturbation driver (one run per variable, both suites) and records each run's result in the slice notes; every run green." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just lint, just integration and just style-independence and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Model module moves"
+objective = "Move code into its one-concept home with every body and name unchanged: the side vocabulary into src/model/side.lisp, directional focus into src/model/neighbour.lisp with its tests in t/neighbour.lisp, and one recent-child for entry-anchor and active-child (design § Model module shape; DEC-066, DEC-068, DEC-076, DEC-065's CHR-006 clause). No renames: side-order keeps its name until PHASE-05."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete: the suites pass under every perturbed default (PHASE-03/EX-7), so a red run in this phase is a move defect." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/side.lisp (new; orrery.asd loads it right after rule): axis-step (from rule.lisp), side-order (from direction.lisp; renamed in PHASE-05), side-rule and side-ordered (from tree.lisp), bodies unchanged. *sides* is not defined in src/. src/packages.lisp: axis-step leaves the 'rule form' group, side-rule and side-ordered leave the 'tree' group, all three in a new 'sides' group of orrery.model; the set of exported symbols does not change." },
+  { id = "EX-2", text = "src/model/neighbour.lisp (new; orrery.asd loads it right after plan): side-span, doubled-centre, beyond-p, strict-p, centre-distance-squared, nearest-window and plan-neighbour, bodies unchanged and in that order. direction.lisp keeps its name, holds only the tree moves, and its header comment loses the directional-focus sentence." },
+  { id = "EX-3", text = "t/neighbour.lisp (new; orrery/tests loads it after direction): the whole directional-focus suite from t/direction.lisp — the figure plan literal, side-span-is-the-extent-along-the-side-signed-towards-it and every plan-neighbour test, unchanged. The plan-neighbour property stays in t/properties.lisp." },
+  { id = "EX-4", text = "src/model/plan.lisp: (recent-child children history), internal, holds the expression active-child and entry-anchor's :after-recent branch both had; active-child is (recent-child (container-children container) history) and entry-anchor's :after-recent branch is (recent-child children history). The active child stays derived, never stored (ADR-004)." },
+  { id = "EX-5", text = "No test changes except the moved directional-focus suite. just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the side vocabulary lives in side.lisp", test_file = "src/model/side.lisp", keywords = ["(defun axis-step", "(defun side-order", "(defun side-rule", "(defun side-ordered"], waived = false },
+  { id = "VT-2", expects = "directional focus lives in neighbour.lisp", test_file = "src/model/neighbour.lisp", keywords = ["(defun side-span", "(defun doubled-centre", "(defun beyond-p", "(defun strict-p", "(defun centre-distance-squared", "(defun nearest-window", "(defun plan-neighbour"], waived = false },
+  { id = "VT-3", expects = "the directional-focus tests moved to t/neighbour.lisp", test_file = "t/neighbour.lisp", keywords = ["directional-focus", "side-span-is-the-extent-along-the-side-signed-towards-it", "plan-neighbour-tie-goes-to-the-earlier-entry"], waived = false },
+  { id = "VT-4", expects = "one recent-child that active-child calls", test_file = "src/model/plan.lisp", keywords = ["(defun recent-child (children history)", "(recent-child (container-children container) history)"], waived = false },
+  { id = "VA-1", text = "Agent diffs each moved function against its old body (whitespace aside) and confirms equality; confirms the exported-symbol set of orrery.model is unchanged (sorted external-symbol list before and after); confirms entry-anchor's :after-recent branch calls recent-child." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Names"
+objective = "Apply the decided names, renames only: tree / container position parameters (DEC-063), group-children's child-struct names (DEC-078), reorder-window (inq-7), side-direction (DEC-066), and the placement policies *entry-policy*, *new-window-policy* and :entry-policy (DEC-065), with every site, export and test in one change and no alias (design § Tree-edit naming and decomposition → Names; § Placement policies and the insertion hint → Policy names)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete: side-order lives in src/model/side.lisp (PHASE-04/EX-1) and the bodies are in their final files." },
+  { id = "EN-2", text = "src/commands/commands.lisp holds the user's uncommitted resize-mode edits. Before this phase edits the file, the orchestrator asks the user whether those edits are committed or set aside, so the phase's commit carries only its own hunks." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Parameter and local renames (DEC-063, DEC-078): place-child's position → container-position and its destructured anchor → sibling; move-child's position → container-position; toward's anchor → child; resolve-position's and tree-insert's position → tree-position; group-children's anchor → anchor-child, members → member-children, lambda entry → member-child, final-loop entry → candidate; adopt-window's local position → tree-position. Docstrings use the PRD-002 terms tree position and container position. policy-position, swap-position, resolve-position and entry-anchor keep their names." },
+  { id = "EX-2", text = "move-window becomes reorder-window, internal, with parameter container-position-fn; tree-swap and tree-promote call it." },
+  { id = "EX-3", text = "side-order becomes side-direction, internal; its docstring says it answers in toward's vocabulary (:next / :previous); default-step calls it." },
+  { id = "EX-4", text = "Policy names (DEC-065), values unchanged, no alias: *entry-position* → *entry-policy* (src/commands/commands.lisp), *new-window-position* → *new-window-policy* (src/wm/cell.lisp), handler input :entry-position → :entry-policy. Every site changes: entry-anchor's keyword parameter, move's call, tree-move's docstring, adopt-window, the export lists of orrery.commands, orrery.wm and the facade in src/packages.lisp, *facade-exports* in t/layers.lisp, every :entry-position in t/direction.lisp, random-edit's :move and apply-move in t/properties.lisp, and the bindings PHASE-03 added in t/cell.lisp and t/commands.lisp." },
+  { id = "EX-5", text = "The direction-handler header comment in direction.lisp says that step and beside answer a container position or nil and that entry always answers a container position." },
+  { id = "EX-6", text = "The whole-symbol search for this phase's old names, grep -rnE '(^|[^-a-z*])(\\*entry-position\\*|:entry-position|\\*new-window-position\\*|side-order|move-window)([^-a-z*]|$)' src t, finds nothing. The existing :last entry tests pass (the guard against a missed :entry-position site)." },
+  { id = "EX-7", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the facade's curated list carries the policy names", test_file = "t/layers.lisp", keywords = ["*entry-policy*", "*new-window-policy*"], waived = false },
+  { id = "VT-2", expects = "tree.lisp's renamed parameters and reorder-window", test_file = "src/model/tree.lisp", keywords = ["(defun reorder-window (tree window container-position-fn)", "anchor-child", "member-children", "member-child", "candidate", "(defun tree-insert (tree window tree-position)", "container-position"], waived = false },
+  { id = "VT-3", expects = "the :entry-policy handler input in the direction tests", test_file = "t/direction.lisp", keywords = [":entry-policy :last"], waived = false },
+  { id = "VA-1", text = "Agent runs the EX-6 grep and records its empty output; diffs the phase and confirms every hunk is a rename (identifier, docstring wording or comment), with no logic change." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Tree-edit decomposition"
+objective = "Split tree-insert, take-step and climb-beside into the named helpers inq-9 settled — fresh-child, insert-at, insert-beside, enter-container, vacate — with tree-insert only dispatching, behaviour unchanged (design § Tree-edit naming and decomposition → Decomposition; RV-022 F-10). CHR-010 closes without a helper."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete: tree-insert takes tree-position and group-children takes anchor-child and member-children (PHASE-05/EX-1)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp: (fresh-child child) = (child (child-item child)); (insert-at container new container-position); (insert-beside container new target-child side), which places at the beside handler's container position or, given nil, groups with target-child by group-children, side-ordered and side-rule; all top level and internal. tree-insert checks the window, resolves the tree position once, returns the tree when the window is present, inserts at the root for an atom, and otherwise destructures (kind other &optional side) once and calls insert-beside or insert-at through edit-holder, as the design's listing shows. group-children's (child (child-item member-child)) is (fresh-child member-child)." },
+  { id = "EX-2", text = "src/model/direction.lisp: (enter-container container child side inputs) = insert-at of (fresh-child child) at the container's entry answer towards side; (vacate lineage child) = the root of lineage with child removed from its first container, not normalised. take-step's container branch is (with-item (remove child children) sibling (enter-container target child side inputs)); climb-beside uses (fresh-child child) for placed and (vacate (ldiff lineage (rest tail)) child) for vacated, and keeps its comment on building placed before the holder is rebuilt. Both helpers internal." },
+  { id = "EX-3", text = "No test changes: the existing tree-insert-*, tree-move-*, worked-move and group-children tests pass unchanged." },
+  { id = "EX-4", text = "CHR-010: the slice notes record that it closes without a helper because step-toward, trade-edge and swap-position already share neighbour and each builds something different (resolved at close)." },
+  { id = "EX-5", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the tree-insert helpers exist at top level", test_file = "src/model/tree.lisp", keywords = ["(defun fresh-child (child)", "(defun insert-at (container new container-position)", "(defun insert-beside (container new target-child side)", "(fresh-child member-child)"], waived = false },
+  { id = "VT-2", expects = "take-step and climb-beside use the new helpers", test_file = "src/model/direction.lisp", keywords = ["(defun enter-container (container child side inputs)", "(defun vacate (lineage child)", "(enter-container target child side inputs)", "(vacate (ldiff lineage (rest tail)) child)"], waived = false },
+  { id = "VA-1", text = "Agent reads tree-insert against its old body and the design's listing and confirms the dispatch is equivalent ((atom resolved) for the old (and (consp resolved) (second resolved)) test, given resolve-position); confirms no test file changed." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "The hint is a model value"
+objective = "Give the insertion hint one owner: a read-only hint struct in src/model/tree.lisp beside policy-position, built by L2's set-hint and read through hint-target and hint-side; cell-hint moves to the WM test hooks (design § Placement policies and the insertion hint → The hint is a model value; DEC-070; RV-022 F-11, F-12)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete: adopt-window reads *new-window-policy* (PHASE-05/EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp: (defstruct (hint (:constructor hint (target side))) …) with read-only slots target and side and a docstring citing DEC-025. policy-position's hint branch is (if (and focused hint (eq (hint-target hint) focused)) (list :beside focused (hint-side hint)) …); the policy branch is unchanged. A nil hint means no hint." },
+  { id = "EX-2", text = "src/wm/cell.lisp: set-hint stores (hint target side) and returns it; cell-remove-windows clears the stored hint when (and hint (member (hint-target hint) windows)); take-hint is unchanged." },
+  { id = "EX-3", text = "src/packages.lisp: hint, hint-target and hint-side external in orrery.model's 'tree' group; cell-hint moves from orrery.wm's public block to its test-hooks block; set-hint stays public. The facade docstring gains a 'start a fresh Lisp image once more after SL-007 lands' line in the form of the SL-004 and SL-005 lines." },
+  { id = "EX-4", text = "Tests: hint-data (t/fixtures/wm) returns (list (hint-target h) (hint-side h)), or nil for nil; every hint comparison in t/cell.lisp and t/commands.lisp goes through it. The policy-position tests in t/tree.lisp build hints with hint — (hint 'w :bottom) for '(w :bottom), (hint nil :bottom) for '(nil :bottom) — and policy-position-with-nothing-focused-ignores-the-hint still passes." },
+  { id = "EX-5", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the policy-position hint tests build hint values, including a nil target with nothing focused", test_file = "t/tree.lisp", keywords = ["(hint 'w :bottom)", "(hint nil :bottom)", "policy-position-with-nothing-focused-ignores-the-hint"], waived = false },
+  { id = "VT-2", expects = "the cell tests compare hints through hint-data", test_file = "t/cell.lisp", keywords = ["hint-data", "(hint-data (cell-hint"], waived = false },
+  { id = "VT-3", expects = "the hint struct and policy-position's guard", test_file = "src/model/tree.lisp", keywords = ["(defstruct (hint (:constructor hint (target side)))", "(and focused hint (eq (hint-target hint) focused))", "(hint-side hint)"], waived = false },
+  { id = "VA-1", text = "Agent confirms cell-hint sits in orrery.wm's test-hooks block and hint, hint-target, hint-side in orrery.model's exports; greps src/ for (first (cell-%hint and (list target side) and finds neither." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Commands and facade tidy"
+objective = "One focused-window reader in the commands file; enter-keymap and leave-keymap defined in src/commands/commands.lisp with their symbols still in orrery.wm; switch-window names its keymap once; the facade exports rule-traits-reserve (design § Surface and layering tidy; RV-022 F-13; RV-029 F-9, F-10, F-11)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 complete (the facade docstring and exports were last edited there, PHASE-07/EX-3). PHASE-05/EN-2's answer about the user's resize-mode edits still holds for src/commands/commands.lisp." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/commands.lisp: private (focused-window) = (seat-focus (current-seat)); edit-focused-window, focus-in-tree-order, close-window, focused-neighbour and split bind their window from it; focused-target is (or (focused-window) :root). move still reads the seat's history." },
+  { id = "EX-2", text = "enter-keymap and leave-keymap: both defuns move unchanged from src/wm/mode.lisp to src/commands/commands.lisp, next to switch-window. Their symbols stay exported from orrery.wm (the modes group) and the facade's exports do not change. The moved leave-keymap carries a one-line comment that the export must stay in orrery.wm because seat-active-keymap names the symbol as data." },
+  { id = "EX-3", text = "switch-window: (defconstant +switch-window-keymap+ '*switcher-keymap* …), private; the body's enter-mode call and (setf (entered-keymap 'switch-window) …) both use it; the body does not read the entered-keymap trait." },
+  { id = "EX-4", text = "rule-traits-reserve joins the 'rules' group of the orrery facade in src/packages.lisp and *facade-exports* in t/layers.lisp." },
+  { id = "EX-5", text = "The cancel-key tests in t/seat.lisp and the headless cancel test in t/modes.lisp pass with their assertions unchanged. just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the facade's curated list carries rule-traits-reserve", test_file = "t/layers.lisp", keywords = ["rule-traits-reserve"], waived = false },
+  { id = "VT-2", expects = "focused-window, the moved keymap commands and the switch-window constant", test_file = "src/commands/commands.lisp", keywords = ["(defun focused-window ()", "(or (focused-window) :root)", "(defun enter-keymap", "(defun leave-keymap", "(defconstant +switch-window-keymap+ '*switcher-keymap*", "(setf (entered-keymap 'switch-window) +switch-window-keymap+)"], waived = false },
+  { id = "VA-1", text = "Agent confirms src/wm/mode.lisp no longer defines enter-keymap or leave-keymap and still passes 'leave-keymap to keymap-with-cancel-keys; confirms src/packages.lisp still exports both symbols from orrery.wm; counts (seat-focus (current-seat)) in commands.lisp: exactly one, inside focused-window; confirms the user's resize-mode hunks are untouched." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Chrome surface and key"
+objective = "Make desired-chrome the chrome model's one entry point and give the model the chrome item key: constructors and readers in src/model/chrome.lisp, used by the WM applier; test through desired-chrome and bar-tab-steps (design § Surface and layering tidy → Chrome surface and key; § Test fixtures → Chrome tests after the surface change; RV-029 F-6 chrome items, F-7, F-8; inq-12)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: reported-sizes and visible-chrome are in t/fixtures/plans and barred-style in t/fixtures/styles (PHASE-01/EX-2, PHASE-02/EX-3). PHASE-08 complete (src/packages.lisp last edited there)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/chrome.lisp: the wrappers ring-strips and tab-bars are deleted; placed-ring-strips is renamed ring-strips and placed-tab-bars tab-bars, both internal; desired-chrome is the one entry point, its body otherwise unchanged. tab-label leaves orrery.model's exports." },
+  { id = "EX-2", text = "The model owns the key, which stays a list (DEC-042): ring-key (window edge) → (:ring window edge), bar-key (n) → (:bar n), chrome-key-kind, chrome-key-window, chrome-key-edge, chrome-key-ordinal. window-ring-strips and bar-item build keys with ring-key and bar-key. chrome-key-kind, chrome-key-window and chrome-key-ordinal are exported in the 'desired chrome' group; the constructors and chrome-key-edge stay internal. The chrome-item docstring points at the constructors and no longer describes the list." },
+  { id = "EX-3", text = "src/wm/chrome.lisp: window-chrome-p is (and (eq :ring (chrome-key-kind key)) (eq window (chrome-key-window key))); give-chrome-role dispatches on (chrome-key-kind key) and reads (chrome-key-window key); raise-tab-bars keeps keys whose chrome-key-kind is :bar and sorts by chrome-key-ordinal. No (first key), (second key) or destructuring of a key remains in the WM." },
+  { id = "EX-4", text = "Tests: desired-chrome-is-the-strips-then-the-bars asserts a literal ordered list of desired-chrome's chrome-item-keys — the twelve ring keys of the worked tree's windows, :top :bottom :left :right per window in plan order, then (:bar 0) — and the (= 13 (length chrome)) count is gone. strips-of and bars-of filter desired-chrome by chrome-key-kind, and every test that called ring-strips or tab-bars goes through them. tab-steps and the inline (nthcdr 6 …) call bar-tab-steps on the placed bar (bar-tab-steps joins orrery.model's test hooks beside placed-bars; tests pass focused-p as whether the focused window is inside the bar's container). visible-chrome reads keys through the readers." },
+  { id = "EX-5", text = "tab-labels-name-windows-and-the-active-descendant-of-containers reads labels through tab-texts of a tabbed container holding the same five children, not tab-label; each of the five label cases (a window, a container with others, a lone window, a descent through an active child, an empty container) shows as a text step. Stop-and-consult: if a case cannot show, the phase stops and asks the user before re-exporting tab-label as a test hook." },
+  { id = "EX-6", text = "just test, just lint (0 warnings, layer check), just integration (the chrome-headless pixel tests unchanged) and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the chrome tests go through desired-chrome, the key readers and bar-tab-steps; the order test is a literal key list", test_file = "t/chrome.lisp", keywords = ["desired-chrome-is-the-strips-then-the-bars", "(:bar 0)", "chrome-key-kind", "bar-tab-steps", "tab-texts", "tab-labels-name-windows-and-the-active-descendant-of-containers"], waived = false },
+  { id = "VT-2", expects = "the model's key constructors and readers", test_file = "src/model/chrome.lisp", keywords = ["(defun ring-key (window edge)", "(defun bar-key (n)", "(defun chrome-key-kind", "(defun chrome-key-window", "(defun chrome-key-edge", "(defun chrome-key-ordinal"], waived = false },
+  { id = "VT-3", expects = "the WM applier reads keys through the readers", test_file = "src/wm/chrome.lisp", keywords = ["(chrome-key-kind key)", "(chrome-key-window key)", "chrome-key-ordinal"], waived = false },
+  { id = "VA-1", text = "Agent greps t/ and src/ for (nthcdr 6, placed-ring-strips, placed-tab-bars and tab-label outside src/model/chrome.lisp and finds none; greps src/wm/chrome.lisp for (first key) and (second key) and finds none; confirms the order test's literal list was written from the worked tree, not from desired-chrome's output." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Properties drive the real WM"
+objective = "Replace the property suite's imitation of the WM with a test WM stepped through real entry points, observed by snapshots; rewrite the hinted generators; delete unfocused-hint-is-ignored and the ignore-errors around evaluate (design § Properties drive the real WM; DEC-031, DEC-071, DEC-075; RV-022 F-2, F-8, F-9)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 complete: the hint is a model value read by hint-target (PHASE-07/EX-1) and cell-hint is a WM test hook (PHASE-07/EX-3). PHASE-05 complete: *new-window-policy* and :entry-policy exist (PHASE-05/EX-4). PHASE-02 complete: (rules-without-reserve) and *sides* are fixtures (PHASE-02/EX-4, EX-8)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "t/properties.lisp: (defstruct (snapshot (:constructor snapshot (tree focus hint))) …) with read-only tree, focus and hint replaces run-state. (run-steps tree edits) builds a make-test-wm, installs TREE with edit-tree, and returns (edit before after) per edit, BEFORE and AFTER being snapshots of the cell's tree, (seat-focus (current-seat wm)) and (cell-hint (current-cell wm)), never the WM. step-run is deleted." },
+  { id = "EX-2", text = "Steps go through real entry points: (:focus :nth i) → focus-window on (current-seat wm) for the i-th window modulo, nothing for an empty tree; (:split side) → (run-command wm #'split side), replacing (:hint :nth i side); (:adopt w policy) → adopt-window with *new-window-policy* bound to policy; (:remove ws) → cell-remove-windows on the current cell, then forget-window for each window, in that order (DEC-075); (:group …) and every tree edit → edit-tree with the model edit (group-windows, apply-edit). src/wm/wm.lisp is unchanged and no forget-windows exists." },
+  { id = "EX-3", text = "Generators: random-edits' hinted cases are case 0 (:focus :nth i) (:split side) (:adopt …) and case 1 (:focus :nth i) (:split side) (:focus :nth j) (:adopt …); random-edit's :hint kind is :split side. unfocused-hint-is-ignored and gen-unfocused-hint are deleted." },
+  { id = "EX-4", text = "Oracles follow the real code: after an adopt the focus is the adopted window; after a remove that takes the focused window the focus is the next window of the seat's history. run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves states both, keeps its literal trees, and keeps the case where the hint and the policy prescribe different trees." },
+  { id = "EX-5", text = "Coverage guards: move-generator-includes-steps-enters-and-climbs and the path-coverage assertions of group-and-hint-generators-reach-their-paths stay; the hint path classifier reads the target of (snapshot-hint before), nil without a hint, and (snapshot-focus before); a new guard asserts the generators reach both an adopt that honours a hint (:beside) and one where the hint lapses (:unfocused)." },
+  { id = "EX-6", text = "Neither property wraps evaluate in ignore-errors; an evaluation error fails the trial and shows its input." },
+  { id = "EX-7", text = "Halt rule: a property that fails because the real code does something other than the two named differences (adopt focus, remove fallback) stops the phase; the user decides. Neither the WM nor the property is changed to pass inside this slice." },
+  { id = "EX-8", text = "just test, just lint (0 warnings, layer check), just integration and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VT-1", expects = "snapshot-based runner on a test WM, real entry points, hint-path guard, no ignore-errors", test_file = "t/properties.lisp", keywords = ["(defstruct (snapshot", "make-test-wm", "#'split", "adopt-window", "*new-window-policy*", "cell-remove-windows", "forget-window", "snapshot-hint", ":beside", ":unfocused", "run-steps-keeps-a-hint-for-one-adopt-and-until-its-target-leaves"], waived = false },
+  { id = "VA-1", text = "Agent greps t/properties.lisp for step-run, run-state, unfocused-hint-is-ignored, gen-unfocused-hint, ignore-errors and (:hint :nth and finds none; confirms src/wm/wm.lisp has no diff in this phase." },
+  { id = "VA-2", text = "Agent runs the property suite with a raised trial count once and records it; any failure outside the two named differences is reported to the user under EX-7, not fixed." },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Slice gates"
+objective = "Run the design's end-of-slice gates over the finished tree and fix any straggler they find: the whole-symbol rename search, file isolation, the default-perturbation runs with the final names, the mutation probe on the new helpers, and the coverage table (design § Verification → Gates, at the end of the slice; § Coverage)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-10 complete." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "grep -rnE '(^|[^-a-z*])(\\*entry-position\\*|:entry-position|\\*new-window-position\\*|side-order|move-window|placed-ring-strips|placed-tab-bars|step-run|run-state)([^-a-z*]|$)' src t finds nothing." },
+  { id = "EX-2", text = "File isolation (as PHASE-02/EX-10) holds on the finished tree: each unit test file loads alone after package, tree-literal, named-trees and the fixtures; each integration file alone after those and t/headless.lisp." },
+  { id = "EX-3", text = "The default-perturbation runs of PHASE-03/EX-7 cover every variable in the design's defaults table, with the final names (*entry-policy*, *new-window-policy*) and *passthrough-keymap* included, and are all green." },
+  { id = "EX-4", text = "Mutation probe: breaking each arm of fresh-child, insert-at, insert-beside (both arms), enter-container, vacate, recent-child, focused-window and the chrome key readers makes at least one test fail; a surviving mutant gets a test or is reported to the user." },
+  { id = "EX-5", text = "Every row of design § Verification's coverage table has landed, and the RV-029 F-5 tab-bar-style item is recorded as waived by DEC-082." },
+  { id = "EX-6", text = "just test, just lint (0 warnings, layer check), just integration, just style-independence and facade-exports-public-api pass." },
+]
+verification = [
+  { id = "VA-1", text = "Agent runs the EX-1 grep and records its empty output in the slice notes." },
+  { id = "VA-2", text = "Agent runs the isolation loads (EX-2) in fresh images and records no undefined-function or free-variable warning." },
+  { id = "VA-3", text = "Agent runs the perturbation driver (EX-3) and the mutation probe (EX-4), and records each run in the slice notes." },
+  { id = "VA-4", text = "Agent walks the coverage table (EX-5) row by row against the diffs and records the landing commit of each." },
+  { id = "VA-5", text = "Orchestrator re-runs just test, just lint, just integration and just style-independence and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
