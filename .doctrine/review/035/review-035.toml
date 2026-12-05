@@ -1,0 +1,487 @@
+id    = 35
+slug  = "reconciliation-review-of-sl-007"
+title = "reconciliation review of SL-007"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-007 on the primary working copy, source 362ffe6a..68d703dc (base 0e23fb72) plus the audit's own fixes. Examined: design.md (run rev 44) against the full code diff via an independent un-anchored sweep, each cited site re-read; `doctrine slice conformance 7`; every Autonomy-log departure; errata (a)(b)(c) and the driver location; the commitment ledger (weak/deferred rows, variances); the PHASE-11 coverage walk; governance text naming renamed code (SPEC-002, DEC-024/025/027/031/042/047); QUE-008 (user decided: delete). Gates on the final tree: just gate 3145/0 warnings, just integration 419, style-independence pass, perturbation 11/11 (pre-fix), doctrine check gate lint 0.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-007"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Perturbation driver: design says slice-state evidence, not shipped; it is scripts/perturb-defaults.lisp and the justfile recipe calls it"
+detail = """
+Expected: design § Test independence → Checking the rule (sec-07): "The driver script lives in the slice's state directory. It is evidence, not part of the shipped test suite." PHASE-03/EX-5: in the justfile only the comment at justfile:22-24 changes.
+Observed: tracked `scripts/perturb-defaults.lisp`; commit 7262f7f0 replaced the `style-independence` recipe body with `sbcl --script scripts/perturb-defaults.lisp style`. Autonomy log PHASE-03 (decided): the old recipe was vacuous — asdf:test-system reloads the sources and redefines default-style back. Final tree: `just style-independence` pass; all-row run passes.
+"""
+disposition = "design-wrong"
+response = """
+The code is right: the old recipe proved nothing (asdf:test-system reloads the sources), and a shipped driver makes the check repeatable and gated. Design § Checking the rule is stale. Brief: design.md § Checking the rule + § Gates — driver is scripts/perturb-defaults.lisp, run all rows or by name; `just style-independence` = its style row. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right: the old recipe proved nothing (asdf:test-system reloads the sources), and a shipped driver makes the check repeatable and gated. Design § Checking the rule is stale. Brief: design.md § Checking the rule + § Gates — driver is scripts/perturb-defaults.lisp, run all rows or by name; `just style-independence` = its style row. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Erratum (a): § Test fixtures table lists only with-saved-values and with-zero-style under globals; the prose moves all four save macros"
+detail = """
+Expected: one account of what t/fixtures/globals holds.
+Observed: design § The t/fixtures/ module table (sec-06) row `globals` names `with-saved-values`, `with-zero-style`; § The style prose moves all four save macros (with-saved-style among them; PHASE-01/VT-2 checks it). Plan and code followed the prose (PHASE-01/EX-2; t/fixtures/globals.lisp).
+"""
+disposition = "design-wrong"
+response = """
+Prose and plan are right; the table is short. Brief: design.md § The t/fixtures/ module table, `globals` row lists all four save macros. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Prose and plan are right; the table is short. Brief: design.md § The t/fixtures/ module table, `globals` row lists all four save macros. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "Erratum (b): design lists example perturbations; runs cover every variable — claimed erratum"
+detail = """
+Expected (per notes Harvest erratum (b)): the design's perturbation list is narrower than the runs.
+Observed: design § Checking the rule says "For each variable in the table, the phase runs … for example …". The examples are illustrative; the 11 rows of scripts/perturb-defaults.lisp cover every row of § What counts as shipped config. Raised to record the check.
+"""
+disposition = "aligned"
+response = """
+The design already says "for each variable in the table"; its list is marked "for example". The runs match. No design change; erratum (b) in the notes Harvest is retired by this finding.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+The design already says "for each variable in the table"; its list is marked "for example". The runs match. No design change; erratum (b) in the notes Harvest is retired by this finding.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Erratum (c): design says with-session wraps each session in with-zero-style; with-orrery takes :style (default zero style) and with-session passes it as a second &optional"
+detail = """
+Expected: design § The style (sec-07): "The integration session fixture (with-session in t/headless.lisp) does the same [with-zero-style] for every session it starts."
+Observed: t/headless.lisp — with-orrery takes :style, default (make-style), set through with-saved-values for startup, body and teardown; with-session passes it as a second &optional `(with-session (nil STYLE))` (an &optional with &key is an SBCL style-warning, POL-001). with-zero-style is used by unit tests only (t/cell.lisp, t/seat.lisp). Intent (the fixture supplies the style; the shipped default never does) holds. RV-032 F-1; PHASE-03/EX-5.
+"""
+disposition = "design-wrong"
+response = """
+Realisation differs, intent holds: the session fixture supplies the style. Brief: design.md § The style — with-orrery takes :style (default (make-style)) set for startup, body and teardown; with-session passes it as a second &optional (POL-001: &optional with &key warns). → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Realisation differs, intent holds: the session fixture supplies the style. Brief: design.md § The style — with-orrery takes :style (default (make-style)) set for startup, body and teardown; with-session passes it as a second &optional (POL-001: &optional with &key warns). → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Edge-move floor: design binds *minimum-share* once around the group; code wraps each test in with-minimum-share (17 sites in t/rules.lisp), a macro the fixture table lacks"
+detail = """
+Expected: design § The rule, applied (sec-07): "The clamp-transfer tests bind *minimum-share* in one place, around the group."
+Observed: t/fixtures/rules.lisp defines with-minimum-share (autonomy log PHASE-03: one floor fixture for t/rules.lisp and t/properties.lisp); t/rules.lisp:289-538 wraps each test (17 uses). FiveAM has no per-group dynamic binding: a test body runs when the suite runs, not inside a surrounding let, so "one place" is realised as one macro holding the floor value. The fixture table in § The t/fixtures/ module does not list it.
+"""
+disposition = "design-wrong"
+response = """
+"Around the group" is not expressible in FiveAM: a test body runs at suite time, outside any surrounding let. One macro holding the floor is the faithful realisation; expectations are derived from the bound floor (PHASE-03/VA-1). Brief: design.md § The rule, applied (edge-move floor) and § The t/fixtures/ module table (`rules` row gains with-minimum-share). → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+"Around the group" is not expressible in FiveAM: a test body runs at suite time, outside any surrounding let. One macro holding the floor is the faithful realisation; expectations are derived from the bound floor (PHASE-03/VA-1). Brief: design.md § The rule, applied (edge-move floor) and § The t/fixtures/ module table (`rules` row gains with-minimum-share). → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Shape-pinning rule broader than its list: trait slot read-back and move-edge null assertions remain in t/rules.lisp"
+detail = """
+Expected: design § Tests that pin shape (sec-06): delete "the assertions that compare a trait's handler slot, or rule-handler's answer, with a handler symbol, or that read the trait slots back", followed by a named list; "Axis and transparency assertions stay."
+Observed: the named list is deleted. Not on it and kept: t/rules.lisp:12 `(null (rule-traits-move-edge traits))` in rule-traits-default-for-an-untraited-symbol; rule-traits-set-is-read-back-on-the-next-call (t/rules.lisp:14-24, pre-slice) reads the slots back including `(eq 'some-handler …)`; :181 and :192 `(null (rule-traits-move-edge …))`. Code matches the list; the general sentence is broader. rule-traits-set-is-read-back tests the traits registry (set then read; another symbol keeps defaults), which is behaviour, not shape.
+"""
+disposition = "design-wrong"
+response = """
+The named list was the decision; the general sentence overreaches. The registry read-back test is behaviour (set, read next call, another symbol unaffected). The null move-edge assertions in the defaults tests state the default traits of untraited/share/overlay rules — a behaviour the move dispatch reads. Brief: design.md § Tests that pin shape — the sentence names only the listed assertions (handler symbol comparisons), not every slot read. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The named list was the decision; the general sentence overreaches. The registry read-back test is behaviour (set, read next call, another symbol unaffected). The null move-edge assertions in the defaults tests state the default traits of untraited/share/overlay rules — a behaviour the move dispatch reads. Brief: design.md § Tests that pin shape — the sentence names only the listed assertions (handler symbol comparisons), not every slot read. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Switcher: design deletes with-switcher-test-mode, leaving the same with-entered-keymap + with-test-switcher pair verbatim at three sites in t/modes.lisp"
+detail = """
+Expected: one helper per idea (design § One helper per idea, sec-06).
+Observed: design § Switcher prescribes the integration caller in t/modes.lisp wrap with-test-switcher in (with-entered-keymap ('enter-test-switcher '*switcher-keymap*) …) with (test-keymap "Super+Tab" 'enter-test-switcher) and *test-switcher-keymap*. The code follows it: t/modes.lisp switcher-commit, switcher-commit-control, switcher-cancel (~330, ~349, ~367) repeat the three-line pair with identical arguments. The deleted wrapper collapsed exactly this. The design removed a duplicate fixture and created a duplicated call.
+"""
+disposition = "fix-now"
+response = """
+The user chose a local macro (2026-12-05). t/modes.lisp gains with-switcher-on-super-tab, composed from with-entered-keymap and the shared fixture with-test-switcher; the three switcher tests use it. with-test-switcher stays the one switcher fixture. Integration 419 green. Design § Switcher mirrors it at reconcile (brief); variance on C-078.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The user chose a local macro (2026-12-05). t/modes.lisp gains with-switcher-on-super-tab, composed from with-entered-keymap and the shared fixture with-test-switcher; the three switcher tests use it. with-test-switcher stays the one switcher fixture. Integration 419 green. Design § Switcher mirrors it at reconcile (brief); variance on C-078.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "split-wm binds *new-window-policy* around split, which never reads it; its docstring claims the binding supplies the adopts' placement"
+detail = """
+Expected: design § The rule, applied (sec-07): split-wm and form-after-adopting bind the policy as adopt-into does.
+Observed: t/cell.lisp:218-226 split-wm binds *new-window-policy* around make-test-wm + run-command split; split sets a hint and reads no policy. The adopts happen later in form-after-adopting, which binds its own. The split-wm binding has no effect and its docstring ("so the test supplies the placement the adopts below read") is false. Design text carries the same error.
+"""
+disposition = "fix-now"
+response = """
+Done: split-wm's ineffective *new-window-policy* binding and its false docstring sentence removed (t/cell.lisp). Gate 3145/0 warnings. Design § The rule, applied mirrors it at reconcile (brief); variance on C-096.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Remove split-wm's ineffective binding and the false docstring sentence (t/cell.lisp); gate. Design mirror in the brief (§ The rule, applied: form-after-adopting binds; split-wm does not need to).
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "fix applied"
+disposition = "fix-now"
+response = """
+Done: split-wm's ineffective *new-window-policy* binding and its false docstring sentence removed (t/cell.lisp). Gate 3145/0 warnings. Design § The rule, applied mirrors it at reconcile (brief); variance on C-096.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Leftover wording: direction.lisp heading and policy-position docstring"
+detail = """
+Expected: design § Names: "Docstrings use the PRD-002 terms"; headers describe what a file holds after the moves.
+Observed: src/model/direction.lisp:13 ";;; Sides and positions" now heads only toward, step-toward, entry-anchor (the sides moved to side.lisp). src/model/tree.lisp:204 policy-position docstring: "The tree-insert position" — PRD-002 term is "tree position".
+"""
+disposition = "fix-now"
+response = """
+Done: src/model/direction.lisp heading → ";;; Container positions toward a direction"; policy-position docstring → "The tree position". Gate 3145/0 warnings.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Reword the direction.lisp heading and policy-position's docstring ("tree position"); gate.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "fix applied"
+disposition = "fix-now"
+response = """
+Done: src/model/direction.lisp heading → ";;; Container positions toward a direction"; policy-position docstring → "The tree position". Gate 3145/0 warnings.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "chrome-key-edge has no caller (QUE-008)"
+detail = """
+Expected: design § Chrome surface and key (inq-12) keeps chrome-key-edge as an internal reader beside the other key readers (DEC-042's key-reader wording).
+Observed: src/model/chrome.lisp:41 defines it; nothing in src or t calls it. PHASE-11 mutation probe: its mutant survives unit and integration. Escalated as QUE-008: (a) keep, (b) delete, (c) direct reader test.
+"""
+disposition = "fix-now"
+response = """
+The user chose (b), delete (QUE-008 answered). chrome-key-edge removed from src/model/chrome.lisp; no caller existed. Gate 3145/0 warnings, integration 419. Design § Chrome surface and key and DEC-042 mirror it at reconcile (brief). Commitment-ledger intent variances on C-061/C-062.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The user chose (b), delete (QUE-008 answered). chrome-key-edge removed from src/model/chrome.lisp; no caller existed. Gate 3145/0 warnings, integration 419. Design § Chrome surface and key and DEC-042 mirror it at reconcile (brief). Commitment-ledger intent variances on C-061/C-062.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Selector registry disagrees with the delivered paths: undeclared README.md, justfile, t/chrome-applier.lisp, notes.md; undelivered t/shutdown.lisp"
+detail = """
+Expected: `doctrine slice conformance 7` clean.
+Observed: undeclared README.md (2ceabd7d, PHASE-05 policy renames in user docs), justfile (7262f7f0, F-1), t/chrome-applier.lisp (4d65e3a5 key reads through chrome-key-kind; 68d703dc ordinal test), .doctrine/slice/007/notes.md (no phase source commit touches it: a doctrine commit sits inside a forced record-delta span). Undelivered t/shutdown.lisp: it already used Super+F11 inside with-saved-root-keymap before the slice (a7bf9a4 and earlier); the design describes the state, no edit was needed.
+"""
+disposition = "design-wrong"
+response = """
+Load-bearing change is the selector registry. Brief: `doctrine slice selector add` design-target README.md, justfile, t/chrome-applier.lisp; `doctrine slice selector rm` t/shutdown.lisp; mirror in design.md § Code impact. notes.md: tolerated — a slice artefact swept in by a forced record-delta span over a doctrine commit, not a code touch.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Load-bearing change is the selector registry. Brief: `doctrine slice selector add` design-target README.md, justfile, t/chrome-applier.lisp; `doctrine slice selector rm` t/shutdown.lisp; mirror in design.md § Code impact. notes.md: tolerated — a slice artefact swept in by a forced record-delta span over a doctrine commit, not a code touch.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "Commitment ledger records no variance for the departures taken in execution"
+detail = """
+Expected: lib:reference/commitment-ledger.md § Variances — /execute records a change to how a commitment is met as an append-only [[variance]] (class realisation, with basis).
+Observed: .doctrine/slice/007/commitment-ledger.toml has 150 commitments, 61 proofs, 0 variances. The Autonomy log records the departures (driver/recipe PHASE-03, with-session &optional PHASE-03, with-minimum-share PHASE-03, container-position PHASE-05, README renames PHASE-05, out-of-list chrome-key-kind reads PHASE-09, evaluate-naming-input PHASE-10, make-test-wm :tree PHASE-11, tabbed test deleted whole PHASE-02).
+"""
+disposition = "fix-now"
+response = """
+Done: 14 [[variance]] rows appended to commitment-ledger.toml — realisation on C-107, C-103, C-098, C-138, C-019, C-088, C-091, C-122, C-109, C-116, C-096, C-078; intent on C-061, C-062 (the user's QUE-008 decision). README renames bind no commitment and need none.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Append realisation variances to commitment-ledger.toml now (audit), one per departure, basis = Autonomy log line / this RV finding.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "fix applied"
+disposition = "fix-now"
+response = """
+Done: 14 [[variance]] rows appended to commitment-ledger.toml — realisation on C-107, C-103, C-098, C-138, C-019, C-088, C-091, C-122, C-109, C-116, C-096, C-078; intent on C-061, C-062 (the user's QUE-008 decision). README renames bind no commitment and need none.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Undesigned realisations from the Autonomy log are not reflected in design.md"
+detail = """
+Expected: design.md tells the truth about the delivered surface.
+Observed (each decided in the Autonomy log, behaviour unchanged): reorder-window's local and insert-at's parameter renamed container-position (PHASE-05; § Names table lacks it); README.md policy renames (PHASE-05; § Code impact lacks README); chrome-key-kind reads in t/chrome-headless.lisp, t/chrome-applier.lisp, t/properties.lisp (PHASE-09; outside § Chrome tests' file list); evaluate-naming-input + an-evaluation-error-names-the-trial-input (PHASE-10; § Oracles claims removing ignore-errors alone shows the input — FiveAM does not print for-all input on an unexpected error); make-test-wm :tree takes a tree or a literal and run-steps passes its root (PHASE-11; § Properties sequence shows edit-tree); tabbed-traits-are-overlays-plus-the-reserve deleted whole (PHASE-02; § Tests that pin shape deletes only part). Smaller, internal to tests and in intent: chrome-of-kind, tab-steps focused-p via member, step-wm fallthrough, :group in apply-edit.
+"""
+disposition = "design-wrong"
+response = """
+Each is a sound realisation, recorded in the Autonomy log; design.md should describe what shipped where a reader would look. Brief: § Names table (container-position at reorder-window / insert-at), § Code impact (README.md), § Chrome tests (three extra files read keys through chrome-key-kind), § Oracles (evaluate-naming-input; FiveAM prints no for-all input on error), § Properties (make-test-wm :tree takes a tree; run-steps passes its root), § Tests that pin shape (tabbed test deleted whole). The four test-internal items need no design text. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Each is a sound realisation, recorded in the Autonomy log; design.md should describe what shipped where a reader would look. Brief: § Names table (container-position at reorder-window / insert-at), § Code impact (README.md), § Chrome tests (three extra files read keys through chrome-key-kind), § Oracles (evaluate-naming-input; FiveAM prints no for-all input on error), § Properties (make-test-wm :tree takes a tree; run-steps passes its root), § Tests that pin shape (tabbed test deleted whole). The four test-internal items need no design text. → Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "Governance text names code this slice renamed or moved: SPEC-002, DEC-024/025/027/031/042/047; DEC-068 amends DEC-027's home"
+detail = """
+Expected: design § Reconcile, not this slice (C-141, deferred): these records are updated at reconcile.
+Observed: no phase edited them (by design). Targets: SPEC-002 (Structure, Tree edits, Verification, Terms), DEC-024, DEC-025 (hint mechanism wording), DEC-027 (note: home amended by DEC-068), DEC-031 (properties drive the test WM), DEC-042 (key readers, model-owned constructors), DEC-047 (style). SPEC-002 is also a reconcile target of SL-008 and SL-009 (both in design, not started): SL-007 lands first; they rebase on it.
+"""
+disposition = "design-wrong"
+response = """
+Governance update deferred to reconcile by design (C-004, C-141). Brief: REV over SPEC-002, DEC-024, DEC-025, DEC-027 (+ DEC-068 home note), DEC-031, DEC-042, DEC-047. SPEC-002 sequencing: SL-007 lands first; SL-008/SL-009 reconcile against the revised text. → Reconciliation Brief, governance.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance update deferred to reconcile by design (C-004, C-141). Brief: REV over SPEC-002, DEC-024, DEC-025, DEC-027 (+ DEC-068 home note), DEC-031, DEC-042, DEC-047. SPEC-002 sequencing: SL-007 lands first; SL-008/SL-009 reconcile against the revised text. → Reconciliation Brief, governance.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "brief entry / fix present"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

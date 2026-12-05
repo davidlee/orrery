@@ -2598,3 +2598,133 @@ proves = ["PHASE-09/EX-5"]
 [[proof]]
 criterion = "PHASE-10/VA-4"
 proves = ["PHASE-10/EX-5"]
+
+# Variances appended at /audit (RV-035 F-12), 2026-12-05. Each departure was
+# decided in execution (notes.md ## Autonomy log) or at audit; none was
+# recorded then. Bases cite the Autonomy log phase, RV-035, or the user's turn.
+
+[[variance]]
+commitment = "C-107"
+class = "realisation"
+change = "The perturbation driver is tracked at scripts/perturb-defaults.lisp, not slice state, and `just style-independence` runs its style row (the recipe body was replaced, not only its comment): the old recipe was vacuous because asdf:test-system reloads the sources and redefines default-style back."
+basis = "notes.md Autonomy log PHASE-03; RV-035 F-1"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-103"
+class = "realisation"
+change = "with-orrery takes :style (default (make-style)), set through with-saved-values for startup, body and teardown; with-session passes it through as a second &optional (an &optional with &key is an SBCL style-warning, POL-001). with-zero-style serves unit tests only. The fixture still supplies the style."
+basis = "design erratum (c); RV-032 F-1; notes.md Autonomy log PHASE-03; RV-035 F-4"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-098"
+class = "realisation"
+change = "One fixture, with-minimum-share (t/fixtures/rules.lisp), holds the floor; each clamp-transfer test and the edge-move property wraps its body in it. FiveAM has no per-group dynamic binding, so 'one place' is the macro, not a surrounding let."
+basis = "notes.md Autonomy log PHASE-03; RV-035 F-5"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-138"
+class = "realisation"
+change = "As C-098's variance: with-minimum-share per test, expectations derived from the bound floor."
+basis = "RV-035 F-5"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-019"
+class = "realisation"
+change = "Beyond the table: reorder-window's local and insert-at's parameter `position` are also named container-position, where both kinds of position meet."
+basis = "notes.md Autonomy log PHASE-05; RV-035 F-13"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-088"
+class = "realisation"
+change = "tabbed-traits-are-overlays-plus-the-reserve is deleted whole: its last assertion repeated rule-reserve-reads-the-declared-reserve."
+basis = "notes.md Autonomy log PHASE-02; RV-035 F-13"
+phase = "PHASE-02"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-091"
+class = "realisation"
+change = "The remaining raw key reads in t/chrome-headless.lisp, t/chrome-applier.lisp and t/properties.lisp also go through chrome-key-kind (outside the plan's file list)."
+basis = "notes.md Autonomy log PHASE-09; RV-035 F-13"
+phase = "PHASE-09"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-122"
+class = "realisation"
+change = "Removing ignore-errors does not by itself show the input: FiveAM prints no for-all input on an unexpected error. evaluate-naming-input re-signals with the trial input; an-evaluation-error-names-the-trial-input tests it."
+basis = "notes.md Autonomy log PHASE-10; RV-035 F-13"
+phase = "PHASE-10"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-109"
+class = "realisation"
+change = "make-test-wm :tree takes a tree or a literal; run-steps passes its root to it instead of make-test-wm then edit-tree. Behaviour identical (edit-tree is a plain setf)."
+basis = "notes.md Autonomy log PHASE-11; RV-035 F-13"
+phase = "PHASE-11"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-116"
+class = "realisation"
+change = "step-wm's tree arm is a fallthrough to edit-tree/apply-edit; :group moves into apply-edit (apply-group) and apply-edit's :remove arm goes (:remove is a WM step)."
+basis = "notes.md Autonomy log PHASE-10; RV-035 F-13"
+phase = "PHASE-10"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-096"
+class = "realisation"
+change = "split-wm binds no policy: split reads none, and the adopts in form-after-adopting bind their own. The ineffective binding and its docstring claim were removed at audit."
+basis = "RV-035 F-8"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-078"
+class = "realisation"
+change = "The integration caller's wrapping (with-entered-keymap around with-test-switcher, same arguments at three sites) is one local macro, with-switcher-on-super-tab, in t/modes.lisp, composed from the shared fixture; with-test-switcher stays the one switcher fixture."
+basis = "the user, 2026-12-05 (RV-035 F-7: 'Local macro now')"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-061"
+class = "intent"
+change = "chrome-key-edge is deleted: nothing reads a ring key's edge (the strip's position is in its origin). The key-reader table loses its row."
+basis = "the user, 2026-12-05 (QUE-008: delete); RV-035 F-10"
+phase = "audit"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-062"
+class = "intent"
+change = "No chrome-key-edge to keep internal (deleted, see C-061's variance)."
+basis = "the user, 2026-12-05 (QUE-008: delete); RV-035 F-10"
+phase = "audit"
+retires = false
+successor = ""
