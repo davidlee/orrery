@@ -432,7 +432,7 @@ rect inset by the width has no area.")
   ```
 
   `placed-bars` (`:163-175`) iterates `(visible-entries plan)`, and
-  `bar-box` (`:148-161`) loses its `container-entry-visible-p` test and the
+  `bar-box` (`:148-162`) loses its `container-entry-visible-p` test and the
   "ENTRY is hidden" clause of its docstring. Bars are unchanged: a hidden
   entry never gave a bar, and `bar-drop` reads only placed bars.
   `selection-outline` finds its entry in `(visible-entries plan)`.
@@ -484,7 +484,7 @@ nothing is drawn (DEC-077).
 nil for a plan with no container entries.")
 ```
 
-Container entries come in pre-order with the root first (`plan`,
+Container entries come in tree pre-order, root first (`plan`,
 `src/model/plan.lisp:23-31`), so the first entry's container is the root.
 
 **Applier (L2, `src/wm/chrome.lisp`).**
@@ -693,9 +693,20 @@ outline goes.
 coarse surface, do not change: the bindings live in `commands.lisp`, and the
 outline's picture is fills, which the painter already draws.
 
-**SL-007 overlap.** SL-007 edits `src/commands/commands.lisp`
-(`focused-window`, `focused-target`) and `src/model/tree.lisp`. Whichever
-slice lands second absorbs the other's renames.
+**SL-007 overlap.** SL-008 is implemented after SL-007 lands. Before SL-008's
+plan is written, its file:line citations, fixture paths and names are
+refreshed against the post-SL-007 code. The surfaces both slices touch:
+
+| surface | SL-007 | SL-008 meets it as |
+|---|---|---|
+| `src/commands/commands.lisp` | one private `focused-window`; `focused-target` is `(or (focused-window) :root)`; `*entry-policy*`; `enter-keymap`, `leave-keymap` move here | `focused-target` removed; the selection commands and two root bindings added |
+| `src/model/tree.lisp` | renames (DEC-063, DEC-078); `reorder-window`; insertion split into `fresh-child`, `insert-at`, `insert-beside`; the `hint` struct | `edit-lineage` and `container-with-rule` split out |
+| `src/model/chrome.lisp` | key constructors `ring-key`, `bar-key` and readers `chrome-key-kind`, `chrome-key-window`, `chrome-key-edge`, `chrome-key-ordinal`; wrappers `ring-strips`, `tab-bars` deleted; `placed-ring-strips` → `ring-strips`, `placed-tab-bars` → `tab-bars` | `(:selection edge)` is a key shape SL-007's constructors and `chrome-key-kind` do not know; `placed-bars`, `bar-box`, `desired-chrome` change |
+| `src/wm/chrome.lisp` | `window-chrome-p`, `give-chrome-role` and `raise-tab-bars` read keys through the readers | `give-chrome-role` dispatches on origin kind; `raise-tab-bars` → `raise-screen-chrome` |
+| `t/fixtures.lisp` | split into `t/fixtures/*`; `make-test-wm` moves to `t/fixtures/wm`, `test-style` to `t/fixtures/styles` | § Verification's fixture citations move with them |
+| `t/headless.lisp` | `with-orrery` takes `:style` (default the zero style); `with-session` passes it through; tests independent of default config | the outline's integration steps pass their style as `:style` |
+| `t/commands.lisp` | `*default-bindings*` deleted (a copy of the shipped keymap) | § Verification's `*default-bindings*` rows lose their table; the refresh re-sites the DEC-080 binding checks |
+| tree-wide | the § Names renames and the CHR-010, RV-022, RV-029 renames | names in this design follow them |
 
 **Records to reconcile.**
 
@@ -714,5 +725,5 @@ slice lands second absorbs the other's renames.
 | DEC-008 | note: the seat selection is per seat; rendering draws the primary seat's (DEC-081) |
 | DEC-074 | note: `split` edits no tree, so it keeps the selection (§ Interactions) |
 | PRD-002 | four terms (§ Defined terms, DEC-079) |
-| CPT-005 | note: the insertion hint's writer-side clear (§ The selection mechanism); the revival consequence of read-time validity (§ Interactions and lifetime) |
+| CPT-005 | note: the insertion hint's writer-side clear (§ The selection mechanism) |
 
