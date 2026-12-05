@@ -122,7 +122,31 @@ Next:
    (the reason for QUE-001). In both, force an error from SLY, for example by
    redefining a manage step to signal, and check that `(orrery:recent-errors)`
    shows it while the session keeps running.
-3. Code review of branch `session-wm`, then merge it to main.
+   Logging out of the real session back to the greeter worked (2026-12-06,
+   the user's report). orrery has no command for it yet: offered
+   `pkill -x river`, or river's `river_window_manager_v1.exit_session`
+   (protocol v4+) sent through `send` from SLY.
+   The user's init file starts its services (noctalia, vicinae server,
+   1password, signal) inside `(unless orrery:*wm* …)`, so as the session WM
+   they never start (`main` has started orrery first). Not changed (the
+   user's call). Spawning them on every orrery start would duplicate them
+   after each restart; they belong to the river session (river's init or
+   flakes:IMP-077's session target).
+3. Code review of branch `session-wm`, then merge it to main. Then the
+   stable deployment, agreed 2026-12-06:
+   - the session loads orrery's source from a worktree at every restart, so
+     it must not run from `main`;
+   - after the merge, create branch `stable` at the merge commit, with a
+     worktree at `.worktrees/stable`; never edit there;
+   - advance it only by `git -C .worktrees/stable merge --ff-only main`
+     once the gate and integration are green on that commit; roll back by
+     resetting it and restarting orrery;
+   - ASDF caches fasls by absolute source path, so dev builds never touch
+     the stable copy;
+   - the flakes agent repoints `~/.config/river/init` from
+     `.worktrees/session-wm` to `.worktrees/stable`; remove the `session-wm`
+     worktree only after the session has restarted onto the new path;
+   - later, maybe: a Nix-built pinned image (IMP-077 territory).
 4. Decide after the live check whether to close RSK-003 and RSK-004. Both are
    handled when orrery runs through `main`; a developer's REPL session still
    gets the debugger, by design.
@@ -134,6 +158,10 @@ that hung; fixed in `bb3e2a4` (it handles `serious-condition`).
 Open edge (not fixed): the mailbox runs its whole batch in one event, so a
 skipped overflow in one posted thunk drops the thunks taken with it; a
 `call-in-wm` among them answers `no-answer` after its timeout.
+
+Follow-up: an `orrery:exit-session` command over river's `exit_session`
+request, bindable to a key (the protocol says to send it only on the user's
+explicit request).
 
 Deferred: a watchdog for a hung WM thread. QUE-001's recorded answer (point 3)
 still cites AC3's old wording.
