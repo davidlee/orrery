@@ -186,6 +186,10 @@ intent = "design-target"
 selector = "t/arrangement.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "justfile"
+intent = "scope-relevant"
+
 [[relation]]
 label = "fulfils"
 target = "CHR-012"

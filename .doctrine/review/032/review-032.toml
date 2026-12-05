@@ -8,9 +8,335 @@ title = "SL-007 plan review — sequencing"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "disposer"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the eleven serial phases of SL-007 plan f7fdd8c4 against locked design revision 44, scope, 150 commitments, 57 proof mappings and current test callers. Parsed the ten declared needs edges and checked phase-qualified entry criteria and all 29 VT hosts and keyword floors. The actual move → rename order is sound and the scope prescribes serial execution. The findings identify two phase-boundary failures, an unsatisfied entry condition, remaining isolation dependencies, and weak or conflicting verification mechanisms. Confirmed the hint type error and the zero-style/explicit-style difference with in-memory SBCL probes, and replayed the substring checks against the live sources and in-memory controls. No full suite run or implementation claim. All findings are left open for disposition.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-007"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "PHASE-03 zero-style session wrapper overwrites explicit headless styles"
+detail = """
+PHASE-03/EX-5, EX-8 and VT-4; C-102/C-103. EX-5 installs zero style inside every with-session, but t/chrome-headless.lisp:715-717 sets chrome-test-style before calling that fixture. chrome-reaches-river then requires all ring keys and (:bar 0) at t/chrome-headless.lisp:739-762. In-memory SBCL evaluation with the existing model produced ring and bar keys under a reserved-ring/tab-bar style, and NIL under (make-style). (inference) The planned wrapper wins over the caller's explicit style and fails the first key assertion. t/bindings.lisp:322-325 and :367-370 also establish an initial style outside with-session. In the other direction, stop-while-eating opens a real window through with-orrery without going through with-session (t/modes.lisp:196-209), and the quiet-stop allowlist explicitly assumes zero chrome (t/headless.lisp:618-652).
+Smallest fix: make the session fixture default to zero and accept an explicit style for those callers, saving/restoring the global across startup, body, and teardown. Wrap the direct zero-style stop row explicitly. Put these callers in EX-5 and record both the chrome fixture and quiet-stop rows under EX-8; keep the change in PHASE-03 before removing the suite-wide set.
+"""
+disposition = "fix-now"
+response = """
+Accepted. The blocker is real, and it reaches further than the finding says. Checked:
+- t/chrome-headless.lisp:715-717 and t/bindings.lisp:323-325 and :368-370 set *style* and then call with-session. A zero style installed inside with-session would override them.
+- Seven tests start orrery through with-orrery directly, not with-session: t/bindings.lisp:86,91; t/modes.lisp:187,206,225,255; t/shutdown.lisp:141. stop-while-eating (t/modes.lisp:196-209) runs under with-quiet-stop-checked, which assumes zero chrome. EX-5's "with-session does the same" misses all seven.
+
+Fix (revisions-r4.md item 1): put the style where every session starts.
+- with-orrery (t/headless.lisp) takes :style, defaulting to the zero style (make-style). It sets *style* through with-saved-values for the whole run (startup, body, teardown). with-session passes :style through.
+- The three callers that set their own style pass it as :style and drop their with-saved-style/setf pair. That is less code.
+- EX-5 names these callers and the seven direct with-orrery sites. The chrome-reaches-river and quiet-stop rows go under EX-8.
+
+This moves the design's "with-session supplies the zero style" (design § The style) one level down, to with-orrery. The intent is unchanged: the fixture supplies the style for every session it starts. Record it as a design erratum, like the two already settled.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The blocker is real, and it reaches further than the finding says. Checked:
+- t/chrome-headless.lisp:715-717 and t/bindings.lisp:323-325 and :368-370 set *style* and then call with-session. A zero style installed inside with-session would override them.
+- Seven tests start orrery through with-orrery directly, not with-session: t/bindings.lisp:86,91; t/modes.lisp:187,206,225,255; t/shutdown.lisp:141. stop-while-eating (t/modes.lisp:196-209) runs under with-quiet-stop-checked, which assumes zero chrome. EX-5's "with-session does the same" misses all seven.
+
+Fix (revisions-r4.md item 1): put the style where every session starts.
+- with-orrery (t/headless.lisp) takes :style, defaulting to the zero style (make-style). It sets *style* through with-saved-values for the whole run (startup, body, teardown). with-session passes :style through.
+- The three callers that set their own style pass it as :style and drop their with-saved-style/setf pair. That is less code.
+- EX-5 names these callers and the seven direct with-orrery sites. The chrome-reaches-river and quiet-stop rows go under EX-8.
+
+This moves the design's "with-session supplies the zero style" (design § The style) one level down, to with-orrery. The intent is unchanged: the fixture supplies the style for every session it starts. Record it as a design erratum, like the two already settled.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "blocker"
+title = "PHASE-07 changes hint representation before migrating the live property callers"
+detail = """
+PHASE-07/EX-1, EX-2, EX-4, EX-5; PHASE-10/EN-1, EX-1, EX-3; commitment-ledger.toml C-044/C-045/C-049 and C-109/C-119. PHASE-07 makes policy-position use hint-target and changes set-hint/take-hint to return a struct, but EX-4 migrates only cell-hint comparisons and the t/tree.lisp cases. The still-running step-run constructs a list at t/properties.lisp:310-314 and the unfocused-hint property independently constructs one at :1360-1369. In read-only SBCL, I replayed the current focus→hint→adopt steps against the planned policy-position; it signalled TYPE-ERROR, datum (A :BOTTOM), expected type HINT. The literal EQUAL checks on the return of set-hint and take-hint at t/cell.lisp:32 and :41 also fail with a struct.
+Smallest fix: make EX-4 migrate all current clients at the producer boundary. Before PHASE-07 exits, convert the two property inputs, update temporary-runner accesses at t/properties.lisp:321 and :1310, and wrap the set-hint/take-hint return checks with hint-data. Keep the actual WM runner replacement in PHASE-10; add PHASE-07/EX-4 to its input gate and record the same-phase compatibility obligation alongside C-045. No list compatibility path is needed in production.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Checked:
+- t/properties.lisp:310-314: step-run's :hint builds (list target side).
+- :321: :remove reads (first hint).
+- :1310: adopt-hint-outcomes reads (first (run-state-hint before)).
+- :1360-1369: unfocused-hint-is-ignored builds (list target side) and calls policy-position.
+Once PHASE-07/EX-1's hint-target arrives, each of these signals a type error. t/cell.lisp:32,41 compare set-hint and take-hint returns with EQUAL. PHASE-07/EX-4's "every hint comparison in t/cell.lisp" arguably covers those two; the item below names them so nothing is left to inference.
+
+Fix (revisions-r4.md item 2):
+- PHASE-07/EX-4 adds three things:
+  - step-run builds (hint …) and reads hint-target at :314, :321 and :1310.
+  - unfocused-hint-is-ignored and gen-unfocused-hint are deleted here, not in PHASE-10. Deleting them is already planned under RV-022 F-8, and deleting now is less code than converting.
+  - t/cell.lisp:32,41 compare through hint-data.
+- PHASE-10/EN-1 cites PHASE-07/EX-4.
+- No list compatibility path in src.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Checked:
+- t/properties.lisp:310-314: step-run's :hint builds (list target side).
+- :321: :remove reads (first hint).
+- :1310: adopt-hint-outcomes reads (first (run-state-hint before)).
+- :1360-1369: unfocused-hint-is-ignored builds (list target side) and calls policy-position.
+Once PHASE-07/EX-1's hint-target arrives, each of these signals a type error. t/cell.lisp:32,41 compare set-hint and take-hint returns with EQUAL. PHASE-07/EX-4's "every hint comparison in t/cell.lisp" arguably covers those two; the item below names them so nothing is left to inference.
+
+Fix (revisions-r4.md item 2):
+- PHASE-07/EX-4 adds three things:
+  - step-run builds (hint …) and reads hint-target at :314, :321 and :1310.
+  - unfocused-hint-is-ignored and gen-unfocused-hint are deleted here, not in PHASE-10. Deleting them is already planned under RV-022 F-8, and deleting now is less code than converting.
+  - t/cell.lisp:32,41 compare through hint-data.
+- PHASE-10/EN-1 cites PHASE-07/EX-4.
+- No list compatibility path in src.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-01 entry requires a design review that is still unconcluded"
+detail = """
+PHASE-01/EN-1 (plan.toml:43) requires both a locked revision 44 and a concluded RV-030. doctrine design show SL-007 --format status reports locked revision 44 and RV-030 stale. Separately, doctrine review show RV-030 --full reports active, await=raiser, findings 0. The review TOML has no conclude marker or turn. The plan's first entry criterion is therefore unsatisfied even if the code baseline is green.
+Smallest fix: gate entry on the actual authorized locked-design disposition if it is sufficient, or have the authorized RV-030 raiser resolve the review requirement before declaring EN-1 satisfied. Do not infer conclusion from an empty ledger.
+"""
+disposition = "fix-now"
+response = """
+Accepted, but the fix is to the plan, not to RV-030. Checked: `doctrine review show RV-030` reports active, await=raiser, 0 findings, 0 rounds. The design run reached locked because its review pass was disposed WAIVED (review-disposed waived). The adversarial design review ran as three informal rounds instead (.doctrine/state/slice/007/review/rulings-r1..r3.md). Concluding RV-030 now would record a pass that never ran on that ledger.
+
+Fix (revisions-r4.md item 3): PHASE-01/EN-1 reads "SL-007 design locked (run rev 44); the run's review pass RV-030 was waived at review-disposed, and the informal rounds r1-r3 stood in for it." That is satisfied today. RV-030 stays as it is.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, but the fix is to the plan, not to RV-030. Checked: `doctrine review show RV-030` reports active, await=raiser, 0 findings, 0 rounds. The design run reached locked because its review pass was disposed WAIVED (review-disposed waived). The adversarial design review ran as three informal rounds instead (.doctrine/state/slice/007/review/rulings-r1..r3.md). Concluding RV-030 now would record a pass that never ran on that ledger.
+
+Fix (revisions-r4.md item 3): PHASE-01/EN-1 reads "SL-007 design locked (run rev 44); the run's review pass RV-030 was waived at review-disposed, and the informal rounds r1-r3 stood in for it." That is satisfied today. RV-030 stays as it is.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-02 isolation still needs fixture moves missing from PHASE-01"
+detail = """
+PHASE-01/EX-2 and PHASE-02/EN-1, EX-10, VA-1; C-066 and the plans-fixture row. The moves list omits border-box-form and reserve-form, defined in t/plan.lisp:163 and :723 and called by t/chrome.lisp:186 and :440-443. It also omits screen-fill-rects, called by t/properties.lisp:856 and defined in t/chrome.lisp:408-415, where it in turn calls item-position from :398. ASDF's serial load (orrery.asd:80-85) can keep the usual suite green with these dependencies. (inference) PHASE-02's fresh-image isolation of t/chrome.lisp and t/properties.lisp cannot call those functions without sibling test files as planned. The integration support exception is already correctly present.
+Smallest fix: add those four moves to PHASE-01/EX-2 in fixtures/plans with item-position before screen-fill-rects, and require that dependency closure at PHASE-02/EN-1. Keep the PHASE-02 fresh-image check.
+"""
+disposition = "fix-now"
+response = """
+Accepted. Checked:
+- border-box-form (t/plan.lisp:163) and reserve-form (:723) are used in t/chrome.lisp.
+- screen-fill-rects (t/chrome.lisp:408) is used in t/properties.lisp, and it calls item-position (:398).
+PHASE-01/EX-2 lists none of them, so PHASE-02's isolation check would fail on moves PHASE-01 owns.
+
+Fix (revisions-r4.md item 4): add the four to the plans fixture in PHASE-01/EX-2, with item-position before screen-fill-rects. PHASE-01 also runs PHASE-02/VA-1's isolation load as its own VA, recording findings only. Any further cross-file helper it finds moves in PHASE-01, so the moves list closes before PHASE-02 starts merging.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Checked:
+- border-box-form (t/plan.lisp:163) and reserve-form (:723) are used in t/chrome.lisp.
+- screen-fill-rects (t/chrome.lisp:408) is used in t/properties.lisp, and it calls item-position (:398).
+PHASE-01/EX-2 lists none of them, so PHASE-02's isolation check would fail on moves PHASE-01 owns.
+
+Fix (revisions-r4.md item 4): add the four to the plans fixture in PHASE-01/EX-2, with item-position before screen-fill-rects. PHASE-01 also runs PHASE-02/VA-1's isolation load as its own VA, recording findings only. Any further cross-file helper it finds moves in PHASE-01, so the moves list closes before PHASE-02 starts merging.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "PHASE-09 absence check rejects the test its own VT requires"
+detail = """
+PHASE-09/EX-5, VT-1 and VA-1 (plan.toml:256-263). EX-5 rewrites tab-labels-name-windows-and-the-active-descendant-of-containers under its current name, and VT-1 requires that exact string in t/chrome.lisp. VA-1 demands no tab-label match outside src/model/chrome.lisp. Running rg -nF tab-label t/chrome.lisp reports the test declaration at line 798, even if its actual tab-label call at line 805 is removed. The two gates cannot both pass as worded.
+Smallest fix: check the whole TAB-LABEL symbol or explicit references to the function, including function designators, and separately check the model export. Retain the test name.
+"""
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/VA-1's "tab-label outside src/model/chrome.lisp" matches the retained test name tab-labels-name-windows-… (t/chrome.lisp:798), so VA-1 and VT-1 can't both pass.
+
+Fix (revisions-r4.md item 5): VA-1 looks for the symbol, not the substring. It looks for no `(tab-label `, `#'tab-label` or `'tab-label` under t/, and no tab-label in src/packages.lisp. The test name stays.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. PHASE-09/VA-1's "tab-label outside src/model/chrome.lisp" matches the retained test name tab-labels-name-windows-… (t/chrome.lisp:798), so VA-1 and VT-1 can't both pass.
+
+Fix (revisions-r4.md item 5): VA-1 looks for the symbol, not the substring. It looks for no `(tab-label `, `#'tab-label` or `'tab-label` under t/, and no tab-label in src/packages.lisp. The test name stays.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-11 entry omits the ignored perturbation driver it must run"
+detail = """
+PHASE-03/EX-7 creates a perturbation driver under .doctrine/state/slice/007/ (C-108). PHASE-11/EX-3 and VA-3 consume that driver with the final policy names, but PHASE-11/EN-1 only requires PHASE-01..10 complete. C-107 maps both runs without specifying the later dependence on C-108. .gitignore:6 excludes .doctrine/state/. (inference) Completion records or code commits alone cannot supply the driver in a fresh checkout or phase worktree.
+Smallest fix: add an entry check that the PHASE-03 driver is available and uses the final names, with an explicit handoff or reconstruction from the recorded invocation. Represent that input as C-108 in the PHASE-11 satisfaction dependency. Keep the driver out of shipped tests.
+"""
+disposition = "fix-now"
+response = """
+Accepted. .gitignore ignores .doctrine/state/, and PHASE-11/EN-1 doesn't check that the PHASE-03 driver is there.
+
+Fix (revisions-r4.md item 6):
+- PHASE-03/EX-7 puts the driver at a tracked, unshipped path: .doctrine/slice/007/perturbation.lisp. .doctrine/slice/*/ is tracked except phases/ and research/, and no ASDF system loads it.
+- The slice notes record its invocation.
+- PHASE-11 gains EN-2: "the PHASE-03 driver exists at that path; PHASE-11/EX-3 updates it to the final names". C-107/C-108 cite it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. .gitignore ignores .doctrine/state/, and PHASE-11/EN-1 doesn't check that the PHASE-03 driver is there.
+
+Fix (revisions-r4.md item 6):
+- PHASE-03/EX-7 puts the driver at a tracked, unshipped path: .doctrine/slice/007/perturbation.lisp. .doctrine/slice/*/ is tracked except phases/ and research/, and no ASDF system loads it.
+- The slice notes record its invocation.
+- PHASE-11 gains EN-2: "the PHASE-03 driver exists at that path; PHASE-11/EX-3 updates it to the final names". C-107/C-108 cite it.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-03 and PHASE-04 VT floors pass without the required change"
+detail = """
+PHASE-03/EX-3, VT-2 (plan.toml:103,112) and PHASE-04/EX-1, VT-1 (:130,137). I evaluated the actual TOML keywords in memory. PHASE-03/VT-2 is already true on t/rules.lisp even after deleting minimum-share-defaults-to-one-twentieth, with the old unbound clamp cases unchanged (t/rules.lisp:326-353). The single let already present covers only the second floor. PHASE-04/VT-1 is also true of a file with axis-step, side-direction, side-rule and side-ordered but no side-order, because "(defun side-order" is a prefix of "(defun side-ordered". Full-suite or VA checks elsewhere can still detect these defects.
+Smallest fix: have PHASE-03 VA-1 inspect the floor bindings at their use sites and require a concrete binding in the VT rather than a variable occurrence. Keep PHASE-04's VT on enduring moved definitions and have PHASE-04/VA-1 assert the exact intermediate side-order symbol. This also holds when verify-vt is rerun over the final tree.
+"""
+disposition = "fix-now"
+response = """
+Accepted, merged with RV-031 F-1 for PHASE-03.
+- PHASE-03/VT-2: confirmed, its keywords already occur at t/rules.lisp:316-351.
+- PHASE-04/VT-1: confirmed, "(defun side-order" is a prefix of "(defun side-ordered". It would also fail when verify-vt is rerun over the final tree, after PHASE-05's rename.
+
+Fix (revisions-r4.md items 7 and 9):
+- PHASE-04/VT-1 keeps only the enduring definitions: "(defun axis-step", "(defun side-rule", "(defun side-ordered".
+- PHASE-04/VA-1 confirms "(defun side-order (rule side)" sits in src/model/side.lisp with its body unchanged.
+- PHASE-05 gains a VT on src/model/side.lisp with the keyword "(defun side-direction (rule side)".
+- PHASE-03's rows go to 'weak', and VA-1 confirms the clamp-transfer expectations derive from the bound floor (item 9).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, merged with RV-031 F-1 for PHASE-03.
+- PHASE-03/VT-2: confirmed, its keywords already occur at t/rules.lisp:316-351.
+- PHASE-04/VT-1: confirmed, "(defun side-order" is a prefix of "(defun side-ordered".
+
+Fix (revisions-r4.md items 7 and 9):
+- PHASE-04/VT-1's side-order keyword becomes "(defun side-order (rule side)". That can't match side-ordered.
+- PHASE-03's rows go to 'weak', and VA-1 confirms the clamp-transfer expectations derive from the bound floor (item 9).
+- No new VT keywords. Re-running verify-vt over the final tree is PHASE-05's concern, because side-order is renamed there. PHASE-05/VT already names side-direction.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "My first response said PHASE-05's VT names side-direction. It doesn't; I checked plan.toml after disposing. Adopting the raiser's fix for PHASE-04."
+disposition = "fix-now"
+response = """
+Accepted, merged with RV-031 F-1 for PHASE-03.
+- PHASE-03/VT-2: confirmed, its keywords already occur at t/rules.lisp:316-351.
+- PHASE-04/VT-1: confirmed, "(defun side-order" is a prefix of "(defun side-ordered". It would also fail when verify-vt is rerun over the final tree, after PHASE-05's rename.
+
+Fix (revisions-r4.md items 7 and 9):
+- PHASE-04/VT-1 keeps only the enduring definitions: "(defun axis-step", "(defun side-rule", "(defun side-ordered".
+- PHASE-04/VA-1 confirms "(defun side-order (rule side)" sits in src/model/side.lisp with its body unchanged.
+- PHASE-05 gains a VT on src/model/side.lisp with the keyword "(defun side-direction (rule side)".
+- PHASE-03's rows go to 'weak', and VA-1 confirms the clamp-transfer expectations derive from the bound floor (item 9).
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "The side-move ledger edge depends on its downstream rename"
+detail = """
+PHASE-04/EX-1 and PHASE-05/EN-1, EX-3; commitment-ledger.toml:128-164. C-007 needs all of C-006, but both are mapped to PHASE-04/EX-1 and PHASE-05/EX-3. Read as a correctness dependency, C-007's PHASE-04 part needs the PHASE-05 rename. PHASE-05/EN-1 correctly checks only that side-order has moved under its old name, which is the actual need. The code order is sound; the commitment ledger cannot express it as a strict whole-row dependency in its current form.
+Smallest fix: rely on the existing phase-qualified PHASE-05/EN-1 check and remove the coarse edge, or make the edge refer only to the PHASE-04 move. The serial phase order needs no change.
+"""
+disposition = "fix-now"
+response = """
+Accepted as minor. C-006 and C-007 are satisfied by the same two criteria (PHASE-04/EX-1, PHASE-05/EX-3). The needs edge adds no correctness ordering that the phase order and PHASE-05/EN-1 don't already carry, and read as a whole-row edge it points partly forward.
+
+Fix (revisions-r4.md item 8): remove C-007's needs = ["C-006"] and gated_by = ["PHASE-05/EN-1"]. PHASE-05/EN-1 stays as it is.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted as minor. C-006 and C-007 are satisfied by the same two criteria (PHASE-04/EX-1, PHASE-05/EX-3). The needs edge adds no correctness ordering that the phase order and PHASE-05/EN-1 don't already carry, and read as a whole-row edge it points partly forward.
+
+Fix (revisions-r4.md item 8): remove C-007's needs = ["C-006"] and gated_by = ["PHASE-05/EN-1"]. PHASE-05/EN-1 stays as it is.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

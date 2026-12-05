@@ -100,7 +100,7 @@ is updated at reconcile, not in this slice.
 satisfied_by = ["PHASE-11/EX-5"]
 how = "no phase edits governance text; coverage walk prepares reconcile"
 verdict = "deferred"
-note = "Governance: decisions applied; governance text updated at reconcile; design.md L100-103 Deferred: the REV is written at /reconcile."
+note = "Governance: decisions applied; governance text updated at reconcile; design.md L100-103 Deferred: the REV is written at /reconcile. PHASE-11/VA-4 lists it in the slice notes for reconcile/close (RV-031 F-2)."
 
 [[commitment]]
 id = "C-005"
@@ -158,8 +158,6 @@ so the list is a test fixture (DEC-076; § Test fixtures).
 '''
 satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-3"]
 how = "bodies move unchanged (PHASE-04/VA-1); docstring and name in PHASE-05"
-needs = ["C-006"]
-gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = "side.lisp: side-direction; *sides* not defined here; design.md L143-148"
 
@@ -732,10 +730,10 @@ TARGET still has the focus when it arrives."
   (target nil :read-only t)
   (side nil :read-only t))
 '''
-satisfied_by = ["PHASE-07/EX-1"]
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-4"]
 how = "hint struct, read-only slots"
 verdict = "proportionate"
-note = "Hint: struct; design.md L402-406"
+note = "Hint: struct; design.md L402-406 PHASE-07/EX-4: step-run builds and reads the hint value before the runner is replaced (RV-032 F-2)."
 
 [[commitment]]
 id = "C-045"
@@ -750,10 +748,10 @@ is in focus: … HINT, nil or a hint, wins when its target is FOCUSED:
       (list :beside focused (hint-side hint))
       (ecase policy …unchanged…)))
 '''
-satisfied_by = ["PHASE-07/EX-1"]
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-4"]
 how = "policy-position hint branch"
 verdict = "proportionate"
-note = "Hint: policy-position; design.md L408-414 The quote elides the docstring; no VT keyword is drawn from the elided part."
+note = "Hint: policy-position; design.md L408-414 The quote elides the docstring; no VT keyword is drawn from the elided part. PHASE-07/EX-4: step-run builds and reads the hint value before the runner is replaced (RV-032 F-2)."
 
 [[commitment]]
 id = "C-046"
@@ -820,7 +818,7 @@ cell))))`. The `policy-position` tests in `t/tree.lisp` build their hints with
 satisfied_by = ["PHASE-07/EX-4"]
 how = "hint-data fixture; hint-built policy-position tests"
 verdict = "proportionate"
-note = "Hint: tests; design.md L439-444"
+note = "Hint: tests; design.md L439-444 PHASE-07/EX-4 also moves t/cell.lisp:32,41 onto hint-data (RV-032 F-2)."
 
 [[commitment]]
 id = "C-050"
@@ -1120,7 +1118,7 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-5"]
 how = "save macros move in PHASE-01 (all four, per the prose; erratum in notes); with-zero-style in PHASE-03"
 verdict = "proportionate"
-note = "fixtures module: file table; design.md L629-629 Erratum: the table names two macros; PHASE-01/EX-2 moves all four, per design L818-819."
+note = "fixtures module: file table; design.md L629-629 Design erratum (a), notes.md: the table names two macros; PHASE-01/EX-2 moves all four, per design L818-819."
 
 [[commitment]]
 id = "C-068"
@@ -1509,8 +1507,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-09/EX-5"]
 how = "tab-texts rewrite with stop-and-consult"
-verdict = "proportionate"
-note = "Chrome tests: tab-texts; stop condition; design.md L739-744"
+verdict = "weak"
+note = "Chrome tests: tab-texts; stop condition; design.md L739-744 Weak: the VT keyword floor does not exercise this; PHASE-09/VA-3 reads each label case on a :text step (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-094"
@@ -1602,8 +1600,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-03/EX-3"]
 how = "floor bound in unit tests and properties"
-verdict = "proportionate"
-note = "Rule applied: edge-move floor; design.md L789-795"
+verdict = "weak"
+note = "Rule applied: edge-move floor; design.md L789-795 Weak: the VT keyword floor does not exercise this; PHASE-03/VA-1 reads the derivation from the bound floor (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-099"
@@ -1676,10 +1674,10 @@ quote = '''
   `t/headless.lisp`) does the same for every session it starts. The fixture
   supplies the style; the shipped default never does.
 '''
-satisfied_by = ["PHASE-03/EX-5"]
-how = "wrapping and with-session"
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-8"]
+how = "with-zero-style for unit tests; with-orrery takes :style (default zero style) and with-session passes it through"
 verdict = "proportionate"
-note = "Style: tests and with-session wrap; design.md L826-829"
+note = "Style: tests and with-session wrap; design.md L826-829 Design erratum (c), notes.md: done in with-orrery, not with-session; intent unchanged (RV-032 F-1)."
 
 [[commitment]]
 id = "C-104"
@@ -1739,8 +1737,9 @@ lives in the slice's state directory. It is evidence, not part of the shipped
 '''
 satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
 how = "every variable in the table, both suites; repeated with final names"
+gated_by = ["PHASE-11/EN-2"]
 verdict = "proportionate"
-note = "Checking the rule: default-perturbation runs; design.md L843-850 The list in the quote is examples; the criteria cover the whole table (lead ruling)."
+note = "Checking the rule: default-perturbation runs; design.md L843-850 The list in the quote is examples; the criteria cover the whole table (design erratum (b), notes.md). Driver: .doctrine/slice/007/perturbation.lisp, tracked, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
 
 [[commitment]]
 id = "C-108"
@@ -1750,10 +1749,11 @@ quote = '''
 lives in the slice's state directory. It is evidence, not part of the shipped
 test suite.
 '''
-satisfied_by = ["PHASE-03/EX-7"]
-how = "driver under .doctrine/state/slice/007/"
+satisfied_by = ["PHASE-03/EX-7", "PHASE-11/EX-3"]
+how = "driver at .doctrine/slice/007/perturbation.lisp (tracked; the design says the state directory, which is ignored — RV-032 F-6)"
+gated_by = ["PHASE-11/EN-2"]
 verdict = "proportionate"
-note = "Checking the rule: driver script location; design.md L850-851"
+note = "Checking the rule: driver script location; design.md L850-851 Driver: .doctrine/slice/007/perturbation.lisp, tracked, loaded by no ASDF system; PHASE-11/EN-2 requires it (RV-032 F-6)."
 
 [[commitment]]
 id = "C-109"
@@ -1771,7 +1771,7 @@ how = "snapshots of a test WM"
 needs = ["C-044"]
 gated_by = ["PHASE-10/EN-1"]
 verdict = "proportionate"
-note = "Target: test WM and snapshots; design.md L870-874"
+note = "Target: test WM and snapshots; design.md L870-874 PHASE-10/EN-1 cites PHASE-07/EX-4: the suite already works on hint values (RV-032 F-2)."
 
 [[commitment]]
 id = "C-110"
@@ -1917,10 +1917,10 @@ passes `:entry-policy`. `unfocused-hint-is-ignored` and its generator
 unfocused path through the real adopt, and the `policy-position` examples in
 `t/tree.lisp` cover the decision.
 '''
-satisfied_by = ["PHASE-10/EX-3", "PHASE-05/EX-4"]
-how = ":split kind and deletions in PHASE-10; :entry-policy in PHASE-05"
+satisfied_by = ["PHASE-10/EX-3", "PHASE-05/EX-4", "PHASE-07/EX-4"]
+how = ":split kind in PHASE-10; unfocused-hint-is-ignored and its generator deleted in PHASE-07; :entry-policy in PHASE-05"
 verdict = "proportionate"
-note = "Generators: :split, :entry-policy, deletions; design.md L936-940"
+note = "Generators: :split, :entry-policy, deletions; design.md L936-940 The F-8 deletion moved to PHASE-07/EX-4 (RV-032 F-2)."
 
 [[commitment]]
 id = "C-120"
@@ -1953,8 +1953,8 @@ a hint (`:beside`) and an adopt where the hint lapses (`:unfocused`).
 '''
 satisfied_by = ["PHASE-10/EX-5"]
 how = "guards kept; classifier; new hint-path guard"
-verdict = "proportionate"
-note = "Oracles: coverage guards, new hint-path guard; design.md L950-956"
+verdict = "weak"
+note = "Oracles: coverage guards, new hint-path guard; design.md L950-956 Weak: the VT keyword floor does not exercise this; PHASE-10/VA-4 reads the hint-path guard (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-122"
@@ -2140,8 +2140,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-10/EX-5"]
 how = "key test, PHASE-10"
-verdict = "proportionate"
-note = "Key test cases; design.md L1016-1017"
+verdict = "weak"
+note = "Key test cases; design.md L1016-1017 Weak: the VT keyword floor does not exercise this; PHASE-10/VA-4 reads the hint-path guard (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-135"
@@ -2166,8 +2166,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-09/EX-5"]
 how = "key test, PHASE-09"
-verdict = "proportionate"
-note = "Key test cases; design.md L1020-1021"
+verdict = "weak"
+note = "Key test cases; design.md L1020-1021 Weak: the VT keyword floor does not exercise this; PHASE-09/VA-3 reads each label case on a :text step (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-137"
@@ -2193,8 +2193,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-03/EX-3"]
 how = "key tests, PHASE-03"
-verdict = "proportionate"
-note = "Key test cases; design.md L1024-1026"
+verdict = "weak"
+note = "Key test cases; design.md L1024-1026 Weak: the VT keyword floor does not exercise this; PHASE-03/VA-1 reads the derivation from the bound floor (RV-031 F-1, RV-032 F-7)."
 
 [[commitment]]
 id = "C-139"
@@ -2235,7 +2235,7 @@ test WM), DEC-042 (key readers) and DEC-047.
 satisfied_by = ["PHASE-11/EX-5"]
 how = "no phase edits these records"
 verdict = "deferred"
-note = "Reconcile, not this slice; design.md L1068-1072 Deferred: REV at /reconcile."
+note = "Reconcile, not this slice; design.md L1068-1072 Deferred: REV at /reconcile. PHASE-11/VA-4 lists it in the slice notes for reconcile/close (RV-031 F-2)."
 
 [[commitment]]
 id = "C-142"
@@ -2353,7 +2353,7 @@ quote = '''
 satisfied_by = ["PHASE-06/EX-4", "PHASE-11/EX-5"]
 how = "resolutions recorded at close"
 verdict = "deferred"
-note = "Verification and closure: close; slice-007.md L128-128 Deferred: /close resolves the backlog items."
+note = "Verification and closure: close; slice-007.md L128-128 Deferred: /close resolves the backlog items. PHASE-11/VA-4 lists it in the slice notes for reconcile/close (RV-031 F-2)."
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
@@ -2582,3 +2582,19 @@ proves = ["PHASE-11/EX-5"]
 [[proof]]
 criterion = "PHASE-11/VA-5"
 proves = ["PHASE-11/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-3"
+proves = ["PHASE-09/EX-5"]
+
+[[proof]]
+criterion = "PHASE-10/VA-4"
+proves = ["PHASE-10/EX-5"]

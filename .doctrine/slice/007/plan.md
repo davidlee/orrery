@@ -57,15 +57,22 @@ phases run in order.
 
 ## Notes
 
-- Shared working copy: SL-008 works in the same jj working copy. The user's
-  uncommitted resize-mode edits sit in `src/commands/commands.lisp`.
-  PHASE-05/EN-2 asks the user about them before the first phase that edits
-  that file. No phase edits those hunks.
-- PHASE-03 also corrects the `justfile` comment on `style-independence`, which
-  says that `run-suite` replaces `*style*`. Once PHASE-03 lands that claim is
-  false. The design does not list the `justfile`. This is the only edit outside
-  the design's code-impact table.
-- The perturbation driver and the mutation probe are agent evidence, kept under
-  `.doctrine/state/slice/007/`. They are not shipped tests.
-- RV-030 (design review) has no findings, so no routed obligations are
-  transcribed.
+- Shared working copy: SL-008 works in the same jj working copy; commit by
+  explicit path. The resize-mode keymap (c62e600b) is committed config; it
+  falls under the perturbation runs' "every other keymap the commands file
+  defines".
+- PHASE-03 also corrects the `justfile` comment on `style-independence`
+  (justfile:22-24), which says that `run-suite` replaces `*style*`. Once
+  PHASE-03 lands that claim is false. Only that comment changes. The
+  `justfile` is a scope-relevant selector of the slice.
+- The perturbation driver is `.doctrine/slice/007/perturbation.lisp`: tracked
+  so a later phase can re-run it, and loaded by no ASDF system. The mutation
+  probe is agent evidence. Neither is a shipped test.
+- RV-030, the design run's review pass, was waived at review-disposed; the
+  informal rounds r1–r3 stood in. It has no routed obligations to transcribe.
+- PHASE-01 closes the fixture moves list: its isolation load (PHASE-01/VA-3)
+  moves any remaining cross-file helper, so PHASE-02 starts from a closed
+  list.
+- The hint value reaches the property suite in PHASE-07 (step-run builds and
+  reads it, and unfocused-hint-is-ignored goes there), so PHASE-07 ends green
+  and PHASE-10 starts from hint values.
