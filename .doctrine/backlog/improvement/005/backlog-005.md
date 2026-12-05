@@ -66,17 +66,31 @@ Next:
    - the unit stops when river ends (`PartOf=`/`BindsTo=` a session target
      that is stopped on river's exit). Otherwise it restarts against a
      display that no longer exists.
-   `ExecStart` runs `sbcl --script <orrery>/scripts/session.lisp` with the
-   flake's SBCL.
+   `ExecStart` runs `<orrery>/scripts/session` (not `sbcl --script`; see
+   above). The flakes agent updated IMP-077 to match, and pointed
+   `~/.config/river/init` at this worktree's `scripts/session` under a restart
+   loop, logging to `~/.local/state/orrery/session.log` (tested headless; the
+   real boot is the user's).
 2. Live check (VH, the human's), IN PROGRESS 2026-12-06: a nested river
    (`wayland-2`) runs `scripts/session` in a loop; `~/.config/orrery/init.lisp`
    starts slynk on port 4008, guarded by `(unless (find-package "SLYNK") …)`,
    using SLY's store path (stale after an Emacs package update). The user is
-   attached over SLY. Results so far: the restart loop recovered the session
-   after the `--script` fatal. Still to see: live edits (AC2), skipped errors
-   from bound keys (`error` and overflow, pressed more than once) listed by
-   `(orrery:recent-errors)`, REPL errors opening the debugger, and `(orrery:stop)`
-   → restart → reconnect. Original plan: first in the nested river, with slynk
+   attached over SLY. Results so far:
+   - the restart loop recovered the session after the `--script` fatal;
+   - Super+F12 `(error …)`, pressed 8 times: each contained by the mailbox
+     runner (`run-contained`) and logged as a warning; the session ran on.
+     Such errors never reach the hook, so `recent-errors` does not list them
+     (README corrected);
+   - Super+F11 (stack overflow) parked the WM thread in SLY's debugger and
+     stalled river (input queue full) until the user chose SKIP-EVENT. Cause:
+     slynk sets `sb-ext:*invoke-debugger-hook*` globally on each connection
+     (SLY 20261028, `set-break-hook`), replacing the session hook. Fixed in
+     `bb3e2a4`: the hook is bound around the WM thread's run when
+     `*skip-wm-errors*` (set by `main`); unit tests for both settings, and the
+     end-to-end test replays this (red with the binding removed).
+   Still to see, on `bb3e2a4` (needs `(orrery:stop)` to load it): live edits
+   (AC2), F11 pressed more than once listed by `(orrery:recent-errors)`, REPL
+   errors opening the SLY debugger, and `(orrery:stop)` → restart → reconnect. Original plan: first in the nested river, with slynk
    started from `~/.config/orrery/init.lisp` and `M-x sly-connect` from the
    desktop Emacs. That covers AC2. Then in the real session, which is the only
    setup where the Emacs doing the debugging is itself a client orrery manages
@@ -88,11 +102,13 @@ Next:
    handled when orrery runs through `main`; a developer's REPL session still
    gets the debugger, by design.
 
-Found by reading (inference, untested): `call-in-wm` handles only `error`.
-If its function overflows the stack, the hook skips the event, the semaphore
-is never signalled, and the calling thread (a REPL) waits forever (after
-the timeout, `claim :abandoned` fails because the call is `:running`). Fix:
-signal the semaphore from an `unwind-protect`, or handle `serious-condition`.
+`call-in-wm` handled only `error`: a stack overflow in its function was
+skipped on the WM thread and the caller waited forever. Confirmed by a test
+that hung; fixed in `bb3e2a4` (it handles `serious-condition`).
+
+Open edge (not fixed): the mailbox runs its whole batch in one event, so a
+skipped overflow in one posted thunk drops the thunks taken with it; a
+`call-in-wm` among them answers `no-answer` after its timeout.
 
 Deferred: a watchdog for a hung WM thread. QUE-001's recorded answer (point 3)
 still cites AC3's old wording.
