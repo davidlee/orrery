@@ -1,0 +1,2199 @@
+schema = "commitment-ledger/1"
+
+# Extracted from design.md, locked at design-run revision 45.
+# satisfied_by / how / gated_by / verdict are left for the plan author (step 2: Satisfy).
+
+[[extracted]]
+section = "sec-ids"
+fingerprint = "1703c340a489"
+
+[[extracted]]
+section = "sec-overview"
+fingerprint = "3a7d897ac4fd"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "ab8f248dbe5b"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "cf770b327dea"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "a8aa4104396c"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "b9ea47a16996"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "887f03f860f6"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "481b3ef15592"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+This slice builds the names and one consumer of them. It does not build the
+things that will use them most: contexts (SL-010), the state feed (IMP-008)
+and external commands (QUE-002).'''
+satisfied_by = ["PHASE-04/EX-13"]
+how = "EX-13 holds the exclusions over the whole slice diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+- A container carries an id. An edit that keeps the container keeps its id; a
+  new group gets a new one; a container that collapses or empties loses its
+  id with it (DEC-087).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-8", "PHASE-03/EX-1"]
+how = "Container id slot kept by rebuild-container; identity table tests keep/new/drop; cell stamps every stored tree"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+- A window carries an id from the moment river announces it (DEC-092).'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "window id slot; announce-window mints it from the WM minter when river announces"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+- The WM owns one **minter**: a function that returns a new id on each call
+  and never returns the same id twice in a session (DEC-085).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-3"]
+how = "make-minter never repeats an issued id; the WM owns one minter slot that is the source of every id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+- A tab bar's chrome key becomes its container's id (DEC-088). This is the
+  one consumer inside the process, and the end-to-end proof that an id
+  survives edits.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-9"]
+how = "bar-key takes the container id; headless case proves keys survive an edit end to end"
+needs = ["C-02"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+The layering (ADR-003) decides where each part lives. L1, the model layer, is
+pure and holds no WM state, so an L1 edit cannot mint. An L1 edit makes a new
+container with no id. L2, the WM layer, owns the minter. The cell is the one
+place where a tree enters WM state, and it fills the empty ids there
+(DEC-084).'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "no L1 edit mints; the cell stamps at its two writers; the WM owns the minter"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-ids", heading = "Overview" }
+quote = '''
+Two edges need a note. `edit-tree` calls the edit first and `stamp-ids`
+second, so an id is never visible to the edit that creates its container.
+`bar-item` reads the id from a plan's container, so a plan must come from a
+stamped tree; § Chrome states that rule.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-5"]
+how = "edit-tree stores the function's result stamped (edit first); bar-item reads the id and plan fixtures stamp"
+needs = []
+verdict = "proportionate"
+note = "'id never visible to the edit' is not asserted by a test"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Scope" }
+quote = '''
+- `window-by-id`: it waits for its first consumer, the control interface
+  (DEC-086).'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "window-by-id is not built"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "implicit"
+source = { section = "sec-overview", heading = "Scope" }
+quote = '''
+- The selection naming its container by id. SL-008's selection stays
+  positional (DEC-064, DEC-069, DEC-083).'''
+satisfied_by = ["PHASE-04/EX-13"]
+how = "EX-13: the selection file is unchanged and stays positional"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Sequencing" }
+quote = '''
+The code lands after SL-008. SL-007 and SL-008 both rewrite
+`src/model/tree.lisp` and `src/model/chrome.lisp`. This design uses the names
+those two designs fix: `reorder-window`, `insert-at`, `insert-beside`,
+`edit-lineage`, `container-with-rule`, `raise-screen-chrome`, `bar-key`.'''
+satisfied_by = []
+how = "an entry condition, not an outcome: PHASE-01/EN-2 holds it"
+needs = []
+gated_by = ["PHASE-01/EN-2"]
+verdict = "proportionate"
+note = "planner ruling: satisfied at entry; no exit criterion can state that another slice landed first"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "The id" }
+quote = '''
+An id is opaque to L1: nil or any object, compared with `equal` (DEC-090). L1
+treats windows the same way (`tree-window`). Only the minter knows the
+format. The WM's minter returns 7-character strings; a test's minter counts
+in integers.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-01/EX-6", "PHASE-01/EX-1"]
+how = "EX-1 states the unchanged nanoid and its default size 7; PHASE-02/EX-1 states the opaque id"
+needs = []
+verdict = "proportionate"
+note = "7-character strings are not stated in any criterion"
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "The id" }
+quote = '''
+`container` gains one slot. The struct loses its copier, because a copy would
+give two containers the same id.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "id slot added; (:copier nil); copy-container has no occurrence"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-01", heading = "The id" }
+quote = '''
+(defstruct (container
+            (:copier nil)
+            (:constructor container
+                (rule &key id
+                        ((:params params-argument))
+                        ((:children children-argument))
+                 &aux (params (copy-list params-argument))
+                      (children (copy-list children-argument)))))
+  "… ID names the container across edits: nil until a cell stamps it."
+  (id nil :read-only t)
+  (rule nil :type symbol :read-only t)
+  (params nil :type list :read-only t)
+  (children nil :type list :read-only t))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "slot nil by default and read-only, :id constructor key, docstring wording, (:copier nil)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-01", heading = "The id" }
+quote = '''
+The default struct printer shows the slot. This slice adds no `print-object`
+method (DEC-090).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "no print-object method is added"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-01", heading = "An id is meaningful only on a cell's tree" }
+quote = '''
+A tree that L1 builds or edits may hold containers with no id. A tree that a
+cell stores never does. Every reader of `container-id` outside the cell and
+its consumers must accept nil. In this slice there is one reader, `bar-key`,
+and it refuses nil (§ Chrome).'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-1", "PHASE-04/EX-1"]
+how = "no L1 edit reads container-id; the cell stores only stamped trees; bar-key refuses nil"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-01", heading = "stamp-ids" }
+quote = '''
+`stamp-ids` is a pure function of a tree and a minter, in
+`src/model/tree.lisp`. It gives an id to each container that has none and
+shares every subtree it does not change.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "stamp-ids pure in TREE, shares unchanged subtrees by eq"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-01", heading = "stamp-ids" }
+quote = '''
+(defun stamp-ids (tree mint)
+  "TREE with an id from MINT, a function of no arguments, on each container
+that has none: a container before the containers inside it, in order. TREE
+itself when no container lacks an id."
+  (let ((id (or (container-id tree) (funcall mint)))
+        (children (mapcar (lambda (child)
+                            (let ((item (child-item child)))
+                              (if (container-p item)
+                                  (reitem child (stamp-ids item mint))
+                                  child)))
+                          (container-children tree))))
+    (rebuild-container (replace-children tree children) :id id)))'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "stamp-ids: id from MINT, container before its children, siblings in order, keeps present ids, eq when nothing to do"
+needs = ["C-19", "C-13"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-01", heading = "stamp-ids" }
+quote = '''
+`rebuild-container` gains an `:id` key that defaults to the container's own
+id, and returns its argument when no slot would change. That one change makes
+"keep the id" the default for every edit (§ Identity across edits) and makes
+`stamp-ids` return its input by `eq` when it has nothing to do. SPEC-002
+requires that of an edit that changes nothing, and SL-008's selection relies
+on it (DEC-069, DEC-083).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "rebuild-container :id defaulting to own, eq when nothing differs; stamp-ids eq on no-op"
+needs = ["C-13"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-01", heading = "stamp-ids" }
+quote = '''
+(defun rebuild-container (container &key (id (container-id container))
+                                      (rule (container-rule container))
+                                      (params (container-params container))
+                                      (children (container-children container)))
+  "CONTAINER with the given slots replaced; CONTAINER itself when none differs."
+  …)'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "rebuild-container takes :id beside :rule :params :children, returns CONTAINER when no slot differs"
+needs = ["C-13"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-01", heading = "stamp-ids" }
+quote = '''
+The order is fixed: a container is stamped before the containers inside it,
+and siblings in order. A counting minter therefore gives predictable ids, and
+tests depend on that (§ Verification).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-8"]
+how = "stamp-ids order fixed; stamp-ids test cases assert it with is-ids"
+needs = ["C-17"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+A minter is a function of no arguments that returns an id it has not returned
+before. It closes over the set of every id it has issued; the set only grows
+(DEC-085). It lives in `src/model/ids.lisp`, beside `nanoid`.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "ids.lisp in orrery.model; minter closes over an equal hash table that only grows"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+(defun make-minter (&optional (generate (random-id-generator)))
+  "A function of no arguments. Each call returns an id made by GENERATE, a
+function of no arguments, that this minter has not returned before."
+  (let ((issued (make-hash-table :test 'equal)))
+    (lambda ()
+      (loop for id = (funcall generate)
+            unless (gethash id issued)
+              do (setf (gethash id issued) t)
+                 (return id)))))'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "make-minter signature, GENERATE, skip of an issued id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+(defun random-id-generator ()
+  "A function of no arguments that returns a nanoid, drawn with a random
+state seeded from the system."
+  (let ((state (make-random-state t)))
+    (lambda () (nanoid :random-state state))))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "random-id-generator calls nanoid with (make-random-state t)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+- **One namespace.** Windows, containers and, later, contexts draw from the
+  same minter. An id alone identifies its thing.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-8"]
+how = "one WM minter for every id; default cell uses it, so window and container ids never collide"
+needs = ["C-04"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+- **No reuse.** An id never leaves the set, so it never names two things in
+  one session. A snapshot or a feed consumer may hold an id after its thing
+  has gone.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-8"]
+how = "nothing removes an id from the minter's table; cross-kind test: closed window's id not reissued to a container"
+needs = ["C-22"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+- **The seed.** SBCL starts every image with the same `*random-state*`.
+  Without `(make-random-state t)` every session would mint the same ids in
+  the same order.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "generator seeded by (make-random-state t)"
+needs = ["C-23"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+`make-minter` replaces `mint-id` from the `nanoid` workspace. `mint-id` took
+a caller's `taken-p`; the minter owns that test now, and `mint-id` has no
+other caller. `nanoid` and `+id-alphabet+` come in unchanged.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "nanoid and +id-alphabet+ unchanged; mint-id not brought in"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-01", heading = "The minter" }
+quote = '''
+If ids are ever read from outside the session, for example on a restart, the
+minter must gain an operation that adds them to the set. Nothing in this
+slice needs it.'''
+satisfied_by = ["PHASE-04/EX-13","PHASE-01/EX-2"]
+how = "EX-13: no operation adds outside ids; EX-2: nothing removes one"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+A cell is given its minter when it is made and uses it for every tree it
+stores (DEC-084).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "make-cell requires :minter and stamps its tree; edit-tree stamps with the cell's minter"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+(defstruct (cell (:conc-name cell-%)
+                 (:predicate nil)
+                 (:constructor make-cell
+                     (&key (minter (error "A cell needs a minter."))
+                           ((:tree tree-argument) (container (first *rules*)))
+                           (plan (make-plan))
+                      &aux (tree (stamp-ids tree-argument minter)))))
+  minter tree plan (hint nil))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "make-cell requires :minter (error text as designed), stamps :tree incl. default root"
+needs = ["C-17", "C-22"]
+gated_by = ["PHASE-03/EN-1", "PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+(defun edit-tree (cell function)
+  "Replace CELL's tree with the result of calling FUNCTION on it, stamped with
+CELL's minter; return the new tree. The only writer of the tree."
+  (setf (cell-%tree cell)
+        (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell))))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "edit-tree stores the function result stamped by the cell's minter and returns the new tree"
+needs = ["C-17", "C-30"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "implicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+`edit-tree` keeps its signature, so its four callers do not change.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "edit-tree signature and its four callers do not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+The WM takes its minter as an initarg and builds its default cell from it.
+The cell can no longer come from a slot initform, because an initform cannot
+read another slot.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "wm minter initarg; cell slot has no initform; initialize-instance :after builds the default cell"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+(minter :initarg :minter :initform (make-minter) :reader wm-minter
+        :documentation "Returns a new id on each call: every window and
+container id in the session comes from it.")
+(cell :initarg :cell :reader wm-cell …)
+
+(defmethod initialize-instance :after ((wm wm) &key (cell nil cell-p))
+  (declare (ignore cell))
+  (unless cell-p
+    (setf (slot-value wm 'cell) (make-cell :minter (wm-minter wm)))))'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "minter slot with :initarg :minter, initform (make-minter), reader wm-minter; initialize-instance :after"
+needs = ["C-30", "C-22"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+**Contract, not checked.** A tree enters a cell at two points: as `make-cell`'s
+`:tree`, and as the result of an `edit-tree` function. At both it must meet
+two conditions:
+
+1. **Provenance.** Each id is empty or came from that cell's minter.
+2. **One occurrence.** No id is on two containers of the tree.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the two-condition contract is documented and not checked"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+`stamp-ids` fills empty ids and checks neither condition. A tree that breaks
+one is a caller's error, in the same way as a tree that holds a window twice
+(`lineage`; REQ-025 criterion 4).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2"]
+how = "stamp-ids checks neither condition; no check added to stamp-ids, make-cell or edit-tree"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+- *Provenance* cannot break in this slice: L1 makes containers without ids,
+  and every stored tree was stamped by the same minter. Whoever passes `:cell`
+  to the WM must build that cell with the WM's minter. Only the test fixture
+  does this (§ Verification).'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "make-test-wm gives the WM's own counting minter to its cell, so the fixture meets the provenance rule"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "implicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+- *One occurrence* can be broken by a hand-written function. Containers are
+  values, and `rebuild-container` keeps the id, so an old version and a new
+  version of one container carry the same id. A function that keeps the old
+  version and returns a tree holding both breaks the condition, although both
+  ids came from the right minter. No L1 edit does this: each builds its
+  result from one version of each container (§ Verification, property 1).
+  `edit-tree` is exported for REPL use, so a user can.'''
+satisfied_by = ["PHASE-02/EX-9", "PHASE-03/EX-2"]
+how = "property 1 (no id twice) over random edit sequences; contract documented with its result"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+The result of a broken condition is wrong chrome, not a failure:
+`find-container` returns the first match, depth first, and two bars with one
+key are reconciled as one.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "docstring names the result of a violation (find-container's first match; two bars as one)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+The invariant "no container of a cell's tree lacks an id" rests on two facts:
+`make-cell` and `edit-tree` are the only writers of the tree, and both stamp.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-8"]
+how = "make-cell and edit-tree stay the only tree writers and both stamp; test: after edit-tree no container lacks an id"
+needs = ["C-30", "C-31"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-01", heading = "The cell holds its minter" }
+quote = '''
+**A speculative tree is not stored.** Each store of a tree with a new group
+mints an id. A feature that recomputes a tree from a base on every event, for
+example a drop preview during a drag, must not store each result through
+`edit-tree`. It would mint an id per event, and destroy and create a tab bar
+per event (DEC-088). No such feature exists yet.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "docstring says a speculative tree is not stored through edit-tree per event"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-01", heading = "Lookup" }
+quote = '''
+There is no table from id to thing (DEC-086). A thing is found in the
+structure that already holds it.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-5"]
+how = "find-container is a plain walk; window-by-id is not built"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-01", heading = "Lookup" }
+quote = '''
+(defun find-container (tree id)
+  "The container of TREE whose id is ID, or nil."
+  …)'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "find-container (tree id): first container whose id is equal to ID, or nil"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-01", heading = "Lookup" }
+quote = '''
+`find-container` is a pure depth-first walk in `src/model/tree.lisp`. This
+slice uses it in tests. `window-by-id`, a search over `wm-windows`, is not
+built here.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-5"]
+how = "find-container a depth-first walk used by tests; window-by-id not built"
+needs = ["C-43"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-01", heading = "Lookup" }
+quote = '''
+Callers use these named functions and do not search the collections
+themselves. If a lookup later needs a hash table, the change is then limited
+to the function and to the writers of the collection it indexes.'''
+satisfied_by = ["PHASE-04/EX-13","PHASE-02/EX-4"]
+how = "EX-13: no search for an id outside find-container"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+The rule is mechanical (DEC-087). Each construction site does one thing, and
+no site looks at what another did.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "identity is mechanical: no L1 edit reads container-id; normalise gains no id logic"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+Containers are constructed at three sites. After SL-007 and SL-008 there are
+still three.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "containers constructed only at rebuild-container, group-children and (from PHASE-03) make-cell"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| `rebuild-container` | the same container with a slot changed | keeps: it copies the id |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "rebuild-container keeps the id by default"
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| `group-children` | a new group | none; the cell stamps a new one |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "group-children makes a group with no id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| `make-cell` | a default root | none; `make-cell` stamps it |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "make-cell stamps its default root"
+needs = ["C-30"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+"Id kept" means: when the container is still in the tree after the edit has
+normalised it, it has the id it had before. An edit can also remove the
+container it changes. A rule change is the common case: in
+`(share-h () x (tabbed () a))`, setting the inner rule to `share-v` makes
+that container transparent with one child, so it collapses and the result is
+`(share-h () x a)`. The rows compose: the rule change keeps the id, and the
+collapse then drops the container.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "rule change both outcomes (survives keeps id; collapses, id gone) on the quoted example, both routes"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| change a rule or a param | `tree-set-rule`, `container-with-rule`, `tree-set-param` | id kept |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-8"]
+how = "rebuild-container keeps id; identity table 'kept on rule, param'"
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| change a weight; reorder children | `tree-set-weight`, `reorder-window`, `tree-swap`, `tree-promote` | id kept |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-8"]
+how = "rebuild-container keeps id; identity table 'kept on weight, reorder'"
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| a window enters or leaves a container | `insert-at`, `remove-window`, `enter-container`, `vacate` | each container keeps its id |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-8"]
+how = "rebuild-container keeps id; identity table 'kept on insert and remove'"
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| an edit through the selection | `edit-lineage` | id kept: it rebuilds through `replant` |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "edit-lineage with container-with-rule route in the rule-change cases"
+needs = ["C-19"]
+verdict = "proportionate"
+note = "enter-container, vacate, tree-swap, tree-promote are not named in any test criterion"
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| a group is made | `tree-group`, `insert-beside` → `group-children` | the group gets a new id; its parent keeps its own |'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-8"]
+how = "group-children gives no id; identity case: group gets the next id, parent keeps its own"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| a transparent container is left with one child | `normalise-child` | the container and its id go; what takes its place keeps its own id |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "identity case: collapsed container's id is gone, replacement keeps its own"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| a container is left empty | `normalise-child` | the container and its id go |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "identity case: emptied container's id is gone"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+| an edit changes nothing | any | the same tree by `eq`; nothing is minted |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-8"]
+how = "stamp-ids returns TREE by eq when nothing lacks an id; identity case: no-op mints nothing and returns the same tree"
+needs = ["C-17"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+The last three rows need no code. `normalise-child` already returns the only
+child's item in place of a collapsed container, and drops an empty one. A
+no-op edit returns its input, and `stamp-ids` returns that input.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "normalise and normalise-child gain no id logic"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity across edits" }
+quote = '''
+The root is never collapsed or removed (`normalise`), so no L1 edit changes
+the root's id. An `edit-tree` function may still return a different tree. Its
+root then has its own id, or none and is stamped with a new one.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "contract case: an edit-tree function returning a different root leaves the cell's root with that root's id or a new one"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-02", heading = "Identity depends on the path taken" }
+quote = '''
+`tree-set-rule` on P gives the same tree and keeps `#p`. The design accepts
+this. A command that means "the same container with a new rule" calls
+`tree-set-rule`; `tree-group` always means "a new container". The rejected
+alternative, letting G take P's id when P collapses, would put id logic into
+`normalise` and make it depend on the stamping order.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-8"]
+how = "normalise gains no id logic; path-dependence case: group all children gives a new id, tree-set-rule keeps it"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-02", heading = "What an edit may assume" }
+quote = '''
+An edit function runs before `stamp-ids`. A group it has just made has no id,
+so an edit must not read the id of a container it made in the same call. No
+edit reads an id at all in this slice.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "no L1 edit function calls a minter or reads container-id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+A window gets its id when river announces it, and keeps it for its whole life
+(DEC-092). Identity belongs to the window, not to its place in a cell: a
+window exists in `wm-windows` before `adopt-window` puts it in a tree, and
+under SL-010 it may sit in several cells.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "read-only id slot; announce-window mints the id at announcement"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+**Target.** One WM function does both, in `src/wm/wm.lisp`. The river handler
+calls it.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "announce-window in wm.lisp; the river window handler calls it and no longer builds or appends the window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+(defstruct (window (:constructor make-window (proxy node &optional id)))
+  "A river window and what orrery knows about it."
+  (id nil :read-only t)          ; minted when river announces it; names it outside
+  proxy node …)'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "window id slot nil by default, read-only; make-window (proxy node &optional id)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+(defun announce-window (wm proxy node)
+  "Make the window river announced as PROXY, with NODE and an id from WM's
+minter, and add it last to WM's windows; return it."
+  (let ((window (make-window proxy node (funcall (wm-minter wm)))))
+    (setf (wm-windows wm) (append (wm-windows wm) (list window)))
+    window))'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "announce-window makes the window with an id from the WM's minter, adds it last, returns it"
+needs = ["C-66", "C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "implicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+- `make-window` keeps its two required arguments, so the tests that call
+  `(make-window nil nil)` do not change. Such a window has no id; no test of
+  this kind reads one.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-9"]
+how = "make-window keeps two required arguments; (make-window nil nil) tests do not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+- `announce-window` is the one function that adds to `wm-windows`.
+  `reap-closed-windows` stays the one that removes. A later index over
+  windows has those two writers to follow (DEC-086).'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "announce-window the one adder to wm-windows; reap-closed-windows the one remover"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "implicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+- `adopt-window` does not change. Its docstring already says it leaves the
+  window struct alone.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "adopt-window does not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+- `window-id` is a minted name. `window-app-id` is a name the client chose.
+  The docstrings say so, because the two are easy to confuse.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "docstrings of window-id and window-app-id tell the two apart"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-03", heading = "Windows" }
+quote = '''
+Nothing in production reads `window-id` in this slice. Its readers are the
+tests, the default struct printer and, later, the feed, the control interface
+and SL-010's membership key.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "nothing in src/ reads window-id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "Chrome" }
+quote = '''
+The tab bar is the one consumer of a container id inside the process
+(DEC-088). Two things change: the bar's key, and how screen chrome is raised.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+how = "bar key from the container id; raise follows the desired list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+**Target.** The key is the container's id.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "bar-key returns (list :bar id) of the container's id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+(defun bar-key (id)
+  "The chrome key of the tab bar of the container with ID. An error for nil:
+a bar belongs to a container of a stamped tree."
+  (check-type id (not null))
+  (list :bar id))'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "bar-key (id): check-type not null, returns (list :bar id)"
+needs = ["C-12"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+`bar-item` loses its ordinal argument and reads the id from the bar's entry:
+`(bar-key (container-id (container-entry-container (placed-bar-entry bar))))`.
+The container entry gains no field (DEC-035). `tab-bars` no longer counts.
+`chrome-key-ordinal` is deleted.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "bar-item loses the ordinal and reads the id from the entry; no new entry field; tab-bars no longer counts; chrome-key-ordinal deleted"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "implicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+The live chrome table is an `equal` hash table (`wm-chrome`), so a key that
+holds a string id needs no change there. `chrome-operations` reconciles by
+key as before.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "wm-chrome and chrome-operations do not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+**`desired-chrome` needs a stamped tree.** Two visible tabbed containers
+without ids would both give `(:bar nil)`, and reconciliation would treat them
+as one bar. `bar-key` therefore refuses nil. In production a plan is always
+evaluated from a cell's tree, which is stamped. Test fixtures that evaluate a
+plan from a tree literal must stamp it (§ Verification).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-5"]
+how = "bar-key refuses nil; fixtures that evaluate plans from literals stamp the tree"
+needs = ["C-75", "C-17"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "implicit"
+source = { section = "sec-04", heading = "The key" }
+quote = '''
+The selection outline keeps its key, `(:selection edge)`. There is one
+outline and it follows the selection, so it claims no container identity
+(SL-008 design; DEC-077).'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "the selection outline keeps its (:selection edge) key"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+A bar's surface lives while its bar is drawn. A bar is drawn for a container
+entry that is visible, has a reserve with area, and whose bar has area
+(`bar-box`). The set of bar keys is therefore the ids of the containers with
+a drawn bar, and it changes when any of these does:'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "bar keys are the ids of containers with a drawn bar, in container-entry order"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+| a bar appears early in plan order | every later bar moves or redraws | later bars are untouched |'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-04/EX-9", "PHASE-04/EX-12"]
+how = "later bars get no operation when a bar appears earlier; headless case; manual no-flicker look"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+| an edit keeps the bar count but changes which containers have bars | every surface is reused | one destroy and one create for each container that changed |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 added case: same bar count, changed containers, one destroy and one create each"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+| focus moves between two tabbed containers inside one overlay or tabbed parent | the surface is reused | the hidden one's surface is destroyed and the shown one's created |'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-04/EX-12"]
+how = "focus between two tabbed children of an overlay: one destroy and one create; manual look"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+| a bar loses its area and later regains it | destroyed, then created | the same |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 added case: a bar that loses and regains its area is destroyed, then created"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+| a switch between two contexts (SL-010) | surfaces are reused | one context's bars are destroyed and the other's created |'''
+satisfied_by = []
+how = ""
+needs = ["C-75"]
+verdict = "deferred"
+note = "needs SL-010 (contexts); outside this slice, follows from key = id"
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+A bar that stays drawn keeps its surface whatever else changes. A bar that
+is hidden and shown again gets a new surface; the applier keeps no hidden
+surfaces.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-9"]
+how = "applier and live table unchanged; headless case compares surface objects by eq"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+**The bound.** Each change of state that hides or shows a bar costs one
+destroy or one create for that bar. A render whose chrome is unchanged costs
+nothing: reconciling two equal chrome lists gives no operation
+(`nothing-changed-gives-no-operations`, `t/chrome.lisp`). The design does not
+bound how often the state changes. Focus that alternates between two tabbed
+containers inside one overlay destroys one surface and creates one on every
+change, at the rate of the focus changes.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "nothing-changed-gives-no-operations still passes; focus case: one destroy and one create"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-04", heading = "Surface lifetime" }
+quote = '''
+Geometry that keeps a bar's area never changes a key, so an animated move,
+resize or transition causes moves and redraws only; an animation that takes a
+bar's area to zero destroys the surface once, at that point. § Ids and the
+minter states the one rule that keeps tree edits from recurring per event: a
+speculative tree is not stored.'''
+satisfied_by = ["PHASE-04/EX-7","PHASE-03/EX-2"]
+how = "EX-7 added case: a different area that keeps each bar's area gives the same keys; the speculative-tree rule is in the docstring (PHASE-03/EX-2)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+**Target.** The desired list already has the order: ring strips, then tab
+bars in plan order, then the outline (`desired-chrome`). The raise follows
+it.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-12"]
+how = "raise places :screen items in desired order, tab bars then the outline; manual look for draw order"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+(defun raise-screen-chrome (wm desired)
+  "Place the live surface of each item of DESIRED, the desired chrome, that
+has a :screen origin on top, in order: tab bars, then the selection outline,
+above every window. An item with no live surface is skipped."
+  (dolist (item desired)
+    (when (eq :screen (first (chrome-item-origin item)))
+      (let ((chrome-surface (gethash (chrome-item-key item) (wm-chrome wm))))
+        (when chrome-surface
+          (river-node-v1-place-top (chrome-surface-node chrome-surface)))))))'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "raise-screen-chrome (wm desired): :screen origin only, in DESIRED order, no live surface skipped"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+- Only an item with a `:screen` origin has a node to raise. A ring strip has
+  a `:window` origin: it is a decoration on its window and is not raised.
+  This is the same test `give-chrome-role` uses after SL-008.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "an item with a :window origin is not raised"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+- An item has no live surface when its create failed. `apply-chrome` has
+  already warned.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-8"]
+how = "an item with no live surface is skipped; raise case covers it"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+- The raise has no sort and reads no key.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-8"]
+how = "no sort, reads no key; raise case sorts ids opposite to plan order"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+(let ((desired (wm-desired-chrome wm)))
+  (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))
+  (raise-screen-chrome wm desired))'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "render computes (wm-desired-chrome wm) once and passes it to chrome-operations and raise-screen-chrome"
+needs = ["C-90"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "implicit"
+source = { section = "sec-04", heading = "The raise" }
+quote = '''
+After `apply-chrome`, every live screen surface is in the desired list, apart
+from failures, so no live surface is left out of the raise.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "one desired value feeds apply-chrome and the raise, so no live screen surface is outside it"
+needs = []
+verdict = "proportionate"
+note = "implicit; the criterion makes it true by sharing the list"
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = '''
+Decisions are tested as pure functions. One headless test covers what only a
+running session can show. No test reads a default: every WM and cell under
+test gets its minter from the test.'''
+satisfied_by = ["PHASE-03/EX-7", "PHASE-04/EX-9"]
+how = "minters come from the test; one headless case"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+| `counting-minter ()` | `t/fixtures/` | a minter that returns 1, 2, 3, … |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "counting-minter () in t/fixtures/ids.lisp returns 1, 2, 3, ..."
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+| `stamped (form &optional mint)` | `t/tree-literal.lisp` | `(stamp-ids (tree-of form) mint)`, with a new counting minter by default |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "stamped (form &optional mint) = (stamp-ids (tree-of form) mint), counting minter by default"
+needs = ["C-17", "C-97"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+| `id-form (tree)` | `t/tree-literal.lisp` | the tree's id skeleton: a container is `(id child…)`, a window is itself |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "id-form (tree): (id child...) skeleton, window itself"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+| `is-ids (expected tree)` | `t/tree-literal.lisp` | `(is (equal expected (id-form tree)))` |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "is-ids (expected tree) = (is (equal expected (id-form tree)))"
+needs = ["C-99"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "implicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+`tree-form` does not change and never shows an id, so the existing tree
+comparisons hold. `tree-of` builds containers without ids, as L1 does.'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-02/EX-10"]
+how = "tree-form and tree-of do not change; existing tests pass unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+(let* ((mint (counting-minter))
+       (tree (stamp-ids (tree-of '(share-h () a b c)) mint)))
+  (is-ids '(1 a (2 b c))
+          (stamp-ids (tree-group tree 'b '(b c) 'tabbed) mint)))'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-02/EX-8"]
+how = "stamped/is-ids helpers; identity case: a group gets the next id and its parent keeps its own"
+needs = ["C-97", "C-98", "C-100"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- `make-test-wm` makes one counting minter and gives it to both the WM and
+  the cell it builds.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "make-test-wm makes one counting minter and gives it to the WM and its cell"
+needs = ["C-97", "C-34"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- Each direct `make-cell` call in the tests (15 today, all in `t/cell.lisp`)
+  passes `:minter (counting-minter)`.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "each direct make-cell call (15 in t/cell.lisp) passes :minter (counting-minter)"
+needs = ["C-97", "C-30"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- `evaluated-plan` evaluates a `stamped` tree. Plans in tests then have ids,
+  as plans in production do.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "evaluated-plan evaluates a stamped tree"
+needs = ["C-98", "C-78"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- `plan-from-literal` gives the container of its *n*-th container entry the
+  id *n*.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "plan-from-literal gives the n-th container entry's container the id n"
+needs = ["C-78"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- A test that calls `evaluate` on a `tree-of` result and passes the plan to
+  `desired-chrome` or `tab-bars` evaluates a `stamped` tree instead. Today
+  these are the chrome properties in `t/properties.lisp`. The property that
+  compares live and desired chrome from two plans uses one minter for both
+  trees, so two different trees never share an id by position, and stamps
+  each form once, so two views of the same tree have the same ids.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "chrome tests evaluate stamped trees; one minter for both trees, each form stamped once"
+needs = ["C-98", "C-78"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+- The two tests named for ordinals are rewritten for ids:
+  `no-bar-for-a-hidden-container-and-ordinals-skip-it` and
+  `bar-ordinals-follow-the-container-entries` (`t/chrome.lisp`,
+  `t/properties.lisp`).'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "the two ordinal-named tests are rewritten and renamed for ids; no test name mentions an ordinal"
+needs = ["C-76"]
+verdict = "proportionate"
+note = "the design names t/properties.lisp too; both tests are in t/chrome.lisp. EX-6 names the tests, not the file"
+
+[[commitment]]
+id = "C-109"
+kind = "implicit"
+source = { section = "sec-05", heading = "Helpers (DEC-089)" }
+quote = '''
+A test that evaluates a plan and never asks for its chrome does not change.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a test that evaluates a plan and never asks for its chrome does not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| `stamp-ids` | fills every empty id, a container before the containers inside it; keeps an id already present; returns its input by `eq` when no id is empty; shares each unchanged subtree by `eq` |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "stamp-ids (four cases)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| identity table | one row for each event of § Identity across edits, as `is-ids` before and after: kept on rule, param, weight, reorder, insert and remove; a group gets the next id and its parent keeps its own; a collapsed container's id is gone and its replacement keeps its own; an emptied container's id is gone; a no-op mints nothing |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "identity table, one case per event row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| rule change, both outcomes | the container survives and keeps its id; the container becomes a transparent singleton, collapses, and its id is gone (`(share-h () x (tabbed () a))`, inner rule to `share-v`). Each outcome through `tree-set-rule` and through the selection route (`edit-lineage` with `container-with-rule`) |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "rule change, both outcomes, both routes, on the quoted example"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| contract | an `edit-tree` function that returns a different root: the cell's root has that root's id, or a new one when it had none |'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "contract case: different root keeps its id or gets a new one"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| path dependence | grouping all children of a transparent non-root container gives a new id; `tree-set-rule` on it keeps the id |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "path dependence case"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| `rebuild-container` | returns its argument when no slot differs |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "rebuild-container returns its argument when no slot differs"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| `find-container` | finds the root and a nested container; nil for an unknown id |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "find-container: the root, a nested container, nil for an unknown id"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| minter | successive ids differ; with a generator that repeats a value, the minter skips the repeat; **collision across kinds:** an id issued to a window that has since closed is not issued again to a container |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-8"]
+how = "minter tests (successive differ, repeat skipped) in PHASE-01; cross-kind collision test in PHASE-03"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| `random-id-generator` | two generators give different first ids (the seed is not the image default) |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "random-id-generator: two generators give different first ids"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| cell | `make-cell` without a minter is an error; a new cell's root has an id; after `edit-tree` no container lacks an id; an edit that changes nothing leaves the tree `eq` |'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "cell group of tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| WM | the default cell uses the WM's minter: a window id and a container id from one WM never collide; `announce-window` gives each window a distinct id and adds it last |'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "WM group of tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| chrome key | a bar's key is `(:bar id)` of its container; `bar-key` signals on nil; bar keys are the ids of the containers with a drawn bar, in container-entry order; an edit that keeps a tabbed container keeps its bar's key; grouping makes one new key and changes no other |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "chrome key group of tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| chrome operations | when a bar appears earlier in plan order, the later bars get no operation; when focus moves between two tabbed children of an overlay, the operations are one destroy and one create; a plan evaluated at zero width has no bar item |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "chrome operations group of tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+| raise | with rings, two bars and an outline desired, the raise places the bars in plan order and then the outline strips, and no ring; the bars' ids sort in the opposite order to plan order, so a raise that sorts by key fails; an item with no live surface is skipped |'''
+satisfied_by = ["PHASE-04/EX-8"]
+how = "raise case"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-05", heading = "Tests" }
+quote = '''
+The minter tests use the real `make-minter` with a scripted generator. A
+counting minter cannot show a fault in collision handling.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-8"]
+how = "minter tests use the real make-minter, not counting-minter; cross-kind test uses a real make-minter over a scripted generator"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+1. No id occurs twice in a tree.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 1 of the five in EX-9"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+2. No container of a stamped tree lacks an id.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 2 of the five in EX-9"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+3. The ids an edit mints equal the containers without an id in the edit's
+   result, counted before stamping. This is zero for a no-op and for any edit
+   that makes no group, and one for a group that survives `normalise`.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 3 of the five in EX-9"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+4. After a rule, param, weight or reorder edit on the container that holds a
+   window, one of two things is true: the window's holder has the id it had
+   before, or that id is no longer in the tree (the container collapsed).
+   The id is never on a different container.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 4 of the five in EX-9"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+5. An id that has left the tree does not come back.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 5 of the five in EX-9"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-05", heading = "Properties" }
+quote = '''
+Property 3 uses an independent count (a walk for empty ids), not `stamp-ids`
+itself.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "property 3 counts empty ids by an independent walk, not by stamp-ids"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-05", heading = "Headless" }
+quote = '''
+One case in `t/chrome-headless.lisp`. Two tabbed containers are on screen.
+A third is then made earlier in plan order than both. The test reads each
+container's id from the cell's tree and asserts, through the live chrome
+table, that each of the two earlier ids still maps to the surface object it
+had before, and that the new id maps to a surface that did not exist before.'''
+satisfied_by = ["PHASE-04/EX-9"]
+how = "headless case, same steps and assertions"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "implicit"
+source = { section = "sec-05", heading = "Headless" }
+quote = '''
+A renderer that keys bars by ordinal fails this: the new bar takes ordinal 0,
+so the first two surfaces would pass to other containers.'''
+satisfied_by = ["PHASE-04/EX-9"]
+how = "headless case compares surface objects by eq, so ordinal keys would fail it"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-05", heading = "Policy" }
+quote = '''
+POL-001: the three systems compile with zero warnings. The new exports are
+added to the export tests in `t/layers.lisp` where those pin the list.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-11", "PHASE-03/EX-10", "PHASE-04/EX-10", "PHASE-04/EX-11"]
+how = "every phase ends with lint at 0 warnings; export pins agree with packages.lisp"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/model/ids.lisp` | L1 | new in main: `+id-alphabet+`, `nanoid` (from the `nanoid` workspace); `make-minter`, `random-id-generator`. `mint-id` is not brought in |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "ids.lisp content: alphabet, nanoid, make-minter, random-id-generator; mint-id not brought in"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/model/tree.lisp` | L1 | `container`: `id` slot, `:id` constructor key, no copier; `rebuild-container`: `:id` key, returns its argument when nothing differs; new `stamp-ids`, `find-container` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "container slot and constructor, rebuild-container, stamp-ids, find-container"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/model/chrome.lisp` | L1 | `bar-key (id)` refuses nil; `bar-item` and `tab-bars` lose the ordinal; `chrome-key-ordinal` deleted; `chrome-item` docstring |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "bar-key refuses nil; bar-item and tab-bars lose the ordinal; chrome-key-ordinal deleted; chrome-item docstring"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/wm/cell.lisp` | L2 | `cell`: `minter` slot, required at `make-cell`; `make-cell` and `edit-tree` stamp; header comment |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "cell minter slot required at make-cell; both writers stamp; header comment"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | L2 | `wm`: `minter` slot and initarg; the default cell is built in `initialize-instance`; `window`: `id` slot; new `announce-window`; `render` passes the desired chrome to the raise |'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-04/EX-4"]
+how = "wm minter and default cell; window id slot; announce-window; render passes one desired list to the raise"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/wm/chrome.lisp` | L2 | `raise-screen-chrome (wm desired)` |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "raise-screen-chrome (wm desired)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/river/river.lisp` | L3 | the window handler calls `announce-window` |'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "the window handler calls announce-window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | — | exports: `container-id`, `stamp-ids`, `find-container`, `make-minter`, `nanoid`, `window-id`, `wm-minter`, `announce-window`; `chrome-key-ordinal` removed |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-6", "PHASE-03/EX-6", "PHASE-04/EX-1"]
+how = "exports split by defining phase: make-minter nanoid; container-id stamp-ids find-container; window-id wm-minter announce-window; chrome-key-ordinal removed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | — | `ids.lisp` joins the model components of `orrery`, before `tree`; `ids` joins the unit files of `orrery/tests` |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "ids joins the model components before tree, and the unit files of orrery/tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `t/fixtures/`, `t/tree-literal.lisp` | tests | `counting-minter`, `id-form`, `is-ids`; `make-test-wm`, `evaluated-plan`, `plan-from-literal` as in § Verification |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-7", "PHASE-04/EX-5"]
+how = "counting-minter; id-form and is-ids; make-test-wm; evaluated-plan and plan-from-literal"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+| `t/tree.lisp`, `t/properties.lisp`, `t/cell.lisp`, `t/chrome.lisp`, `t/chrome-applier.lisp`, `t/chrome-headless.lisp`, new `t/ids.lisp` | tests | the cases of § Verification; literal `(:bar n)` keys become `(:bar id)`; every direct `make-cell` call passes a minter; chrome properties evaluate stamped trees |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-8", "PHASE-02/EX-9", "PHASE-03/EX-7", "PHASE-03/EX-8", "PHASE-04/EX-5", "PHASE-04/EX-6", "PHASE-04/EX-7", "PHASE-04/EX-8", "PHASE-04/EX-9"]
+how = "test files by phase; literal (:bar n) keys become ids; direct make-cell calls pass a minter; chrome properties stamped"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "implicit"
+source = { section = "sec-06", heading = "Code impact" }
+quote = '''
+The four callers of `edit-tree` and every L1 edit function keep their
+signatures.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-1"]
+how = "every L1 edit function keeps its signature; edit-tree and its four callers do not change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reloading a running image" }
+quote = '''
+`container`, `window` and `cell` each gain a slot. A struct cannot be
+redefined with a new slot in a running image: the old instances do not fit
+the new definition. The facade docstring gains one more "start a fresh Lisp
+image once more after SL-009 lands" line, in the same form as the earlier
+ones.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "facade docstring gains the fresh-image line in PHASE-03"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-06", heading = "Governance to revise at reconcile" }
+quote = '''
+| record | change |
+|---|---|
+| ADR-004 §1 | the container shape gains the id |
+| ADR-004 §6 | "not an identity across plans" holds for the entry; the container's id is an identity |
+| SPEC-002 | the container shape; the tree-edit table gains keep, mint and drop; the minter and stamping; the line that says a separate identity is needed |
+| DEC-042 | superseded in part by DEC-088: the key is the id; "nothing else changes" is wrong (the raise; the pool is gone) |
+| DEC-064 | note: its alternative B (a stable container id) is now available |
+| IMP-029 | fulfilled; its alphabet note already says 32 symbols |'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "reconcile-time, not a phase exit"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-02/EX-8", "PHASE-02/EX-9", "PHASE-02/EX-6", "PHASE-02/EX-10"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-10", "PHASE-02/EX-11"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-03/EX-7", "PHASE-03/EX-8", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-9", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-5"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-6"
+proves = ["PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-04/VT-7"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-6", "PHASE-04/EX-8", "PHASE-04/EX-9", "PHASE-04/EX-2", "PHASE-04/EX-10", "PHASE-04/EX-13"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-11"]
+
+[[proof]]
+criterion = "PHASE-04/VH-1"
+proves = ["PHASE-04/EX-12"]
