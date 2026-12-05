@@ -1,0 +1,44 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 1
+slug = "entities-occurrences-projections"
+title = "Entities, occurrences and projections: orrery as the spatial side of work"
+status = "open"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "ADR-004"
+
+[[relation]]
+label = "related"
+target = "ADR-005"
+
+[[relation]]
+label = "related"
+target = "PRD-001"
+
+[[relation]]
+label = "related"
+target = "IMP-003"
+
+[[relation]]
+label = "related"
+target = "IMP-029"
+
+[[relation]]
+label = "related"
+target = "IMP-008"
+
+[[relation]]
+label = "related"
+target = "IMP-033"
+
