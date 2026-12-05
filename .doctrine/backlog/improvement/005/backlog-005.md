@@ -123,9 +123,9 @@ Next:
    redefining a manage step to signal, and check that `(orrery:recent-errors)`
    shows it while the session keeps running.
    Logging out of the real session back to the greeter worked (2026-12-06,
-   the user's report). orrery has no command for it yet: offered
-   `pkill -x river`, or river's `river_window_manager_v1.exit_session`
-   (protocol v4+) sent through `send` from SLY.
+   the user's report) from SLY, by sending river's
+   `river_window_manager_v1.exit_session` (protocol v4+) through
+   `orrery.session::send`. orrery has no command for it yet (follow-up below).
    The user's init file starts its services (noctalia, vicinae server,
    1password, signal) inside `(unless orrery:*wm* …)`, so as the session WM
    they never start (`main` has started orrery first). Not changed (the
