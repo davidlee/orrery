@@ -116,6 +116,21 @@ reads this section; it is not restated.
 
 (one entry per phase, appended by the sub-orchestrators)
 
+- **PHASE-01 (C1), commit wzwnymqz / 66a71bb8.** Host: `just gate` 3249
+  checks pass, lint 0 warnings; `just integration` 419 pass;
+  `just style-independence` pass; `verify-vt` VT-1..3 PASS (after
+  `record-delta --commit 66a71bb8 --force`: the sheet's start stamp predates
+  an SL-007 commit). VA-1: `seat-selection-` occurs only in
+  `src/model/selection.lisp`; `selected-lineage` has no clamp (read); every
+  § Representation table row and both collapse rows have a test. Negative
+  controls: dropping step 5's shortening, or the history `eq` check, each
+  fails 5 checks. Spawns: Sonnet `capsule-worker` wrote `t/selection.lisp`
+  red (reason: contract tests transcribed from the design tables), 22 tests,
+  red on undefined functions only. pi `implement` (deepseek-flash, $0.02,
+  11 requests) wrote `selection.lisp` green first try; no misses.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · edit-lineage split done by the orchestrator, not pi · a 4-line refactor; a brief cost more · decided
+- PHASE-01 · pi review of step 5 (T4) replaced by an orchestrator read plus two negative controls · the file is 120 lines and the controls test the risk directly · decided
