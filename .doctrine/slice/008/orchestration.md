@@ -104,3 +104,12 @@ logs its reason.
 ## Run progress
 
 (seat appends one entry per charter)
+
+- **C1** (PHASE-01, PHASE-03), done 2026-12-05. PHASE-01 66a71bb8 (gate
+  3249 / 0 warnings, integration 419, style-independence pass, VT-1..3 PASS);
+  PHASE-03 c955c479 (gate 3305 / 0, integration 419, style-independence
+  pass, VT-1..6 PASS). Spawns: Sonnet ×2 (t/ red from design tables and
+  § Verification); pi ×2, ~$0.06. Two pi misses corrected (EX-9 exports,
+  docstring). For audit: the two selection style readers stay internal per
+  EX-9 while their neighbours are exported. Friction: phase completion
+  re-widens the recorded delta; run `record-delta` after `completed`.
