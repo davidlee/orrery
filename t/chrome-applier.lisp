@@ -826,3 +826,12 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (= 1 (length (calls-named :commit calls))) "the second item was committed")
            (is (contained-p calls) "calls were ~S" calls))
       (release-real-buffers (held-buffer live)))))
+
+(test raise-tab-bars-places-each-bar-on-top-in-ordinal-order
+  (let ((wm (chrome-test-wm)))
+    (loop for (key node) in '(((:bar 2) :bar-2) ((:ring a :left) :ring)
+                              ((:bar 0) :bar-0) ((:bar 1) :bar-1))
+          do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
+    (is (equal '((:place-top :bar-0) (:place-top :bar-1) (:place-top :bar-2))
+               (requests-sent *render-requests*
+                              (lambda () (orrery.wm::raise-tab-bars wm)))))))

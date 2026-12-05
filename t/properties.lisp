@@ -333,8 +333,7 @@ Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
   "The steps EDITS take from the root TREE on a fresh test WM, in order: a list
 of (EDIT BEFORE AFTER), the snapshots either side of each. The one fold the
 properties share."
-  (let ((wm (make-test-wm)))
-    (edit-tree (current-cell wm) (constantly tree))
+  (let ((wm (make-test-wm :tree tree)))
     (loop for edit in edits
           for before = (observe-wm wm)
           do (step-wm wm edit)
