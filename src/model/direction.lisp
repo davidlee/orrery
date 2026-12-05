@@ -10,7 +10,7 @@
 ;;;; reader of :history and :entry-policy. No handler tests whether a sibling
 ;;;; is a container: tree-move enters one when a step names it.
 
-;;; Sides and positions
+;;; Container positions toward a direction
 
 (defun toward (direction child)
   "The container position next to CHILD towards DIRECTION: (:after CHILD) for

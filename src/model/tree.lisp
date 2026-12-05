@@ -201,7 +201,7 @@ TARGET still has the focus when it arrives."
   (side nil :read-only t))
 
 (defun policy-position (policy focused &optional hint)
-  "The tree-insert position POLICY gives a new window when FOCUSED, a window
+  "The tree position POLICY gives a new window when FOCUSED, a window
 or NIL, is in focus: :first and :last as they are, :after-focused as (:after
 FOCUSED), or :last when nothing is focused. HINT, nil or a hint, wins when its
 target is FOCUSED: (:beside TARGET SIDE). A hint on any other window lapses."

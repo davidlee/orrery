@@ -217,11 +217,8 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
 
 (defun split-wm (form focus split)
   "A WM whose cell holds the tree FORM and whose one seat focuses FOCUS, after
-the command SPLIT (split-down, say) has run. *NEW-WINDOW-POLICY* is bound to
-:AFTER-FOCUSED, as ADOPT-INTO binds its policy, so the test supplies the
-placement the adopts below read."
-  (let ((*new-window-policy* :after-focused)
-        (wm (make-test-wm :tree form :focus (list focus))))
+the command SPLIT (split-down, say) has run."
+  (let ((wm (make-test-wm :tree form :focus (list focus))))
     (run-command wm split)
     wm))
 

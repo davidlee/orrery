@@ -38,10 +38,6 @@ vertically and clipped to it. Colours are integers #xRRGGBBAA."
   "The window of the ring key KEY."
   (second key))
 
-(defun chrome-key-edge (key)
-  "The edge of the ring key KEY."
-  (third key))
-
 (defun chrome-key-ordinal (key)
   "The ordinal N of the bar key KEY."
   (second key))
