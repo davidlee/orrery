@@ -152,7 +152,9 @@ mailbox and gate locks."))
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-policy #:context-new-window-policy #:context-blank-p
    #:current-context #:context-sequence #:context-cells #:find-context
-   #:window-contexts #:tidy-contexts #:switch-to-context #:name-context
+   #:window-contexts #:attachable-p #:orphans #:attach-to-context
+   #:detach-from-context #:move-to-context
+   #:tidy-contexts #:switch-to-context #:name-context
    #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
@@ -183,7 +185,7 @@ mailbox and gate locks."))
    ;; ending the session, from a manage sequence
    #:end-session
    ;; test hooks: used only by the tests
-   #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
+   #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:add-context
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:paint

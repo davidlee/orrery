@@ -228,24 +228,18 @@ proxies and drop it from the WM's list."
         (river-window-v1-destroy (window-proxy window)))
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
-(defun adopt-window (wm window)
-  "Insert WINDOW into the current cell's tree where *NEW-WINDOW-POLICY* and
-the cell's insertion hint put it relative to the primary seat's focus, then give
-that seat the focus on it. The hint is taken, used or not. Sends nothing and
-leaves the window struct alone."
-  (let* ((seat (primary-seat wm))
-         (cell (current-cell wm))
-         (tree-position (policy-position *new-window-policy* (seat-focus seat cell)
-                                         (take-hint cell))))
-    (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
-    (when seat (focus-window seat cell window))))
-
 (defun adopt-new-windows (wm)
-  "Adopt each window river announced since the last manage sequence, tile it,
-and ask for no client-side decorations."
+  "Adopt each window river announced since the last manage sequence: place it in
+the current context unless a cell already holds it, tile it, and ask for no
+client-side decorations; then clear its new mark, last. A placement that signals
+leaves the window marked new and in no cell, so the next sequence resumes the
+adoption and gives it one context."
   (dolist (window (wm-windows wm))
     (when (window-new-p window)
-      (adopt-window wm window)
+      ;; A resumed adoption after a failed placement must not place it twice,
+      ;; even when the current context moved in between.
+      (unless (window-contexts wm window)
+        (place-in-context wm (primary-seat wm) window (current-context wm)))
       ;; Tiled windows fill the size proposed, rather than snapping to
       ;; their own increments (a terminal's cell grid, say).
       (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))

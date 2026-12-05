@@ -18,6 +18,17 @@
           (window-height window) height)
     window))
 
+(defun adopted-window (proxy node &optional (width 0) (height 0))
+  "A window river announced and orrery has adopted, WIDTH by HEIGHT."
+  (let ((window (sized-window proxy node width height)))
+    (setf (orrery.wm::window-new-p window) nil)
+    window))
+
+(defun register-windows (wm &rest windows)
+  "Make WINDOWS the windows river has announced to WM, in that order; return WM."
+  (setf (wm-windows wm) windows)
+  wm)
+
 ;;; Focus order is part of a seat's history, so the fixtures below go through
 ;;; FOCUS-IN-ORDER or build occurrences.
 

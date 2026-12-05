@@ -14,6 +14,14 @@
 ;;; MRU-RAISE puts an absent item first, so without the check a switch to a
 ;;; removed context would restore it and its stale cell. See design § Contexts
 ;;; and the sequence (DEC-091, DEC-099, DEC-104).
+;;;
+;;; A window is in a context when it is a leaf of that context's cell's tree
+;;; (DEC-096): there is no join table. WINDOW-CONTEXTS reads that and ORPHANS
+;;; lists the windows it finds nowhere. ATTACHABLE-P is the one test of whether
+;;; a window may take part: adopted, open and one of the WM's windows. PLACE-IN-
+;;; CONTEXT is the placement itself, without an eligibility check; ATTACH-TO-
+;;; CONTEXT, DETACH-FROM-CONTEXT and MOVE-TO-CONTEXT are what a command calls.
+;;; See design § Memberships.
 
 (defstruct (context (:constructor make-context (id ordinal cell)))
   "A context: a place for one task's windows."
@@ -69,11 +77,36 @@ it was removed or collected names nothing."
         ((and (integerp designator) (plusp designator))
          (nth (1- designator) (context-sequence wm)))))
 
+;;; Memberships: which contexts hold a window
+
+(defun cell-holds-p (cell window)
+  "True when WINDOW is a leaf of CELL's tree. TREE-INSERT keeps a window in a
+cell at most once, so the leaf is the whole membership."
+  (member window (tree-windows (cell-tree cell))))
+
 (defun window-contexts (wm window)
   "The contexts of WM whose cell's tree holds WINDOW as a leaf."
   (remove-if-not (lambda (context)
-                   (member window (tree-windows (cell-tree (context-cell context)))))
+                   (cell-holds-p (context-cell context) window))
                  (wm-contexts wm)))
+
+(defun attachable-p (wm window)
+  "True when WINDOW may take part in an operation on WM: one of its windows,
+adopted (not marked new) and not marked closed. A window river announced and
+orrery has not yet adopted is not attachable, and neither is one river closed
+before the next reap."
+  (and (member window (wm-windows wm) :test #'eq)
+       (not (window-new-p window))
+       (not (window-closed-p window))))
+
+(defun orphans (wm)
+  "WM's windows that are attachable and in no context: alive and hidden until
+an attach. A window river announced and orrery has not yet adopted is not an
+orphan."
+  (remove-if-not (lambda (window)
+                   (and (attachable-p wm window)
+                        (null (window-contexts wm window))))
+                 (wm-windows wm)))
 
 ;;; Writing the list
 
@@ -159,6 +192,85 @@ nor NIL, is refused with a warning; CONTEXT's own name changes nothing."
            (tidy-contexts wm)))
         (t
          (warn "orrery: a context name is a non-empty string or NIL, not ~S." name))))
+
+;;; Memberships: joining and leaving a context
+
+(defun check-attachable (wm window)
+  "True when WINDOW may take part in an operation on WM (see ATTACHABLE-P);
+otherwise warn and return NIL, so the caller changes nothing."
+  (cond ((attachable-p wm window) t)
+        (t
+         (warn "orrery: ~A is not an adopted, open window of this WM." window)
+         nil)))
+
+(defun place-in-context (wm seat window context)
+  "Put WINDOW in CONTEXT's cell: where CONTEXT's policy, SEAT's focus in that
+cell and the cell's insertion hint put it. Then, with a seat, give SEAT the
+focus when CONTEXT is current, else remember WINDOW last there. The hint is
+taken, used or not. NIL when the cell already holds WINDOW: nothing changes and
+the hint stays. The caller has checked eligibility (ATTACH-TO-CONTEXT) or is
+adoption, which places a window no cell holds; true when it placed the window."
+  (check-context-member wm context)
+  (let ((cell (context-cell context)))
+    (unless (cell-holds-p cell window)
+      (let ((tree-position (policy-position (context-policy context)
+                                           (seat-focus seat cell)
+                                           (take-hint cell))))
+        (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
+        (when seat
+          (if (eq context (current-context wm))
+              (focus-window seat cell window)
+              (remember-window seat cell window)))
+        (tidy-contexts wm)
+        t))))
+
+(defun attach-to-context (wm seat window context)
+  "Place WINDOW in CONTEXT; warn and change nothing when it is not
+attachable. Otherwise what PLACE-IN-CONTEXT returns."
+  (check-context-member wm context)
+  (when (check-attachable wm window)
+    (place-in-context wm seat window context)))
+
+(defun detach-from-context (wm window context)
+  "Remove WINDOW from CONTEXT's cell: its leaf and the stale plan with it, the
+hint when WINDOW was its target, and every seat's occurrences of it there, each
+seat's focus falling to the next window of that cell. Warn when WINDOW is now in
+no context. An unattachable window changes nothing and warns; a window the cell
+does not hold changes nothing."
+  (check-context-member wm context)
+  (let ((cell (context-cell context)))
+    (when (and (check-attachable wm window)
+               (cell-holds-p cell window))
+      (cell-remove-windows cell (list window))
+      (forget-occurrences wm (lambda (occurrence)
+                               (and (eq (occurrence-cell occurrence) cell)
+                                    (eq (occurrence-window occurrence)
+                                        window))))
+      (when (null (window-contexts wm window))
+        (warn "orrery: the window is now in no context."))
+      (tidy-contexts wm))))
+
+(defun move-to-context (wm seat window destination source)
+  "Move WINDOW from SOURCE to DESTINATION: attach it to DESTINATION, then
+detach it from SOURCE; when DESTINATION already holds it, only detach. Every
+check runs before either cell changes: the same context twice, an unattachable
+window and one SOURCE does not hold all change nothing, the last two with a
+warning. The move decides from the checks, not from what the attach returns, and
+a policy that signals on the way in leaves WINDOW in SOURCE alone: no detach
+follows a failed attach."
+  (check-context-member wm destination)
+  (check-context-member wm source)
+  ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
+  (cond ((eq destination source))
+        ((not (check-attachable wm window)))
+        ((not (cell-holds-p (context-cell source) window))
+         (warn "orrery: ~A is not in the source context; nothing moved."
+               window))
+        ((cell-holds-p (context-cell destination) window)
+         (detach-from-context wm window source))
+        (t
+         (attach-to-context wm seat window destination)
+         (detach-from-context wm window source))))
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's list, orphan the windows only it held and warn with

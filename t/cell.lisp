@@ -273,10 +273,10 @@ compiler does not warn about the missing argument at this call."
       (is (eq cell (current-cell wm)))
       (is (eq seat (current-seat wm))))))
 
-;;; adopt-window
+;;; place-in-context
 
-(defun adopt-into (form &key seat-focus (policy :after-focused) windows hint)
-  "Adopt each of WINDOWS, in order, into a cell holding the tree FORM, with
+(defun place-into (form &key seat-focus (policy :after-focused) windows hint)
+  "Place each of WINDOWS, in order, into a cell holding the tree FORM, with
 *NEW-WINDOW-POLICY* bound to POLICY, the cell's hint set to HINT, a list
 \(TARGET SIDE), when given, and, when SEAT-FOCUS, one seat focused there.
 Return the tree form, the seat's focus (NIL without a seat), and, when HINT
@@ -288,63 +288,63 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (when hint
       (apply #'set-hint (current-cell wm) hint))
     (dolist (window windows)
-      (adopt-window wm window))
+      (place-in-context wm (current-seat wm) window (current-context wm)))
     (values (cell-form wm)
             (seat-focus (first (wm-seats wm)) (current-cell wm))
             (and hint (hint-data (cell-hint (current-cell wm)))))))
 
-(test adopt-window-inserts-after-the-focused-window-and-focuses-it
+(test place-in-context-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
-      (adopt-into '(master-stack () a b c) :seat-focus 'a :windows '(x y))
+      (place-into '(master-stack () a b c) :seat-focus 'a :windows '(x y))
     (is (equal '(master-stack () a x y b c) form))
     (is (eq 'y focus))))
 
-(test adopt-window-without-a-seat-lands-last
+(test place-in-context-without-a-seat-lands-last
   (is (equal '(master-stack () a b x)
-             (adopt-into '(master-stack () a b) :windows '(x)))))
+             (place-into '(master-stack () a b) :windows '(x)))))
 
-(test adopt-window-honours-the-position-policy
+(test place-in-context-honours-the-position-policy
   (is (equal '(master-stack () x a b)
-             (adopt-into '(master-stack () a b) :seat-focus 'b :policy :first
+             (place-into '(master-stack () a b) :seat-focus 'b :policy :first
                                                 :windows '(x))))
   (is (equal '(master-stack () a b x)
-             (adopt-into '(master-stack () a b) :seat-focus 'a :policy :last
+             (place-into '(master-stack () a b) :seat-focus 'a :policy :last
                                                 :windows '(x)))))
 
-;;; adopt-window and the hint
+;;; place-in-context and the hint
 
-(test adopt-window-uses-a-hint-on-the-focused-window-once
+(test place-in-context-uses-a-hint-on-the-focused-window-once
   (multiple-value-bind (form focus hint)
-      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
+      (place-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
                                     :windows '(x))
     (is (equal '(share-h () (share-v () a x) b) form))
     (is (eq 'x focus))
     (is (null hint) "the hint outlived the adopt")))
 
-(test adopt-window-ignores-a-hint-on-a-window-that-is-not-focused
+(test place-in-context-ignores-a-hint-on-a-window-that-is-not-focused
   (multiple-value-bind (form focus hint)
-      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(b :bottom)
+      (place-into '(share-h () a b) :seat-focus 'a :hint '(b :bottom)
                                     :windows '(x))
     (is (equal '(share-h () a x b) form))
     (is (eq 'x focus))
     (is (null hint) "an unused hint survived the adopt")))
 
-(test adopt-window-gives-the-hint-to-the-first-of-several-windows
+(test place-in-context-gives-the-hint-to-the-first-of-several-windows
   (multiple-value-bind (form focus hint)
-      (adopt-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
+      (place-into '(share-h () a b) :seat-focus 'a :hint '(a :bottom)
                                     :windows '(x y))
     (is (equal '(share-h () (share-v () a x y) b) form))
     (is (eq 'y focus))
     (is (null hint) "the hint outlived the first adopt")))
 
-(test adopt-window-without-a-seat-takes-the-hint-and-lands-last
+(test place-in-context-without-a-seat-takes-the-hint-and-lands-last
   (multiple-value-bind (form focus hint)
-      (adopt-into '(master-stack () a b) :hint '(a :bottom) :windows '(x))
+      (place-into '(master-stack () a b) :hint '(a :bottom) :windows '(x))
     (is (equal '(master-stack () a b x) form))
     (is (null focus))
     (is (null hint) "the hint survived an adopt with no seat")))
 
-;;; The hint as cell state: the real split command, adopt-window and
+;;; The hint as cell state: the real split command, place-in-context and
 ;;; cell-remove-windows, with explicit focus changes. See design § Verification.
 
 (defun split-wm (form focus split)
@@ -354,33 +354,33 @@ the command SPLIT (split-down, say) has run."
     (run-command wm split)
     wm))
 
-(defun form-after-adopting (wm window)
-  "Adopt WINDOW into WM as a new window under the placement policy ADOPT-INTO
-binds; return the literal for the cell's tree."
+(defun form-after-placing (wm window)
+  "Place WINDOW into WM's current context as a new window under the placement
+policy this function binds; return the literal for the cell's tree."
   (let ((*new-window-policy* :after-focused))
-    (adopt-window wm window)
+    (place-in-context wm (current-seat wm) window (current-context wm))
     (cell-form wm)))
 
 (test an-unused-hint-lapses-at-the-next-adopt
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
     (focus-window seat (current-cell wm) 'b)
-    (is (equal '(share-h () a b x c) (form-after-adopting wm 'x)))
+    (is (equal '(share-h () a b x c) (form-after-placing wm 'x)))
     (focus-window seat (current-cell wm) 'a)
     ;; the hint persisting would give (share-h () (share-v () a y) b x c)
-    (is (equal '(share-h () a y b x c) (form-after-adopting wm 'y)))))
+    (is (equal '(share-h () a y b x c) (form-after-placing wm 'y)))))
 
 (test a-focus-change-leaves-the-hint-in-place
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
     (focus-window seat (current-cell wm) 'b)
     (focus-window seat (current-cell wm) 'a)
-    (is (equal '(share-h () (share-v () a x) b c) (form-after-adopting wm 'x)))))
+    (is (equal '(share-h () (share-v () a x) b c) (form-after-placing wm 'x)))))
 
 (test a-second-split-replaces-the-hint
   (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
     (run-command wm 'split-up)
-    (is (equal '(share-h () (share-v () x a) b c) (form-after-adopting wm 'x)))))
+    (is (equal '(share-h () (share-v () x a) b c) (form-after-placing wm 'x)))))
 
 (test removing-the-split-target-clears-the-hint
   (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
@@ -403,20 +403,20 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
 (test a-hint-from-another-seats-focus-is-not-honoured-and-lapses
   ;; honouring it would give (share-h () a (share-v () b x))
   (let ((wm (split-by-second-seat 'a)))
-    (is (equal '(share-h () a x b) (form-after-adopting wm 'x)))
+    (is (equal '(share-h () a x b) (form-after-placing wm 'x)))
     (is (null (cell-hint (current-cell wm))))))
 
 (test a-hint-from-another-seat-on-the-primary-focus-is-honoured
   (let ((wm (split-by-second-seat 'b)))
-    (is (equal '(share-h () a (share-v () b x)) (form-after-adopting wm 'x)))))
+    (is (equal '(share-h () a (share-v () b x)) (form-after-placing wm 'x)))))
 
 (test a-hint-is-taken-once
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-up))
          (seat (first (wm-seats wm))))
-    (is (equal '(share-h () (share-v () x a) b c) (form-after-adopting wm 'x)))
+    (is (equal '(share-h () (share-v () x a) b c) (form-after-placing wm 'x)))
     (focus-window seat (current-cell wm) 'a)
     ;; taking the hint again would give (share-v () x y a)
-    (is (equal '(share-h () (share-v () x a y) b c) (form-after-adopting wm 'y)))))
+    (is (equal '(share-h () (share-v () x a y) b c) (form-after-placing wm 'y)))))
 
 ;;; replan
 

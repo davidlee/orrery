@@ -8,12 +8,6 @@
 
 (def-suite* contexts :in :unit)
 
-(defun adopted-window (proxy node &optional (width 0) (height 0))
-  "A window river announced and orrery has adopted, WIDTH by HEIGHT."
-  (let ((window (sized-window proxy node width height)))
-    (setf (orrery.wm::window-new-p window) nil)
-    window))
-
 (defun trailing-context (wm)
   "The last context of WM's sequence."
   (car (last (context-sequence wm))))
@@ -347,3 +341,355 @@ for REQUESTS-SENT."
     (reap-sent wm)
     (is (not (names-window-p wm x)))
     (is (null (outline-edges wm)) "the selection survived a write to the seat's history")))
+
+;;; Memberships
+
+(defun adopted-windows (&rest names)
+  "One adopted window for each of NAMES, keywords: its proxy is the name and its
+node the name with -NODE."
+  (mapcar (lambda (name)
+            (adopted-window name (intern (format nil "~A-NODE" name) :keyword)))
+          names))
+
+(defun membership-state (wm)
+  "What a membership operation may change in WM, as data: for each cell, in the
+WM's list order, its tree literal, the primary seat's focus history there and
+the cell's hint."
+  (let ((seat (current-seat wm)))
+    (mapcar (lambda (cell)
+              (list (cell-tree-form cell) (seat-focus-history seat cell)
+                    (hint-data (cell-hint cell))))
+            (context-cells wm))))
+
+(test attachable-p-wants-an-adopted-open-window-in-the-wms-list
+  (destructuring-bind (ok stranger closed) (adopted-windows :ok :stranger :closed)
+    (let ((announced (make-window :announced :announced-node))
+          (wm (make-test-wm)))
+      (register-windows wm ok announced closed)
+      (setf (window-closed-p closed) t)
+      (is (attachable-p wm ok))
+      (is (not (attachable-p wm stranger)) "a window not in the WM's list")
+      (is (not (attachable-p wm announced)) "a window river announced, not adopted")
+      (is (not (attachable-p wm closed)) "a window river closed"))))
+
+(test orphans-are-the-attachable-windows-in-no-context
+  (destructuring-bind (held shared lonely closed stranger)
+      (adopted-windows :held :shared :lonely :closed :stranger)
+    (let* ((announced (make-window :announced :announced-node))
+           (wm (make-test-wm :tree (list 'share-h nil held shared)
+                             :contexts (list (list :tree (list 'share-h nil shared))))))
+      (register-windows wm held shared lonely announced closed)
+      (setf (window-closed-p closed) t)
+      (is (equal (list lonely) (orphans wm)))
+      (is (equal (list (current-context wm) (find-context wm 2))
+                 (window-contexts wm shared)))
+      (is (null (window-contexts wm lonely)))
+      (is (null (window-contexts wm stranger))))))
+
+(test an-attach-to-another-context-uses-that-cells-focus-and-hint-and-leaves-its-focus
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a)
+                             :focus (list a)
+                             :contexts (list (list :tree '(share-h () x y) :focus '(x y)))))
+           (seat (current-seat wm))
+           (other (find-context wm 2))
+           (cell (second (context-cells wm)))
+           (*new-window-policy* :after-focused))
+      (register-windows wm a w)
+      (set-hint cell 'y :bottom)
+      (is (attach-to-context wm seat w other))
+      ;; the hint on y is honoured because y, not a, is the focus of that cell
+      (is (equal (list 'share-h nil 'x (list 'share-v nil 'y w)) (cell-tree-form cell)))
+      (is (eq 'y (seat-focus seat cell)) "the focus there changed")
+      (is (equal (list 'y 'x w) (seat-focus-history seat cell))
+          "the window is not the least recent entry there")
+      (is (null (cell-hint cell)) "the hint was not taken")
+      (is (equal (list 'share-h nil a) (cell-form wm)) "the current cell changed"))))
+
+(test an-attach-of-a-window-not-attachable-warns-and-changes-nothing
+  (destructuring-bind (a gone) (adopted-windows :a :gone)
+    (let* ((announced (make-window :announced :announced-node))
+           (wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)))
+           (home (current-context wm)))
+      (register-windows wm a gone announced)
+      (setf (window-closed-p gone) t)
+      (let ((before (membership-state wm)))
+        (dolist (window (list gone announced))
+          (let (result)
+            (is (= 1 (length (warnings-from
+                              (lambda ()
+                                (setf result (attach-to-context wm (current-seat wm)
+                                                                window home)))))))
+            (is (null result))))
+        (is (equal before (membership-state wm)))))))
+
+(test an-attach-honours-the-contexts-own-policy
+  (destructuring-bind (w) (adopted-windows :w)
+    (let* ((wm (make-test-wm :contexts '((:tree (share-h () x y) :focus (x)))))
+           (other (find-context wm 2))
+           (*new-window-policy* :last))
+      (register-windows wm w)
+      (setf (context-new-window-policy other) :first)
+      (attach-to-context wm (current-seat wm) w other)
+      (is (equal (list 'share-h nil w 'x 'y) (cell-tree-form (second (context-cells wm))))
+          "the default policy won over the context's own"))))
+
+(test an-attach-of-a-window-already-present-changes-nothing-and-keeps-the-hint
+  (destructuring-bind (w) (adopted-windows :w)
+    (let* ((wm (make-test-wm :contexts (list (list :tree (list 'share-h nil 'x w)
+                                                   :focus (list 'x)))))
+           (other (find-context wm 2)))
+      (register-windows wm w)
+      (set-hint (second (context-cells wm)) 'x :bottom)
+      (let ((before (membership-state wm)))
+        (is (null (attach-to-context wm (current-seat wm) w other)))
+        (is (equal before (membership-state wm)))
+        (is (equal '(x :bottom) (hint-data (cell-hint (second (context-cells wm))))))))))
+
+(test an-attach-to-the-current-context-focuses-the-window
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                            :contexts (list (list :tree (list 'share-h nil w)))))
+          (*new-window-policy* :after-focused))
+      (register-windows wm a w)
+      (is (attach-to-context wm (current-seat wm) w (current-context wm)))
+      (is (equal (list 'share-h nil a w) (cell-form wm)))
+      (is (eq w (primary-focus wm)))
+      (is (context-blank-p (trailing-context wm)))
+      (is (= 3 (length (context-sequence wm)))))))
+
+(test a-detach-moves-the-focus-to-the-next-window-in-that-cell
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)
+                            :contexts (list (list :tree (list 'share-h nil b)
+                                                  :focus (list b))))))
+      (register-windows wm a b)
+      (is (eq b (primary-focus wm)))
+      (is (null (warnings-from (lambda () (detach-from-context wm b (current-context wm))))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (eq a (primary-focus wm)))
+      (is (eq b (seat-focus (current-seat wm) (second (context-cells wm))))
+          "the detach forgot the window's occurrence in the other context")
+      (is (null (orphans wm)) "the other context still holds it"))))
+
+(test a-detach-from-a-windows-only-context-warns-and-orphans-it
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b))))
+      (register-windows wm a b)
+      (is (= 1 (length (warnings-from
+                        (lambda () (detach-from-context wm b (current-context wm)))))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (eq a (primary-focus wm)))
+      (is (equal (list b) (orphans wm))))))
+
+(test a-detach-of-a-window-not-in-the-cell-or-not-attachable-changes-nothing
+  (destructuring-bind (a w gone) (adopted-windows :a :w :gone)
+    (let* ((announced (make-window :announced :announced-node))
+           (wm (make-test-wm :tree (list 'share-h nil a gone announced) :focus (list a)
+                             :contexts (list (list :tree (list 'share-h nil w)))))
+           (home (current-context wm)))
+      (register-windows wm a w gone announced)
+      (setf (window-closed-p gone) t)
+      (let ((before (membership-state wm)))
+        (is (null (warnings-from (lambda () (detach-from-context wm w home))))
+            "a window not in the cell")
+        (is (= 1 (length (warnings-from (lambda () (detach-from-context wm gone home)))))
+            "a closed window")
+        (is (= 1 (length (warnings-from (lambda () (detach-from-context wm announced home)))))
+            "an announced window")
+        (is (equal before (membership-state wm)))))))
+
+(test a-move-to-a-destination-that-holds-the-window-detaches-it-from-the-source-only
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a)
+                            :contexts (list (list :tree (list 'share-h nil w 'x))))))
+      (register-windows wm a w)
+      (is (null (warnings-from (lambda ()
+                                 (move-to-context wm (current-seat wm) w
+                                                  (find-context wm 2) (current-context wm))))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (equal (list 'share-h nil w 'x) (cell-tree-form (second (context-cells wm))))))))
+
+(test a-move-puts-the-window-in-the-destination-only
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a w)
+                            :contexts '((:tree (share-h () x) :focus (x)))))
+          (*new-window-policy* :last))
+      (register-windows wm a w)
+      (is (null (warnings-from (lambda ()
+                                 (move-to-context wm (current-seat wm) w
+                                                  (find-context wm 2) (current-context wm))))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (eq a (primary-focus wm)))
+      (is (equal (list 'share-h nil 'x w) (cell-tree-form (second (context-cells wm)))))
+      (is (equal (list (find-context wm 2)) (window-contexts wm w))))))
+
+(test a-move-with-a-failed-check-changes-nothing
+  (destructuring-bind (a w gone) (adopted-windows :a :w :gone)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a gone) :focus (list a)
+                             :contexts (list (list :tree (list 'share-h nil w)))))
+           (seat (current-seat wm))
+           (home (current-context wm))
+           (other (find-context wm 2)))
+      (register-windows wm a w gone)
+      (setf (window-closed-p gone) t)
+      (let ((before (membership-state wm)))
+        (is (null (warnings-from (lambda () (move-to-context wm seat a home home))))
+            "the same source and destination")
+        (is (= 1 (length (warnings-from (lambda () (move-to-context wm seat w other home)))))
+            "a window not in the source")
+        (is (= 1 (length (warnings-from (lambda () (move-to-context wm seat gone other home)))))
+            "a window not attachable")
+        (is (equal before (membership-state wm)))))))
+
+(test a-move-whose-attach-signals-leaves-the-window-in-the-source-only
+  (destructuring-bind (w) (adopted-windows :w)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil w)
+                             :contexts '((:tree (share-h () x) :focus (x)))))
+           (seat (current-seat wm))
+           (destination (find-context wm 2))
+           (cell (second (context-cells wm))))
+      (register-windows wm w)
+      (setf (context-new-window-policy destination) :bogus)
+      (signals error (move-to-context wm seat w destination (current-context wm)))
+      (is (equal (list 'share-h nil w) (cell-form wm)))
+      (is (equal '(share-h () x) (cell-tree-form cell)))
+      (is (not (member w (seat-focus-history seat cell)))))))
+
+(test an-attach-to-a-context-that-is-not-current-voids-the-selection
+  (destructuring-bind (x y w) (adopted-windows :x :y :w)
+    (let ((wm (outline-wm :contexts (list (list :tree (list 'share-h nil x y)
+                                                :focus (list x))))))
+      (register-windows wm x y w)
+      (run-command-as wm (current-seat wm) #'select-parent)
+      (is (equal '(:top :bottom :left :right) (outline-edges wm)))
+      (attach-to-context wm (current-seat wm) w (find-context wm 2))
+      (is (null (outline-edges wm)) "the selection survived a write to the seat's history"))))
+
+(test an-attach-by-a-second-seat-focuses-it-there-and-leaves-the-containers-active-child
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((primary (make-seat :primary))
+             (other-seat (make-seat :second))
+             (wm (make-test-wm :tree (list 'overlay nil a) :seats (list primary other-seat)
+                               :focus (list a) :area '(0 0 100 50)
+                               :contexts (list (list :tree (list 'share-h nil b)))))
+             (cell (current-cell wm)))
+        (register-windows wm a b)
+        (focus-window other-seat cell a)
+        (is (attach-to-context wm other-seat b (current-context wm)))
+        (is (eq b (seat-focus other-seat cell)))
+        (is (eq a (primary-focus wm)))
+        (is (fresh-visible-p wm a) "the container stopped showing a")
+        (is (not (fresh-visible-p wm b)) "the container shows b")))))
+
+(defun manage-and-resize (wm windows)
+  "Manage WM, and give each of WINDOWS the size proposed for it, as its client
+would report. Return the proposals and focus requests the manage sent, in order."
+  (let ((sent (remove-if-not (lambda (request)
+                               (member (first request) '(:propose-dimensions :focus)))
+                             (manage-sent wm))))
+    (loop for (kind proxy width height) in sent
+          for window = (and (eq kind :propose-dimensions)
+                            (find proxy windows :key #'window-proxy))
+          when window
+            do (setf (window-width window) width
+                     (window-height window) height))
+    sent))
+
+(defun rendered (wm)
+  "The requests one RENDER of WM sends, oldest first."
+  (requests-sent *render-requests* (lambda () (render wm))))
+
+(test a-to-b-to-a-with-a-shared-window-puts-each-cells-arrangement-on-screen
+  ;; Area 100 by 50, zero style; the shared window is in both contexts.
+  ;; A: (share-h shared a-only), a-only focused: shared 0 0 50 50, a-only 50 0 50 50.
+  ;; B: (share-v b-only shared), shared focused: b-only 0 0 100 25, shared 0 25 100 25.
+  ;; The shared window's own size follows each proposal, as a client's would.
+  (with-zero-style
+    (with-test-root ((test-keymap))
+      (destructuring-bind (shared a-only b-only) (adopted-windows :shared :a-only :b-only)
+        (let* ((windows (list shared a-only b-only))
+               (wm (make-test-wm :tree (list 'share-h nil shared a-only)
+                                 :focus (list shared a-only)
+                                 :area '(0 0 100 50)
+                                 :contexts (list (list :tree (list 'share-v nil b-only shared)
+                                                       :focus (list b-only shared))))))
+          (apply #'register-windows wm windows)
+          (is (equal '((:propose-dimensions :shared 50 50)
+                       (:propose-dimensions :a-only 50 50)
+                       (:focus :seat :a-only))
+                     (manage-and-resize wm windows)))
+          (is (equal '((:show :shared) (:set-position :shared-node 0 0)
+                       (:show :a-only) (:set-position :a-only-node 50 0)
+                       (:hide :b-only) (:place-top :a-only-node))
+                     (rendered wm)))
+          (switch-to-context wm (find-context wm 2))
+          (is (equal '((:propose-dimensions :b-only 100 25)
+                       (:propose-dimensions :shared 100 25)
+                       (:focus :seat :shared))
+                     (manage-and-resize wm windows)))
+          (is (equal '((:show :b-only) (:set-position :b-only-node 0 0)
+                       (:show :shared) (:set-position :shared-node 0 25)
+                       (:hide :a-only) (:place-top :shared-node))
+                     (rendered wm)))
+          (switch-to-context wm (find-context wm 1))
+          (is (equal '((:propose-dimensions :shared 50 50)
+                       (:propose-dimensions :a-only 50 50)
+                       (:focus :seat :a-only))
+                     (manage-and-resize wm windows)))
+          (is (equal '((:show :shared) (:set-position :shared-node 0 0)
+                       (:show :a-only) (:set-position :a-only-node 50 0)
+                       (:hide :b-only) (:place-top :a-only-node))
+                     (rendered wm))))))))
+
+;;; Adoption through the placement
+
+(test a-failed-adoption-is-retried-and-adopts-the-window-into-the-current-context-once
+  (with-test-root ((test-keymap))
+    (destructuring-bind (a) (adopted-windows :a)
+      (let* ((fresh (make-window :fresh :fresh-node))
+             (wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)))
+             (context (current-context wm))
+             (failed (progn (register-windows wm a fresh)
+                            ;; a policy no placement supports
+                            (setf (context-new-window-policy context) :bogus)
+                            (manage-sent wm))))
+        (is (eq :error (first (car (last failed)))) "adoption did not signal")
+        (is (orrery.wm::window-new-p fresh))
+        (is (null (window-contexts wm fresh)))
+        (is (null (intersection '(:set-tiled :use-ssd) (kinds failed))))
+        (setf (context-new-window-policy context) nil)
+        (let ((retried (kinds (manage-sent wm))))
+          (is (= 1 (count :set-tiled retried)))
+          (is (= 1 (count :use-ssd retried))))
+        (is (not (orrery.wm::window-new-p fresh)))
+        (is (equal (list context) (window-contexts wm fresh)))
+        (is (eq fresh (primary-focus wm)))
+        (is (null (intersection '(:set-tiled :use-ssd) (kinds (manage-sent wm)))))))))
+
+(test adoption-skips-placement-for-a-window-already-in-a-cell
+  (with-test-root ((test-keymap))
+    (destructuring-bind (a) (adopted-windows :a)
+      (let* ((placed (make-window :placed :placed-node))
+             (wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                               :contexts (list (list :tree (list 'share-h nil placed)))))
+             (other (find-context wm 2)))
+        (register-windows wm a placed)
+        (let ((sent (kinds (manage-sent wm))))
+          (is (= 1 (count :set-tiled sent)))
+          (is (= 1 (count :use-ssd sent))))
+        (is (not (orrery.wm::window-new-p placed)))
+        (is (equal (list other) (window-contexts wm placed)))
+        (is (eq a (primary-focus wm)) "adoption moved the focus")))))
+
+(test adoption-lands-a-new-window-in-the-current-context-only
+  (with-test-root ((test-keymap))
+    (let* ((fresh (make-window :fresh :fresh-node))
+           (wm (make-test-wm :contexts '((:name "web"))))
+           (web (find-context wm "web")))
+      (register-windows wm fresh)
+      (switch-to-context wm web)
+      (manage-sent wm)
+      (is (equal (list web) (window-contexts wm fresh)))
+      (is (eq fresh (primary-focus wm))))))

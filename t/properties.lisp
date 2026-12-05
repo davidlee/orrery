@@ -125,9 +125,9 @@ it every container has at least one."
 (defun random-policy ()
   (alexandria:random-elt '(:first :last :after-focused)))
 
-(defun random-adopt-window ()
-  "The window an adopt brings: often one never in the tree, so that the adopt
-changes it, sometimes a pool window, which may be there already."
+(defun random-placed-window ()
+  "The window a placement brings: often one never in the tree, so that the
+placement changes it, sometimes a pool window, which may be there already."
   (if (chance-p 4)
       (alexandria:random-elt *window-pool*)
       (random-between 100 104)))
@@ -165,7 +165,7 @@ tree's (see STEP-WM)."
                    (alexandria:random-elt *sides*)
                    :history (random-pool-history)
                    :entry-policy (alexandria:random-elt '(:after-recent :last))))
-      (:adopt (list :adopt (random-adopt-window) (random-policy)))
+      (:adopt (list :adopt (random-placed-window) (random-policy)))
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
       (:focus (list :focus :nth (random 1000)))
@@ -180,10 +180,10 @@ came back to its target."
         (other (random 1000)))
     (case (random 6)
       (0 (list (list :focus :nth index) (list :split (random-side))
-               (list :adopt (random-adopt-window) (random-policy))))
+               (list :adopt (random-placed-window) (random-policy))))
       (1 (list (list :focus :nth index) (list :split (random-side))
                (list :focus :nth other)
-               (list :adopt (random-adopt-window) (random-policy))))
+               (list :adopt (random-placed-window) (random-policy))))
       (t (list (random-edit))))))
 
 (defun gen-edit-sequence ()
@@ -311,7 +311,8 @@ the WM itself uses. Steps name windows by their index among the tree's (see
 NTH-WINDOW), drawn when taken.
   (:focus :nth INDEX)    FOCUS-WINDOW on the current seat; nothing without one
   (:split SIDE)          the SPLIT command: a hint beside the focused window
-  (:adopt WINDOW POLICY) ADOPT-WINDOW, with *NEW-WINDOW-POLICY* bound to POLICY
+  (:adopt WINDOW POLICY) PLACE-IN-CONTEXT, with *NEW-WINDOW-POLICY* bound to
+                         POLICY
   (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-OCCURRENCES of
                          them, in REAP-CLOSED-WINDOWS's order (DEC-075)
 Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
@@ -323,7 +324,8 @@ Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
       (:split (run-command wm #'split (second edit)))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((*new-window-policy* policy))
-                  (adopt-window wm window))))
+                  (place-in-context wm (current-seat wm) window
+                                    (current-context wm)))))
       (:remove (cell-remove-windows cell (second edit))
        (forget-windows wm (second edit)))
       (t (edit-tree cell (lambda (tree) (apply-edit tree edit)))))))
@@ -355,11 +357,20 @@ properties share."
       (is-tree '(share-h () (share-v () a x)) (snapshot-tree end))
       (is (eq 'x (snapshot-focus end)))
       (is (null (snapshot-hint end))))
-    ;; an adopt of a window already in the tree moves the focus only
+    ;; an adopt of a window already in the tree changes nothing: neither the
+    ;; tree, nor the focus, nor the hint
     (destructuring-bind (focused adopted)
         (snapshots '(share-h () a b) '((:focus :nth 0) (:adopt b :last)))
-      (is (eq 'b (snapshot-focus adopted)))
+      (is (eq 'a (snapshot-focus adopted)))
       (is (eq (snapshot-tree focused) (snapshot-tree adopted))))
+    ;; the focus step is what gives the split a target: a split with nothing
+    ;; focused sets no hint
+    (destructuring-bind (focused split adopted)
+        (snapshots '(share-h () a b)
+                   '((:focus :nth 0) (:split :bottom) (:adopt b :last)))
+      (declare (ignore focused))
+      (is (equal '(a :bottom) (hint-data (snapshot-hint split))))
+      (is (equal '(a :bottom) (hint-data (snapshot-hint adopted)))))
     ;; a hint on a removed window is cleared with it: the window comes back
     ;; and is focused again, and the hint does not revive
     (let ((steps (snapshots '(share-h () a b)
