@@ -26,7 +26,13 @@ Built:
   prints `orrery: managing <display>`, loads `$XDG_CONFIG_HOME/orrery/init.lisp`
   (a failure in it is reported, not fatal), waits for the WM thread, then
   exits. The exit code is 0 when river finished with orrery.
-- `scripts/session.lisp`: river's init command (`sbcl --script`).
+- `scripts/session` (river's init command, or a unit's ExecStart) runs
+  `scripts/session.lisp` with `--disable-ldb --non-interactive --no-sysinit
+  --no-userinit`. Not `sbcl --script`: that implies `--lose-on-corruption`,
+  and a stack overflow then kills the process before the hook sees it. Found
+  in the nested live check (Super+F11 overflow → `fatal error … Control stack
+  exhausted`); fixed in `774737e`. The end-to-end test now overflows the stack
+  in the session's process and fails under `--script`.
 - slynk is started from the user's init file (option A, the user's choice).
   The README recipe was checked against SLY 20261028: `asdf:load-asd` on
   SLY's `slynk.asd`, then `slynk:create-server`.
@@ -62,7 +68,15 @@ Next:
      display that no longer exists.
    `ExecStart` runs `sbcl --script <orrery>/scripts/session.lisp` with the
    flake's SBCL.
-2. Live check (VH, the human's): first in the nested river, with slynk
+2. Live check (VH, the human's), IN PROGRESS 2026-12-06: a nested river
+   (`wayland-2`) runs `scripts/session` in a loop; `~/.config/orrery/init.lisp`
+   starts slynk on port 4008, guarded by `(unless (find-package "SLYNK") …)`,
+   using SLY's store path (stale after an Emacs package update). The user is
+   attached over SLY. Results so far: the restart loop recovered the session
+   after the `--script` fatal. Still to see: live edits (AC2), skipped errors
+   from bound keys (`error` and overflow, pressed more than once) listed by
+   `(orrery:recent-errors)`, REPL errors opening the debugger, and `(orrery:stop)`
+   → restart → reconnect. Original plan: first in the nested river, with slynk
    started from `~/.config/orrery/init.lisp` and `M-x sly-connect` from the
    desktop Emacs. That covers AC2. Then in the real session, which is the only
    setup where the Emacs doing the debugging is itself a client orrery manages
@@ -73,6 +87,12 @@ Next:
 4. Decide after the live check whether to close RSK-003 and RSK-004. Both are
    handled when orrery runs through `main`; a developer's REPL session still
    gets the debugger, by design.
+
+Found by reading (inference, untested): `call-in-wm` handles only `error`.
+If its function overflows the stack, the hook skips the event, the semaphore
+is never signalled, and the calling thread (a REPL) waits forever (after
+the timeout, `claim :abandoned` fails because the call is `:running`). Fix:
+signal the semaphore from an `unwind-protect`, or handle `serious-condition`.
 
 Deferred: a watchdog for a hung WM thread. QUE-001's recorded answer (point 3)
 still cites AC3's old wording.
