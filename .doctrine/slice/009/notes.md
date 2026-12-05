@@ -61,3 +61,7 @@ Seat: /super-orchestrator, 2026-12-05. Charters per `orchestration.md` (C1 PHASE
 - PHASE-02 · Sonnet (capsule-worker) writes the red tests T1-T6 · tests transcribed from the design's tables and properties: close instruction-following (orchestration.md tier) · decided
 - PHASE-02 · ran the host gates in a copy of the working tree with the parent's `src/commands/commands.lisp`, and committed on that evidence · another session's uncommitted edit to that file (not the slice's) breaks the repo build; the copy differs only there · decided (friction recorded)
 - PHASE-02 · did the orchestration.md "pi review" (no L1 edit calls a minter or reads `container-id`; `normalise` unchanged; no `copy-container`) by grep myself · three greps cost less than a brief · decided
+
+### Run progress (seat)
+- C1 (PHASE-01, PHASE-02): completed. Code b7f57120, 4709729a; doctrine 7cb348e3, c97d7fcc, 5365544e. Gates 3498/0/437/style (PHASE-02 in a host copy). One Sonnet spawn (red tests from the design's tables). Context ~110k.
+- Seat ruling: the uncommitted `Super+b` bind in `src/commands/commands.lisp` (another writer's) breaks macroexpansion. Until it is fixed, gate in a host copy of the working tree with that one file taken from the parent; once fixed, gate in the repo and repeat the last host-copy gate there. Human notified. decided
