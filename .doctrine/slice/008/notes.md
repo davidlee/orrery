@@ -128,9 +128,29 @@ reads this section; it is not restated.
   red (reason: contract tests transcribed from the design tables), 22 tests,
   red on undefined functions only. pi `implement` (deepseek-flash, $0.02,
   11 requests) wrote `selection.lisp` green first try; no misses.
+- **PHASE-03 (C1), commit wszvswtw / c955c479.** Host: `just gate` 3305
+  checks pass, lint 0 warnings; `just integration` 419 pass (the headless
+  fixture passes nil); `just style-independence` pass; `verify-vt` PHASE-03
+  VT-1..6 PASS (PHASE-01 still PASS). VA-1: `trials-with-selection` asserted
+  `plusp`; negative control (desired-chrome dropping the outline) fails it
+  and 2 chrome tests; `bar-box` has no `container-entry-visible-p`; the
+  removed lines of the pre-existing `desired-chrome` call sites differ only
+  by a trailing nil. Spawns: Sonnet `capsule-worker` wrote all t/ changes red
+  (reason: contract tests from the § Verification list, an exact property
+  form, and a mechanical multi-file call-site change). pi `implement`
+  ($0.04, 28 requests) wrote src/ green first try. pi misses: exported the
+  two style readers to satisfy unqualified test reads (EX-9 says internal)
+  and replaced desired-chrome's argument prose with the design's shorter
+  docstring; both corrected by the orchestrator (tests now qualify
+  `orrery.model::style-selection-*`; prose restored after the design's
+  sentence). Ordering note: run `record-delta` after `--status completed`;
+  completion re-widens the span to the sheet's start stamp.
 
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · edit-lineage split done by the orchestrator, not pi · a 4-line refactor; a brief cost more · decided
 - PHASE-01 · pi review of step 5 (T4) replaced by an orchestrator read plus two negative controls · the file is 120 lines and the controls test the risk directly · decided
+
+- PHASE-03 · Sonnet wrote every t/ change (outline tests, style tests, property, trailing nil at old call sites), pi only src/ · one contract-test run, one implementation run, no file shared between them · decided
+- PHASE-03 · style-selection-width/-colour kept internal (EX-9) although their neighbours are exported; tests read them package-qualified · plan text is explicit; audit may revisit consistency with the neighbouring readers · decided
