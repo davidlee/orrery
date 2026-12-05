@@ -121,3 +121,25 @@ logs its reason.
   hidden by the undefined-function red run; pi caught it. Two tests added
   (select-child lowering; selection held during a pending switch). Deferred:
   research.md staleness advisory, for audit.
+- **C3** (PHASE-04), done 2026-12-05. 452e831d (gate 3347 / 0 warnings,
+  integration 437 (+18, selection-outline-reaches-river), style-independence
+  pass; verify-vt all phases PASS). EX-8 pending VH-1. Spawns: Sonnet ×2
+  (red t/ tests from EX-2/EX-7; headless outline test with byte-level
+  request assertions and two negative controls); pi ×1, $0.04. Misses fixed:
+  Sonnet's stale-plan fixture shared no subtree with the plan (passed
+  vacuously); pi's `&optional (wm *wm*)` on wm-desired-chrome.
+
+## Morning report
+
+All four phases completed: PHASE-01 66a71bb8, PHASE-03 c955c479,
+PHASE-02 b06e3329, PHASE-04 452e831d. Final host gate 3347 checks /
+0 warnings; integration 437; style-independence pass. No escalations, no
+parked phases. Sonnet ×5, Opus ×0, pi ×4 (~$0.16). Open preflight item:
+ISS-008 (lint fails on a cold fasl cache; jail lint advisory).
+
+For audit: the selection style readers are internal (EX-9) though
+documented in README and their neighbours are exported; research.md
+staleness advisory; strips' raise order among themselves is not pinned;
+README rows beyond EX-5; `wm-desired-chrome` drops the seat guard.
+
+Next: the human's VH-1 (PHASE-04/EX-8), then `/audit SL-008`.
