@@ -97,4 +97,5 @@ fresh-as-of: 2026-12-05 · design (inquiring, run rev 23) · 58f472c
 - DEC-068 amends DEC-027's home — note on DEC-027 at reconcile
 - governance text naming renamed code (SPEC-002, DEC-024/025/031/042/047) — REV at reconcile
 - SPEC-002 is also being edited by SL-008 (uncommitted in the shared working copy)
+- Reconcile (user, 2026-12-05): review design.md and these notes for durable governance the slice implies (ADR, POL, STD), e.g. test-independence rules, fixture conventions, one-helper-per-idea; write and promote those as part of /reconcile.
 - ISS-007 — refocus does not reclaim the keyboard from a layer surface; behaviour question for the user
