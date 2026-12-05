@@ -183,7 +183,9 @@ command or in work sent with `call-in-wm` reaches only that command or its
 caller: the first is written to river's log as a warning, the second is
 signalled again at the REPL. Anything else that would reach the debugger on
 the WM thread, such as a stack overflow in a command, is recorded, written to
-river's log, and its event skipped. Read those from the REPL:
+river's log, and its event skipped. An error outside any event, such as
+river disappearing, ends orrery instead, and the loop starts a fresh one.
+Read the skipped errors from the REPL:
 
 ```lisp
 (orrery:recent-errors)   ; oldest first

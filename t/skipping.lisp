@@ -101,3 +101,15 @@ hook, as slynk does: :SKIPPED, or :DEBUGGER if the global hook got it."
 
 (test developer-wm-thread-gets-the-global-debugger
   (is (eq :debugger (wm-thread-outcome nil))))
+
+(test session-wm-thread-ends-on-an-error-with-no-event-to-skip
+  ;; River gone, dispatch fails outside any event: a debugger would wait
+  ;; forever, SLY's with no Emacs attached included.
+  (is (eq :ended
+          (sb-thread:join-thread
+           (sb-thread:make-thread
+            (lambda ()
+              (let ((*skip-wm-errors* t)
+                    (*error-output* (make-broadcast-stream)))
+                (call-with-wm-errors-skipped (lambda () (error "no event to skip"))))))
+           :default :ended))))

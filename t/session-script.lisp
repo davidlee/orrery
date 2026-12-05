@@ -67,3 +67,44 @@ CONFIG-HOME."
                       did not survive a stack overflow")))
           (uiop:terminate-process river)
           (uiop:wait-process river))))))
+
+(defun process-alive-p (pid)
+  "True while process PID exists and is not a zombie."
+  (let ((stat (probe-file (format nil "/proc/~D/stat" pid))))
+    (and stat
+         (let ((text (ignore-errors (uiop:read-file-string stat))))
+           (and text
+                (char/= #\Z (char text (+ 2 (position #\) text :from-end t)))))))))
+
+(test session-script-exits-when-river-dies
+  ;; Found when a nested river crashed: dispatch failed outside any event,
+  ;; and orrery waited for good in the debugger slynk had made global.
+  (with-session-directory
+    (let ((config-home (merge-pathnames "config/" *session-directory*))
+          (marker (merge-pathnames "orrery-pid" *session-directory*)))
+      (write-init-file
+       config-home
+       `(progn
+          ;; A global debugger nobody answers, as slynk's is with no Emacs.
+          (setf sb-ext:*invoke-debugger-hook*
+                (lambda (&rest cl-user::arguments)
+                  (declare (ignore cl-user::arguments))
+                  (loop (sleep 1))))
+          (with-open-file (stream ,(uiop:native-namestring marker) :direction :output)
+            (princ (sb-unix:unix-getpid) stream))))
+      (let* ((river (launch-headless-river (session-script-command config-home)
+                                           (merge-pathnames "river.log" *session-directory*)))
+             (pid (unwind-protect
+                       (wait-for (lambda ()
+                                   (and (probe-file marker)
+                                        (parse-integer (uiop:read-file-string marker)
+                                                       :junk-allowed t)))
+                                 :timeout 180)
+                    (uiop:terminate-process river :urgent t)
+                    (uiop:wait-process river))))
+        (is-true pid "the init file never ran; see river.log")
+        (when pid
+          (is-true (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
+                    "orrery outlived river by 20 seconds")
+          (when (process-alive-p pid)
+            (sb-unix:unix-kill pid sb-unix:sigkill)))))))

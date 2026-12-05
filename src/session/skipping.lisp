@@ -56,19 +56,22 @@ reach, record the condition and a backtrace in *ERROR-LOG*, report it on
 the debugger: MAIN sets it for the session WM. A developer's REPL session leaves
 it NIL, and its WM thread gets the debugger.")
 
-(defun global-debugger-hook (condition hook)
-  "Pass CONDITION to the global debugger hook as it is now: SLY's, once Emacs
-has connected."
-  (let ((global (sb-ext:symbol-global-value 'sb-ext:*invoke-debugger-hook*)))
-    (when global
-      (funcall global condition hook))))
+(defun end-wm-thread (condition hook)
+  "The session's last resort, for an error with no event to skip, such as
+dispatch failing once river is gone: report it and end the WM thread, and with
+it MAIN, so river's init can start a fresh orrery. A debugger would stall river,
+or wait for good, SLY's with no Emacs attached included."
+  (declare (ignore hook))
+  (ignore-errors
+   (format *error-output* "~&orrery: the WM thread failed: ~A~%" condition))
+  (sb-thread:abort-thread))
 
 (defun call-with-wm-errors-skipped (function)
-  "Call FUNCTION, the WM thread's work, with the session debugger hook bound
-on this thread when *SKIP-WM-ERRORS*. Bound, not set: slynk sets the global
-hook on each connection (SLY 20261028), which must not displace this one."
+  "Call FUNCTION, the WM thread's work. When *SKIP-WM-ERRORS*, bind the session
+debugger hook on this thread: it skips an error in an event handler and ends
+the thread on any other. Bound, not set: slynk sets the global hook on each
+connection (SLY 20261028), which must not displace this one."
   (if *skip-wm-errors*
-      (let ((sb-ext:*invoke-debugger-hook*
-              (skipping-debugger-hook #'global-debugger-hook)))
+      (let ((sb-ext:*invoke-debugger-hook* (skipping-debugger-hook #'end-wm-thread)))
         (funcall function))
       (funcall function)))
