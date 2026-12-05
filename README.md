@@ -162,6 +162,52 @@ Once, after SL-008: start a fresh Lisp image again. SL-008 changes the layouts
 of the structs `seat` and `style`, which a running image cannot be reloaded
 across.
 
+### As the session window manager
+
+Start river with orrery as its init command, using an SBCL that has orrery's
+Lisp libraries (the flake's):
+
+```sh
+river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
+```
+
+The loop matters. If orrery exits, river keeps running with no window
+manager, so no key works. The loop starts a new orrery, which takes over the
+open windows; their layout is lost. So `(orrery:stop)` from the REPL restarts
+orrery in a fresh image, which is what a struct layout change needs.
+
+After it starts, orrery loads `~/.config/orrery/init.lisp` (under
+`$XDG_CONFIG_HOME`), if it exists. Set the style and keymaps there. To attach
+Emacs, start slynk from SLY's own copy, so the versions match:
+
+```lisp
+(asdf:load-asd "/path/to/sly/slynk/slynk.asd")   ; in SLY's package directory
+(asdf:load-system "slynk")
+(slynk:create-server :port 4008 :dont-close t)
+```
+
+Then run `M-x sly-connect` to `localhost`, port 4008. If the init file fails,
+orrery reports the error in river's log and runs on without the rest of it.
+
+The WM thread never waits in the debugger: river would stall until it
+returned, and so would the Emacs you would debug from. An error in a bound
+command or in work sent with `call-in-wm` reaches only that command or its
+caller: the first is written to river's log as a warning, the second is
+signalled again at the REPL. Anything else that would reach the debugger on
+the WM thread, such as a stack overflow in a command, is recorded, written to
+river's log, and its event skipped. An error outside any event, such as
+river disappearing, ends orrery instead, and the loop starts a fresh one.
+Read the skipped errors from the REPL:
+
+```lisp
+(orrery:recent-errors)   ; oldest first
+(orrery:skipped-error-backtrace (car (last (orrery:recent-errors))))
+```
+
+Errors in other threads, such as the REPL's, open the debugger as usual,
+SLY's once Emacs is connected. slynk installs its debugger for every thread
+when Emacs connects; the WM thread keeps its own.
+
 ### Configuration
 
 The style is one immutable value, `orrery:*style*`: gaps, padding, rings

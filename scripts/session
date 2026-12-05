@@ -1,0 +1,7 @@
+#!/bin/sh
+# orrery as the session's window manager: river's init command, or a unit's
+# ExecStart. Runs scripts/session.lisp with the debugger disabled. Not
+# `sbcl --script`: that implies --lose-on-corruption, under which a stack
+# overflow kills the process instead of reaching the session debugger hook.
+exec sbcl --noinform --disable-ldb --non-interactive --no-sysinit --no-userinit \
+  --load "$(dirname "$0")/session.lisp"

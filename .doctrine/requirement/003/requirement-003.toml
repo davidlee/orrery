@@ -16,5 +16,5 @@ tags = []
 acceptance_criteria = [
   "river -c <orrery start command> yields a managed session with no REPL open beforehand.",
   "A REPL (Emacs/SLY) can attach to the running session WM and make live edits per the live-modification requirement.",
-  "If orrery exits, river reports no window manager rather than hanging silently.",
+  "If orrery exits, the session recovers without a manual step: a new orrery takes over the running river session.",
 ]

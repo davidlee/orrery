@@ -55,8 +55,10 @@
                 :components ((:file "river")))
                (:module "session"
                 :serial t
-                :components ((:file "session")
-                             (:file "keymaps")))
+                :components ((:file "skipping")
+                             (:file "session")
+                             (:file "keymaps")
+                             (:file "main")))
                (:module "commands"
                 :components ((:file "commands"))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
@@ -116,6 +118,8 @@
                (:file "commands")
                (:file "reconcile")
                (:file "session")
+               (:file "skipping")
+               (:file "init-file")
                (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 
@@ -130,5 +134,6 @@
                (:file "cold-cache" :depends-on ("headless"))
                (:file "chrome-headless" :depends-on ("headless"))
                (:file "context-headless" :depends-on ("headless"))
-               (:file "modes" :depends-on ("headless")))
+               (:file "modes" :depends-on ("headless"))
+               (:file "session-script" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

@@ -96,21 +96,24 @@ connection."
 
 (defun run (wm)
   "The WM thread: dispatch events until river finishes with us, then release
-the connection, and clear *WM* unless another WM has taken its place."
-  (unwind-protect
-       (loop until (wm-finished-p wm)
-             do (wl-display-dispatch (wm-display wm)))
-    (close-gate (wm-gate wm))
-    ;; The chrome before the globals it was made from; the disconnect and
-    ;; clearing *WM* even when a release fails.
-    (unwind-protect
-         (progn (destroy-all-chrome wm)
-                (mapc #'release-global (remove nil (list (wm-compositor wm) (wm-shm wm)
-                                                         (wm-layer-shell wm)
-                                                         (wm-xkb-bindings wm)
-                                                         (wm-manager wm)))))
-      (wl-display-disconnect (wm-display wm))
-      (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))
+the connection, and clear *WM* unless another WM has taken its place. Errors
+in event handlers are skipped when *SKIP-WM-ERRORS*."
+  (call-with-wm-errors-skipped
+   (lambda ()
+     (unwind-protect
+          (loop until (wm-finished-p wm)
+                do (wl-display-dispatch (wm-display wm)))
+       (close-gate (wm-gate wm))
+       ;; The chrome before the globals it was made from; the disconnect and
+       ;; clearing *WM* even when a release fails.
+       (unwind-protect
+            (progn (destroy-all-chrome wm)
+                   (mapc #'release-global (remove nil (list (wm-compositor wm) (wm-shm wm)
+                                                            (wm-layer-shell wm)
+                                                            (wm-xkb-bindings wm)
+                                                            (wm-manager wm)))))
+         (wl-display-disconnect (wm-display wm))
+         (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))))
 
 (defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY")))
   "Manage the river session on Wayland DISPLAY from a new thread."
@@ -170,7 +173,8 @@ if SEMAPHORE was signalled."
 
 (defun call-in-wm (function &key (timeout 5))
   "Call FUNCTION on the WM thread during the next manage sequence and return
-its values. An error FUNCTION signals is signalled again in the caller.
+its values. An error FUNCTION signals, or any serious condition such as stack
+exhaustion, is signalled again in the caller.
 
 If the WM thread has not started FUNCTION within TIMEOUT seconds, or stops
 first, FUNCTION is abandoned: it never runs, and the caller gets an error."
@@ -188,7 +192,10 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
                   (lambda ()
                     (when (claim :running)
                       (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
-                                      (error (condition) (cons :error condition))))
+                                      ;; Not only ERROR: stack exhaustion too.
+                                      ;; Skipped on the WM thread, it would
+                                      ;; leave the caller waiting forever.
+                                      (serious-condition (condition) (cons :error condition))))
                       (sb-thread:signal-semaphore done))))
             (request-manage wm)
             (unless (await done (wm-gate wm) timeout)
