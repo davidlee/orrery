@@ -66,3 +66,38 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
     (dolist (message '("one" "two" "three"))
       (call-unhandled (lambda () (error message)) :log log))
     (is (equal '("two" "three") (logged-messages log)))))
+
+;;; slynk sets the global debugger hook on each connection (SLY 20261028), so
+;;; the session's hook is bound on the WM thread, where no other thread can
+;;; displace it. A developer's REPL session does not skip: its WM thread gets
+;;; whatever debugger is global, SLY's included.
+
+(defun wm-thread-outcome (skip-errors)
+  "What becomes of an error with a SKIP-EVENT restart on the WM thread, when
+*SKIP-WM-ERRORS* is SKIP-ERRORS and another thread has set the global debugger
+hook, as slynk does: :SKIPPED, or :DEBUGGER if the global hook got it."
+  (let ((global (sb-ext:symbol-global-value 'sb-ext:*invoke-debugger-hook*))
+        (*skip-wm-errors* skip-errors)
+        (*error-log* (make-error-log))
+        (*error-output* (make-broadcast-stream)))
+    (unwind-protect
+         (catch 'debugger
+           (call-with-wm-errors-skipped
+            (lambda ()
+              (sb-thread:join-thread
+               (sb-thread:make-thread
+                (lambda ()
+                  (setf sb-ext:*invoke-debugger-hook*
+                        (lambda (condition hook)
+                          (declare (ignore condition hook))
+                          (throw 'debugger :debugger))))))
+              (restart-case (handler-bind ((serious-condition #'invoke-debugger))
+                              (error "boom"))
+                (skip-event () :skipped)))))
+      (setf (sb-ext:symbol-global-value 'sb-ext:*invoke-debugger-hook*) global))))
+
+(test session-wm-thread-skips-despite-a-new-global-hook
+  (is (eq :skipped (wm-thread-outcome t))))
+
+(test developer-wm-thread-gets-the-global-debugger
+  (is (eq :debugger (wm-thread-outcome nil))))

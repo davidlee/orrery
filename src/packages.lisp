@@ -222,11 +222,11 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:spawn #:main
    #:bind #:unbind #:defkeymap
    ;; skipping WM errors
-   #:skip-wm-errors #:recent-errors #:*error-log* #:make-error-log
+   #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
    ;; test hooks: used only by the tests
    #:not-running #:no-answer #:update-keymap #:skipping-debugger-hook
-   #:load-init-file)
+   #:call-with-wm-errors-skipped #:load-init-file)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
 (defpackage #:orrery.commands

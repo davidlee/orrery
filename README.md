@@ -178,16 +178,21 @@ Then run `M-x sly-connect` to `localhost`, port 4008. If the init file fails,
 orrery reports the error in river's log and runs on without the rest of it.
 
 The WM thread never waits in the debugger: river would stall until it
-returned, and so would the Emacs you would debug from. orrery records an
-error in an event handler, writes a line about it to river's log, and skips
-the event. Read the errors from the REPL:
+returned, and so would the Emacs you would debug from. An error in a bound
+command or in work sent with `call-in-wm` reaches only that command or its
+caller: the first is written to river's log as a warning, the second is
+signalled again at the REPL. Anything else that would reach the debugger on
+the WM thread, such as a stack overflow in a command, is recorded, written to
+river's log, and its event skipped. Read those from the REPL:
 
 ```lisp
 (orrery:recent-errors)   ; oldest first
 (orrery:skipped-error-backtrace (car (last (orrery:recent-errors))))
 ```
 
-Errors in other threads, such as the REPL's, open the debugger as usual.
+Errors in other threads, such as the REPL's, open the debugger as usual,
+SLY's once Emacs is connected. slynk installs its debugger for every thread
+when Emacs connects; the WM thread keeps its own.
 
 ### Configuration
 

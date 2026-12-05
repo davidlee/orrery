@@ -51,7 +51,24 @@ reach, record the condition and a backtrace in *ERROR-LOG*, report it on
              (invoke-restart restart))
             (previous (funcall previous condition hook))))))
 
-(defun skip-wm-errors ()
-  "Install the session debugger hook over the current one."
-  (setf sb-ext:*invoke-debugger-hook*
-        (skipping-debugger-hook sb-ext:*invoke-debugger-hook*)))
+(defvar *skip-wm-errors* nil
+  "True when the WM thread skips errors in event handlers instead of entering
+the debugger: MAIN sets it for the session WM. A developer's REPL session leaves
+it NIL, and its WM thread gets the debugger.")
+
+(defun global-debugger-hook (condition hook)
+  "Pass CONDITION to the global debugger hook as it is now: SLY's, once Emacs
+has connected."
+  (let ((global (sb-ext:symbol-global-value 'sb-ext:*invoke-debugger-hook*)))
+    (when global
+      (funcall global condition hook))))
+
+(defun call-with-wm-errors-skipped (function)
+  "Call FUNCTION, the WM thread's work, with the session debugger hook bound
+on this thread when *SKIP-WM-ERRORS*. Bound, not set: slynk sets the global
+hook on each connection (SLY 20261028), which must not displace this one."
+  (if *skip-wm-errors*
+      (let ((sb-ext:*invoke-debugger-hook*
+              (skipping-debugger-hook #'global-debugger-hook)))
+        (funcall function))
+      (funcall function)))

@@ -695,14 +695,14 @@ installed, oldest first, read under its lock."
 ;;; (RV-009 F-2), so a test asserts on what was recorded.
 
 (defun call-skipping-wm-errors (function)
-  "Call FUNCTION with the session debugger hook installed and a fresh, unbounded
-error log. Set globally, not bound: the errors arise on the WM thread."
-  (let ((previous sb-ext:*invoke-debugger-hook*)
-        (log *error-log*))
+  "Call FUNCTION with the WM thread skipping errors, as the session WM does, into
+a fresh, unbounded error log. Set globally, not bound: the WM thread reads them."
+  (let ((log *error-log*)
+        (skip *skip-wm-errors*))
     (setf *error-log* (make-error-log :capacity most-positive-fixnum)
-          sb-ext:*invoke-debugger-hook* (skipping-debugger-hook previous))
+          *skip-wm-errors* t)
     (unwind-protect (funcall function)
-      (setf sb-ext:*invoke-debugger-hook* previous
+      (setf *skip-wm-errors* skip
             *error-log* log))))
 
 (defmacro with-skipped-wm-errors (&body body)

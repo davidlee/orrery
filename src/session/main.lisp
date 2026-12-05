@@ -22,7 +22,7 @@ goes on without the rest."
   "Manage the river session on $WAYLAND_DISPLAY until river finishes with
 orrery, skipping errors in event handlers, then exit. The exit tells river no
 window manager is running."
-  (skip-wm-errors)
+  (setf *skip-wm-errors* t)
   (let ((wm (start)))
     (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
     (load-init-file)

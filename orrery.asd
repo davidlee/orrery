@@ -54,8 +54,8 @@
                 :components ((:file "river")))
                (:module "session"
                 :serial t
-                :components ((:file "session")
-                             (:file "skipping")
+                :components ((:file "skipping")
+                             (:file "session")
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"

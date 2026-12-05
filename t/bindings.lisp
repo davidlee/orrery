@@ -39,6 +39,19 @@
       (is (eq :alive (in-wm :alive))
           "the WM did not answer call-in-wm after the error"))))
 
+(test call-in-wm-resignals-stack-exhaustion
+  ;; Not an ERROR: before IMP-005's live check it escaped CALL-IN-WM's handler,
+  ;; the WM thread skipped it, and the caller waited forever.
+  (with-skipped-wm-errors
+    (with-session ()
+      (is (typep (handler-case (progn (call-in-wm (lambda () (recurse-forever 0))) nil)
+                   (storage-condition (condition) condition))
+                 'storage-condition)
+          "call-in-wm did not signal the stack exhaustion in the caller")
+      (is (eq :alive (in-wm :alive))
+          "the WM did not answer call-in-wm after the stack exhaustion")
+      (is (null (skipped-errors)) "the WM thread skipped ~S" (skipped-errors)))))
+
 (test recording-command-records-seat
   (with-session ()
     (let ((proxy (wait-for (lambda () (in-wm (let ((seat (current-seat)))

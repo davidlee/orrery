@@ -25,22 +25,30 @@ CONFIG-HOME."
   (with-session-directory
     (let ((config-home (merge-pathnames "config/" *session-directory*))
           (marker (merge-pathnames "init-ran" *session-directory*)))
-      ;; The init file records whether orrery is running, then overflows the
-      ;; stack as an event handler would: on a thread with no handler, only a
-      ;; SKIP-EVENT restart in reach. (The init file's own loader handles
-      ;; every condition.) The session's SBCL must skip it, not die (QUE-001,
-      ;; RSK-003).
+      ;; The init file records whether orrery is running, then replays the
+      ;; live check (IMP-005): it sets the global debugger hook from a thread
+      ;; that is not the WM's, as slynk does when Emacs connects, to one that
+      ;; ends the process. Then work on the WM thread exhausts the stack. The
+      ;; WM thread must skip it with its own hook and answer the next call.
       (write-init-file
        config-home
        `(with-open-file (stream ,(uiop:native-namestring marker) :direction :output)
           (princ (if orrery:*wm* "running" "not running") stream)
+          (finish-output stream)
+          (setf sb-ext:*invoke-debugger-hook*
+                (lambda (&rest cl-user::arguments)
+                  (declare (ignore cl-user::arguments))
+                  (sb-ext:exit :code 3 :abort t)))
           (labels ((cl-user::recurse (cl-user::depth)
                      (1+ (cl-user::recurse (1+ cl-user::depth)))))
-            (princ (sb-thread:join-thread
-                    (sb-thread:make-thread
-                     (lambda ()
-                       (restart-case (cl-user::recurse 0)
-                         (orrery.river:skip-event () " survived-overflow")))))
+            (orrery.model:post (orrery.session::wm-mailbox orrery:*wm*)
+                               (lambda () (cl-user::recurse 0)))
+            (orrery:refresh)
+            ;; A call taken with the overflowing work is skipped with it.
+            (princ (dotimes (cl-user::try 6)
+                     (handler-case
+                         (return (orrery:call-in-wm (lambda () " survived-overflow")))
+                       (orrery.session:no-answer ())))
                    stream))))
       (let ((river (launch-headless-river (session-script-command config-home)
                                           (merge-pathnames "river.log" *session-directory*))))
