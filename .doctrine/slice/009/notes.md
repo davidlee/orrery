@@ -2,7 +2,7 @@
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · reconcile (REV-010) · 23451fb4
+fresh-as-of: 2026-12-06 · done · 39248aa0
 
 ### Produced (audit)
 - PHASE-01..04 code: b7f57120, 4709729a, 67dd9dda, eaed30c4; VH-1 passed
