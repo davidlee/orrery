@@ -99,8 +99,23 @@ Next:
    - `(error "repl")` opened SLY's debugger, and the WM stayed live while it
      was open (the user's report).
    Not observed by me: the `(orrery:recent-errors)` listing.
-   Remaining: the real-session boot (the user's; stop the nested river first,
-   it holds port 4008). Original plan: first in the nested river, with slynk
+   - Then the nested river crashed (its host display went away as the user
+     logged into River: `wlr_backend_finish` assertion). orrery did not exit:
+     dispatch failed outside any event, the hook passed it to the global
+     hook (slynk's), and it waited for good with no Emacs, ignoring SIGTERM.
+     It also held port 4008, so the real session's slynk failed `bind`
+     (EADDRINUSE, reported, session ran on). Fixed in `d568737`: with no
+     event to skip, the session hook reports the error and aborts the WM
+     thread; `main` exits 1. End-to-end test: SIGKILL river under a global
+     debugger that never returns; orrery must exit (red with the old
+     fallback).
+   Real session (2026-12-06): booted via `~/.config/river/init` (flakes
+   agent's loop). After a restart freed port 4008 the user attached over SLY
+   from a terminal Emacs. `emacs.service` (the GUI daemon) failed: it needs
+   `graphical-session.target`, which nothing starts yet (flakes:IMP-077; the
+   flakes agent predicted it). A crashed river also leaves the init's
+   `while true` loop retrying against a dead display; the systemd unit's
+   binding to the session target covers that (IMP-077). Original plan: first in the nested river, with slynk
    started from `~/.config/orrery/init.lisp` and `M-x sly-connect` from the
    desktop Emacs. That covers AC2. Then in the real session, which is the only
    setup where the Emacs doing the debugging is itself a client orrery manages
