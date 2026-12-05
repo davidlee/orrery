@@ -90,9 +90,11 @@ SL-007's plan fixes. IMP-003 follows this slice.
   IDE-010).
 - **A bar's surface lives while its bar is drawn** (DEC-088): it is destroyed
   and created on a tree edit that changes the container, on a focus change
-  that hides or shows a nested tabbed container, and on a context switch;
-  never per frame. A speculative tree must not be stored through `edit-tree`
-  per event.
+  that hides or shows a nested tabbed container, when its area reaches or
+  leaves zero, and on a context switch. Each such change costs one destroy
+  or one create for the bar; a render with unchanged chrome costs nothing;
+  the rate of the changes is not bounded (accepted by the user, 2026-12-05).
+  A speculative tree must not be stored through `edit-tree` per event.
 - **The one-occurrence contract is unchecked**: a hand-written `edit-tree`
   function can store one id on two containers (DEC-084).
 - Assumption: RFC-001's key scheme holds. RFC-001 is open, so a later change

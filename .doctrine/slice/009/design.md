@@ -493,13 +493,24 @@ A bar that stays drawn keeps its surface whatever else changes. A bar that
 is hidden and shown again gets a new surface; the applier keeps no hidden
 surfaces.
 
-The user accepted this cost on one condition: it never happens on every
-frame. Each cause above is an event, not a frame. Geometry that keeps a bar's
-area never changes a key, so an animated move, resize or transition causes
-moves and redraws only; an animation that takes a bar's area to zero destroys
-the surface once, at that point. § Ids and the minter states the one rule
-that keeps tree edits from recurring per event: a speculative tree is not
-stored.
+**The bound.** Each change of state that hides or shows a bar costs one
+destroy or one create for that bar. A render whose chrome is unchanged costs
+nothing: reconciling two equal chrome lists gives no operation
+(`nothing-changed-gives-no-operations`, `t/chrome.lisp`). The design does not
+bound how often the state changes. Focus that alternates between two tabbed
+containers inside one overlay destroys one surface and creates one on every
+change, at the rate of the focus changes.
+
+The user accepted this bound (2026-12-05) in place of the earlier condition
+"never on every frame", which the mechanism does not guarantee. The
+alternative, an applier that keeps the surface of a hidden bar, was rejected:
+it adds applier state and a second lifetime rule.
+
+Geometry that keeps a bar's area never changes a key, so an animated move,
+resize or transition causes moves and redraws only; an animation that takes a
+bar's area to zero destroys the surface once, at that point. § Ids and the
+minter states the one rule that keeps tree edits from recurring per event: a
+speculative tree is not stored.
 
 ### The raise
 
