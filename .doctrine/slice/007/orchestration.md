@@ -142,3 +142,9 @@ logs its reason.
   unfocused-hint-is-ignored), integration 419, style-independence green,
   isolation 33 clean. One Sonnet worker (PHASE-06, continued for PHASE-07);
   pi reviews ≈ $0.04. CHR-010 close note recorded (EX-4).
+- C5 done (PHASE-08 qmovznks, PHASE-09 quqnmpuy). Gate 3135 → 3131 (−4:
+  the order test's assertions become one literal key list), integration
+  419, style-independence green, isolation 33 clean. PHASE-09 consult not
+  fired (probe: all five tab-label cases show through tab-texts). One Sonnet
+  worker (PHASE-09); pi ≈ $0.04. The `(= 13 (length chrome))` carry-over is
+  done; t/chrome.lisp's other `(= 13 (length after))` is a different test.
