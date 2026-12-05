@@ -42,8 +42,9 @@ lowers it; container-level commands then act on the focused container.
   reset the selection) but not add container-level variants.
 - The swap cursor (IDE-002) and drawing the insertion hint (DEC-025). The
   design must keep room for both, as IDE-004 asked, but builds neither.
-- Stable container ids (IMP-029), unless the design chooses that
-  representation.
+- Stable container ids (IMP-029): not needed (DEC-064).
+- Moving the insertion hint onto the selection mechanism (IMP-048).
+- i3-style directional focus between containers (IDE-008).
 
 ## Affected surface (coarse)
 
@@ -56,7 +57,22 @@ lowers it; container-level commands then act on the focused container.
   `src/model/style.lisp` — the selection frame.
 - `t/` — matching tests.
 
-## Open questions
+## Design decisions (SL-008 design inquiry, 2026-12-05)
+
+- CPT-005: selection is a general mechanism (kinds × validity policy); DEC-067:
+  SL-008 builds its shape with only the seat-selection kind.
+- DEC-064: (window, levels) private to one resolver; IMP-029 not needed.
+- DEC-069: valid while its window is focused and the cell's tree is the one it
+  was taken in; otherwise void.
+- DEC-073: container-level commands act on the selection's container and keep
+  it. DEC-074: window-level commands and focus moves act as now and void it.
+- DEC-077: selection outline — four input-transparent strips inside the
+  container entry's rect, above windows and tab bars.
+- DEC-079: terms. DEC-080: Super+i / Super+Shift+i. DEC-081: per seat,
+  primary seat drawn.
+- Deferred: QUE-007 (multi-window selection cardinality).
+
+## Open questions (as scoped; answered above)
 
 - **OQ-1 Representation.** `(window, levels up)` resolved through DEC-020, or
   a container id (needs IMP-029). The first needs no ids but must define what
@@ -94,3 +110,6 @@ lowers it; container-level commands then act on the focused container.
 ## Follow-Ups
 
 - IDE-007: selection extension and grouping.
+- IMP-048: insertion hint as a selection kind.
+- IDE-008: directional focus between containers at the selection's level.
+- QUE-007: one selection with n members, or n selections.
