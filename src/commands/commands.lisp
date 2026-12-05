@@ -203,7 +203,7 @@ arguments, each running BODY with SIDE bound to :left, :right, :top or :bottom.
 DOCSTRING describes the family in terms of SIDE."
   `(progn
      ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
-                                         ("UP" :top) ("DOWN" :bottom))
+                                        ("UP" :top) ("DOWN" :bottom))
              collect `(defun ,(intern (concatenate 'string (symbol-name name) "-" direction)
                                       (symbol-package name))
                           ()
@@ -213,27 +213,27 @@ DOCSTRING describes the family in terms of SIDE."
                           ,@body)))))
 
 (define-side-commands focus (side)
-  "Focus the window on SIDE of the focused one."
+                      "Focus the window on SIDE of the focused one."
   (focus side))
 
 (define-side-commands move (side)
-  "Move the focused window towards SIDE."
+                      "Move the focused window towards SIDE."
   (move side))
 
 (define-side-commands split (side)
-  "Hint that the next new window goes on SIDE of the focused one."
+                      "Hint that the next new window goes on SIDE of the focused one."
   (split side))
 
 (define-side-commands group (side)
-  "Group the focused window with its neighbour on SIDE."
+                      "Group the focused window with its neighbour on SIDE."
   (group side))
 
 (define-side-commands grow (side)
-  "Grow the focused window by moving its SIDE edge out by *RESIZE-STEP*."
+                      "Grow the focused window by moving its SIDE edge out by *RESIZE-STEP*."
   (move-edge side *resize-step*))
 
 (define-side-commands shrink (side)
-  "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
+                      "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
@@ -253,8 +253,8 @@ DOCSTRING describes the family in terms of SIDE."
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down)
   ("Super+Alt+Left" split-left)
-  ("Super+Alt+Right" split-right)
   ("Super+Alt+Up" split-up)
+  ("Super+Alt+Right" split-right)
   ("Super+Alt+Down" split-down)
   ("Super+Alt+Shift+Left" group-left)
   ("Super+Alt+Shift+Right" group-right)
