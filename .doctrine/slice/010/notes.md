@@ -6,20 +6,20 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design, reviewing (run revision 45; RV-040: 7 findings answered, awaiting the raiser)
+fresh-as-of: 2026-12-05 · plan (design locked at run revision 55; RV-040 done, 8/8 verified)
 
 ### Produced
 
-- Decisions: DEC-091, DEC-093, DEC-094, DEC-095, DEC-096, DEC-097, DEC-098,
-  DEC-099, DEC-100, DEC-101, DEC-102, DEC-103, DEC-104, DEC-105.
-- Backlog: IMP-049, IMP-050, IDE-011, IDE-012, IDE-013. Fulfils IMP-003, IMP-025.
-- Scope amended (`slice-010.md`). Design sections sec-01 to sec-10 drafted
-  and materialised; none reviewed. 13 design-target selectors recorded.
+- Decisions: DEC-091, DEC-093 to DEC-108.
+- Backlog: IMP-049, IMP-050 (widened by DEC-107), IDE-011, IDE-012, IDE-013.
+  Fulfils IMP-003, IMP-025.
+- Design locked: sec-01 to sec-10 attested by the user; RV-040 conducted.
+  Scope reconciled (`slice-010.md`). 13 design-target selectors recorded.
 
 ### Learned
 
-- DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102, DEC-103: read
-  it with them.
+- DEC-104 amends DEC-096, DEC-097, DEC-099, DEC-101, DEC-102, DEC-103;
+  DEC-106 amends DEC-095's consequence. Read each with what it amends.
 - river: `hide` is idempotent and hides decorations; `clear_focus` exists
   (protocol XML). `send-focus` sends nothing on a nil focus today.
 - `t/fixtures/requests.lisp` (`requests-sent`) is the request seam ADR-003
@@ -28,20 +28,19 @@ fresh-as-of: 2026-12-05 · design, reviewing (run revision 45; RV-040: 7 finding
   code. SL-009 is not built; the design relies on its locked design.
 - The seat focus readers are called with a seat alone at about 15 sites in
   `src/` and 115 in `t/`; the design gives each a cell argument.
+- `policy-position` uses `ecase`: an unsupported policy signals. Adoption
+  must clear `new-p` last so a failed adoption is retried (RV-040 F-8).
 
 ### Open
 
 - PRD-001 OQ-1 (IDE-013). QUE-002 (picker, pull-attach by key).
-- REQ-023 timing with chrome churn: unmeasured (DEC-102).
-- Drafting choices no decision covers, listed in the design's last section
-  for review: `equal` as the one fixed MRU comparison (DEC-095's consequence
-  says "take a test or key"); a nil name removes a name.
-- Drafting choices within the decisions, also for review: the pending switch
-  holds occurrences, so `leave-mode` needs no cell; the L2 names
-  `attach-to-context`, `detach-from-context`, `move-to-context`,
-  `remove-context`, `name-context` (the L5 commands own DEC-103's names).
-- Review stage runbook: review.scope, review.selectors, review.passes; the
-  user's section reviews, review disposition and acceptance.
+- REQ-023: this slice claims orrery's share only (DEC-107); IMP-050 owns
+  the rest.
+- RV-040 F-5 is instrument-routed (control): at /plan, transcribe its
+  criterion and placement constraint from the RV-040 ledger onto a phase.
+  Its verify after `slice phases` is already recorded; check the transcription
+  matches.
+- Reconcile-time revisions: the design's "Revisions at reconcile" list.
 
 ## Design triage (2026-12-05, exploring)
 

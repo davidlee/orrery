@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Replayed the F-5 no-op render, the F-7 close-promotes-unvisited-context sequence, and the F-8 mailbox transitions against the materialised revision 52 design. Verified F-5 and F-7 at design level. Contested F-8 after the specified early adoption flag change failed a recovery probe using the current policy-position form. Timing controls, compositor behavior, and slice implementation remain untested."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified the remaining F-8 design response against revision 53, replaying placement and partial-publication failures with the current policy function and stub requests."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-010"
 
@@ -273,7 +278,7 @@ note = "Revision 52 makes closing current A call enter-context on promoted B. en
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Membership commands can run on windows mid-transition before adopt or reap"
 detail = "Revision 45 makes the public attach gate true for every registered, not-closed window, including a just-announced window still marked new (design.md:571–596, 751–765). River registers it before manage, and the mailbox drains before adopt (src/river/river.lisp:32–34, src/wm/wm.lisp:119–136, 175–186). With A current, explicitly attach that new W to hidden B from the mailbox. The approved operation updates B but does not clear new-p. Normal adoption then adds W to A, contradicting the specified Announced transition into one current context (design.md:543–553). The same interval has an inverse case: a just-closed W is unattachable and still present in its source before reap. The internal move procedure assumes unattachable implies absent and proceeds to detach after the destination attach refuses (design.md:608–615). A keyed adjacent move calls the internal move path. An already-present destination is a valid attach no-op, so a bare false return alone cannot distinguish that case from rejection. Give explicit commands an adopted/live eligibility check, keep a distinct internal admission for adoption, and validate the compound move before mutating either cell. Cover the announced and closed mailbox cases through their actual entry points."
@@ -321,6 +326,11 @@ Repaired in section Memberships by keeping command eligibility distinct from int
 
 Swept: move-to-context, whose attach can also signal on an unsupported destination policy; the detach then does not run and the window stays in the source. The code-impact row for wm.lisp names place-in-context and the clearing order. Fault witness added in tier 2: with the current context's policy unsupported, a window is announced and adoption signals; the window stays marked new and in no cell; after the policy is corrected the next manage adopts it into the current context once and clears the mark.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against materialised revision 53. Public commands retain the adopted/live guard (design.md:578–584, 602–614); adoption uses the internal placement operation, skips it if the window is already in any cell, and clears new-p after both initial requests (616–631). Replayed the original bad-policy failure in SBCL using the actual policy-position and a model of the draft adoption order. The failure left the window new and unattached; the corrected retry placed it once and cleared the mark. A second probe injected a stand-in request failure after placement in A and retried with B current. The window stayed in A and its focus count did not change. The first witness is required at 962–966. This verifies design behavior. Neither probe ran the slice implementation or River."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
