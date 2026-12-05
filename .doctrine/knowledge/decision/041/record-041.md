@@ -9,3 +9,7 @@ Note 2026-12-04 (Codex review of the inquiry, accepted): desired-chrome is (plan
 
 
 Note 2026-12-05 (SL-005 reconcile, RV-026 F-7, REV-005): terminology. An item's anchor is called its *origin*; a frame is a *container entry*; `title-of` is `label-of` (a window's label, a string). The signature as built is `(desired-chrome plan size-of label-of focused)`.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): desired-chrome gains a fifth argument, SELECTED: the selected container or nil (DEC-077). The signature as built is (desired-chrome plan size-of label-of focused selected).

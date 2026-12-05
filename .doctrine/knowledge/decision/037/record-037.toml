@@ -7,7 +7,7 @@ title = "Gaps, padding and the ring stack: whole-pixel insets after rounding; in
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

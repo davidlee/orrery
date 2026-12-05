@@ -130,10 +130,20 @@ The cell calls these pure edits through `edit-tree` (SPEC-001).
 | `tree-insert` | Add a window with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. A duplicate window leaves the tree as it was. |
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
 | `tree-swap`, `tree-promote` | Reorder within one container, keeping the children's weights. Swap stops at the ends. Promote moves to first place, or swaps the first two when the window is already first. |
-| `tree-set-rule`, `tree-set-param` | Set the container's rule symbol or a param. A rule change carries the params and children into normalisation. |
+| `tree-set-rule`, `tree-set-param` | Set the container's rule symbol or a param. A rule change carries the params and children into normalisation. `tree-set-rule` applies `container-with-rule`. |
 | `tree-group` | Replace the anchor's place with a container holding the members in the supplied order. Move the other members there from their former containers. |
 | `tree-move` | Take one directional step within, into or out of a container. |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |
+
+**Container edits through a selection.** `edit-container` resolves a
+target to a lineage, and `edit-lineage` applies a container function to the
+lineage's first item, then replants and normalises. The seat selection's
+container edits take the same path: `edit-through-selection`
+(`src/model/selection.lisp`) resolves the selection to a lineage, calls
+`edit-lineage`, and returns the selection kept for the new tree (DEC-073).
+`set-rule` and `cycle-rule` act on the current seat's selection by default.
+An explicit DEC-020 target goes through `edit-container` and voids the
+selection.
 
 **Insertion and grouping.** The insertion hint is a model value,
 `(hint target side)`, read through `hint-target` and `hint-side`. The cell
@@ -305,10 +315,8 @@ each shipped default changed to another legal value.
   PRD-001 REQ-009 also calls for a right or centred master and
   configurable promotion of new windows to master. Floating windows,
   the scrolling `run` rule, `grid` and multiple cells are future work.
-- **Container selection.** The engine's target forms reach the root or a
-  window's immediate container. SL-008 is designing explicit selection
-  (IMP-047, CPT-005). Separately, IMP-028 asks how a swap across containers
-  should preserve the sizes of the places involved.
+- **Swap across containers (IMP-028).** IMP-028 asks how a swap across
+  containers should preserve the sizes of the places involved.
 - **Rule concept (CPT-003).** The concept still says `overlay` ignores edge
   moves and omits most handlers and reserves. ADR-004 §2 reflects the
   SL-004 and SL-005 reconciliations (REV-004, REV-005).

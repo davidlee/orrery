@@ -138,6 +138,9 @@ They follow that design and are reconciled when SL-005 closes.
 | pending switch | A seat's window switch in progress: a snapshot of its focus history, which fixes the order of candidates, and a position in it. The window at the position is the *candidate*. Ending the mode by release commits it; any other exit discards it. |
 | effective history | A seat's focus history as everything reads it: while a switch is pending, the live stored history with the candidate raised; otherwise the stored history. |
 | active child | For each container: the child that holds the most recently focused window inside it. It is derived, never stored (ADR-004 §5). Used without a qualifier, *active* means only this. |
+| selection | A marker on a cell's layout, held outside the tree and naming a window (CPT-005). Each has a kind, which fixes its owner, what it stands for and what happens when it stops applying. |
+| seat selection | The kind each seat has, one per seat: its focused window, or one of that window's ancestor containers. Container-level commands act on it. When it no longer applies, it is the focused window. Unqualified, in command and user text, *the selection* means this. |
+| selection's window | The window a selection names and is resolved from. |
 
 **Geometry and the plan**
 
@@ -163,7 +166,7 @@ They follow that design and are reconciled when SL-005 closes.
 
 | term | meaning |
 |---|---|
-| chrome | What orrery draws itself: window rings and tab bars. |
+| chrome | What orrery draws itself: window rings, tab bars and the selection outline. |
 | ring † | One band of a window's border: a width, a focused colour and an unfocused colour. |
 | reserved ring † | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
 | ring strip † | One of the four chrome items that draw a window's rings: top, bottom, left or right. |
@@ -173,6 +176,7 @@ They follow that design and are reconciled when SL-005 closes.
 | origin † | Where a chrome item sits: at an offset from a window, or at a position on the screen. |
 | picture † | What a chrome item shows: a list of fill and text steps. |
 | live chrome, desired chrome † | The chrome items that are on screen now, and the chrome items the stored plan asks for. |
+| selection outline | The drawn marker of a seat selection that is a container: four strips inside its container entry's rect (DEC-077). |
 
 **Bindings, commands and appliers**
 

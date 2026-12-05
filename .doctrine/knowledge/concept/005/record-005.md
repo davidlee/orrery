@@ -20,3 +20,7 @@ Kinds differ by owner, cardinality, what they resolve to and policy:
 | drawn | while above the window | always, or while relevant | not yet |
 
 Open: whether a multi-window selection is one selection with n members or n selections (QUE raised in SL-008 inq-11).
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the insertion hint's writer-side clear (cell-remove-windows clearing a hint whose target is removed) is redundant under its read-time check (the target must be the focused window); it departs from the shape's no-writer-reset rule. IMP-048 can drop it.

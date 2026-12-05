@@ -23,3 +23,7 @@ Super+Left/Right no longer mean focus-previous/next, and Super+Shift+Left/Right 
 User on the modifier scheme: 'they'll do for now'. Bindings are cheap to change.
 
 Agent's reading, stated to the user: the reply 'A' to the tree-order question was taken as option A as written, Page Down / Page Up for focus with Shift for swap, so swap stays bound.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DEC-080): the default root keymap gains Super+i select-parent and Super+Shift+i select-child.

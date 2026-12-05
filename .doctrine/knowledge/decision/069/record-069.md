@@ -13,3 +13,7 @@ Note 2026-12-05: refined by DEC-083 — the selection also voids on any focus ch
 
 
 Note 2026-12-05 (SL-008 design review round 2, operator Q3; user reply "A accept it"): the eq check admits A→B→A. Restoring an earlier tree object (a deliberate REPL edit-tree back to a saved tree) restores a selection made in it. Accepted and documented; no tree revision counter.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): built as the A→B→A note above says: eq admits A→B→A, so a restored tree object restores its selection.

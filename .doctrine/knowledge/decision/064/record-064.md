@@ -7,3 +7,7 @@ Encapsulation is part of the decision: only the seat slot and one resolver know 
 Known gap: an edit that adds or removes a container between the window and the selected container shifts the selection by a level. inq-2 (lifetime) and inq-4 (window-level commands) close it.
 
 Moving to a container id later (IMP-029) replaces the slot and the resolver only; the cost of that path is IMP-029 itself.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the clamp lives in raise (raise-selection). A stored level never exceeds the stored tree's depth (DEC-069, DEC-073), so the resolver needs no clamp.

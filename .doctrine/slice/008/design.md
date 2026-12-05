@@ -95,7 +95,7 @@ paper only (DEC-067).
 
 | part | seat selection | where |
 |---|---|---|
-| owner | a seat, one slot | `selection` slot, `src/wm/seat.lisp` (§ Seat state and commands) |
+| owner | a seat, one slot | `%selection` slot, `src/wm/seat.lisp` (§ Seat state and commands) |
 | selection's window | the seat's focused window when the selection was made | private field of `seat-selection` |
 | resolver | `selected-lineage`: the window's lineage, cut at the selected level, clamped at the root (DEC-064) | `src/model/selection.lisp` |
 | validity check | at read time, inside the resolver: the window is the seat's focus, the cell's tree is `eq` to the stored tree, and the seat's stored focus history is `eq` to the stored history (DEC-069, DEC-083) | `src/model/selection.lisp` |
@@ -288,11 +288,21 @@ selection to draw, so it answers nil.
 <!-- doctrine:section sec-05 -->
 ## Seat state and commands
 
-**L2, `src/wm/seat.lisp`.** The seat struct (`:7-21`) gains one slot, and
-the file one reader:
+**L2, `src/wm/seat.lisp`.** The seat struct (`:7-21`) gains one slot,
+private to seat.lisp as `%focus-history` is, and the file three defuns. The
+selection is read and written through `seat-selection` and
+`(setf seat-selection)`: wm.lisp loads before seat.lisp, so its callers need
+defuns, not the struct's accessor (RV-037 F-1).
 
 ```lisp
-(selection nil)  ; the seat selection, or NIL; opaque here (src/model/selection.lisp)
+(%selection nil)  ; the seat selection, or NIL; opaque here (src/model/selection.lisp)
+
+(defun seat-selection (seat)
+  "The selection SEAT has made, or NIL, as when SEAT is NIL; opaque here
+(src/model/selection.lisp).")
+
+(defun (setf seat-selection) (selection seat)
+  "Make SELECTION SEAT's selection, replacing any; return SELECTION.")
 
 (defun seat-stored-history (seat)
   "SEAT's stored focus history, ignoring a pending switch; NIL when SEAT is
@@ -681,18 +691,20 @@ outline goes.
 | `src/model/plan.lisp` | L1 | `plan-tree` |
 | `src/model/chrome.lisp` | L1 | `desired-chrome` gains SELECTED; `selection-outline`; `visible-entries`, used by it and `placed-bars`; `bar-box` drops its own visible test; `selection-key`; `chrome-key-kind` and item docstrings name `:selection` |
 | `src/model/style.lisp` | L1 | slots and keys `:selection-width`, `:selection-colour` in `%make-style`, `make-style`, `style-with` |
-| `src/wm/seat.lisp` | L2 | seat slot `selection`; reader `seat-stored-history` (DEC-083) |
+| `src/wm/seat.lisp` | L2 | seat slot `%selection` with `seat-selection` / `(setf seat-selection)`; reader `seat-stored-history` (DEC-083) |
 | `src/wm/wm.lisp` | L2 | `wm-desired-chrome`; `render` calls it and `raise-screen-chrome` |
 | `src/wm/chrome.lisp` | L2 | `give-chrome-role` chooses the role by origin kind and takes the item's origin, its caller `create-chrome` passing it; `raise-tab-bars` → `raise-screen-chrome`; `chrome-surface` docstring |
 | `src/wm/cell.lisp` | L2 | `default-style` sets the two selection keys |
 | `src/commands/commands.lisp` | L5 | `change-selection`, `select-parent`, `select-child`, `edit-selected-container`, `edit-command-container`; `set-rule` and `cycle-rule` default to the selection; `focused-target` removed; two root bindings |
-| `src/packages.lisp`, `t/layers.lisp` | — | exports of the new L1, L2 and L5 names; `select-parent` and `select-child` in the facade list (`*facade-exports*`) |
+| `src/packages.lisp`, `t/layers.lisp` | — | exports of the new L1, L2 and L5 names; `select-parent` and `select-child` in the facade list (`*facade-exports*`); orrery.model also exports `edit-container` and `container-with-rule` (called from orrery.commands) and `plan-tree`; orrery.model and the facade export `style-selection-width` and `style-selection-colour` |
 | `orrery.asd` | — | `src/model/selection.lisp` after `tree`; `t/selection.lisp` |
 | `README.md` | docs | the default keys list gains `i` and `Shift+i`; the `w` row (`:70-71`) reads "the selection's container"; the source-map row for `commands.lisp` (`:335`) names `select-parent`, `select-child`; a paragraph "Once, after SL-008: start a fresh Lisp image again", beside the SL-004 and SL-005 ones (`:133-139`): the structs `seat` and `style` change layout |
 | `t/selection.lisp` (new) | unit | § Verification |
 | `t/chrome.lisp`, `t/style.lisp`, `t/properties.lisp` | unit, property | § Verification; existing `desired-chrome` calls pass nil |
 | `t/commands.lisp` | WM-level | § Verification |
 | `t/chrome-headless.lisp` | integration | `desired-chrome-keys` via `wm-desired-chrome`; the outline steps |
+| `t/chrome-applier.lisp` | unit | the raise test follows the rename to `raise-screen-chrome` and covers the selection strips (PHASE-04/EX-2) |
+| `scripts/perturb-defaults.lisp` | POL-002 | the perturbed style sets `:selection-width` and `:selection-colour` (PHASE-04/EX-3) |
 
 `src/session/keymaps.lisp` and `src/wm/paint.lisp`, named in the slice's
 coarse surface, do not change: the bindings live in `commands.lisp`, and the

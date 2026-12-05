@@ -15,3 +15,7 @@ Properties: zero style reproduces existing plans and properties; grow each windo
 Follow-ups: IDE-005 smart gaps; IMP-030 fullscreen kinds.
 
 Revised 2026-12-04 (user, same session, after the first acceptance): the gap is measured from outside the outer ring; focus and cursor rings are not reserved and draw above windows, overlapping the gap and neighbours as needed. Earlier text (every ring reserved) is superseded.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): "containers have no rings until selection" is answered without a ring: the selected container is drawn as the selection outline, separate chrome (DEC-077).

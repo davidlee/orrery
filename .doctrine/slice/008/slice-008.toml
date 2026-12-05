@@ -106,6 +106,16 @@ intent = "design-target"
 selector = "src/model/plan.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+note = "RV-041 F-1: PHASE-04/EX-2, EX-3"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+note = "RV-041 F-1: PHASE-04/EX-2, EX-3"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-047"

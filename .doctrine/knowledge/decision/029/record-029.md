@@ -10,3 +10,7 @@ The other existing commands need no change on nested trees, to be stated as test
 
 
 Amended (SL-004, 2026-12-04): correction to "the REPL reaches them". The REPL reaches the root by `:root`, and any other container only through a window child. A container below the root whose children are all containers needs a hand-written tree edit.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended. The consequence "intermediate ancestors stay unreachable by key" is superseded: select-parent (Super+i) reaches every ancestor up to the root through the seat selection (DEC-064, DEC-080). cycle-root-rule stays as a shortcut.

@@ -15,3 +15,7 @@ Amended (SL-003, 2026-12-04): the default root keymap grows to 17 bindings (src/
 
 
 Amended (SL-004, 2026-12-04; DEC-030): the default root keymap has 34 bindings (src/commands/commands.lisp): Super+arrow focus-<direction>; Super+Shift+arrow move-<direction>; Super+Alt+arrow split-<direction>; Super+Alt+Shift+arrow group-<direction>; Super+Ctrl+arrow grow-<edge> and Super+Ctrl+Shift+arrow shrink-<edge> (unchanged); Super+Next / Super+Prior focus-next / focus-previous (tree order); Super+Shift+Next / Super+Shift+Prior swap-next / swap-previous; Super+w cycle-rule; Super+Shift+w cycle-root-rule; Super+Return spawn-terminal, Super+Tab focus-last, Super+Shift+q close-window, Super+Shift+Return promote (unchanged). Super+Left/Right and Super+Shift+Left/Right no longer mean tree-order focus and swap.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DEC-080): the default root keymap gains Super+i select-parent and Super+Shift+i select-child.

@@ -131,3 +131,42 @@ the main working copy holds another session's uncommitted
 disjoint). research.md left stale (F-7). The no-seat path of
 `wm-desired-chrome` is covered by the pure no-focus rule rather than a
 WM-level test (F-6).
+
+## Reconciliation Outcome
+
+User agreement: 2026-12-05, reply "agreed" to the drafted passages.
+
+### Direct edits applied
+- Selector registry (F-1): `scripts/perturb-defaults.lisp` and
+  `t/chrome-applier.lisp` added as design-target; `slice conformance 8` now
+  reads conformant 22, undeclared 0, undelivered 0. design.md § Code impact
+  gains the two mirror rows.
+- design.md (F-2): § Seat state and commands — slot `%selection`, defuns
+  `seat-selection` / `(setf seat-selection)` and why (RV-037 F-1); § The
+  selection mechanism owner row; § Code impact seat.lisp row and packages row
+  (`edit-container`, `container-with-rule`, `plan-tree`,
+  `style-selection-width`, `style-selection-colour`).
+- Research baseline (F-7): `doctrine slice research 8 --restamp`.
+
+### REVs completed
+- REV-009 (`reconcile-sl-008`): done — SPEC-002 § Tree edits (container
+  edits through a selection, `container-with-rule`) and § Concerns
+  (Container selection settled → Swap across containers, IMP-028); PRD-002
+  gains selection, seat selection, selection's window, selection outline,
+  and *chrome* names the outline (F-8). The brief's alternative SPEC-002
+  target (set-rule row / OQ-1) no longer exists; no-op. Rationale in
+  revision-009.md.
+
+### Knowledge records (outside the REV; REV-008 precedent)
+- Dated notes appended (F-8): DEC-029 (amended: ancestors reachable by
+  select-parent), DEC-020, DEC-037, DEC-077, DEC-041 (signature as built),
+  DEC-069 (confirmation), DEC-064, DEC-011 and DEC-030 (Super+i,
+  Super+Shift+i), DEC-008, DEC-074 (correction: split keeps the selection),
+  CPT-005.
+
+### Withdrawn / tolerated
+- F-4, F-6: tolerated, as dispositioned (strip raise order; no-seat path
+  covered by the pure rule). F-3: fixed in code before audit closed
+  (6de45461). F-5: as dispositioned on the ledger.
+
+Reconcile pass complete — handoff to /close.

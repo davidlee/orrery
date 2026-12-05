@@ -22,3 +22,7 @@ Rejected: single derived primary seat (A) - focus storage and the command callin
 Note (2026-12-04, SL-003 plan, user assent): the seam for scoping focus history by context and output is `seat-focus-history`. SL-003 PHASE-10/EX-3 makes the history slot private (`seat-%focus-history`, used only in seat.lisp) and `seat-focus-history` a function that accepts NIL; every reader outside seat.lisp goes through it. When history becomes (seat, context) or (seat, cell)-scoped, that function gains the scope and the storage changes behind it. Motivation: a window can sit in several cells (ADR-005), so a history shared across contexts would let focus in one context change the active child in another.
 
 Amended (SL-003 reconcile, 2026-12-04): the layout reads the primary seat. Each container's active child (overlay's visible child) comes from the primary seat's focus history, and render raises the primary seat's focus. When history becomes scoped by context or output, this is the line to revisit. The PHASE-10/EX-3 change in the note above has landed: the history slot is private to seat.lisp and seat-focus-history accepts NIL.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the seat selection is per seat, as focus is; commands use the current seat's. Render draws the primary seat's selection outline only (DEC-081).

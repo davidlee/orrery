@@ -18,3 +18,7 @@ give-chrome-role chooses the role from the item's origin kind, as place-chrome
 does: (:window w dx dy) a decoration on w, (:screen x y) a shell surface with
 node and empty input region (DEC-041's origin/role pairing). The outline adds
 no branch there; window-chrome-p needs none. Only the raise step changes.
+
+
+
+Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): built as the applier note above says: give-chrome-role chooses the role by origin kind, with no key-kind branch; window-chrome-p is unchanged; only the raise step changes (raise-tab-bars became raise-screen-chrome). Stale-plan suppression works by resolving the selection in the plan's own tree (plan-tree), not by a container entry being absent.
