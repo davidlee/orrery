@@ -134,7 +134,9 @@ They follow that design and are reconciled when SL-005 closes.
 |---|---|
 | seat | One keyboard and pointer set (DEC-008). |
 | focus history | One per seat: the windows ordered from most recently focused to least. |
-| focused window | The head of a seat's focus history. There is one per seat. Never "current window" or "current focus". *Current* qualifies only a context, its cells and a seat. |
+| focused window | The head of a seat's effective history. There is one per seat. Never "current window" or "current focus". *Current* qualifies only a context, its cells and a seat. |
+| pending switch | A seat's window switch in progress: a snapshot of its focus history, which fixes the order of candidates, and a position in it. The window at the position is the *candidate*. Ending the mode by release commits it; any other exit discards it. |
+| effective history | A seat's focus history as everything reads it: while a switch is pending, the live stored history with the candidate raised; otherwise the stored history. |
 | active child | For each container: the child that holds the most recently focused window inside it. It is derived, never stored (ADR-004 §5). Used without a qualifier, *active* means only this. |
 
 **Geometry and the plan**
@@ -180,6 +182,10 @@ They follow that design and are reconciled when SL-005 closes.
 | key binding | A key, identified by its keysym and modifier bits (DEC-003), mapped to a binding target. |
 | binding target | What a key binding invokes: a command or a keymap (DEC-004). |
 | keymap | A table of key bindings. The *active keymap* is the one a seat's keys are looked up in now. |
+| mode | A non-root active keymap. A seat is in at most one mode, and every way out returns it to the root keymap. |
+| exit rule | How a mode ends by itself: *one-shot* (after one command or one unbound key), *sticky* (never by itself), or *on release* of named modifiers. Each keymap has one. |
+| cancel key | A key added to every mode that has cancel keys on, which leaves the mode. The defaults are Escape and Ctrl+g, plus any modifiers the mode's exit rule holds. |
+| passthrough mode | A sticky mode with no cancel keys that eats nothing, so every key it does not bind reaches the focused window. |
 | operation | One change to external state, as data. A pure decision produces it, and an applier carries it out (ADR-003). Examples: a river request for a window, a binding to create or destroy, a chrome item to update. |
 | applier | The thin code, in L2, that turns operations into protocol requests (ADR-003). |
 
@@ -208,6 +214,7 @@ word for its own concept.
 | size hint | a client's size constraints in Wayland | none |
 | `decoration_hint` | river's decoration request | none |
 | event handler | a method that handles a protocol event | rule handler, for orrery's |
+| eat | river's: discard a key that matches no binding instead of sending it to the focused window (`ensure_next_key_eaten`) | the same word, in river's meaning only |
 | manage sequence, render sequence | river's protocol windows, from `manage_start` to `manage_finish` and from `render_start` to `render_finish` | the same words, in river's meaning only |
 
 ### Superseded usage

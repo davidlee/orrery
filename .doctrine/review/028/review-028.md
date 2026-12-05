@@ -133,3 +133,47 @@ the L2 batch test cover the consequence.
 - RSK-005: note the VH-1 result (notes § VH-1 result) and the residual risk;
   the risk stays open for its residual (a watch starting while its modifier is
   held).
+
+## Reconciliation Outcome
+
+User agreement: 2026-12-05, reply "agreed" to the drafted passages.
+
+### Direct edits applied
+
+- design.md § Stopping and § Code impact: cancel-eating as built (applier
+  clears eating-p, per-seat containment, lives in bindings.lisp, "sends no eat
+  request" with the modifiers_watch 0 caveat) (F-2).
+- design.md § Mode transitions: enter-mode treats *root-keymap* as an exit and
+  does nothing on a removed seat; leave-mode does nothing without a mode (F-3).
+- design.md: 12 orrery file:line citations replaced by file and symbol;
+  historical passages say "before this slice" (F-5).
+- design.md § Keymaps with mode options: (:release ...) :exit taken literally
+  (F-6).
+- design.md: four river 0.5.2 citations corrected; leave-for-stop added to
+  § The bindings-seat's manage order (F-11).
+- Selector registry: 10 design-target selectors added
+  (`doctrine slice selector add`), mirrored in § Code impact; `doctrine slice
+  conformance 6` now reads undeclared 0, undelivered 0, conformant 33 (F-1).
+
+### REVs completed
+
+- REV-006 (`reconcile-sl-006`): done. PRD-001 §2 brings binding modes into
+  scope; PRD-002 adds mode, exit rule, cancel key, passthrough mode, pending
+  switch, effective history, focused window as the head of the effective
+  history, and eat as river's word (F-10; C-15, C-197, C-199). Rationale in
+  revision-006.md.
+
+### Knowledge records (dated notes, `doctrine knowledge edit`)
+
+- DEC-058: effective history is the live stored history raised (F-4). The
+  brief named a REV modify of the choice text; a note was used instead,
+  because accepted decisions are annotated, not reworded (DEC-060), and
+  knowledge records are not REV targets (REV-005 precedent).
+- DEC-004, DEC-005, DEC-010: SL-002 decisions annotated (F-10; C-198).
+
+### Aligned / tolerated / follow-up
+
+- F-7 aligned; F-8, F-9 tolerated (rationale in dispositions); F-12 → CHR-013.
+
+Reconcile pass complete; handoff to /close (owed there: C-200 IMP-006
+fulfilled; RSK-005 VH-1 note).

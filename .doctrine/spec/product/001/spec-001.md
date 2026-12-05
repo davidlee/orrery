@@ -35,6 +35,11 @@ In scope (this spec's requirements):
   monocle, columns, grid 2x2, scrolling. Floating windows; fullscreen;
   scratchpads.
 - Key bindings, pointer move/resize of floating windows, spawning programs.
+- Binding modes: a key can enter a keymap as a mode, which ends by its exit
+  rule (one-shot, sticky, or on release of held modifiers) or by a cancel
+  key, and which eats the keys it does not bind unless it opts out. A
+  passthrough mode lets keys reach the focused window, and a hold-to-switch
+  window switcher steps through the focus history.
 - Configuration by a Lisp init file and live edits from a REPL.
 - Multiple outputs, hot-plug, and space reserved by panels.
 - Tabbed containers: a `tabbed` container shows one child at a time under
@@ -50,7 +55,7 @@ Later (not required for v1; candidates for revision of this spec):
 - Overlays: on-screen labels and indicators (stack position, capture
   indicator, context name).
 - Tags, or viewing several contexts at once (see §8).
-- Binding modes (separate keymaps), animations, an overview.
+- Animations, an overview.
 - Stacked containers: one window shown, with a title bar per window in a
   list. Needs WM-drawn title bars (§8 OQ-9).
 - Pinned windows: a window shown in every context. See §8 OQ-10.

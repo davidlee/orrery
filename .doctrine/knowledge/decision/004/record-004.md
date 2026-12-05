@@ -9,3 +9,9 @@ Decided in SL-002 design (inq-target, option A; user assent 2026-12-03). Refines
 Planned extension (note, 2026-12-03): a target of the form (command . literal-args) - args are data, never evaluated - so one command serves many keys (argen stores argv in bindings, e.g. layout set primary-ratio +0.05; docs/GLIVER-VS-ARGEN.md §2, §8, unverified against argen source). Additive; decide in the action-catalogue slice.
 
 Rejected: evaluated sexp targets (B) - compiled at runtime so POL-001 cannot see them, no identity for listing, captured forms do not follow REPL redefinition; command-only targets (C) - prefix keys become opaque function calls and each mode must manage its own exit.
+
+
+Note 2026-12-05 (SL-006 reconcile, DEC-060): the exit behaviour of a keymap
+target, left open here, is settled by DEC-054: each keymap has one exit rule
+(one-shot, sticky, or on release of named modifiers), and cancel keys are
+injected into every mode that has them on.

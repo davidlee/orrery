@@ -7,7 +7,7 @@ title = "Super+Tab switcher: a pending switch is mode-scoped data, previewed as 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-04"
-updated = "2026-12-04"
+updated = "2026-12-05"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

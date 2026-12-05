@@ -7,7 +7,7 @@ title = "SL-002 builds the keymap model but activates only the root keymap; mode
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-05"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

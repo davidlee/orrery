@@ -7,7 +7,7 @@ title = "orrery leaves released and stop_repeat to the generated no-op defaults"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-05"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

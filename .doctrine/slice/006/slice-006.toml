@@ -122,6 +122,56 @@ intent = "design-target"
 selector = "src/session/session.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "src/model/mailbox.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/mailbox.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/fixtures.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/chrome-headless.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/package.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
+[[selector]]
+selector = "t/session.lisp"
+intent = "design-target"
+note = "RV-028 F-1: touched by SL-006 phase commits"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-006"
