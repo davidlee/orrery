@@ -20,7 +20,8 @@ Built:
 - `src/session/skipping.lisp`: the session debugger hook. It records an error
   that has a SKIP-EVENT restart in reach (condition, backtrace, time) in a
   bounded `*error-log*`, reports it on stderr, and skips the event. Any other
-  error goes to the hook it replaced. `orrery:recent-errors` reads the log.
+  error ends the WM thread (`end-wm-thread`), so `main` exits and the restart
+  loop starts a fresh orrery. `orrery:recent-errors` reads the log.
   The integration harness now installs this hook too; its own copy is gone.
 - `src/session/main.lisp`: `orrery:main` installs the hook, starts orrery,
   prints `orrery: managing <display>`, loads `$XDG_CONFIG_HOME/orrery/init.lisp`
@@ -132,7 +133,11 @@ Next:
    user's call). Spawning them on every orrery start would duplicate them
    after each restart; they belong to the river session (river's init or
    flakes:IMP-077's session target).
-3. Code review of branch `session-wm`, then merge it to main. Then the
+3. Code review DONE (2026-12-06): RV-045, 4 findings. F-2..F-4 fixed on
+   branch `session-wm-rv045` (`03e049a`, worktree `.worktrees/session-wm-rv045`,
+   cut from `session-wm` so the live session's source is untouched); gate
+   3570/3570, integration 451/451, lint 0. F-1 → ISS-009 (a serious condition
+   in one mailbox thunk drops the batch). Merge `session-wm-rv045` to main. Then the
    stable deployment, agreed 2026-12-06:
    - the session loads orrery's source from a worktree at every restart, so
      it must not run from `main`;
