@@ -74,6 +74,9 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 
 - PHASE-05 (urxntoss 2ceabd7d): host `just gate` 3136 checks, 0 warnings; `just integration` 419 green; perturbation driver all 11 rows pass (rows now new-window-policy, entry-policy; style row = style-independence). EX-6 whole-symbol grep over src t: empty (exit 1); case-insensitive docstring check empty; `entry-position` remains only as t/chrome-headless.lisp's local helper (design keeps it). VA-1: every hunk read — identifier, docstring or comment renames, docstring re-fills, and re-indentation of renamed call forms; no logic change. The :last entry tests pass (missed-site guard). Isolation load 33 clean. verify-vt PHASE-05 VT-1..4 PASS.
 - pi passes PHASE-05: implement (deepseek-flash) $0.05, 39 requests. pi miss: `sed s/move-window/.../g` hit `remove-window` / `tree-remove-windows` (substring), caught by its own red run and repaired before the final green.
+- PHASE-06 (qnuvsqzl 796059a2): host `just gate` 3136 checks (= PHASE-05), 0 warnings; `just integration` 419 green; `just style-independence` green. EX-3: no file under t/ changed (the commit names only src/model/tree.lisp and src/model/direction.lisp). VA-1: tree-insert read against its old body and the design listing — `(atom resolved)` ≡ old `(and (consp resolved) (second resolved))`, since resolve-position returns a cons only when its window is in the tree and no child holds a nil item; take-step and climb-beside call the same handlers in the same order. verify-vt PHASE-06 VT-1..2 PASS.
+- PHASE-06 EX-4: CHR-010 closes without a helper — step-toward, trade-edge and swap-position already share `neighbour`, and each builds something different from it (a toward container position, a weight trade, a :swap container position); a wrapper would add a name and remove nothing (design § CHR-010, inq-9). Resolve at close.
+- Spawns/passes PHASE-06: Sonnet capsule-worker (implement, ~40k tokens; reason: behaviour-preserving refactor transcribed from the design listing with no test edits allowed) — no deviations, green first time. pi judgement review $0.02: Q1/Q2 equivalent; Q3 noted that destructuring-bind (no &rest) now errors on out-of-contract tree positions of >3 elements, where the old decoding ignored the tail — accepted (the design listing specifies it; all producers emit 1–3 element positions). No S follow-up needed.
 
 ## Autonomy log
 
@@ -97,6 +100,8 @@ Seat: /super-orchestrator, 2026-12-05. Charters C1–C7 per
 - PHASE-05 · reorder-window's local and tree-insert's insert-at parameter `position` → `container-position` (not in the design table) · design § Names target: name the kind wherever both kinds meet, which is inside tree-insert · decided
 - PHASE-05 · test move-enters-a-container-at-the-end-when-the-entry-position-is-last renamed …-entry-policy-is-last · its name named the renamed variable; no alias left behind · decided
 - PHASE-05 · README.md's three user-facing mentions of the policy variables renamed (EX-4's list names src/t only) · a stale name in user docs would point users at an unbound variable · decided
+- PHASE-06 · phase sheet drafted by the sub-orchestrator, not S · plan EX-1/EX-2 and the design listing give the code verbatim; nothing to research · decided
+- PHASE-06 · pi review Q3 (tree positions of >3 elements now signal an error) accepted · out-of-contract input only; the locked design listing specifies the destructuring · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
