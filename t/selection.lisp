@@ -47,7 +47,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test resolver-without-a-focus-is-the-root
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (is (equal (list tree) (selected-lineage nil tree nil history)))
       (is (equal (list tree)
                  (selected-lineage (selection-at 'w 2 tree history)
@@ -55,14 +55,14 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test resolver-for-a-focus-not-in-the-tree-is-nil
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (is (null (selected-lineage nil tree 'absent history)))
       (is (null (selected-lineage (selection-at 'absent 1 tree history)
                                   tree 'absent history))))))
 
 (test resolver-gives-the-void-lineage-when-the-selection-does-not-apply
   (with-deep-tree (tree)
-    (let* ((history (history-raise (history-raise nil 'y) 'w))
+    (let* ((history (mru-raise (mru-raise nil 'y) 'w))
            (void (lineage tree 'w))
            (edited-tree (marked-around tree 'y)))
       (is (equal void (selected-lineage nil tree 'w history)))
@@ -75,7 +75,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
                  (selected-lineage (selection-at 'w 2 tree history)
                                    edited-tree 'w history)))
       ;; another history: a re-focus of w conses an equal but not eq list
-      (let ((refocused (history-raise history 'w)))
+      (let ((refocused (mru-raise history 'w)))
         (is (equal history refocused))
         (is (not (eq history refocused)))
         (is (equal void (selected-lineage (selection-at 'w 2 tree history)
@@ -83,7 +83,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test resolver-gives-the-lineage-from-the-selected-level
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w))
+    (let ((history (mru-raise nil 'w))
           (full (lineage tree 'w)))
       (is (= 4 (length full)))
       (dotimes (level 4)
@@ -97,7 +97,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
   ;; replaced it
   (with-rules ((outer) (middle) (tabbed) (clear :transparent-p t))
     (let* ((tree (tree-of `(,outer () x (,middle () (,tabbed () w)))))
-           (history (history-raise nil 'w))
+           (history (mru-raise nil 'w))
            (selection (selection-at 'w 2 tree history)))
       (multiple-value-bind (new-tree new-selection)
           (edit-through-selection selection tree 'w history (with-rule-of clear))
@@ -110,7 +110,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raise-from-void-gives-level-one
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (is (= 1 (level-of (raise-selection nil tree 'w history)
                          tree 'w history)))
       (is (equal (rest (lineage tree 'w))
@@ -119,7 +119,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raise-goes-one-level-up-from-the-selected-level
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (dotimes (level 3)
         (is (= (1+ level)
                (level-of (raise-selection (selection-at 'w level tree history)
@@ -128,7 +128,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raise-stops-at-the-root
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w))
+    (let ((history (mru-raise nil 'w))
           (selection nil))
       (dotimes (count 10)
         (setf selection (raise-selection selection tree 'w history)))
@@ -137,7 +137,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test lower-goes-one-level-down-and-floors-at-the-window
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (is (= 1 (level-of (lower-selection (selection-at 'w 2 tree history)
                                           tree 'w history)
                          tree 'w history)))
@@ -154,7 +154,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raise-and-lower-name-the-focus-when-the-selection-did-not-apply
   (with-deep-tree (tree)
-    (let* ((history (history-raise (history-raise nil 'y) 'w))
+    (let* ((history (mru-raise (mru-raise nil 'y) 'w))
            (for-y (selection-at 'y 3 tree history)))
       ;; void for w, so raise starts at level 0 and lower stays there
       (is (= 1 (level-of (raise-selection for-y tree 'w history) tree 'w history)))
@@ -164,7 +164,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raise-and-lower-return-the-input-without-a-usable-focus
   (with-deep-tree (tree)
-    (let* ((history (history-raise nil 'w))
+    (let* ((history (mru-raise nil 'w))
            (selection (selection-at 'w 2 tree history)))
       (dolist (focus '(nil absent))
         (is (null (raise-selection nil tree focus history)))
@@ -174,9 +174,9 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test raised-and-lowered-selections-store-the-given-tree-and-history
   (with-deep-tree (tree)
-    (let* ((history (history-raise nil 'w))
+    (let* ((history (mru-raise nil 'w))
            (edited-tree (marked-around tree 'y))
-           (later-history (history-raise history 'w))
+           (later-history (mru-raise history 'w))
            (raised (raise-selection nil tree 'w history))
            (lowered (lower-selection (selection-at 'w 3 tree history)
                                      tree 'w history)))
@@ -193,7 +193,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test levels-zero-and-one-edit-one-container-and-level-two-its-parent
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (dolist (level '(0 1))
         (is-tree `(,outer () x (,middle () (,inner (:marker t) w y) z))
                  (edit-through-selection (selection-at 'w level tree history)
@@ -210,7 +210,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test acting-keeps-the-selection-at-its-level-for-the-new-tree-and-history
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (dolist (level '(0 1 2 3))
         (multiple-value-bind (new-tree new-selection)
             (edit-through-selection (selection-at 'w level tree history)
@@ -224,12 +224,12 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
           (edit-through-selection (selection-at 'w 2 tree history)
                                   tree 'w history #'marked)
         (is (= 0 (level-of new-selection tree 'w history)))
-        (is (= 0 (level-of new-selection new-tree 'w (history-raise history 'w))))
+        (is (= 0 (level-of new-selection new-tree 'w (mru-raise history 'w))))
         (is (= 0 (level-of new-selection new-tree 'y history)))))))
 
 (test acting-from-a-nil-or-void-selection-gives-a-level-zero-selection-naming-the-focus
   (with-deep-tree (tree)
-    (let* ((history (history-raise (history-raise nil 'y) 'w))
+    (let* ((history (mru-raise (mru-raise nil 'y) 'w))
            (void (selection-at 'y 2 tree history)))
       (dolist (selection (list nil void))
         (multiple-value-bind (new-tree new-selection)
@@ -243,7 +243,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test acting-without-an-applicable-focus-returns-the-inputs
   (with-deep-tree (tree)
-    (let* ((history (history-raise nil 'w))
+    (let* ((history (mru-raise nil 'w))
            (selection (selection-at 'w 1 tree history)))
       (dolist (selection (list nil selection))
         (multiple-value-bind (new-tree new-selection)
@@ -253,7 +253,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test acting-without-a-focus-edits-the-root-and-has-no-selection
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w)))
+    (let ((history (mru-raise nil 'w)))
       (dolist (selection (list nil (selection-at 'w 1 tree history)))
         (multiple-value-bind (new-tree new-selection)
             (edit-through-selection selection tree nil history #'marked)
@@ -268,7 +268,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
   (with-rules ((outer) (tabbed) (clear))
     (with-rule-traits ((clear :transparent-p t))
       (let* ((tree (tree-of `(,outer () x (,tabbed () w))))
-             (history (history-raise nil 'w)))
+             (history (mru-raise nil 'w)))
         (multiple-value-bind (new-tree new-selection)
             (edit-through-selection (selection-at 'w 1 tree history)
                                     tree 'w history (with-rule-of clear))
@@ -282,7 +282,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
   (with-rules ((outer) (tabbed) (inner) (clear))
     (with-rule-traits ((clear :transparent-p t))
       (let* ((tree (tree-of `(,outer () x (,tabbed () (,inner () w y)))))
-             (history (history-raise nil 'w))
+             (history (mru-raise nil 'w))
              (inner-container (second (lineage tree 'w))))
         (multiple-value-bind (new-tree new-selection)
             (edit-through-selection (selection-at 'w 2 tree history)
@@ -296,7 +296,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 (test an-edit-without-collapse-keeps-the-level
   (with-rules ((outer) (inner) (other))
     (let* ((tree (tree-of `(,outer () x (,inner () w y))))
-           (history (history-raise nil 'w)))
+           (history (mru-raise nil 'w)))
       (multiple-value-bind (new-tree new-selection)
           (edit-through-selection (selection-at 'w 1 tree history)
                                   tree 'w history (with-rule-of other))
@@ -310,8 +310,8 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test outlined-container-is-nil-at-level-zero-when-void-and-without-a-focus
   (with-deep-tree (tree)
-    (let ((history (history-raise (history-raise nil 'y) 'w))
-          (stale (history-raise nil 'w)))
+    (let ((history (mru-raise (mru-raise nil 'y) 'w))
+          (stale (mru-raise nil 'w)))
       (is (null (outlined-container (selection-at 'w 0 tree history)
                                     tree 'w history)))
       (is (null (outlined-container nil tree 'w history)))
@@ -329,7 +329,7 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 
 (test outlined-container-is-the-selected-container-at-level-one-or-above
   (with-deep-tree (tree)
-    (let ((history (history-raise nil 'w))
+    (let ((history (mru-raise nil 'w))
           (full (lineage tree 'w)))
       (loop for level from 1 to 3
             do (is (eq (nth level full)

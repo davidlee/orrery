@@ -782,9 +782,9 @@ sequence, so the one that sent ensure_next_key_eaten has ended."
   "Press KEY-STRING, then wait until the primary seat's focus is another
 window, so text typed next goes to it. River applies the focus after orrery
 decides it."
-  (let ((before (in-wm (seat-focus (current-seat)))))
+  (let ((before (in-wm (seat-focus (current-seat) (current-cell)))))
     (press display key-string)
-    (is-eventually (let ((now (in-wm (seat-focus (current-seat)))))
+    (is-eventually (let ((now (in-wm (seat-focus (current-seat) (current-cell)))))
                      (and now (not (eq now before))))
                    "~A never moved the focus from ~S" key-string before)))
 
@@ -847,7 +847,8 @@ has the focus. Return ((file . window) ...), oldest first."
   (let ((spawned (loop repeat count
                        collect (multiple-value-bind (file window) (spawn-recording-window)
                                  (cons file window)))))
-    (is-eventually (eq (cdr (car (last spawned))) (in-wm (seat-focus (current-seat))))
+    (is-eventually (eq (cdr (car (last spawned)))
+                       (in-wm (seat-focus (current-seat) (current-cell))))
                    "the newest window never took the focus")
     spawned))
 

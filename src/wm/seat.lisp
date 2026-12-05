@@ -1,8 +1,10 @@
 (in-package #:orrery.wm)
 
 ;;; Seats: river keyboards, their keymaps and their focus histories. Focus is
-;;; per seat, each an MRU list of windows (DEC-008). See design § Seats,
-;;; reconciliation and dispatch and § Focus.
+;;; per seat, each an MRU list of occurrences: one window in one cell
+;;; (DEC-008, DEC-095). A seat does not know which cell is current. Each reader
+;;; that depends on it takes the cell as an argument and passes it on unread.
+;;; See design § Seats, reconciliation and dispatch and § Focus.
 
 (defstruct (seat (:constructor make-seat (proxy)))
   "A river seat and what orrery knows about it."
@@ -17,7 +19,7 @@
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
   (sent-focus nil)                            ; the window last sent focus_window, or NIL
   (bindings (make-hash-table :test 'equalp))  ; key -> river-xkb-binding-v1
-  (%focus-history '() :type list)             ; read with SEAT-FOCUS-HISTORY
+  (%focus-history '() :type list)             ; occurrences; read with SEAT-HISTORY
   ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read
   ;; with SEAT-SELECTION
   (%selection nil)
@@ -29,10 +31,10 @@
 (defvar *seat* nil
   "The seat the running binding is for, or NIL outside a press.")
 
-(defun seat-focus-history (seat)
-  "The windows SEAT has focused, most recent first; '() when SEAT is NIL. While
-a switch is pending, the stored history with its candidate raised (DEC-058);
-writers keep writing the stored history."
+(defun seat-history (seat)
+  "SEAT's occurrences, most recent first; NIL when SEAT is NIL. While a switch
+is pending, the stored history with its candidate raised (DEC-058); writers
+keep writing the stored history."
   (and seat (effective-history (seat-%focus-history seat) (seat-switch seat))))
 
 (defun seat-selection (seat)
@@ -49,29 +51,42 @@ writers keep writing the stored history."
 NIL. For identity checks only (DEC-083): compare it with EQ."
   (and seat (seat-%focus-history seat)))
 
-(defun seat-focus (seat)
-  "The window SEAT has in focus, or NIL, as when SEAT is NIL."
-  (first (seat-focus-history seat)))
+(defun seat-focus-history (seat cell)
+  "The windows SEAT has focused in CELL, most recent first; '() when SEAT is
+NIL. What the plan and the commands read."
+  (history-windows (seat-history seat) cell))
 
-(defun focus-window (seat window)
-  "Give SEAT the focus on WINDOW. Returns WINDOW."
+(defun seat-focus (seat cell)
+  "The window SEAT has in focus in CELL, or NIL, as when SEAT is NIL."
+  (first (seat-focus-history seat cell)))
+
+(defun previous-window (seat cell)
+  "The window SEAT had in focus in CELL before its focus, or NIL."
+  (second (seat-focus-history seat cell)))
+
+(defun focus-window (seat cell window)
+  "Give SEAT the focus on WINDOW in CELL. Returns WINDOW."
   (setf (seat-%focus-history seat)
-        (history-raise (seat-%focus-history seat) window))
+        (mru-raise (seat-%focus-history seat) (occurrence cell window)))
   window)
 
-(defun previous-window (seat)
-  "The window SEAT had in focus before its focus, or NIL."
-  (second (seat-focus-history seat)))
+(defun remember-window (seat cell window)
+  "Add WINDOW in CELL to SEAT's history last when it is not there already,
+leaving the focus alone: an attach to a cell that is not current. Returns
+WINDOW."
+  (setf (seat-%focus-history seat)
+        (history-append (seat-%focus-history seat) (occurrence cell window)))
+  window)
 
-(defun forget-window (wm window)
-  "Drop WINDOW from every seat in WM, removed seats included. A seat that had
-it in focus falls back to the next window in its own history. A pending switch
-forgets it too."
+(defun forget-occurrences (wm predicate)
+  "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
+included, and from each pending switch. A seat whose focus went falls back to
+the next window of its own history in that cell."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
-          (history-remove (seat-%focus-history seat) window)
+          (history-drop (seat-%focus-history seat) predicate)
           (seat-switch seat)
-          (and (seat-switch seat) (switch-forget (seat-switch seat) window)))))
+          (and (seat-switch seat) (switch-drop (seat-switch seat) predicate)))))
 
 (defun mark-seat-removed (seat)
   "Record that river removed SEAT: no keymap and no pending switch. Reconcile
@@ -109,17 +124,23 @@ cancel is sent: the eat flag goes with river's seat."
     (setf (wm-seats wm) (nreverse live))))
 
 (defun send-focus (wm)
-  "Tell river the focus of each seat whose focus differs from what was last sent
-to it. The manage sequence runs this last, so a command's focus change and the
-fallback after a closed window are both sent (DEC-008). Unchanged focus is not
-sent again: in the manage sequence that gives a layer surface non-exclusive
-focus, a focus_window would take the keyboard back from it. SENT-FOCUS is
-written before the request, so a failed send is not tried again."
-  (dolist (seat (wm-seats wm))
-    (let ((focus (seat-focus seat)))
-      (when (and focus (not (eq focus (seat-sent-focus seat))))
-        (setf (seat-sent-focus seat) focus)
-        (river-seat-v1-focus-window (seat-proxy seat) (window-proxy focus))))))
+  "Tell river the focus of each seat whose focus in the current cell differs
+from what was last sent to it: focus_window for a window, clear_focus when the
+seat has none. The manage sequence runs this last, so a command's focus change,
+the fallback after a closed window and an emptied cell are all sent (DEC-008).
+Unchanged focus is not sent again: in the manage sequence that gives a layer
+surface non-exclusive focus, a focus_window would take the keyboard back from
+it. A seat that has never had a focus has NIL in both and sends nothing.
+SENT-FOCUS is written before the request, so a failed send is not tried again."
+  (let ((cell (current-cell wm)))
+    (dolist (seat (wm-seats wm))
+      (let ((focus (seat-focus seat cell)))
+        (unless (eq focus (seat-sent-focus seat))
+          (setf (seat-sent-focus seat) focus)
+          (if focus
+              (river-seat-v1-focus-window (seat-proxy seat)
+                                          (window-proxy focus))
+              (river-seat-v1-clear-focus (seat-proxy seat))))))))
 
 (defun forget-sent-focus (seat)
   "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river

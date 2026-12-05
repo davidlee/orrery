@@ -37,6 +37,7 @@ REQUESTS-SENT records them under.")
             (:destroy-node . rwm:river-node-v1-destroy)
             (:destroy-window . rwm:river-window-v1-destroy)
             (:focus . rwm:river-seat-v1-focus-window)
+            (:clear-focus . rwm:river-seat-v1-clear-focus)
             (:manage-dirty . rwm:river-window-manager-v1-manage-dirty)
             (:stop . rwm:river-window-manager-v1-stop)))
   "Every river request one manage sequence of a WM without chrome can send, by

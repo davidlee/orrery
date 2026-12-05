@@ -23,8 +23,19 @@
     (is (null *seat*))))
 
 (test no-seat-has-no-focus
-  (is (null (seat-focus nil)))
-  (is (null (seat-focus-history nil))))
+  (is (null (seat-focus nil *bare-cell*)))
+  (is (null (seat-focus-history nil *bare-cell*))))
+
+(test remember-window-appends-an-absent-occurrence-and-keeps-the-focus
+  (let ((seat (make-focused-seat :seat 'a 'b)))
+    (is (eq 'c (remember-window seat *bare-cell* 'c)))
+    (is (eq 'x (remember-window seat :other-cell 'x)))
+    (is (equal '(a b c) (seat-focus-history seat *bare-cell*)))
+    (is (equal '(x) (seat-focus-history seat :other-cell)))
+    (let ((stored (seat-stored-history seat)))
+      (remember-window seat *bare-cell* 'b)
+      (is (eq stored (seat-stored-history seat))
+          "remembering a present occurrence wrote the history"))))
 
 (test current-seat-skips-removed
   (let* ((a (make-seat :seat-a))
@@ -46,45 +57,49 @@
 (test closed-window-falls-back-per-seat
   (let* ((a (make-seat :seat-a))
          (b (make-seat :seat-b))
-         (wm (make-test-wm :seats (list a b))))
+         (wm (make-test-wm :seats (list a b)))
+         (cell (current-cell wm)))
     ;; seat A's history reads (w1 w2 w3): focus w3, then w2, then w1
-    (focus-window a 'w3)
-    (focus-window a 'w2)
-    (focus-window a 'w1)
-    (is (equal '(w1 w2 w3) (seat-focus-history a)))
+    (focus-window a cell 'w3)
+    (focus-window a cell 'w2)
+    (focus-window a cell 'w1)
+    (is (equal '(w1 w2 w3) (seat-focus-history a cell)))
     ;; seat B's history reads (w1 w3): focus w3, then w1
-    (focus-window b 'w3)
-    (focus-window b 'w1)
-    (is (equal '(w1 w3) (seat-focus-history b)))
+    (focus-window b cell 'w3)
+    (focus-window b cell 'w1)
+    (is (equal '(w1 w3) (seat-focus-history b cell)))
     ;; a closed window leaves every seat's history
-    (forget-window wm 'w1)
+    (forget-windows wm '(w1))
     ;; each seat falls back to the next window in its own history
-    (is (eq 'w2 (seat-focus a)))
-    (is (eq 'w3 (seat-focus b)))
-    (is (equal '(w2 w3) (seat-focus-history a)))
-    (is (equal '(w3) (seat-focus-history b)))
+    (is (eq 'w2 (seat-focus a cell)))
+    (is (eq 'w3 (seat-focus b cell)))
+    (is (equal '(w2 w3) (seat-focus-history a cell)))
+    (is (equal '(w3) (seat-focus-history b cell)))
     ;; w1 is in neither history
-    (is (not (member 'w1 (seat-focus-history a))))
-    (is (not (member 'w1 (seat-focus-history b))))
+    (is (not (member 'w1 (seat-focus-history a cell))))
+    (is (not (member 'w1 (seat-focus-history b cell))))
     ;; forgetting a window no seat was holding changes nothing
-    (forget-window wm 'never-focused)
-    (is (equal '(w2 w3) (seat-focus-history a)))
-    (is (equal '(w3) (seat-focus-history b)))))
+    (forget-windows wm '(never-focused))
+    (is (equal '(w2 w3) (seat-focus-history a cell)))
+    (is (equal '(w3) (seat-focus-history b cell)))))
 
 ;;; Commands on the current seat. A seat with no focus has no window to close,
 ;;; so CLOSE-WINDOW has nothing to send; hand-built windows have no proxy, so a
 ;;; request would signal.
 
 (test focus-last-with-one-window-changes-nothing
-  (let ((seat (make-seat :seat-a)))
-    (focus-window seat 'w1)
+  (let* ((seat (make-seat :seat-a))
+         (wm (make-test-wm :seats (list seat)))
+         (cell (current-cell wm)))
+    (focus-window seat cell 'w1)
     (let ((*seat* seat))
-      (is (null (focus-last))))
-    (is (equal '(w1) (seat-focus-history seat)))))
+      (is (null (run-command wm #'focus-last))))
+    (is (equal '(w1) (seat-focus-history seat cell)))))
 
 (test close-window-without-focus-sends-nothing
-  (let ((*seat* (make-seat :seat-a)))
-    (is (null (close-window)))))
+  (let* ((seat (make-seat :seat-a))
+         (wm (make-test-wm :seats (list seat))))
+    (is (null (run-command-as wm seat #'close-window)))))
 
 (test commands-without-a-seat-return-nil
   (let ((wm (make-test-wm :seats '())))
@@ -100,7 +115,7 @@
 FORM, once the seat has focused each of FOCUSED in order."
   (let ((wm (make-test-wm :tree form :focus focused)))
     (run-command wm command)
-    (seat-focus (first (wm-seats wm)))))
+    (primary-focus wm)))
 
 (test focus-next-and-previous-follow-tree-order-not-history
   ;; history reads (c a), then (a c): the MRU window is never the tree neighbour
@@ -258,6 +273,12 @@ pending SWITCH."
           (seat-switch seat) switch)
     seat))
 
+(defun candidate-window (seat)
+  "The window SEAT's pending switch would focus, or NIL: the pending switch's
+candidate, an occurrence, read as its window."
+  (let ((switch (seat-switch seat)))
+    (and switch (occurrence-window (switch-candidate switch)))))
+
 (defun hold-key (seat key-string proxy)
   "Make SEAT's binding table hold PROXY for KEY-STRING; return SEAT."
   (setf (gethash (parse-key key-string) (seat-bindings seat)) proxy)
@@ -327,15 +348,16 @@ work, NIL when the key had none."
            (*test-sticky-keymap* (bind-in *test-sticky-keymap* "Super+m" '*test-submap*))
            (*root-keymap* (test-keymap))
            (proxy (fresh-binding-proxy))
-           (seat (hold-key (seat-in-mode '*test-sticky-keymap* :history '(a b c)
-                                                               :switch (start-switch '(a b c)))
+           (seat (hold-key (seat-in-mode '*test-sticky-keymap*
+                                         :history '(a b c)
+                                         :switch (switch-over '(a b c)))
                            "Super+m" proxy))
            (wm (make-test-wm :seats (list seat))))
       (run-press wm proxy)
       (is (eq '*test-submap* (seat-keymap seat)))
       ;; replacing a mode discards its switch and stores nothing
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat))))))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
 
 (test one-shot-leaves-before-command
   (with-test-cancel-keys
@@ -346,8 +368,9 @@ work, NIL when the key had none."
            (*root-keymap* (test-keymap))
            (observed (fresh-binding-proxy))
            (entering (fresh-binding-proxy))
-           (seat (hold-key (hold-key (seat-in-mode '*test-keymap* :history '(a b c)
-                                                                   :switch (start-switch '(a b c)))
+           (seat (hold-key (hold-key (seat-in-mode '*test-keymap*
+                                                   :history '(a b c)
+                                                   :switch (switch-over '(a b c)))
                                      "Super+x" observed)
                            "Super+e" entering))
            (wm (make-test-wm :seats (list seat))))
@@ -357,7 +380,7 @@ work, NIL when the key had none."
       (is (eq '*root-keymap* (seat-keymap seat)))
       ;; the one-shot leave discarded the switch and stored nothing
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat)))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*)))
       ;; a command that enters a mode ends in it: the leave came first
       (setf (seat-keymap seat) '*test-keymap*)
       (run-press wm entering)
@@ -379,13 +402,13 @@ work, NIL when the key had none."
   (with-test-cancel-keys
     (let ((*root-keymap* (test-keymap))
           (*test-keymap* (test-keymap))
-          (switch (start-switch '(a b c))))
+          (switch (switch-over '(a b c))))
       (let ((one-shot (seat-in-mode '*test-keymap* :history '(a b c)
-                                                   :switch (start-switch '(a b c)))))
+                                                   :switch (switch-over '(a b c)))))
         (unbound-key one-shot)
         (is (eq '*root-keymap* (seat-keymap one-shot)))
         (is (null (seat-switch one-shot)))
-        (is (equal '(a b c) (seat-focus-history one-shot))))
+        (is (equal '(a b c) (seat-focus-history one-shot *bare-cell*))))
       (let ((sticky (seat-in-mode '*test-sticky-keymap*)))
         (unbound-key sticky)
         (is (eq '*test-sticky-keymap* (seat-keymap sticky))))
@@ -404,10 +427,12 @@ work, NIL when the key had none."
            (*test-submap* (test-keymap))
            (seat (make-focused-seat :seat-proxy 'a 'b 'c)))
       (setf (seat-watched seat) *super*)
-      (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
-      (is (eq 'b (seat-focus seat)) "the preview did not follow the candidate")
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (history-in (seat-history seat) *bare-cell*)))
+      (is (eq 'b (seat-focus seat *bare-cell*))
+          "the preview did not follow the candidate")
       ;; a window adopted during the switch is in the stored history
-      (focus-window seat 'd)
+      (focus-window seat *bare-cell* 'd)
       ;; Super goes down: the mode stays
       (modifiers-changed seat *super*)
       (is (eq '*test-release-keymap* (seat-keymap seat)))
@@ -418,16 +443,17 @@ work, NIL when the key had none."
       (is (eql *super* (seat-known seat)))
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(b d a c) (seat-focus-history seat)))
+      (is (equal '(b d a c) (seat-focus-history seat *bare-cell*)))
       ;; the commit is stored: a later mode and exit without commit keeps it
       (enter-mode seat '*test-keymap*)
       (leave-mode seat)
-      (is (equal '(b d a c) (seat-focus-history seat)))
+      (is (equal '(b d a c) (seat-focus-history seat *bare-cell*)))
       ;; entering over a pending switch with no new one discards it, storing nothing
-      (enter-mode seat '*test-keymap* (start-switch (seat-focus-history seat)))
+      (enter-mode seat '*test-keymap*
+                  (start-switch (history-in (seat-history seat) *bare-cell*)))
       (enter-mode seat '*test-submap*)
       (is (null (seat-switch seat)))
-      (is (equal '(b d a c) (seat-focus-history seat))))))
+      (is (equal '(b d a c) (seat-focus-history seat *bare-cell*))))))
 
 (test cancel-discards-switch
   (with-test-cancel-keys
@@ -436,18 +462,20 @@ work, NIL when the key had none."
            (seat (hold-key (make-focused-seat :seat-proxy 'a 'b 'c) "Super+F12" proxy))
            (wm (make-test-wm :seats (list seat))))
       ;; a cancel key pressed through its binding
-      (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
-      (is (eq 'b (seat-focus seat)))
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (history-in (seat-history seat) *bare-cell*)))
+      (is (eq 'b (seat-focus seat *bare-cell*)))
       (is (functionp (run-press wm proxy)) "the cancel key gave no work")
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (eq 'a (seat-focus seat)))
+      (is (eq 'a (seat-focus seat *bare-cell*)))
       ;; the leave-keymap command
-      (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (history-in (seat-history seat) *bare-cell*)))
       (run-command-as wm seat #'leave-keymap)
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat))))))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
 
 (test released-entry-leaves-at-once
   (with-test-cancel-keys
@@ -455,15 +483,17 @@ work, NIL when the key had none."
            (seat (make-focused-seat :seat-proxy 'a 'b 'c)))
       (setf (seat-known seat) *super*
             (seat-modifiers seat) 0)
-      (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+      (enter-mode seat '*test-release-keymap*
+                  (start-switch (history-in (seat-history seat) *bare-cell*)))
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(b a c) (seat-focus-history seat)) "the entry did not commit"))))
+      (is (equal '(b a c) (seat-focus-history seat *bare-cell*))
+          "the entry did not commit"))))
 
 (test unknown-modifier-entry-stays
   (with-test-cancel-keys
     (let* ((*root-keymap* (test-keymap))
-           (switch (start-switch '(a b c))))
+           (switch (switch-over '(a b c))))
       ;; Super is not known: it is neither up nor down
       (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
         (enter-mode seat '*test-release-keymap* switch)
@@ -482,7 +512,8 @@ work, NIL when the key had none."
   (with-test-cancel-keys
     (let* ((enter (lambda ()
                     (enter-mode (current-seat) '*test-release-keymap*
-                                (start-switch (seat-focus-history (current-seat))))))
+                                (start-switch (history-in (seat-history (current-seat))
+                                                          *bare-cell*)))))
            (*root-keymap* (test-keymap "Super+Tab" enter))
            (proxy (fresh-binding-proxy))
            (seat (hold-key (make-focused-seat :seat-proxy 'a 'b) "Super+Tab" proxy))
@@ -493,7 +524,8 @@ work, NIL when the key had none."
       (is (null (warnings-from (lambda () (run-contained (take-all (wm-mailbox wm)))))))
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (eq 'b (seat-focus seat)) "the fast tap did not toggle to the previous window"))))
+      (is (eq 'b (seat-focus seat *bare-cell*))
+          "the fast tap did not toggle to the previous window"))))
 
 (test enter-keymap-rejects-non-keymap
   (with-test-cancel-keys
@@ -501,7 +533,7 @@ work, NIL when the key had none."
           (*test-keymap* (test-keymap)))
       (dolist (bad (list '*test-not-a-keymap* 'orrery-test-unbound-symbol 'focus-next))
         (dolist (start (list '*test-keymap* '*root-keymap*))
-          (let* ((switch (and (eq start '*test-keymap*) (start-switch '(a b c))))
+          (let* ((switch (and (eq start '*test-keymap*) (switch-over '(a b c))))
                  (seat (seat-in-mode start :history '(a b c) :switch switch))
                  (wm (make-test-wm :seats (list seat))))
             (signals error (run-command-as wm seat #'enter-keymap bad))
@@ -513,23 +545,23 @@ work, NIL when the key had none."
     (let* ((*root-keymap* (test-keymap))
            (*test-keymap* (test-keymap))
            (seat (seat-in-mode '*test-keymap* :history '(a b c)
-                                              :switch (start-switch '(a b c))))
+                                              :switch (switch-over '(a b c))))
            (wm (make-test-wm :seats (list seat))))
       ;; entering root is an exit: the switch is discarded, nothing stored
       (run-command-as wm seat #'enter-keymap '*root-keymap*)
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat)))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*)))
       ;; at root with nothing pending it changes nothing
       (run-command-as wm seat #'enter-keymap '*root-keymap*)
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat)))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*)))
       ;; a switch offered with root is ignored, not stranded at root
-      (enter-mode seat '*root-keymap* (start-switch '(a b c)))
+      (enter-mode seat '*root-keymap* (switch-over '(a b c)))
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat))))))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
 
 (test seat-removal-drops-switch
   (with-test-cancel-keys
@@ -539,14 +571,14 @@ work, NIL when the key had none."
            (seat (make-seat proxy))
            (wm (make-test-wm :seats (list seat))))
       (setf (seat-keymap seat) '*test-release-keymap*
-            (seat-switch seat) (start-switch '(a b c)))
+            (seat-switch seat) (switch-over '(a b c)))
       (let ((*wm* wm))
         (rwm:river-seat-v1-removed proxy))
       (is (seat-removed-p seat))
       (is (null (seat-keymap seat)))
       (is (null (seat-switch seat)))
       ;; messages queued before the removal run after it and revive nothing
-      (enter-mode seat '*test-keymap* (start-switch '(a b c)))
+      (enter-mode seat '*test-keymap* (switch-over '(a b c)))
       (is (null (seat-keymap seat)))
       (is (null (seat-switch seat)))
       (leave-mode seat :commit t)
@@ -554,39 +586,54 @@ work, NIL when the key had none."
       (modifiers-changed seat 0)
       (is (null (seat-keymap seat))))))
 
-(test forget-window-updates-switch
+(test forget-occurrences-updates-switch
   (with-test-cancel-keys
     (let* ((seat (seat-in-mode '*test-keymap* :history '(a b c)
-                                              :switch (start-switch '(a b c))))
+                                              :switch (switch-over '(a b c))))
            (wm (make-test-wm :seats (list seat))))
-      (is (eq 'b (seat-focus seat)))
+      (is (eq 'b (seat-focus seat *bare-cell*)))
       ;; a window ahead of the candidate leaves: the candidate stays b
-      (forget-window wm 'a)
-      (is (eq 'b (switch-candidate (seat-switch seat))))
-      (is (eq 'b (seat-focus seat)))
+      (forget-windows wm '(a))
+      (is (eq 'b (candidate-window seat)))
+      (is (eq 'b (seat-focus seat *bare-cell*)))
       ;; the candidate leaves: the next window takes its place
-      (forget-window wm 'b)
-      (is (eq 'c (switch-candidate (seat-switch seat))))
-      (is (eq 'c (seat-focus seat)))
+      (forget-windows wm '(b))
+      (is (eq 'c (candidate-window seat)))
+      (is (eq 'c (seat-focus seat *bare-cell*)))
       ;; the stored history lost both
       (leave-mode seat)
-      (is (equal '(c) (seat-focus-history seat))))))
+      (is (equal '(c) (seat-focus-history seat *bare-cell*))))))
 
 (test step-switch-moves-candidate
   (with-test-cancel-keys
     (let ((seat (seat-in-mode '*test-keymap* :history '(a b c)
-                                             :switch (start-switch '(a b c)))))
+                                             :switch (switch-over '(a b c)))))
       (step-switch seat :next)
-      (is (eq 'c (switch-candidate (seat-switch seat))))
-      (is (eq 'c (seat-focus seat)))
+      (is (eq 'c (candidate-window seat)))
+      (is (eq 'c (seat-focus seat *bare-cell*)))
       (step-switch seat :previous)
-      (is (eq 'b (switch-candidate (seat-switch seat))))
-      (is (eq 'b (seat-focus seat))))
+      (is (eq 'b (candidate-window seat)))
+      (is (eq 'b (seat-focus seat *bare-cell*))))
     ;; without a pending switch there is nothing to step
     (let ((seat (seat-in-mode '*test-keymap* :history '(a b c))))
       (step-switch seat :next)
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat))))))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
+
+(test committing-a-switch-keeps-every-other-cells-history
+  (with-test-cancel-keys
+    (let ((seat (seat-in-mode '*test-keymap*)))
+      ;; one stored history, (a b c y x): two cells' occurrences, interleaved
+      (focus-in-order seat :cell-b '(x y))
+      (focus-in-order seat :cell-a '(c b a))
+      (setf (seat-switch seat) (start-switch (history-in (seat-history seat) :cell-a)))
+      (step-switch seat :next)
+      (is (eq 'c (seat-focus seat :cell-a)) "the candidate is the pending focus")
+      (leave-mode seat :commit t)
+      (is (eq '*root-keymap* (seat-keymap seat)))
+      (is (equal '(c a b) (seat-focus-history seat :cell-a)))
+      (is (equal '(y x) (seat-focus-history seat :cell-b))
+          "committing a switch in one cell changed another's history"))))
 
 ;;; The switcher commands. *SWITCHER-KEYMAP* is set to a test keymap, globally so
 ;;; the WM thread sees it; only the trait test reads the shipped trait.
@@ -598,52 +645,71 @@ work, NIL when the key had none."
 (test switch-window-with-fewer-than-two-windows-changes-nothing
   (with-test-switcher ()
     (dolist (history '(() (a)))
-      (let ((seat (apply #'make-focused-seat :seat-proxy history)))
-        (let ((*seat* seat))
-          (is (null (switch-window))))
+      (let* ((seat (make-seat :seat-proxy))
+             (wm (make-test-wm :seats (list seat) :focus (reverse history)))
+             (cell (current-cell wm)))
+        (is (null (run-command-as wm seat #'switch-window)))
         (is (eq '*root-keymap* (seat-keymap seat)) "history ~S left root" history)
         (is (null (seat-switch seat)))
-        (is (equal history (seat-focus-history seat)))))
+        (is (equal history (seat-focus-history seat cell)))))
     (is (null (run-command (make-test-wm :seats '()) #'switch-window)))))
 
 (test switch-window-enters-the-switcher-with-a-pending-switch
   (with-test-switcher ()
-    (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
-      (let ((*seat* seat))
-        (switch-window))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat) :focus '(c b a)))
+           (cell (current-cell wm)))
+      (run-command-as wm seat #'switch-window)
       (is (eq '*switcher-keymap* (seat-keymap seat)))
-      (is (eq 'b (switch-candidate (seat-switch seat))))
-      (is (eq 'b (seat-focus seat)))
-      (is (equal '(b a c) (seat-focus-history seat)))
+      (is (eq 'b (candidate-window seat)))
+      (is (eq 'b (seat-focus seat cell)))
+      (is (equal '(b a c) (seat-focus-history seat cell)))
       ;; the stored history was never written
       (leave-mode seat)
-      (is (equal '(a b c) (seat-focus-history seat))))))
+      (is (equal '(a b c) (seat-focus-history seat cell))))))
 
 (test switch-window-fast-tap-toggles
   "Super known and already up: SWITCH-WINDOW enters and commits at once, so the
 seat is back at root with the previous window stored first."
   (with-test-switcher ()
-    (let ((seat (make-focused-seat :seat-proxy 'a 'b 'c)))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat) :focus '(c b a)))
+           (cell (current-cell wm)))
       (setf (seat-known seat) *super*
             (seat-modifiers seat) 0)
-      (let ((*seat* seat))
-        (switch-window))
+      (run-command-as wm seat #'switch-window)
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (null (seat-switch seat)))
-      (is (equal '(b a c) (seat-focus-history seat)) "the toggle was not stored"))))
+      (is (equal '(b a c) (seat-focus-history seat cell)) "the toggle was not stored"))))
+
+(test a-pending-switch-cycles-over-the-current-cells-occurrences-only
+  (with-test-switcher ()
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (make-test-wm :seats (list seat)))
+           (cell (current-cell wm)))
+      (focus-in-order seat :cell-b '(x y))
+      (focus-in-order seat cell '(c b a))
+      (run-command-as wm seat #'switch-window)
+      ;; a whole turn of the cycle, and back to where it began
+      (is (equal '(b c a b)
+                 (loop repeat 4
+                       collect (seat-focus seat cell)
+                       do (step-switch seat :next)))
+          "the switch left the current cell's windows")
+      (is (equal '(y x) (seat-focus-history seat :cell-b))))))
 
 (test switch-next-and-switch-previous-move-the-pending-switch
   (with-test-cancel-keys
     (let* ((seat (seat-in-mode '*test-keymap* :history '(a b c)
-                                              :switch (start-switch '(a b c))))
+                                              :switch (switch-over '(a b c))))
            (*seat* seat))
       (switch-next)
-      (is (eq 'c (switch-candidate (seat-switch seat))))
-      (is (eq 'c (seat-focus seat)))
+      (is (eq 'c (candidate-window seat)))
+      (is (eq 'c (seat-focus seat *bare-cell*)))
       (switch-previous)
-      (is (eq 'b (switch-candidate (seat-switch seat))))
+      (is (eq 'b (candidate-window seat)))
       (switch-previous)
-      (is (eq 'a (switch-candidate (seat-switch seat))) "the newest is position 0"))))
+      (is (eq 'a (candidate-window seat)) "the newest is position 0"))))
 
 (test switch-next-and-switch-previous-do-nothing-without-a-pending-switch
   (with-test-cancel-keys
@@ -652,7 +718,7 @@ seat is back at root with the previous window stored first."
       (is (null (switch-next)))
       (is (null (switch-previous)))
       (is (null (seat-switch seat)))
-      (is (equal '(a b c) (seat-focus-history seat))))
+      (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))
     (let ((wm (make-test-wm :seats '())))
       (is (null (run-command wm #'switch-next)))
       (is (null (run-command wm #'switch-previous))))))
@@ -663,7 +729,7 @@ seat is back at root with the previous window stored first."
            (*test-keymap* (test-keymap))
            (one (seat-in-mode '*test-keymap* :history '(a b)))
            (two (seat-in-mode '*test-release-keymap* :history '(x y z)
-                                                     :switch (start-switch '(x y z))))
+                                                     :switch (switch-over '(x y z))))
            (gone (seat-in-mode '*test-keymap*))
            (wm (make-test-wm :seats (list one two gone))))
       (mark-seat-removed gone)
@@ -674,8 +740,8 @@ seat is back at root with the previous window stored first."
       (is (null (seat-switch two)))
       (is (null (seat-keymap gone)) "a removed seat was revived")
       ;; nothing was committed: the stored histories are as they were
-      (is (equal '(a b) (seat-focus-history one)))
-      (is (equal '(x y z) (seat-focus-history two))))))
+      (is (equal '(a b) (seat-focus-history one *bare-cell*)))
+      (is (equal '(x y z) (seat-focus-history two *bare-cell*))))))
 
 ;;; The effective history: while a switch is pending, a seat's focus reads as
 ;;; its history with the candidate raised, and the plan follows the primary seat.
@@ -685,34 +751,38 @@ seat is back at root with the previous window stored first."
     (with-test-cancel-keys
       (let* ((*test-keymap* (test-keymap))
              (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)))
-             (seat (first (wm-seats wm))))
+             (seat (first (wm-seats wm)))
+             (cell (current-cell wm)))
         ;; the stored history (a b) shows a; guards the fixture
-        (is (equal '(a b) (seat-focus-history seat)))
+        (is (equal '(a b) (seat-focus-history seat cell)))
         (is (fresh-visible-p wm 'a))
         (is (not (fresh-visible-p wm 'b)))
         ;; a pending switch makes b the candidate: focus and the fresh plan follow
         (setf (seat-keymap seat) '*test-keymap*
-              (seat-switch seat) (start-switch (seat-focus-history seat)))
-        (is (eq 'b (seat-focus seat)))
+              (seat-switch seat) (start-switch (history-in (seat-history seat) cell)))
+        (is (eq 'b (seat-focus seat cell)))
         (is (placement-visible-p (plan-placement (fresh-plan wm) 'b)))
         (is (not (fresh-visible-p wm 'a)))
         ;; leaving without a commit restores the stored history, which never changed
         (leave-mode seat)
-        (is (equal '(a b) (seat-focus-history seat)))
+        (is (equal '(a b) (seat-focus-history seat cell)))
         (is (fresh-visible-p wm 'a))))))
 
 (test secondary-seat-preview-moves-focus-only
   (with-zero-style
     (with-test-cancel-keys
       (let* ((*test-keymap* (test-keymap))
-             (primary (make-focused-seat :primary 'a 'b))
-             (secondary (make-focused-seat :secondary 'a 'b))
-             (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50)
-                               :seats (list primary secondary))))
+             (primary (make-seat :primary))
+             (secondary (make-seat :secondary))
+             (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)
+                               :seats (list primary secondary)))
+             (cell (current-cell wm)))
+        (focus-in-order secondary cell '(b a))
         (setf (seat-keymap secondary) '*test-keymap*
-              (seat-switch secondary) (start-switch (seat-focus-history secondary)))
-        (is (eq 'b (seat-focus secondary)))
-        (is (eq 'a (seat-focus primary)))
+              (seat-switch secondary) (start-switch (history-in (seat-history secondary)
+                                                                cell)))
+        (is (eq 'b (seat-focus secondary cell)))
+        (is (eq 'a (seat-focus primary cell)))
         (is (fresh-visible-p wm 'a) "a secondary seat's preview moved the plan")
         (is (not (fresh-visible-p wm 'b)))))))
 
@@ -1081,7 +1151,8 @@ and send its focus on SEAT."
       (post-end-session wm)
       (manage-sent wm)
       (is (eq :leaving (wm-stopping wm)))
-      (is (seat-focus seat) "the seat focuses no window, so no step would send")
+      (is (seat-focus seat (current-cell wm))
+          "the seat focuses no window, so no step would send")
       ;; a message may change the seat in the stopping sequence, but no ordinary
       ;; step runs, so nothing reaches river but the stop: no binding, no size,
       ;; no focus
@@ -1122,3 +1193,16 @@ and send its focus on SEAT."
         (is (eq :leaving (wm-stopping wm)))
         (is (eq '*test-keymap* (seat-keymap seat)))
         (is (seat-eating-p seat))))))
+
+(test clear-focus-is-sent-once-when-the-last-window-is-reaped
+  (with-test-root ((test-keymap "Super+x" 'focus-next))
+    (let* ((seat (make-seat :seat-proxy))
+           (wm (wm-with-new-window seat))
+           (window (first (wm-windows wm))))
+      (is (member :focus (kinds (manage-sent wm))) "the seat never focused the window")
+      (setf (window-closed-p window) t)
+      (is (equal '(:clear-focus) (remove-if-not (lambda (kind) (eq :clear-focus kind))
+                                                (kinds (manage-sent wm))))
+          "the focus went to nil and river was not told once")
+      (is (null (seat-focus seat (current-cell wm))))
+      (is (null (manage-sent wm)) "a later sequence sent again"))))

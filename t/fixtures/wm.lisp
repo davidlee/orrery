@@ -11,14 +11,26 @@
           (output-height output) height)
     output))
 
-;;; Focus order is part of a seat's history, so both fixtures below go through
-;;; FOCUS-IN-ORDER.
+;;; Focus order is part of a seat's history, so the fixtures below go through
+;;; FOCUS-IN-ORDER or build occurrences.
 
-(defun focus-in-order (seat windows)
-  "Focus each of WINDOWS on SEAT in turn, the first of them first, so that the
-last ends as the most recent; return SEAT."
+(defparameter *bare-cell* :bare-cell
+  "The cell a test passes to a seat that has no WM: a seat does not read it.")
+
+(defun focus-in-order (seat cell windows)
+  "Focus each of WINDOWS on SEAT in CELL in turn, the first of them first, so
+that the last ends as the most recent; return SEAT."
   (dolist (window windows seat)
-    (focus-window seat window)))
+    (focus-window seat cell window)))
+
+(defun window-occurrences (windows &optional (cell *bare-cell*))
+  "One occurrence of each of WINDOWS in CELL, most recent first."
+  (mapcar (lambda (window) (occurrence cell window)) windows))
+
+(defun switch-over (windows &optional (cell *bare-cell*))
+  "A pending switch over the occurrences of WINDOWS in CELL, most recent first:
+what SWITCH-WINDOW starts."
+  (start-switch (window-occurrences windows cell)))
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager :manager) (xkb-bindings :xkb-bindings) layer-shell)
@@ -47,11 +59,20 @@ and evaluate a plan from that, never from TREE."
                                                          plan
                                                          (plan-from-literal plan)))))))))
     (setf (wm-seats wm) seats)
-    (focus-in-order (first seats) focus)
+    (focus-in-order (first seats) (current-cell wm) focus)
     (when area
       (destructuring-bind (x y width height) area
         (push (sized-output width height :x x :y y) (wm-outputs wm))))
     wm))
+
+(defun primary-focus (wm)
+  "The window the primary seat of WM has in focus in its current cell, or NIL."
+  (seat-focus (first (wm-seats wm)) (current-cell wm)))
+
+(defun forget-windows (wm windows)
+  "FORGET-OCCURRENCES of WM for WINDOWS, as its reap and detach paths do."
+  (forget-occurrences wm (lambda (occurrence)
+                           (member (occurrence-window occurrence) windows))))
 
 (defun hint-data (hint)
   "HINT, an insertion hint or nil, as the list (TARGET SIDE), for comparing."
@@ -67,8 +88,8 @@ and evaluate a plan from that, never from TREE."
     (apply command arguments)))
 
 (defun make-focused-seat (proxy &rest history)
-  "A seat whose focus history is HISTORY, most recent first."
-  (focus-in-order (make-seat proxy) (reverse history)))
+  "A seat whose focus history is HISTORY, most recent first, in *BARE-CELL*."
+  (focus-in-order (make-seat proxy) *bare-cell* (reverse history)))
 
 (defun run-command-as (wm seat command &rest arguments)
   "Like RUN-COMMAND, with *SEAT* bound to SEAT, as during that seat's key

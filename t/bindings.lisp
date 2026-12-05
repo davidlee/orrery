@@ -270,7 +270,7 @@ Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
         (press-and-await-focus-change display "Super+Return")
         (is-eventually (= 3 (window-count))
                        "Super+Return left ~D windows, expected 3" (window-count))
-        (setf shell-window (in-wm (seat-focus (current-seat))))
+        (setf shell-window (in-wm (seat-focus (current-seat) (current-cell))))
         ;; Super+Tab: the previous window is B
         (press-and-await-focus-change display "Super+Tab")
         (type-line display "p")
@@ -279,7 +279,7 @@ Super+Tab to C. Super+Shift+q closes C, and history falls back to B."
             "Super+Tab sent text to the older window: ~S" (typed-text file-a))
         ;; Super+Tab again: back to the shell window C
         (press-and-await-focus-change display "Super+Tab")
-        (is (eq shell-window (in-wm (seat-focus (current-seat))))
+        (is (eq shell-window (in-wm (seat-focus (current-seat) (current-cell))))
             "the second Super+Tab did not return to the shell window")
         ;; Super+Shift+q closes C; focus falls back to B
         (press display "Super+Shift+q")
@@ -312,7 +312,7 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
           (flet ((text (name) (typed-text (leaf name files))))
             (in-wm-settled
               (install-tree (named-form :column-in-row) leaves)
-              (focus-window (current-seat) (leaf 'b leaves)))
+              (focus-window (current-seat) (current-cell) (leaf 'b leaves)))
             ;; Type only once the press's manage sequence has sent the focus.
             (let ((count (observed-manage-count)))
               (press display "Super+Right")

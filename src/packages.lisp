@@ -102,7 +102,6 @@ caller-owned memory, and shared memory."))
    #:parse-exit-rule #:keymap-with-cancel-keys
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
-   #:history-raise #:history-remove
    #:occurrence #:occurrence-cell #:occurrence-window
    #:history-in #:history-windows #:history-append #:history-drop
    ;; mode decisions
@@ -161,7 +160,8 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-focus #:seat-focus-history #:focus-window #:previous-window #:request-close
+   #:seat-history #:seat-focus #:seat-focus-history #:focus-window
+   #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
    #:seat-selection #:seat-stored-history
    ;; modes: the effective keymap, transitions and the pending switch
@@ -180,7 +180,7 @@ mailbox and gate locks."))
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:adopt-window
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
-   #:seat-bindings #:forget-window #:*seat* #:paint
+   #:seat-bindings #:forget-occurrences #:*seat* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus

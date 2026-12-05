@@ -1058,7 +1058,7 @@ in COLUMN."
          ;; tree-1 is tree-0 edited elsewhere: its root is new, inner is shared
          (tree-1 (container 'share-h :params '(:marker t)
                                      :children (container-children tree-0)))
-         (history (history-raise nil 'w))
+         (history (mru-raise nil 'w))
          (plan (evaluate tree-0 *wide-area* '(w) (outline-style))))
     (is (eq inner (outlined-container (raise-selection nil tree-1 'w history)
                                       tree-1 'w history))
@@ -1387,12 +1387,12 @@ lists, that concern a tab bar."
 (defparameter *outline-form* '(share-h () a (share-v () b c))
   "c's container is the share-v one, level 1 above c.")
 
-(defun outline-wm (&key (stale nil) (seats (list (make-focused-seat :primary 'c))))
+(defun outline-wm (&key (stale nil) (seats (list (make-seat :primary))))
   "A WM holding *OUTLINE-FORM* with its plan evaluated from the cell's own
-\(stamped) tree under an outline style, a seat on c by default. With STALE the
+\(stamped) tree under an outline style, its first seat focused on c. With STALE the
 root's rule is then changed: the new tree shares the share-v subtree with the
 plan's tree, but the stored plan is of the tree before the edit."
-  (let ((wm (make-test-wm :tree *outline-form* :seats seats)))
+  (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c))))
     (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style))
     (when stale
       (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
@@ -1411,8 +1411,9 @@ plan's tree, but the stored plan is of the tree before the edit."
     (is (equal '(:top :bottom :left :right) (outline-edges wm)))))
 
 (test a-non-primary-seats-selection-draws-no-outline
-  (let* ((other (make-focused-seat :other 'c))
-         (wm (outline-wm :seats (list (make-focused-seat :primary 'c) other))))
+  (let* ((other (make-seat :other))
+         (wm (outline-wm :seats (list (make-seat :primary) other))))
+    (focus-in-order other (current-cell wm) '(c))
     (run-command-as wm other #'select-parent)
     (is (null (outline-edges wm)))))
 

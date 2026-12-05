@@ -195,6 +195,43 @@ compiler does not warn about the missing argument at this call."
         "the plan still names the closed window")
     (is-tree '(master-stack () a) (cell-tree (current-cell wm)))))
 
+(test reap-destroys-the-proxies-after-the-chrome-and-leaves-no-history-of-the-window
+  (let* ((closed (make-window :closed-window :closed-node))
+         (staying (make-window :staying-window :staying-node))
+         (seats (list (make-seat :one) (make-seat :two)))
+         (wm (make-test-wm :tree (list 'master-stack nil closed staying) :seats seats))
+         (cell (current-cell wm)))
+    (dolist (seat seats)
+      (focus-in-order seat cell (list staying closed))
+      (focus-window seat :another-cell closed))
+    (setf (window-closed-p closed) t
+          (wm-windows wm) (list closed staying))
+    (let ((named-at-destroy :unset))
+      (is (equal (list (list :chrome wm closed)
+                       (list :destroy-node :closed-node)
+                       (list :destroy-window :closed-window))
+                 (requests-sent
+                  (cons (cons :chrome 'orrery.wm::destroy-window-chrome)
+                        *manage-requests*)
+                  (lambda () (orrery.wm::reap-closed-windows wm))
+                  ;; at the first proxy request, does any history name it?
+                  :results (list (cons :destroy-node
+                                       (lambda (&rest arguments)
+                                         (declare (ignore arguments))
+                                         (setf named-at-destroy
+                                               (some (lambda (seat)
+                                                       (find closed (seat-history seat)
+                                                             :key #'occurrence-window))
+                                                     seats))
+                                         nil))))))
+      (is (null named-at-destroy)
+          "a seat's history still named the window when its proxy went"))
+    (dolist (seat seats)
+      (is (notany (lambda (entry) (eq closed (occurrence-window entry)))
+                  (seat-history seat))
+          "a seat's history still names the reaped window")
+      (is (eq staying (seat-focus seat cell))))))
+
 ;;; current-cell
 
 (test current-cell-is-the-wms-one-cell
@@ -255,7 +292,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (dolist (window windows)
       (adopt-window wm window))
     (values (cell-form wm)
-            (seat-focus (first (wm-seats wm)))
+            (seat-focus (first (wm-seats wm)) (current-cell wm))
             (and hint (hint-data (cell-hint (current-cell wm)))))))
 
 (test adopt-window-inserts-after-the-focused-window-and-focuses-it
@@ -329,17 +366,17 @@ binds; return the literal for the cell's tree."
 (test an-unused-hint-lapses-at-the-next-adopt
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (focus-window seat 'b)
+    (focus-window seat (current-cell wm) 'b)
     (is (equal '(share-h () a b x c) (form-after-adopting wm 'x)))
-    (focus-window seat 'a)
+    (focus-window seat (current-cell wm) 'a)
     ;; the hint persisting would give (share-h () (share-v () a y) b x c)
     (is (equal '(share-h () a y b x c) (form-after-adopting wm 'y)))))
 
 (test a-focus-change-leaves-the-hint-in-place
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (focus-window seat 'b)
-    (focus-window seat 'a)
+    (focus-window seat (current-cell wm) 'b)
+    (focus-window seat (current-cell wm) 'a)
     (is (equal '(share-h () (share-v () a x) b c) (form-after-adopting wm 'x)))))
 
 (test a-second-split-replaces-the-hint
@@ -356,10 +393,12 @@ binds; return the literal for the cell's tree."
 (defun split-by-second-seat (primary-focus)
   "A WM over (share-h () a b) with two seats, the primary focused on
 PRIMARY-FOCUS and the second on b, after the second ran split-down."
-  (let* ((second (make-focused-seat :second 'b))
+  (let* ((primary (make-seat :primary))
+         (second (make-seat :second))
          (wm (make-test-wm :tree '(share-h () a b)
-                           :seats (list (make-focused-seat :primary primary-focus)
-                                        second))))
+                           :seats (list primary second))))
+    (focus-in-order primary (current-cell wm) (list primary-focus))
+    (focus-in-order second (current-cell wm) '(b))
     (run-command-as wm second 'split-down)
     wm))
 
@@ -377,7 +416,7 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-up))
          (seat (first (wm-seats wm))))
     (is (equal '(share-h () (share-v () x a) b c) (form-after-adopting wm 'x)))
-    (focus-window seat 'a)
+    (focus-window seat (current-cell wm) 'a)
     ;; taking the hint again would give (share-v () x y a)
     (is (equal '(share-h () (share-v () x a y) b c) (form-after-adopting wm 'y)))))
 
@@ -536,7 +575,7 @@ the cell."
   (let ((wm (make-test-wm :seats (list (make-seat :one) (make-seat :two))
                           :focus '(a b)
                           :area '(0 0 800 600))))
-    (focus-window (second (wm-seats wm)) 'c)
+    (focus-window (second (wm-seats wm)) (current-cell wm) 'c)
     (multiple-value-bind (area history) (plan-inputs wm)
       (is (equalp (rect 0 0 800 600) area))
       (is (equal '(b a) history)))
@@ -682,7 +721,7 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
                            (:hide :w2) (:hide :w3)
                            (:place-top :w1-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
-      (focus-window (first (wm-seats wm)) w2)
+      (focus-window (first (wm-seats wm)) (current-cell wm) w2)
       (is (equal (append proposals
                          '((:hide :w1)
                            (:show :w2) (:set-position :w2-node 300 200)

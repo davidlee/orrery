@@ -23,11 +23,12 @@ removed."
           (t (empty-keymap)))))
 
 (defun leave-mode (seat &key commit)
-  "Return SEAT to root. With COMMIT, store SEAT's effective history; otherwise
-drop the pending switch. Does nothing at root or once removed."
+  "Return SEAT to root. With COMMIT, store SEAT's full history with the pending
+switch's candidate raised, so no other cell's occurrences are lost (DEC-104);
+otherwise drop the pending switch. Does nothing at root or once removed."
   (when (seat-mode-keymap seat)
     (when commit
-      (setf (seat-%focus-history seat) (seat-focus-history seat)))
+      (setf (seat-%focus-history seat) (seat-history seat)))
     (setf (seat-keymap seat) '*root-keymap*
           (seat-switch seat) nil)))
 

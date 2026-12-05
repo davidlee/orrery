@@ -1,4 +1,4 @@
-;;;; Focus history: the pure MRU list operations.
+;;;; Focus history: the pure occurrence operations.
 ;;;;
 ;;;; A seat's focus history is one list of occurrences in most-recently-used
 ;;;; order: the first is the seat's focus. An occurrence is one window in one
@@ -9,17 +9,6 @@
 ;;;; See design § Focus history (DEC-008, DEC-095).
 
 (in-package #:orrery.model)
-
-(defun history-raise (history window)
-  "HISTORY with WINDOW first: the most recently used window.
-
-WINDOW appears once, whether it was in HISTORY already or not. HISTORY itself
-is unchanged."
-  (cons window (remove window history :test #'eq)))
-
-(defun history-remove (history window)
-  "HISTORY without WINDOW. HISTORY itself is unchanged."
-  (remove window history :test #'eq))
 
 ;;; Occurrences: a window in a cell
 

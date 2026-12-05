@@ -22,8 +22,9 @@ invoking seat's most recently focused window (the first child when it focused
 none there), or :last, at the end. See ENTRY-ANCHOR.")
 
 (defun focused-window ()
-  "The current seat's focused window, or nil, as without a seat."
-  (seat-focus (current-seat)))
+  "The current seat's focused window in the current cell, or nil, as without a
+seat."
+  (seat-focus (current-seat) (current-cell)))
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the current cell's tree to
@@ -46,7 +47,7 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
       (let ((target (neighbour (tree-windows (cell-tree (current-cell)))
                                window direction :wrap t)))
         (when target
-          (focus-window (current-seat) target))))))
+          (focus-window (current-seat) (current-cell) target))))))
 
 (defun spawn-terminal ()
   "Start a terminal, foot. Safe to call from any thread."
@@ -59,11 +60,12 @@ space, and windows take it. Safe to call from any thread."
 
 (defun focus-last ()
   "Focus the current seat's previously focused window, if it has one."
-  (let ((seat (current-seat)))
+  (let ((seat (current-seat))
+        (cell (current-cell)))
     (when seat
-      (let ((window (previous-window seat)))
+      (let ((window (previous-window seat cell)))
         (when window
-          (focus-window seat window))))))
+          (focus-window seat cell window))))))
 
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
@@ -86,7 +88,8 @@ space, and windows take it. Safe to call from any thread."
 enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   (let ((seat (current-seat)))
     (when seat
-      (let ((switch (start-switch (seat-focus-history seat))))
+      (let ((switch (start-switch (history-in (seat-history seat)
+                                              (current-cell)))))
         (when switch
           (enter-mode seat +switch-window-keymap+ switch))))))
 
@@ -138,7 +141,8 @@ Does nothing without a seat."
     (when seat
       (setf (seat-selection seat)
             (funcall function (seat-selection seat) (cell-tree (current-cell))
-                     (seat-focus seat) (seat-stored-history seat))))))
+                     (seat-focus seat (current-cell))
+                     (seat-stored-history seat))))))
 
 (defun select-parent ()
   "Select the container one level above the current seat's selection, stopping
@@ -156,11 +160,13 @@ selection stands for in the current cell, and keep the selection (DEC-073):
 the new tree goes to the cell, the new selection to the seat. Without a seat,
 edits the root."
   (let ((seat (current-seat))
+        (cell (current-cell))
         (kept nil))
-    (edit-tree (current-cell)
+    (edit-tree cell
                (lambda (tree)
                  (multiple-value-bind (new-tree selection)
-                     (edit-through-selection (seat-selection seat) tree (seat-focus seat)
+                     (edit-through-selection (seat-selection seat) tree
+                                             (seat-focus seat cell)
                                              (seat-stored-history seat) fn)
                    (setf kept selection)
                    new-tree)))
@@ -239,14 +245,14 @@ or NIL, as without a focus."
 plan, if there is one."
   (let ((target (focused-neighbour side)))
     (when target
-      (focus-window (current-seat) target))))
+      (focus-window (current-seat) (current-cell) target))))
 
 (defun move (side)
   "Move the focused window towards SIDE in the tree. A window carried into a
 container across its axis lands where *ENTRY-POLICY* says, judged by the
 invoking seat's focus history."
   (edit-focused-window #'tree-move side
-                       :history (seat-focus-history (current-seat))
+                       :history (seat-focus-history (current-seat) (current-cell))
                        :entry-policy *entry-policy*))
 
 (defun split (side)

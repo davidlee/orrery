@@ -20,6 +20,14 @@ when given, is the (x y width height) of an output river has sized."
       (make-test-wm :tree form :seats '() :area area)
       (make-test-wm :tree form :focus (and focus (list focus)) :area area)))
 
+(defun focus-seats-in-cell (wm)
+  "Move each seat's focus history of WM from *BARE-CELL*, where
+MAKE-FOCUSED-SEAT built it, into WM's own cell; return WM."
+  (dolist (seat (wm-seats wm))
+    (focus-in-order seat (current-cell wm)
+                    (reverse (seat-focus-history seat *bare-cell*))))
+  wm)
+
 (defun tree-after (form focus command &key area)
   "Run COMMAND, a function of no arguments, on a WM built by COMMAND-WM from
 FORM, FOCUS and AREA. Return the cell's tree afterwards, and the tree before."
@@ -43,10 +51,6 @@ and AREA."
   (let ((wm (command-wm form focus :area area)))
     (run-command wm command)
     (hint-data (cell-hint (current-cell wm)))))
-
-(defun primary-focus (wm)
-  "The window the first seat of WM has in focus."
-  (seat-focus (first (wm-seats wm))))
 
 (defun is-focus-after (expected form focus command &key (area *plan-area*))
   "Check that COMMAND, run on a WM built from FORM, FOCUS and AREA, leaves the
@@ -316,7 +320,7 @@ different tree.")
 (defun entry-form-after (seats invoking command)
   "The literal for the tree of *ENTRY-FORM* after COMMAND runs with *SEAT*
 bound to INVOKING, in a WM with SEATS."
-  (let ((wm (make-test-wm :tree *entry-form* :seats seats)))
+  (let ((wm (focus-seats-in-cell (make-test-wm :tree *entry-form* :seats seats))))
     (run-command-as wm invoking command)
     (cell-form wm)))
 
@@ -480,11 +484,13 @@ primary seat invokes); check the stored plan is the same object afterwards."
   ;; from the invoking seat's history (d c) would show c, and give c
   (let* ((primary (make-focused-seat :primary 'a 'b))
          (invoking (make-focused-seat :invoking 'd 'c))
-         (wm (make-test-wm :tree (named-form :tabs-in-row)
-                           :seats (list primary invoking) :area *plan-area*)))
+         (wm (focus-seats-in-cell
+              (make-test-wm :tree (named-form :tabs-in-row)
+                            :seats (list primary invoking) :area *plan-area*))))
     (run-on-stored-plan wm '(focus-left) invoking)
-    (is (eq 'b (seat-focus invoking)))
-    (is (eq 'a (seat-focus primary)) "the primary seat's focus moved")))
+    (is (eq 'b (seat-focus invoking (current-cell wm))))
+    (is (eq 'a (seat-focus primary (current-cell wm)))
+        "the primary seat's focus moved")))
 
 (defparameter *two-overlays* '(share-h () (overlay () a b c) (overlay () d e))
   "A row of two overlays: tabs at both ends.")
@@ -498,9 +504,10 @@ primary seat invokes); check the stored plan is the same object afterwards."
   ;;     places it after the source: (overlay a c) b (overlay d e)
   ;;  3. enter: b steps into the destination after its recent tab d
   ;; The stored plan still shows b in the source and d in the destination.
-  (let ((wm (make-test-wm :tree *two-overlays*
-                          :seats (list (make-focused-seat :primary 'b 'c 'd 'a 'e))
-                          :area *plan-area*))
+  (let ((wm (focus-seats-in-cell
+             (make-test-wm :tree *two-overlays*
+                           :seats (list (make-focused-seat :primary 'b 'c 'd 'a 'e))
+                           :area *plan-area*)))
         (*entry-policy* :after-recent))
     (run-on-stored-plan wm '(move-right move-right move-right))
     (is (equal '(share-h () (overlay () a c) (overlay () d b e)) (cell-form wm)))
@@ -555,7 +562,8 @@ not.")
 (defun history-wm (form &rest history)
   "A WM whose cell holds FORM and whose one seat has focus HISTORY, most recent
 first."
-  (make-test-wm :tree form :seats (list (apply #'make-focused-seat :seat-proxy history))))
+  (focus-seats-in-cell
+   (make-test-wm :tree form :seats (list (apply #'make-focused-seat :seat-proxy history)))))
 
 (defun select-up (wm levels &optional seat)
   "Run select-parent LEVELS times on WM, as SEAT; return WM."
@@ -613,7 +621,8 @@ with the seat, then cycle-rule once; return the tree's literal."
   (let* ((*rules* *cycle-rules*)
          (wm (select-up (history-wm *columns-form* 'a 'b) 2))
          (seat (wm-seat wm)))
-    (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+    (enter-mode seat '*test-release-keymap*
+                (start-switch (history-in (seat-history seat) (current-cell wm))))
     (funcall finish seat)
     (form-after-cycles wm 1)))
 
@@ -634,7 +643,8 @@ with the seat, then cycle-rule once; return the tree's literal."
   (let* ((*rules* *cycle-rules*)
          (wm (history-wm *columns-form* 'a 'b))
          (seat (wm-seat wm)))
-    (enter-mode seat '*test-release-keymap* (start-switch (seat-focus-history seat)))
+    (enter-mode seat '*test-release-keymap*
+                (start-switch (history-in (seat-history seat) (current-cell wm))))
     (select-up wm 2)
     (is (equal '(overlay () (share-v () a x) (share-v () b y))
                (form-after-cycles wm 2)))))
@@ -685,9 +695,11 @@ once; return the tree's literal. The seat's focus history is HISTORY."
 (defun two-seat-wm ()
   "A WM holding *THREE-LEVEL-FORM* with a seat on c and a seat on d; return it and
 the two seats."
-  (let ((one (make-focused-seat :one 'c))
-        (two (make-focused-seat :two 'd)))
-    (values (make-test-wm :tree *three-level-form* :seats (list one two)) one two)))
+  (let* ((one (make-focused-seat :one 'c))
+         (two (make-focused-seat :two 'd))
+         (wm (focus-seats-in-cell
+              (make-test-wm :tree *three-level-form* :seats (list one two)))))
+    (values wm one two)))
 
 (test two-seats-keep-independent-selections
   (let ((*rules* *cycle-rules*))

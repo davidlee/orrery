@@ -274,7 +274,7 @@ nil)."
   "The snapshot of WM now: its cell's tree, its primary seat's focus and its
 cell's hint. The only way a property sees the WM."
   (let ((cell (current-cell wm)))
-    (snapshot (cell-tree cell) (seat-focus (current-seat wm))
+    (snapshot (cell-tree cell) (seat-focus (current-seat wm) cell)
               (cell-hint cell))))
 
 (defun group-windows (tree edit)
@@ -312,21 +312,20 @@ NTH-WINDOW), drawn when taken.
   (:focus :nth INDEX)    FOCUS-WINDOW on the current seat; nothing without one
   (:split SIDE)          the SPLIT command: a hint beside the focused window
   (:adopt WINDOW POLICY) ADOPT-WINDOW, with *NEW-WINDOW-POLICY* bound to POLICY
-  (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-WINDOW each, in
-                         REAP-CLOSED-WINDOWS's order (DEC-075)
+  (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-OCCURRENCES of
+                         them, in REAP-CLOSED-WINDOWS's order (DEC-075)
 Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
   (let ((cell (current-cell wm)))
     (case (first edit)
       (:focus (let ((window (nth-window (cell-tree cell) (third edit))))
                 (when window
-                  (focus-window (current-seat wm) window))))
+                  (focus-window (current-seat wm) cell window))))
       (:split (run-command wm #'split (second edit)))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((*new-window-policy* policy))
                   (adopt-window wm window))))
       (:remove (cell-remove-windows cell (second edit))
-       (dolist (window (second edit))
-         (forget-window wm window)))
+       (forget-windows wm (second edit)))
       (t (edit-tree cell (lambda (tree) (apply-edit tree edit)))))))
 
 (defun run-steps (tree edits)

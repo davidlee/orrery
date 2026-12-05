@@ -159,7 +159,7 @@ after b, as a third column."
       (let* ((leaves (named-windows '(a b)))
              (area (in-wm-settled
                      (install-tree '(share-h () a b) leaves)
-                     (focus-window (current-seat) (leaf 'b leaves))
+                     (focus-window (current-seat) (current-cell) (leaf 'b leaves))
                      (split-down)
                      (wm-area *wm*))))
         (spawn "foot")
@@ -187,7 +187,7 @@ which collapses to b: the row is flat."
         (let* ((leaves (named-windows '(a b c)))
                (area (in-wm-settled
                        (install-tree '(share-h () a (share-v () b c)) leaves)
-                       (focus-window (current-seat) (leaf 'c leaves))
+                       (focus-window (current-seat) (current-cell) (leaf 'c leaves))
                        (wm-area *wm*)))
                (proxies (leaf-proxies leaves))
                (column (literal-sizes '(share-h () a (share-v () b c)) proxies area))

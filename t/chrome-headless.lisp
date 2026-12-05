@@ -733,7 +733,7 @@ and a nested container of c and d, beside a, with b focused."
            (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
              (in-wm-settled
                (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
-               (focus-window (current-seat) (leaf 'b leaves)))
+               (focus-window (current-seat) (current-cell) (leaf 'b leaves)))
              (funcall function leaves))))))))
 
 (defmacro with-chrome-session ((leaves) &body body)
@@ -742,7 +742,7 @@ and a nested container of c and d, beside a, with b focused."
 
 (defun focus-leaf (name leaves)
   "Focus the window LEAVES names NAME; return once the WM is quiet."
-  (in-wm-settled (focus-window (current-seat) (leaf name leaves))))
+  (in-wm-settled (focus-window (current-seat) (current-cell) (leaf name leaves))))
 
 (test chrome-reaches-river
   "Chrome on a real connection: a tabbed container holding a window and a

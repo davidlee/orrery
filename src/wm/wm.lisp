@@ -212,7 +212,8 @@ minter, and add it last to WM's windows; return it."
 
 (defun reap-closed-windows (wm)
   "Drop every window river reported closed: first from the tree (and the stale
-plan with it), then destroy its proxies and forget it in every seat."
+plan with it), then from every seat's history, then destroy its proxies and
+drop it from the WM's list."
   (let ((closed (remove-if-not #'window-closed-p (wm-windows wm))))
     (when closed
       ;; River has taken the windows and their decorations off screen; their
@@ -220,11 +221,13 @@ plan with it), then destroy its proxies and forget it in every seat."
       (dolist (window closed)
         (destroy-window-chrome wm window))
       (cell-remove-windows (current-cell wm) closed)
+      ;; The occurrences go before the proxies do, so no seat names a window
+      ;; river no longer has; each falls back to the next window of its own.
+      (forget-occurrences wm (lambda (occurrence)
+                               (member (occurrence-window occurrence) closed)))
       (dolist (window closed)
         (river-node-v1-destroy (window-node window))
-        (river-window-v1-destroy (window-proxy window))
-        ;; Each seat falls back to the next window in its own history.
-        (forget-window wm window))
+        (river-window-v1-destroy (window-proxy window)))
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
 (defun adopt-window (wm window)
@@ -234,10 +237,10 @@ that seat the focus on it. The hint is taken, used or not. Sends nothing and
 leaves the window struct alone."
   (let* ((seat (primary-seat wm))
          (cell (current-cell wm))
-         (tree-position (policy-position *new-window-policy* (seat-focus seat)
+         (tree-position (policy-position *new-window-policy* (seat-focus seat cell)
                                          (take-hint cell))))
     (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
-    (when seat (focus-window seat window))))
+    (when seat (focus-window seat cell window))))
 
 (defun adopt-new-windows (wm)
   "Adopt each window river announced since the last manage sequence, tile it,
@@ -258,7 +261,9 @@ and ask for no client-side decorations."
 (defun plan-inputs (wm)
   "What a plan is evaluated from: (values area focus-history style), the style
 being *STYLE*'s current value. The only place they are chosen."
-  (values (wm-area wm) (seat-focus-history (primary-seat wm)) *style*))
+  (values (wm-area wm)
+          (seat-focus-history (primary-seat wm) (current-cell wm))
+          *style*))
 
 (defun fresh-plan (&optional (wm *wm*))
   "The plan of the current cell's tree as it is now, evaluated without storing.
@@ -296,7 +301,7 @@ WM state."
 seat: its focus rings and its selection outline (DEC-008, DEC-081)."
   (let* ((plan (cell-plan (current-cell wm)))
          (seat (primary-seat wm))
-         (focused (seat-focus seat)))
+         (focused (seat-focus seat (current-cell wm))))
     (desired-chrome plan #'window-size #'window-label focused
                     (outlined-container (seat-selection seat) (plan-tree plan)
                                         focused (seat-stored-history seat)))))
@@ -314,7 +319,7 @@ live window the plan does not mention; then the chrome, first destroying what
 the last render unmapped; then the bars and the selection outline on top. The
 chrome functions are in chrome.lisp."
   (let ((plan (cell-plan (current-cell wm)))
-        (focused (seat-focus (primary-seat wm))))
+        (focused (seat-focus (primary-seat wm) (current-cell wm))))
     (mapc #'send-operation (render-operations plan (live-windows wm)
                                               #'window-size focused))
     (destroy-unmapped-chrome wm)
