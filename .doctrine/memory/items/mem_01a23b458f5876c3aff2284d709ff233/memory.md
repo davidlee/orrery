@@ -18,3 +18,11 @@ When adding an env path to `projectEnv`, add its package to `dev-tools`
 `paths` too, then rebuild the forms and approve them again.
 
 Related: mem.fact.orrery.agent-shell-dev-env.
+
+Update 2026-12-05 (SL-008 preflight): `just lint` in the jail is no longer
+reliable. The jail's `~/.cache` does not persist, so every lint compiles
+vendored cl-wayland-client cold and fails: `lint: 4 warnings` (deferred
+undefined `DESTROY-PROXY`), once a "compilation unit aborted" abort.
+Reproduced on the host with an empty `XDG_CACHE_HOME`; warm runs give 0.
+Until ISS-008 is fixed, treat jail lint as advisory and run host `just lint`
+as the authority. `just test` still runs green in the jail.

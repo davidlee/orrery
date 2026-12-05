@@ -6,26 +6,23 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · design (drafting, run rev 40) · e8b80cbb
+fresh-as-of: 2026-12-05 · implementation done, pre-audit · 95fd0b65
 
 ### Produced
-- IMP-047 (promoted from IDE-004); scope + selectors (5b8fcc9b); IMP-005 needs IMP-047
-- research/research.md (gitignored) — governance + code map, load-bearing rows ✓
-- design inquiry: CPT-005, DEC-064, DEC-067, DEC-069, DEC-073, DEC-074, DEC-077, DEC-079, DEC-080, DEC-081; QUE-007 deferred
-- review round 1 (pi) + round 2 (Codex gpt-6.2-sol): DEC-083 (refines DEC-069); notes on DEC-077 (role by origin) and DEC-069 (A→B→A restore accepted)
-- design.md draft, rev 40 (e8b80cbb); rulings + briefs in .doctrine/state/slice/008/review/ (gitignored)
-- backlog: IMP-048 (hint as selection kind), IDE-007 (extension), IDE-008 (container-level directional focus), CHR-015 (leave-mode private-slot breach)
-- no code changed; no gate run needed
+- PHASE-01 66a71bb8, PHASE-03 c955c479, PHASE-02 b06e3329, PHASE-04 452e831d — via /super-orchestrator (C1–C3); per-phase evidence in § Implementation run, decisions in § Autonomy log, run summary in orchestration.md § Morning report
+- VH-1 (PHASE-04/EX-8) passed by the human (95fd0b65)
+- final host gate: gate 3347 / 0 warnings, integration 437, style-independence pass; verify-vt all four phases PASS
+- minted: ISS-008 — lint fails on a cold fasl cache (vendored DESTROY-PROXY counted as deferred)
+- .doctrine changes committed separately from code, per phase
 
 ### Learned
-- concurrent sessions share the working copy: commit by explicit path (memory concurrent-sessions-share-working-copy); vnqusoqs/rlzlxmsx swept SL-007 records, uqtmumyq relabelled as SL-007's
-- design apply refuses `user-directed` provenance on agent-declared nodes; ids are minted in order, so create nodes before disposing them
+- mem.fact.orrery.pi-sandbox-dev-env — updated: jail lint advisory until ISS-008
+- friction observations recorded by C1 (phase `completed` re-widens the recorded delta; run record-delta after) and C2 (a red run failing only on undefined functions can hide a broken fixture)
 
 ### Open
-- design review: pi verify-only pass not yet run (brief: state/slice/008/review/pi-verify-brief.md), then small fixes, then reviewing → locked with user acts
-- reconcile rows in design § Code impact / Records: DEC-020, DEC-029, DEC-037, DEC-041, DEC-074 (split does not void), DEC-077, DEC-069, DEC-008, DEC-011/DEC-030, SPEC-002, PRD-002 (DEC-079 terms)
+- for /audit: selection style readers internal (EX-9) yet documented in README while neighbours are exported; strips' raise order among themselves unpinned; README rows beyond EX-5; research.md staleness advisory; RV-036, RV-037 await raisers' verify; RV-033 unconcluded (waived)
+- reconcile rows in design § Code impact / Records: DEC-020, DEC-029, DEC-037, DEC-041, DEC-074, DEC-077, DEC-069, DEC-008, DEC-011/DEC-030, SPEC-002, PRD-002
 - QUE-007 — multi-window selection cardinality (deferred)
-- sequencing with SL-007 (renames in commands.lisp / tree.lisp)
 
 ## Review passes
 <!-- runbook review.passes; written 2026-12-05 at run rev 45, after the last pass -->

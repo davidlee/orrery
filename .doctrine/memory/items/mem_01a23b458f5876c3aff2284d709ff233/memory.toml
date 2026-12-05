@@ -3,7 +3,7 @@ memory_key = "mem.fact.orrery.pi-sandbox-dev-env"
 schema_version = 1
 memory_type = "fact"
 status = "active"
-title = "pi workers' sandbox runs just test and lint; integration cannot run there"
+title = "pi workers' sandbox runs just test; lint there is advisory (cold cache, ISS-008); integration cannot run there"
 summary = "Since 2026-12-05 the dev-tools closure carries every env path, so the quotient forms run unit tests and lint; integration still hangs"
 created = "2026-12-03"
 updated = "2026-12-05"
@@ -11,7 +11,7 @@ updated = "2026-12-05"
 [scope]
 paths = []
 globs = []
-commands = ["just test", "just integration"]
+commands = ["just test", "just lint", "just integration"]
 tags = ["pi", "quotient", "dev-env"]
 workspace = "default"
 repo = "github.com/davidlee/orrery"
