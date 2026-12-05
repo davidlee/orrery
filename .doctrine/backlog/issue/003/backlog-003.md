@@ -38,3 +38,39 @@ protocol systems by hand in a live image.
 - Or have orrery define its handlers as `:around`/qualified methods, or on
   orrery subclasses, so a reload cannot replace them (subclasses don't help
   for compositor-created objects; see vendor/README.md Known limits).
+
+## Suspected in the wild: session lockup at startup (2026-12-06)
+
+Observed, with orrery as the session WM (IMP-005, `.worktrees/stable` at
+ba0f3e4), boot of 13:24:
+
+- `orrery: managing wayland-1`, then ~5 s later:
+  `init.lisp failed: The WM thread did not start the call within 5 seconds`,
+  reported "while evaluating the form starting at line 4" — the init file's
+  `(handler-bind ((sb-kernel:redefinition-warning #'muffle-warning))
+  (asdf:load-system "orrery"))`.
+- Session locked up. WM thread idle in `poll` (inside `wl_display_dispatch`),
+  river idle in `epoll_wait`, no `skipped an event` lines. Slynk never
+  started (later in the init file), so the image could not be inspected.
+- Killing orrery and letting river's restart loop start it again gave a
+  clean start (13:32:41): init file completed, slynk up.
+
+Inference (not verified): the init file's `asdf:load-system "orrery"` in a
+live session reloaded a protocol system (this issue), with its redefinition
+warnings muffled. A `manage_start` handled by the generated no-op default
+means no `manage_finish`, and river stalls for good. orrery's own toplevel
+`defkeymap` forms (`src/commands/commands.lisp`) call `update-keymap` →
+`call-in-wm` when `*wm*` is set, so a reload of orrery in a running session
+would itself wait on the WM thread — consistent with `no-answer` being
+signalled inside the load form. Why the second start did not lock up is
+unexplained (whether ASDF reloads at all may vary).
+
+Consequence for the recovery note above: "reloading `orrery` recovers" may
+not hold while orrery is running, since the reload blocks on `call-in-wm`.
+
+To confirm next time: connect SLY before anything reloads (start slynk
+first in the init file), and check
+`(sb-mop:generic-function-methods #'river-window-manager-v1-manage-start)`
+after the init file's load form. User-side mitigation: guard the init
+file's load with `(unless (find-package "ORRERY") …)`, since
+`scripts/session.lisp` has already loaded orrery.
