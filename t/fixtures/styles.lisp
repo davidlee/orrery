@@ -45,3 +45,19 @@ element of RINGS is a ring, or a short form (width focused unfocused
 
 (defparameter *test-font* "Hasklug Nerd Font Propo"
   "The pinned font family, spelt out so no test reads the style.")
+
+(defun chrome-test-style ()
+  "The test's own style: gaps, one reserved ring, and tab bars with distinct
+colours for focused, active and inactive tabs and the pinned font, so a tab
+switch redraws a bar, and a selection outline of its own width and colour. It shares only the bar height with BARRED-STYLE
+(t/fixtures/styles.lisp), so it is kept separate."
+  (test-style :inner-gap 8
+              :rings '((2 #xFF0000FF #x00FF00FF))
+              :bar-height 20
+              :tab-focused '(#x0000FFFF #xFFFFFFFF)
+              :tab-active '(#x404040FF #xFFFFFFFF)
+              :tab-inactive '(#x202020FF #x808080FF)
+              :font-family *test-font*
+              :font-size 12
+              :selection-width 2
+              :selection-colour #xFF00FFFF))

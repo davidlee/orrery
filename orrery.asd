@@ -129,5 +129,6 @@
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless"))
                (:file "chrome-headless" :depends-on ("headless"))
+               (:file "context-headless" :depends-on ("headless"))
                (:file "modes" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

@@ -419,7 +419,8 @@ CALL-IN-WM-SETTLED."
 
 (defstruct (request-observer (:constructor make-request-observer ()))
   (lock (sb-thread:make-mutex :name "orrery request observer"))
-  (entries '()))                        ; newest first
+  (entries '())                         ; newest first
+  (times (make-hash-table :test 'eq)))  ; entry -> time noted for it (see NOTE-TIME)
 
 (defvar *request-observer* nil
   "The installed request observer, or NIL. Set globally, not bound: the WM
@@ -490,12 +491,46 @@ INTERFACE-REQUEST-FUNCTIONS, then render_finish, the render-finish mark."
            (list 'rwm:river-window-manager-v1-render-finish))
    :from-end t))
 
+(defun now-microseconds ()
+  "The monotonic clock's reading, in microseconds. GET-INTERNAL-REAL-TIME ticks
+about once a millisecond here, too coarse to time a switch that takes a few."
+  (multiple-value-bind (seconds nanoseconds)
+      (sb-unix:clock-gettime sb-unix:clock-monotonic)
+    (+ (* seconds 1000000) (floor nanoseconds 1000))))
+
+(defun note-time (entry)
+  "Note the time now, in microseconds, for ENTRY, one of the installed request
+observer's entries."
+  (let ((observer *request-observer*)
+        (now (now-microseconds)))
+    (when observer
+      (sb-thread:with-mutex ((request-observer-lock observer))
+        (setf (gethash entry (request-observer-times observer)) now)))))
+
+(defun entry-time (entry)
+  "The time noted for ENTRY, or NIL: none yet, or never noted."
+  (let ((observer (or *request-observer* (error "No request observer is installed."))))
+    (sb-thread:with-mutex ((request-observer-lock observer))
+      (gethash entry (request-observer-times observer)))))
+
 (defun recording-request (request original)
   "A function that records a call as an entry for REQUEST, then returns what
-ORIGINAL returns for the same arguments."
+ORIGINAL returns for the same arguments. The render-finish entry is also timed,
+after the send: the entry is recorded before it, so its time is noted apart."
   (lambda (proxy &rest arguments)
-    (record-request (list* request proxy arguments))
-    (apply original proxy arguments)))
+    (let ((entry (list* request proxy arguments)))
+      (record-request entry)
+      (multiple-value-prog1 (apply original proxy arguments)
+        (when (eq request 'rwm:river-window-manager-v1-render-finish)
+          (note-time entry))))))
+
+(defmethod xkb-bindings:river-xkb-binding-v1-pressed :before
+    ((proxy xkb-bindings:river-xkb-binding-v1))
+  ;; Receipt of river's pressed event, before orrery's method posts the work:
+  ;; the start of the timing measurement (design § Tier 4).
+  (let ((entry (list :pressed proxy)))
+    (record-request entry)
+    (note-time entry)))
 
 (defun call-with-request-observer (interfaces thunk)
   "Call THUNK with a fresh request observer installed and the request functions
@@ -557,6 +592,94 @@ render-finish entry that closes each bracket, in the same order."
 their render brackets."
   (some (lambda (bracket) (member entry bracket :test #'eq))
         (render-brackets entries)))
+
+;;; Timing a context switch (design § Verification → Tier 4; RV-040 F-5). The
+;;; start is the pressed mark above; the finish is the render_finish of the
+;;; first render sequence after it that shows exactly the incoming windows and
+;;; hides the outgoing ones. The sets are proxies, from the test's own record of
+;;; which windows it put in each context, never from a stored plan.
+
+(defun requested-proxies (request bracket)
+  "The proxies REQUEST (a request function's symbol) was sent on in BRACKET."
+  (mapcar #'second (requests-named request bracket)))
+
+(defun switch-render-p (bracket incoming outgoing)
+  "True when BRACKET, a render bracket, sends show to exactly the INCOMING
+proxies and hide to every one of OUTGOING, proxies, that INCOMING lacks."
+  (and (null (set-exclusive-or incoming
+                               (requested-proxies 'rwm:river-window-v1-show bracket)))
+       (subsetp (set-difference outgoing incoming)
+                (requested-proxies 'rwm:river-window-v1-hide bracket))))
+
+(defun switch-finish-time (entries pressed incoming outgoing)
+  "The time the render_finish of the first render bracket after PRESSED, an
+entry of ENTRIES, that SWITCH-RENDER-P accepts was sent; NIL when there is none
+yet, or its send has not finished."
+  (multiple-value-bind (brackets closes)
+      (render-brackets (rest (member pressed entries :test #'eq)))
+    (let ((match (position-if (lambda (bracket) (switch-render-p bracket incoming outgoing))
+                              brackets)))
+      (and match (entry-time (nth match closes))))))
+
+(defun percentile (fraction values)
+  "The FRACTION percentile of VALUES by nearest rank: the ceiling(FRACTION * n)th
+smallest."
+  (let ((sorted (sort (copy-list values) #'<)))
+    (nth (1- (ceiling (* fraction (length sorted)))) sorted)))
+
+(defun microseconds-ms (microseconds)
+  "MICROSECONDS in milliseconds."
+  (/ microseconds 1000.0))
+
+(defparameter *switch-timeout* 1
+  "Seconds after the pressed event within which a switch's render must match.")
+
+(defun measure-step (display binding key incoming outgoing)
+  "Press KEY, whose river binding object is BINDING, and measure the switch
+from OUTGOING to INCOMING, proxies: (values milliseconds nil) from pressed to the
+matching render's finish, or (values nil reason) when no pressed event comes or no
+matching render finishes within *SWITCH-TIMEOUT*. Reads only the record; it
+asks river for nothing while it waits."
+  (let ((before (length (observed-requests))))
+    (press display key)
+    (flet ((pressed ()
+             (find-if (lambda (entry) (and (eq :pressed (first entry))
+                                           (eq binding (second entry))))
+                      (nthcdr before (observed-requests)))))
+      (let ((pressed (wait-for #'pressed)))
+        (if (null pressed)
+            (values nil (format nil "no pressed event for ~A" key))
+            (let* ((start (entry-time pressed))
+                   (finish (wait-for (lambda ()
+                                       (switch-finish-time (observed-requests) pressed
+                                                           incoming outgoing))
+                                     :timeout *switch-timeout* :interval 0.005)))
+              (if (and finish (<= (- finish start)
+                                  (* *switch-timeout* 1000000)))
+                  (values (microseconds-ms (- finish start)) nil)
+                  (values nil (format nil "no render matched within ~D s after pressed for ~A"
+                                      *switch-timeout* key)))))))))
+
+(defun measure-switches (display steps)
+  "Run STEPS, each (KEY BINDING INCOMING OUTGOING TIMED-P), in order with
+MEASURE-STEP: (values samples failure), SAMPLES the milliseconds of the timed
+steps. The first step that fails ends the run with FAILURE, its reason."
+  (loop for (key binding incoming outgoing timed-p) in steps
+        for (ms reason) = (multiple-value-list
+                           (measure-step display binding key incoming outgoing))
+        unless ms return (values samples reason)
+        when timed-p collect ms into samples
+        finally (return (values samples nil))))
+
+(defun timing-problems (samples failure bound)
+  "What makes SAMPLES, the milliseconds MEASURE-SWITCHES measured, or its FAILURE,
+fail BOUND, the allowed p95 in milliseconds: a list of strings, empty when it
+holds. A failed sample fails; so does a measurement with no sample."
+  (append (and failure (list failure))
+          (and (null samples) (list "no successful sample"))
+          (and samples (> (percentile 0.95 samples) bound)
+               (list (format nil "p95 ~,1F ms is over the ~D ms bound"
+                             (percentile 0.95 samples) bound)))))
 
 ;;; Stopping: after stop, orrery sends river nothing but the manage_finish that
 ;;; closes the stopping sequence and, once river has sent finished, the

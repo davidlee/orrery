@@ -1,0 +1,229 @@
+(in-package #:orrery/tests)
+
+;;; Contexts on a real compositor (design § Verification → Tier 4): a switch
+;;; hides the outgoing windows and shows the incoming ones, an empty context
+;;; takes the keyboard from every client, and orrery's share of REQ-023's
+;;; interval for a switch is under 50 ms at the 95th percentile, with two
+;;; negative controls (RV-040 F-5). The timestamps and the matching of a switch's
+;;; render are in t/headless.lisp. Every key and layout here is the test's own.
+
+(def-suite* context-headless :in :integration)
+
+;;; Commands the tests bind in place of, or beside, the shipped ones.
+
+(defun to-first-context ()
+  "Switch to the first context of the sequence: the way back, as NEXT-CONTEXT
+does not wrap."
+  (switch-context 1))
+
+(defun slow-next-context ()
+  "A NEXT-CONTEXT that sleeps 60 ms first: the slow negative control."
+  (sleep 0.06)
+  (next-context))
+
+(defun no-op-command ()
+  "A NEXT-CONTEXT that does nothing: the no-op negative control."
+  nil)
+
+;;; A session with the test's own keys, and windows placed in contexts.
+
+(defun call-with-bound-session (keys style function)
+  "Call FUNCTION with the display of a fresh session under STYLE whose root
+keymap binds KEYS, a list of alternating key strings and commands, once the
+seat holds a binding object for each. *NEW-WINDOW-POLICY* is set to the test's
+own value for the run."
+  (with-saved-values (*new-window-policy*)
+    (setf *new-window-policy* :after-focused)
+    (with-test-switcher (:root (apply #'test-keymap keys))
+      (call-with-session
+       (lambda (display)
+         (wait-for-seat)
+         (loop for (key) on keys by #'cddr do (await-binding key))
+         (funcall function display))
+       :style style))))
+
+(defun populate-contexts (counts)
+  "Fill the contexts 1, 2, ... of the session, one per element of COUNTS, with
+that many foot windows, laid side by side in a flat root of their own. Return
+the windows of each context, in order: the test's own record of the placement.
+Leaves the last context current."
+  (loop for count in counts
+        for position from 1
+        collect (progn
+                  (in-wm (switch-context position))
+                  (spawn-windows count)
+                  (let* ((windows (in-wm (tree-windows (current-tree))))
+                         (names (loop for window in windows collect (make-symbol "WINDOW"))))
+                    (in-wm (install-tree (list* 'share-h '() names) (mapcar #'cons names windows)))
+                    (await-plan-sizes)
+                    windows))))
+
+(defun window-proxies (windows)
+  "The proxies of WINDOWS, which river's requests name."
+  (in-wm (mapcar #'window-proxy windows)))
+
+(defmacro observing-windows (&body body)
+  "Run BODY with the requests of the windows and the window manager recorded."
+  `(with-request-observer (rwm:river-window-v1 rwm:river-window-manager-v1)
+     ,@body))
+
+;;; A switch.
+
+(defun hops (next-key next-binding return-key return-binding proxies)
+  "The steps of one pass over PROXIES, the proxies of each context in order: NEXT-KEY
+from each context to the one after, timed, then RETURN-KEY back to the first,
+untimed. For MEASURE-SWITCHES."
+  (append (loop for (outgoing incoming) on proxies
+                while incoming
+                collect (list next-key next-binding incoming outgoing t))
+          (list (list return-key return-binding (first proxies) (car (last proxies)) nil))))
+
+(test switch-hides-outgoing-shows-incoming
+  "A real switch from context 1 to context 2, which holds one window of context
+1 as well: the render shows exactly context 2's windows and hides context 1's
+others, and a window in both is never hidden."
+  (call-with-bound-session
+   '("F5" next-context) (make-style)
+   (lambda (display)
+     (destructuring-bind (context-1 context-2) (populate-contexts '(3 3))
+       (let ((shared (first context-1)))
+         (in-wm (attach-window shared 2))
+         (await-plan-sizes)
+         (in-wm (switch-context 1))
+         (await-plan-sizes)
+         (let ((outgoing (window-proxies context-1))
+               (incoming (window-proxies (cons shared context-2))))
+           (observing-windows
+             (multiple-value-bind (samples failure)
+                 (measure-switches display
+                                   (list (list "F5" (seat-binding "F5") incoming outgoing t)))
+               (is (null failure) "~A" failure)
+               (is (= 1 (length samples)) "the switch gave ~S" samples))))
+         (is-true (wm-alive-p) "river ended the session"))))))
+
+(test empty-context-takes-the-keyboard
+  "Keys typed while the current context is empty reach no client: the window of
+the context left gets the text typed before and after, not what was typed in
+between. The text after proves keys were delivered at all."
+  (call-with-bound-session
+   '("F5" next-context "F6" previous-context) (make-style)
+   (lambda (display)
+     (multiple-value-bind (file window) (spawn-recording-window)
+       (flet ((focused () (in-wm (seat-focus (current-seat) (current-cell)))))
+         (is-eventually (eq window (focused)) "the window never took the focus")
+         (type-line display "a")
+         (await-text file "a")
+         (press display "F5")
+         (is-eventually (null (focused)) "the empty context left a window focused")
+         (type-line display "b")
+         (press display "F6")
+         (is-eventually (eq window (focused)) "the window never got the focus back")
+         (type-line display "c")
+         (await-text file "c")
+         (is (null (search "b" (typed-text file)))
+             "the window got the text typed in the empty context: ~S"
+             (typed-text file)))))))
+
+;;; The timing of a switch, and its controls.
+
+(defparameter *timing-counts* '(5 5 5 5)
+  "The windows in each context of the timing session: about 20 in 4.")
+
+(defparameter *timing-rounds* 10
+  "Passes over the contexts of the real timing test: three timed hops each.")
+
+(defparameter *timing-bound-ms* 50
+  "REQ-023's bound on a switch, at the 95th percentile, in milliseconds.")
+
+(defun time-switches (next-command rounds)
+  "Run ROUNDS passes over the contexts of a session with chrome on and
+*TIMING-COUNTS* windows, F5 bound to NEXT-COMMAND: (samples failure windows
+contexts), as MEASURE-SWITCHES gives the first two."
+  (call-with-bound-session
+   (list "F5" next-command "F6" 'to-first-context) (chrome-test-style)
+   (lambda (display)
+     (let ((proxies (mapcar #'window-proxies (populate-contexts *timing-counts*))))
+       (in-wm (switch-context 1))
+       (await-plan-sizes)
+       (observing-windows
+         (multiple-value-bind (samples failure)
+             (measure-switches display
+                               (loop repeat rounds
+                                     append (hops "F5" (seat-binding "F5")
+                                                  "F6" (seat-binding "F6") proxies)))
+           (list samples failure (reduce #'+ *timing-counts*) (length proxies))))))))
+
+(defun timing-line (samples windows contexts)
+  "One line stating SAMPLES' p95 and extent, and what the measurement is and is not."
+  (format nil "p95=~,1F ms (min ~,1F, max ~,1F) over N=~D samples, ~D windows, ~
+               ~D populated contexts plus the trailing blank: orrery's share only, ~
+               a lower bound on REQ-023's key-to-visible interval; it does not ~
+               verify REQ-023 (DEC-107)"
+          (percentile 0.95 samples) (reduce #'min samples) (reduce #'max samples)
+          (length samples) windows contexts))
+
+(test switch-timing-is-under-the-bound
+  (destructuring-bind (samples failure windows contexts)
+      (time-switches 'next-context *timing-rounds*)
+    (let ((problems (timing-problems samples failure *timing-bound-ms*)))
+      (when samples
+        (format t "~&switch timing: ~A~%" (timing-line samples windows contexts)))
+      (is (null problems) "~{~A~^; ~}" problems))))
+
+(test timing-rejects-a-slow-switch
+  "A command that sleeps 60 ms before switching reports a time over the bound:
+the harness sees the delay, which lies inside the interval from pressed."
+  (destructuring-bind (samples failure windows contexts)
+      (time-switches 'slow-next-context 2)
+    (let ((problems (timing-problems samples failure *timing-bound-ms*)))
+      (is (null failure) "~A" failure)
+      (is (plusp (length samples)))
+      (when samples
+        (format t "~&slow control: ~A~%" (timing-line samples windows contexts))
+        (is (>= (reduce #'min samples) 60) "the fastest sample, ~,1F ms, missed the delay"
+            (reduce #'min samples)))
+      (is (some (lambda (problem) (search "over the" problem)) problems)
+          "the measurement was not rejected for its p95: ~S" problems))))
+
+(test timing-rejects-a-no-op-switch
+  "A command that does nothing yields no matching render, so no sample at all,
+and the measurement fails."
+  (destructuring-bind (samples failure windows contexts)
+      (time-switches 'no-op-command 1)
+    (declare (ignore windows contexts))
+    (format t "~&no-op control: failure ~S, ~D samples~%" failure (length samples))
+    (is (null samples) "the no-op switch gave samples ~S" samples)
+    (is (search "no render matched" (or failure ""))
+        "the failure was not an unmatched render: ~S" failure)
+    (is (plusp (length (timing-problems samples failure *timing-bound-ms*)))
+        "the measurement did not fail")))
+
+;;; The matcher and the verdict, on hand-built brackets: no compositor.
+
+(defun bracket (&key show hide)
+  "A render bracket that sends show to the proxies SHOW and hide to HIDE."
+  (append (loop for proxy in show collect (list 'rwm:river-window-v1-show proxy))
+          (loop for proxy in hide collect (list 'rwm:river-window-v1-hide proxy))))
+
+(test a-switch-render-shows-the-incoming-and-hides-the-outgoing
+  (is-true (switch-render-p (bracket :show '(:b1 :b2) :hide '(:a1 :a2)) '(:b1 :b2) '(:a1 :a2)))
+  (is-true (switch-render-p (bracket :show '(:s :b) :hide '(:a)) '(:s :b) '(:s :a))
+           "a window in both contexts stays shown")
+  (is-false (switch-render-p (bracket :show '(:a1 :a2) :hide '(:b1 :b2)) '(:b1 :b2) '(:a1 :a2))
+            "the render after a no-op shows the outgoing windows")
+  (is-false (switch-render-p (bracket :show '(:b1 :b2 :a1) :hide '(:a2)) '(:b1 :b2) '(:a1 :a2))
+            "an outgoing window is still shown")
+  (is-false (switch-render-p (bracket :show '(:b1 :b2) :hide '(:a1)) '(:b1 :b2) '(:a1 :a2))
+            "an outgoing window is not hidden")
+  (is-false (switch-render-p (bracket :show '(:b1) :hide '(:a1 :a2)) '(:b1 :b2) '(:a1 :a2))
+            "an incoming window is not shown"))
+
+(test timing-verdict-fails-a-failed-empty-or-slow-measurement
+  (is (null (timing-problems (loop repeat 30 collect 10.0) nil 50)))
+  (is (= 19 (percentile 0.95 (loop for i from 1 to 20 collect i))))
+  (is (= 29 (percentile 0.95 (loop for i from 1 to 30 collect i))))
+  (is (null (timing-problems (append (loop repeat 29 collect 10.0) '(900.0)) nil 50))
+      "one outlier in thirty is the 95th percentile's allowance")
+  (is (plusp (length (timing-problems '(10.0) "no render matched" 50))))
+  (is (plusp (length (timing-problems '() nil 50))))
+  (is (plusp (length (timing-problems (loop repeat 30 collect 60.0) nil 50)))))
