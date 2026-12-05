@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-05 · plan (design locked at run revision 55; RV-040 done, 8/8 verified)
+fresh-as-of: 2026-12-05 · ready (plan authored, 7 phases; plan reviews RV-042, RV-043 concluded; phase sheets materialised)
 
 ### Produced
 
@@ -15,6 +15,13 @@ fresh-as-of: 2026-12-05 · plan (design locked at run revision 55; RV-040 done, 
   Fulfils IMP-003, IMP-025.
 - Design locked: sec-01 to sec-10 attested by the user; RV-040 conducted.
   Scope reconciled (`slice-010.md`). 13 design-target selectors recorded.
+- Plan: `plan.toml` (PHASE-01 to PHASE-07), `plan.md`, `commitment-ledger.toml`
+  (326 rows; 3 realisation variances at phase `plan`: RV-043 F-1 on C-302,
+  C-310; RV-043 F-2 on C-135). RV-040 F-5 transcribed onto PHASE-07/EX-4
+  (transcription checked by RV-042's raiser).
+- Plan reviews: RV-042 (commitments, 6 findings), RV-043 (sequencing, 8
+  findings, 1 blocker): all fix-now, all verified; RV-043 F-2 contested once
+  and fixed.
 
 ### Learned
 
@@ -30,16 +37,25 @@ fresh-as-of: 2026-12-05 · plan (design locked at run revision 55; RV-040 done, 
   `src/` and 115 in `t/`; the design gives each a cell argument.
 - `policy-position` uses `ecase`: an unsupported policy signals. Adoption
   must clear `new-p` last so a failed adoption is retried (RV-040 F-8).
+- SBCL raises an inlining-dependency style warning for a struct accessor
+  compiled before its defstruct; lint counts it. `context.lisp` loads after
+  `wm.lisp`, so the WM's context readers live in `context.lisp` (RV-043 F-1).
+- The test-call-site count for the seat readers is ~220 in 15 files, not 115
+  (RV-043 F-4); PHASE-02 migrates fixtures first.
+- `src/packages.lisp` has a "test hooks" export convention; `place-in-context`
+  uses it so SL-007's symbol-window stepped WM survives (RV-043 F-2).
 
 ### Open
 
 - PRD-001 OQ-1 (IDE-013). QUE-002 (picker, pull-attach by key).
 - REQ-023: this slice claims orrery's share only (DEC-107); IMP-050 owns
   the rest.
-- RV-040 F-5 is instrument-routed (control): at /plan, transcribe its
-  criterion and placement constraint from the RV-040 ledger onto a phase.
-  Its verify after `slice phases` is already recorded; check the transcription
-  matches.
+- RV-040 F-5's control runs at PHASE-07 (EX-3, EX-4): execution of the
+  controls and the timing evidence remain for that phase and audit.
+- `src/commands/commands.lisp` carries the user's uncommitted keymap edit;
+  PHASE-02/EN-2 and PHASE-05/EN-2 ask before editing it.
+- Next: `/phase-plan` PHASE-01. Its EN-3 baseline (test, lint, integration,
+  perturbation) is not yet recorded.
 - Reconcile-time revisions: the design's "Revisions at reconcile" list.
 
 ## Design triage (2026-12-05, exploring)
