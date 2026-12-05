@@ -1,0 +1,68 @@
+id = 7
+slug = "review-refactor-rv-022"
+title = "SL-004 review refactor: test independence, real-WM properties, fixtures, model shape, tree-edit naming"
+status = "design"
+created = "2026-12-05"
+updated = "2026-12-05"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/commands/**"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+
+[[relation]]
+label = "fulfils"
+target = "CHR-012"
+
+[[relation]]
+label = "fulfils"
+target = "IMP-036"
+
+[[relation]]
+label = "fulfils"
+target = "CHR-006"
+
+[[relation]]
+label = "fulfils"
+target = "CHR-010"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "governed_by"
+target = "POL-001"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
