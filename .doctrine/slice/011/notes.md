@@ -70,6 +70,9 @@ Preflight:
 - PHASE-01 · fixed two test defects pi worked around (test helper built calls from a different table; a resolution test passed a string as a window), removed the workarounds (entry looked up by wire name; resolve only id designators) and added perform-call-resolves-every-argument-through-its-type · tests are mine to correct; the workarounds contradicted EX-5 · decided
 - PHASE-01 · pi review: bad-arguments text reads "window: expected window, got …" not the design's example "expected @id"; kept · design gives it as "e.g." and § Error names says a message promises nothing · decided
 - PHASE-01 · pi review nits accepted: NIL :id encodes null; a parameter whose type is missing from the table reports bad-arguments (PHASE-03 checks types at compile time); muffle-warning assumes warn's restart (refuse uses warn) · decided
+- PHASE-02 · ledger staleness check: not stale (12 sections; same 10 non-verbatim retired/RV rows); C-247 sits under the design's pure heading but the plan places the test in the integration suite (call-in-wm needs a WM): plan resolves · decided
+- PHASE-02 · call-unwound exported from orrery.session only, beside no-answer; the facade does not re-export no-answer either · EX-1 says "beside not-running and no-answer" · decided
+- PHASE-02 · F-2 test helper `call-in-wm-outcome` kept local to t/shutdown.lisp (single user), joins with a 5 s bound so the red run fails instead of hanging the suite · decided
 
 ## PHASE-01 run (C1)
 
@@ -83,3 +86,15 @@ Preflight:
 - Sonnet (capsule-worker): phase sheet + ledger staleness (not stale) · tests t/control.lisp (43, red 43/43 for undefined functions) — two test defects found at implementation.
 - pi implement (deepseek-flash): control.lisp, 22 requests, $0.060; worked around two test defects instead of stopping (logged above). Continuation: workarounds removed + refactor, 13 requests, $0.021.
 - pi judgement: perform-call order and table-add-entry signalling clean; one contract/design wording conflict (kept) and three nits, 5 requests, $0.020.
+
+## PHASE-02 run (C2)
+
+- Code commit ff68d3aa (src/packages.lisp, src/session/session.lisp, t/shutdown.lisp). record-delta `--commit ff68d3aa --force`. verify-vt PHASE-02: VT-1, VT-2 PASS.
+- VA-1 red (incorrect candidate = the unchanged call-in-wm body, with only the call-unwound condition added so the test compiles): `just integration` 522 checks, 2 failed, both in `call-leaving-by-restart-fails-promptly` (caller :HUNG; elapsed ≈5 s, the join bound); the later-call check passed (the WM survives; only the caller strands). Green after the fix.
+- VA-2 host gate: `just test` 4170 / 0; `just lint` 0 warnings; `just integration` 522 / 0; `just style-independence` pass.
+- Double settle: the cleanup fills only an empty outcome and is the single signal site; `call-returns-its-values-and-signals-its-errors` covers values and errors after the change.
+
+### Review passes
+- Sonnet (capsule-worker): F-2 control tests + call-unwound condition/export; red shown on host. Reason: contract test transcribed from EX-2 (user-approved tiering).
+- pi implement (deepseek-flash): unwind-protect cleanup in call-in-wm, 13 requests, $0.009, clean first time.
+- Orchestrator read the diff: matches EX-1.
