@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 146
+slug = "under-fullscreen-river-covers-a-top-layer-bar-show-mode-hides-container-chrome-the-fullscreen"
+title = "Under fullscreen, river covers a top-layer bar; show-mode hides container chrome; the fullscreen window's rings are dropped"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A shown fullscreen window ignores the bar's reserved space. River draws fullscreen windows above the top layer-shell layer and below overlay, and moves any river shell surface rendered after the fullscreen window into the fullscreen layer above it (river Scene.zig:30-50, WindowManager.zig:494-516). orrery's only screen-level chrome is tab bars and the selection outline (src/wm/chrome.lisp:343). The user's bar, noctalia, is on the top layer (config-get bar.default.layer -> 'top')."
+choice = "No bar mechanism in orrery: a top-layer bar is covered by river. Tab bars and the selection outline are not drawn because show-mode hides every container entry (DEC-145). Chrome derivation drops the border rings of the window named by the shown plan's fullscreen slot; a maximised window keeps its rings. This amends DEC-041/DEC-043 (rings per visible window) for the fullscreen window."
+alternatives = ["orrery hides the bar via a configurable action on fullscreen show/clear (noctalia bar-hide/bar-show); releases reserved space, resizing the hidden windows on each toggle; backlogged as IDE-019 for overlay-layer bars"]
+rationale = "River's layering already gives the wanted result for the configured bar; chrome follows the shown plan with one rule."
+consequences = ["a bar on the overlay layer would show over fullscreen (IDE-019)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
