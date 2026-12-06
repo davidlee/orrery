@@ -292,6 +292,9 @@ Preflight:
 - PHASE-03 | click tests bind `*rules*` to `(share-h)` (perturb `rules` row failed: STD-001); fix squashed into the phase commit (fe0a3677 → 632b9672), delta re-recorded with `--commit 632b9672 --force` | one code commit per phase | decided
 - ISS-016 | `held-modifiers-surround-the-body` sets its own root (enters an on-release Super keymap via `with-test-switcher`) and awaits the watch; perturb keymap-root FAIL before, pass after; commit 5a96bc77; ISS-016 resolved fixed; ISS-007 resolved fixed citing 632b9672 | seat ruling: this slice's own STD-001 breach | decided
 - PHASE-04 | `hit-tile` overlap: the plan history's head wins only when its tile holds the point, else the earliest hit in plan order (design silent when the head is not among the hits) | simplest reading of design § The hit test | decided
+- PHASE-04 | container-entry `content` is the exact (unrounded) rule tile without a reserve, beside the rounded `rect` (design: `(or content rect)`); PHASE-05 reads it as the resize extent | design text kept; pi review F1 accepted | decided
+- PHASE-04 | `plan-tiles` returns `(window rect visible-p)` per window entry; `rect-holds-point-p` lives in src/model/geometry.lisp | realisation choice (variance row for audit) | decided
+- PHASE-04 | `render` records `rendered-cell` after the window operations are sent, so a render that fails mid-way records nothing | pi review F9 | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -336,3 +339,15 @@ Workers: Sonnet ×2 (contract tests; ledger variance rows for PHASE-02/03). pi `
 
 `just perturb` (all rows) first failed `rules` (both new click tests read the shipped `*rules*`: under reversed rules the windows overlap; STD-001) and `keymap-root` (ISS-016 only). The click tests now set `*rules*` to `(share-h)` through `with-saved-values`; `just perturb rules` pass, `just integration` 829 / 0, lint 0. ISS-016 (SL-011 close) reports the PHASE-01 test `held-modifiers-surround-the-body` fails the keymap-root row: open, SL-012's to fix before close (POL-002).
 
+
+## PHASE-04 run (C3, 2026-12-06)
+
+Commit: code c668dad4 (`feat(SL-012): plan inputs, currency and the hit test`). ISS-016 fix before it: 5a96bc77.
+
+Red first (Sonnet tests, before code): `just test` did not compile (`:HISTORY is not a known argument keyword` in `tiled-plan`): the whole suite red at load. 43 new checks.
+
+VA-1, host gate: `just test` 4549 / 0; `just lint` 0 warnings; `just integration` 830 / 0; `just perturb` 14 / 14 rows pass. `verify-vt 12`: PHASE-04 VT-1..3 PASS (after record-delta `--commit c668dad4 --force`).
+
+pi `judgement` review (9 findings): fixed F3 (writers test covers the three new readers), F4 (currency fails for x, y, width, height and for history tails), F8 (point test moved to geometry), F9 (render records after the operations); accepted F1 (unrounded content, design text), F6 (weak alone, the reserve test discriminates), F5 (a plan knows no client size: the tile is the placement by construction); deferred to PHASE-06 F2 (`plan-from-literal` / `is-plan` carry no area, history or content: a grab test built from a literal plan can never be current) and F7 (`hit-tile` on a NIL point: the grab must guard a seat with no pointer position).
+
+Workers: Sonnet ×2 (sheets + ledger quotes for PHASE-04 and PHASE-05, not stale, 20 + 40 quotes; contract tests). pi `implement` ×1 (23 requests, ≈ $0.03), pi `judgement` ×1. pi miss: none.
