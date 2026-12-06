@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 147
+slug = "client-state-follows-the-shown-plans-mode-and-is-sent-on-transitions-in-the-manage-sequence"
+title = "Client state follows the shown plan's mode and is sent on transitions in the manage sequence"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-141 keeps the client's request on the window and DEC-145 derives a shown plan; river's inform_* and fullscreen/exit_fullscreen are manage-sequence requests, river owns a fullscreen window's geometry, and after exit_fullscreen geometry is undefined until propose_dimensions and set_position in the same manage sequence (river-window-management-v1.xml:934-989). Render runs every sequence (research R-4)."
+choice = "The shown plan records its shown mode as (window . mode) or nil (plan-mode; replaces DEC-145's fullscreen-only slot). The window gains informed-mode, what orrery last told the client. A pure mode-operations (plan, windows) emits, for each live window whose informed-mode differs from its desired mode (its mode if it is the plan's mode window, else nil), the transition requests: inform_maximized / inform_unmaximized; inform_fullscreen + fullscreen(output) / inform_not_fullscreen + exit_fullscreen with size and position in the same manage sequence. These are sent in the manage sequence beside arrange; while fullscreen, arrange proposes no size and render sends no position. The four client events set requested-mode, clear the window's marks in every cell (DEC-142) and request a manage sequence. No set_capabilities: river's default (all supported) becomes true."
+alternatives = ["send client state every frame (protocol churn)", "follow the mark rather than the shown state (client told it is fullscreen while tiled)"]
+rationale = "Client state is truthful in every cell and sent only on change; one pure diff, tested without a compositor."
+consequences = ["amends DEC-145: plan-fullscreen becomes plan-mode", "a window in a hidden context is told it is in no mode", "t/fixtures/requests.lisp gains the six new requests"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
