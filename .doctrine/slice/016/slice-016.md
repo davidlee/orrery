@@ -78,7 +78,8 @@ Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
 - **Membership and overlap (DEC-187).** `cell-windows` is the one membership
   function. The hit test takes the topmost entry. A drag on a float does
   nothing until slice B.
-- **Records.** Amend ADR-005 and CPT-001 through a REV. Refine DEC-100. Amend
+- **Records.** Amend ADR-004 (§7 and its diagram put floating boxes on the
+  cell), ADR-005 and CPT-001 through a REV. Refine DEC-100. Amend
   the wording of DEC-095, DEC-096, DEC-128, DEC-137, DEC-145, REQ-038, and
   SPEC-002's "future work" line. DEC-018 is not amended (DEC-192).
 

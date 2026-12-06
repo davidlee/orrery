@@ -65,3 +65,54 @@ z-order (1199). orrery calls only `get_decoration_above`
 Raised from this inquiry: IMP-092 (`swap-last` with floats and zoom), IMP-093
 (floating containers), IMP-094 (per-occurrence boxes). IMP-091 (slice B) and
 IMP-004 (hot-plug) carry notes. IMP-052 is no longer partly fulfilled here.
+
+## 2026-12-07: drafting; early review by Codex (informal, chat only)
+
+Run at revision 34, stage drafting. Sufficiency and governance are recorded.
+Sections materialised: Overview, State, The plan. Still to draft: the toggle
+and placement; focus and commands; stacking and render; zoom; membership,
+context moves and the pointer; chrome (shadow); verification; code impact and
+governance.
+
+Codex reviewed the 13 decisions and the first two sections. All five findings
+were checked against the code and accepted:
+
+1. **Empty tree.** `evaluate` emits no container entry for an empty tree;
+   `show-zoom` and `plan-tree` both read the root entry
+   (`src/model/plan.lisp:334,398`). Fixed in § The plan: a `tree` slot on the
+   plan and `(padded-area area style)`. § Zoom must use them, and a test must
+   run float → maximise → restore → unfloat in a one-window cell. Refines
+   DEC-186.
+2. **Hit test.** DEC-187's "last visible entry in plan order" would change
+   which of two overlapping *tiles* a drag grabs (today: the focused one,
+   then the earlier; `hit-tile`, `src/model/plan.lisp:362`). § The pointer
+   must say: visible floats in reverse plan order first, then today's tile
+   tie-break; grab, swap preview and drop all use that one hit, so a float
+   blocks a swap into the tile under it. Refines DEC-187.
+3. **Clamp margin.** Measured before the leaf step, 32 px leaves 25 px of
+   window. Fixed in § The plan: the margin is measured on the placement rect
+   and capped by the rect's and the area's extent. § The toggle must say the
+   first toggle does nothing when the window has no placement with area.
+   Refines DEC-185.
+4. **Context moves.** `move-to-context` reads marks from a tree child and
+   inserts through tiled placement (`src/wm/context.lisp:273`). State section
+   gained `add-floating`. § Membership must specify both cases: a destination
+   that does not hold the window gets the float and its marks; one that does
+   keeps its own occurrence's layer and marks.
+5. **Pending switch.** `seat-focus` reads the effective history (the switch
+   candidate raised) while writers write the stored one
+   (`src/wm/seat.lisp:37-84`). § Focus must say that placement anchor,
+   stacking and the active layer all read the effective history, the one
+   `plan-inputs` already reads, and test commit and cancel after an adoption
+   during a float preview. DEC-190's "takes the focus as today" already
+   includes this exception.
+
+Also from the review: ADR-004 §7 and its diagram join the amendment list.
+
+Choices made in drafting that the decisions did not fix:
+
+- A stored box is never clamped; the clamp runs at every placement only.
+- Two cell writers (`edit-tree`, `edit-floating`), not one over both.
+- The pure layer receives `((child . box) ...)` as data, not a `box-of`
+  function; the plan records it and `plan-current-p` compares it.
+- `item-entries` is the step factored out of `evaluate` (DEC-189).
