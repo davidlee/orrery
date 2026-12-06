@@ -1347,9 +1347,9 @@ k00, k01, … in order."
          (reply (com.inuoe.jzon:parse
                  (encode-reply (outcome-reply call outcome)))))
     (is (eq :done (first outcome)) "~S" outcome)
-    (is (not (nth-value 1 (gethash "err" reply))) "~S" reply)
+    (is (null (nth-value 1 (gethash "err" reply))) "~S" reply)
     (is (eq 'null (gethash "ok" reply)) "the reply carried data: ~S" reply)
-    (is (not (nth-value 1 (gethash "warnings" reply))) "~S" reply)
+    (is (null (nth-value 1 (gethash "warnings" reply))) "~S" reply)
     (is (equal '(("role" . "editor")) (window-attributes window)))))
 
 (defparameter *set-window-attributes-doc-anchors*

@@ -1308,7 +1308,7 @@ the request error validation answers before any call is made."
       (is (call-p call) "~S" call)
       (let ((reply (com.inuoe.jzon:parse
                     (reply-json call (perform-call call *command-table*)))))
-        (is (not (nth-value 1 (gethash "err" reply))) "~S" reply)
+        (is (null (nth-value 1 (gethash "err" reply))) "~S" reply)
         (is (eq 'null (gethash "ok" reply)) "~S" reply)))
     (let ((attributes (field-of (attribute-listing-items) "12" "attributes")))
       (is (hash-table-p attributes))
