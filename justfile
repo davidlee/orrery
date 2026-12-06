@@ -20,7 +20,8 @@ integration:
 # orrery.wm:*style* to it, and runs both suites; fails when either fails.
 # Values captured from the default at load time are outside this check;
 # grepping covers those (DEC-048). `sbcl --script scripts/perturb-defaults.lisp`
-# with no name perturbs every shipped default in turn (SL-007 PHASE-03/EX-7).
+# with no name perturbs every shipped default at once (SL-007 PHASE-03/EX-7;
+# IMP-063: in parallel, about a minute).
 style-independence:
     sbcl --script scripts/perturb-defaults.lisp style
 

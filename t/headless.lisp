@@ -68,17 +68,10 @@ as the global *STYLE* for the whole run, start to stop."
 (defvar *session-directory* nil
   "The temporary directory of the innermost WITH-SESSION body.")
 
-(defun fresh-session-directory ()
-  "A new, empty temporary directory, named uniquely for the moment."
-  (ensure-directories-exist
-   (merge-pathnames (format nil "orrery-session-~D-~D/"
-                            (get-universal-time) (random 1000000))
-                    (uiop:temporary-directory))))
-
 (defun call-with-session-directory (function)
   "Call FUNCTION, of no arguments, with *SESSION-DIRECTORY* bound to a fresh
 temporary directory, deleted afterwards."
-  (let ((*session-directory* (fresh-session-directory)))
+  (let ((*session-directory* (fresh-temporary-directory "orrery-session")))
     (unwind-protect (funcall function)
       (uiop:delete-directory-tree *session-directory*
                                   :validate t :if-does-not-exist :ignore))))

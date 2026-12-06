@@ -10,7 +10,7 @@
   "Load SYSTEM in a fresh SBCL whose cl-wayland-client output cache is empty.
 Return its output and exit code."
   (let* ((root (asdf:system-source-directory "orrery"))
-         (cache (fresh-session-directory))
+         (cache (fresh-temporary-directory "orrery-cold-cache"))
          (forms
            `((require :asdf)
              (asdf:initialize-output-translations

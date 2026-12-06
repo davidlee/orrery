@@ -153,10 +153,7 @@ tokens are not."
 (defun call-with-planted-tree (files function)
   "Write FILES, a list of (RELATIVE-PATH . TEXT), under a fresh temporary
 directory, call FUNCTION with that directory, then delete it."
-  (let ((root (uiop:merge-pathnames*
-               (format nil "orrery-layers-~D-~D/"
-                       (get-universal-time) (random most-positive-fixnum))
-               (uiop:temporary-directory))))
+  (let ((root (fresh-temporary-directory "orrery-layers")))
     (unwind-protect
          (progn
            (loop for (path . text) in files
