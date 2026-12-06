@@ -98,6 +98,10 @@ intent = "design-target"
 selector = "t/fixtures/**"
 intent = "design-target"
 
+[[selector]]
+selector = "flake.nix"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-041"
