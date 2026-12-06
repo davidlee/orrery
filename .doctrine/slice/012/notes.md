@@ -125,3 +125,55 @@ IMP-068 (user, at sufficiency). Sufficiency accepted at rev 28. Notes for drafti
   - `*cursor-theme*` set back to NIL sends nothing; river keeps the last theme.
   - The virtual-pointer fixture is generated from wlr-protocols' XML by the
     vendored cl-wayland-client. This carries the mis-marshal risk (3aee1b6).
+
+## Review state (2026-12-06, run rev 55, design.md materialised at 56)
+
+Stage: **reviewing**. Policy: **adversarial-then-human** (user: "adversarial
+then human, with codex reviewing, as many rounds as it takes to converge or me
+to waive"). Adversarial ledger: **RV-051** (raiser `raiser`, responder
+`responder`).
+
+- Codex (gpt-6.2-sol) ran rounds 1–3 and quota ran out mid-round 4. 11
+  findings verified: F-1..F-5, F-7..F-12.
+- Round 4 went to an Opus subagent acting as raiser for the six still
+  answered: F-6, F-13, F-14, F-16, F-17 (fix-now) and F-15 (**tolerated**:
+  resize scale fixed at the grab; a coupled configured rule may move the
+  coupled edge against the pointer; steps stay deterministic). See the
+  ledger for its outcome: `doctrine review show RV-051`.
+- Design changes made in review, which refine accepted decisions and are
+  listed in sec-governance for reconcile:
+  - DEC-120: one drag at a time in the WM.
+  - DEC-127 / DEC-133: the plan records area **and focus history**;
+    `plan-current-p` and `drag-live-p` compare them, so any focus change ends
+    a drag.
+  - DEC-122: the swap outline has its own placeholder width, 3 px.
+  - DEC-124: the swap uses three `replant`s through a placeholder.
+  Also: a swap tile premise (settle-drags now runs right after arrange;
+  fresh-plan at the drop); every use after the grab reads drag-plan;
+  container-entry `content` slot; `designator-with-modifiers` for cancel
+  buttons; flake.nix gains wlr-protocols; held-keyboard fixture with
+  start/end probe keys; one-flush release frame.
+- Runbook: review.scope done. **review.selectors**: discharge once the review
+  settles (flake.nix was added as a selector). **review.passes**:
+  outstanding.
+
+### Next steps (fresh session)
+
+1. `doctrine design resume SL-012 --run dr-01a249a2-8a84-7092-943b-9683dd75d7f9`,
+   then `doctrine review show RV-051`.
+2. If the subagent contested or raised findings: respond as responder (revise
+   sections via `doctrine design apply`, then `materialise`, then `doctrine
+   review dispose/amend`). Have a fresh Opus raiser re-check, or Codex if its
+   quota is back (`codex:ask --resume` won't find the old thread across
+   sessions; start fresh with the RV id and context).
+3. When all are verified, or the user waives: the user disposes the pass
+   (`review-disposed`, conducted RV-051). Record it on their assent.
+4. Human lane: put the 12 sections and the four decision refinements to the
+   user; record `section-reviewed` per their assent, discharge
+   review.selectors and review.passes, then `design-accepted` on assent →
+   locked.
+
+Gotchas: section order follows creation seq, so reorder via `design adopt`
+of a reordered design.md (dry-run first). jj: commit only `.doctrine/slice/012`
+and `.doctrine/review/051`; the working copy holds the user's unrelated
+changes.
