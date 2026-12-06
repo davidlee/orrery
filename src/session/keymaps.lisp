@@ -18,11 +18,24 @@ signals a TYPE-ERROR and leaves NAME as it was."
     (handler-case (call-in-wm #'update)
       (not-running () (update)))))
 
+(defun warn-unresolved-target (target)
+  "Warn when TARGET is a symbol naming neither a command nor a keymap: the
+binding points at nothing until that name is defined. A warning rather than an
+error, so a config may bind a command it defines later. Returns TARGET."
+  (when (and (symbolp target)
+             (not (fboundp target))
+             (not (keymap-target-p target)))
+    (warn "orrery: ~S names neither a command nor a keymap; the binding points ~
+at nothing." target))
+  target)
+
 (defun bind (key target &key (keymap '*root-keymap*))
   "Bind KEY to TARGET in the keymap variable KEYMAP. Return the new keymap.
 KEY is a key or a string such as \"Super+Return\"; see PARSE-KEY for the
-syntax. An invalid KEY signals INVALID-KEY and changes nothing."
+syntax. An invalid KEY signals INVALID-KEY and changes nothing. A TARGET that
+names nothing yet warns and is bound all the same."
   (let ((key (parse-key key)))
+    (warn-unresolved-target target)
     (update-keymap keymap (lambda (old) (keymap-bind old key target)))))
 
 (defun unbind (key &key (keymap '*root-keymap*))
@@ -42,8 +55,10 @@ CANCEL and EAT are evaluated (default true).
 Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
 \"Super+Return\" (see PARSE-KEY for the syntax). TARGET is a symbol, taken
 literally, or any other form, which is evaluated, such as (lambda () ...) or
-#'function. Like DEFPARAMETER, re-evaluating resets the keymap, dropping keys
-bound at the REPL. All keys and options are parsed when the form is evaluated,
+#'function. A symbol target that names neither a command nor a keymap warns,
+and is bound all the same. Like DEFPARAMETER, re-evaluating resets the keymap,
+dropping keys bound at the REPL. All keys and options are parsed when the form
+is evaluated,
 before anything changes: an invalid key signals INVALID-KEY, an invalid EXIT
 INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
   (destructuring-bind (name &key (exit :one-shot) (cancel t) (eat t))
@@ -62,6 +77,8 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                                    collect (destructuring-bind (key target) binding
                                              `(setf ,keymap (keymap-bind
                                                              ,keymap (parse-key ,key)
-                                                             ,(if (symbolp target) `',target target)))))
+                                                             ,(if (symbolp target)
+                                                                  `(warn-unresolved-target ',target)
+                                                                  target)))))
                            ,keymap)))
          ',name))))

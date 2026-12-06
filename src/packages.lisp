@@ -97,7 +97,7 @@ caller-owned memory, and shared memory."))
    #:key #:key-keysym #:key-modifiers #:parse-key #:key-string #:invalid-key
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
-   #:keymap-lookup #:keymap-keys #:target-kind
+   #:keymap-lookup #:keymap-keys #:target-kind #:keymap-target-p
    #:keymap-exit #:keymap-held #:keymap-cancel-p #:keymap-eats-p
    #:parse-exit-rule #:keymap-with-cancel-keys
    #:invalid-exit-rule #:invalid-exit-rule-designator
@@ -234,7 +234,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn #:main
-   #:bind #:unbind #:defkeymap
+   #:bind #:unbind #:defkeymap #:warn-unresolved-target
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time

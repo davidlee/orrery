@@ -4,6 +4,16 @@
 
 ;;; Keymap helpers, shared by the keymap and session tests.
 
+;;; Commands the session tests bind. Binding a target that names nothing warns
+;;; (IMP-045), so a fixture that cares about binding and not about resolution
+;;; names a real command.
+
+(defun foo () :foo)
+
+(defun bar () :bar)
+
+(defun baz () :baz)
+
 (defun lookup (keymap string)
   "The target KEYMAP gives the key spelled STRING, or NIL."
   (keymap-lookup keymap (parse-key string)))

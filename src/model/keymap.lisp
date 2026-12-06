@@ -111,10 +111,13 @@ KEYMAP binds already is kept. KEYMAP itself when its CANCEL-P is false."
               (setf keymap (keymap-bind keymap key target))))))
       keymap))
 
+(defun keymap-target-p (target)
+  "Whether TARGET names a keymap value, which makes it a keymap target rather
+than a command (DEC-004)."
+  (and (symbolp target)
+       (boundp target)
+       (keymap-p (symbol-value target))))
+
 (defun target-kind (target)
   "What TARGET is: :keymap for a symbol whose value is a keymap, else :command."
-  (if (and (symbolp target)
-           (boundp target)
-           (keymap-p (symbol-value target)))
-      :keymap
-      :command))
+  (if (keymap-target-p target) :keymap :command))

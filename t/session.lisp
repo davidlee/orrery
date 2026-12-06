@@ -63,6 +63,40 @@ symbol or a (SYMBOL . OPTIONS) list."
       (is (= 2 (length (keymap-keys map)))
           "expected exactly two keys, got ~S" (keymap-keys map)))))
 
+(test binding-a-target-that-names-nothing-warns-and-still-binds
+  "A config may bind a command it defines later (IMP-045): the binding points
+at nothing yet, which is a warning, not an error."
+  (with-fresh-test-keymap
+    (let ((texts (warnings-from
+                   (lambda () (bind "Super+u" 'no-such-command
+                                    :keymap '*test-keymap*)))))
+      (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+      (is (search "NO-SUCH-COMMAND" (first texts))
+          "the warning does not name the target: ~S" texts)
+      (is (eq 'no-such-command (lookup (symbol-value '*test-keymap*) "Super+u"))
+          "the binding was not made: ~S" (keymap-keys (symbol-value '*test-keymap*))))))
+
+(test binding-a-command-or-a-keymap-target-does-not-warn
+  (with-fresh-test-keymap
+    (dolist (row `(("Super+i" focus-next)
+                   ("Super+o" ,(lambda () :ran)))
+                 "a target that resolved warned: ~S")
+      (is (null (warnings-from
+                  (lambda () (bind (first row) (second row)
+                                   :keymap '*test-keymap*))))))
+    (is (null (warnings-from
+                (lambda () (bind "Super+p" '*test-keymap*
+                                 :keymap '*test-keymap*)))))))
+
+(test defkeymap-warns-when-a-target-names-nothing
+  (let* ((name (make-symbol "TEST-DEFKEYMAP-UNRESOLVED"))
+         (texts (warnings-from
+                  (lambda () (eval (defkeymap-form name '("Super+a" no-such-command)))))))
+    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+    (is (search "NO-SUCH-COMMAND" (first texts)) "the warning does not name the target: ~S" texts)
+    (is (eq 'no-such-command (lookup (symbol-value name) "Super+a"))
+        "the binding was not made")))
+
 (test defkeymap-invalid-key-changes-nothing
   (let ((name (make-symbol "TEST-DEFKEYMAP-INVALID")))
     (is (null *wm*) "fixture: a WM is running in a unit test")

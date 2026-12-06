@@ -23,3 +23,11 @@ that names nothing. Its placement (one function both callers share) also
 satisfies the constraint here — no check walks the shipped table, so IMP-036
 stays respected. The risk is the diagnostic half of the same work, not a
 separate hazard; it closes when IMP-045 lands.
+
+## Landed with IMP-045
+
+`warn-unresolved-target` (src/session/keymaps.lisp) is called by `bind` and by
+`defkeymap`'s expansion, so each shipped keymap is checked as it is defined —
+every one of them lives in a `defkeymap` form — and a REPL bind warns at once.
+A warning, not an error: a config may bind a command it defines later. Nothing
+walks the shipped table, so IMP-036 stays respected.
