@@ -71,6 +71,28 @@
 (defmethod river-window-v1-app-id ((proxy river-window-v1) app-id)
   (setf (window-app-id (window-of proxy)) app-id))
 
+;;; The four zoom requests a client makes; they request no manage sequence, as
+;;; river follows each with one. The fullscreen request's output hint is
+;;; ignored: the window stays on its output.
+
+(defmethod river-window-v1-fullscreen-requested ((proxy river-window-v1) output)
+  (declare (ignore output))
+  (client-requests *wm* (window-of proxy) :fullscreen t))
+
+(defmethod river-window-v1-exit-fullscreen-requested ((proxy river-window-v1))
+  (client-requests *wm* (window-of proxy) :fullscreen nil))
+
+;;; Maximise is honoured only while *CLIENT-MAXIMIZE* is true; otherwise the
+;;; request is dropped, changing no flag and clearing no mark.
+
+(defmethod river-window-v1-maximize-requested ((proxy river-window-v1))
+  (when *client-maximize*
+    (client-requests *wm* (window-of proxy) :maximized t)))
+
+(defmethod river-window-v1-unmaximize-requested ((proxy river-window-v1))
+  (when *client-maximize*
+    (client-requests *wm* (window-of proxy) :maximized nil)))
+
 ;;; river_output_v1
 
 (defun output-of (proxy)
@@ -87,10 +109,15 @@
           (output-height output) height)))
 
 (defmethod river-output-v1-removed ((proxy river-output-v1))
-  (let ((layer-output (output-layer-output (output-of proxy))))
-    (when layer-output
-      (river-layer-shell-output-v1-destroy layer-output)))
-  (setf (wm-outputs *wm*) (remove proxy (wm-outputs *wm*) :key #'output-proxy))
+  (let ((output (output-of proxy)))
+    ;; River ended fullscreen on OUTPUT: a window informed :fullscreen is now
+    ;; :fullscreen-lost. Recorded before OUTPUT leaves WM's outputs, since
+    ;; afterwards LAID-OUT-OUTPUT names a survivor (DEC-157).
+    (record-lost-fullscreen *wm* output)
+    (let ((layer-output (output-layer-output output)))
+      (when layer-output
+        (river-layer-shell-output-v1-destroy layer-output)))
+    (setf (wm-outputs *wm*) (remove output (wm-outputs *wm*))))
   (river-output-v1-destroy proxy))
 
 ;;; river_layer_shell_output_v1: river follows the area with a manage

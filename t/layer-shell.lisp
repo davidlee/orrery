@@ -115,23 +115,9 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
 ;;; The layer-shell output: one per output while the global is bound. Its
 ;;; non-exclusive area is where windows are laid out (REQ-019, IMP-031).
 
-(defparameter *layer-output-requests*
-  '((:get-layer-output . layer-shell:river-layer-shell-v1-get-output)
-    (:set-default . layer-shell:river-layer-shell-output-v1-set-default)
-    (:destroy-layer-output . layer-shell:river-layer-shell-output-v1-destroy)
-    (:destroy-output . rwm:river-output-v1-destroy))
-  "The river requests the layer-shell output steps send, by the keyword
-REQUESTS-SENT records them under.")
-
 (defun layer-outputs-sent (wm)
   "The requests one RECONCILE-LAYER-OUTPUTS of WM sends, oldest first."
   (requests-sent *layer-output-requests* (lambda () (reconcile-layer-outputs wm))))
-
-(defun output-removal-sent (wm output)
-  "The requests WM sends when river reports OUTPUT removed, oldest first."
-  (let ((*wm* wm))
-    (requests-sent *layer-output-requests*
-                   (lambda () (rwm:river-output-v1-removed (output-proxy output))))))
 
 (defun proxied-output (width height)
   "An output river has sized WIDTH by HEIGHT at (0 0), with a river-output-v1

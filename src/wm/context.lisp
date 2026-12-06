@@ -105,6 +105,11 @@ cell at most once, so the leaf is the whole membership."
                    (cell-holds-p (context-cell context) window))
                  (wm-contexts wm)))
 
+(defun window-cells (wm window)
+  "The cells of WM whose tree holds WINDOW as a leaf, in most recently used
+order."
+  (remove-if-not (lambda (cell) (cell-holds-p cell window)) (context-cells wm)))
+
 (defun attachable-p (wm window)
   "True when WINDOW may take part in an operation on WM: one of its windows,
 adopted (not marked new) and not marked closed. A window river announced and

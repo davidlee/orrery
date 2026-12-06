@@ -731,7 +731,7 @@ of this file uses symbols: arranging records each window's informed zoom."
                            (:place-top :w2-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm))))))))
 
-(test adopt-new-windows-sends-use-ssd-once-beside-set-tiled
+(test adopt-new-windows-sends-use-ssd-and-capabilities-once-beside-set-tiled
   (let* ((a (make-window :a-proxy :a-node))
          (b (make-window :b-proxy :b-node))
          (wm (make-test-wm :seats '())))
@@ -740,12 +740,8 @@ of this file uses symbols: arranging records each window's informed zoom."
                                   (lambda () (orrery.wm::adopt-new-windows wm))))
           (again (requests-sent *adoption-requests*
                                 (lambda () (orrery.wm::adopt-new-windows wm)))))
-      (is (equal '(:use-ssd :use-ssd)
-                 (kinds (remove :set-tiled adopted :key #'first)))
-          "use_ssd requests: ~S" adopted)
-      (is (equal '(:a-proxy :b-proxy)
-                 (mapcar #'second (remove :set-tiled adopted :key #'first))))
-      (is (equal '(:a-proxy :b-proxy)
-                 (mapcar #'second (remove :use-ssd adopted :key #'first)))
-          "set_tiled requests: ~S" adopted)
+      (dolist (kind '(:set-tiled :use-ssd :set-capabilities))
+        (is (equal '(:a-proxy :b-proxy)
+                   (mapcar #'second (calls-named kind adopted)))
+            "~S requests: ~S" kind adopted))
       (is (null again) "a second manage step sent ~S" again))))

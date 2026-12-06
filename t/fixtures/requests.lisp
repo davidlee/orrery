@@ -36,8 +36,17 @@ REQUESTS-SENT records them under.")
 (defparameter *adoption-requests*
   (append *render-requests*
           '((:set-tiled . rwm:river-window-v1-set-tiled)
-            (:use-ssd . rwm:river-window-v1-use-ssd)))
-  "*RENDER-REQUESTS* and the two a window gets when it is adopted.")
+            (:use-ssd . rwm:river-window-v1-use-ssd)
+            (:set-capabilities . rwm:river-window-v1-set-capabilities)))
+  "*RENDER-REQUESTS* and the three a window gets when it is adopted.")
+
+(defparameter *layer-output-requests*
+  '((:get-layer-output . layer-shell:river-layer-shell-v1-get-output)
+    (:set-default . layer-shell:river-layer-shell-output-v1-set-default)
+    (:destroy-layer-output . layer-shell:river-layer-shell-output-v1-destroy)
+    (:destroy-output . rwm:river-output-v1-destroy))
+  "The river requests the layer-shell output steps send, by the keyword
+REQUESTS-SENT records them under.")
 
 (defparameter *manage-requests*
   (append *xkb-requests* *adoption-requests*
@@ -173,3 +182,10 @@ The window is new: the next manage sequence adopts it."
                                           (declare (ignore proxy))
                                           node)))))
   (car (last (wm-windows wm))))
+
+(defun output-removal-sent (wm output &optional (requests *layer-output-requests*))
+  "The requests of REQUESTS WM sends when river reports OUTPUT removed, oldest
+first."
+  (let ((*wm* wm))
+    (requests-sent requests
+                   (lambda () (rwm:river-output-v1-removed (output-proxy output))))))

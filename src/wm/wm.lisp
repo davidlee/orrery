@@ -30,6 +30,18 @@ ORRERY minted."
 :FULLSCREEN or :FULLSCREEN-LOST. It records no output, so a second output
 \(IMP-004) must make the output part of what was informed.")
 
+(defvar *client-maximize* nil
+  "Whether client maximise requests are honoured; NIL, the shipped value, drops
+them. Clients that restore a saved maximised state ask for it when they map,
+and in a tiling layout each would open covering its cell. Read when a maximise
+event arrives, and at adoption, which advertises maximize only while it is
+true.
+
+RV-055 F-14 is a known limit, documented and not fixed: turning it off at the
+REPL leaves a maximise flag already set in place, until the client asks to
+unmaximise with the variable on again. The user's maximise :off still hides it.
+It is meant to be set in the init file.")
+
 (defun window-label (window)
   "What to call WINDOW: its title; without one, its app id; without either, \"\"."
   (or (window-title window) (window-app-id window) ""))
@@ -315,10 +327,11 @@ proxies and drop it from the WM's list."
 
 (defun adopt-new-windows (wm)
   "Adopt each window river announced since the last manage sequence: place it in
-the current context unless a cell already holds it, tile it, and ask for no
-client-side decorations; then clear its new mark, last. A placement that signals
-leaves the window marked new and in no cell, so the next sequence resumes the
-adoption and gives it one context."
+the current context unless a cell already holds it, tile it, ask for no
+client-side decorations, and tell it which zoom requests orrery honours; then
+clear its new mark, last. A placement that signals leaves the window marked new
+and in no cell, so the next sequence resumes the adoption and gives it one
+context."
   (dolist (window (wm-windows wm))
     (when (window-new-p window)
       ;; A resumed adoption after a failed placement must not place it twice,
@@ -330,7 +343,53 @@ adoption and gives it one context."
       (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))
       ;; No client title bars (DEC-046); decoration_hint is not read.
       (river-window-v1-use-ssd (window-proxy window))
+      ;; The zooms the client may ask for (DEC-156). Window menu and minimise
+      ;; are ignored, so neither is advertised. A change to *CLIENT-MAXIMIZE*
+      ;; affects the windows adopted afterwards.
+      (river-window-v1-set-capabilities
+       (window-proxy window)
+       (if *client-maximize* '(:fullscreen :maximize) '(:fullscreen)))
       (setf (window-new-p window) nil))))
+
+;;; Client state: what a client asked for, and what it was told.
+
+(defun window-zoom-requested-p (window zoom)
+  "Whether WINDOW's client asked to enter ZOOM: :FULLSCREEN or :MAXIMIZED."
+  (ecase zoom
+    (:fullscreen (window-fullscreen-requested-p window))
+    (:maximized (window-maximize-requested-p window))))
+
+(defun (setf window-zoom-requested-p) (on-p window zoom)
+  "Record that WINDOW's client asked to enter (ON-P) or leave ZOOM."
+  (ecase zoom
+    (:fullscreen (setf (window-fullscreen-requested-p window) on-p))
+    (:maximized (setf (window-maximize-requested-p window) on-p))))
+
+(defun client-requests (wm window zoom on-p)
+  "Record that WINDOW's client asked to enter (ON-P) or leave ZOOM, and clear
+ZOOM's mark on every occurrence of WINDOW."
+  (setf (window-zoom-requested-p window zoom) on-p)
+  ;; The newer act wins over the user's marks of that zoom, everywhere
+  ;; (DEC-157); the other zoom's marks stay. A window in no cell yet, adopted
+  ;; or not, only gets its flag set.
+  (dolist (cell (window-cells wm window))
+    (edit-tree cell
+               (lambda (tree)
+                 (tree-set-marks tree window
+                                 (lambda (marks)
+                                   (with-mark marks zoom nil)))))))
+
+(defun record-lost-fullscreen (wm output)
+  "Record that river ended fullscreen for the windows on OUTPUT, as it does when
+an output goes: each window informed :FULLSCREEN becomes :FULLSCREEN-LOST, and
+nothing is sent. OUTPUT is compared with the laid-out output, so the caller
+must call this before dropping OUTPUT from WM's outputs: afterwards
+LAID-OUT-OUTPUT names a survivor. Every window is recorded, those in a hidden
+context included."
+  (when (and output (eq output (laid-out-output wm)))
+    (dolist (window (wm-windows wm))
+      (when (eq :fullscreen (window-informed-zoom window))
+        (setf (window-informed-zoom window) :fullscreen-lost)))))
 
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
@@ -341,12 +400,6 @@ being *STYLE*'s current value. The only place they are chosen."
   (values (wm-area wm)
           (seat-focus-history (primary-seat wm) (current-cell wm))
           *style*))
-
-(defun window-zoom-requested-p (window zoom)
-  "Whether WINDOW's client asked to enter ZOOM: :FULLSCREEN or :MAXIMIZED."
-  (ecase zoom
-    (:fullscreen (window-fullscreen-requested-p window))
-    (:maximized (window-maximize-requested-p window))))
 
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of

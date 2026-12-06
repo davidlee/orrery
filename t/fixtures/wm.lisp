@@ -119,6 +119,11 @@ them; every window is registered once. Each window is an adopted one."
       (apply #'register-windows wm (remove-duplicates (apply #'append groups)
                                                      :from-end t)))))
 
+(defun proxied-window (node)
+  "An adopted window whose proxy is a river_window_v1 object connected to
+nothing, NODE its node: river's event handlers dispatch on the proxy's class."
+  (adopted-window (make-instance 'rwm:river-window-v1) node))
+
 (defun wm-with-output (wm proxy &optional (width 100) (height 50))
   "WM with one laid-out output at the origin, WIDTH by HEIGHT, whose proxy is
 PROXY; return WM."
@@ -146,6 +151,38 @@ bound as on the WM thread. The window is marked closed; the next manage sequence
 reaps it."
   (let ((*wm* wm))
     (rwm:river-window-v1-closed (window-proxy window))))
+
+(defun deliver-window-event (wm event window &rest arguments)
+  "Deliver river's EVENT, a generic function of a river_window_v1 and ARGUMENTS,
+for WINDOW to WM through its handler, with *WM* bound as on the WM thread."
+  (let ((*wm* wm))
+    (apply event (window-proxy window) arguments)))
+
+(defun tree-children (tree)
+  "Every child of TREE, depth first, containers' children after their own."
+  (mapcan (lambda (child)
+            (cons child (when (container-p (child-item child))
+                          (tree-children (child-item child)))))
+          (container-children tree)))
+
+(defun window-marks (tree window)
+  "The marks of WINDOW's child in TREE."
+  (child-marks (find window (tree-children tree) :key #'child-item)))
+
+(defun mark-in-every-cell (wm window zoom mark)
+  "Give WINDOW's occurrence in each cell of WM that holds it the mark MARK, a
+zoom-mark or NIL, for ZOOM."
+  (dolist (cell (window-cells wm window))
+    (edit-tree cell
+               (lambda (tree)
+                 (tree-set-marks tree window
+                                 (lambda (marks) (with-mark marks zoom mark)))))))
+
+(defun marks-in-cells (wm window zoom)
+  "The mark ZOOM has on WINDOW's occurrence in each cell of WM that holds it, in
+WM's context order: a list of zoom-marks and NILs."
+  (mapcar (lambda (cell) (getf (window-marks (cell-tree cell) window) zoom))
+          (window-cells wm window)))
 
 (defun context-names (wm)
   "The name of each context of WM, in sequence order: a string or NIL."

@@ -1211,17 +1211,6 @@ share-v, which is transparent).")
     (:fullscreen :off))
   "Distinct marks, handed to a tree's windows in turn.")
 
-(defun tree-children (tree)
-  "Every child of TREE, depth first, containers' children after their own."
-  (mapcan (lambda (child)
-            (cons child (when (container-p (child-item child))
-                          (tree-children (child-item child)))))
-          (container-children tree)))
-
-(defun window-marks (tree window)
-  "The marks of WINDOW's child in TREE."
-  (child-marks (find window (tree-children tree) :key #'child-item)))
-
 (defun marked-tree (form)
   "The tree of FORM with each window marked from *SAMPLE-MARKS*, in turn."
   (let ((tree (tree-of form)))

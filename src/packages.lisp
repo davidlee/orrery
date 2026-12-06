@@ -195,7 +195,7 @@ mailbox and gate locks."))
    #:context-new-window-policy #:context-blank-p
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id
-   #:window-contexts #:attachable-p #:orphans #:attach-to-context
+   #:window-contexts #:window-cells #:attachable-p #:orphans #:attach-to-context
    #:detach-from-context #:move-to-context #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context
    #:remove-context
@@ -214,6 +214,8 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p
+   ;; the client requests orrery honours, and the state they record
+   #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:seat-focus #:seat-focus-history #:focus-window #:take-focus

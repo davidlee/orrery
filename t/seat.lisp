@@ -1220,8 +1220,8 @@ and send its focus on SEAT."
       ;; window, send the seat's focus on it. Reconcile of the bindings-seat sends
       ;; nothing: the seat is at root and not eating.
       (is (equal '(:cancel-eaten :manage-dirty
-                   :set-tiled :use-ssd :get-binding :enable-binding
-                   :propose-dimensions :focus)
+                   :set-tiled :use-ssd :set-capabilities :get-binding
+                   :enable-binding :propose-dimensions :focus)
                  (kinds (manage-sent wm))))
       (is (eq :leaving (wm-stopping wm)))
       (is (eq '*root-keymap* (seat-keymap seat)))
