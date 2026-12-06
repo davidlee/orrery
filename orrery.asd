@@ -111,6 +111,7 @@
                              (:file "control-socket")
                              (:file "bounded-process")))
                (:file "directories")
+               (:file "suite-time")
                (:file "layers")
                (:file "lists")
                (:file "geometry")

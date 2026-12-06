@@ -21,10 +21,27 @@
 (def-suite :unit)
 (def-suite :integration)
 
+(defparameter *suite-budgets* '((:unit . 5) (:integration . 75))
+  "Seconds of wall time each suite may take (IMP-087). A run over budget is
+reported, not failed: a loaded machine runs slower. To find the tests that
+pushed a run over: scripts/time-tests.lisp.")
+
+(defun suite-time-line (suite seconds budget)
+  "The line that reports SUITE's run of SECONDS against its BUDGET."
+  (format nil "~(~A~): ~,1F s, ~:[within~;over~] its ~A s budget"
+          suite seconds (> seconds budget) budget))
+
 (defun run-suite (suite)
-  "Run SUITE; signal an error when any check fails, so scripts exit non-zero."
-  (unless (run! suite)
-    (error "Test suite ~S failed." suite)))
+  "Run SUITE and report its wall time against its budget; signal an error when
+any check fails, so scripts exit non-zero."
+  (let* ((start (get-internal-real-time))
+         (passed (run! suite))
+         (seconds (/ (- (get-internal-real-time) start)
+                     internal-time-units-per-second)))
+    (format t "~&~A~%" (suite-time-line suite seconds
+                                         (cdr (assoc suite *suite-budgets*))))
+    (unless passed
+      (error "Test suite ~S failed." suite))))
 
 (defvar *test-keymap* (empty-keymap)
   "A keymap variable for unit tests: a mode target or a bound root. Tests set
