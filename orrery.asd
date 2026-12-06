@@ -5,6 +5,8 @@
   :license "MIT"
   :depends-on ("alexandria"
                "cffi"
+               "sb-bsd-sockets"
+               "sb-posix"
                "com.inuoe.jzon"
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
@@ -99,7 +101,8 @@
                              (:file "rules")
                              (:file "answers")
                              (:file "command-table")
-                             (:file "directories")))
+                             (:file "directories")
+                             (:file "control-socket")))
                (:file "directories")
                (:file "layers")
                (:file "lists")

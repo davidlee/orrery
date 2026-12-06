@@ -50,11 +50,20 @@ goes on without the rest."
 (defun main ()
   "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
 $WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
-handlers, then exit. The exit tells river no window manager is running."
+handlers, then exit. The control socket starts after the WM and before the init
+file, so a command the init file defines is reachable at once, and stops once
+the WM thread has ended, or as MAIN unwinds (a SIGTERM, say), so the socket file
+goes either way. The exit tells river no window manager is running."
   (setf *skip-wm-errors* t)
   (start-slynk)
-  (let ((wm (start)))
-    (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
-    (load-init-file)
-    (sb-thread:join-thread (wm-thread wm) :default nil)
+  (let* ((wm (start))
+         (server (call-reporting-failure "starting the control socket"
+                                         #'start-control-socket)))
+    (unwind-protect
+         (progn
+           (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
+           (load-init-file)
+           (sb-thread:join-thread (wm-thread wm) :default nil))
+      (when server
+        (stop-control-socket server)))
     (sb-ext:exit :code (if (wm-finished-p wm) 0 1) :timeout 2)))

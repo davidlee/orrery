@@ -14,9 +14,11 @@
               :parameters parameters))
 
 (defun table-of (&rest entries)
-  "A table of the string type and ENTRIES."
+  "A table of the shipped string, context and window types and ENTRIES."
   (reduce #'table-add-entry entries
-          :initial-value (table-add-type (make-table) (shipped-string-type))))
+          :initial-value (reduce #'table-add-type
+                                 (mapcar #'shipped-type '("string" "context" "window"))
+                                 :initial-value (make-table))))
 
 (defun ask (line provider)
   "ANSWER's reply to LINE under PROVIDER, parsed."
@@ -27,8 +29,8 @@
   (ask line (lambda () table)))
 
 (defun err-of (reply)
-  "The error name of REPLY, or NIL for a success."
-  (gethash "err" reply))
+  "The error name of REPLY, or NIL for a success or no reply."
+  (and (hash-table-p reply) (gethash "err" reply)))
 
 (defun listed-names (reply)
   "The names the commands query's REPLY lists."
@@ -192,3 +194,540 @@
            (reply (ask-table "{\"cmd\":\"warns\"}" table)))
       (is (eq 'null (gethash "ok" reply)))
       (is (equalp #("careful") (gethash "warnings" reply))))))
+
+;;; The socket server (SL-011 PHASE-06). Each test starts its own server on a
+;;; path of its own, with the bounds it depends on given to the start (STD-001).
+;;; Tests that need no WM run without a session: a request that fails before
+;;; the call never reaches it.
+
+(defun request-line (name &rest arguments)
+  "The request line for command NAME with ARGUMENTS (strings or integers)."
+  (let ((request (make-hash-table :test 'equal)))
+    (setf (gethash "cmd" request) name
+          (gethash "args" request) (coerce arguments 'vector))
+    (com.inuoe.jzon:stringify request)))
+
+(defun exchange (server line &key (timeout 5))
+  "SERVER's reply to LINE over its socket, parsed; NIL when the server closed
+the connection without one."
+  (let ((text (socket-exchange (control-server-path server) line :timeout timeout)))
+    (and text (com.inuoe.jzon:parse text))))
+
+(defun socket-call (server name &rest arguments)
+  "SERVER's reply, parsed, to the request for NAME with ARGUMENTS."
+  (exchange server (apply #'request-line name arguments)))
+
+(defun listed-items (server name)
+  "The items, as a list of hash tables, of the query NAME over SERVER's socket."
+  (coerce (gethash "ok" (socket-call server name)) 'list))
+
+(defun succeeded-p (reply)
+  "True when REPLY is a success."
+  (and (hash-table-p reply) (nth-value 1 (gethash "ok" reply)) t))
+
+(defun fine-table ()
+  "A table of one command that does nothing."
+  (table-of (command-entry 'fine (constantly nil))))
+
+(defun file-mode (path)
+  "The permission bits of the file at PATH."
+  (logand (sb-posix:stat-mode (sb-posix:lstat path)) #o777))
+
+(defun control-threads ()
+  "The control servers' threads that are alive."
+  (remove-if-not (lambda (thread)
+                   (equal "orrery control" (sb-thread:thread-name thread)))
+                 (sb-thread:list-all-threads)))
+
+(defun thread-ended-p (thread &optional (timeout 10))
+  "True when THREAD ends within TIMEOUT seconds."
+  (not (eq :hung (sb-thread:join-thread thread :timeout timeout :default :hung))))
+
+(defun start-reporting (path &rest options)
+  "START-BOUNDED-SOCKET on PATH, given OPTIONS: the server or NIL, then the
+report."
+  (call-capturing-report (lambda () (apply #'start-bounded-socket path options))))
+
+;;; The behaviours over the wire (EX-9, EX-5)
+
+(test a-command-defined-after-start-is-reachable-on-the-default-table
+  (let ((commands (shipped-entry "commands")))
+    (with-fresh-command-table
+      (setf *command-table* (table-add-entry *command-table* commands))
+      (unwind-protect
+           (with-session ()
+             (with-control-socket (server)
+               (setf *late-effect* nil)
+               (is (equal "unknown-command"
+                          (err-of (socket-call server "socket-test-late"))))
+               (eval '(defcommand socket-test-late ()
+                       (setf *late-effect* :ran)))
+               (is (succeeded-p (socket-call server "socket-test-late")))
+               (is (eq :ran *late-effect*))))
+        (fmakunbound 'socket-test-late)))))
+
+(test contexts-lists-the-contexts-and-switch-context-by-id-moves-the-current-flag
+  (with-session ()
+    (with-control-socket (server :table (table-of (shipped-entry "contexts")
+                                                  (shipped-entry "switch-context")))
+      (flet ((current-ids ()
+               (loop for item in (listed-items server "contexts")
+                     when (gethash "current" item) collect (gethash "id" item))))
+        (is (succeeded-p (socket-call server "switch-context" "second")))
+        (let* ((items (listed-items server "contexts"))
+               (ids (mapcar (lambda (item) (gethash "id" item)) items))
+               (first-id (first (current-ids)))
+               (other-id (find first-id ids :test-not #'equal)))
+          (is (= 2 (length items)) "the new name made no second context")
+          (is (equal '("second") (mapcar (lambda (item) (gethash "name" item))
+                                         (remove-if-not (lambda (item) (gethash "current" item))
+                                                        items))))
+          (is (succeeded-p (socket-call server "switch-context"
+                                        (format nil "@~A" other-id))))
+          (is (equal (list other-id) (current-ids))
+              "the current flag did not follow the switch"))))))
+
+(test an-unnamed-contexts-line-is-refused-once-the-context-is-collected
+  (with-session ()
+    (with-control-socket (server :table (table-of (shipped-entry "contexts")
+                                                  (shipped-entry "switch-context")))
+      (let* ((lines (gethash "ok" (exchange server "{\"cmd\":\"contexts\",\"lines\":true}")))
+             (line (aref lines 0)))
+        ;; Name it, un-name it behind the socket's back, and leave it: blank,
+        ;; unnamed, neither current nor last, it is collected.
+        (is (succeeded-p (socket-call server "switch-context" "keep")))
+        (in-wm (name-context *wm* (find-context *wm* "keep") nil)
+               (switch-context 2))
+        (let ((before (in-wm (length (context-sequence *wm*)))))
+          (is (null (in-wm (find-context *wm* 2)))
+              "the context was not collected, so the test shows nothing")
+          (is (equal "refused" (err-of (socket-call server "switch-context" line))))
+          (is (= before (in-wm (length (context-sequence *wm*))))
+              "the refused line created a context"))))))
+
+(test detaching-the-last-context-of-a-window-warns-once-and-detaches-it
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (table-of (shipped-entry "contexts")
+                                                  (shipped-entry "windows")
+                                                  (shipped-entry "detach-window")))
+      (let* ((window-id (gethash "id" (first (listed-items server "windows"))))
+             (context-id (gethash "id" (find-if (lambda (item) (gethash "current" item))
+                                                (listed-items server "contexts"))))
+             (reply (socket-call server "detach-window"
+                                 (format nil "@~A" window-id) (format nil "@~A" context-id))))
+        (is (succeeded-p reply))
+        (is (= 1 (length (gethash "warnings" reply))))
+        (is (zerop (length (gethash "contexts" (first (listed-items server "windows")))))
+            "the window is still in a context")))))
+
+(test a-malformed-line-gets-malformed-and-the-next-request-is-served
+  (with-session ()
+    (with-control-socket (server :table (fine-table))
+      (is (equal "malformed" (err-of (exchange server "not json"))))
+      (is (succeeded-p (socket-call server "fine"))))))
+
+(test a-new-context-name-creates-a-context-and-other-commands-refuse-an-unknown-name
+  (with-session ()
+    (with-control-socket (server :table (table-of (shipped-entry "contexts")
+                                                  (shipped-entry "switch-context")
+                                                  (shipped-entry "close-context")))
+      (let ((count (length (listed-items server "contexts"))))
+        (is (equal "refused" (err-of (socket-call server "close-context" "nowhere"))))
+        (is (= count (length (listed-items server "contexts")))
+            "an unknown name made or removed a context")
+        (is (succeeded-p (socket-call server "switch-context" "nowhere")))
+        (is (= (1+ count) (length (listed-items server "contexts")))
+            "a new name made no context")
+        (is (member "nowhere" (listed-items server "contexts")
+                    :key (lambda (item) (gethash "name" item)) :test #'equal))))))
+
+(test the-socket-file-is-mode-0600
+  (with-control-socket (server)
+    (is (= #o600 (file-mode (control-server-path server))))))
+
+;;; Serving: the three bounds and the fault net (EX-4)
+
+(test a-line-over-the-limit-gets-too-long-and-one-at-the-limit-is-read
+  (with-control-socket (server :table (fine-table) :line-limit 100)
+    (flet ((padded (length)
+             (concatenate 'string "{\"cmd\":\"fine\"}"
+                          (make-string (- length 14) :initial-element #\Space))))
+      (is (equal "too-long" (err-of (exchange server (padded 101)))))
+      (is (not (equal "too-long" (err-of (exchange server (padded 100)))))
+          "a line of exactly the limit was refused")
+      (is (equal "unknown-command" (err-of (socket-call server "no-such")))
+          "the next client was not served"))))
+
+(test a-client-that-never-writes-is-dropped-at-the-read-deadline
+  (with-control-socket (server :table (fine-table) :read-deadline 0.5)
+    (with-socket-client (silent (control-server-path server))
+      (let ((started (get-internal-real-time)))
+        (is (equal "unknown-command" (err-of (socket-call server "no-such")))
+            "the next client was not served")
+        (is (< (/ (- (get-internal-real-time) started) internal-time-units-per-second)
+               4)
+            "the silent client held the server past the deadline"))
+      (is (null (read-reply-line silent))
+          "the silent client got a reply, not an end of file"))))
+
+(test a-client-that-trickles-is-dropped-at-the-read-deadline
+  ;; The deadline is for the whole line: a deadline per character would let a
+  ;; client that never finishes a line hold the server for ever.
+  (with-control-socket (server :table (fine-table) :read-deadline 0.5)
+    (let ((trickler (sb-thread:make-thread
+                     (lambda ()
+                       (ignore-errors
+                         (call-with-socket-client
+                          (control-server-path server)
+                          (lambda (stream)
+                            (loop repeat 15
+                                  do (ignore-errors
+                                       (write-char #\{ stream)
+                                       (finish-output stream))
+                                     (sleep 0.2))))))
+                     :name "trickling client")))
+      (sleep 0.3)
+      (let ((started (get-internal-real-time)))
+        (is (equal "unknown-command" (err-of (socket-call server "no-such")))
+            "the next client was not served")
+        (is (< (/ (- (get-internal-real-time) started)
+                  internal-time-units-per-second)
+               2.5)
+            "the trickling client held the server past the read deadline"))
+      (is-true (thread-ended-p trickler) "the trickling client never ended"))))
+
+(test a-fault-while-serving-gets-internal-and-the-next-client-is-served
+  (let* ((table (fine-table))
+         (calls 0)
+         (provider (lambda ()
+                     (if (= 1 (incf calls))
+                         (error "boom")
+                         table))))
+    (with-control-socket (server :table provider)
+      (is (equal "internal" (err-of (socket-call server "fine"))))
+      (is (equal "unknown-command" (err-of (socket-call server "no-such")))))))
+
+(defun big-reply-table (characters)
+  "A table whose query SOCKET-BIG-REPLY replies one item of CHARACTERS characters,
+and whose command FINE does nothing."
+  (table-add-entry
+   (fine-table)
+   (make-entry :name 'socket-big-reply :kind :query
+               :function (lambda () (list (list :text (make-string characters
+                                                                   :initial-element #\x))))
+               :fields '((text :string)) :line '(text))))
+
+(test a-reply-the-client-never-reads-is-abandoned-at-the-write-deadline
+  (let* ((capacity (socket-buffer-capacity))
+         (table (big-reply-table (* 2 capacity))))
+    (with-session ()
+      (is (> (length (answer (request-line "socket-big-reply") (lambda () table)))
+             capacity)
+          "the reply fits the buffers, so the test shows nothing")
+      (with-control-socket (server :table table :write-deadline 0.5)
+        (with-socket-client (stalled (control-server-path server))
+          (write-line (request-line "socket-big-reply") stalled)
+          (finish-output stalled)
+          (is (succeeded-p (socket-call server "fine"))
+              "the next client was not served"))))))
+
+(test a-request-leaving-through-skip-event-replies-failed-and-the-next-client-is-served
+  (with-session ()
+    (let ((table (table-of (command-entry 'skipping
+                                          (lambda ()
+                                            (invoke-restart
+                                             (find-restart 'orrery.river:skip-event))))
+                           (command-entry 'fine (constantly nil)))))
+      (with-control-socket (server :table table)
+        (is (equal "failed" (err-of (socket-call server "skipping"))))
+        (is (succeeded-p (socket-call server "fine")))
+        (is (eq :alive (in-wm :alive)))))))
+
+;;; An existing path is never touched (RV-047 F-1, EX-6)
+
+(defun is-start-refused-leaving (path identity)
+  "Check that a start on PATH fails with a report naming the file and the command
+that removes it, and that the file at PATH still has IDENTITY."
+  (multiple-value-bind (server report) (start-reporting path)
+    (is (null server) "start went on over an existing file")
+    (is (search "orrery: control socket: " report))
+    (is (search path report) "the report does not name the file: ~A" report)
+    (is (search (format nil "rm ~A" path) report)
+        "the report does not give the command that removes it: ~A" report)
+    (is (equal identity (path-identity path)) "the file was changed")))
+
+(test start-leaves-a-regular-file-as-it-is
+  (with-socket-path (path)
+    (with-open-file (out path :direction :output)
+      (write-line "mine" out))
+    (let ((identity (path-identity path)))
+      (is-start-refused-leaving path identity)
+      (is (equal "mine" (uiop:read-file-line path))))))
+
+(test start-leaves-a-socket-nobody-listens-on-as-it-is
+  (with-socket-path (path)
+    (sb-bsd-sockets:socket-close (make-bound-socket path))
+    (is-start-refused-leaving path (path-identity path))))
+
+(test start-leaves-a-socket-bound-but-not-listening-as-it-is
+  (with-socket-path (path)
+    (let ((socket (make-bound-socket path)))
+      (unwind-protect (is-start-refused-leaving path (path-identity path))
+        (sb-bsd-sockets:socket-close socket)))))
+
+(test start-leaves-a-live-listener-as-it-is-and-it-still-accepts
+  (with-socket-path (path)
+    (let ((listener (make-bound-socket path :listen t)))
+      (unwind-protect
+           (progn (is-start-refused-leaving path (path-identity path))
+                  (is-true (connectable-p path) "the listener no longer accepts"))
+        (sb-bsd-sockets:socket-close listener)))))
+
+(test of-two-starts-at-once-on-a-free-path-exactly-one-succeeds
+  (with-socket-path (path)
+    (let* ((released (sb-thread:make-semaphore))
+           (threads (loop repeat 2
+                          collect (sb-thread:make-thread
+                                   (lambda ()
+                                     (sb-thread:wait-on-semaphore released :timeout 10)
+                                     (handler-case (values (start-reporting path))
+                                       (error (condition) condition)))))))
+      (sb-thread:signal-semaphore released 2)
+      (let ((started (remove-if-not
+                      (lambda (result) (typep result 'control-server))
+                      (loop for thread in threads
+                            collect (sb-thread:join-thread thread :timeout 15
+                                                                  :default nil)))))
+        (unwind-protect (is (= 1 (length started)))
+          (dolist (server started)
+            (is-true (stop-control-socket server))))))))
+
+(test start-refuses-a-path-with-a-problem-and-makes-no-file
+  (with-socket-path (path)
+    (let ((comma (concatenate 'string (subseq path 0 (1- (length path))) ",")))
+      (multiple-value-bind (server report) (start-reporting comma)
+        (is (null server))
+        (is (search comma report))
+        (is (null (path-identity comma))))))
+  (with-socket-path (path)
+    (sb-posix:chmod (directory-namestring path) #o755)
+    (multiple-value-bind (server report) (start-reporting path)
+      (is (null server))
+      (is (search "orrery: control socket: " report))
+      (is (null (path-identity path))))))
+
+;;; A replacement at the path is never removed (RV-047 F-1, EX-6)
+
+(test stop-leaves-a-replacement-bound-while-its-listener-was-open
+  (with-control-socket (server)
+    (let ((path (control-server-path server))
+          (replacement nil))
+      (sb-posix:unlink path)
+      (setf replacement (make-bound-socket path :listen t))
+      (unwind-protect
+           (let ((identity (path-identity path)))
+             (is (/= (control-server-inode server) (second identity))
+                 "the replacement has the inode recorded at bind")
+             (is-true (stop-control-socket server))
+             (is (equal identity (path-identity path)) "stop removed the replacement")
+             (is-true (connectable-p path) "the replacement no longer accepts"))
+        (sb-bsd-sockets:socket-close replacement)))))
+
+(test a-failed-starts-rollback-leaves-a-replacement-bound-at-the-bound-step
+  (with-socket-path (path)
+    (let ((replacement nil)
+          (replacement-identity nil))
+      (unwind-protect
+           (let ((*start-step-hook*
+                   (lambda (step)
+                     (when (eq step :bound)
+                       (sb-posix:unlink path)
+                       (setf replacement (make-bound-socket path :listen t)
+                             replacement-identity (path-identity path))
+                       (error "forced failure after bind")))))
+             (is (null (start-reporting path)))
+             (is (and replacement-identity
+                      (equal replacement-identity (path-identity path)))
+                 "rollback removed the replacement")
+             (is-true (connectable-p path) "the replacement no longer accepts"))
+        (when replacement
+          (sb-bsd-sockets:socket-close replacement))))))
+
+;;; Rollback and stop (RV-047 F-5, EX-7)
+
+(test a-start-failing-at-any-step-leaves-no-file-and-the-next-start-succeeds
+  (dolist (failing '(:bound :listening :serving))
+    (with-socket-path (path)
+      (let ((threads-before (control-threads)))
+        (let ((*start-step-hook* (lambda (step)
+                                   (when (eq step failing)
+                                     (error "forced failure at ~S" failing)))))
+          (is (null (start-reporting path)) "start did not fail at ~S" failing))
+        (is (null (path-identity path)) "a file was left after ~S" failing)
+        (is (null (set-difference (control-threads) threads-before))
+            "a thread was left after ~S" failing)
+        (let ((server (start-reporting path)))
+          (is-true server "the next start failed after ~S" failing)
+          (when server
+            (is-true (stop-control-socket server))))))))
+
+(test stopping-an-idle-server-ends-its-thread-and-removes-the-file
+  (with-control-socket (server :table (fine-table))
+    ;; Served once and given time to block in accept again: a stop before the
+    ;; thread reaches accept is seen at the loop's top and proves nothing.
+    (is (equal "unknown-command" (err-of (socket-call server "no-such"))))
+    (sleep 0.3)
+    (let ((started (get-internal-real-time)))
+      (is-true (stop-control-socket server))
+      (is (< (/ (- (get-internal-real-time) started) internal-time-units-per-second) 3))
+      (is-false (sb-thread:thread-alive-p (control-server-thread server)))
+      (is (null (path-identity (control-server-path server)))))))
+
+(test stopping-with-a-silent-client-connected-ends-the-thread-and-removes-the-file
+  (with-control-socket (server :read-deadline 1)
+    (with-socket-client (silent (control-server-path server))
+      (declare (ignorable silent))
+      (sleep 0.2)
+      (let ((started (get-internal-real-time)))
+        (is-true (stop-control-socket server))
+        (is (< (/ (- (get-internal-real-time) started) internal-time-units-per-second) 5))
+        (is-false (sb-thread:thread-alive-p (control-server-thread server)))
+        (is (null (path-identity (control-server-path server))))))))
+
+(defun client-thread (server line)
+  "A thread that sends LINE to SERVER; its value is the reply, parsed, or NIL."
+  (sb-thread:make-thread (lambda () (exchange server line :timeout 20))
+                         :name "socket client"))
+
+(test stopping-during-a-started-call-is-unsettled-and-the-thread-ends-with-the-call
+  (with-session ()
+    (let* ((started (sb-thread:make-semaphore))
+           (release (sb-thread:make-semaphore))
+           (table (table-of (command-entry 'blocking
+                                           (lambda ()
+                                             (sb-thread:signal-semaphore started)
+                                             (sb-thread:wait-on-semaphore release :timeout 15)))))
+           (client nil))
+      (with-control-socket (server :table table)
+        (unwind-protect
+             (progn
+               (setf client (client-thread server (request-line "blocking")))
+               (is-true (sb-thread:wait-on-semaphore started :timeout 10)
+                        "the call never started")
+               (let ((stopper (sb-thread:make-thread
+                               (lambda ()
+                                 (multiple-value-list
+                                  (call-capturing-report
+                                   (lambda () (stop-control-socket server)))))
+                               :name "stopper")))
+                 ;; Stop's join waits 2 s for an unsettled thread; the file
+                 ;; must already be gone within it.
+                 (sleep 0.5)
+                 (is (null (path-identity (control-server-path server)))
+                     "the file outlived admission")
+                 (destructuring-bind (&optional settled report)
+                     (sb-thread:join-thread stopper :timeout 10 :default nil)
+                   (is (null settled))
+                   (is (search "in flight" report) "the report: ~A" report))))
+          (sb-thread:signal-semaphore release))
+        (is-true (thread-ended-p (control-server-thread server))
+                 "the thread did not end with the call")
+        (is (null (and client (sb-thread:join-thread client :timeout 15 :default nil)))
+            "the client got a reply from a stopped server")))))
+
+(defun stop-during-pending-call (hold-seconds)
+  "Hold the WM thread, send the request for a command that records it ran,
+stop the server (unsettled), and keep holding for HOLD-SECONDS more. Return
+whether the command ran once the hold was released."
+  (let ((ran nil))
+    (with-session ()
+      (with-control-socket (server :table (table-of (command-entry 'late
+                                                                   (lambda () (setf ran t)))))
+        (let ((client nil))
+          (with-held-wm
+            (setf client (client-thread server (request-line "late")))
+            (sleep 0.5)
+            (multiple-value-bind (settled report)
+                (call-capturing-report (lambda () (stop-control-socket server)))
+              (is (null settled))
+              (is (search "in flight" report)))
+            (sleep hold-seconds))
+          (in-wm nil)
+          (in-wm nil)
+          (is-true (thread-ended-p (control-server-thread server)))
+          (when client
+            (sb-thread:join-thread client :timeout 15 :default nil)))))
+    ran))
+
+(test a-pending-call-runs-when-the-wm-is-released-within-the-start-timeout
+  (is-true (stop-during-pending-call 0.5)))
+
+(test a-pending-call-never-runs-when-the-wm-is-held-past-the-start-timeout
+  (is-false (stop-during-pending-call 5)))
+
+;;; The bounds the server keeps, the octets of a line, and stopping twice
+;;; (RV-047 F-2, F-3, F-6, F-7)
+
+(test the-server-keeps-the-bounds-it-started-with
+  ;; The globals say 30 s, the start 0.5 s: a thread that read the specials
+  ;; (it sees only global values) would hold a bad client for 30 s.
+  (with-saved-values (*read-deadline* *write-deadline*)
+    (setf *read-deadline* 30 *write-deadline* 30)
+    (with-control-socket (server :table (fine-table) :read-deadline 0.5)
+      (with-socket-client (silent (control-server-path server))
+        (declare (ignorable silent))
+        (let ((started (get-internal-real-time)))
+          (is (equal "unknown-command" (err-of (socket-call server "no-such")))
+              "the next client was not served")
+          (is (< (/ (- (get-internal-real-time) started)
+                    internal-time-units-per-second)
+                 4)
+              "the server read a deadline other than the one it started with"))))
+    (let* ((capacity (socket-buffer-capacity))
+           (table (big-reply-table (* 2 capacity))))
+      (with-session ()
+        (is (> (length (answer (request-line "socket-big-reply") (lambda () table)))
+               capacity)
+            "the reply fits the buffers, so the test shows nothing")
+        (with-control-socket (server :table table :write-deadline 0.5)
+          (with-socket-client (stalled (control-server-path server))
+            (write-line (request-line "socket-big-reply") stalled)
+            (finish-output stalled)
+            (is (succeeded-p (socket-call server "fine"))
+                "the server read a deadline other than the one it started with")))))))
+
+(test invalid-utf-8-gets-malformed
+  (with-control-socket (server :table (fine-table) :read-deadline 5)
+    (let ((octets (coerce (append (map 'list #'char-code "{\"cmd\":\"")
+                                  (list #xff)
+                                  (map 'list #'char-code "\"}")
+                                  (list 10))
+                          '(vector (unsigned-byte 8))))
+          (reply nil))
+      (setf reply (socket-octet-exchange (control-server-path server) octets
+                                         :timeout 2))
+      (is (stringp reply) "the client got no reply line")
+      (is (equal "malformed" (err-of (and reply (com.inuoe.jzon:parse reply))))))))
+
+(test the-line-limit-counts-octets
+  (with-control-socket (server :table (fine-table) :line-limit 100)
+    (let ((line (format nil "{\"cmd\":\"~A\"}"
+                        (make-string 40 :initial-element #\€))))
+      (is (> (length (sb-ext:string-to-octets line :external-format :utf-8))
+             100)
+          "the line fits the limit, so the test shows nothing")
+      (is (equal "too-long" (err-of (exchange server line)))
+          "a line of fewer characters than the limit was read, though its octets pass it"))))
+
+(test stop-is-idempotent
+  (with-control-socket (server)
+    (let ((path (control-server-path server))
+          (replacement nil))
+      (is-true (stop-control-socket server))
+      (setf replacement (make-bound-socket path :listen t))
+      (unwind-protect
+           (progn
+             (is-true (stop-control-socket server) "the second stop was not settled")
+             (is-true (connectable-p path) "the second stop touched the replacement"))
+        (sb-bsd-sockets:socket-close replacement)))))

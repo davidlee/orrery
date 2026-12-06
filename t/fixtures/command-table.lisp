@@ -10,17 +10,21 @@
 to put into a table the test builds. Call it outside WITH-FRESH-COMMAND-TABLE."
   (find-entry *command-table* wire-name))
 
-(defun shipped-string-type ()
-  "The STRING parameter type the session ships, to put into a table the test
-builds. Call it outside WITH-FRESH-COMMAND-TABLE."
-  (find-type *command-table* 'string))
+(defun shipped-type (name)
+  "The parameter type the session ships under NAME, a string such as \"string\",
+\"context\" or \"window\" (some of the types' symbols are internal to their
+package), to put into a table the test builds. Call it outside
+WITH-FRESH-COMMAND-TABLE."
+  (cdr (find name (table-types *command-table*)
+             :key (lambda (entry) (symbol-name (car entry)))
+             :test #'string-equal)))
 
 (defmacro with-fresh-command-table (&body body)
   "Run BODY with *COMMAND-TABLE* holding only the STRING type, then restore the
 global. The table is SETF, never LET-bound: threads see only global values, and
 a definition made in a thread must reach the table BODY reads."
   (let ((string-type (gensym "STRING-TYPE")))
-    `(let ((,string-type (shipped-string-type)))
+    `(let ((,string-type (shipped-type "string")))
        (with-saved-values (*command-table*)
          (setf *command-table* (table-add-type (make-table) ,string-type))
          ,@body))))

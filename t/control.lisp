@@ -677,7 +677,7 @@
                     lines :test #'string=))))))
 
 (test the-string-type-takes-text-whole-and-needs-no-resolution
-  (let* ((type (shipped-string-type))
+  (let* ((type (shipped-type "string"))
          (table (table-add-entry
                  (table-add-type (make-table) type)
                  (make-entry :name 'ctl-echo :kind :command
@@ -919,3 +919,77 @@ received (a list of lists) and the WMs the lookup was given."
       (is (eq :done (first outcome)) "~S: ~S" value outcome)
       (is (equal (list (list value)) received))
       (is (null wms) "~S was looked up as an id" value))))
+
+;;; The socket's path and its parent directory: pure decisions (SL-011
+;;; PHASE-06/EX-1). The deciders are given their inputs, never the environment.
+
+(test default-socket-path-prefers-orrery-socket-as-given
+  (is (equal "/x/o.sock" (default-socket-path "/x/o.sock" "/run/user/1" "wayland-1")))
+  (is (equal "/x/o.sock" (default-socket-path "/x/o.sock" nil nil)))
+  (is (equal "rel/o.sock" (default-socket-path "rel/o.sock" nil "wayland-1"))))
+
+(test default-socket-path-builds-from-runtime-dir-and-display
+  (dolist (orrery-socket '(nil ""))
+    (is (equal "/run/user/1/orrery-wayland-1.sock"
+               (default-socket-path orrery-socket "/run/user/1" "wayland-1")))
+    (is (equal "/run/user/1/orrery-wayland-1.sock"
+               (default-socket-path orrery-socket "/run/user/1/" "wayland-1"))
+        "the trailing slash was doubled")))
+
+(test default-socket-path-is-nil-without-both-runtime-dir-and-display
+  (dolist (orrery-socket '(nil ""))
+    (loop for (xdg wayland) in '((nil nil) ("" "") (nil "wayland-1") ("" "wayland-1")
+                                 ("/run/user/1" nil) ("/run/user/1" ""))
+          do (is (null (default-socket-path orrery-socket xdg wayland))
+                 "~S ~S gave a path" xdg wayland))))
+
+(defun path-of-length (bytes)
+  "A path in the grammar of exactly BYTES characters."
+  (let ((prefix "/tmp/"))
+    (concatenate 'string prefix (make-string (- bytes (length prefix))
+                                             :initial-element #\a))))
+
+(test a-path-in-the-grammar-up-to-107-bytes-has-no-problem
+  (is (null (socket-path-problem "/run/user/1000/orrery-wayland-1.sock")))
+  (is (null (socket-path-problem (path-of-length 107)))))
+
+(test a-path-of-108-bytes-is-a-problem
+  (is (stringp (socket-path-problem (path-of-length 108)))))
+
+(test each-punctuation-the-grammar-allows-is-accepted
+  (dolist (character (coerce "/._-+@" 'list))
+    (is (null (socket-path-problem (format nil "/tmp/a~Ab" character)))
+        "~A was refused" character)))
+
+(test a-character-outside-the-grammar-is-a-problem-naming-the-path
+  (dolist (character (list #\, #\! #\Space #\é #\Tab))
+    (let* ((path (format nil "/tmp/a~Ab" character))
+           (problem (socket-path-problem path)))
+      (is (stringp problem) "~S was accepted" path)
+      (when (stringp problem)
+        (is (search path problem) "the problem does not name ~S: ~A" path problem)))))
+
+(test a-relative-path-is-refused
+  ;; A client honours an absolute path only, so a relative one names no socket
+  ;; the server and its clients could agree on.
+  (dolist (path '("s.sock" "run/s.sock"))
+    (is (stringp (socket-path-problem path)) "~S was accepted" path)))
+
+(test no-path-is-a-problem-saying-how-to-give-one
+  (let ((problem (socket-path-problem nil)))
+    (is (stringp problem))
+    (when (stringp problem)
+      (is (search "ORRERY_SOCKET" problem)))))
+
+(test a-directory-the-user-owns-with-mode-0700-is-fine
+  (is (null (directory-problem 1000 #o700 1000)))
+  (is (null (directory-problem 1000 #o40700 1000))
+      "the file-type bits of st_mode counted against the directory"))
+
+(test a-directory-of-another-owner-is-a-problem
+  (is (stringp (directory-problem 0 #o700 1000)))
+  (is (stringp (directory-problem 0 #o40700 1000))))
+
+(test a-directory-of-any-mode-but-0700-is-a-problem
+  (dolist (mode '(#o750 #o755 #o600 #o770 #o701 #o40755 #o40750))
+    (is (stringp (directory-problem 1000 mode 1000)) "mode ~O was accepted" mode)))

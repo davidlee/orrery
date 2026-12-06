@@ -261,6 +261,12 @@ mailbox and gate locks."))
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
    #:answer #:current-command-table
+   ;; the control socket
+   #:*read-deadline* #:*write-deadline* #:*line-limit* #:*start-step-hook*
+   #:default-socket-path #:socket-path-problem #:directory-problem
+   #:start-control-socket #:stop-control-socket
+   #:control-server #:control-server-path #:control-server-device
+   #:control-server-inode #:control-server-thread
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
@@ -324,6 +330,7 @@ mailbox and gate locks."))
   (:export
    ;; session
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
+   #:start-control-socket #:stop-control-socket
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time
    ;; command authoring
