@@ -1,0 +1,239 @@
+# Implementation plan for SL-012 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-012"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Phase order is the array order. Ids are immutable; edits append.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Test environment: virtual pointer, held keyboard, pointer position"
+objective = "Make a real pointer drivable in the headless suite before any feature depends on it (design § Verification → New fixtures; § Code impact rows flake.nix, orrery.asd, t/fixtures/; RV-051 F-5). flake.nix adds the pinned wlr-protocols to WAYLAND_PROTOCOL_DIRS and dev-tools; the test system generates zwlr_virtual_pointer_v1; t/fixtures/pointer.lisp provides the virtual pointer (pointer-move-to, pointer-press, pointer-release, drag with the one-flush final batch) and with-held-modifiers. The seat gains its pointer-position slot, fed by a pointer_position adapter, which is the observable that proves the pointer reaches the WM."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-012 design locked (design run at stage locked); just test, just lint and just integration green on the starting revision." },
+  { id = "EN-2", text = "Before any worker starts, the orchestrator lands the flake.nix change (WAYLAND_PROTOCOL_DIRS gains the wlr-protocols share/wlr-protocols root, last; dev-tools gains pkgs.wlr-protocols), reloads the environment (direnv) and confirms the virtual-pointer XML is found, since a confined worker cannot rebuild its environment." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "flake.nix: WAYLAND_PROTOCOL_DIRS gains the pinned wlr-protocols share/wlr-protocols root as its LAST entry, so existing protocol names keep winning; dev-tools gains pkgs.wlr-protocols, so jails see it. orrery.asd: the test system depends on the generated unstable/wlr-virtual-pointer-unstable-v1 protocol, as it does for ext-workspace." },
+  { id = "EX-2", text = "RV-051 F-5 (demonstrate): in a clean dev shell with the XDG fallback roots empty, the test system generates the virtual-pointer client from the flake-provided protocol, and a headless test sends a real motion and a real button press through it that River delivers to the WM: the seat's pointer-position is observed at the moved-to point, and a press over a foot window is observed (by the test observer) as window_interaction for that window. Compiling the generated bindings is not the bar." },
+  { id = "EX-3", text = "t/fixtures/pointer.lisp, the virtual pointer: pointer-move-to (x y), pointer-press (button), pointer-release (button), and drag (button from waypoints): press, absolute moves through each waypoint, release, each followed by a frame. The final waypoint's motion, the button release and the frame are queued together and sent in one flush (a single write)." },
+  { id = "EX-4", text = "t/fixtures/pointer.lisp, with-held-modifiers ((display \"Super\") &body body): one asynchronous wtype process, -s 100 -M logo -k F12 -s <hold> -k F11 -m logo; the fixture binds Super+F12 to a start probe and Super+F11 to an end probe, each signalling a semaphore; BODY runs only once the start probe fires; the fixture fails if the end probe fired before BODY returned, or if the start probe does not fire within a timeout. With no modifiers it holds a keyboard with none down and the probes are bare F12 and F11. A self-test covers the start probe, a body inside the hold, and the failure when the body outlives the hold." },
+  { id = "EX-5", text = "src/wm/seat.lisp gains the slot pointer-position, (x . y) global logical coordinates or NIL; src/river/river.lisp's river_seat_v1.pointer_position adapter posts work that sets it." },
+  { id = "EX-6", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the virtual-pointer fixture and the held keyboard exist", test_file = "t/fixtures/pointer.lisp", keywords = ["pointer-move-to", "pointer-press", "pointer-release", "with-held-modifiers", "zwlr-virtual-pointer"], waived = false },
+  { id = "VT-2", expects = "the test system generates the virtual pointer protocol", test_file = "orrery.asd", keywords = ["wlr-virtual-pointer-unstable-v1"], waived = false },
+  { id = "VT-3", expects = "the flake provides wlr-protocols to the protocol path and the jail", test_file = "flake.nix", keywords = ["wlr-protocols"], waived = false },
+  { id = "VT-4", expects = "the seat records the pointer position from river", test_file = "src/wm/seat.lisp", keywords = ["pointer-position"], waived = false },
+  { id = "VA-1", text = "RV-051 F-5: agent runs the clean-shell test (XDG fallback roots empty) and the headless motion and press test, and records both runs, with the observed pointer-position and window_interaction, in the phase notes." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Buttons in keymaps"
+objective = "A pointer button is written and bound like a key (design § Buttons and bindings; DEC-113, DEC-114): the button designator in src/model/keys.lisp, designator-with-modifiers, one binding table and one reconcile step with type dispatch only at object creation and destruction, *press* bound by run-target, and the pointer binding's pressed adapter sharing post-press with the xkb adapter."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 completed: with-held-modifiers and pointer-press exist and River delivers virtual pointer input (PHASE-01/EX-2, EX-3, EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/keys.lisp: *buttons* is ((272 \"MouseLeft\" \"BTN_LEFT\") (273 \"MouseRight\" \"BTN_RIGHT\") (274 \"MouseMiddle\" \"BTN_MIDDLE\") (275 \"MouseBack\" \"BTN_SIDE\") (276 \"MouseForward\" \"BTN_EXTRA\")); button is a struct of code and modifiers, (unsigned-byte 32) each, read-only, made by make-button (code modifiers), a type distinct from key so equalp never matches a key to a button." },
+  { id = "EX-2", text = "parse-key-string looks the last token up in *buttons* first, case-insensitively, and makes a button; otherwise it resolves a keysym as today; Shift normalisation applies to keysyms only. parse-key passes a key or a button through. key-string prints modifiers in *modifiers* order, then the keysym name or the button's first name. \"Super+MouseLeft\" and \"super+btn_left\" give the button code 272 with the Super bit, printed \"Super+MouseLeft\"; \"Super+Mouse9\" signals invalid-key." },
+  { id = "EX-3", text = "designator-with-modifiers (designator bits) is a generic function returning the key or button with BITS ORed into its modifiers; it replaces the two places that rebuild a key with extra modifiers. keymap-with-cancel-keys uses it, so a button in *cancel-keys* gains a mode's held modifiers as a key does; keyboard cancellation is unchanged." },
+  { id = "EX-4", text = "Keymap entries stay (designator . target) and keymap-lookup is unchanged; seat-bindings maps a key or a button to its river object; binding-operations is unchanged. In src/wm/bindings.lisp only make-binding-object (designator seat wm) and destroy-binding-object (object) dispatch on type: a key makes and enables a river_xkb_binding_v1 as today; a button calls river-seat-v1-get-pointer-binding (seat proxy, code, modifiers) then river-pointer-binding-v1-enable; destruction calls the matching destroy request. binding-of and press-binding do not care about the proxy's class." },
+  { id = "EX-5", text = "*press* is a special, NIL by default, documented as the key or button whose binding is running its target. run-target takes the designator as a new parameter and binds *press* to it beside *seat* for the target's dynamic extent; press-binding (its only caller) passes the designator binding-of returns." },
+  { id = "EX-6", text = "src/river/river.lisp: river_pointer_binding_v1.pressed posts press-binding's work exactly as the xkb pressed adapter does, through one shared helper, post-press, used by both adapters; released keeps the generated no-op (DEC-010 unchanged)." },
+  { id = "EX-7", text = "Unit tests: the two designators parse to one button printed \"Super+MouseLeft\"; a key and a button with the same code never compare equal; Mouse9 signals invalid-key; a keymap mixing keys and buttons diffs to the expected creates and destroys; a button press runs its target with *press* bound to the button, a key press binds the key, outside a press it is NIL and an error inside restores it; a button in *cancel-keys* gains the held modifiers." },
+  { id = "EX-8", text = "Headless (inside with-held-modifiers, each test binding what it presses, STD-001): binding Super+MouseLeft creates a pointer-binding object, rebinding keeps it, unbinding destroys it (mirroring bind-creates-binding-object). Mode-local button: a mode binds MouseMiddle to a probe; inside the mode a press fires it; after leaving the mode the binding object is destroyed and a press no longer fires it. (The compositor-side witness of that destruction lands in PHASE-03/EX-6, once a click can focus.)" },
+  { id = "EX-9", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass; t/layers.lisp agrees with the new exports." },
+]
+verification = [
+  { id = "VT-1", expects = "the button designator exists in the model", test_file = "src/model/keys.lisp", keywords = ["*buttons*", "make-button", "MouseLeft", "BTN_EXTRA", "designator-with-modifiers"], waived = false },
+  { id = "VT-2", expects = "unit tests for button parsing, printing and identity", test_file = "t/keys.lisp", keywords = ["Super+MouseLeft", "super+btn_left", "Mouse9"], waived = false },
+  { id = "VT-3", expects = "only object creation and destruction dispatch on type; run-target binds *press*", test_file = "src/wm/bindings.lisp", keywords = ["make-binding-object", "destroy-binding-object", "*press*", "river-seat-v1-get-pointer-binding"], waived = false },
+  { id = "VT-4", expects = "reconcile diffs keys and buttons together", test_file = "t/reconcile.lisp", keywords = ["make-button"], waived = false },
+  { id = "VT-5", expects = "headless pointer binding lifecycle and the mode-local button", test_file = "t/bindings.lisp", keywords = ["Super+MouseLeft", "MouseMiddle", "with-held-modifiers"], waived = false },
+  { id = "VT-6", expects = "the cancel keys accept a button", test_file = "t/keymap.lisp", keywords = ["*cancel-keys*", "make-button"], waived = false },
+  { id = "VT-7", expects = "one shared press helper for both adapters", test_file = "src/river/river.lisp", keywords = ["post-press", "river-pointer-binding-v1-pressed"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Click focus and take-focus"
+objective = "A click focuses its window through the same path as the focus keys, and both always send focus, closing ISS-007 (design § Click focus and take-focus; DEC-115, DEC-129, DEC-132)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 completed: the mode-local button test exists to receive its compositor-side witness (PHASE-02/EX-8); the virtual pointer can press (PHASE-01/EX-3)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/wm/seat.lisp: take-focus (seat cell window) calls focus-window then forget-sent-focus, so send-focus sends focus_window even when focus is unchanged." },
+  { id = "EX-2", text = "Callers: focus (directional), focus-in-tree-order and focus-last call take-focus; a committing leave-mode (switcher commit) calls forget-sent-focus after commit-switch; the fallback after a close, enter-context and adopting a new window keep focus-window and stay silent when unchanged." },
+  { id = "EX-3", text = "click-focus (seat window): when the seat is not removed and WINDOW is in the current cell's tree, it first leaves SEAT's mode without commit if the seat has a pending switch, then calls take-focus; otherwise it does nothing. Without a pending switch the seat's mode is untouched. river_seat_v1.window_interaction posts (click-focus seat window) when both the seat and the window are known; shell_surface_interaction keeps its no-op." },
+  { id = "EX-4", text = "Unit tests: a focus key landing on the focused window still sends focus_window (ISS-007); a passive focus change to the same window sends nothing; a click in the current cell focuses and sends; a click in another cell does nothing; a click during a pending switch discards the switch without commit." },
+  { id = "EX-5", text = "Headless click focus: two foot windows; clicking the unfocused one focuses it." },
+  { id = "EX-6", text = "The PHASE-02 mode-local button test gains its compositor-side witness: after the mode exits, a MouseMiddle press over an unfocused window reaches window_interaction and focuses that window. Shown to fail when only the pointer binding's destroy request is omitted (record the failing run in the phase notes)." },
+  { id = "EX-7", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "take-focus and click-focus exist in the WM layer", test_file = "src/wm/seat.lisp", keywords = ["(defun take-focus", "(defun click-focus", "forget-sent-focus"], waived = false },
+  { id = "VT-2", expects = "unit tests for take-focus, passive focus and clicks", test_file = "t/seat.lisp", keywords = ["take-focus", "click-focus"], waived = false },
+  { id = "VT-3", expects = "headless click focus and the mode-local witness", test_file = "t/bindings.lisp", keywords = ["window_interaction", "MouseMiddle"], waived = false },
+  { id = "VT-4", expects = "the click adapter posts click-focus", test_file = "src/river/river.lisp", keywords = ["river-seat-v1-window-interaction", "click-focus"], waived = false },
+  { id = "VA-1", text = "Agent records in the phase notes the run of EX-6's witness against a build that omits only the destroy request (fails), then the restored build (passes)." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Plan inputs, currency and the hit test"
+objective = "A plan records every input it was evaluated from, and pointer input reads the stored plan as rendered (design § The pointer target; DEC-128, DEC-133): plan area and history, container-entry content, plan-current-p, hit-tile, plan-tiles, and the WM's rendered-cell."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-012 design locked; just test and just lint green. Depends on no earlier phase; may run in parallel with PHASE-02 and PHASE-03 only if the orchestrator serialises edits to src/packages.lisp." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/plan.lisp: plan gains read-only area and history slots beside style, and container-entry gains a read-only content slot (the rect left after any reserve, (or content rect)); evaluate sets all three." },
+  { id = "EX-2", text = "plan-current-p (plan tree area history style) holds when plan-tree is EQ TREE, plan-style is EQ STYLE, plan-area is EQUALP AREA and plan-history is EQUAL HISTORY." },
+  { id = "EX-3", text = "hit-tile (plan point) returns the window whose visible tile holds POINT (x . y), or NIL. A tile is the window's placement rect, the space around a smaller client included; hidden entries never hit; the test is half-open (x <= px < x + width, and on y); gaps hit nothing; where tiles overlap, the focused window of the plan's own history wins, then the earlier in plan order. No coordinate translation." },
+  { id = "EX-4", text = "plan-tiles (plan) maps each window to its rect and visibility, for the swap drag's tile premise (used in PHASE-07)." },
+  { id = "EX-5", text = "src/wm/wm.lisp gains the slot rendered-cell, which render sets to the cell it drew. The grab's currency check is expressible as: the current cell is EQ rendered-cell and plan-current-p holds for the cell's stored plan, its tree and plan-inputs." },
+  { id = "EX-6", text = "t/fixtures/plans.lisp is extended with plans of known tile rects, including gaps and a hidden entry. Unit tests: plan-current-p fails for each of a new tree, area, history or style; a point in a tile hits it; a gap or a hidden entry hits nothing; a point on the right or bottom edge is outside; overlap goes to the focused window, then plan order; overlapping visible tiles from a configured rule resolve by the plan's own focus whatever the live focus; render records the rendered cell." },
+  { id = "EX-7", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass; t/layers.lisp agrees with the new exports." },
+]
+verification = [
+  { id = "VT-1", expects = "plan records its inputs; currency and hit test exist", test_file = "src/model/plan.lisp", keywords = ["plan-current-p", "hit-tile", "plan-tiles", "plan-area", "plan-history", "content"], waived = false },
+  { id = "VT-2", expects = "unit tests for currency and hits", test_file = "t/plan.lisp", keywords = ["plan-current-p", "hit-tile"], waived = false },
+  { id = "VT-3", expects = "the WM records the rendered cell", test_file = "src/wm/wm.lisp", keywords = ["rendered-cell"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The drag value and resize edits (pure)"
+objective = "The pure L1 drag (design § The drag session → State, Liveness; § Drag resize; DEC-120, DEC-123, DEC-127, DEC-131, DEC-133): src/model/drag.lisp with drag, drag-edge, drag-live-p, drag-moved, drag-wrote, resize-edges and resize-tree, plus the drag fixture."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 completed: plans carry area, history and content extents, and plan fixtures with known rects exist (PHASE-04/EX-1, EX-6)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "drag is an immutable struct (no copier) with read-only kind (:resize or :swap), cell (compared with EQ only), window, start (x . y), plan (the rendered plan at the grab, with its inputs), edges (resize only), last-tree (initially the plan's tree) and point (start plus latest delta). drag-moved (drag dx dy) and drag-wrote (drag tree) return new values. The start tree, area, focus history and style are read from drag-plan." },
+  { id = "EX-2", text = "drag-live-p (drag &key cell tree area history style locked-p window-closed-p) is true only when CELL is the drag's cell, TREE is EQ last-tree, AREA, HISTORY and STYLE equal the plan's (history EQUAL), LOCKED-P is false, and the window is neither WINDOW-CLOSED-P nor absent from TREE." },
+  { id = "EX-3", text = "resize-edges (plan window point) picks edges from the 3x3 grid of the window's tile: a corner cell its two edges, a side cell its one, the centre the single nearest edge (ties to the first of :left :right :top :bottom). A picked edge no container owns falls back to the opposite edge on that axis; an axis with neither edge owned is dropped; NIL when no edge can move (a lone window). The owner is found once by a zero-delta climb-answer for :move-edge on the plan's tree; each drag-edge records the edge and the owner's CONTENT extent (width for left/right, height for top/bottom) from the plan's container entry." },
+  { id = "EX-4", text = "resize-tree (drag dx dy) rebuilds from drag-plan's tree with the total delta, never from the last result, passing tree-move-edge the fraction dx/extent for :right, -dx/extent for :left, dy/extent for :bottom, -dy/extent for :top. tree-move-edge, the :move-edge handlers and the edge-climb rule are unchanged (DEC-028); *minimum-share* clamps against the start." },
+  { id = "EX-5", text = "t/fixtures/drags.lisp builds a drag value from a named tree, a plan fixture and a point. Unit tests: each grid cell picks its edges, the centre picks the nearest, a screen-edge side falls back to the opposite edge, a lone window yields no edges; drag-live-p fails for each row of its table (other cell, replaced tree, area or style changed, locked, window closed or gone); a focus-history change with tree, area and style unchanged ends the drag, for a swap (a newly revealed tab) and for a resize (a focus-sensitive configured rule that resizes the owner); in an owner with a reserve on its axis a drag of N pixels moves the divider N pixels; the same total delta gives the same tree from any sequence of steps; a drag past the minimum share and back restores the start tree; a corner drag under a configured reserve that couples the two edges is a pure function of the start tree and the total delta and returns the start tree exactly at zero delta, with no tracking asserted for the coupled edge." },
+  { id = "EX-6", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass; src/model/drag.lisp uses no WM or session symbol." },
+]
+verification = [
+  { id = "VT-1", expects = "the pure drag vocabulary exists", test_file = "src/model/drag.lisp", keywords = ["(defstruct (drag", "drag-edge", "(defun drag-live-p", "drag-moved", "drag-wrote", "(defun resize-edges", "(defun resize-tree"], waived = false },
+  { id = "VT-2", expects = "the drag fixture exists", test_file = "t/fixtures/drags.lisp", keywords = ["drag"], waived = false },
+  { id = "VT-3", expects = "unit tests for liveness, edges and resize steps", test_file = "t/drag.lisp", keywords = ["drag-live-p", "resize-edges", "resize-tree", "*minimum-share*"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The drag session and drag-resize end to end"
+objective = "Run the drag in the WM (design § The drag session → Lifecycle, Start, Liveness, Ending, Release, Events and adapters, Lock and removal, Invariants; § Drag resize → Each step; DEC-120, DEC-126, DEC-127, DEC-130, DEC-134): the seat's drag slot, the WM's lock flag, src/wm/drag.lisp, the manage steps, the op_delta, op_release and session lock adapters, and drag-resize; proved by a real resize gesture whose release batch is controlled (RV-051 F-6)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02, PHASE-04 and PHASE-05 completed: *press* and button bindings (PHASE-02/EX-5), plan currency and hit-tile with rendered-cell (PHASE-04/EX-2, EX-3, EX-5), and the pure drag with resize edits (PHASE-05/EX-1..EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Seat slot drag holds a drag value, :ending or NIL; WM slot locked-p is set by session_locked and cleared by session_unlocked, through adapters that post to the mailbox. Removing a seat discards its drag slot and sends no op_end. Existing adapters that update state directly before the mailbox drains, such as river_window_v1.closed, keep doing so; drag liveness relies on that order." },
+  { id = "EX-2", text = "Start (src/wm/drag.lisp start-drag, used by drag-resize, a command of no arguments in src/commands/commands.lisp): it starts only when every guard holds, otherwise does nothing: (1) (button-p *press*); (2) the WM is not locked; (3) the seat's slot is NIL and no other seat's slot holds a running drag (one drag at a time in the WM); (4) the current cell is the rendered cell and plan-current-p holds for its stored plan, and the seat has a pointer position; (5) hit-tile finds a window at that position; for resize, resize-edges is non-NIL. Then the slot gets a fresh drag (plan = the stored plan) and op_start_pointer is sent, in the same manage sequence." },
+  { id = "EX-3", text = "drag-step (seat dx dy), posted by op_delta: for a NIL slot it sets :ending; for a slot that is not a running drag it does nothing; otherwise it checks drag-live-p with the current cell, that cell's tree, plan-inputs (wm-area, the primary seat's focus history in the cell, *style*), wm-locked-p and the window's closed-p; on failure end-drag; on success a resize writes resize-tree through edit-tree only when it differs from drag-last-tree and records the stored tree with drag-wrote, and the drag's point moves (drag-moved)." },
+  { id = "EX-4", text = "drag-finish (seat), posted by op_release: on a running drag it checks liveness, (for a swap the drop edit lands in PHASE-07), then end-drag; otherwise nothing. end-drag sends op_end and sets the slot to :ending." },
+  { id = "EX-5", text = "manage: at its start, before the mailbox drains, every :ending slot becomes NIL; settle-drags runs immediately after arrange and ends every drag that fails drag-live-p (so a lock, a context switch, a reaped window or a style, area or focus-history change ends the drag in that sequence, before render)." },
+  { id = "EX-6", text = "Unit tests driving manage with fixture WMs and recorded requests (t/fixtures/requests.lisp): a start from a key binding or with *press* NIL does nothing; a start while locked does nothing; a start is refused while another seat's drag runs; a start is refused while the slot is :ending; op_delta with a NIL slot sets :ending; :ending clears at the next sequence; the unlock sequence (session_unlocked, a stray op_delta and a scheduled press) leaves no start sent; a lock mid-drag ends the drag and sends op_end in that sequence; settle-drags ends a drag after a context switch; a step that changes nothing writes nothing; seat removal sends no op_end; op_start_pointer is never sent in a sequence that sent that seat's op_end." },
+  { id = "EX-7", text = "Headless drag resize, inside with-held-modifiers, binding Super+MouseRight to drag-resize itself (STD-001): two windows side by side; a drag from the left window's right third moves to x1, then in the release frame to x2; the divider ends at about x2, not x1; the observer (*observer*, extended to record manage_start, op_delta and op_release) shows the delta x2 - x0 first in the op_release sequence and in no earlier one; by the next sequence the seat's slot is NIL; a second drag from a different start gets deltas measured from its own start. Position assumption: the seat's pointer-position is set when the press's work runs." },
+  { id = "EX-8", text = "RV-051 F-6 (control): each concrete incorrect candidate is introduced as a temporary mutation and the gesture witness is observed to fail, then restored: (1) a WM that ignores the op_delta delivered in the release manage sequence and acts on the previous delta; (2) a second drag whose deltas are measured from the first drag's origin; (3) a gesture body that outlives the held modifier (end probe fires before the body returns)." },
+  { id = "EX-9", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the L2 drag session exists", test_file = "src/wm/drag.lisp", keywords = ["start-drag", "drag-step", "drag-finish", "settle-drags", "end-drag", ":ending", "op-start-pointer", "op-end"], waived = false },
+  { id = "VT-2", expects = "session unit tests over manage", test_file = "t/drag-session.lisp", keywords = ["settle-drags", ":ending", "locked-p", "op-start-pointer"], waived = false },
+  { id = "VT-3", expects = "the headless resize gesture with the release-batch assertion", test_file = "t/drag-headless.lisp", keywords = ["drag-resize", "op_release", "with-held-modifiers", "pointer-position"], waived = false },
+  { id = "VT-4", expects = "drag-resize is a bindable command", test_file = "src/commands/commands.lisp", keywords = ["drag-resize"], waived = false },
+  { id = "VA-1", text = "RV-051 F-6: agent records in the phase notes, for each of the three candidates, the failing run with the mutation in place and the passing run after restoring it." },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Drag swap, outlines and swap-last"
+objective = "Swap by pointer and by key (design § Drag swap and swap-last; § The drag session → Liveness (tiles); § The pointer target → Where each use reads the plan; DEC-122, DEC-124): tree-swap-windows, the drop, the tile premise, rect-outline and the swap outlines in desired-chrome, drag-swap and swap-last."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 completed: the drag session runs end to end and the release-batch witness exists (PHASE-06/EX-2..EX-5, EX-7); plan-tiles exists (PHASE-04/EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp: tree-swap-windows (tree a b) exchanges A and B, each taking the other's place and that place's weight, across containers and between siblings; it returns TREE itself when A is B or either is absent. It is three replants along the lineages, each lineage read from the tree the previous step returned: a placeholder into A's place, A into B's place, B into the placeholder's place. tree-swap is unchanged (DEC-024)." },
+  { id = "EX-2", text = "Tile premise: a swap drag is live only while the current layout gives every window the same placement (rect and visibility, plan-tiles) as drag-plan. settle-drags compares against the plan arrange just stored; drag-finish compares against fresh-plan evaluated once at the drop." },
+  { id = "EX-3", text = "Drop: drag-finish on a live swap drag hits drag-plan at drag-point (the final position, including the final op_delta); when the hit is a window other than the grabbed one and not closed-p, it edits the cell with tree-swap-windows. A drop on a gap, no window, a closed window, the grabbed window or outside the cell changes nothing. Focus does not change." },
+  { id = "EX-4", text = "src/model/chrome.lisp: selection-outline's body becomes rect-outline (rect width colour key), used by both callers. rect-outline clamps the stroke to min(width, floor(min(w, h) / 2)) and cuts four strips from the tile rect itself (drawn even when they meet); at stroke 0 it draws one strip filling the tile; the selection outline keeps drawing nothing when the inset rect has no area, by a flag." },
+  { id = "EX-5", text = "swap-outlines (drag) yields, for a swap drag, an outline of the grabbed window and one of the window hit-tile finds at drag-point, on drag-plan's tile rects, with keys (:swap :grabbed edge) and (:swap :target edge), +swap-outline-width+ 3, +swap-grabbed-colour+ and +swap-target-colour+; the target is absent on a gap, on no window and on the grabbed window; a resize drag yields NIL. desired-chrome takes a drag argument and appends its swap-outlines; wm-desired-chrome passes the one running swap drag, whichever seat holds it; focus rings and the selection stay primary-seat only." },
+  { id = "EX-6", text = "drag-swap (src/commands/commands.lisp) starts a :swap drag through the PHASE-06 guards. swap-last swaps the focused window with the current seat's previous window as focus-last reads it, keeping focus on the moved window; it does nothing without a focus, without a previous window, or when the previous window is not in the cell's tree." },
+  { id = "EX-7", text = "Unit tests: tree-swap-windows across containers and between siblings swaps places and keeps weights in place (the design's two weight examples), absent or identical windows give the same tree; a drop on a window marked closed-p but still in the plan changes nothing, and after reap the survivors keep their order and weights; a rule redefined mid-drag (same tree, area, history, style) changes the tiles and settle-drags ends the drag, and queued ahead of the release in the same batch the release's fresh-plan check refuses the drop; swap outlines on a 5-pixel and a 1-pixel tile are drawn while the selection outline on the same tiles draws nothing; a swap drag yields grabbed and target outlines, the target absent on a gap and on the grabbed window, a resize drag none; a secondary seat's swap drag with the primary idle yields its outlines; with selection width 0 a swap drag still yields both outlines; swap-last swaps with the previous window and keeps focus on it, and without a previous window does nothing." },
+  { id = "EX-8", text = "Headless drag swap, inside with-held-modifiers, binding Super+MouseLeft to drag-swap itself: three windows A, B, C; a drag from A passes over B (the target outline is on B) and ends over C in the release frame; A and C are swapped, B is unmoved, the decisive delta first appears in the op_release sequence, and afterwards no swap outline remains." },
+  { id = "EX-9", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the place-and-weight swap", test_file = "src/model/tree.lisp", keywords = ["(defun tree-swap-windows", "replant"], waived = false },
+  { id = "VT-2", expects = "the shared outline and the swap outlines", test_file = "src/model/chrome.lisp", keywords = ["rect-outline", "swap-outlines", "+swap-outline-width+", "+swap-grabbed-colour+", "+swap-target-colour+", ":swap"], waived = false },
+  { id = "VT-3", expects = "swap and outline unit tests", test_file = "t/chrome.lisp", keywords = ["swap-outlines", "rect-outline"], waived = false },
+  { id = "VT-4", expects = "tree-swap-windows unit tests", test_file = "t/tree.lisp", keywords = ["tree-swap-windows"], waived = false },
+  { id = "VT-5", expects = "the headless swap gesture", test_file = "t/drag-headless.lisp", keywords = ["drag-swap", "op_release"], waived = false },
+  { id = "VT-6", expects = "drag-swap and swap-last commands", test_file = "src/commands/commands.lisp", keywords = ["drag-swap", "swap-last"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Cursor theme, default bindings and slice-end checks"
+objective = "The cursor theme (design § Cursor theme; DEC-116), the three root bindings (§ Default bindings; DEC-125), the perturbation row, and the slice-end policy runs and live check."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03, PHASE-06 and PHASE-07 completed: drag-swap, drag-resize, swap-last and click focus exist to bind and check live." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/session/session.lisp: *cursor-theme* is (NAME . SIZE) or NIL, NIL by default; its docstring says river keeps the last theme until restart. spawn adds XCURSOR_THEME=NAME and XCURSOR_SIZE=SIZE to the env it builds only when *cursor-theme* is set." },
+  { id = "EX-2", text = "Seat slot sent-cursor-theme (NIL for a new seat). A manage step reconcile-cursor-themes, beside reconcile-xkb-seats, sends river_seat_v1.set_xcursor_theme(name, size) to each live seat whose sent-cursor-theme is not EQUAL *cursor-theme*, then records it; NIL sends nothing and records NIL; on a seat bound below version 2 it warns once and records the value, so it does not retry." },
+  { id = "EX-3", text = "*root-keymap* gains (\"Super+MouseLeft\" drag-swap), (\"Super+MouseRight\" drag-resize) and (\"Super+Shift+Tab\" swap-last); the root binding does not clash with the switcher mode's own Super+Shift+Tab. Super+Shift+Tab is provisional: if the user's live verdict (VH-1) moves it, to Super+Alt+Tab or Super+Shift+grave, the binding and its test change in this phase." },
+  { id = "EX-4", text = "scripts/perturb-defaults.lisp gains a cursor-theme row setting '(\"Adwaita\" . 32); the keymap-root row covers the button bindings with no new row. Tests that read the theme bind it (STD-001)." },
+  { id = "EX-5", text = "Unit tests: a changed *cursor-theme* is sent once per seat; unchanged, nothing; spawn's env carries the theme only when set." },
+  { id = "EX-6", text = "POL-001: just lint at zero warnings. POL-002: the default-perturbation run (just style-independence) is green, including the new cursor-theme row. just test and just integration pass." },
+  { id = "EX-7", text = "The slice notes record, for reconcile: DEC-011's new binding count taken from the code, DEC-017's amendment, and the review refinements to DEC-120, DEC-122, DEC-124, DEC-127 and DEC-133 listed in sec-governance." },
+]
+verification = [
+  { id = "VT-1", expects = "the cursor theme variable and spawn export", test_file = "src/session/session.lisp", keywords = ["*cursor-theme*", "XCURSOR_THEME", "XCURSOR_SIZE"], waived = false },
+  { id = "VT-2", expects = "the cursor theme manage step", test_file = "src/wm/wm.lisp", keywords = ["reconcile-cursor-themes", "set-xcursor-theme"], waived = false },
+  { id = "VT-3", expects = "the three root bindings", test_file = "src/commands/commands.lisp", keywords = ["\"Super+MouseLeft\"", "\"Super+MouseRight\"", "\"Super+Shift+Tab\""], waived = false },
+  { id = "VT-4", expects = "the perturbation row", test_file = "scripts/perturb-defaults.lisp", keywords = ["cursor-theme", "Adwaita"], waived = false },
+  { id = "VH-1", text = "Live check by the user in a nested or real session: a click focuses its window; Super+right-drag resizes live; Super+left-drag shows both outlines and swaps on release; Super+Shift+Tab swaps with the last window. The user's verdict on Super+Shift+Tab (keep or move) is recorded." },
+  { id = "VA-1", text = "Orchestrator runs just test, just lint, just integration and just style-independence and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []

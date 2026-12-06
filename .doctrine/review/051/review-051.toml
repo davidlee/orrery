@@ -268,7 +268,7 @@ detail = "design.md lines 824–848 and 870–878 assume the vendored generator 
 disposition = "fix-now"
 response = """
 Route added: demonstrate. Repair stands as verified (rev 49): the pinned nixpkgs wlr-protocols ships wlr-virtual-pointer-unstable-v1.xml; flake.nix adds it to WAYLAND_PROTOCOL_DIRS (last) and dev-tools; orrery.asd's test system generates the protocol; sec-verify has a clean-shell load test.
-Criterion the plan must carry: in a clean dev shell with the XDG fallbacks empty, the test system generates the virtual-pointer client from the flake-provided protocol, and a headless test sends a real motion and button through it that River delivers to the WM (an op_delta or a pointer binding press is observed). Compiling the generated bindings is not the bar.
+Criterion the plan must carry: in a clean dev shell with the XDG fallbacks empty, the test system generates the virtual-pointer client from the flake-provided protocol, and a headless test sends a real motion and a real button press through it that River delivers to the WM: the seat's pointer position is observed at the moved-to point, and a press over a window is observed as window_interaction for that window. Compiling the generated bindings is not the bar.
 Host phase needs: the flake.nix and orrery.asd changes in that phase or an earlier one, and it must precede every phase whose headless gesture tests rely on the virtual pointer.
 """
 route = "demonstrate"
@@ -303,6 +303,18 @@ route = "demonstrate"
 response = """
 Route added: demonstrate. Repair stands as verified (rev 49): the pinned nixpkgs wlr-protocols ships wlr-virtual-pointer-unstable-v1.xml; flake.nix adds it to WAYLAND_PROTOCOL_DIRS (last) and dev-tools; orrery.asd's test system generates the protocol; sec-verify has a clean-shell load test.
 Criterion the plan must carry: in a clean dev shell with the XDG fallbacks empty, the test system generates the virtual-pointer client from the flake-provided protocol, and a headless test sends a real motion and button through it that River delivers to the WM (an op_delta or a pointer binding press is observed). Compiling the generated bindings is not the bar.
+Host phase needs: the flake.nix and orrery.asd changes in that phase or an earlier one, and it must precede every phase whose headless gesture tests rely on the virtual pointer.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Planning: name the observations the demonstration can make before pointer bindings exist (pointer position for motion, window_interaction for a press over a window), replacing the op_delta or binding-press examples."
+disposition = "fix-now"
+route = "demonstrate"
+response = """
+Route added: demonstrate. Repair stands as verified (rev 49): the pinned nixpkgs wlr-protocols ships wlr-virtual-pointer-unstable-v1.xml; flake.nix adds it to WAYLAND_PROTOCOL_DIRS (last) and dev-tools; orrery.asd's test system generates the protocol; sec-verify has a clean-shell load test.
+Criterion the plan must carry: in a clean dev shell with the XDG fallbacks empty, the test system generates the virtual-pointer client from the flake-provided protocol, and a headless test sends a real motion and a real button press through it that River delivers to the WM: the seat's pointer position is observed at the moved-to point, and a press over a window is observed as window_interaction for that window. Compiling the generated bindings is not the bar.
 Host phase needs: the flake.nix and orrery.asd changes in that phase or an earlier one, and it must precede every phase whose headless gesture tests rely on the virtual pointer.
 """
 
