@@ -434,7 +434,7 @@ code of its own.
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |
 | `src/model/resize.lisp` | edge moves: `tree-move-edge`, climbing to the nearest ancestor with that edge, and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
-| `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-anchor`, `tree-move`, `plan-neighbour` |
+| `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-predecessor`, `tree-move`, `plan-neighbour` |
 | `src/model/mailbox.lisp` | the only state shared between threads |
 | `src/model/keys.lisp` | `parse-key` and the key type |
 | `src/model/keymap.lisp` | immutable keymaps |

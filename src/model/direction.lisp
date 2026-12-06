@@ -1,12 +1,12 @@
 (in-package #:orrery.model)
 
-;;;; Direction: the default and master-stack direction handlers, entry-anchor
+;;;; Direction: the default and master-stack direction handlers, entry-predecessor
 ;;;; and tree-move. See design § Rules and direction, § Directional move.
 ;;;;
 ;;;; A handler answers for its own container only, with child structs (EQ):
 ;;;; step and beside answer a container position or nil ("not in this
 ;;;; container"), entry always a container position. Handlers take the move's
-;;;; inputs as &rest/&key and pass them on unread to ENTRY-ANCHOR, the one
+;;;; inputs as &rest/&key and pass them on unread to ENTRY-PREDECESSOR, the one
 ;;;; reader of :history and :entry-policy. No handler tests whether a sibling
 ;;;; is a container: tree-move enters one when a step names it.
 
@@ -26,7 +26,7 @@ the far side, or nil at an end or for a nil DIRECTION."
   (let ((sibling (and direction (neighbour children child direction))))
     (and sibling (toward direction sibling))))
 
-(defun entry-anchor (children &key history (entry-policy :after-recent)
+(defun entry-predecessor (children &key history (entry-policy :after-recent)
                      &allow-other-keys)
   "The child of CHILDREN a newcomer lands after when it enters across an axis,
 or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
@@ -54,26 +54,26 @@ the rule's axis; nil across it, and on every side for a rule with no axis."
 (defun default-entry (container side &rest inputs &key &allow-other-keys)
   "The entry handler of a rule without its own: along the axis the near end,
 :first travelling :next and :last travelling :previous; across it, and for a
-rule with no axis, after the ENTRY-ANCHOR of INPUTS (:last when CONTAINER is
+rule with no axis, after the ENTRY-PREDECESSOR of INPUTS (:last when CONTAINER is
 empty)."
   (let ((children (container-children container)))
     (case (axis-step (rule-axis (container-rule container)) side)
       (:next :first)
       (:previous :last)
-      (t (let ((anchor (apply #'entry-anchor children inputs)))
-           (if anchor (list :after anchor) :last))))))
+      (t (let ((predecessor (apply #'entry-predecessor children inputs)))
+           (if predecessor (list :after predecessor) :last))))))
 
 ;;; master-stack
 
 (defun master-stack-step (container child side &rest inputs &key &allow-other-keys)
   "The step handler of master-stack: the master swaps :right with the stack's
-ENTRY-ANCHOR; a stack window swaps :left with the master and steps :top and
+ENTRY-PREDECESSOR; a stack window swaps :left with the master and steps :top and
 :bottom within the stack. Nil otherwise, and on every side for a lone child."
   (multiple-value-bind (master stack)
       (master-and-stack (container-children container))
     (cond ((null stack) nil)
           ((eq child master)
-           (and (eq side :right) (list :swap (apply #'entry-anchor stack inputs))))
+           (and (eq side :right) (list :swap (apply #'entry-predecessor stack inputs))))
           ((eq side :left) (list :swap master))
           (t (step-toward stack child (axis-step :vertical side))))))
 

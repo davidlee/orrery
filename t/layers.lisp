@@ -217,7 +217,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     rule-traits-axis rule-traits-transparent-p rule-traits-move-edge
     rule-traits-step rule-traits-beside rule-traits-entry
     rule-traits-reserve rule-axis axis-step
-    entry-anchor
+    entry-predecessor
     child-item child-weight container-rule container-children container-params
     placement-rect placement-visible-p plan-placement
     clamp-transfer trade-weight

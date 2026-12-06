@@ -56,7 +56,7 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
                                   ,@(loop for side in across
                                           collect `(:beside ,window ,side nil)))))))
 
-(test default-entry-lands-at-the-near-end-along-the-axis-and-by-anchor-across
+(test default-entry-lands-at-the-near-end-along-the-axis-and-by-the-entry-predecessor-across
   (loop for (rule before after . across) in *share-axes*
         do (is-answers `(,rule () a b c)
                        `((:entry nil ,after :first)
@@ -99,7 +99,7 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
      (is-answers `(,rule () a b c)
                  (loop for side in *sides* collect `(:beside b ,side nil))))))
 
-(test default-entry-of-a-rule-with-no-axis-is-after-the-anchor
+(test default-entry-of-a-rule-with-no-axis-is-after-the-entry-predecessor
   (call-with-no-axis-rules
    (lambda (rule)
      (is-answers `(,rule () a b c)
@@ -127,43 +127,43 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
               '((:step b :right (:after c)) (:step b :bottom nil)
                 (:entry nil :right :first) (:entry nil :bottom (:after a)))))
 
-;;; entry-anchor
+;;; entry-predecessor
 
-(defun anchor-form (form &rest inputs)
-  "The literal of the item of the child that ENTRY-ANCHOR picks among the
+(defun predecessor-form (form &rest inputs)
+  "The literal of the item of the child that ENTRY-PREDECESSOR picks among the
 children of the container FORM, given INPUTS."
-  (item-form (child-item (apply #'entry-anchor (container-children (tree-of form))
+  (item-form (child-item (apply #'entry-predecessor (container-children (tree-of form))
                                 inputs))))
 
-(test entry-anchor-after-recent-is-the-child-holding-the-most-recent-window
-  (is (eq 'c (anchor-form '(host () a b c) :history '(c a))))
-  (is (eq 'b (anchor-form '(host () a b c) :history '(x b c) :entry-policy :after-recent)))
+(test entry-predecessor-after-recent-is-the-child-holding-the-most-recent-window
+  (is (eq 'c (predecessor-form '(host () a b c) :history '(c a))))
+  (is (eq 'b (predecessor-form '(host () a b c) :history '(x b c) :entry-policy :after-recent)))
   ;; the first of the history that is in the container wins, however many follow
-  (is (eq 'a (anchor-form '(host () a b c) :history '(a b c)))))
+  (is (eq 'a (predecessor-form '(host () a b c) :history '(a b c)))))
 
-(test entry-anchor-after-recent-is-the-first-child-when-the-history-holds-none
-  (is (eq 'a (anchor-form '(host () a b c) :history '(x y))))
-  (is (eq 'a (anchor-form '(host () a b c) :history nil)))
-  (is (eq 'a (anchor-form '(host () a b c)))))
+(test entry-predecessor-after-recent-is-the-first-child-when-the-history-holds-none
+  (is (eq 'a (predecessor-form '(host () a b c) :history '(x y))))
+  (is (eq 'a (predecessor-form '(host () a b c) :history nil)))
+  (is (eq 'a (predecessor-form '(host () a b c)))))
 
-(test entry-anchor-after-recent-reads-through-a-container-child
+(test entry-predecessor-after-recent-reads-through-a-container-child
   (let* ((children (container-children (tree-of '(host () a (share-v () b c) d))))
-         (anchor (entry-anchor children :history '(c a))))
-    (is (eq (second children) anchor))))
+         (predecessor (entry-predecessor children :history '(c a))))
+    (is (eq (second children) predecessor))))
 
-(test entry-anchor-last-is-the-last-child
-  (is (eq 'c (anchor-form '(host () a b c) :entry-policy :last)))
-  (is (eq 'c (anchor-form '(host () a b c) :history '(a) :entry-policy :last))))
+(test entry-predecessor-last-is-the-last-child
+  (is (eq 'c (predecessor-form '(host () a b c) :entry-policy :last)))
+  (is (eq 'c (predecessor-form '(host () a b c) :history '(a) :entry-policy :last))))
 
-(test entry-anchor-ignores-inputs-it-does-not-know
-  (is (eq 'b (anchor-form '(host () a b c) :history '(b) :seat 1))))
+(test entry-predecessor-ignores-inputs-it-does-not-know
+  (is (eq 'b (predecessor-form '(host () a b c) :history '(b) :seat 1))))
 
 ;;; master-stack
 
 (test default-entry-of-an-empty-container-is-last-across-the-axis
   (is-answers '(share-h ()) '((:entry nil :top :last) (:entry nil :bottom :last))))
 
-(test master-stack-master-steps-right-by-swapping-with-the-entry-anchor-of-the-stack
+(test master-stack-master-steps-right-by-swapping-with-its-entry-predecessor
   (let ((form '(master-stack () m s1 s2 s3)))
     ;; no stack window in the history: the first of the stack
     (is-answers form '((:step m :right (:swap s1))))

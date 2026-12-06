@@ -75,7 +75,7 @@ caller-owned memory, and shared memory."))
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
-   #:entry-anchor #:tree-move #:plan-neighbour
+   #:entry-predecessor #:tree-move #:plan-neighbour
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
    #:border-box
@@ -305,7 +305,7 @@ mailbox and gate locks."))
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
    #:rule-axis #:axis-step
-   #:entry-anchor
+   #:entry-predecessor
    ;; styles
    #:*style* #:set-style #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused

@@ -19,7 +19,7 @@ shrink-* command moves one edge of the focused window by.")
   "Where a window that MOVE carries into a container across its axis lands
 among the container's children: :after-recent, after the child holding the
 invoking seat's most recently focused window (the first child when it focused
-none there), or :last, at the end. See ENTRY-ANCHOR.")
+none there), or :last, at the end. See ENTRY-PREDECESSOR.")
 
 (defun focused-window ()
   "The current seat's focused window in the current cell, or nil, as without a
