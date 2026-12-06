@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24ae5-397a-7f73-9365-b077f35b0788"
+recorded_at = "2026-12-06T10:27:46.170120535Z"
+kind = "friction"
+summary = "SL-011 C6: implementer ran in parallel with the test writer's red run"
+detail = "pi wrote bin/orrery while the Sonnet worker was running its red-first suite, so the red was confounded; recovered with a client-absent control. Run the code worker only after the test writer hands back. Also: the flake reads git-tracked files only, so a new file the flake packages needs git add before nix build."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
