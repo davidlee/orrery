@@ -275,6 +275,14 @@ Preflight:
 - PHASE-01 | t/headless.lisp: `gesture-arguments` gains a `(:sleep ms)` step and `wtype-command` is lifted out, so `gesture` and the held keyboard share one wtype command line | adjacent refactor, DRY | decided
 - PHASE-01 | F-5 negative controls ran in the loaded image (adapter / observer method redefined to a no-op), not a scratch copy | the redefinition is what the harness ran: each control went red for its own reason | decided
 - PHASE-01 | record-delta as a range e478071^..ed376c41 (EN-2 flake commit + code) — sweeps doctrine-only commits f206c4a, 66df9c6 (SL-011), 80230f8 (ISS-015), no foreign source; `--commit` alone left VT-3 (flake.nix) unattributable | decided
+- PHASE-02 | t/fixtures/pointer.lisp drops its evdev constants; pointer-press/pointer-release/drag take a button designator and read the code from `*buttons*` (`button-code-of`) | one table (carry from C1) | decided
+- PHASE-02 | EX-3's "two places" that rebuild a key with extra modifiers: only `keymap-with-cancel-keys` exists; it alone uses `designator-with-modifiers` | plan text stale, scope kept | decided
+- PHASE-02 | `designator-parts` (generic, internal) and `button-name` added in src/model/keys.lisp so `key-string` keeps one modifier loop; a model-level type dispatch for printing, not binding-object dispatch (EX-4 holds) | realisation choice, variance row for audit | decided
+- PHASE-02 | `button-name` prints a code outside `*buttons*` as ButtonN (not read back; documented) so print-object never errors | realisation choice | decided
+- PHASE-02 | `*press*` exported from orrery.wm beside `*seat*` (test hook; PHASE-06 drag commands read it) | design names the special, not its export | decided
+- PHASE-02 | orrery.asd: integration `bindings` now depends on `fixtures/pointer` (moved after `pointer-headless`) so t/bindings.lisp sees `with-held-modifiers` | EX-8 load order | decided
+- PHASE-02 | mode-local-button's final "press no longer fires" check cannot fail at root (empty root keymap); the destroy assertion is `seat-binding` NIL; the compositor-side witness is PHASE-03/EX-6 as planned | pi review F1, accepted | decided
+- PHASE-02 | record-delta: completion auto-recorded a span sweeping f898cbb, 6ac7d0a (SL-011 audit); narrowed with `--commit 6e8a4700 --force` | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -292,3 +300,16 @@ VA-2, host gate after the phase: `just test` 4392 / 0; `just lint` 0 warnings (f
 Workers: Sonnet ×2 (phase sheet + 23 ledger quotes; contract tests t/seat.lisp + t/pointer-headless.lisp). pi `implement` ×3 on one session (code: ceiling at 60 requests before writing the fixture, continued; refactor): about $0.09 in all. pi miss: spent its first run's budget exploring generated files before writing the fixture.
 
 Carry to PHASE-02+: bodies of `with-held-modifiers` must end inside `*hold-milliseconds*` (3000); gesture tests with several waypoints should bind it. A failing `is-eventually` inside a hold also reports "BODY outlived the hold".
+
+## PHASE-02 run (C2, 2026-12-06)
+
+Commit: code 6e8a4700 (`feat(SL-012): pointer buttons in keymaps`). Foreign commits f898cbb (SL-011 source fix: session/control, justfile) and 6ac7d0a landed before it; no file overlap.
+
+Red first (Sonnet tests, before code): `just test` 4414 checks, 18 fail, all new tests (undefined MAKE-BUTTON / BUTTON-P / DESIGNATOR-WITH-MODIFIERS, `invalid-key` "unknown keysym MouseLeft", `*press*` unbound); the Mouse9 control passed as intended. `just integration` 801, 2 fail (asd load order; "MouseMiddle" invalid-key).
+
+VA-1, host gate after the phase: `just test` 4465 / 0; `just lint` 0 warnings (first run); `just integration` 818 / 0 (798 + 20); `just style-independence` pass. `verify-vt 12`: PHASE-02 VT-1..VT-8 PASS.
+
+pi `judgement` review (10 findings): fixed F2 (`*press*` export), F4 (ButtonN documented), F7 (stale comments); accepted F1 (see Autonomy log), F5 (mirrors `bind-creates-binding-object`), F6 (`reconcile-bindings` over buttons is covered by the headless lifecycle test), F8 (logged variance), F9, F10 (fixture convenience); rejected F3 (the test spells the table on purpose: EX-1 is the contract).
+
+Workers: Sonnet ×2 (sheet + 36 ledger quotes, staleness not stale; contract tests). pi `implement` ×1 session (ceiling at 60 requests after the edits landed, one continuation to report) ≈ $0.09; pi `judgement` ≈ $0.05. pi miss: none in code; the parse-key docstring it wrote was garbled ("a keysym's name or its LNX alias"), fixed by the orchestrator.
+
