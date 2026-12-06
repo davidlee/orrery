@@ -68,11 +68,18 @@ IMP-004 (hot-plug) carry notes. IMP-052 is no longer partly fulfilled here.
 
 ## 2026-12-07: drafting; early review by Codex (informal, chat only)
 
-Run at revision 34, stage drafting. Sufficiency and governance are recorded.
-Sections materialised: Overview, State, The plan. Still to draft: the toggle
-and placement; focus and commands; stacking and render; zoom; membership,
+Run at revision 38, stage drafting. Sufficiency and governance are recorded.
+Sections materialised: Overview, State, The plan, Focus and commands, The
+toggle and placement. Still to draft: stacking and render; zoom; membership,
 context moves and the pointer; chrome (shadow); verification; code impact and
-governance.
+governance. The run orders sections by id, so Focus prints before Toggle.
+
+Codex's second pass (on revision 34) asked for two tightenings of § The plan,
+both made: the `(0 0 1 1)` = maximised claim is qualified for negative
+padding, and the no-area and failing-rule cases are specified (the merge is
+skipped; the plan is empty; floats hide with the tiles). Finding 5 (pending
+switch) is discharged in § Focus; finding 3's first-toggle case in § The
+toggle.
 
 Codex reviewed the 13 decisions and the first two sections. All five findings
 were checked against the code and accepted:
@@ -116,3 +123,12 @@ Choices made in drafting that the decisions did not fix:
 - The pure layer receives `((child . box) ...)` as data, not a `box-of`
   function; the plan records it and `plan-current-p` compares it.
 - `item-entries` is the step factored out of `evaluate` (DEC-189).
+- `evaluate-cell` reads `(floating-input cell)` itself; `plan-inputs` is
+  unchanged.
+- Tree-edit no-ops (DEC-188) are one guard, `focused-tile`, in the five
+  command helpers; no model function learns about floats.
+- The first box is lifted from the rule plan, so a zoomed tile lifts from its
+  tile rect. The toggle clears the seat's selection and a hint naming the
+  window.
+- `focus-other-layer` falls back to the other layer's first window in order
+  when none of its windows is in the history.

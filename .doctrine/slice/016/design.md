@@ -363,8 +363,14 @@ bar, padding 4, gap 8 and 3 px of reserved rings.
 
 The tile then goes through `item-entries`, whose leaf step insets it by the
 gap share and ring width, as for any tile: `(489 301 942 508)`. A float
-therefore has the same gap and rings as a tile, and the box `(0 0 1 1)` gives
-exactly the maximised placement.
+therefore has the same gap and rings as a tile.
+
+The box `(0 0 1 1)` gives exactly the maximised placement whenever the clamp
+leaves the tile where it is. That holds for any style whose padded area keeps
+the margin inside the usable area, which every non-negative padding does. A
+style may set negative padding, though, and push the padded area out past the
+usable area; the clamp then moves a full-size float back, and a maximised
+window, which is not clamped, stays out. The two differ only in that case.
 
 `scale-rect (fraction-rect onto)` maps a rect of fractions onto a rect:
 `x = onto.x + fraction.x × onto.width`, and likewise for the rest. It is
@@ -442,13 +448,35 @@ float's marks from the `child` in `plan-floating`.
 
 ### The stored plan and the rule plan
 
-`replan` stores the shown plan, built as
-`(show-zoom (show-floating (evaluate …) floating) …)`. `fresh-plan`, which
-directional focus reads, becomes `(show-floating (evaluate …) floating)`: the
-rule plan with floats and without zoom (DEC-137, DEC-181).
+`evaluate-cell` is where the merge happens. It already takes the cell and
+reads its tree; it now also reads `(floating-input cell)`:
 
-`plan-inputs` remains the only place the inputs are chosen. It gains the
-floating input as a fourth value.
+```lisp
+(evaluate-cell cell area history style)
+  ;; → (show-floating (evaluate tree area history style) (floating-input cell))
+```
+
+So `fresh-plan`, which directional focus reads, is the rule plan with floats
+and without zoom (DEC-137, DEC-181), and `replan` stores that plan through
+`show-zoom`. Neither caller changes shape, and `plan-inputs` stays as it is.
+
+### When there is no plan to merge into
+
+`evaluate-cell` answers the empty plan in two cases today, and keeps doing so:
+
+| Case | Today | With floats |
+|---|---|---|
+| No area (no output laid out) | the empty plan | the empty plan; the merge is skipped, since it needs an area and a style |
+| A rule or reserve signals | a warning, then the empty plan | the same; the merge is skipped |
+
+In both, no window has an entry, so render hides every window of the cell,
+floats included (DEC-094). A failing rule therefore hides the floats along
+with the tiles until the rule is fixed. That is deliberate: one failure, one
+visible state, one warning. The empty plan is current for no layout, so the
+next manage sequence evaluates again.
+
+A signal from `show-floating` itself (a floating entry with no box, which
+invariant 3 rules out) is caught by the same handler and treated the same way.
 
 ### Data flow
 
@@ -472,7 +500,10 @@ flowchart TB
 Pure, with plans and boxes as literals; each supplies its own style
 (STD-001):
 
-- a box `(0 0 1 1)` gives the placement a maximised window gets
+- a box `(0 0 1 1)` gives the placement a maximised window gets, under a
+  style with non-negative padding
+- under negative padding that pushes the padded area outside the usable area,
+  a full-size float is clamped and the maximised placement is not
 - a box inside the area gives the scaled, rounded, inset rect (the worked
   example above)
 - a box hanging off each of the four edges is moved so that `float-margin`
@@ -489,6 +520,320 @@ Pure, with plans and boxes as literals; each supplies its own style
   marks change, and true when neither has
 - `evaluate` gives the same plan as before for every existing fixture (the
   refactor to `item-entries` changes nothing)
+- through a cell: with no area, and with a rule that signals, the plan is
+  empty and has no entry for a float
 - the same box in a smaller area gives a proportionally smaller placement
   (criterion 4 across an output resize)
+
+<!-- doctrine:section sec-focus -->
+## Focus and commands
+
+### Layers
+
+A cell's windows fall into two layers: the tiles and the floats. A window's
+layer is which collection holds it. The *active layer* is the layer of the
+cell's focused window. It is never stored: move the focus and it follows.
+
+```lisp
+(plan-layer plan window)   ; pure → :floating when WINDOW is in PLAN-FLOATING, else :tiled
+```
+
+### One history
+
+A seat has one focus history. Everything this slice derives from focus reads
+the same view of it, `seat-focus-history`, which is also what the plan is
+evaluated with:
+
+- the active layer
+- stacking among floats (§ Stacking)
+- the tiled anchor for a window entering the tree (§ The toggle)
+- the target of `focus-other-layer`
+
+That view is the *effective* history: while the window switcher (`Super+Tab`)
+is previewing a candidate, the candidate counts as most recent, though the
+stored history has not changed yet. So a float being previewed is drawn on
+top and makes the floats the active layer, exactly as a tile being previewed
+is treated today.
+
+One consequence needs stating. A window adopted while a switch is pending is
+raised in the stored history, but the candidate stays in front of it. If the
+candidate is a float F and the new window is a tile T:
+
+| Then | Focus | Active layer |
+|---|---|---|
+| during the preview | F | floats |
+| the switch commits | F, with T next most recent | floats |
+| the switch is cancelled | T | tiles |
+
+T's position is chosen when it is adopted, from the effective history at that
+moment: after the most recent tile behind F.
+
+### Which commands respect the layer
+
+| Command | Behaviour |
+|---|---|
+| `focus-left/right/up/down` | nearest window in the focused window's layer |
+| `focus-next`, `focus-previous` | next in the layer's order, wrapping |
+| `focus-other-layer` (new, `Super+Shift+v`) | most recent window of the other layer |
+| `focus-last`, `switch-window` | unchanged: the cell's whole history, across layers |
+| `focus-window`, `raise-or-run`, click | unchanged: any member of the cell |
+| tree-edit commands | nothing, while a float has the focus |
+| `swap-last` | nothing, unless both windows are tiles (IMP-092) |
+| `cycle-root-rule` | unchanged: it names the root, not the focus |
+
+**Directional focus.** `plan-neighbour` keeps its geometry and gains one
+condition on a candidate: its layer is the starting window's layer. It still
+reads the rule plan, which now holds the floats. Floats may overlap each
+other; the existing rule copes, since it compares centres and takes the
+strictly-beyond candidates first, then the diagonal fallback.
+
+**Next and previous.** `focus-in-tree-order` becomes `focus-in-layer-order`.
+The sequence it walks is the tree's windows in tree order for a tile, and the
+floating list in stored order for a float. It must not walk floats in
+stacking order: focusing a float raises it, so "previous" in stacking order
+would bounce between the top two.
+
+**The other layer.** `focus-other-layer` focuses the first window of the
+seat's history in the cell whose layer differs from the focused window's. If
+the other layer has windows but none is in the history, it takes the first in
+that layer's order. If the other layer is empty, or nothing is focused, it
+does nothing.
+
+### Tree-edit commands on a float
+
+These commands edit the tree around the focused window or the seat's
+selection: move, grow, shrink, `swap-next`, `swap-previous`, promote, demote,
+group, split, rotate, mirror, equalise, `cycle-rule`, `select-parent`,
+`select-child`, and the two sibling-focus commands.
+
+With a float focused they do nothing, silently. They all reach the tree
+through five helpers in `src/commands/commands.lisp`: `edit-focused-window`,
+`edit-through-seat-selection`, `change-selection`, `focus-sibling` and
+`split`. Each of those now starts from one reader:
+
+```lisp
+(focused-tile)   ; → the focused window when it is a tile of the current cell, else nil
+```
+
+and does nothing without one. The rule is in one place, and no model function
+needs to learn about floats. A command added later through these helpers
+inherits it.
+
+Two commands change what they do, not whether they act:
+
+- `toggle-fullscreen` and `toggle-maximized` work on a float. They edit the
+  occurrence's marks wherever it lives (§ Zoom), so they do not use
+  `focused-tile`.
+- `split` on a float sets no hint, so a hint always names a tile.
+
+The move and grow keys are thereby left free for slice B to give them a
+meaning on a float: moving and resizing its box (CON-001).
+
+### Losing the focused window
+
+When the focused window closes or is detached, the focus falls to the next
+window of the cell's history, as today, whichever layer it is in.
+
+### Bindings
+
+Two defaults are added to the root keymap: `Super+v` for `toggle-floating`
+and `Super+Shift+v` for `focus-other-layer`. No test may depend on them;
+tests bind their own keys (STD-001).
+
+### Tests this section owes
+
+Pure:
+
+- `plan-neighbour` from a tile ignores a float lying between two tiles, and
+  from a float ignores the tiles beneath it
+- `plan-neighbour` among overlapping floats answers the nearest centre in the
+  direction asked
+- the layer order for a float is the floating list's stored order, whatever
+  the stacking order
+
+Through a headless session:
+
+- `focus-previous` pressed repeatedly among three floats visits all three
+- `focus-other-layer` goes to the most recent window of the other layer and
+  back; with the other layer empty it does nothing
+- `focus-last` from a float returns to the tile focused before it
+- each family of tree-edit command leaves the tree, the floating list and the
+  selection unchanged while a float has the focus: one test per helper
+- `cycle-root-rule` still changes the root's rule while a float has the focus
+- closing the focused float focuses the next window of the history
+- a window adopted while the switcher previews a float: committing leaves the
+  float focused; cancelling focuses the new tile
+
+<!-- doctrine:section sec-toggle -->
+## The toggle and placement
+
+### The toggle
+
+One command, `toggle-floating`, bound to `Super+v`, acts on the focused window
+of the current cell. It decides nothing itself; it calls a WM operation beside
+`place-in-context`:
+
+```lisp
+(toggle-floating wm seat window context)
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Tiled: adopt, attach
+  Tiled --> Floating: toggle (box set first if the window has none)
+  Floating --> Tiled: toggle (placed by policy, hint and anchor)
+  Tiled --> Tiled: toggle refused (no box, and no placement to lift)
+  Floating --> [*]: detach, close
+  Tiled --> [*]: detach, close
+```
+
+Both directions keep the window in the cell (REQ-016 criterion 1), keep its
+marks, and keep the focus on it. Because the focus stays on the window, the
+active layer follows it (see § Focus). Both clear the seat's selection, which
+then stands for the focused window itself: a selection names a level of the
+tree above the focus, and that level does not survive the window leaving or
+joining the tree.
+
+**Tiled to floating.**
+
+1. If the window has no box, make one (below). If none can be made, stop:
+   nothing changes.
+2. `float-window`: the `child` moves to the end of the floating list.
+3. If the cell's insertion hint names this window, clear it. A hint always
+   names a tile.
+
+**Floating to tiled.**
+
+1. Choose a tree position, as for a new window (below).
+2. `unfloat-window`: the entry leaves the list and the window enters the tree
+   at that position, at weight 1, with its marks.
+
+The box stays on the window. Floating it again reuses the box, with no new
+offset (criterion 4).
+
+### The first box
+
+A window floating for the first time is lifted in place: its box is its tile,
+moved a little down and right so that it visibly leaves the layout.
+
+```lisp
+(lifted-box placement-rect area style)   ; pure → a rect of fractions
+```
+
+| Step | Function | Example (same style as § The plan) |
+|---|---|---|
+| 1. The window's placement in the rule plan | `plan-placement` on `fresh-plan` | `(11 41 942 1028)` |
+| 2. Undo the leaf step's insets | `leaf-outset` (new) | `(4 34 956 1042)`, its tile |
+| 3. Move by the style's `float-offset` | — | `(20 50 956 1042)` |
+| 4. Express as a fraction of the padded area | `rect-fraction` (new, geometry) | `(2/239 8/521 1/2 1)` |
+
+- Step 1 reads the **rule plan**, not the shown plan. A maximised or
+  fullscreen window is lifted from its tile, not from its zoom rect; it stays
+  zoomed, since its marks travel with it.
+- `leaf-outset` is the inverse of the inset inside `leaf-placement`. Both read
+  the four inset amounts from one new function, `(leaf-insets style)`, so the
+  two cannot drift apart.
+- `rect-fraction (rect of)` is the inverse of `scale-rect`.
+- The box is stored as computed. A tile at the right or bottom edge overhangs
+  by the offset; the placement clamp (§ The plan) handles that like any other
+  overhang.
+
+Placing the new box reproduces the tile moved by the offset, to the pixel:
+the tile is an integer rect, the fractions are exact, and so the scale gives
+back integers that rounding leaves alone.
+
+**When no box can be made.** The window needs a visible placement with area in
+the rule plan. It has none when there is no output area, or when a rule has
+hidden it or given it no room. The toggle then does nothing. This cannot
+happen to a window the user can see and has focused; it matters for a call
+made through the control socket.
+
+`float-offset` is a new style value, `(dx dy)` in pixels, default `(16 16)`,
+with a row in `scripts/perturb-defaults.lisp` (STD-001).
+
+### Where a window enters the tree
+
+Three things put a window into a cell's tree: adoption of a new window,
+attaching an existing one, and unfloating. All three now ask one function for
+the position:
+
+```lisp
+(entry-position context cell seat)
+  ;; → a tree position: POLICY-POSITION of the context's policy, the cell's
+  ;;   tiled anchor for SEAT, and the cell's hint, which is taken.
+```
+
+Today `place-in-context` computes this inline and anchors on the seat's
+focus. Two things change.
+
+**The anchor is the most recent tile.**
+
+```lisp
+(recent-tile history tree)   ; pure → the first window of HISTORY in TREE, or nil
+```
+
+`history` is the seat's focus history in the cell, most recent first. While a
+tile has the focus, the anchor is that tile and nothing differs from today.
+While a float has the focus, the anchor is the tile focused before it. So:
+
+| Focus | `:after-focused` puts a new window | A split hint on tile T |
+|---|---|---|
+| a tile T | after T (as today) | applies (as today) |
+| a float, T focused before it | after T | applies |
+| a float, no tile ever focused | last | lapses |
+
+**The caller decides the rest.** `entry-position` only chooses a position.
+What surrounds it stays with each caller:
+
+| Caller | Before | After |
+|---|---|---|
+| `place-in-context` (adopt, attach) | refuses nothing; skips when the cell holds the window | `tree-insert`; focus or remember the window; `tidy-contexts` |
+| `toggle-floating`, floating to tiled | the window is a floating entry | `unfloat-window`; focus unchanged |
+
+A new or attached window always enters the tree, never the floating list.
+When it takes the focus, the active layer becomes the tiles.
+
+```mermaid
+sequenceDiagram
+  participant K as key Super+v
+  participant C as toggle-floating
+  participant P as fresh-plan
+  participant L as cell
+  K->>C: focused window W, a tile
+  C->>L: (floating-box cell W)?
+  alt no box yet
+    C->>P: W's placement in the rule plan
+    P-->>C: rect, or none
+    Note over C: none → stop
+    C->>L: (setf (floating-box cell W)) (lifted-box …)
+  end
+  C->>L: float-window W
+  Note over L: next manage sequence replans:<br/>W leaves the tiles, appears as a float
+```
+
+### Tests this section owes
+
+Pure:
+
+- `lifted-box` of a placement gives a box whose placement is that placement
+  moved by `float-offset`, to the pixel (the round trip), for an interior tile
+  and for a tile at the area's right and bottom edges before clamping
+- `leaf-outset` undoes the leaf step's inset for odd and even gaps
+- `recent-tile` answers the first history window that is in the tree, skips
+  floats, and answers nil for a history with no tile
+
+Through a headless session, each supplying its own keymap and style:
+
+- toggling a tiled window makes it a float in the same context, focused, with
+  its tile freed for the others; toggling again returns it to the tree
+- a window floated, tiled and floated again has the box it had the first time
+- a maximised tile that is floated is still maximised, and returns to a lifted
+  box when the zoom ends
+- unfloating with a tile focused earlier lands the window after that tile
+  under `:after-focused`, and beside it under a split hint
+- a window adopted while a float has the focus lands after the most recent
+  tile, enters the tree and takes the focus
+- unfloating into an empty tree makes the window the only tile
+- the toggle on a window with no visible placement changes nothing
+- floating the hint's target clears the hint
 
