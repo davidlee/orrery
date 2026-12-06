@@ -1,0 +1,35 @@
+schema = "doctrine.comparison-session"
+version = 3
+judgement = []
+
+[session]
+uid = "01a24968-219f-77f3-b389-923563a9cd31"
+date = "2026-12-06"
+
+[[tombstone]]
+uid = "01a24968-219f-77f3-b389-9249e8474b9b"
+seq = 0
+target = "01a24967-897e-7c11-a233-8281aa04d72b"
+date = "2026-12-06"
+note = "probe rows for the anchor-semantics experiment; superseded by the real estimate"
+
+[[tombstone]]
+uid = "01a24968-219f-77f3-b389-92504e30dc83"
+seq = 1
+target = "01a24967-91a8-7d11-8efb-fd4dff9bf807"
+date = "2026-12-06"
+note = "probe rows for the anchor-semantics experiment; superseded by the real estimate"
+
+[[tombstone]]
+uid = "01a24968-219f-77f3-b389-926aed1257fd"
+seq = 2
+target = "01a24967-91e7-78a3-80e2-2758e8362c2b"
+date = "2026-12-06"
+note = "probe rows for the anchor-semantics experiment; superseded by the real estimate"
+
+[[tombstone]]
+uid = "01a24968-219f-77f3-b389-927eae3edbec"
+seq = 3
+target = "01a24967-a1eb-7bf0-8cad-1af46f03c375"
+date = "2026-12-06"
+note = "probe rows for the anchor-semantics experiment; superseded by the real estimate"

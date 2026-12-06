@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24967-91a8-7d11-8efb-fd3a301b1052"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24967-91a8-7d11-8efb-fd4dff9bf807"
+seq = 0
+a = "IMP-045"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 0.5
+est_upper = 1.0
+rater = "human"
+note = "probe: define the check's shape and review the warning text"
+date = "2026-12-06"

@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e6e-7110-8c4b-8a860393aa77"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e6e-7110-8c4b-8a9a86334180"
+seq = 0
+a = "RSK-011"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "re-resolve the selection by container id after an edit; agent 1.5h + 3x human 0.3h"
+date = "2026-12-06"

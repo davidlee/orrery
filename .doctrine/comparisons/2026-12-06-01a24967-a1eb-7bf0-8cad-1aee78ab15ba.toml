@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24967-a1eb-7bf0-8cad-1aee78ab15ba"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24967-a1eb-7bf0-8cad-1af46f03c375"
+seq = 0
+a = "IMP-045"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 10.0
+rater = "human"
+note = "probe: later human row"
+date = "2026-12-06"

@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24967-91e7-78a3-80e2-2742b92301ae"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24967-91e7-78a3-80e2-2758e8362c2b"
+seq = 0
+a = "IMP-045"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 20.0
+est_upper = 30.0
+rater = "agent"
+note = "probe: alternative agent row"
+date = "2026-12-06"

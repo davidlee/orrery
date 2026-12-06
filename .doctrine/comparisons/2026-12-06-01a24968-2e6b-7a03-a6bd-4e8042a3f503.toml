@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e6b-7a03-a6bd-4e8042a3f503"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e6b-7a03-a6bd-4e91ae92525d"
+seq = 0
+a = "RSK-008"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 4.0
+rater = "agent"
+by = "pi"
+note = "close the gate when stop is sent, and route the fixture through end-session; agent 1.5h + 3x human 0.3h"
+date = "2026-12-06"

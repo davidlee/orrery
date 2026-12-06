@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e57-7ce0-bf0d-f0a0fa117d46"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e57-7ce0-bf0d-f0b1dc73141f"
+seq = 0
+a = "CHR-005"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 0.2
+est_upper = 1.0
+rater = "agent"
+by = "pi"
+note = "one docstring; agent 0.2h + 3x human 0.05h (read it, approve wording)"
+date = "2026-12-06"

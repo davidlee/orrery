@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e62-7a93-a403-82713a5f9d56"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e62-7a93-a403-828a73725fc3"
+seq = 0
+a = "CHR-015"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 0.5
+est_upper = 1.5
+rater = "agent"
+by = "pi"
+note = "commit-switch writer in seat.lisp; agent 0.5h + 3x human 0.1h"
+date = "2026-12-06"

@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e69-7c12-9c87-a866768a8941"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e69-7c12-9c87-a870c1da9da6"
+seq = 0
+a = "IMP-045"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+by = "pi"
+note = "one check shared by bind and defkeymap; agent 1h + 3x human 0.3h (warn vs error)"
+date = "2026-12-06"

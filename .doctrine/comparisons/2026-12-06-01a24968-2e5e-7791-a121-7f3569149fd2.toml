@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a24968-2e5e-7791-a121-7f3569149fd2"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a24968-2e5e-7791-a121-7f4b14c0aa1a"
+seq = 0
+a = "CHR-011"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 0.5
+est_upper = 2.0
+rater = "agent"
+by = "pi"
+note = "stale paths in ADR-002 and RSK-003; agent 0.3h + 3x human 0.1h, wider if an ADR edit needs a revision record"
+date = "2026-12-06"
