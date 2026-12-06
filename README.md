@@ -53,17 +53,32 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:spawn "foot")
 
 ;; Default keys (Super+...):
+;; The selected item is the outlined container, if one is outlined, else the
+;; focused window.
 ;;   arrow            focus the window on that side (focus-left ...)
-;;   Shift+arrow      move the focused window towards that side (move-left ...)
+;;   Shift+arrow      move the selected item towards that side (move-left ...);
+;;                    with no place on that side across the root's axis, the
+;;                    item goes beside the whole arrangement on that side: a
+;;                    new root holds the old root and the item
 ;;   s, then arrow    split-mode: the next new window goes on that side of the
 ;;                    focused one (split-left ...); one key, then it exits
 ;;   g, then arrow    group-mode: group the focused window with its neighbour
 ;;                    on that side (group-left ...); one key, then it exits
 ;;   r                resize-mode, until space: arrow (no Super) grows the
-;;                    focused window's edge (grow-left ...), Shift+arrow
+;;                    selected item's edge (grow-left ...), Shift+arrow
 ;;                    shrinks it (shrink-left ...), each by
 ;;                    orrery:*resize-step* of the container whose edge moves;
 ;;                    Super+arrow and Super+Shift+arrow still focus and move
+;;   o                shape-mode, until space: arrow, with or without Super,
+;;                    rotates the children of the selection's container
+;;                    (rotate-next: Right, Down; rotate-previous: Left, Up);
+;;                    in the mode, without Super
+;;                      m            mirror: the children in reverse order
+;;                      e            equalise: every child's weight 1
+;;                    and with Super, as at root
+;;                      i / Shift+i  select-parent / select-child
+;;                      . / ,        focus-next-sibling / focus-previous-sibling
+;;                    other keys do nothing
 ;;   b                toggle-bar: hide or show noctalia's bar; hidden, it
 ;;                    gives up its reserved space
 ;;   Next / Prior     (Page Down / Page Up) next-context / previous-context:
@@ -96,12 +111,19 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    Super+Escape
 ;;   n / p            focus-next / focus-previous: the next / previous window
 ;;                    in tree order, wrapping (reaches a hidden tab)
-;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the focused window
-;;                    with its next / previous sibling, without wrapping
+;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the selected item
+;;                    with its next / previous sibling; at the end of its
+;;                    container, it goes to the other end
+;;   . / ,            (Super+period / Super+comma) focus-next-sibling /
+;;                    focus-previous-sibling: step from the selected item to
+;;                    its next / previous sibling, wrapping; a container
+;;                    sibling is selected (outlined), with the focus on its
+;;                    most recent window
 ;;   (focus-last and exit-session stay commands, unbound: exit-session ends the
 ;;    whole Wayland session, so bind it behind a confirming chord if at all)
 ;;   Shift+q          close-window
-;;   Shift+Return     promote: the focused window to first place
+;;   Shift+Return     promote: the selected item to first place
+;;   Ctrl+Return      demote: the selected item to last place
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
 ;; them to a key, or from the REPL call
 ;; (orrery:call-in-wm #'orrery:close-window).
@@ -109,7 +131,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; Each directional family has a function taking a side (:left, :right, :top,
 ;; :bottom), for the REPL or a lambda binding:
 ;;   (orrery:focus side)        focus the window on that side
-;;   (orrery:move side)         move the focused window towards that side
+;;   (orrery:move side)         move the selected item towards that side
 ;;   (orrery:split side)        hint where the next new window goes; the next
 ;;     adopted window takes it, and it applies only if the hinted window still
 ;;     has the primary seat's focus then
@@ -575,7 +597,7 @@ code of its own.
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `demote`, `rotate-*`, `mirror`, `equalise`, `focus-next-sibling`/`-previous-sibling`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap and its modes |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 ## References

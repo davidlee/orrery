@@ -688,6 +688,25 @@ if there is one: back to where the user was."
   ("Super+Shift+Up" move-up)
   ("Super+Shift+Down" move-down))
 
+(defkeymap (shape-mode :exit :sticky)
+  ("space" leave-keymap)
+  ("Right" rotate-next)
+  ("Down" rotate-next)
+  ("Left" rotate-previous)
+  ("Up" rotate-previous)
+  ;; Super still held from the prefix
+  ("Super+Right" rotate-next)
+  ("Super+Down" rotate-next)
+  ("Super+Left" rotate-previous)
+  ("Super+Up" rotate-previous)
+  ("m" mirror)
+  ("e" equalise)
+  ;; a mode's keys are not looked up in the root keymap
+  ("Super+i" select-parent)
+  ("Super+Shift+i" select-child)
+  ("Super+period" focus-next-sibling)
+  ("Super+comma" focus-previous-sibling))
+
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
@@ -701,6 +720,7 @@ if there is one: back to where the user was."
   ("Super+s" split-mode)
   ("Super+g" group-mode)
   ("Super+r" resize-mode)
+  ("Super+o" shape-mode)
   ("Super+b" toggle-bar)
 
   ("Super+Next" next-context)
@@ -719,6 +739,8 @@ if there is one: back to where the user was."
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
+  ("Super+period" focus-next-sibling)
+  ("Super+comma" focus-previous-sibling)
   ("Super+Return" spawn-terminal)
   ("Super+Tab" switch-window)
   ("Super+n" focus-next)
@@ -730,6 +752,7 @@ if there is one: back to where the user was."
   ("Super+MouseRight" drag-resize)
   ("Super+Shift+q" close-window)
   ("Super+Shift+Return" promote)
+  ("Super+Ctrl+Return" demote)
   ("Super+Escape" *passthrough-keymap*)
 
   ("XF86AudioRaiseVolume" raise-volume)
