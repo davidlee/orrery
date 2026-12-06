@@ -86,6 +86,7 @@
         "${pkgs.wayland-scanner.out}/share/wayland"
         "${river pkgs}/share/river-protocols"
         "${pkgs.wayland-protocols}/share/wayland-protocols"
+        "${pkgs.wlr-protocols}/share/wlr-protocols"
       ];
     };
   in {
@@ -115,6 +116,7 @@
           ++ [
             pkgs.wayland-scanner.out
             pkgs.wayland-protocols
+            pkgs.wlr-protocols
             # A file, and buildEnv takes directories.
             (pkgs.linkFarm "orrery-fonts-conf" [
               {
