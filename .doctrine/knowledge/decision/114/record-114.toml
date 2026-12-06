@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 114
+slug = "keys-and-buttons-share-one-keymap-one-binding-table-and-one-reconcile-step"
+title = "Keys and buttons share one keymap, one binding table and one reconcile step"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Pointer bindings could get their own table and reconcile step, or join the key machinery."
+choice = "Keymaps hold keys and buttons alike. seat-bindings maps either to its river object; binding-operations diffs them unchanged (EQUALP never matches a key to a button). Only creating and destroying the river object dispatches on type: a key makes a river_xkb_binding_v1 via river_xkb_bindings_v1.get_xkb_binding, a button a river_pointer_binding_v1 via river_seat_v1.get_pointer_binding; both are enabled. river_pointer_binding_v1.pressed posts press-binding's thunk as xkb pressed does; released keeps the generated no-op (a drag ends on op_release)."
+alternatives = ["B: a separate seat-pointer-bindings table and reconcile step"]
+rationale = "DEC-006's single reconcile step holds; modes, one-shot keymaps and the press path apply to buttons with no new code."
+consequences = ["DEC-006's 'river binding objects' now includes river_pointer_binding_v1"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

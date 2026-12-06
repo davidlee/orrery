@@ -6,13 +6,20 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-06 · design/inquiring rev 14 · 66ef1d2416bd
 
 ### Produced
 
+DEC-113, DEC-114, DEC-115, DEC-116 (inq-1, inq-2, inq-6, inq-7); IMP-064;
+research/research.md.
+
 ### Learned
 
+River's WM protocol has no axis bindings (IMP-064 body cites river source).
+
 ### Open
+
+inq-3, inq-4, inq-5, inq-8 (see § Proposals pending the user).
 
 ## Design triage (2026-12-06, exploring)
 
@@ -63,3 +70,36 @@ Design run `dr-01a249a2-8a84-7092-943b-9683dd75d7f9`. The map:
 
 DEC-017 (amend), DEC-012 (button names), DEC-003 (key-or-button identity),
 DEC-006 (note), DEC-011 (defaults), PRD-001 §6 at reconcile.
+
+## Proposals pending the user (2026-12-06)
+
+Drafted for inq-3/4/5/8 and NOT yet accepted: the user interrupted before
+answering. Present them again; don't treat them as decided.
+
+- inq-3 drag session: a per-seat `drag` slot holding kind, cell, window,
+  start tree, start plan, start point, edges and the last-written tree.
+  Started by bindable commands `drag-resize` / `drag-swap`, which run in manage
+  (the mailbox drains first, ✓ wm.lisp:203). They read a new seat
+  pointer-position slot (fed by pointer_position), hit-test a fresh plan
+  (DEC-032), then send op_start_pointer. No window, or a drag already running:
+  nothing. op_delta (cumulative) posts; when the cell tree is still `eq` to
+  the last-written one, edit-tree := f(start tree, dx, dy); otherwise op_end and
+  drop the drag. op_release: finish (swap: hit-test the drop point), op_end,
+  clear. Alternative offered: model it as a keymap mode with :release exit
+  (fits poorly).
+- inq-4 resize: the start point's quadrant of the window picks one
+  horizontal and one vertical edge; fall back to the opposite edge when no
+  container has it; each edge follows the pointer. Convert pixels to a fraction:
+  a zero-delta `climb-answer :move-edge` on the start tree finds the owning
+  container, and the start plan's container-entry gives its rect (container
+  entries are valid within one plan only). Alternatives: no fallback; always
+  bottom-right.
+- inq-5 swap: `tree-swap-windows` (each takes the other's place and weight;
+  re-express sibling `tree-swap` on it). Drop on no window, a gap or itself:
+  nothing. Key twin `swap-last` (focused window with previous-window, focus
+  stays on the moved window). Key options asked: Super+Shift+Tab /
+  Super+Shift+grave / none. The marked-window variant waits for IDE-002.
+- inq-8 defaults: Super+MouseLeft drag-swap and Super+MouseRight drag-resize
+  (recommended), or the reverse; amend DEC-011; add a POL-002 perturbation row.
+- Verified: plan rects and pointer_position are both global logical coords
+  (wm-area includes the output's x/y; :position → river-node-v1-set-position).

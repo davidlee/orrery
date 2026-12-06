@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 115
+slug = "a-click-focuses-its-window-in-the-current-cell-and-always-sends-focus"
+title = "A click focuses its window in the current cell and always sends focus"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river_seat_v1.window_interaction reports a button, touch or tablet interaction with a window; river leaves focus to the WM (IMP-041). ISS-007: send-focus sends nothing when focus is unchanged, so a layer surface keeps the keyboard."
+choice = "The adapter posts work for the event's seat. When the window is in the current cell's tree, the work calls focus-window (history recorded, selection voided per DEC-104) and then forget-sent-focus, so send-focus sends focus_window even when the window already had focus. A window not in the current cell's tree changes nothing. shell_surface_interaction keeps its no-op."
+alternatives = ["B: as focus commands do: send only when focus changed"]
+rationale = "A click is explicit user intent, so it should take the keyboard back from a launcher. The key-command half of ISS-007 stays open."
+consequences = ["ISS-007 is fixed for clicks only"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

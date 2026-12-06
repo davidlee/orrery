@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 113
+slug = "a-pointer-button-is-written-like-a-key-with-mouse-names-first-and-linux-names-as-aliases"
+title = "A pointer button is written like a key, with mouse names first and Linux names as aliases"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-012 binds pointer buttons in keymaps. DEC-012 fixes one string syntax for keys."
+choice = "A button is a struct `button` (code, modifiers), a distinct type from `key`, so the two are never EQUALP. The last token of a designator is looked up first in a button table shaped like *modifiers*: (code . names), the first name printed. Names: MouseLeft/BTN_LEFT (272), MouseRight/BTN_RIGHT (273), MouseMiddle/BTN_MIDDLE (274), MouseBack/BTN_SIDE (275), MouseForward/BTN_EXTRA (276). Otherwise it is a keysym name as before. parse-key returns a key or a button; key-string prints either. Shift normalisation applies to keysyms only. Wheel names can join the table later (IMP-064)."
+alternatives = ["B: Linux names only (BTN_LEFT)", "C: numbered Mouse1..Mouse9 in X11 order"]
+rationale = "One designator syntax (DEC-012). Readable names in listings, Linux names accepted for completeness. The table mirrors *modifiers*, so no new mechanism."
+consequences = ["DEC-012 is amended: the last token may name a button", "DEC-003 is refined: a binding's identity is a key or a button"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

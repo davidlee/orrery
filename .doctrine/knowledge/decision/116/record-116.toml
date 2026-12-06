@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 116
+slug = "cursor-theme-comes-from-cursor-theme-is-sent-per-seat-when-it-changes-and-is-exported-to-spawned"
+title = "Cursor theme comes from *cursor-theme*, is sent per seat when it changes, and is exported to spawned programs"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river_seat_v1.set_xcursor_theme (since v2) sets the theme river renders, including during a pointer op. The XML suggests exporting XCURSOR_THEME and XCURSOR_SIZE to started programs."
+choice = "*cursor-theme* is (name . size) or NIL; NIL, the shipped default, sends nothing. A manage step sends set_xcursor_theme to each live seat whose last-sent value differs (a seat slot), as apply-xkb-state does for modifiers_watch. spawn adds XCURSOR_THEME and XCURSOR_SIZE to the environment it builds when the variable is set."
+alternatives = ["B: theme only, environment left to the session"]
+rationale = "Small, follows the existing last-sent pattern; programs launched by orrery match river's cursor."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"
