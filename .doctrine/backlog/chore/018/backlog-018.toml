@@ -1,0 +1,34 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 18
+slug = "dec-011-keymap-drift"
+title = "DEC-011 keeps Super+Next and Super+Prior as focus-next and focus-previous; SL-010 gave them to contexts"
+kind = "chore"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = ["area:governance", "scope:infra"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "DEC-011"
+
+[[relation]]
+label = "related"
+target = "DEC-030"
+
+[[relation]]
+label = "related"
+target = "SL-010"

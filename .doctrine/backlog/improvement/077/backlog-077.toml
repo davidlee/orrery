@@ -1,0 +1,43 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 77
+slug = "move-container-to-context"
+title = "Move a container, with every window in it, to another context"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = ["area:contexts", "area:tree", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-007"
+
+[[relation]]
+label = "related"
+target = "IMP-076"
+
+[[relation]]
+label = "related"
+target = "IMP-074"
+
+[[relation]]
+label = "related"
+target = "IDE-003"
+
+[[relation]]
+label = "related"
+target = "IMP-058"

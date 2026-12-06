@@ -1,0 +1,48 @@
+# IMP-076: Move and swap the raised selection
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Found in the navigation survey (2026-12-06). `select-parent` / `select-child`
+raise a selection and the selection outline is already drawn by chrome
+(`outlined-container`, DEC-081), but the only verbs that act on a selection
+are `set-rule` and `cycle-rule`. Every structural verb — `move-*`, `swap-next`,
+`swap-previous`, `promote` — takes the *focused window*. So the i3 idiom "focus
+parent, then move or swap the container" cannot be expressed: the user can
+select a pane and look at it, but cannot move it.
+
+Two halves, one design:
+
+1. **Move.** `move-*` names the container the selection stands for when one is
+   outlined, else the focused window. `tree-move` already accepts a container:
+   `tree-window` excludes only NIL and `:root`, and it starts from
+   `(rest (lineage tree item))`. The change is the resolver, not the edit — and
+   the resolver must **not** be DEC-073's `edit-through-selection`, whose
+   level-0 rule ("a selected window stands for the container holding it")
+   would silently turn `move-left` into "move the whole pane". `outlined-container`
+   is the right predicate: non-nil only at level 1 and above.
+2. **Swap with a sibling.** Free. `tree-swap` given a container goes through
+   `edit-holder`, so it swaps *that* container among its siblings, weights
+   kept (verified 2026-12-06).
+3. **Swap with a container elsewhere.** Not free, and the interesting half:
+   `plan-neighbour` (`src/model/neighbour.lisp`) is window-addressed, so a
+   directional container swap needs a container-level neighbour over the plan's
+   entries, plus a place-and-weight swap of two arbitrary items — which SL-012's
+   `tree-swap-windows` (DEC-124) would give if authored over `child-item`
+   rather than windows. **Action for SL-012 PHASE-07: make it
+   `tree-swap-items`** (SL-012 is `ready`, 0/9 phases; DEC-124's two-`replant`
+   construction is already item-agnostic).
+
+Extending the verbs rather than adding `move-selection-*` commands is
+deliberate: it needs no new root bindings (already 49) and the selection
+outline — already drawn — becomes the "this is what will move" affordance.
+
+Owning requirement: REQ-014. Criteria must be appended (append-only ids); the
+slice that takes this also needs a DEC for the fallback and the outline
+semantics.
+
+Related: IDE-007 (selection extension across neighbours), IDE-008 (directional
+*focus* at the selection's level), IDE-011 (selection-steered insertion),
+IMP-048 (insertion hint as a selection kind), IMP-058 (selection survives tree
+edits by id).
