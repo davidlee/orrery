@@ -253,3 +253,5 @@ Each Claude spawn logs its reason.
 ## Run progress
 
 (the seat appends one entry per charter)
+
+- **C1 · PHASE-01 · completed** (2026-12-06). Code 9948d249, doctrine 5e826cfa, observation 3293128b. Gate 4667 / 0, lint 0; verify-vt VT-1..3 PASS (run verify-vt *after* record-delta). Controls red: `tree-group` builds `(child window)` 3 fail; collapse via `reitem` 7 fail. Spawns: Sonnet ×1 (sheet, ledger staleness check — 9/9 fingerprints match — and contract tests). pi ≈ $0.13. `record-delta` from the workspace writes to the default workspace's ignored `.doctrine/state/slice/013/` (friction recorded; SL-013-only files, accepted by the seat). Carry: an unchanged edit returns its input `eq` only through `same-members-p` — relevant to `tree-swap-items` (PHASE-06); `tree-set-marks` has no guard against a container child (no caller does it).
