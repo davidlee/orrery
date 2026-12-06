@@ -24,7 +24,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/session/keymaps.lisp"
-intent = "design-target"
+intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
