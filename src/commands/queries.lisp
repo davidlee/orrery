@@ -28,8 +28,8 @@ in its cell."
 
 (defun window-item (window)
   "WINDOW as a plist for the WINDOWS query: its id, app id and raw title,
-whether the current seat focuses it, and the ids of the contexts holding it, in
-sequence order."
+whether the current seat focuses it, the ids of the contexts holding it, in
+sequence order, and its attributes."
   (list :id (window-id window)
         :app-id (window-app-id window)
         :title (window-title window)
@@ -38,14 +38,16 @@ sequence order."
                           (let ((holding (window-contexts *wm* window)))
                             (remove-if-not (lambda (context)
                                              (member context holding))
-                                           (context-sequence *wm*))))))
+                                           (context-sequence *wm*))))
+        :attributes (window-attributes window)))
 
 (defquery windows ()
   "Every adopted, open window, with its id, app id and raw title (null when it
-has none), whether the current seat focuses it, and the ids of the contexts
-holding it (empty for an orphan)."
+has none), whether the current seat focuses it, the ids of the contexts holding
+it (empty for an orphan), and its attributes: a JSON object of key to a string
+or an array of strings, {} when the window has none."
   (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
-           (contexts :ids))
+           (contexts :ids) (attributes :attributes))
   (:line title app-id id)                ; the designator last (DEC-178)
   (mapcar #'window-item
           (remove-if-not (lambda (window) (attachable-p *wm* window))

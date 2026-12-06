@@ -498,6 +498,8 @@ Any other parsed value (a position, a name) passes through unchanged."
   :parse #'parse-window-designator
   :resolve (id-resolver #'window-by-id "window"))
 
+(define-parameter-type attributes :parse #'parse-attributes)
+
 ;;; The context commands. A context argument is a designator: a context, a
 ;;; string (its name) or a positive integer (its place in the sequence). These
 ;;; decide nothing: they resolve a designator and call the WM's own operation,
@@ -663,6 +665,15 @@ if there is one: back to where the user was."
         (context (current-context)))
     (dolist (window (orphans *wm*))
       (attach-to-context *wm* seat window context))))
+
+(defcommand set-window-attributes ((window window) (attributes attributes))
+  "Merge ATTRIBUTES into WINDOW's record.
+ATTRIBUTES is JSON text: an object of key to a string, or to an array of
+strings. A key sets its value and a null value deletes the key. Keys are
+1-64 characters from A-Za-z0-9._-/; strings are 1-256 characters, arrays
+contain 1-16 strings. Each payload and resulting record has at most
+32 keys and 8192 UTF-8 bytes of compact serialized JSON."
+  (write-window-attributes window attributes))
 
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
   ("Super+Tab" switch-next)

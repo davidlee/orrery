@@ -216,6 +216,7 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p
+   #:window-attributes #:write-window-attributes
    ;; the client requests orrery honours, and the state they record
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
@@ -353,6 +354,7 @@ mailbox and gate locks."))
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans
+   #:set-window-attributes
    ;; the style
    #:set-style
    ;; test hooks: used only by the tests
@@ -467,4 +469,7 @@ reloaded across it.
 
 Start a fresh Lisp image once more after SL-009 lands: it adds a slot to the
 structs container, window and cell, so a running image cannot be reloaded
-across it."))
+across it.
+
+Start a fresh Lisp image once more after SL-015 lands: it adds a slot to the
+struct window, so a running image cannot be reloaded across it."))

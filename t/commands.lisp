@@ -1190,7 +1190,7 @@ return the requests the next SEND-FOCUS sends."
     (is (null (focus-sent wm)) "a close that left the focus sent focus")
     ;; entering the context it is already in
     (orrery.wm::enter-context wm (current-context wm))
-    (is (eq 'c (focus-name wm)))
+    (is (eq 'c (window-proxy (primary-focus wm))))
     (is (null (focus-sent wm)) "enter-context sent focus that had not changed")))
 
 ;;; swap-last: the focused window and the previous one trade places (SL-012)
@@ -1225,3 +1225,245 @@ HISTORY, most recent first; and the window then in focus."
 (test swap-last-does-nothing-without-a-focus-or-a-seat
   (is-command-noop '(share-h () a b) nil #'swap-last)
   (is-command-noop '(share-h () a b) :no-seat #'swap-last))
+
+;;; The record on the window (SL-015 PHASE-02): SET-WINDOW-ATTRIBUTES writes it
+;;; through the one funnel (VT-1), a merge that would exceed the record's bound is
+;;; refused with the record untouched (VT-2), and the record outlives the tree
+;;; edit and the context move its window goes through (VT-3).
+;;;
+;;; The byte figures the bounds are checked against are built and measured here
+;;; from plain strings and SB-EXT:STRING-TO-OCTETS, never with the predicate
+;;; under test.
+
+(defun attribute-wm ()
+  "A WM whose home context tiles the identified windows \"a1\" then \"b1\", the
+primary seat focused on \"a1\", and whose second context, \"web\", holds \"w1\"."
+  (destructuring-bind (a b w)
+      (mapcar (lambda (id) (identified-window id)) '("a1" "b1" "w1"))
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b)
+                            :focus (list a)
+                            :contexts (list (list :tree (list 'share-h nil w)
+                                                  :name "web")))))
+      (register-windows wm a b w))))
+
+(defun attribute-write (wm window text)
+  "The outcome of SET-WINDOW-ATTRIBUTES on WINDOW with TEXT, its payload, called
+as a request is: a payload from PARSE-ATTRIBUTES through PERFORM-COMMAND."
+  (perform-command wm #'set-window-attributes window (parse-attributes text)))
+
+(defun attribute-compact-json (pairs)
+  "PAIRS, an alist of key string to a value string or a list of strings that
+holds no character JSON escapes, as the compact JSON text of an object: built
+here from plain strings, so the bounds are compared with a figure the test owns."
+  (format nil "{~{~A~^,~}}"
+          (mapcar (lambda (pair)
+                    (format nil "\"~A\":~A" (car pair)
+                            (let ((value (cdr pair)))
+                              (if (stringp value)
+                                  (format nil "\"~A\"" value)
+                                  (format nil "[~{\"~A\"~^,~}]" value)))))
+                  pairs)))
+
+(defun attribute-json-bytes (text)
+  "TEXT as UTF-8 bytes: what the payload and record bounds count."
+  (length (sb-ext:string-to-octets text :external-format :utf-8)))
+
+(defun attribute-json-characters (text)
+  "TEXT's length in characters, to show where characters and bytes disagree."
+  (length text))
+
+(defun attribute-keyed-pairs (values)
+  "One pair for each of VALUES, a value string, under the three-character key
+k00, k01, … in order."
+  (loop for value in values
+        for n from 0
+        collect (cons (format nil "k~2,'0D" n) value)))
+
+;;; The write (VT-1)
+
+(test set-window-attributes-stores-the-merged-record
+  ;; rejects: a command that writes nothing, or one that stores the payload's
+  ;; text or its jzon object rather than its map
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (outcome (attribute-write wm window
+                                   "{\"role\":\"editor\",\"target\":[\"1\",\"2\"]}")))
+    (is (eq :done (first outcome)) "~S" outcome)
+    (is (null (third outcome)) "the write warned: ~S" (third outcome))
+    (is (equal '(("role" . "editor") ("target" "1" "2"))
+               (window-attributes window)))))
+
+(test a-second-set-window-attributes-keeps-the-first-key
+  ;; rejects: a write that replaces the record instead of merging into it
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1")))
+    (attribute-write wm window "{\"role\":\"editor\"}")
+    (let ((second (attribute-write wm window "{\"zone\":\"left\"}")))
+      (is (eq :done (first second)) "~S" second))
+    (is (equal '(("role" . "editor") ("zone" . "left"))
+               (window-attributes window)))))
+
+(test set-window-attributes-overwrites-the-key-it-names
+  ;; rejects: a merge that keeps the first value of a key, or leaves both
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1")))
+    (attribute-write wm window "{\"role\":\"editor\"}")
+    (attribute-write wm window "{\"role\":\"viewer\"}")
+    (is (equal '(("role" . "viewer")) (window-attributes window)))))
+
+(test set-window-attributes-creates-a-record-a-window-has-not
+  ;; rejects: a write that needs the record to exist first, or that stores on
+  ;; some other window
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1")))
+    (is (null (window-attributes window)))
+    (is (eq :done (first (attribute-write wm window "{\"role\":\"editor\"}"))))
+    (is (equal '(("role" . "editor")) (window-attributes window)))))
+
+(test an-empty-attribute-payload-is-a-done-noop
+  ;; rejects: refusing {} as a malformed payload, and storing a fresh copy where
+  ;; MERGE-ATTRIBUTES returns the record it was given
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1")))
+    (is (eq :done (first (attribute-write wm window "{\"role\":\"editor\"}"))))
+    (let ((before (window-attributes window)))
+      (let ((empty (attribute-write wm window "{}")))
+        (is (eq :done (first empty)) "~S" empty)
+        (is (equal before (window-attributes window)))
+        (is (eq before (window-attributes window))
+            "the no-op stored a copy, not the record the merge returned")))))
+
+(test set-window-attributes-answers-the-ordinary-done-with-no-data
+  ;; rejects: a reply that carries the merged record as data, or echoes the
+  ;; payload back, where a command's done carries none
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (table (table-add-entry (make-table) (shipped-entry "set-window-attributes")))
+         (call (make-call :entry (find-entry table "set-window-attributes")
+                          :arguments (list window
+                                           (parse-attributes "{\"role\":\"editor\"}"))))
+         (*wm* wm)
+         (outcome (perform-call call table))
+         (reply (com.inuoe.jzon:parse
+                 (encode-reply (outcome-reply call outcome)))))
+    (is (eq :done (first outcome)) "~S" outcome)
+    (is (not (nth-value 1 (gethash "err" reply))) "~S" reply)
+    (is (eq 'null (gethash "ok" reply)) "the reply carried data: ~S" reply)
+    (is (not (nth-value 1 (gethash "warnings" reply))) "~S" reply)
+    (is (equal '(("role" . "editor")) (window-attributes window)))))
+
+(defparameter *set-window-attributes-doc-anchors*
+  '("JSON text" "object of key to a string" "or to an array of"
+    "null value deletes the key" "A-Za-z0-9._-/" "1-256 characters"
+    "1-16 strings" "32 keys" "8192 UTF-8 bytes")
+  "The grammar the published SET-WINDOW-ATTRIBUTES docstring must carry: the
+client knows no types or flags, so COMMANDS is the only place a caller learns
+what to send. Each anchor stays inside one line of the docstring.")
+
+(test set-window-attributes-publishes-its-grammar
+  ;; rejects: a docstring that leaves the grammar in the design document, or
+  ;; that omits null deletion, the key charset, the value forms or the byte bound
+  (let ((doc (documentation 'set-window-attributes 'function)))
+    (is (stringp doc) "the command publishes no doc: ~S" doc)
+    (when (stringp doc)
+      (dolist (anchor *set-window-attributes-doc-anchors*)
+        (is (search anchor doc) "the doc does not say ~S: ~A" anchor doc)))))
+
+;;; The record's bound (VT-2): the refusal leaves the record whole, and the
+;;; figures asked for are measured here rather than by the predicate.
+
+(test a-33rd-attribute-key-is-refused-and-leaves-the-record-alone
+  ;; rejects: storing after REFUSE has warned and returned (the store must be on
+  ;; the branch that returns), and IS-REFUSED-UNCHANGED alone, which compares
+  ;; contexts only and cannot see the record
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (legal (attribute-compact-json
+                 (attribute-keyed-pairs (make-list 32 :initial-element "v")))))
+    (is (eq :done (first (attribute-write wm window legal))))
+    (let ((before (window-attributes window)))
+      (is (= 32 (length before)))
+      (let ((outcome (attribute-write wm window "{\"k32\":\"v\"}")))
+        (is (eq :refused (first outcome)) "~S" outcome)
+        (is (search "8192 UTF-8 bytes" (first (second outcome)))
+            "the refusal does not name the bound: ~S" (second outcome)))
+      (is (equal before (window-attributes window))
+          "the refused write stored ~S" (window-attributes window))
+      (is (not (assoc "k32" (window-attributes window) :test #'equal))))))
+
+(test a-record-of-exactly-8192-utf8-bytes-is-stored
+  ;; rejects: a byte bound off by one at 8,192, and a value bound that refuses a
+  ;; 256-character value
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (pairs (attribute-keyed-pairs
+                 (append (make-list 30 :initial-element
+                                    (make-string 256 :initial-element #\a))
+                         (list (make-string 200 :initial-element #\a)
+                               (make-string 23 :initial-element #\a)))))
+         (text (attribute-compact-json pairs)))
+    (is (= 32 (length pairs)))
+    (is (= 8192 (attribute-json-bytes text)))
+    (is (eq :done (first (attribute-write wm window text))))
+    (let ((record (window-attributes window)))
+      (is (= 32 (length record)))
+      (is (equal (make-string 23 :initial-element #\a)
+                 (cdr (assoc "k31" record :test #'equal)))))))
+
+(test a-merge-over-8192-utf8-bytes-within-32-keys-is-refused
+  ;; rejects: a bound counted in characters (4,385 characters are legal) and a
+  ;; bound that only counts keys (32 keys are legal): only the byte count
+  ;; refuses this merge
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (wide (make-string 128 :initial-element #\é))
+         (pairs (attribute-keyed-pairs (make-list 32 :initial-element wide)))
+         (first-text (attribute-compact-json (subseq pairs 0 16)))
+         (second-text (attribute-compact-json (subseq pairs 16)))
+         (merged-text (attribute-compact-json pairs)))
+    (is (= 4241 (attribute-json-bytes first-text)))
+    (is (= 4241 (attribute-json-bytes second-text)))
+    (is (<= (length pairs) 32))
+    (is (= 4385 (attribute-json-characters merged-text)))
+    (is (< (attribute-json-characters merged-text) 8192))
+    (is (= 8481 (attribute-json-bytes merged-text)))
+    (is (> (attribute-json-bytes merged-text) 8192))
+    (is (eq :done (first (attribute-write wm window first-text))))
+    (let ((before (window-attributes window)))
+      (is (= 16 (length before)))
+      (let ((second (attribute-write wm window second-text)))
+        (is (eq :refused (first second)) "~S" second)
+        (is (search "8192 UTF-8 bytes" (first (second second)))
+            "the refusal does not name the bound: ~S" (second second)))
+      (is (equal before (window-attributes window))
+          "the refused write stored ~S" (window-attributes window)))))
+
+;;; Where the record lives (VT-3): it is the window's, so a tree edit and a
+;;; context move leave the same object, the same id and the same record.
+
+(test a-record-survives-a-tree-edit-and-a-context-move
+  ;; rejects: a per-cell or per-layout copy of the record, which the edit and the
+  ;; move would leave behind, and a window replaced by an equal one
+  (let* ((wm (attribute-wm))
+         (window (window-by-id wm "a1"))
+         (id (window-id window)))
+    (is (eq :done (first (attribute-write wm window "{\"role\":\"editor\"}"))))
+    (let ((before (window-attributes window)))
+      (is (equal '(("role" . "editor")) before))
+      ;; a real tree edit: the home context's SHARE-H holds a1 and b1, and the
+      ;; focus stands on a1, so ROTATE-NEXT edits that container
+      (run-command wm #'rotate-next)
+      (is (equal (list "b1" "a1")
+                 (mapcar #'window-id
+                         (tree-windows (cell-tree (current-cell wm)))))
+          "fixture: rotate-next did not edit the home context")
+      (is (equal before (window-attributes window)) "the tree edit lost the record")
+      ;; a real context move: a1 leaves the home context for "web"
+      (run-command wm #'move-window window (find-context wm "web")
+                   (current-context wm))
+      (is (equal (list (find-context wm "web")) (window-contexts wm window))
+          "fixture: the move did not happen")
+      (let ((found (window-by-id wm id)))
+        (is (eq window found) "the move replaced the window object")
+        (is (eq id (window-id found)) "the move replaced the window's id")
+        (is (equal before (window-attributes found)) "the move lost the record")))))

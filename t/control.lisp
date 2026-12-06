@@ -885,6 +885,75 @@ read as false."
     (is (= 7 (length lines)))
     (is (equal (tab-joined "one two three" "foot" "@c") (fourth lines)))))
 
+;;; The record on the window, read through the shipped windows query (SL-015
+;;; PHASE-02, EX-6). The world is QUERY-WORLD, written through the production
+;;; command; the windows no write names keep no record.
+
+(defun attribute-query-world ()
+  "QUERY-WORLD with records written through SET-WINDOW-ATTRIBUTES: \"a\" holds a
+verbatim key and a two-element list, \"b\" a one-element list."
+  (let ((wm (query-world)))
+    (dolist (sent '(("a" . "{\"org.acme/Project\":[\"acme\",\"orrery\"],\"role\":\"editor\"}")
+                    ("b" . "{\"target\":[\"one\"]}")))
+      (run-command wm #'set-window-attributes
+                   (window-by-id wm (first sent))
+                   (parse-attributes (rest sent))))
+    wm))
+
+(test every-windows-item-carries-an-attributes-object
+  ;; rejects: null for a window with no record, and leaving the field out, so a
+  ;; caller would have to guard the type or discover the field by experiment
+  (let* ((wm (attribute-query-world))
+         (items (served-items wm "windows")))
+    (dolist (item items)
+      (let ((attributes (item-field item "attributes")))
+        (is (hash-table-p attributes)
+            "~A carries ~S, not an object" (item-field item "id") attributes)))
+    (is (zerop (hash-table-count (field-of items "e" "attributes"))))
+    (is (plusp (hash-table-count (field-of items "a" "attributes"))))))
+
+(test an-attribute-list-value-is-a-json-array-of-its-strings
+  ;; rejects: ENCODE-PLAIN-VALUE (a list becomes false), and a one-element list
+  ;; written as a bare string
+  (let* ((items (served-items (attribute-query-world) "windows"))
+         (one (gethash "target" (field-of items "b" "attributes")))
+         (many (gethash "org.acme/Project" (field-of items "a" "attributes"))))
+    (is (and (vectorp one) (not (stringp one))) "a one-element list became ~S" one)
+    (is (= 1 (length one)))
+    (is (equal "one" (aref one 0)))
+    (is (vectorp many) "a multi-element list became ~S" many)
+    (is (equal '("acme" "orrery") (array-list many)))))
+
+(test an-attribute-key-in-the-windows-item-round-trips-verbatim
+  ;; rejects: ENCODE-OBJECT, which snake-cases keys, so a caller's
+  ;; org.acme/Project would come back renamed
+  (let* ((items (served-items (attribute-query-world) "windows"))
+         (attributes (field-of items "a" "attributes")))
+    (is (= 2 (hash-table-count attributes)))
+    (is (equal "editor" (gethash "role" attributes)))
+    (is (equal '("acme" "orrery")
+               (array-list (gethash "org.acme/Project" attributes))))))
+
+(test the-windows-picker-line-is-the-same-with-or-without-a-record
+  ;; rejects: appending the record to the picker line, which a dmenu cannot
+  ;; align and the tab-separated line shape admits no nesting for
+  (let ((plain (served-items (query-world) "windows" :lines-p t))
+        (recorded (served-items (attribute-query-world) "windows" :lines-p t)))
+    (is (equal plain recorded))
+    (is (equal (tab-joined "Alpha" "alpha" "@a") (first recorded)))
+    (is (equal (tab-joined "one two three" "foot" "@c") (fourth recorded)))
+    (is (equal (tab-joined "" "term" "@e") (sixth recorded)))))
+
+(test the-windows-query-docstring-advertises-the-attributes-field
+  ;; rejects: a field whose shape is only in a design document; COMMANDS
+  ;; publishes each entry's doc, which is all a caller sees. The query's name is
+  ;; not exported, so it is named by the symbol the shipped table carries.
+  (let ((doc (documentation 'orrery.commands::windows 'function)))
+    (is (stringp doc) "the WINDOWS query publishes no doc: ~S" doc)
+    (when (stringp doc)
+      (is (search "attributes" doc)
+          "the WINDOWS doc does not name the field: ~A" doc))))
+
 ;;; id-resolver: the :resolve of the context and window types
 
 (defun resolver-call (value &key (lookup-table '(("k1" . :found))) (wm :the-wm))
