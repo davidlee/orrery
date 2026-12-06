@@ -215,3 +215,4 @@ logs its reason.
 ## Run progress
 
 (the seat appends one entry per charter)
+- **Preflight (2026-12-07).** `@` rebased onto `main` (SL-013 merged), user-authorised. Premise sweep committed (84f50d5b): ledger now C-01..C-225, 31 proofs; new EX: PHASE-01/EX-7, PHASE-02/EX-10. Baseline: test 5413/0, lint 0, integration 874/0, style pass, perturb 16/16. Jail: test 5413/0; lint Lisp half only. Slice started. Details: notes § Implementation run.
