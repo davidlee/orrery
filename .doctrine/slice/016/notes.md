@@ -6,14 +6,14 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 38) · 2a91e670
+fresh-as-of: 2026-12-07 · design/drafting (run revision 42)
 
 ### Produced
 
 - DEC-180..DEC-192 (accepted); REV-018 (done; REQ-016 criterion 4)
 - IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
 - design.md sections: Overview, State, The plan, Focus and commands, The
-  toggle and placement
+  toggle and placement, Stacking and render, Zoom
 
 ### Learned
 
@@ -21,9 +21,12 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 38) · 2a91e670
 
 ### Open
 
-- Sections still to draft; three carry accepted review findings not yet
-  written: finding 1's zoom half (§ Zoom), finding 2 (§ The pointer),
-  finding 4 (§ Membership). See "drafting; early review by Codex" below.
+- Sections still to draft: membership, context moves and the pointer; the
+  shadow; verification; code impact and governance. Two carry accepted review
+  findings not yet written: finding 2 (§ The pointer), finding 4
+  (§ Membership). See "drafting; early review by Codex" below.
+- IMP-090 needs a note at harvest: `focus-other-layer` joins the focus
+  commands it lists.
 - The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
   later ones and by the review, and are not edited; the design states the
   refined form. Reconcile decides whether to amend the records.
@@ -139,10 +142,46 @@ Choices made in drafting that the decisions did not fix:
 - `item-entries` is the step factored out of `evaluate` (DEC-189).
 - `evaluate-cell` reads `(floating-input cell)` itself; `plan-inputs` is
   unchanged.
-- Tree-edit no-ops (DEC-188) are one guard, `focused-tile`, in the five
-  command helpers; no model function learns about floats.
+- Tree-edit no-ops (DEC-188) are one test, `float-focused-p`, in the five
+  command helpers; no model function learns about floats. (It was
+  `focused-tile` until Codex's third pass; see below.)
 - The first box is lifted from the rule plan, so a zoomed tile lifts from its
   tile rect. The toggle clears the seat's selection and a hint naming the
   window.
 - `focus-other-layer` falls back to the other layer's first window in order
   when none of its windows is in the history.
+
+## 2026-12-07: Codex's third pass; Stacking and Zoom drafted
+
+Run at revision 42. Codex's third pass (on revision 38) raised three points.
+Each was checked against the code and accepted:
+
+1. **Root edits without a focus.** A `focused-tile` guard would have stopped
+   `cycle-rule`, `set-rule` and shaping from editing the root with no focus or
+   no seat, which `t/commands.lisp` pins (`cycle-rule-without-focus-acts-on-
+   the-root`, `shaping-without-a-focus-or-a-seat-reaches-the-root`). The guard
+   is now `float-focused-p`: skip only when a float has the focus.
+2. **No box from an empty padded area.** `valid-placements-p` checks only that
+   rects are sendable, so a custom rule can place a visible tile while padding
+   leaves the area no width, and `rect-fraction` would divide by zero.
+   `lifted-box` now takes the placement and answers nil then. The claim that a
+   focused, visible window always has a tile with area was false for a zoomed
+   window; § The toggle now says the toggle does nothing in that case.
+3. **Focus commands during a preview.** `focus-other-layer` uses `take-focus`
+   like the directional and next/previous commands and does not cancel a
+   pending switch; IMP-090 already holds that question for the family.
+   `focus-sibling` tests for a float before discarding the switch.
+
+Choices made in drafting § Stacking and § Zoom:
+
+- The stack is one pure list, `raise-operations`, in `src/model/chrome.lisp`.
+  `render-operations` loses `(:top focused)` and `raise-screen-chrome` is
+  replaced by a one-key applier. DEC-182 asked only that the chrome raise be
+  split in two.
+- `active-occurrence` has a third rule DEC-186 did not state: with no history
+  and an empty tree, the topmost float.
+- One WM function, `edit-marks (cell window function)`, replaces the three
+  inline `edit-tree` + `tree-set-marks` sites (`toggle-zoom`,
+  `client-requests`, `move-to-context`).
+- Finding 1's zoom half is discharged: § Zoom reads `plan-tree` and
+  `padded-area`, and owes the one-window walk as a test.

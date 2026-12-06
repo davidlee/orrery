@@ -599,6 +599,15 @@ the other layer has windows but none is in the history, it takes the first in
 that layer's order. If the other layer is empty, or nothing is focused, it
 does nothing.
 
+It sets the focus with `take-focus`, as the directional and next/previous
+commands do, and like them it leaves a pending switch alone. Called through
+the control socket during a preview, it therefore raises its target in the
+stored history while the previewed window stays the effective focus:
+committing keeps the previewed window focused with the target next;
+cancelling focuses the target. Whether these commands should discard the
+switch first is IMP-090, which settles it for the whole family;
+`focus-other-layer` joins that family and takes no rule of its own.
+
 ### Tree-edit commands on a float
 
 These commands edit the tree around the focused window or the seat's
@@ -609,21 +618,29 @@ group, split, rotate, mirror, equalise, `cycle-rule`, `select-parent`,
 With a float focused they do nothing, silently. They all reach the tree
 through five helpers in `src/commands/commands.lisp`: `edit-focused-window`,
 `edit-through-seat-selection`, `change-selection`, `focus-sibling` and
-`split`. Each of those now starts from one reader:
+`split`. Each of those now starts with one test:
 
 ```lisp
-(focused-tile)   ; → the focused window when it is a tile of the current cell, else nil
+(float-focused-p)   ; → true when the current seat's focus in the current cell is a floating entry
 ```
 
-and does nothing without one. The rule is in one place, and no model function
-needs to learn about floats. A command added later through these helpers
-inherits it.
+and does nothing when it holds. The rule is in one place, and no model
+function needs to learn about floats. A command added later through these
+helpers inherits it.
+
+The test is "a float has the focus", not "a tile has the focus". Without a
+focus, or without a seat, each helper behaves as it does today: `cycle-rule`,
+`set-rule` and the shaping commands still edit the root.
+
+The focus it reads is the effective one, so a float the switcher is
+previewing counts. `focus-sibling` makes the test before it discards a
+pending switch: doing nothing also leaves the preview alone.
 
 Two commands change what they do, not whether they act:
 
 - `toggle-fullscreen` and `toggle-maximized` work on a float. They edit the
-  occurrence's marks wherever it lives (§ Zoom), so they do not use
-  `focused-tile`.
+  occurrence's marks wherever it lives (§ Zoom), so they do not make the
+  test.
 - `split` on a float sets no hint, so a hint always names a tile.
 
 The move and grow keys are thereby left free for slice B to give them a
@@ -660,6 +677,13 @@ Through a headless session:
 - each family of tree-edit command leaves the tree, the floating list and the
   selection unchanged while a float has the focus: one test per helper
 - `cycle-root-rule` still changes the root's rule while a float has the focus
+- with no focus, and with no seat, `cycle-rule`, `set-rule` and `rotate-next`
+  still edit the root (the existing tests, unchanged)
+- `focus-next-sibling` called while the switcher previews a float leaves the
+  switch pending
+- `focus-other-layer` called while the switcher previews a float leaves the
+  preview in place; committing keeps the float focused with the tile next,
+  cancelling focuses the tile
 - closing the focused float focuses the next window of the history
 - a window adopted while the switcher previews a float: committing leaves the
   float focused; cancelling focuses the new tile
@@ -717,7 +741,7 @@ A window floating for the first time is lifted in place: its box is its tile,
 moved a little down and right so that it visibly leaves the layout.
 
 ```lisp
-(lifted-box placement-rect area style)   ; pure → a rect of fractions
+(lifted-box placement area style)   ; pure → a rect of fractions, or nil when no box can be made
 ```
 
 | Step | Function | Example (same style as § The plan) |
@@ -742,11 +766,20 @@ Placing the new box reproduces the tile moved by the offset, to the pixel:
 the tile is an integer rect, the fractions are exact, and so the scale gives
 back integers that rounding leaves alone.
 
-**When no box can be made.** The window needs a visible placement with area in
-the rule plan. It has none when there is no output area, or when a rule has
-hidden it or given it no room. The toggle then does nothing. This cannot
-happen to a window the user can see and has focused; it matters for a call
-made through the control socket.
+**When no box can be made.** `lifted-box` answers nil, and the toggle does
+nothing, in two cases:
+
+- The window has no visible placement with area in the rule plan: there is no
+  output area, or a rule has hidden the window or given it no room.
+- The padded area has no width or no height. A custom rule can still place a
+  window visibly then, because a rule's rects are checked only for being
+  sendable, and step 4 would divide by zero.
+
+A window the user sees and has focused can be in the first case: a fullscreen
+or maximised window is drawn from its zoom rect, whatever its tile. When its
+tile has no room, the toggle does nothing, and the window stays zoomed and
+tiled. The rule stays single (a first box is lifted from a tile with area) at
+the cost of a key that does nothing in a layout with no room for the window.
 
 `float-offset` is a new style value, `(dx dy)` in pixels, default `(16 16)`,
 with a row in `scripts/perturb-defaults.lisp` (STD-001).
@@ -804,7 +837,7 @@ sequenceDiagram
   alt no box yet
     C->>P: W's placement in the rule plan
     P-->>C: rect, or none
-    Note over C: none → stop
+    Note over C: no box can be made → stop
     C->>L: (setf (floating-box cell W)) (lifted-box …)
   end
   C->>L: float-window W
@@ -818,6 +851,9 @@ Pure:
 - `lifted-box` of a placement gives a box whose placement is that placement
   moved by `float-offset`, to the pixel (the round trip), for an interior tile
   and for a tile at the area's right and bottom edges before clamping
+- `lifted-box` answers nil for a hidden placement, for a placement without
+  area, and for a padded area of zero width or height that still holds a
+  visible placement
 - `leaf-outset` undoes the leaf step's inset for odd and even gaps
 - `recent-tile` answers the first history window that is in the tree, skips
   floats, and answers nil for a history with no tile
@@ -835,5 +871,283 @@ Through a headless session, each supplying its own keymap and style:
   tile, enters the tree and takes the focus
 - unfloating into an empty tree makes the window the only tile
 - the toggle on a window with no visible placement changes nothing
+- the toggle on a fullscreen window whose tile has no room changes nothing:
+  the window stays fullscreen and tiled
 - floating the hint's target clears the hint
+
+<!-- doctrine:section sec-stacking -->
+## Stacking and render
+
+### Current and target
+
+River keeps a stack of nodes and offers `place_top`. orrery replays the top
+of that stack on every render. Today the order is decided in two places:
+`render-operations` ends with `(:top focused)`, and `raise-screen-chrome`
+then raises every screen-origin chrome surface.
+
+The target stack, bottom to top:
+
+| Layer | Today | Target |
+|---|---|---|
+| 1. Tiles | as river has them | unchanged |
+| 2. The focused window | raised when visible | raised only when it is a visible tile |
+| 3. Tab bars | raised | unchanged |
+| 4. Floats | — | each visible float raised, least recently focused first |
+| 5. Selection outline, swap outlines | raised | raised last, above the floats |
+
+A window's rings are decorations attached to it, and so is its shadow
+(§ The shadow). They move in the stack with their window and need nothing
+here.
+
+Layer 2 does not apply while a float has the focus. The tiles then keep the
+order the last render gave them: river's stack persists, so the tile raised
+last stays above the other tiles.
+
+### No stored order
+
+The order within layer 4 is the order of the float entries in the plan, which
+`show-floating` sorts by focus recency (§ The plan). Focusing a float moves
+it to the front of the history, the next plan lists it last, and the next
+render raises it last. Nothing stores a stacking order, and no command
+raises or lowers a window.
+
+The history is the primary seat's, as for everything else the plan is
+evaluated from (`plan-inputs`). A float never focused in the cell lies below
+every focused one.
+
+### One list decides the stack
+
+The whole order becomes one pure function, in `src/model/chrome.lisp`, where
+chrome keys are already read:
+
+```lisp
+(raise-operations plan desired focused)
+  ;; PLAN: the shown plan. DESIRED: the desired chrome items. FOCUSED: the
+  ;; focused window or nil.
+  ;; → operations, bottom to top:
+  ;;   (:top FOCUSED)        when FOCUSED is a visible tile of PLAN
+  ;;   (:raise-chrome key)   per tab bar of DESIRED, in DESIRED's order
+  ;;   (:top window)         per visible float of PLAN, in plan order
+  ;;   (:raise-chrome key)   per selection and swap outline strip of DESIRED
+```
+
+An example, for tiles A and B in a tabbed container with bar 7, floats C
+(older) and D (focused), and the root outlined:
+
+```lisp
+((:raise-chrome (:bar 7))
+ (:top C)
+ (:top D)
+ (:raise-chrome (:selection :top)) … (:raise-chrome (:selection :right)))
+```
+
+Three things change around it:
+
+- `render-operations` loses its final `(:top focused)`. It answers show,
+  position and hide, and nothing about order.
+- `raise-screen-chrome` goes. In its place `raise-chrome (wm key)` raises the
+  live surface of one key and skips a key with none, as the old loop did.
+- `render` sends the list after `apply-chrome`: `send-operation` takes `:top`
+  as it does now, and `raise-chrome` takes `:raise-chrome`.
+
+```mermaid
+sequenceDiagram
+  participant R as render
+  participant P as pure layer
+  participant V as river
+  R->>P: render-operations (shown plan)
+  P-->>R: show, position, hide
+  R->>V: window requests
+  R->>P: chrome-operations (live, desired)
+  P-->>R: create, move, draw, destroy
+  R->>V: chrome requests
+  R->>P: raise-operations (plan, desired, focused)
+  P-->>R: tile, bars, floats, outlines
+  R->>V: place_top, in that order
+```
+
+The applier decides nothing (ADR-003), and the stack is tested as data.
+
+A render sends one `place_top` per visible float. That is the same cost per
+float that a tab bar has today.
+
+### Showing a float
+
+A float's entry is a window entry like any other, so the existing operations
+serve it unchanged:
+
+- `arrange-operations` proposes its placement's size.
+- `window-render-operations` shows it and positions it, aligning a client
+  smaller than its placement as it does in a tile.
+- A float whose placement has no area is hidden by the leaf step, and render
+  hides it.
+
+A float hanging over the left or top edge has a negative position, which
+`set_position` accepts. Render does not clip: an overhanging float is drawn
+where its placement says. orrery lays out one output, so what river does
+with the part beyond that output's edge is not decided here.
+
+### Under a zoom
+
+`show-zoom` hides every entry but the zoom window's, and every container
+entry (§ Zoom). The stack then has one visible window and no bars, and
+`raise-operations` answers at most that window (when it is a tile) or that
+float, and the outlines.
+
+### Tests this section owes
+
+Pure, on plans and chrome items written as literals:
+
+- with a tile focused: the tile, then the bars, then the floats in plan
+  order, then the outlines
+- with a float focused: no tile is raised, and the focused float is the last
+  window raised
+- a hidden float, and a hidden focused tile, are not raised
+- swap outlines are raised after the floats
+- with no floats and a tile focused, the list is today's order: the tile, the
+  bars, the outlines
+- `render-operations` answers no `:top`
+
+Through a headless session, each supplying its own keymap and style:
+
+- of two overlapping floats, focusing the lower one makes it the last window
+  raised in the next render
+- a new tile adopted while floats exist is raised before the bars, and the
+  floats after them
+- `focus-last` between a float and a tile leaves the float above the tile
+
+<!-- doctrine:section sec-zoom -->
+## Zoom
+
+Fullscreen and maximised work on a float as they do on a tile. This section
+says which window's zoom a plan shows, where the rects come from once the
+tree may be empty, and how the marks are written.
+
+### Current and target
+
+| | Today | Target |
+|---|---|---|
+| The zoom window | the root's active leaf | the cell's active occurrence, a tile or a float |
+| Its marks | on its tree `child` | on its `child`, in the tree or the floating list |
+| The maximised rect | the root container entry's rect | `(padded-area area style)` |
+| A plan of an empty tree | never shows a zoom | shows the zoom of its active float |
+| The other entries | hidden, containers too | the same, floats included |
+
+### The active occurrence
+
+```lisp
+(active-occurrence plan)
+  ;; → the child whose zoom PLAN shows, or nil for a plan with no window:
+  ;;   1. of the first window of PLAN-HISTORY that has an entry in PLAN;
+  ;;   2. else the tree's active leaf, as today;
+  ;;   3. else the last floating entry in plan order, the topmost float.
+```
+
+The `child` is looked up in `plan-tree`, then among the entries of
+`plan-floating`. Both are on the plan, so `show-zoom` reads no container
+entry and works on a plan of an empty tree.
+
+For a cell with no floats this is the window today's walk finds: the active
+leaf is the tree's most recently focused window. Rule 3 gives a cell with
+floats and no history the same treatment rule 2 gives a cell with tiles and
+no history.
+
+Only the active occurrence shows a zoom. So with a maximised tile T and a
+float F:
+
+| Focus | The plan shows |
+|---|---|
+| T | T maximised; F and the other tiles hidden |
+| F, not zoomed | no zoom: T in its tile, F above it |
+| F, maximised | F maximised; every tile hidden |
+
+T's mark stays on while F has the focus, and T is maximised again when the
+focus returns. That is how a marked tile already behaves when another tile
+takes the focus.
+
+### The rects
+
+```lisp
+(zoom-placement zoom padded-rect output-rect style)
+```
+
+- **Fullscreen:** the whole output rect, as today.
+- **Maximised:** the padded area through the leaf step. `show-zoom` passes
+  `(padded-area (plan-area plan) (plan-style plan))`. The root entry's rect
+  is that rect rounded, and the leaf step rounds its input, so a tile's
+  maximised placement is the pixels it is today.
+
+Neither rect is clamped, and neither reads the box. A zoomed float keeps its
+box and returns to it when the zoom ends.
+
+A zoomed float has the rings the existing rule gives a zoomed tile: none
+when fullscreen. It has no shadow (§ The shadow).
+
+### Writing the marks
+
+Three places write an occurrence's marks today, each with its own
+`edit-tree` and `tree-set-marks`: `toggle-zoom`, `client-requests` and
+`move-to-context`. They become callers of one WM function:
+
+```lisp
+(edit-marks cell window function)
+  ;; Replace the marks of WINDOW's occurrence in CELL by (funcall FUNCTION
+  ;; marks), in whichever collection holds it. Nothing when CELL does not
+  ;; hold WINDOW.
+```
+
+It decides through `with-occurrence-marks` (§ State) and writes through
+`edit-tree` or `edit-floating`, whichever collection changed.
+
+- `toggle-fullscreen` and `toggle-maximized` read the focused window and call
+  `edit-marks` with the existing `toggled-marks` table. They do not make the
+  `float-focused-p` test (§ Focus), since they edit no tree structure.
+- `client-requests` clears the zoom's mark on every occurrence of the window,
+  floating ones included (DEC-157).
+
+What the client is told does not change. `zoom-operations` walks the plan's
+window entries, which now include the floats, and a float's client stays
+tiled on all four sides (DEC-191).
+
+### One window, floated and zoomed
+
+The case that needs the plan's `tree` slot and `padded-area`: a cell whose
+only window floats.
+
+| Step | Tree | Floating list | The shown plan |
+|---|---|---|---|
+| 1. one tile W | `(W)` | empty | W in the whole padded area |
+| 2. `toggle-floating` | empty | `(W)` | W at its lifted box; no container entry |
+| 3. `toggle-maximized` | empty | `(W :maximized :on)` | W at the maximised placement, equal to step 1's |
+| 4. `toggle-maximized` | empty | `(W)`, the zoom ended | W at its box, as in step 2 |
+| 5. `toggle-floating` | `(W)` | empty | as in step 1 |
+
+Steps 2 to 4 have no root container entry. Each still has a plan that is
+current for the cell, since `plan-tree` is a slot (§ The plan).
+
+### Tests this section owes
+
+Pure, on plans written as literals:
+
+- the active occurrence is the most recently focused window with an entry,
+  whichever layer it is in
+- with no history it is the tree's active leaf, and with an empty tree the
+  topmost float
+- a maximised float in a plan of an empty tree gets the placement a
+  maximised lone tile gets in the same area and style
+- a fullscreen float gets the output rect, and every other entry, tile or
+  float, and every container entry is hidden
+- a float with the focus and no zoom, over a maximised tile: the plan shows
+  no zoom, and the tile has its tile's placement
+- a maximised tile hides the floats
+- `show-zoom` on a plan with no window answers the plan
+
+Through a headless session, each supplying its own keymap and style:
+
+- the five steps above in a one-window cell, with the placement checked at
+  each
+- `toggle-fullscreen` on a float tells its client it is fullscreen, and the
+  second toggle tells it that it is not
+- a client's fullscreen request clears the fullscreen mark on a tiled
+  occurrence in one context and on a floating one in another
 
