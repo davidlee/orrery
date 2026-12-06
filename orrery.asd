@@ -62,6 +62,7 @@
                 :components ((:file "skipping")
                              (:file "session")
                              (:file "command-table")
+                             (:file "control")
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"
@@ -150,5 +151,6 @@
                (:file "chrome-headless" :depends-on ("headless"))
                (:file "context-headless" :depends-on ("headless"))
                (:file "modes-headless" :depends-on ("headless"))
-               (:file "session-script" :depends-on ("headless")))
+               (:file "session-script" :depends-on ("headless"))
+               (:file "control-headless" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

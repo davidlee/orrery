@@ -260,6 +260,7 @@ mailbox and gate locks."))
    #:bind #:unbind #:defkeymap
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
+   #:answer #:current-command-table
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
