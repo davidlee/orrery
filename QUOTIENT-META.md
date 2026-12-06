@@ -24,7 +24,21 @@ Kept per `quotient help leash`. Tune later briefs from these.
   concepts); the export census was exact. Treat its judgement as leads, and
   its counts as facts.
 
+- **Timing tool + timing attribution (IMP-087, 2026-12-07).** `implement`,
+  `requests: 30`: wrote `scripts/time-tests.lisp` (FiveAM internals) and
+  ran it on the unit suite; went 1 over the ceiling but had answered
+  (31 requests, $0.03). Give 40 for write-and-verify briefs. Then
+  `research`, `requests: 40`: per-test cost attribution with file:line,
+  13 requests, 52 s, $0.03; the central claim checked out on reading.
+  Its "biggest aggregate cost is startup" was wrong (measured 0.06 s per
+  river): it guesses where it has not measured. Ask for read/inferred
+  marks, as here, and check the inferred ones.
+
 ## Traps
+
+- **pi's sandbox has the project's dev tools on PATH** (sbcl from the
+  orrery-dev-tools store path) but no `jj`. Integration needs a Wayland
+  compositor; run that yourself.
 
 - `wall_clock_s` above 900 is refused (`ceiling-above-maximum`) under the
   current policy.
