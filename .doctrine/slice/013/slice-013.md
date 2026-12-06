@@ -83,6 +83,11 @@ Nothing for either mode exists in `src/` today. The river protocol
   - Open for design: a client entry request while the window is on screen in
     no cell. Candidate: its home occurrence (the one it was adopted into).
 
+- **S-6 — maximised covers a container's tab bar** (user, 2026-12-06; was
+  research T-5): maximised means the cell's usable area, whatever container
+  the window sits in. A wish for "near-full-screen but with chrome" is
+  answered by smart borders (OQ-6), not by maximised.
+
 OQ-2 (layout dependence) is settled by S-2.
 
 ## Open questions (for design)
