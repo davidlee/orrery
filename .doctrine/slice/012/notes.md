@@ -271,3 +271,24 @@ Preflight:
 - Other writers at preflight (`jj st`): uncommitted `.doctrine/` files (backlog 064, memories, observations b3/e4, review 031/045/046/058) and `AGENTS.md`; also `flake.nix` gained two commented-out dev-tools lines (`# shellcheck`, `# python314`) after 6be44b76, not the seat's. Never touch or commit any of them. No SL-013 jj workspace exists; other workspaces (`.worktrees/backlog-wins`, `nanoid`, `render-proto`) are separate trees but share the fasl cache.
 
 ## Autonomy log
+- PHASE-01 | t/fixtures/pointer.lisp takes buttons as Linux evdev codes (`+button-left+` #x110, right, middle), not designators; PHASE-02's `*buttons*` table may absorb them | test-fixture shape, scope kept | decided
+- PHASE-01 | t/headless.lisp: `gesture-arguments` gains a `(:sleep ms)` step and `wtype-command` is lifted out, so `gesture` and the held keyboard share one wtype command line | adjacent refactor, DRY | decided
+- PHASE-01 | F-5 negative controls ran in the loaded image (adapter / observer method redefined to a no-op), not a scratch copy | the redefinition is what the harness ran: each control went red for its own reason | decided
+- PHASE-01 | record-delta as a range e478071^..ed376c41 (EN-2 flake commit + code) — sweeps doctrine-only commits f206c4a, 66df9c6 (SL-011), 80230f8 (ISS-015), no foreign source; `--commit` alone left VT-3 (flake.nix) unattributable | decided
+
+## PHASE-01 run (C1, 2026-12-06)
+
+Commit: code ed376c41 (`feat(SL-012): virtual pointer, held keyboard and seat pointer-position`). A foreign commit (80230f8a, ISS-015 backlog) landed between the preflight commit and this one.
+
+VA-1 (RV-051 F-5), both on the host:
+- Clean shell: `direnv exec .` with `XDG_DATA_DIRS` and `XDG_DATA_HOME` set to an empty directory and `XDG_CACHE_HOME` a fresh empty fasl cache; `WAYLAND_PROTOCOL_DIRS`' last entry is the pinned `wlr-protocols-0-unstable-2022-09-05/share/wlr-protocols`. Loading `orrery/integration` generated `vendor/cl-wayland-client/generated/unstable/wlr-virtual-pointer-unstable-v1` into the empty cache; `pointer-headless` suite: 19 checks, 19 pass.
+- Headless run (normal shell): layout extent (1280 . 720); after `pointer-move-to 123 321` and a left press/release over the single foot window, the observer recorded one window_interaction, for that window's proxy, and the seat's `pointer-position` was (123 . 321); a second move to (700 . 50) and press gave (700 . 50). River also sends the seat's starting position (100 . 100) before any motion.
+- Negative controls (in-image): adapter a no-op → "the seat never learned the pointer position"; window_interaction observer a no-op → "river reported no interaction with the window". Each run: 5 checks, 2 fail (the second failure is "BODY outlived the hold": `is-eventually` waits 10 s, the hold is 3 s).
+- Unit red first: `river-seat-pointer-position-only-posts` failed with UNDEFINED-FUNCTION SEAT-POINTER-POSITION (4389 checks, 1 fail) before the code.
+- Fixture read: `drag`'s final motion, release and frame are three queued requests then one `wl-display-flush` in `pointer-queue` (EX-3).
+
+VA-2, host gate after the phase: `just test` 4392 / 0; `just lint` 0 warnings (first run); `just integration` 798 / 0 (baseline 779 + 19); `just style-independence` pass.
+
+Workers: Sonnet ×2 (phase sheet + 23 ledger quotes; contract tests t/seat.lisp + t/pointer-headless.lisp). pi `implement` ×3 on one session (code: ceiling at 60 requests before writing the fixture, continued; refactor): about $0.09 in all. pi miss: spent its first run's budget exploring generated files before writing the fixture.
+
+Carry to PHASE-02+: bodies of `with-held-modifiers` must end inside `*hold-milliseconds*` (3000); gesture tests with several waypoints should bind it. A failing `is-eventually` inside a hold also reports "BODY outlived the hold".
