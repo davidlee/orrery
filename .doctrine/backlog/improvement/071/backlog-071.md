@@ -21,3 +21,9 @@ Two routes:
 
 Cross-context choice (window in several contexts, or an orphan) is IMP-065's
 rule.
+
+2026-12-07: IMP-065 is done (DEC-179), so the script route works now:
+filter `orrery --json windows` by `app_id`, then `orrery focus-window @ID`.
+For "next, most recent first", note that the windows query lists windows in
+the WM's order, not the seat's focus order: the script needs its own cycling
+state, or the command route's per-application history filter (IMP-049).

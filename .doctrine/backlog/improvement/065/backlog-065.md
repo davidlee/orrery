@@ -16,3 +16,14 @@ orphan. Bears on IMP-049 (history traversal) and IMP-004 (several outputs).
 
 Once it is a `defcommand` with a `window` parameter the socket exposes it with
 no further work (DEC-110).
+
+## Resolution (2026-12-07)
+
+Done in commit 96e84b2d. `focus-window WINDOW` focuses the window in the
+current context when it holds it, else in the most recently used context that
+does (which becomes current); an orphan is refused (DEC-179). It is
+`(first (window-contexts wm window))`: the WM keeps contexts most recently used
+first, so no new ordering was needed. A pending switch is discarded, as on a
+click (shared `user-focus`). The internal `orrery.wm:focus-window` became
+`(setf seat-focus)` to free the name. README documents the command and the
+picker pipeline `orrery windows | picker | orrery focus-window -`.

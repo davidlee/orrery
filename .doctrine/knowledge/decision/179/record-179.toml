@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 179
+slug = "focus-window-targets-the-current-context-if-it-holds-the-window-else-the-most-recently-used-context"
+title = "focus-window targets the current context if it holds the window, else the most recently used context that does; an orphan is refused"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-011 shipped the windows query and the window parameter type but no command that focuses a window named by id (DEC-117 deferred it to IMP-065). A window may be in the current context, in other contexts, in several, or in none (an orphan), so the command needs a rule for which context to show it in. IMP-071 (raise or run) depends on it."
+choice = "focus-window WINDOW focuses WINDOW in the first of WM's contexts, in most-recently-used order, that holds it: the current context when it holds the window, else the most recently used one that does, which becomes current. A window in no context is refused before anything changes. A pending switch on the seat is discarded, as on a click."
+alternatives = ["Always attach the window to the current context and focus it there: changes membership as a side effect of focusing", "Switch to the context first in the sequence that holds it: ignores where the user has recently been", "Attach an orphan to the current context instead of refusing: attach-window and attach-orphans already do that explicitly"]
+rationale = "The WM keeps contexts most recently used first with the current one first, so (first (window-contexts wm window)) is the whole rule: no new ordering, and it prefers staying where the user is."
+consequences = ["one context per cell (DEC-093) means outputs do not enter the rule; several outputs (IMP-004) may revisit it", "the internal orrery.wm:focus-window becomes (setf seat-focus) so the command can take the name"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "IMP-065"
