@@ -1,7 +1,7 @@
 id = 13
 slug = "fullscreen-and-maximised"
 title = "Fullscreen and maximised: remembered per-window marks, shown while focused"
-status = "reconcile"
+status = "done"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []

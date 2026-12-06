@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reconcile (entry; RV-065 concluded) · 209bf6ba (workspace sl-013; main = d7a3812d)
+fresh-as-of: 2026-12-07 · reconciled, closed · 7e5af9d0 (workspace sl-013, rebased onto main = 021e9ead)
 
 ### Produced
 
@@ -15,6 +15,8 @@ fresh-as-of: 2026-12-07 · reconcile (entry; RV-065 concluded) · 209bf6ba (work
 - Gate at 209bf6ba: test 5413 / 0, lint 0 (twice), integration 874 / 0, style-independence pass; at 407e47ca also perturb 16 / 16; `verify-vt` 25 / 25.
 - Delta registry re-recorded against main's line (RV-065 F-1).
 - PHASE-05 VH-1 passed (user, live, 2026-12-07).
+- Reconcile (2026-12-07): line rebased onto main 021e9ead (SL-012 closed); RV-065 § Reconciliation Outcome; REV-014 (ADR-004 §1, REQ-019); amendment notes DEC-027, REQ-014, DEC-041, DEC-043; IMP-088 narrowed to the drag-finish seam; IMP-030 resolved at close.
+- Close gate on the rebased line: test 5427 / 0, lint 0, integration 874 / 0, style-independence pass, perturb 16 / 16 (13 in a full run under another session's concurrent run; new-window-policy, resize-step, keymap-passthrough failed there under load and passed alone).
 - minted: CHR-020 — swap seam, done; QUE-009 — drag under a zoom; IMP-088 — pin QUE-009's answer (body updated at audit); IMP-087 — test-suite wall-clock (default line).
 
 ### Learned
@@ -25,12 +27,12 @@ fresh-as-of: 2026-12-07 · reconcile (entry; RV-065 concluded) · 209bf6ba (work
 
 ### Open
 
-- RV-065 Reconciliation Brief — the /reconcile input (selectors, commitment-ledger variances on C-135, design.md edits, DEC-149 REVs and links).
-- IMP-088 — drag under a zoom is a no-op only by accident (RV-065 F-6).
-- IMP-053 — REQ-015's floating half.
+- IMP-088 — drag-finish compares the shown plan with a rule plan (unreachable while no drag starts under a zoom).
+- IMP-053 — REQ-015's floating half; REQ-015 stays pending.
 - IMP-075 — a second seat's toggles are not shown (primary-seat plans); untested here.
 - RV-055 F-14 — documented limit in `*client-maximize*`'s docstring.
-- Landing — IMP-088 and RV-065 exist only on this line; check against the default workspace before landing (RV-065 F-12).
+- Landing — the line (code change oyquxtzv + doctrine) is above main, not on it. REV-014, RV-065, IMP-088 exist only on this line; check main's highest ids before `just promote`.
+- Perturbation runs from two workspaces share `/tmp/orrery-perturb-*.log` and load the machine together; failures under that load did not reproduce alone (not backlogged; IMP-087 covers suite speed).
 
 ## Implementation run
 
