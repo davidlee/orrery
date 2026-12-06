@@ -1466,6 +1466,12 @@ marks the toggle sets; the other dimension keeps its mark.")
     ("swap inside a container"
      (share-h () a (share-v () b c) d)
      ,(lambda (tree) (tree-swap tree 'b :next)))
+    ("swap items: two windows across containers"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-swap-items tree 'a 'c)))
+    ("swap items: a container with a sibling"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-swap-items tree 'a (nth-item tree 1))))
     ("promote"
      (share-h () a b c)
      ,(lambda (tree) (tree-promote tree 'c)))

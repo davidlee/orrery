@@ -170,14 +170,20 @@ of the container it starts with. Each window must occur once in TREE
 containers on LINEAGE are rebuilt, each keeping its rule and params and each
 child its weight; every other subtree is shared. The root itself when NEW is
 the item it replaces."
-  (destructuring-bind (old &optional parent &rest above) lineage
-    (if parent
-        (let* ((children (container-children parent))
-               (child (find-child children old)))
-          (replant (cons parent above)
-                   (replace-children parent
-                                     (with-item children child new))))
-        new)))
+  (if (rest lineage)
+      (replant-child lineage (lambda (child) (reitem child new)))
+      new))
+
+(defun replant-child (lineage fn)
+  "Like REPLANT, with the child of LINEAGE's first item replaced by FN applied
+to it. LINEAGE's first item is not the root."
+  (destructuring-bind (old parent &rest above) lineage
+    (let* ((children (container-children parent))
+           (child (find-child children old)))
+      (replant (cons parent above)
+               (replace-children parent
+                                 (substitute (funcall fn child) child
+                                             children))))))
 
 (defun climb-answer (lineage question &rest arguments)
   "The first answer up LINEAGE, (X G . above): each G's QUESTION handler is
@@ -514,7 +520,8 @@ its weight. Unchanged at the end of the container; there is no wrap."
 
 (defun tree-swap-items (tree a b)
   "TREE with items A and B exchanged, each an item (a window or a container):
-each takes the other's place and the weight of that place. TREE itself when A
+each takes the other's place and the weight of that place, and keeps its own
+marks (the occurrence moves; the place keeps its weight). TREE itself when A
 is B, when either is absent, :root or TREE itself (the root is no place), or
 when one holds the other."
   (let ((a-lineage (lineage tree a))
@@ -527,10 +534,15 @@ when one holds the other."
         tree
         ;; The lineages may share containers, so A's place holds a placeholder
         ;; until B takes it. Each lineage is read from the tree before it.
-        (let* ((placeholder (list :swap-placeholder))
-               (once (replant a-lineage placeholder))
-               (twice (replant (lineage once b) a)))
-          (replant (lineage twice placeholder) b)))))
+        (flet ((moved (lineage)
+                 (let ((mover (find-child (container-children (second lineage))
+                                          (first lineage))))
+                   (lambda (place)
+                     (child-with mover :weight (child-weight place))))))
+          (let* ((placeholder (list :swap-placeholder))
+                 (once (replant a-lineage placeholder))
+                 (twice (replant-child (lineage once b) (moved a-lineage))))
+            (replant-child (lineage twice placeholder) (moved b-lineage)))))))
 
 (defun tree-promote (tree window)
   "TREE with WINDOW moved to first place in its container. The first child
