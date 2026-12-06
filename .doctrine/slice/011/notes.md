@@ -61,3 +61,25 @@ Preflight:
 ## Autonomy log
 
 (phase · what · why · tier: decided / deferred / escalated)
+- PHASE-01 · ledger staleness check: not stale (12/12 sections and fingerprints; 293/303 quotes verbatim, the 10 others retired or RV-047 review rows, none governing PHASE-01) · Sonnet drafted the sheet · decided
+- PHASE-01 · fixed the names the design leaves open (entry/parameter/type/request/call/request-error structs, find-type, wire-name, error-reply, encode-reply, encode-item, item-line, snake-case) in the runtime API contract `.doctrine/state/slice/011/phase-01-api.md` · tests and code need one vocabulary; design names only the main functions · decided
+- PHASE-01 · parser edge cases: "@" alone, "", "0"/"00" and integers < 1 are bad-arguments for context; positions are 1-based · EX-3 leaves them open; DEC-112 positions start at 1 · decided
+- PHASE-01 · perform-call resolves every argument even after a refusal, reports only refusal texts in (:refused …), signal order · EX-5 open on these · decided
+- PHASE-01 · :objects items encode plist values directly (T true, NIL false); :integer NIL → null; duplicate JSON keys: last wins (jzon default), not malformed · EX-6/EX-4 silent; `commands`' optional must be false · decided
+- PHASE-01 · EX-9's "t/layers.lisp agrees with orrery.model exports": t/layers.lisp lists only the facade, unchanged until PHASE-03; the layer check is what applies · plan wording drift, no impact · decided
+- PHASE-01 · fixed two test defects pi worked around (test helper built calls from a different table; a resolution test passed a string as a window), removed the workarounds (entry looked up by wire name; resolve only id designators) and added perform-call-resolves-every-argument-through-its-type · tests are mine to correct; the workarounds contradicted EX-5 · decided
+- PHASE-01 · pi review: bad-arguments text reads "window: expected window, got …" not the design's example "expected @id"; kept · design gives it as "e.g." and § Error names says a message promises nothing · decided
+- PHASE-01 · pi review nits accepted: NIL :id encodes null; a parameter whose type is missing from the table reports bad-arguments (PHASE-03 checks types at compile time); muffle-warning assumes warn's restart (refuse uses warn) · decided
+
+## PHASE-01 run (C1)
+
+- Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
+- VA-2 host gate: `just test` 4168 / 0 (baseline 4041 + 127 control checks in 44 tests); `just lint` 0 warnings (twice); `just integration` 517 / 0; `just style-independence` pass. Cold-cache load of `orrery` (fresh XDG_CACHE_HOME): no orrery warning.
+- VA-1: layer check passes in lint; table functions build new alists (acons + remove), test `adding-an-entry-gives-a-new-table-and-leaves-the-old-one` asserts the old table unchanged.
+- Negative controls (scratch copy, CL_SOURCE_REGISTRY pointed at it, control suite only; baseline 127 checks 0 failed): A table-add-entry mutates its argument → 2 failed; B function applied despite a resolution refusal → 1; C empty :ids/:strings → null → 2; D designators not split at tab → 2; E parse-request accepts trailing content → 2; F omitted optionals passed as NIL → 2; G resolve only id designators → 1; H command/query clash of one symbol ignored → 1.
+- Friction: `asdf:load-asd` on a scratch copy still loaded the repo's system (CL_SOURCE_REGISTRY wins); the first negative-control batch ran green against the real code. Point CL_SOURCE_REGISTRY at the copy.
+
+### Review passes
+- Sonnet (capsule-worker): phase sheet + ledger staleness (not stale) · tests t/control.lisp (43, red 43/43 for undefined functions) — two test defects found at implementation.
+- pi implement (deepseek-flash): control.lisp, 22 requests, $0.060; worked around two test defects instead of stopping (logged above). Continuation: workarounds removed + refactor, 13 requests, $0.021.
+- pi judgement: perform-call order and table-add-entry signalling clean; one contract/design wording conflict (kept) and three nits, 5 requests, $0.020.

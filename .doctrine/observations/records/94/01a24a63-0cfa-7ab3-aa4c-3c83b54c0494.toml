@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24a63-0cfa-7ab3-aa4c-3c83b54c0494"
+recorded_at = "2026-12-06T08:05:35.098032619Z"
+kind = "friction"
+summary = "asdf:load-asd on a scratch copy does not shadow CL_SOURCE_REGISTRY"
+detail = "SL-011 PHASE-01 negative controls: loading a mutated scratch copy with asdf:load-asd still compiled the repo's orrery system from CL_SOURCE_REGISTRY, so all eight controls first ran green against the real code. Fix: run with CL_SOURCE_REGISTRY set to the copy and print asdf:system-source-directory."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
