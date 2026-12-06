@@ -1395,6 +1395,7 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
   (let* ((entry (make-container-entry :container (container 'tabbed :id 1)
                                       :rect (rect 0 0 100 50)
                                       :reserve (rect 0 0 100 10)
+                                      :content (rect 0 10 100 40)
                                       :visible-p t
                                       :active (child 'a)))
          (hidden (hidden-entry entry)))
@@ -1554,6 +1555,88 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
     (show-in-output plan)
     (is (equal before (plan-literal plan)))
     (is (null (plan-zoom plan)))))
+
+;;; The shown plan under the pointer and the stale-plan check
+
+(defun zoom-plans (zoom)
+  "(values rule-plan shown-plan): *SHOWN-FORM* in a padded style with b, the
+active window, showing ZOOM."
+  (let ((plan (marked-plan *shown-form* (list (list 'b zoom :on))
+                           :history '(b) :area *wide-area*
+                           :style (padded-style))))
+    (values plan (show-in-output plan))))
+
+(defun rect-centre (rect)
+  "The point at the middle of RECT, (x . y)."
+  (cons (+ (rect-x rect) (floor (rect-width rect) 2))
+        (+ (rect-y rect) (floor (rect-height rect) 2))))
+
+(defun inside-corners (rect)
+  "The four points of RECT's own corner pixels."
+  (let ((x1 (+ (rect-x rect) (rect-width rect) -1))
+        (y1 (+ (rect-y rect) (rect-height rect) -1)))
+    (list (cons (rect-x rect) (rect-y rect)) (cons x1 (rect-y rect))
+          (cons (rect-x rect) y1) (cons x1 y1))))
+
+(defun outside-edges (rect)
+  "One point just beyond each edge of RECT."
+  (let ((x1 (+ (rect-x rect) (rect-width rect)))
+        (y1 (+ (rect-y rect) (rect-height rect)))
+        (centre (rect-centre rect)))
+    (list (cons (1- (rect-x rect)) (cdr centre)) (cons x1 (cdr centre))
+          (cons (car centre) (1- (rect-y rect))) (cons (car centre) y1))))
+
+(defun zoomed-b-rect (shown)
+  "The rect b fills in SHOWN, its zoom rect."
+  (placement-rect (plan-placement shown 'b)))
+
+(test a-zoomed-window-is-hit-anywhere-in-its-zoom-rect
+  (dolist (zoom '(:maximized :fullscreen))
+    (multiple-value-bind (plan shown) (zoom-plans zoom)
+      (let ((zoom-rect (zoomed-b-rect shown))
+            (c-point (rect-centre (placement-rect (plan-placement plan 'c)))))
+        ;; fixture: in the rule plan c, not b, held this point
+        (is (eq 'c (hit-tile plan c-point)) "~a" zoom)
+        (dolist (point (list* (rect-centre zoom-rect) c-point
+                              (inside-corners zoom-rect)))
+          (is (eq 'b (hit-tile shown point)) "~a at ~a" zoom point))))))
+
+(test a-hidden-window-is-never-hit-under-a-zoom
+  (dolist (zoom '(:maximized :fullscreen))
+    (multiple-value-bind (plan shown) (zoom-plans zoom)
+      (declare (ignore plan))
+      (dolist (window '(a c))
+        (is-false (placement-visible-p (plan-placement shown window)))
+        (is (notany (lambda (point) (eq window (hit-tile shown point)))
+                    (loop for x from -20 to 1260 by 40
+                          append (loop for y from -10 to 700 by 40
+                                       collect (cons x y)))))))))
+
+(test a-point-outside-the-zoom-rect-hits-nothing
+  (multiple-value-bind (plan shown) (zoom-plans :maximized)
+    (let ((zoom-rect (zoomed-b-rect shown)))
+      ;; fixture: the zoom rect's corner is a point the rule plan hits
+      (is (eq 'c (hit-tile plan (first (inside-corners zoom-rect)))))
+      (dolist (point (outside-edges zoom-rect))
+        (is (null (hit-tile shown point)) "~a" point))))
+  (multiple-value-bind (plan shown) (zoom-plans :fullscreen)
+    (let ((corner (cons (rect-x *output-rect*) (rect-y *output-rect*))))
+      (is (null (hit-tile plan corner)) "fixture: outside the rule plan")
+      (is (eq 'b (hit-tile shown corner)))
+      (dolist (point (outside-edges *output-rect*))
+        (is (null (hit-tile shown point)) "~a" point)))))
+
+(test a-shown-plan-is-current-for-the-inputs-its-rule-plan-was-evaluated-from
+  (let* ((tree (tree-set-marks (stamped *shown-form*) 'b
+                               (constantly '(:maximized :on))))
+         (area (rect 0 0 1000 600))
+         (style (padded-style))
+         (plan (evaluate tree area (list 'b) style))
+         (shown (show-in-output plan)))
+    (is (eq 'b (car (plan-zoom shown))) "fixture: the plan shows a zoom")
+    (is-true (plan-current-p shown tree (rect 0 0 1000 600) (list 'b) style))
+    (is-false (plan-current-p shown tree area (list 'a) style))
+    (is-false (plan-current-p shown tree (rect 0 0 999 600) (list 'b) style))))
 
 ;;; render-operations on a shown plan
 
