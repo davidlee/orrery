@@ -22,3 +22,24 @@ Options: a noctalia display option, if one exists; a pipeline transform that
 shows `title — app-id` and recovers the id after the choice; or a line format
 whose designator survives the picker. The contexts picker has the same shape;
 contexts with no name show only `@id<TAB>position`.
+
+## Triage (2026-12-07)
+
+Evidence (noctalia 5.6.0 source, `src/launcher/dmenu_stdin_provider.cpp`):
+each stdin line splits at its first tab into `title` (before) and `subtitle`
+(after); the selection printed is the raw line. `launcher_panel.cpp:404`
+shows the subtitle only when `shell.launcher.compact` is false, and
+`~/.local/state/noctalia/settings.toml` sets `compact = true`. So the id is
+the title and app-id + title are a hidden subtitle. Not a noctalia bug; the
+inference above was half right (text after the tab is hidden, by config).
+
+Constraint, restated: DEC-112 (accepted) reads only the first tab field as the
+designator; DEC-171 (proposed, SL-015) keeps the picker line unchanged.
+
+Options:
+- A. Set `compact = false` (desktop config, no orrery change). Row shows the
+  id large, `app-id title` small beneath. Search matches both.
+- B. Swap the line order so the readable text is first and the designator
+  last (`title · app-id<TAB>@id`); designator = text after the last tab.
+  Tab-free typed text designates as now. Supersedes DEC-112; touches both
+  queries, both parsers, README, tests; conflicts with DEC-171's "unchanged".
