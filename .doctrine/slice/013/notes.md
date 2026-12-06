@@ -86,6 +86,22 @@ Preflight:
 - Gates at phase end: `verify-vt` PHASE-02 VT-1..5 PASS (VT-4 first failed on keyword `show-zoom` absent from t/chrome.lisp — the helper called the fixture wrapper; it now calls `show-zoom` directly, squashed into the phase commit). Delta: `record-delta 13 PHASE-02 --commit 8891a4a5 --force` (re-recorded after the squash).
 - pi runs: implement 46 requests $0.051; judgement 38 requests $0.062. pi misses: none in code; the implementer chose `plan-with` with a doubled slot list (fixed in refactor).
 
+### PHASE-03 (C3) — client state in the manage sequence
+
+- Code 775086a6 (`feat(SL-013): client zoom state in the manage sequence …`). Host gate after: `just test` 4901 / 0 (was 4849 after the rebase); `just lint` 0 warnings; `just integration` 821 / 0 (river from SL-012's seat running at the time; no re-run needed).
+- Sheet: ledger staleness check (fallback form) not stale — 9/9 fingerprints, 148/148 quotes verbatim; 38 PHASE-03 rows quoted. No PHASE-03 row quotes governance text, so SL-011's reconcile edits brought in by the rebase cannot stale it.
+- Red first: Sonnet's tests ran 4868 checks, 17 fail (undefined `zoom-operations`, undefined `(setf window-…-requested-p)`); C3 added the whole-output-rect test (18 fail). C3 read every new test before trusting its red.
+- Shape: `zoom-ending-operations` / `zoom-starting-operations` (two tables) under `zoom-operations`; `output-rect` extracted from `wm-area` and shared with `wm-zoom-inputs`; `zoom-inputs` has a positional constructor, so both inputs are required; `arrange` records each plan window's informed zoom after its sends.
+- **Exact request-sequence tests**: none changed what they assert. Sonnet's survey (t/cell, t/context, t/seat, t/chrome-applier, t/commands, t/workspaces, t/layer-shell, t/properties) found none that sets a mark or flag. One test helper did break: `active-item-seen` (t/cell.lisp) arranged a tree of symbols, and arrange now reads/writes `window-informed-zoom` on every plan window. pi retargeted it to real adopted windows; the two tests assert the same behaviour (which child the rule sees as active).
+- **Negative controls** (scratch copies, sources touched, `asdf:system-source-directory` confirmed the copy loaded):
+  1. arrange skips recording informed-zoom: 4897 / 10 fail — incl. `a-second-arrange-with-nothing-changed-sends-no-zoom-operation`, `arrange-records-the-zoom-it-told-each-window`, the end-zoom tests.
+  2. zoom operations over `live-windows` instead of the plan's windows: 4897 / 1 fail — `a-window-that-leaves-the-shown-plan-is-sent-nothing-and-keeps-its-informed-zoom`.
+  3. (after review F-3) record before sending: 4901 / 2 fail — `a-zoom-river-was-not-sent-is-not-recorded-and-is-sent-again`.
+- **Opus review** (read-only; reason: request order in a manage sequence and informed-state bookkeeping, RV-054 F-15). No blocker; Q1–Q3 (only sender, drift, no fullscreen special case, whole output rect, output proxy) found sound. Dispositions: F-1 VT-6 keyword `requests-sent` — fixed by F-3's test, which calls `requests-sent` with `:signals`; F-2 no proposal-with-exit check — fixed (end-fullscreen test asserts the tiled `:propose-dimensions` in the same arrange); F-3 record-after-send untested — fixed (new test, control 3); F-4 second sender — fixed (`render-sends-no-zoom-operation`); F-5 constructor claim — fixed (positional constructor); F-6 docstrings — fixed (`replan`, `arrange`); F-7 `zoom-window` duplicated a fixture — fixed (uses `adopted-window`); F-8 laid-out output looked up twice — accepted, keeps `wm-zoom-inputs` parallel to `plan-inputs`; F-9 exports unused outside the package — accepted, EX-10 names them; revisit `zoom-inputs` accessors at audit.
+- VT-2 first failed (keyword `:zoom` absent from src/wm/cell.lisp: `&key zoom`); `replan`'s docstring now names `:zoom`, squashed into the code commit; `record-delta 13 PHASE-03 --commit 775086a6 --force`. `verify-vt` PHASE-03 VT-1..7 PASS.
+- pi runs: implement 58 requests $0.068. pi misses: none in code; it again reported a missing boot.md (noise).
+- **Carry to PHASE-04**: `informed-zoom` is written only by `arrange` today; the output-removed handler (PHASE-04) is the second writer (`:fullscreen` → `:fullscreen-lost`). `active-item-seen`-style tests that arrange trees of symbols will break on any arrange — use real windows.
+
 ## Autonomy log
 
 - PHASE-01 · Sonnet wrote the phase sheet and the red tests in one spawn (orchestration row 01 lists them as two S tasks) · saves a spawn; same inputs · decided
@@ -95,3 +111,8 @@ Preflight:
 - PHASE-02 · C2 applied the pi review's points itself (plan-with single slot list, docstring obligation, zoom-placement takes root-rect, hidden-b-keeps-rings assert) · smaller than a brief · decided
 - PHASE-02 · plan literals gain :zoom (t/tree-literal.lisp, inverse test extended), beyond EX-7's "plan slot table" (read as plan-slots-have-no-writers) · keeps plan-literal full for shown plans in PHASE-03 tests · decided
 - PHASE-02 · VT-4 keyword fix squashed into the phase commit; record-delta re-run with --force · keeps one code commit per phase · decided
+- PHASE-03 · Sonnet wrote the phase sheet, the request-sequence survey and the red tests in one spawn · same inputs, saves a spawn (as PHASE-01/02) · decided
+- PHASE-03 · accepted pi's retarget of `active-item-seen` (t/cell.lisp) from symbols to adopted windows · arrange now reads informed-zoom on plan windows; the tests assert the same behaviour, not loosened · decided
+- PHASE-03 · C3 added a whole-output-rect test (fullscreen ignores the non-exclusive area) beyond EX-8 · pins wm-zoom-inputs's rect choice, which no other test did · decided
+- PHASE-03 · applied Opus review F-1..F-7 itself (tests, constructor, docstrings, fixture reuse); F-8/F-9 accepted with reasons · smaller than a brief · decided
+- PHASE-03 · VT-2 keyword fix (replan docstring names `:zoom`) squashed into the code commit; record-delta re-run --force · one code commit per phase (as PHASE-02) · decided
