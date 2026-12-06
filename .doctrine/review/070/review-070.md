@@ -42,7 +42,7 @@ it.
 
 ## Synthesis
 
-**Overall:** acceptable. No blocker or major was raised or found; all four
+**Overall:** acceptable. No blocker or major was raised or found; all five
 findings were maintenance-class and are fixed.
 
 **Synopsis.** The SL-015 code was behaviourally sound: merge algebra, byte
@@ -61,6 +61,10 @@ post-close code commit, not a reopened phase:
   tests also had a second, format-based payload builder, and it is gone too.
 - F-4: the command-doc test builds its figure anchors from the constants, so
   doc/bound drift now fails it.
+- F-5 (second pass, raised after the first conclusion): the grammar, bounds,
+  parser and encoder moved from `control.lisp` into `attributes.lisp`, which
+  now loads after it, in `3b2030e3`. The attributes concept is one file;
+  `control.lisp` keeps only the encoder dispatch's call.
 
 **Standing risk.** The `set-window-attributes` docstring is still a literal.
 F-4's test catches drift, but it does not prevent it. Building the docstring

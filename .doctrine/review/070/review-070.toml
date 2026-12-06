@@ -19,6 +19,13 @@ note = """
 Examined the SL-015 code delta 12ba9adf..fa3dfea8 on four threads (correctness, DRY, cohesion and coupling, test quality) against SL-015 design § The record on the window, § The merge, § Verification, ADR-003 and STD-003. Four findings raised, all fixed in 23be7ba5 and re-checked: no literal bound remains in model or wm code, the removed predicates and helpers have no remaining references, unit suite 5859/5859, lint 0 warnings.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Second pass after 23be7ba5: raised F-5 (cohesion: attributes split across attributes.lisp and control.lisp), fixed in 3b2030e3. Checked: control.lisp has no attribute code left except encode-field's :attributes case; the build compiles warning-free with the forward reference; unit suite 5859/5859, lint 0 warnings. The first pass (F-1 to F-4 over 12ba9adf..fa3dfea8) stands.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-015"
 
@@ -201,6 +208,41 @@ role = "responder"
 disposition = "fix-now"
 response = """
 Partly verified. set-window-attributes-publishes-its-grammar could not catch doc/bound drift: its figures were prose literals. Fixed in 23be7ba5: set-window-attributes-doc-anchors builds the five figure anchors from the F-1 constants, so a changed bound with an unchanged doc fails the test (red seen first: unbound +max-attribute-key-length+). The prose anchors stay: the design requires the grammar published in the docstring, and COMMANDS is a caller's only source for it. The windows-query test already has the suggested form (the doc exists and names the attributes field), so it is unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "The attribute grammar and record bounds live in the wire module, apart from the constants they enforce"
+detail = """
+Expected: one file holds the attributes concept — its limits, grammar, bounds, parser, encoder and merge — and control.lisp holds the generic wire (requests, replies, shared parsers and encoders).
+
+Observed (after 23be7ba5): src/model/attributes.lisp holds the constants, the payload struct and merge-attributes; src/model/control.lisp holds attribute-key-p, attribute-value-p, within-attribute-bounds-p, parse-attributes, within-record-bounds-p, encode-attributes and encode-attribute-value. within-record-bounds-p is a record invariant the wm funnel calls, not a wire concern; it sits in control only because it serialises to JSON.
+
+Evidence: reading the bounds means reading two files; the constants' only enforcers are in the other one. The split follows the load order (attributes before control, so the JSON helpers were unavailable), not the concept.
+
+Suggestion: load attributes.lisp after control.lisp in orrery.asd and move the seven functions into it. control.lisp keeps only encode-item's :attributes case, a call to encode-attributes. Exports unchanged; behaviour-neutral.
+"""
+disposition = "fix-now"
+response = """
+Fixed in 3b2030e3: orrery.asd loads attributes.lisp after control.lisp, and the seven functions moved into attributes.lisp unchanged. control.lisp keeps only encode-field's :attributes case, a forward call to encode-attributes, which compiles with no warning. Exports unchanged, so wm.lisp and the tests did not change. Unit suite 5859/5859, lint 0 warnings.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in 3b2030e3: orrery.asd loads attributes.lisp after control.lisp, and the seven functions moved into attributes.lisp unchanged. control.lisp keeps only encode-field's :attributes case, a forward call to encode-attributes, which compiles with no warning. Exports unchanged, so wm.lisp and the tests did not change. Unit suite 5859/5859, lint 0 warnings.
 """
 
 [[finding.turn]]
