@@ -1,0 +1,383 @@
+id    = 57
+slug  = "sl-013-plan-review-sequencing"
+title = "SL-013 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "claude"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "design.md, plan.toml, plan.md, ledger needs/gated_by, touched src/ and t/ files, SL-012 PHASE-04, at aafdcfea"
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "verification round on the revised plan and ledger"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-013"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "PHASE-06's SL-012 hand-off omits `container-entry`'s `content`, so the seam has no owner when SL-013 lands first."
+detail = """PHASE-06/EX-1 requires only that "the shown plan keeps the rule plan's area, history and other slots" (plan.toml:171). SL-012's PHASE-04/EX-1 also adds a `content` slot to `container-entry` (012/plan.toml:118), which `hidden-entry` copies slot by slot (013 design § The shown plan → EX-3), and SL-012's PHASE-05/EX-3 reads that content extent for a resize (012/plan.toml:145). SL-013-first + SL-012-landed ⇒ a shown maximised zoom's container entries have `content` nil ⇒ pointer resize reads a nil extent. PHASE-06/EX-2 hands only "the same tests" to SL-012, not the `show-zoom`/`hidden-entry` edit, and SL-012's PHASE-04 EX list does not authorise it."""
+disposition = "fix-now"
+response = "PHASE-06/EX-1 now requires hidden-entry to copy content and the shown plan to keep area/history when SL-012 PHASE-04 has landed; EX-2 hands SL-012 the slot seam (show-zoom's plan copy and hidden-entry carry any slot it adds) plus the tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-1 now requires hidden-entry to copy content and the shown plan to keep area/history when SL-012 PHASE-04 has landed; EX-2 hands SL-012 the slot seam (show-zoom's plan copy and hidden-entry carry any slot it adds) plus the tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "the two new test files are never registered, and nothing in the phases says to register them."
+detail = '`t/zoom.lisp` and `t/zoom-headless.lisp` must go into `orrery/tests` and `orrery/integration` in orrery.asd (which lists every file). No PHASE-03/04/05 exit criterion names that edit; plan.md § Tests mentions it only in prose. The VTs are text greps (PHASE-03/VT-6, PHASE-04/VT-3, PHASE-05/VT-4/VT-5), so a phase can be "green" with its test file unregistered, uncompiled and unrun — and `just test`/`just integration` still pass.'
+disposition = "fix-now"
+response = 'PHASE-03/EX-10 + VT-7 register t/zoom.lisp; PHASE-05/EX-8 + new VT-6 (orrery.asd, keyword (:file "zoom-headless")) register the headless file.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-10 registers t/zoom.lisp in orrery/tests (VT-7 checks orrery.asd); PHASE-05/EX-8 registers t/zoom-headless.lisp in orrery/integration."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-05/EX-8 registers t/zoom-headless.lisp with no VT, so an unregistered headless file still passes every PHASE-05 criterion."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'PHASE-03/EX-10 + VT-7 register t/zoom.lisp; PHASE-05/EX-8 + new VT-6 (orrery.asd, keyword (:file "zoom-headless")) register the headless file.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/EX-4 updates only one of the two exact adoption-sequence tests."
+detail = "Adding `:set-capabilities` to `*adoption-requests*` (t/fixtures/requests.lisp:25) also breaks t/cell.lisp:728-735, which removes `:set-tiled` from the recorded adoption requests and asserts `(:use-ssd :use-ssd)`. EX-4 names t/seat.lisp only. Add t/cell.lisp to EX-4 (and note `*manage-requests*` inherits it)."
+disposition = "fix-now"
+response = "PHASE-04/EX-4 now names t/cell.lisp's adopt-new-windows-sends-use-ssd-once-beside-set-tiled and notes *manage-requests* inherits the request."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-4 now names t/cell.lisp's adopt-new-windows-sends-use-ssd-once-beside-set-tiled and notes *manage-requests* inherits the request."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-1 calls a function that PHASE-02 does not define."
+detail = 'EX-1 says the helper computes "(occurrence-zoom window marks requested-p)"; PHASE-02/EX-1 defines `occurrence-zoom (child requested-p)`. The helper must read the child with `tree-child` (PHASE-01/EX-4) and call the two-argument form; as written it cannot be implemented against PHASE-02.'
+disposition = "aligned"
+response = "Rejected as stale: the locked design (sec-02, after RV-055 F-22) defines occurrence-zoom (window marks requested-p) and removed tree-child; PHASE-02/EX-1 and PHASE-05/EX-1 match it. The unbound requested-p part is real and fixed under RV-056 F-2 (window-zoom-requested-p)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Rejected: stale. The locked design (sec-02, RV-055 F-22) defines occurrence-zoom (window marks requested-p) and removed tree-child; PHASE-02/EX-1 matches it. The unbound requested-p part is real and fixed under RV-056 F-2 (window-zoom-requested-p)."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "design-wrong was the wrong label for a rejected finding"
+disposition = "aligned"
+response = "Rejected as stale: the locked design (sec-02, after RV-055 F-22) defines occurrence-zoom (window marks requested-p) and removed tree-child; PHASE-02/EX-1 and PHASE-05/EX-1 match it. The unbound requested-p part is real and fixed under RV-056 F-2 (window-zoom-requested-p)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/EX-5 depends on an unexported symbol, and PHASE-03/04 have no exports criterion."
+detail = """The handler must compare against `laid-out-output`, which is not in orrery.wm's export list (src/packages.lisp:154-229 has `wm-area` and the `output-*` accessors, not it), so river must use `orrery.wm::laid-out-output`. PHASE-03/EX-2's new window slots and PHASE-04's `*client-maximize*`/`client-requests` likewise need exporting for t/zoom.lisp to bind/set them as EX-7/EX-8 require. Unlike PHASE-01/02/05, neither phase has a "t/layers.lisp agrees with any new exports" criterion."""
+disposition = "fix-now"
+response = "PHASE-03/EX-10 and PHASE-04/EX-9 add export criteria (laid-out-output, *client-maximize*, client-requests, window slots, zoom-inputs, window-zoom-requested-p) with t/layers.lisp agreeing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-10 and PHASE-04/EX-9 add export criteria (laid-out-output, *client-maximize*, client-requests, window slots, zoom-inputs, window-zoom-requested-p) with t/layers.lisp agreeing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/VT-3 contradicts EX-7."
+detail = 'EX-7 requires the tests to drive the river handlers "not client-requests directly"; VT-3 (test_file t/zoom.lisp) greps for `client-requests`. A test written to EX-7 need not contain that symbol, so VT-3 fails or forces a call EX-7 forbids. Drop `client-requests` from VT-3 or add a direct test with that name.'
+disposition = "fix-now"
+response = "PHASE-04/VT-3 keyword client-requests replaced by fullscreen-requested."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VT-3 keyword client-requests replaced by fullscreen-requested."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "ledger C-94 is gated behind PHASE-05."
+detail = """C-94 (satisfied by PHASE-02/EX-7) has `needs = ["C-93"]` (commitment-ledger.toml:1361) while C-93's `satisfied_by` includes PHASE-05/EX-4 (tl:1344) and its `gated_by` is `PHASE-05/EN-1` (tl:1347). Read as "the satisfying phases are done", a PHASE-02 commitment depends on PHASE-05. Narrow C-93's `satisfied_by` to PHASE-01 (the toggle marks) or drop C-94's `needs`."""
+disposition = "fix-now"
+response = "Commitment ledger: C-94's needs on C-93 dropped/narrowed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Commitment ledger: C-94's needs on C-93 dropped/narrowed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "C-137 (the SL-012 obligation) is the only phase-bound commitment with no gate."
+detail = '`gated_by` is absent (commitment-ledger.toml:1918-1920) although PHASE-06 has EN-1 (PHASE-05 done) and EN-2 (SL-012 state read), which is the whole content of the phase. Add `["PHASE-06/EN-1", "PHASE-06/EN-2"]`.'
+disposition = "fix-now"
+response = "Commitment ledger: C-137 gated_by PHASE-06/EN-1, EN-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Commitment ledger: C-137 gated_by PHASE-06/EN-1, EN-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = """PHASE-03/EX-5 says `output` is "the laid-out output's proxy" without saying what `arrange` passes when `wm-zoom-inputs` is nil (no laid-out output, e.g. after an output removal)."""
+detail = "There the plan is the rule plan, so only end-transitions can be emitted; say that `output` may be nil and that no `:fullscreen` operation can then arise, or the worker will guess."
+disposition = "fix-now"
+response = "PHASE-03/EX-5 states output is nil when no output is laid out, and that only end operations can then arise."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-5 states output is nil when no output is laid out, and that only end operations can then arise."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "PHASE-02 is the plan's largest single-context unit"
+detail = "(three pure functions, two struct changes, the active-walk move across chrome.lisp/plan.lisp, `show-zoom`, the ring skip, ~14 pure assertions and two test files: PHASE-02/EX-1..EX-9). If it overruns, EX-6/EX-8 (chrome and ring) are the clean split."
+disposition = "tolerated"
+response = "plan.md § Notes names the split point (EX-6, EX-8) should PHASE-02 overrun one context."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "plan.md § Notes names the split point (EX-6, EX-8) should PHASE-02 overrun one context."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "PHASE-06 is thin and its gate cannot verify the EX-2 branch"
+detail = '(no code; VA-1 is "agent confirms"). Either give it the EN-2 record as a deliverable, or make the hand-off a named closure condition at reconciliation rather than a phase.'
+disposition = "tolerated"
+response = "With F-1's fix PHASE-06 carries code and tests in the landed branch; in the other branch the hand-off is its deliverable, cited in notes and checked by VA-1. Kept as a phase so the obligation is tracked by lifecycle, not memory."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "With F-1's fix PHASE-06 carries code and tests in the landed branch; in the other branch the hand-off is its deliverable, cited in notes and checked by VA-1. Kept as a phase so the obligation is tracked by lifecycle, not memory."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "PHASE-03/EN-2/EX-9 and PHASE-04/EX-8 require `just integration` while the `gate` target is `test lint` only (justfile)."
+detail = "Fine if the worker has river; state that dependency once, as PHASE-03 does."
+disposition = "aligned"
+response = "Each of PHASE-03..05 names just integration in its own gate; no change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Each of PHASE-03..05 names just integration in its own gate; no change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "PHASE-05 exit criteria out of id order"
+detail = "EX-8 (registration) sat before EX-7 (the green gate) in plan.toml."
+disposition = "fix-now"
+response = "PHASE-05 exits reordered EX-1..EX-8; VT-6 appended."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05 exits reordered EX-1..EX-8; VT-6 appended."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "laid-out-output's export not tied to its first river user"
+detail = "PHASE-03/EX-10 exports zoom-inputs etc.; PHASE-04/EX-9 adds laid-out-output. wm-zoom-inputs needs it internally in PHASE-03; no criterion moves the export with its first user."
+disposition = "aligned"
+response = "No change: laid-out-output is used inside orrery.wm by wm-zoom-inputs in PHASE-03, so needs no export there; its first cross-package user is the river handler in PHASE-04, and PHASE-04/EX-9 exports it in that phase — the export does move with its first user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "No change: laid-out-output is used inside orrery.wm by wm-zoom-inputs in PHASE-03, so needs no export there; its first cross-package user is the river handler in PHASE-04, and PHASE-04/EX-9 exports it in that phase — the export does move with its first user."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sequencing raiser (pi thread 24686bd7) verified against the working copy; quotient runs 20261206T101445480Z-49, 20261206T101603524Z-52"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

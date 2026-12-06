@@ -1,0 +1,228 @@
+id    = 56
+slug  = "sl-013-plan-review-commitments"
+title = "SL-013 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "claude"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "design.md (rev 65), plan.toml, plan.md, commitment-ledger.toml at aafdcfea"
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "verification round on the revised plan and ledger"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-013"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "P2/EX-5 demands plan-slot preservation the design neither states nor permits."
+detail = """`plan.toml:60` (PHASE-02/EX-5): "…zoom is (window . zoom); **every other plan slot is kept from PLAN** (so slots another slice adds, such as SL-012's area and history, survive)." The design's plan is `(defstruct (plan (:copier nil)) … (zoom nil …))` — four slots, no copier (design.md:171–176) — and `show-zoom` "build[s] a new plan" with copying helpers only for entries and placements (design.md:200–208). SL-012's locked design adds "read-only `area` and `history` slots" to `plan` plus `container-entry` `content` (`012/design.md:569–570, 941`), and `plan-current-p` compares them (`012/design.md:575–579`). Failure: if SL-012 lands first, a shown plan carries nil area/history, so `plan-current-p` is false and **every pointer grab under a zoom is refused** (`012/design.md:588–596`); if SL-013 lands first, `hidden-entry` silently drops `content`. P6/EX-1 relies on the same property. Fix: either add a plan-level copying constructor to the design (a third `hidden-*` sibling) or cut the parenthetical and give PHASE-06 the slot seam in both directions."""
+disposition = "fix-now"
+response = "Not contrary to the design: 'build a new plan' leaves how open. Kept as a realisation variance in the commitment ledger (basis this finding and RV-057 F-1); PHASE-06 now owns the slot seam in both directions."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Not contrary to the design: 'build a new plan' leaves how open. Kept as a realisation variance in the commitment ledger (basis this finding and RV-057 F-1); PHASE-06 now owns the slot seam in both directions."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "nothing supplies the toggles' `requested-p`."
+detail = """`plan.toml:142` (PHASE-05/EX-1): "…whose function computes (occurrence-zoom window marks requested-p)…" — `requested-p` is never bound. The only lookup the plan defines is inside `wm-zoom-inputs`, which "return[s] … nil while no output is laid out" (`plan.toml:88`, PHASE-03/EX-4), so a command cannot use it. Design.md:521–523, 545–550 leave it unnamed too. Fix: name the flag reader in P3/EX-4 (a standalone `window-zoom-requested-p`) and cite it in P5/EX-1; add it to VT-1's keywords."""
+disposition = "fix-now"
+response = "PHASE-03/EX-4 names window-zoom-requested-p (window zoom), the one requested-p lookup; wm-zoom-inputs and the PHASE-05/EX-1 toggle helper both use it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-4 names window-zoom-requested-p (window zoom), the one requested-p lookup; wm-zoom-inputs and the PHASE-05/EX-1 toggle helper both use it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "ADR-002's actual requirement is uncovered."
+detail = 'design.md:290–291: "All six are window-management state and **may only be sent in a manage sequence**", and the governance row design.md:739 ("window-management requests only in a manage sequence"). No ledger row quotes either (grep "may only be sent" / "window-management state" = 0); the nearest, C-65 (`ledger:939–941`), is the inverse ("The handlers request no manage sequence"). Fix: one row satisfied by P3/EX-5 + P4/EX-2, or a VA grepping `src/` that the six requests appear only under `arrange`/`send-operation`.'
+disposition = "fix-now"
+response = "Commitment ledger gains an ADR-002 row (sent only in a manage sequence), satisfied by PHASE-03/EX-5 (zoom-operations is the only sender, from arrange) and PHASE-04/EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Commitment ledger gains an ADR-002 row (sent only in a manage sequence), satisfied by PHASE-03/EX-5 (zoom-operations is the only sender, from arrange) and PHASE-04/EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "IMP-075 has no row."
+detail = 'design.md:567–569: "a toggle from a second seat sets marks the plan does not show (IMP-075)." No ledger quote mentions IMP-075; the plan is silent, so a worker can "fix" it or drop it. Fix: an implicit row with `satisfied_by = []` and the accepted-limitation note, as the four deferred governance rows do.'
+disposition = "fix-now"
+response = "Commitment ledger gains an IMP-075 row: accepted limit, deferred to the follow-up."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Commitment ledger gains an IMP-075 row: accepted limit, deferred to the follow-up."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "two rows cite a gate criterion that does not meet them."
+detail = 'C-25 (`ledger:381–389`, layer-surface focus stays) and C-99 (`ledger:1426–1434`, no command disabled) both have `satisfied_by = ["PHASE-05/EX-7"]`; that criterion is "just test, just lint …, the default-perturbation run" (`plan.toml` P5/EX-7) and says nothing about either. The "weak" verdicts are honest; the citation is not. Fix: `satisfied_by = []` with the note, or a real criterion.'
+disposition = "fix-now"
+response = "C-99 now satisfied by PHASE-01/EX-7 (resize, regroup, rule change keep marks) and PHASE-05/EX-4 (a directional move keeps the zoom shown). C-25 satisfied_by [] with the reason (no new code)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-99 now satisfied by PHASE-05/EX-4, which gains a test that a directional move under a shown zoom keeps it shown. C-25 set to satisfied_by [] with the reason (no new code)."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "contest answered"
+disposition = "fix-now"
+response = "C-99 now satisfied by PHASE-01/EX-7 (resize, regroup, rule change keep marks) and PHASE-05/EX-4 (a directional move keeps the zoom shown). C-25 satisfied_by [] with the reason (no new code)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "the order-insensitivity premise is neither rowed nor proved."
+detail = """design.md:355–357: "River applies a manage sequence's window state as a whole … so the order of the two lists within the sequence does not matter." No row (grep = 0), and P5/EX-6 asserts presence of `inform_fullscreen` and `fullscreen`, not order — if the premise were wrong nothing in the plan shows it."""
+disposition = "tolerated"
+response = "Ledger gains an implicit row for the order premise, verdict weak; plan.md § Notes says the headless test checks outcome, not order. River's whole-state application (Window.zig:831) was read at design time."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Ledger gains an implicit row for the order premise, verdict weak; plan.md § Notes says the headless test checks outcome, not order. River's whole-state application (Window.zig:831) was read at design time."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "a slot-enumerating equality test with no stated STD-002 deviation."
+detail = "P2/EX-7 (`plan.toml:60` block, `hidden-entry and hidden-placement keep every slot but visible-p`) faithfully copies design.md:648, but STD-002 asks for a stated reason where a test enumerates slots; neither document gives one."
+disposition = "fix-now"
+response = "PHASE-02/EX-7 now states the reason: slot-by-slot equality of the hidden copies is the behaviour (a later slot reaches the shown plan), not shape."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-7 now states the reason: slot-by-slot equality of the hidden copies is the behaviour (a later slot reaches the shown plan), not shape."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "PHASE-05 exit criteria out of id order"
+detail = "EX-8 inserted between EX-6 and EX-7 in plan.toml."
+disposition = "fix-now"
+response = "PHASE-05 exits reordered EX-1..EX-8."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05 exits reordered EX-1..EX-8."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "commitments raiser (pi thread c2d562b5) verified against the working copy; quotient runs 20261206T101445440Z-48, 20261206T101603490Z-51"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

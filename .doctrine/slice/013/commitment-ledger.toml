@@ -385,11 +385,11 @@ source = { section = "sec-02", heading = "Consequences worth stating" }
 quote = '''
 Focus on a layer surface** (a launcher, the bar) does not change a cell's
   history, so the shown zoom stays.'''
-satisfied_by = ["PHASE-05/EX-7"]
-how = "implicit unchanged behaviour: no code touches layer focus; only the phase gate covers it"
+satisfied_by = []
+how = "implicit unchanged behaviour: layer-surface focus never enters a cell history, so nothing to build"
 needs = []
 verdict = "weak"
-note = "No test; relies on gate."
+note = "follows from layer-surface focus not entering a cell's history; no new code, no test"
 
 [[commitment]]
 id = "C-26"
@@ -662,7 +662,7 @@ quote = '''
   for that zoom, and the laid-out output's rect, returned as one
   `zoom-inputs` value (nil while no output is laid out).'''
 satisfied_by = ["PHASE-03/EX-4"]
-how = "wm-zoom-inputs returns one zoom-inputs or nil"
+how = "window-zoom-requested-p is the requested-p lookup; wm-zoom-inputs returns one zoom-inputs or nil"
 needs = ["C-42", "C-10"]
 verdict = "proportionate"
 note = ""
@@ -1358,7 +1358,7 @@ maximised when the maximise dimension is still on, by its mark or by the
 client's request.'''
 satisfied_by = ["PHASE-02/EX-7"]
 how = "test: leaving fullscreen returns to a still-marked maximise"
-needs = ["C-93"]
+needs = []
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1430,11 +1430,11 @@ source = { section = "sec-06", heading = "Other commands while a zoom is shown" 
 quote = '''
 No command is disabled and none ends the zoom: a special case here
 would be new behaviour with no decision behind it.'''
-satisfied_by = ["PHASE-05/EX-7"]
-how = "implicit: no code changes to these commands; phase gate only"
+satisfied_by = ["PHASE-01/EX-7", "PHASE-05/EX-4"]
+how = "implicit: no command is disabled; EX-4 tests a directional move keeps the zoom shown"
 needs = []
-verdict = "weak"
-note = "No criterion or test."
+verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-100"
@@ -1822,8 +1822,8 @@ quote = '''
 One test: a fullscreen toggle sends `inform_fullscreen` and `fullscreen` in a
 manage sequence, and the reverse sends `inform_not_fullscreen` and
 `exit_fullscreen` with a proposal in the same sequence.'''
-satisfied_by = ["PHASE-05/EX-6"]
-how = "named"
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-8"]
+how = "named; EX-8 registers the headless file in the integration system"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1887,7 +1887,7 @@ kind = "explicit"
 source = { section = "sec-09", heading = "Code impact" }
 quote = '''
 `t/layers.lisp` facade export list gains the two commands; `t/plan.lisp` plan slot table gains `zoom`; the exact adoption request sequence in `t/seat.lisp` gains `:set-capabilities`'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-02/EX-7", "PHASE-04/EX-4"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-02/EX-7", "PHASE-04/EX-4", "PHASE-03/EX-10", "PHASE-04/EX-9"]
 how = "layers export list (P5), plan slot table zoom (P2), seat adoption sequence (P4)"
 needs = []
 verdict = "proportionate"
@@ -1918,6 +1918,7 @@ SL-012 lands first, SL-013's plan includes the change.'''
 satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
 how = "both landing orders handled"
 needs = []
+gated_by = ["PHASE-06/EN-1", "PHASE-06/EN-2"]
 verdict = "proportionate"
 note = "Conditional on SL-012 state; plan carries both branches."
 
@@ -2022,6 +2023,49 @@ needs = []
 verdict = "proportionate"
 note = "Added in the Satisfy pass: a not-in-scope boundary that PHASE-04/EX-2 states."
 
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-04", heading = "Client state" }
+quote = '''
+All six are window-management state
+and may only be sent in a manage sequence.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-2"]
+how = "zoom-operations is the only sender, from arrange (P3/EX-5); no handler requests a manage sequence (P4/EX-2)"
+needs = ["C-50"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+The plan is evaluated from the primary seat's
+history, as tab activity is today, so a toggle from a second seat sets marks
+the plan does not show (IMP-075).'''
+satisfied_by = []
+how = "accepted limit; follow-up IMP-075"
+needs = []
+verdict = "deferred"
+note = "accepted limit; follow-up IMP-075"
+
+[[commitment]]
+id = "C-148"
+kind = "implicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+River applies a manage sequence's window state as
+a whole (`Window.zig:831` reads the final state), so the order of the two
+lists within the sequence does not matter.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-05/EX-6"]
+how = "implicit premise: river applies window state as a whole; arrange sends in one order"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "weak"
+note = "the headless test checks outcome, not order"
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-6"]
@@ -2079,6 +2123,10 @@ criterion = "PHASE-03/VT-5"
 proves = ["PHASE-03/EX-6"]
 
 [[proof]]
+criterion = "PHASE-03/VT-7"
+proves = ["PHASE-03/EX-10"]
+
+[[proof]]
 criterion = "PHASE-03/VT-6"
 proves = ["PHASE-03/EX-8"]
 
@@ -2119,6 +2167,10 @@ criterion = "PHASE-05/VT-4"
 proves = ["PHASE-05/EX-6"]
 
 [[proof]]
+criterion = "PHASE-05/VT-6"
+proves = ["PHASE-05/EX-8"]
+
+[[proof]]
 criterion = "PHASE-05/VT-5"
 proves = ["PHASE-05/EX-1"]
 
@@ -2133,3 +2185,12 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 [[proof]]
 criterion = "PHASE-06/VA-1"
 proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[variance]]
+commitment = "C-28"
+class = "realisation"
+change = "show-zoom keeps every plan slot it does not change, so slots SL-012 adds survive in the shown plan"
+basis = "RV-056 F-1 / RV-057 F-1"
+phase = "plan"
+retires = false
+successor = ""

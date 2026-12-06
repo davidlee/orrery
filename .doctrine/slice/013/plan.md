@@ -71,6 +71,20 @@ to the exit criteria that meet it.
 - **RV-055 F-14 — `*client-maximize*` at the REPL.** Documented, not fixed:
   PHASE-04/EX-3 puts the limit in the variable's docstring.
 
+- **The shown plan keeps every plan slot it does not change** (PHASE-02/EX-5).
+  The design says `show-zoom` builds a new plan; keeping the other slots is how,
+  recorded as a realisation variance in the commitment ledger. Without it a
+  plan slot SL-012 adds (`area`, `history`) would be nil in a shown plan and
+  every pointer grab under a zoom would be refused.
+- **One requested-p lookup.** `window-zoom-requested-p` (PHASE-03/EX-4) serves
+  both `wm-zoom-inputs` and the toggle helper (PHASE-05/EX-1).
+- **Order within a manage sequence.** The design relies on river applying a
+  sequence's window state as a whole, so the order of `arrange-operations` and
+  `zoom-operations` does not matter. The headless test (PHASE-05/EX-6) checks
+  the outcome, not the order; no criterion pins an order.
+- **Phase size.** PHASE-02 is the largest phase. If it overruns one context,
+  its chrome criteria (EX-6, EX-8) split off cleanly.
+
 ### Governance follow-through
 
 DEC-149's follow-through happens at `/reconcile`, not in a phase: the REV to
