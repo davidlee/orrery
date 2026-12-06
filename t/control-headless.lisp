@@ -14,10 +14,12 @@
               :parameters parameters))
 
 (defun table-of (&rest entries)
-  "A table of the shipped string, context and window types and ENTRIES."
+  "A table of the shipped string, context, window and attributes types and
+ENTRIES."
   (reduce #'table-add-entry entries
           :initial-value (reduce #'table-add-type
-                                 (mapcar #'shipped-type '("string" "context" "window"))
+                                 (mapcar #'shipped-type
+                                         '("string" "context" "window" "attributes"))
                                  :initial-value (make-table))))
 
 (defun ask (line provider)
@@ -234,6 +236,19 @@ the connection without one."
   "A table of one command that does nothing."
   (table-of (command-entry 'fine (constantly nil))))
 
+(defun window-attribute-table ()
+  "A table of the shipped set-window-attributes and windows entries, over the
+shipped types TABLE-OF gives."
+  (table-of (shipped-entry "set-window-attributes")
+            (shipped-entry "windows")))
+
+(defun window-attribute-record (server id)
+  "The attributes object of ID's windows item, from SERVER's socket."
+  (let ((item (find id (listed-items server "windows")
+                    :key (lambda (item) (gethash "id" item))
+                    :test #'equal)))
+    (and item (gethash "attributes" item))))
+
 (defun file-mode (path)
   "The permission bits of the file at PATH."
   (logand (sb-posix:stat-mode (sb-posix:lstat path)) #o777))
@@ -350,6 +365,104 @@ report."
 (test the-socket-file-is-mode-0600
   (with-control-socket (server)
     (is (= #o600 (file-mode (control-server-path server))))))
+
+;;; The record over the wire (SL-015 PHASE-03, EX-1 and EX-2). The requests go
+;;; through the shipped entries and the shipped types, so the attributes type
+;;; and the window type's resolver are the ones that run, and the window is a
+;;; live one the WM announced.
+
+(test setting-an-attributes-object-over-the-socket-shows-in-the-windows-query
+  ;; rejects: answering done without storing the payload, and a windows item
+  ;; whose attributes are null or left out. The success comes first on purpose:
+  ;; without the attributes type in the table, every request here would answer
+  ;; bad-arguments for the wrong reason and the cases below would prove nothing
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (window-attribute-table))
+      (let* ((window-id (gethash "id" (first (listed-items server "windows"))))
+             (reply (socket-call server "set-window-attributes"
+                                 (format nil "@~A" window-id)
+                                 "{\"role\":\"editor\"}")))
+        (is (succeeded-p reply) "the write answered ~S" reply)
+        (let ((record (window-attribute-record server window-id)))
+          (is (hash-table-p record)
+              "the item for ~A carries ~S, not an object" window-id record)
+          (when (hash-table-p record)
+            (is (equal "editor" (gethash "role" record))
+                "the record is ~S" record)
+            (is (= 1 (hash-table-count record))
+                "the record holds more than the key written: ~S" record)))))))
+
+(test a-null-attribute-value-deletes-the-key-and-leaves-an-empty-object
+  ;; rejects: a NULL token left in the record, which encodes as null and so
+  ;; keeps the key the caller deleted (RV-061 F-13)
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (window-attribute-table))
+      (let ((window-id (gethash "id" (first (listed-items server "windows")))))
+        (is (succeeded-p (socket-call server "set-window-attributes"
+                                      (format nil "@~A" window-id)
+                                      "{\"k\":\"present\"}")))
+        (is (equal "present"
+                   (let ((record (window-attribute-record server window-id)))
+                     (and (hash-table-p record) (gethash "k" record))))
+            "the key written did not read back")
+        (is (succeeded-p (socket-call server "set-window-attributes"
+                                      (format nil "@~A" window-id)
+                                      "{\"k\":null}")))
+        (let ((record (window-attribute-record server window-id)))
+          (is (hash-table-p record)
+              "the item for ~A carries ~S, not an object" window-id record)
+          (when (hash-table-p record)
+            ;; NULL on the present flag, not (is (not …)): IS binds the form's
+            ;; primary value as its actual, so a nested NOT would test the
+            ;; value's second value and pass either way.
+            (is (null (nth-value 1 (gethash "k" record)))
+                "the deleted key is still in the record: ~S" record)
+            (is (zerop (hash-table-count record))
+                "deleting the last key left ~S, not {}" record)))))))
+
+(test an-attribute-payload-that-is-not-a-json-object-answers-bad-arguments
+  ;; rejects: taking any JSON text for a record: an array, a string and a
+  ;; number are each refused, and none of them is written
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (window-attribute-table))
+      (let ((window-id (gethash "id" (first (listed-items server "windows")))))
+        (dolist (payload '("[\"a\"]" "\"text\"" "3"))
+          (let* ((reply (socket-call server "set-window-attributes"
+                                     (format nil "@~A" window-id) payload))
+                 (message (and (hash-table-p reply) (gethash "message" reply))))
+            (is (equal "bad-arguments" (err-of reply)) "~A answered ~S" payload reply)
+            (is (and (stringp message) (search "attributes" message))
+                "~A: the refusal does not name the parameter: ~S" payload reply)))
+        (let ((record (window-attribute-record server window-id)))
+          (is (hash-table-p record)
+              "the item for ~A carries ~S, not an object" window-id record)
+          (when (hash-table-p record)
+            (is (zerop (hash-table-count record))
+                "a refused payload was written: ~S" record)))))))
+
+(test an-unknown-window-id-is-refused-and-leaves-the-real-windows-record-alone
+  ;; rejects: making a record for an id no window has, and a refusal that comes
+  ;; from the test's own typing rather than the shipped window resolver
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (window-attribute-table))
+      (let ((window-id (gethash "id" (first (listed-items server "windows")))))
+        (is (succeeded-p (socket-call server "set-window-attributes"
+                                      (format nil "@~A" window-id)
+                                      "{\"role\":\"editor\"}")))
+        (let ((before (window-attribute-record server window-id)))
+          (let* ((reply (socket-call server "set-window-attributes" "@999999"
+                                     "{\"role\":\"intruder\"}"))
+                 (message (and (hash-table-p reply) (gethash "message" reply))))
+            (is (equal "refused" (err-of reply)) "the write answered ~S" reply)
+            (is (and (stringp message) (search "no window has id" message))
+                "the refusal does not come from the window resolver: ~S" reply))
+          (is (equalp before (window-attribute-record server window-id))
+              "the refusal changed the real window's record: ~S then ~S"
+              before (window-attribute-record server window-id)))))))
 
 ;;; Serving: the three bounds and the fault net (EX-4)
 
@@ -1073,3 +1186,45 @@ connection would block. Return the sockets; the caller closes them."
                    (is (eql 0 exit) "the client ended with ~S; stderr ~S" exit err)
                    (is (equal (format nil "alpha~%beta~%") out)))))
           (uiop:delete-directory-tree bare :validate t :if-does-not-exist :ignore))))))
+
+;;; The record through the packaged client (SL-015 PHASE-03, EX-3), run as the
+;;; test above runs it: bin/orrery under orrery-run (CHR-021).
+
+(test the-packaged-client-writes-an-attribute-and-reads-it-back-over-the-wire
+  ;; rejects: a client that splits the payload over several arguments, and a
+  ;; write that reports success without reaching the windows query
+  (let ((runner (uiop:getenv "ORRERY_RUN")))
+    (is (plusp (length runner))
+        "ORRERY_RUN is unset or empty; `just integration` sets it to orrery-run")
+    (when (plusp (length runner))
+      (with-session ()
+        (spawn-windows 1)
+        (with-control-socket (server :table (window-attribute-table))
+          (let* ((window-id (gethash "id" (first (listed-items server "windows"))))
+                 ;; PATH is inherited: the packaged client needs the tools a
+                 ;; container image may have put beside it.
+                 (environment `(("ORRERY_SOCKET" . ,(control-server-path server))
+                                ("ORRERY_TIMEOUT" . "5"))))
+            (multiple-value-bind (exit out err)
+                (run-bounded runner (list (client-program)
+                                          "set-window-attributes"
+                                          (format nil "@~A" window-id)
+                                          "{\"project\":\"acme\"}")
+                             :bound 20 :environment environment)
+              (declare (ignore out))
+              (is (eql 0 exit) "the write ended with ~S; stderr ~S" exit err))
+            (multiple-value-bind (exit out err)
+                (run-bounded runner (list (client-program) "--json" "windows")
+                             :bound 20 :environment environment)
+              (is (eql 0 exit) "the query ended with ~S; stderr ~S" exit err)
+              (let* ((value (ignore-errors (com.inuoe.jzon:parse out)))
+                     (item (and (vectorp value)
+                                (find window-id value
+                                      :key (lambda (item) (gethash "id" item))
+                                      :test #'equal)))
+                     (record (and (hash-table-p item) (gethash "attributes" item))))
+                (is (hash-table-p item)
+                    "the windows reply holds no item for ~A: ~S" window-id out)
+                (is (equal "acme" (and (hash-table-p record)
+                                        (gethash "project" record)))
+                    "the record of ~A is ~S" window-id record)))))))))
