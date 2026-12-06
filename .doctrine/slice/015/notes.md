@@ -185,9 +185,124 @@ refusal rather than assuming the design-review ledger is done.
   workers, reruns `just gate` independently, commits explicit owned paths with
   jj, and stops at the charter edge. No audit or reconciliation.
 
+### PHASE-01 run — pure attributes and the wire contract (2026-12-07)
+
+Status: **completed**. Runtime `code_start_oid` `12ba9adf`, code tip `a3937fe0`
+(the phase was flipped to `completed` before the trailing doctrine record, so
+the recorded code span holds only the code commit).
+
+`/phase-plan` expanded the runtime sheet (`.doctrine/state/slice/015/phases/`,
+not authoritative) into a reading list with line anchors, six assumptions and
+six STOP conditions, fifteen governing commitment-ledger rows quoted verbatim
+(C-02, C-04, C-06, C-07, C-08, C-13, C-14, C-15, RV061-F-2/F-6/F-13/F-14/F-17),
+tasks T1-T7, a criterion-to-evidence map and four risks. Ledger staleness was
+checked before planning (`doctrine slice verify-vt`, `doctrine slice research`).
+
+Workers, both native `worker`, both explicitly `llm-gateway/deepseek-flash:high`,
+serial in this workspace:
+
+| # | mission | wrote | result |
+|---|---|---|---|
+| test | `e3a823ac` | `t/attributes.lisp`, `t/fixtures/attributes.lisp`, appended cases in `t/control.lisp`, test-tree wiring in `orrery.asd` | RED for the missing contract, 26 failures |
+| impl | `c9980d67` | `src/model/attributes.lisp`, one block plus one `encode-field` arm in `src/model/control.lisp`, five `orrery.model` exports, model-module ASDF order | GREEN `just gate`, no `t/` edit |
+
+The test worker observed red twice (its own `(cons "a" . nil)` arity slip
+first, fixed) and proved its assertions satisfiable against a throwaway
+reference implementation outside the workspace (`/tmp/sl015-scratch-check.log`,
+5,776 checks green) before handing back. The fixture builds its table in a
+function, so during red the missing `parse-attributes`/`merge-attributes`
+symbols are named by the failing tests instead of blanking the suite.
+
+Evidence, all logs under `/tmp/`:
+
+- RED (rerun by the seat): `just test` exit 1, 5,725 checks, pass 5,699,
+  fail 26 — exactly 9 `MERGE-ATTRIBUTES`, 16 `PARSE-ATTRIBUTES`, 1
+  `WITHIN-RECORD-BOUNDS-P` undefined-function errors and nothing else
+  (`sl015-p01-red-orch.log`).
+- GREEN (seat, fresh image): `just gate` exit 0, 5,776/5,776 pass, 0 skip,
+  0 fail, `lint: 0 warnings` (`sl015-p01-gate-orch.log`). The two
+  "deleting unreachable code" notes are pre-existing (also two in
+  `/tmp/sl015-gate.log` before this phase). Restored run after the controls:
+  `sl015-p01-gate-restored.log`, identical.
+- EX-7 negative controls, each forced to recompile (1.2 s mtime guard before
+the mutation and before the restore), each restored byte-for-byte
+  (`md5 cee99c7c…`, `cmp` clean) and followed by a green rerun:
+  a. `encode-field` `:attributes` arm → `(encode-object value)`: 3 failures,
+     including `A-KEY-WITH-A-DOT-AND-A-SLASH-ROUND-TRIPS-UNCHANGED`; the
+     rejection surfaces as a type error inside `encode-object`'s snake-case
+     (`sl015-p01-control-a.log`).
+  a2. the same arm snake-casing every key (`string-downcase`), the plausible
+     form of that mistake: exactly 1 failure, the verbatim-key round trip,
+     assertion-level (`GETHASH "org.acme/Project"` → NIL)
+     (`sl015-p01-control-a2.log`).
+  b. `(eq value 'null)` → `(null value)`: 2 failures in
+     `NULL-IN-A-PAYLOAD-IS-A-DELETE-MARKER-NOT-A-VALUE` — the `null` token is
+     refused instead of becoming a NIL cdr (`sl015-p01-control-b.log`).
+  b2. `(or (eq value 'null) (null value))`, i.e. deletes on `false`: exactly 1
+     failure, the `{"k":false}` assertion, which now yields a payload whose map
+     is `(("k"))` (`sl015-p01-control-b2.log`) — the isolation (b) cannot show,
+     because (b) aborts that test on its first assertion.
+  c. `payload-within-bounds-p` measuring after null normalization: 3 failures,
+     including `A-PAYLOAD-OF-8193-BYTES-WITH-A-NULL-IS-REJECTED-NOT-MEASURED-
+     AFTER-NORMALIZATION` (the 8,193-byte trap is accepted), plus the two
+     invalid-shape request tests, whose `{"k":3}` case then signals out of the
+     parse instead of answering `bad-arguments` (`sl015-p01-control-c.log`).
+- `doctrine slice verify-vt 15`: PHASE-01 **VT-1, VT-2, VT-3 PASS** (PHASE-02/03
+  rows remain unrun, correctly).
+- Helper-name sweep: no duplicate top-level definitions across `t/`, and no
+  test-side stub of any of the five contract names.
+- Seat source review: one-way dependency holds (`attributes.lisp` calls nothing
+  in `control.lisp`), the five exports are exactly the five, the arm and the
+  block are the whole `control.lisp` change, ASCII-only key class (not
+  `alphanumericp`), sizing measured on the parsed object before normalization,
+  verbatim keys via `json-object`. `merge-attributes` copies the spine before
+  the sort, so neither input is touched.
+- Refactor: reviewed and none taken. The only candidate was swapping
+  `encode-attributes` after `encode-attribute-value` (it forward-references it
+  within the block); the design's own code order puts the encoder first, the
+  reference does not warn, and lint is clean. Reordering is churn, not clarity.
+
+Commits: `a3937fe0` feat(SL-015) code and tests (7 explicit paths); the trailing
+`doctrine(SL-015)` record commit carries this notes update, the `slice-015.toml`
+lifecycle status, the VT-3 mandate keyword correction and the restamped research
+baseline.
+
+### Autonomy log — PHASE-01
+
+Decided (in envelope, logged for audit):
+
+- Split ownership so the test worker wired only the `orrery/tests` tree and the
+  implementation worker only the `model` module: serial writers, no overlap on
+  `orrery.asd`.
+- The payload map holds an array value as a **list of strings**; the design's
+  record example (`("target" . ("1" "2"))`) and the encoder's
+  `(coerce value 'vector)` both require it, and the tests pin it.
+- Added controls a2 and b2 beside the three design-named ones: the named
+  mutants (a) and (b) are killed by runtime errors raised inside the wrong code,
+  which shows rejection but not discrimination. The variants put the same
+  mistakes in a runnable form and are killed by the single intended assertion,
+  which is stronger evidence for RV-061 F-6 and F-13 without weakening any test.
+- Corrected PHASE-01/VT-3's mandate keyword `:attributes` → `attributes` in
+  `plan.toml`. The mandate's test file is `t/control.lisp`, where the wire tests
+  read the decoded JSON key `"attributes"`; the literal `:attributes` is a field
+  type declared in `t/fixtures/attributes.lisp`. The `expects` prose and every
+  criterion id are unchanged, so this is a truthful keyword correction, not a
+  scope change.
+- Restamped the research baseline (`doctrine slice research 15 --restamp`) after
+  that `plan.toml` touch; the drift was the single keyword token and carries no
+  research bearing.
+
+Deferred: none new. No adjacent defect surfaced that needed a backlog item.
+
+Escalated: none. No new dependency, no weakened bound, no design contradiction.
+
+Known limitation (unchanged): `nix` and `ORRERY_CLI` are absent here, so
+`just integration` and `just perturb` remain unrun and are PHASE-03 evidence
+only; PHASE-01's gate is `just gate`, which is green.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · preflight refreshed · jj merge wzytrtpo/6256b257 (main cb6ed1c9 merged); gate green
+fresh-as-of: 2026-12-07 · PHASE-01 complete · code a3937fe0; gate 5,776 green, lint 0; VT-1/2/3 pass
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
@@ -195,12 +310,16 @@ fresh-as-of: 2026-12-07 · preflight refreshed · jj merge wzytrtpo/6256b257 (ma
 - RV-066 · RV-067 — independent plan-repair verification and disposition evidence.
 - SL-015 — isolated-baseline evidence in c54e5ef9; operator-owned tooling-fix handoff.
 - SL-015 — main merged into the isolated workspace (jj merge 6256b257); `just gate` green (5,688/0, lint 0); deepseek-flash spawn/nesting confirmed.
+- SL-015 — PHASE-01 code `a3937fe0`: pure `attribute-payload`/`merge-attributes`, the parse/encoder/bound block and the `:attributes` field arm, five model exports, ASDF order, plus `t/attributes.lisp` and the dedicated `t/fixtures/attributes.lisp` wire table; 5,776 checks green, lint 0.
+- SL-015 — three EX-7 negative controls executed with forced recompilation and two discrimination variants (a2, b2); VT-1/2/3 pass.
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
 - mem.fact.operator.avoid-openai-subagents — explicit DeepSeek Flash selection for all delegation.
+- A design-named mutant that raises inside the wrong code still rejects the test, but does not isolate the property; a runnable form of the same mistake kills exactly one assertion and is the stronger record.
 
 ### Open
+- SL-015 — PHASE-02 (window slot, single funnel, command/query) and PHASE-03 (socket/client, integration, perturbation) remain.
 - SL-015 — `nix`/`ORRERY_CLI` still absent: `just integration` and `just perturb` unproven until PHASE-03 environment is available.
 - DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
