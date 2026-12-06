@@ -1,0 +1,139 @@
+id    = 70
+slug  = "sl-015-post-close-code-review-correctness-dry-cohesion-and-tests"
+title = "SL-015 post-close code review: correctness, DRY, cohesion and tests"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "code-reviewer"
+responder = "auditor"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-015"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "minor"
+title = "The attribute bounds are restated at every site, not held once"
+detail = """
+Expected: each limit defined once, and one predicate composing key-count and
+byte-count, so the behaviour, the refusal message and the caller docstring
+cannot disagree.
+
+Observed: the figures are literals in five production sites in
+src/model/control.lisp — attribute-key-p (64), attribute-value-p (256, 16),
+payload-within-bounds-p (32), attribute-object-within-size-p (8192),
+within-record-bounds-p (32). The refusal message repeats "32 keys or 8192 UTF-8
+bytes" at src/wm/wm.lisp:57. The docstring repeats 1-64, 1-256, 1-16, 32 and
+8192 at src/commands/commands.lisp:610-614. payload-within-bounds-p and
+within-record-bounds-p are the same composition (count <= 32 and serialized
+bytes <= 8192) over a hash table and an alist respectively.
+
+Evidence: changing 8192 in attribute-object-within-size-p alone moves the
+behaviour while the refusal message and the command docstring keep asserting the
+old figure; four more edits are needed to tell the truth again. t/commands.lisp
+asserts the refusal wording, so the message is load-bearing and cannot simply be
+dropped. The two predicates differ only in how they count keys, so a shared
+predicate would keep the bound one idea.
+
+Suggestion: five defconstants in src/model/attributes.lisp (key length, value
+length, value count, key count, byte count), one within-attribute-bound-p taking
+a count and an object, and a refusal message built with format from the
+constants. No behaviour change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "MERGE-ATTRIBUTES' docstring describes a parameter it does not take"
+detail = '''
+Expected: a docstring describes the parameters its function actually takes. The
+second argument to MERGE-ATTRIBUTES is the write's map — the design's F-11
+correction says "payload is the payload's map".
+
+Observed: src/model/attributes.lisp:12-16 reads "(defun merge-attributes (old
+payload) \"OLD, a window's record, merged with PAYLOAD's map: ...\")", but the
+only call site passes (attribute-payload-map payload): the argument *is* the
+map, not a struct with one. The identical phrase in write-window-attributes
+("Merge PAYLOAD's map into WINDOW's record", src/wm/wm.lisp:52) is correct there,
+because that function's PAYLOAD is the payload struct.
+
+Evidence: reading the two functions together, the same parameter name and the
+same possessive assert opposite types — merge-attributes' payload is an alist,
+write-window-attributes' payload is an attribute-payload. A reader tracing the
+design's correction meets the opposite claim in the code.
+
+Suggestion: name the parameter MAP and write "MAP, the write's map"; the body
+already treats it as an alist, so this is a docstring and parameter-name change
+only.
+'''
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "nit"
+title = "Size-measurement helpers exist twice under different names, one per test file"
+detail = """
+Expected: one helper per idea, in t/fixtures/ (STD-003).
+
+Observed: t/control.lisp:1084-1094 defines attribute-text-octets (parses and
+re-serialises, then counts UTF-8 bytes) and attribute-text-characters (counts
+the re-serialised string). t/commands.lisp:1152-1158 defines attribute-json-bytes
+(counts the given text's bytes) and attribute-json-characters (counts the given
+text). Same name shape, same body, different normalisation: the control pair
+normalises, the commands pair does not.
+
+Evidence: a future test that hands a spaced or non-canonical text to
+attribute-json-bytes measures a different figure than the control helper would;
+the two cannot be swapped without changing the number, and the names do not say
+which is which.
+
+Suggestion: one pair in t/fixtures/attributes.lisp, named for what they measure
+(e.g. compact-json-octets / text-octets), and delete the per-file copies.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "nit"
+title = "Two tests pin docstring prose, not behaviour"
+detail = """
+Expected: tests assert behaviour; a documentation obligation is checked
+structurally, or at least in a way that can detect a doc/code disagreement.
+
+Observed: set-window-attributes-publishes-its-grammar (t/commands.lisp:1237-1258)
+asserts nine substrings of the docstring via *set-window-attributes-doc-anchors*;
+the-windows-query-docstring-advertises-the-attributes-field (t/control.lisp:952-961)
+asserts the word "attributes" in the query docstring.
+
+Evidence: both break on a reflow or a synonym, and neither catches the failure it
+exists for: with the predicate bound at 4096 and the doc still saying 8192, both
+pass, because nothing ties the prose figures to the constants (F-1).
+
+Suggestion: assert that the doc exists and names the parameter or field, and pin
+the figures against the constants from F-1 rather than against prose.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
