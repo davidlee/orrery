@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09; VH-1 passed), pre-audit · 5f4f1e90
+fresh-as-of: 2026-12-07 · audited (RV-064), pre-reconcile
 
 ### Produced
 - Design + plan: DEC-113..116, DEC-120, DEC-122..134 (DEC-124 amended to `tree-swap-items`); research/research.md; plan.toml 9 phases; commitment-ledger.toml.
@@ -15,6 +15,7 @@ fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09; VH-1 passed), 
 - Minted: RSK-012 — quick-click stuck grab, accepted for this slice (user, 2026-12-07); IMP-064, IMP-066, IMP-067, IMP-068, ISS-012 at design.
 - Gate at d9b013df: test 4826/0, lint 0, integration 864/0, perturb 15/15. verify-vt: all PASS but four keyword variances (§ PHASE-08 run).
 - For audit: variance rows and Autonomy log (§ Autonomy log); reconcile list (§ PHASE-08 run → For reconcile).
+- Audit RV-064 (2026-12-07): 12 findings. Fixed in the audit (user choices): a drag command no button press began is refused (F-1, C-17/C-98); no drag starts under a zoom (F-11; QUE-009 answered); PHASE-08 delta re-recorded as d9b013df alone (F-3); EX-8 swap gesture red against mutated real code (F-5).
 
 ### Learned
 - mem.fact.orrery.pi-sandbox-dev-env — updated: jail `just lint` fails on `nix build`; lint's Lisp half instead.
@@ -24,8 +25,7 @@ fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09; VH-1 passed), 
 
 ### Open
 - RSK-012 — WM-slow window unmeasured; revisit if seen live.
-- QUE-009 — Super+drag on a zoomed window.
-- C-17 / C-98 — socket call to a drag command does nothing; refuse instead? (audit).
+- RV-064 (audit) — F-2, F-6..F-10, F-12 owed to /reconcile per its Reconciliation Brief.
 - DEC-124 — Opus N2 (one walk vs three replants) noted for its owner.
 - IMP-054 — DEC-017 re-price; reconcile owes the amendment.
 

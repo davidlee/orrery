@@ -1,7 +1,7 @@
 id = 12
 slug = "pointer-bindings"
 title = "Pointer: click to focus, super+drag resize and swap, button bindings in keymaps"
-status = "started"
+status = "reconcile"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []

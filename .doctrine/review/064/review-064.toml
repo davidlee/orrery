@@ -1,0 +1,406 @@
+id    = 64
+slug  = "reconciliation-review-of-sl-012"
+title = "reconciliation review of SL-012"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-012 at ccf22139, then fixes to de54bfd9. Examined: the gate (lint ×2, unit, integration, perturb: green before the fixes; after them green for SL-012, with perturb rows red only on another session's in-progress tests); slice conformance and the selector registry; recorded phase deltas; all 26 commitment-ledger variance rows; verify-vt; negative-control provenance per phase (one new real-code control run for EX-8); design § Governance's reconcile list and notes § For reconcile against DEC-011/017/120/122/124/127/133 and PRD-001; open items C-17/C-98, QUE-009, RSK-012, RV-058. 12 findings, all verified: four fixed now (F-1, F-3, F-5, F-11), one tolerated (F-4), seven owed to /reconcile via the brief.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-012"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected a control-socket call to drag-resize / drag-swap to answer; observed a silent no-op (C-17, C-98)"
+detail = """
+Expected: a command that can never act from the socket says so. SL-011's precedent: exit-session refuses ("refuse" in src/commands/commands.lisp:94) when the WM cannot act, and the control reply carries the refusal.
+Observed: drag-resize and drag-swap (src/commands/commands.lisp:386-395) are defcommands of no arguments, so the socket can call them; *press* is NIL there, start guard 1 fails, and the reply is success with nothing done. Same for a key binding to either (DEC-126: only a button press starts a drag).
+Evidence: commitment-ledger variance rows C-17 (PHASE-06) and C-98 (PHASE-07); user ruling 2026-12-06: keep the guard, leave "refuse instead?" to audit.
+Contrast: swap-last's silent no-op is "nothing to do now" (no previous window); a drag command off a button press can never do anything.
+"""
+disposition = "fix-now"
+response = """
+User chose refuse (2026-12-07, audit question). start-drag (src/wm/drag.lisp) now refuses a call no button press began: "orrery: a <kind> drag starts only from a button binding." Guard 1 stays the first guard; refuse returns NIL, so nothing else runs. Over the socket the reply is :refused (perform-command collects the refusal); from a key binding the refusal is a warning. Test: t/commands.lisp a-drag-command-no-button-press-began-is-refused (red: (:DONE NIL NIL) for both commands; green after). The existing key-press guard test still passes. Reconcile: design.md § start guards and variance rows C-17 / C-98 record the refusal.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User chose refuse (2026-12-07, audit question). start-drag (src/wm/drag.lisp) now refuses a call no button press began: "orrery: a <kind> drag starts only from a button binding." Guard 1 stays the first guard; refuse returns NIL, so nothing else runs. Over the socket the reply is :refused (perform-command collects the refusal); from a key binding the refusal is a warning. Test: t/commands.lisp a-drag-command-no-button-press-began-is-refused (red: (:DONE NIL NIL) for both commands; green after). The existing key-press guard test still passes. Reconcile: design.md § start guards and variance rows C-17 / C-98 record the refusal.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Post-fix: unit suite green for SL-012 (the 18 failures are another session's in-progress directional-move / tree / commands wrap tests, not SL-012's); lint 0; integration 874/0; perturb: all 16 rows fail on those same 9 foreign tests only, no SL-012 test fails in any row."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected the selector registry to cover every edited path; observed 3 undeclared source files and a redundant t/fixtures/** selector"
+detail = """
+`doctrine slice conformance 12`, undeclared source:
+- src/model/geometry.lisp (c668dad4, PHASE-04: rect-holds-point-p; variance C-88)
+- src/model/side.lisp (8d83f3c6, PHASE-05: opposite-side; variance C-132)
+- src/wm/cell.lisp (d9b013df, PHASE-08: *cursor-theme*; plan variance C-99)
+Each edit is small, read, and within intent; the registry and design § Code impact simply do not name the files.
+Undelivered: t/fixtures/** — every fixture path matched t/** first; the selector is redundant, not undelivered work.
+"""
+disposition = "design-wrong"
+response = """
+Within intent; each file is covered by a variance row (C-88, C-132, C-99). The registry is what conformance reads, so reconcile runs `doctrine slice selector add` (design-target) for src/model/geometry.lisp, src/model/side.lisp, src/wm/cell.lisp, and `doctrine slice selector rm` for the redundant t/fixtures/**; design.md § Code impact mirrors the three files.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Within intent; each file is covered by a variance row (C-88, C-132, C-99). The registry is what conformance reads, so reconcile runs `doctrine slice selector add` (design-target) for src/model/geometry.lisp, src/model/side.lisp, src/wm/cell.lisp, and `doctrine slice selector rm` for the redundant t/fixtures/**; design.md § Code impact mirrors the three files.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected each phase's source delta to be its own commit; observed PHASE-08's boundary spans 4 commits, sweeping SL-014 doctrine files"
+detail = """
+.doctrine/state/slice/012/boundaries.toml PHASE-08: 0a013c25..d9b013df (4 commits). The span adds .doctrine/review/060 and .doctrine/slice/014/* (foreign doctrine) to the undeclared cell. Its source set equals d9b013df's alone (checked by diff), so no foreign source is attributed.
+notes § PHASE-08 run says "record-delta PHASE-08 --commit d9b013df --force"; the registry does not show it (a later completion auto-record likely widened it again).
+PHASE-01's range e478071^..ed376c41 also sweeps doctrine-only files (backlog 014/015, slice 011/012 notes); chosen deliberately so flake.nix (EN-2, 6be44b76... actually e478071) is attributed (Autonomy log).
+"""
+disposition = "fix-now"
+response = """
+PHASE-08 re-recorded now: `doctrine slice record-delta 12 PHASE-08 --commit d9b013df --force`; conformance's undeclared cell lost review-060 and slice/014 (18 → 10 rows). PHASE-01's range is kept deliberately (it attributes flake.nix; its EN-2 commit is in the range); its 7 doctrine-only paths stay undeclared and are tolerated: no source outside the slice is attributed. Correction to the detail: the PHASE-01 range is e478071^..ed376c41 as notes say; the parenthetical "6be44b76... actually e478071" in the detail is a typo.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-08 re-recorded now: `doctrine slice record-delta 12 PHASE-08 --commit d9b013df --force`; conformance's undeclared cell lost review-060 and slice/014 (18 → 10 rows). PHASE-01's range is kept deliberately (it attributes flake.nix; its EN-2 commit is in the range); its 7 doctrine-only paths stay undeclared and are tolerated: no source outside the slice is attributed. Correction to the detail: the PHASE-01 range is e478071^..ed376c41 as notes say; the parenthetical "6be44b76... actually e478071" in the detail is a typo.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected verify-vt PASS on every VT; observed 4 keyword misses where the behaviour is tested one helper away or asserted literally"
+detail = """
+`doctrine slice verify-vt 12` FAIL rows:
+- PHASE-05 VT-3: drag-live-p absent from t/drag.lisp — tests call drag-live-under (t/fixtures/drags.lisp), which calls drag-live-p.
+- PHASE-09 VT-1: pointer-position absent from t/drag-headless.lisp — the position is witnessed by drag-start equalling the press point.
+- PHASE-07 VT-7: tree-swap-items absent from t/drag-session.lisp — drop tests assert the swapped tree literally.
+- PHASE-08 VT-2: set-xcursor-theme absent from src/wm/wm.lisp — reconcile-cursor-themes lives in bindings.lisp (variance C-78; wm.lisp loads before seat.lisp's defstruct, POL-001).
+All four tests run and pass. Seat rule during the run: never add a keyword to satisfy the checker.
+"""
+disposition = "tolerated"
+response = """
+verify-vt's keyword check is a heuristic. Each of the four behaviours is exercised by a passing test (one helper away, or asserted by value), and the run's rule was never to add a keyword only to satisfy the checker. The plan criteria are immutable, so neither side should change: tolerated, with each miss explained in the detail.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+verify-vt's keyword check is a heuristic. Each of the four behaviours is exercised by a passing test (one helper away, or asserted by value), and the run's rule was never to add a keyword only to satisfy the checker. The plan criteria are immutable, so neither side should change: tolerated, with each miss explained in the detail.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected each new test to be seen red against real code; observed PHASE-07's swap evidence relies on a reference implementation and EX-8 headless never ran red on real code"
+detail = """
+notes § PHASE-07 run: Sonnet's six mutations ran against a throwaway reference implementation, not the tree. One control ran on the real code (drop without drag-live-in-p → 2 fail). The EX-8 headless swap gesture was red only at compile time (undefined functions), never against a wrong-but-compiling implementation.
+Other phases: PHASE-01 controls in-image (each red for its own reason); PHASE-03 EX-6 and PHASE-09 F-6 in scratch copies with the loaded path printed; PHASE-06 six in-image controls on real code.
+Risk: a headless test that cannot fail against real code proves nothing about the swap drop end to end.
+"""
+disposition = "fix-now"
+response = """
+Control run now against the real code. Scratch copy (rsync), the drop's tree-swap-items replaced by the unchanged tree in src/wm/drag.lisp, the copy loaded (asdf:system-source-directory printed = the copy; a first attempt under `direnv exec` loaded the real tree and was discarded). drag-headless: 35 checks, 3 fail. swap-gesture... failed with "a is at (0 0 427 720), not in c's place", "c is at (853 ...)", "BODY outlived the hold". The resize gesture passed. The real tree's drag-headless was green in the post-fix gate. EX-8 can fail against wrong real code.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Control run now against the real code. Scratch copy (rsync), the drop's tree-swap-items replaced by the unchanged tree in src/wm/drag.lisp, the copy loaded (asdf:system-source-directory printed = the copy; a first attempt under `direnv exec` loaded the real tree and was discarded). drag-headless: 35 checks, 3 fail. swap-gesture... failed with "a is at (0 0 427 720), not in c's place", "c is at (853 ...)", "BODY outlived the hold". The resize gesture passed. The real tree's drag-headless was green in the post-fix gate. EX-8 can fail against wrong real code.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Post-fix integration 874/0 on the real tree, drag-headless included."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Expected per-slice text to match what was built; observed stale text in design.md ('two places'), commitment ledger (C-166 cites superseded fe0a3677) and orchestration.md ('273 rows')"
+detail = """
+- design.md:413 "One function replaces the two places that rebuild a key with extra modifiers": only keymap-with-cancel-keys existed (variance C-87). PHASE-02 EX-3 carries the same wording; plan criteria are immutable, so the plan text stays.
+- commitment-ledger.toml C-166 variance basis cites commit fe0a3677; it was squashed into 632b9672 (notes § PHASE-03 run).
+- orchestration.md:6 "(273 rows ...": stale (the ledger has 204 commitments, 26 variances), flagged by C3 itself.
+"""
+disposition = "design-wrong"
+response = """
+Per-slice direct edits at reconcile: design.md:413 "the two places" → "the one place (keymap-with-cancel-keys)"; commitment-ledger C-166 variance basis fe0a3677 → 632b9672; orchestration.md "273 rows" → the real counts (204 commitments). The PHASE-02 EX-3 wording stays (plan criteria are immutable); variance C-87 already records it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Per-slice direct edits at reconcile: design.md:413 "the two places" → "the one place (keymap-with-cancel-keys)"; commitment-ledger C-166 variance basis fe0a3677 → 632b9672; orchestration.md "273 rows" → the real counts (204 commitments). The PHASE-02 EX-3 wording stays (plan criteria are immutable); variance C-87 already records it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Expected the slice's own decision records to state what the locked design refined; observed DEC-120, DEC-122, DEC-124, DEC-127, DEC-133 still carry the pre-refinement text"
+detail = """
+design.md § Governance (line ~139) defers these to reconcile:
+- DEC-120 choice says "Each seat has a drag slot"; built: one drag at a time in the WM (design.md:234; start guard: no other seat's slot holds a running drag; running-swap-drag reads "the one running :swap drag of any seat").
+- DEC-127 and DEC-133: the inputs a drag and a plan compare now include the focus history (plan-current-p takes tree area history style; design.md:577).
+- DEC-122: the swap outline width is a placeholder of its own (colours were already placeholders).
+- DEC-124: title and choice still say tree-swap-windows by two replants; the record's "Amended (SL-012, 2026-12-06)" body section says tree-swap-items, three replants through a placeholder. Title/choice field disagree with the amendment. Also for DEC-124's owner: PHASE-07 Opus N2 (one walk instead of three replants is shorter), declined in the run.
+"""
+disposition = "design-wrong"
+response = """
+Governance write at reconcile (knowledge records, owned by SL-012's design): DEC-120 → one drag at a time in the WM (the start guard reads every seat), the slot still per seat; DEC-127 and DEC-133 → the focus history is among the inputs plan-current-p and drag-live-p compare; DEC-122 → the swap outline width is a placeholder too; DEC-124 → title and choice say tree-swap-items over any item by three replants through a placeholder, matching its Amended section. Note for DEC-124: Opus N2 (one walk would be shorter) was declined in the run; record it as a considered alternative.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance write at reconcile (knowledge records, owned by SL-012's design): DEC-120 → one drag at a time in the WM (the start guard reads every seat), the slot still per seat; DEC-127 and DEC-133 → the focus history is among the inputs plan-current-p and drag-live-p compare; DEC-122 → the swap outline width is a placeholder too; DEC-124 → title and choice say tree-swap-items over any item by three replants through a placeholder, matching its Amended section. Note for DEC-124: Opus N2 (one walk would be shorter) was declined in the run; record it as a considered alternative.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Expected DEC-017 and IMP-054 to reflect that tiled pointer resize is built; observed DEC-017 still says pointer drag on tiled windows is deferred"
+detail = """
+DEC-017 title/body: "Tiled resize is by keys in v1; pointer drag on tiled windows is deferred". SL-012 builds Super+right-drag drag-resize over tree-move-edge (DEC-123; scope objective 4 "DEC-017 is amended to match"). The edge-move definition and *minimum-share* stand (PHASE-05 pi review confirmed DEC-028 untouched).
+IMP-054 (pointer resize of tiled windows) is delivered by this slice; notes § Harvest/Open: "IMP-054 — DEC-017 re-price; reconcile owes the amendment".
+"""
+disposition = "design-wrong"
+response = """
+Governance write at reconcile: amend DEC-017. Tiled pointer resize is built (Super+right-drag drag-resize, DEC-123); the edge-move definition, *minimum-share* and the grow/shrink keys stand. Resolve IMP-054 as delivered by SL-012.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance write at reconcile: amend DEC-017. Tiled pointer resize is built (Super+right-drag drag-resize, DEC-123); the edge-move definition, *minimum-share* and the grow/shrink keys stand. Resolve IMP-054 as delivered by SL-012.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Expected DEC-011 to list the default root keymap; observed it lacks SL-012's three bindings (Super+MouseLeft, Super+MouseRight, Super+Shift+Tab)"
+detail = """
+notes § PHASE-08 run → For reconcile: the root keymap in src/commands/commands.lisp has 52 bindings at d9b013df (49 before), adding Super+MouseLeft → drag-swap, Super+MouseRight → drag-resize, Super+Shift+Tab → swap-last (DEC-125). VH-1 (user, 2026-12-07) kept Super+Shift+Tab, so the binding is no longer provisional. DEC-011's last amendment is SL-008's (DEC-080). Reconcile must recount at the reconcile head: SL-013 has since merged onto SL-012 and may have changed the root keymap.
+"""
+disposition = "design-wrong"
+response = """
+Governance write at reconcile: amend DEC-011 with SL-012's three root bindings: Super+MouseLeft drag-swap, Super+MouseRight drag-resize, Super+Shift+Tab swap-last (DEC-125, kept at VH-1). Recount the root keymap at the reconcile head; SL-013 merged after PHASE-08's count of 52.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance write at reconcile: amend DEC-011 with SL-012's three root bindings: Super+MouseLeft drag-swap, Super+MouseRight drag-resize, Super+Shift+Tab swap-last (DEC-125, kept at VH-1). Recount the root keymap at the reconcile head; SL-013 merged after PHASE-08's count of 52.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Expected PRD-001 to describe pointer input as built; observed it still lists pointer resize of tiled windows as out of scope (DEC-017)"
+detail = """
+PRD-001 line ~75 (out of scope): "Pointer resize of tiled windows (DEC-017 defers it; v1 resizes by key)". §6 Behaviour ("Floating and pointer", ~line 201) speaks of floating only. SL-012 builds click focus, tiled drag resize, drag swap, swap-last and the cursor theme. design.md § Code impact: "PRD-001 §6 is reconciled at /reconcile". FR-016 (REQ-016: floating windows with pointer move/resize) is unchanged — SL-012 builds no floating layer.
+"""
+disposition = "design-wrong"
+response = """
+Spec write at reconcile, by REV: PRD-001 out-of-scope line "Pointer resize of tiled windows (DEC-017 defers it...)" is removed; §6 Behaviour gains pointer input: click to focus, Super+right-drag resize, Super+left-drag swap with outlines, swap-last, the cursor theme, and no drag under a zoom (QUE-009). FR-016 (floating, REQ-016) is unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Spec write at reconcile, by REV: PRD-001 out-of-scope line "Pointer resize of tiled windows (DEC-017 defers it...)" is removed; §6 Behaviour gains pointer input: click to focus, Super+right-drag resize, Super+left-drag swap with outlines, swap-last, the cursor theme, and no drag under a zoom (QUE-009). FR-016 (floating, REQ-016) is unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "major"
+title = "Expected a defined drag behaviour on a window showing a zoom; observed the drag code is zoom-unaware and QUE-009 is open"
+detail = """
+SL-013 (merged onto SL-012) can make the rendered plan a shown plan: the zoomed window fills its zoom rect and every other window entry is hidden. SL-012's drags read that plan (§ The pointer target): hit-tile, resize-edges, drag-target.
+Code: src/model/drag.lisp, src/wm/drag.lisp mention no zoom (grep). plan-current-p holds for a shown plan built from current inputs (QUE-009 evidence), so a grab under a zoom proceeds.
+Consequences, untested:
+- Swap: grabbed on the zoomed window, the only visible tile is the window itself → the drop is a no-op (benign but silent).
+- Resize: edges are picked from the zoom rect's thirds and pixels divided by container extents read from the shown plan; the edge moved and the ratio may not correspond to anything on screen.
+QUE-009 (doctrine show QUE-009) asks exactly this; SL-013's design says no command is disabled or ends the zoom, and leaves pointer drags undecided.
+"""
+disposition = "fix-now"
+response = """
+User chose "no drag under a zoom" (2026-12-07). drag-start-site (src/wm/drag.lisp) now requires (null (plan-zoom plan)), so neither kind starts while the rendered plan shows a zoom. Test: t/drag-session.lisp a-press-while-the-plan-shows-a-zoom-starts-nothing (red: drag-swap started under a maximised zoom; drag-resize happened to find no edge; green after; the control press after the zoom ends starts). QUE-009 settled answered (by user) with this answer. Mid-drag zoom (inference from drag-live-in-p, not tested): a zoom mark replaces the tree, so the drag ends; a client-requested zoom changes the stored plan's tiles, so a swap ends; a resize keeps editing the rule tree it started from. Reconcile: design.md § The pointer target records the guard.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User chose "no drag under a zoom" (2026-12-07). drag-start-site (src/wm/drag.lisp) now requires (null (plan-zoom plan)), so neither kind starts while the rendered plan shows a zoom. Test: t/drag-session.lisp a-press-while-the-plan-shows-a-zoom-starts-nothing (red: drag-swap started under a maximised zoom; drag-resize happened to find no edge; green after; the control press after the zoom ends starts). QUE-009 settled answered (by user) with this answer. Mid-drag zoom (inference from drag-live-in-p, not tested): a zoom mark replaces the tree, so the drag ends; a client-requested zoom changes the stored plan's tiles, so a swap ends; a resize keeps editing the rule tree it started from. Reconcile: design.md § The pointer target records the guard.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Post-fix: unit suite green for SL-012 (the 18 failures are another session's in-progress directional-move / tree / commands wrap tests, not SL-012's); lint 0; integration 874/0; perturb: all 16 rows fail on those same 9 foreign tests only, no SL-012 test fails in any row."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "Expected no live ledger left over on SL-012's design; observed RV-058 (design, SL-012) active, 0 findings, unconcluded, empty brief"
+detail = """
+doctrine review show RV-058: design · active · await=raiser · rounds 0; brief is the template. RV-051 is the concluded design review. RV-058 appears to have been opened by the design run's later re-entry to reviewing (the tree-swap-items amendment, run rev 63-68) and never used. It does not gate close (no blocker) but reads as live work on SL-012.
+"""
+disposition = "fix-now"
+response = """
+At reconcile, after checking that no other tree writes RV-058: conclude it as raiser with the basis "opened when the design run re-entered reviewing for the tree-swap-items amendment; no findings were raised; RV-051 is the design review of record".
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+At reconcile, after checking that no other tree writes RV-058: conclude it as raiser with the basis "opened when the design run re-entered reviewing for the tree-swap-items amendment; no findings were raised; RV-051 is the design review of record".
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
