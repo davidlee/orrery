@@ -74,7 +74,7 @@ is the dependency order.
 2 table      defcommand, defquery, define-parameter-type;            commands converted;
              refuse at refusing sites; exit-session refuses           behaviour tests unchanged
 3 queries    window-by-id, context-by-id, contexts/windows/commands
-4 server     socket, lock, deadlines, main wiring                     ASM-003 tested here
+4 server     socket, deadlines, main wiring                           ASM-003 tested here
 5 client     bin/orrery, flake, headless round trip, perturbation row
 6 live       README, river init, the REQ-020 pipeline by hand (VH)
 ```
@@ -497,49 +497,38 @@ Start, in order; any failure is reported and the session runs without a socket:
            (default-socket-path is a pure function of the three values)
            longer than 107 bytes, or a character outside the path grammar (§ The client) → fail
 2 parent   owned by the user, mode 0700 → else fail
-3 lock     open PATH.lock, exclusive non-blocking flock → else fail
-           ("another orrery owns PATH")
-4 stale    PATH exists:
-             its identity equals the record in PATH.lock → unlink (ours, and stale)
-             anything else → fail, untouched ("remove PATH by hand")
-5 bind, chmod 0600, write PATH's identity into PATH.lock, listen
-6 start the accept thread
+3 bind     PATH exists, whatever it is → bind fails; report it, naming the file and
+           the command that removes it; nothing is touched
+           else: record the new file's device and inode
+4 chmod 0600, listen
+5 start the accept thread
 ```
 
-Reclaiming needs proof of ownership, not a guess about liveness (RV-047 F-1).
-A probe cannot give it: a socket file that refuses `connect` may belong to a
-live process that has bound and not yet listened. So the lock file carries an
-ownership record. Whoever binds PATH writes the new file's identity into
-`PATH.lock` while holding the lock, and clears the record when it unlinks PATH
-at stop. The identity is the file's device, inode and change time (ctime, to
-the nanosecond where the platform call gives it), read after the `chmod`.
+orrery never removes a file it finds at the path (RV-047 F-1; the user chose
+this over reclaiming). No check made through a path can prove, against another
+process of the same user, that a file is ours and dead: a connect probe, a
+lock file and an identity record were each shown to leave a case where a live
+socket is unlinked. `bind` needs no such proof. The kernel refuses it when the
+path exists, so it is also the exclusive claim between two orrerys that start
+at once; there is no lock file.
 
-Device and inode alone are not enough: if the stale file is removed by hand
-and another program binds the same path, the filesystem may hand the new file
-the old inode number. The change time tells the two apart, because the new
-file's is the moment it was made, later than the one recorded. Nothing can
-set a file's ctime, and any later `chmod`, `chown` or rename of our own stale
-file changes it, which errs on the safe side: the file is then left alone.
-The residual case is a system clock stepped back onto the recorded instant;
-that is accepted. A starter that holds the lock and finds PATH with exactly the
-recorded identity knows two things: a participant in this protocol made that
-file, and that participant no longer holds the lock, so it is dead. Any other
-existing PATH (no record, a different identity, not a socket) is left for the
-user to remove, and the start fails with a message that says so. There is no
-connect probe.
+The cost is on the crash path. orrery removes its socket at a clean stop, but
+a crash leaves the file, and the next start then runs without a socket until
+the file is removed by hand. The report gives the exact command. The launcher
+`scripts/session` does not remove it either: run a second time in a live
+session, it would delete the running orrery's socket.
 
 Each step that acquires something registers its release, and a failure at any
 later step runs the releases in reverse before the report (RV-047 F-5):
 
 | acquired | released by |
 |---|---|
-| the lock (step 3) | closing its descriptor |
-| the bound file and its record (step 5) | unlink and clear the record, only after this server's own `bind` succeeded |
-| the listener (step 5) | close |
-| the thread (step 6) | stop, below |
+| the bound file (step 3) | unlink, only after this server's own `bind` succeeded |
+| the listener (step 3) | close |
+| the thread (step 5) | stop, below |
 
-So a start that fails after `bind` leaves no file and no lock, and a second
-start in the same process can succeed.
+So a start that fails after `bind` leaves no file, and a second start in the
+same process can succeed.
 
 Stop, in order:
 
@@ -548,10 +537,17 @@ Stop, in order:
                                   a request already handed to call-in-wm is not cancelled
 2 wake the accept thread
 3 join it, at most 2 s
-4 settled:      close the listener, unlink PATH, release the lock      → T
+4 settled:      close the listener, unlink PATH if it is still ours    → T
   not settled:  close the listener and the connection being served,
-                unlink PATH; the thread keeps the lock until it ends   → NIL, and a report
+                unlink PATH if it is still ours                        → NIL, and a report
 ```
+
+"Still ours" means the path's device and inode equal those recorded at `bind`.
+If something has replaced the file since, it is left alone. This check and the
+unlink are two steps, so a program that deletes orrery's live socket and binds
+the path between them would lose its file. That is the one accepted residual:
+never unlinking at stop would leave a file after every clean exit, and the
+other party has to remove a live endpoint first.
 
 The thread can outlast the join only inside `call-in-wm`, in one of two
 states (RV-047 F-5):
@@ -567,8 +563,7 @@ In both, the client's connection is closed, so it gets no reply and the client
 program reports that the request may still run. The endpoint is gone at once,
 so no client can connect to a server that is stopping. `main` stops the server
 only after the WM thread has ended, when `call-in-wm` returns `not-running`
-promptly; the unsettled case belongs to a manual stop with the WM alive. The lock file
-itself stays; it holds nothing.
+promptly; the unsettled case belongs to a manual stop with the WM alive.
 
 ### Serving
 
@@ -597,8 +592,8 @@ every caller; a command that hangs the WM thread has hung the session already.
 - ASM-003: a thread blocked in `socket-accept` wakes on `shutdown(2)` or a
   connect-to-self. The test stops the server idle, and with a silent client
   connected.
-- Which call gives `flock`, the peer-less deadline on a stream read, and the
-  owner and mode of a directory: `sb-posix` where it has them, an alien call
+- Which call gives the deadline on a stream read and write, and the owner and
+  mode of a directory: `sb-posix` where it has them, an alien call
   where it does not. None is in use in the repo today.
 
 ### Lock state
@@ -638,9 +633,12 @@ types do all interpretation.
 valid reply can take: the server allows 1 s to read, 5 s for the WM thread to
 start the call, and 1 s to write. The client therefore sets the wait
 explicitly, with `wait` from `$ORRERY_TIMEOUT`, default 10 s, and applies it
-to both phases. `wait` must be a number greater than zero: `timeout` reads 0
-as "no limit", so the client rejects zero, a negative or a non-number with
-exit 2 before connecting. There is no unbounded mode.
+to both phases. `wait` has a small grammar: one to four digits, optionally a
+point and one to three digits (`10`, `2.5`), with a value greater than zero
+and at most 3600. The client checks the text itself and exits 2 before
+connecting on anything else. `timeout` and `socat` read 0, `inf` and an
+overflowing literal such as `1e309` as "no limit"; the grammar admits none of
+them. There is no unbounded mode.
 
 ```
 timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket"
@@ -765,18 +763,16 @@ Decisions are tested as pure functions; the socket gets a few round trips
   collected, send the line: `refused`, and no context was created.
 - A detach that orphans a window: `ok` with a warning.
 - A malformed line gets `malformed`, and the next request is served.
-- The socket's mode is 0600; a non-socket file at the path is left alone and
-  the start fails; a second server on the same path fails on the lock.
-- Ownership (F-1), each with the lock free: a listener at the path with no
-  record → the start fails and the listener still accepts afterwards; a socket
-  bound but not yet listening, with no record → the start fails and the file
-  is untouched; a socket file whose identity matches the record (a server
-  that died without stopping) → reclaimed; a stale socket file with no record
-  → the start fails and names the file; a replacement socket at the path with
-  the recorded device and inode but a later change time (the record is forged
-  in the test to match the numbers) → untouched, and it still accepts.
-- A start forced to fail after `bind` leaves no file and no lock, and a start
-  in the same process then succeeds (F-5).
+- The socket's mode is 0600.
+- An existing path is never touched (F-1). Each of these makes the start fail
+  with a report naming the file, and leaves the file as it was: a regular
+  file; a socket nobody listens on; a socket bound but not yet listening; a
+  live listener, which still accepts afterwards. Two starts at once on a free
+  path: exactly one succeeds.
+- A start forced to fail after `bind` leaves no file, and a start in the same
+  process then succeeds (F-5).
+- Stop unlinks the path; when the file was replaced after `bind` (a different
+  inode), stop leaves the replacement, and it still accepts.
 - Stop while idle and with a silent client: the thread ends, the file is gone
   (ASM-003). Stop during a call the WM thread has started: the file is gone at
   once, stop reports the thread unsettled, and the thread ends when the call
@@ -792,8 +788,8 @@ Decisions are tested as pure functions; the socket gets a few round trips
 - `bin/orrery`: lines, `--json`, `-` from stdin, exit 1 on `err`, exit 2 with
   no socket; a reply delayed past `socat`'s default 0.5 s is still printed; no
   reply within `ORRERY_TIMEOUT` exits 2 (F-3); with the listen queue full,
-  the client still exits 2 within its wait; `ORRERY_TIMEOUT` of 0, negative or
-  not a number exits 2 without connecting; a path outside the grammar is
+  the client still exits 2 within its wait; `ORRERY_TIMEOUT` of `0`, `-1`, `inf`,
+  `1e309`, `3601` or `abc` exits 2 without connecting; a path outside the grammar is
   refused by server and client.
 - The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
   (F-6).
@@ -843,9 +839,9 @@ Chosen in drafting, within those decisions:
 - Unknown request keys are `malformed`.
 - A cancelled picker exits 1 without sending.
 
-Changed by review RV-047 (2026-12-06): a path is reclaimed only on an
-ownership record kept in the lock file, with no connect probe (F-1, amends
-DEC-121); definitions are serialised by a lock (F-4); the client bounds
+Changed by review RV-047 (2026-12-06): orrery never removes a file it finds at the socket path;
+`bind` is the exclusive claim and there is no lock file (F-1, the user's
+choice, amends DEC-121); definitions are serialised by a lock (F-4); the client bounds
 connect as well as the reply (F-3); a pending call is not cancelled by stop
 (F-5); `call-in-wm` settles on
 unwind (F-2); the client sets its wait and the path grammar is restricted
@@ -854,7 +850,7 @@ failed start and the stop sequence (F-5, amends DEC-121); the `orrery-cli`
 package (F-6); what `refused` promises (F-7, amends DEC-110); the
 `exit-session` test (F-8).
 
-Open, to settle in implementation: ASM-003 and the SBCL calls for `flock`,
+Open, to settle in implementation: ASM-003 and the SBCL calls for
 deadlines and directory mode (§ The socket server); jzon's exact mapping for
 null and empty arrays (verify at first use; the field types isolate it in one
 function); measured client latency.

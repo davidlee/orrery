@@ -59,3 +59,23 @@ The ownership record is the file's device, inode and change time (ctime), read
 after chmod. Device and inode alone can be reused by a replacement file after
 the stale one is removed by hand. Same rule as agreed, with a stronger
 identity.
+
+
+## Amended 2026-12-06, fourth round (review RV-047 F-1; user chose option A)
+
+Supersedes every earlier stale-socket rule in this record, including point 5
+of the choice and the lock, probe and ownership-record amendments above.
+
+- orrery never removes a file it finds at the socket path. Start binds; an
+  existing path makes bind fail, the report names the file and the command
+  that removes it, and the session runs without a socket.
+- bind is the exclusive claim between concurrent starters. There is no lock
+  file and no ownership record.
+- After a crash the file stays and is removed by hand. scripts/session does
+  not remove it: a second launch in a live session would delete a live socket.
+- Stop unlinks the path only when its device and inode equal those recorded at
+  this server's bind. Accepted residual: the gap between that check and the
+  unlink, against a program that first deletes orrery's live socket.
+
+Rejected: B, keep reclaiming on an ownership record and tolerate the race and
+second-granularity ctime the review demonstrated.

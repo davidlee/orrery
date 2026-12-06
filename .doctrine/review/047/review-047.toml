@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Verified revision 35 repairs against the materialized design, amended decisions and focused local probes. Disposable sockets covered inode reuse after a crash record, positive and zero CLI waits and a delayed valid reply. Fresh SBCL compilations checked the definition-lock shape and a stub WM replay checked both pending-call outcomes. F-5 verified; F-1, F-3 and F-4 contested."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified the three remaining repairs against materialized revision 37. Disposable sockets checked identity at comparison and unlink, whole-second ctime reuse, and overflow in the CLI timeout. Fresh SBCL compilation with and without the generic ftype declaration checked F-4. F-4 verified; F-1 and F-3 contested with probes."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-011"
 
@@ -37,7 +42,7 @@ severity = "blocker"
 title = "The sidecar lock allows startup to unlink a live socket"
 detail = "Design § The socket server, lines 410–425, and DEC-121 treat acquisition of PATH.lock plus a socket file type as proof that PATH is stale. ORRERY_SOCKET accepts any path in an owned 0700 directory. A live service which never opened this sidecar, including one from an older implementation, leaves the lock free. In a disposable Unix-socket probe I acquired PATH.lock and independently connected to the live listener at PATH. The prescribed unlink would remove that live endpoint. Keep the lock to serialize cooperating starters and require separate positive evidence that an existing socket is safe to reclaim. Preserve a live endpoint and any endpoint whose status is uncertain. Test with a listening socket that has no sidecar lock and assert that the original listener still accepts after Orrery's attempted start."
 disposition = "fix-now"
-response = "Contest accepted: device and inode do not identify the object once it is removed and the number reused. The record now also holds the file's change time (ctime, nanoseconds where the platform call gives them), read after chmod. A replacement file has a later ctime, which nothing can set; a later chmod, chown or rename of our own stale file also changes it, and the file is then left alone. Residual, accepted and stated: a clock stepped back onto the recorded instant. Control added: a replacement with the recorded device and inode but a later ctime is untouched and still accepts. § The socket server; DEC-121 amended to match."
+response = "Contest accepted, and the raiser's simplest resolution taken, by the user's choice (option A). orrery never removes a file it finds at the path: start binds, and an existing path of any kind makes bind fail; the report names the file and nothing is touched. bind is the exclusive claim between concurrent starters, so the lock file, the ownership record and the stale rule are all removed. The launcher does not remove the file either (a second launch would delete a live socket). Stop applies the ownership rule: it unlinks only when the path's device and inode equal those recorded at this server's bind, else leaves the replacement. One residual is stated and accepted: check-then-unlink at stop against a program that first deletes orrery's live socket. Tests: regular file, unlistened socket, bound-not-listening socket and live listener all untouched with the start failing; two concurrent starts, one wins; stop leaves a replaced file. § The socket server; DEC-121 amended."
 
 [[finding.turn]]
 act = "raise"
@@ -71,6 +76,17 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: device and inode do not identify the object once it is removed and the number reused. The record now also holds the file's change time (ctime, nanoseconds where the platform call gives them), read after chmod. A replacement file has a later ctime, which nothing can set; a later chmod, chown or rename of our own stale file also changes it, and the file is then left alone. Residual, accepted and stated: a clock stepped back onto the recorded instant. Control added: a replacement with the recorded device and inode but a later ctime is untouched and still accepts. § The socket server; DEC-121 amended to match."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 37 lines 502–528 use ctime to distinguish an already-replaced socket when nanosecond timestamps differ. It still permits the destructive case on the same host without any clock step. I held the sidecar lock, checked the original stale file against its full device/inode/nanosecond-ctime record, then simulated a non-participating cleanup and restart before the unlink. Its replacement accepted a connection and had a different nanosecond ctime, but step 4's unlink removed the replacement's name after the comparison had already passed. Rechecking just before unlink still has that race. Separately, current sb-posix:stat-ctime exposes whole seconds, and these original/replacement endpoints reused both inode and whole-second ctime, so the documented precision fallback also fails before the check. The stated clock-rewind residual does not cover either case. The simplest resolution is to fail soft on any pre-existing PATH and leave cleanup explicit. If retaining automatic reclamation, it needs a namespace where the protocol can exclude replacement through unlink, and a rule for unavailable identity precision. Apply the ownership rule to stop as well."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted, and the raiser's simplest resolution taken, by the user's choice (option A). orrery never removes a file it finds at the path: start binds, and an existing path of any kind makes bind fail; the report names the file and nothing is touched. bind is the exclusive claim between concurrent starters, so the lock file, the ownership record and the stale rule are all removed. The launcher does not remove the file either (a second launch would delete a live socket). Stop applies the ownership rule: it unlinks only when the path's device and inode equal those recorded at this server's bind, else leaves the replacement. One residual is stated and accepted: check-then-unlink at stop against a program that first deletes orrery's live socket. Tests: regular file, unlistened socket, bound-not-listening socket and live listener all untouched with the start failing; two concurrent starts, one wins; stop leaves a replaced file. § The socket server; DEC-121 amended."
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -102,7 +118,7 @@ severity = "major"
 title = "The shell transport can discard a valid delayed reply"
 detail = "Design lines 445–448 permit 5 s before a call starts and an unbounded wait once it starts. The client in lines 469–488 sets no transport behavior for stdin EOF after sending its one request. With plain socat - UNIX-CONNECT on a disposable socket, a 100 ms reply arrived, a 1 s reply produced empty stdout and status 0 after about 0.50 s, and an explicit longer EOF grace delivered the 1 s reply. The client would report no reply even though the command may still execute. Define the transport's half-close and reply-wait behavior against the WM contract, and test a reply after the default EOF grace plus a server no-answer. Also align the accepted path grammar with the transport. A quoted argv containing a comma in the path was still parsed as a socat option and failed before connecting. Either encode the literal address or document and enforce a common path restriction."
 disposition = "fix-now"
-response = "Contest accepted: timeout treats 0 as no limit. The client requires ORRERY_TIMEOUT to be a number greater than zero and exits 2 before connecting otherwise; there is no unbounded mode. Zero, negative and non-number cases added to the bounded-client test. § The client, Transport."
+response = "Contest accepted: greater-than-zero admitted inf and overflowing literals. ORRERY_TIMEOUT now has a closed grammar checked by the client as text: one to four digits, optionally a point and one to three digits, value greater than zero and at most 3600. Anything else exits 2 before either tool starts. Test cases 0, -1, inf, 1e309, 3601, abc added to the no-connect tests. § The client, Transport."
 
 [[finding.turn]]
 act = "raise"
@@ -136,9 +152,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: timeout treats 0 as no limit. The client requires ORRERY_TIMEOUT to be a number greater than zero and exits 2 before connecting otherwise; there is no unbounded mode. Zero, negative and non-number cases added to the bounded-client test. § The client, Transport."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 37 rejects literal zero and keeps the positive-wait path. The proposed greater-than-zero check still lacks a finite representable range, which the prior contest requested. The exact tools on this host accept the positive numeric literal 1e309, which overflows to an unlimited duration in the transport. With a saturated disposable listen queue, timeout 1e309 socat -t 1e309 was still blocked at the harness cutoff, as was inf. The 0.15 control exited 124 at its deadline. Specify a small explicit accepted grammar and finite range that both tools represent, or reject overflow and nonfinite parse results before starting either tool. Include the overflow case in the no-connect tests."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: greater-than-zero admitted inf and overflowing literals. ORRERY_TIMEOUT now has a closed grammar checked by the client as text: one to four digits, optionally a point and one to three digits, value greater than zero and at most 3600. Anything else exits 2 before either tool starts. Test cases 0, -1, inf, 1e309, 3601, abc added to the no-connect tests. § The client, Transport."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The socket and commands query can disagree after registration"
 detail = "Design lines 213–224 support init-file definitions and REPL redefinition by publishing a new table value. Lines 387–388 give commands the global table, while the server receives a table value at line 401 and governance calls it read-only after load at line 594. With a captured table, add a command from the REPL and commands can advertise it from the new global while dispatch still returns unknown-command. A server given a fixture table can show the wrong catalog even without redefinition. With live reads, a request can validate against one schema and invoke another function if registration mutates a symbol before publishing its entry. Choose the publication and lookup contract, including startup relative to load-init-file. Use one coherent table generation for introspection, argument types and callable. Check that an injected table and a live redefinition expose exactly what dispatch accepts, and that a rejected definition leaves the previous callable and registration intact."
@@ -176,6 +203,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted on the raiser's cold compile. The expansion puts (declaim (ftype function NAME)) at top level before the locked check/defun/publish, the raiser's warning-free control. The gate is a cold compile of a file that defines a command and calls it directly, zero warnings; added to verification. § The command table."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 37 lines 260–277 place the generic top-level ftype declaration before the locked check, defun and publish. In two fresh SBCL processes I compiled equivalent expansions with a later direct call and loaded the results. The undeclared control produced the undefined-function style warning, while the proposed generic declaration gave warnings=NIL and failure=NIL. Both loaded functions were callable. The cold compile criterion at lines 754–757 and the serialized-writer controls remain explicit. Verified at design level."
 
 [[finding]]
 id = "F-5"
