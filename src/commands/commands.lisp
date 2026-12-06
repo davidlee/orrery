@@ -467,6 +467,11 @@ if there is one: back to where the user was."
 
 (defkeymap (split-mode)
   ("space" leave-keymap)
+  ("Left" split-left)
+  ("Down" split-down)
+  ("Up" split-up)
+  ("Right" split-right)
+  ;; Super still held from the prefix
   ("Super+Left" split-left)
   ("Super+Down" split-down)
   ("Super+Up" split-up)
@@ -474,6 +479,11 @@ if there is one: back to where the user was."
 
 (defkeymap (group-mode)
   ("space" leave-keymap)
+  ("Left" group-left)
+  ("Down" group-down)
+  ("Up" group-up)
+  ("Right" group-right)
+  ;; Super still held from the prefix
   ("Super+Left" group-left)
   ("Super+Down" group-down)
   ("Super+Up" group-up)
