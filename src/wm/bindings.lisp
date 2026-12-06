@@ -2,62 +2,98 @@
 
 ;;; The applier half of binding reconciliation, and the only code that
 ;;; creates, enables or destroys river binding objects. The decision itself is
-;;; BINDING-OPERATIONS. See design § Reconciliation.
-;;; Also the press side: BINDING-OF finds a binding's seat and key, and
-;;; PRESS-BINDING turns a press into work for the mailbox. See design § Dispatch.
+;;; BINDING-OPERATIONS. Creating and destroying dispatch on the designator's
+;;; type here and nowhere else (DEC-114). See design § One binding table, one
+;;; reconcile step.
+;;; Also the press side: BINDING-OF finds a binding's seat and designator, and
+;;; PRESS-BINDING turns a press into work for the mailbox. See design
+;;; § Dispatch.
+
+(defgeneric make-binding-object (designator seat wm)
+  (:documentation
+   "Create and enable DESIGNATOR's river binding object for SEAT."))
+
+(defmethod make-binding-object ((key key) seat wm)
+  (let ((binding (river-xkb-bindings-v1-get-xkb-binding
+                  (wm-xkb-bindings wm) (seat-proxy seat)
+                  (make-instance 'river-xkb-binding-v1)
+                  (key-keysym key) (key-modifiers key))))
+    (river-xkb-binding-v1-enable binding)
+    binding))
+
+(defmethod make-binding-object ((button button) seat wm)
+  (let ((binding (river-seat-v1-get-pointer-binding
+                  (seat-proxy seat) (make-instance 'river-pointer-binding-v1)
+                  (button-code button) (button-modifiers button))))
+    (river-pointer-binding-v1-enable binding)
+    binding))
+
+(defgeneric destroy-binding-object (object)
+  (:documentation "Destroy OBJECT, a river binding object."))
+
+(defmethod destroy-binding-object ((object river-xkb-binding-v1))
+  (river-xkb-binding-v1-destroy object))
+
+(defmethod destroy-binding-object ((object river-pointer-binding-v1))
+  (river-pointer-binding-v1-destroy object))
 
 (defun reconcile-bindings (wm)
   "Make each seat of WM hold exactly the binding objects its active keymap
 asks for. A seat with no keymap reconciles to the empty keymap."
   (dolist (seat (wm-seats wm))
-    (loop for (op . key) in (binding-operations
-                             (alexandria:hash-table-keys (seat-bindings seat))
-                             (keymap-keys (seat-active-keymap seat)))
-          do (ecase op
-               (:destroy (river-xkb-binding-v1-destroy (gethash key (seat-bindings seat)))
-                (remhash key (seat-bindings seat)))
-               (:create (let ((binding (river-xkb-bindings-v1-get-xkb-binding
-                                        (wm-xkb-bindings wm) (seat-proxy seat)
-                                        (make-instance 'river-xkb-binding-v1)
-                                        (key-keysym key) (key-modifiers key))))
-                          (river-xkb-binding-v1-enable binding)
-                          (setf (gethash key (seat-bindings seat)) binding)))))))
+    (let ((live (alexandria:hash-table-keys (seat-bindings seat)))
+          (desired (keymap-keys (seat-active-keymap seat))))
+      (loop for (op . designator) in (binding-operations live desired)
+            do (ecase op
+                 (:destroy
+                  (destroy-binding-object
+                   (gethash designator (seat-bindings seat)))
+                  (remhash designator (seat-bindings seat)))
+                 (:create
+                  (setf (gethash designator (seat-bindings seat))
+                        (make-binding-object designator seat wm))))))))
 
 (defun binding-of (wm proxy)
-  "The seat and key that binding object PROXY belongs to, or NIL. Searches
-every seat's bindings; there are few, so no reverse table is kept."
+  "The seat and designator, a key or a button, that binding object PROXY
+belongs to, or NIL. Searches every seat's bindings; there are few, so no reverse
+table is kept."
   (dolist (seat (wm-seats wm))
-    (maphash (lambda (key binding)
+    (maphash (lambda (designator binding)
                (when (eq binding proxy)
-                 (return-from binding-of (values seat key))))
+                 (return-from binding-of (values seat designator))))
              (seat-bindings seat))))
 
 (defun press-binding (wm proxy)
-  "Work for a press of PROXY: a thunk that runs the target its key has now in
-its seat's active keymap, or NIL when the key has none. A target that signals an
-error is reported as a warning naming its key and target, and does not escape
-the thunk: one broken binding must not take the mailbox worker down with it
-(IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a storage-condition is a
-spent heap, not a broken binding."
-  (multiple-value-bind (seat key) (binding-of wm proxy)
-    (let ((target (and seat (keymap-lookup (seat-active-keymap seat) key))))
+  "Work for a press of PROXY: a thunk that runs the target its designator has
+now in its seat's active keymap, or NIL when it has none. A target that signals
+an error is reported as a warning naming its designator and target, and does
+not escape the thunk: one broken binding must not take the mailbox worker down
+with it (IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a
+storage-condition is a spent heap, not a broken binding."
+  (multiple-value-bind (seat designator) (binding-of wm proxy)
+    (let ((target (and seat
+                       (keymap-lookup (seat-active-keymap seat) designator))))
       (when target
         (lambda ()
-          (handler-case (run-target seat target)
+          (handler-case (run-target seat target designator)
             (error (condition)
               (warn "orrery: ~S is bound to ~S, which failed: ~A"
-                    (key-string key) target condition))))))))
+                    (key-string designator) target condition))))))))
 
-(defun run-target (seat target)
-  "Run TARGET for a press on SEAT, unless SEAT has been removed since. A
-one-shot mode ends first, so a command may enter another mode (DEC-054); a
-keymap target becomes SEAT's mode."
+(defvar *press* nil
+  "The key or button whose binding is running its target, or NIL.")
+
+(defun run-target (seat target designator)
+  "Run TARGET for a press of DESIGNATOR, a key or a button, on SEAT, unless SEAT
+has been removed since. TARGET runs with *SEAT* and *PRESS* bound. A one-shot
+mode ends first, so a command may enter another mode (DEC-054); a keymap target
+becomes SEAT's mode."
   (unless (seat-removed-p seat)
     (when (leaves-on-command-p (seat-mode-keymap seat))
       (leave-mode seat))
     (ecase (target-kind target)
       (:keymap (enter-mode seat target))
-      (:command (let ((*seat* seat)) (funcall target))))))
+      (:command (let ((*seat* seat) (*press* designator)) (funcall target))))))
 
 ;;; The bindings-seat: one river_xkb_bindings_seat_v1 per live seat, which
 ;;; eats unbound keys in a mode and reports watched modifiers. See design

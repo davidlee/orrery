@@ -123,13 +123,22 @@
 
 (defmethod wl-buffer-release ((proxy wl-buffer)) (release-buffer *wm* proxy))
 
-;;; river_xkb_binding_v1
+;;; river_xkb_binding_v1 and river_pointer_binding_v1
 ;;;
-;;; Only pressed is handled: released and stop_repeat keep the generated no-ops.
+;;; Only pressed is handled: released and stop_repeat keep the generated no-ops
+;;; (DEC-010: a drag ends on op_release, never on a binding's released).
 
-(defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
+(defun post-press (proxy)
+  "Post the work of a press of binding PROXY for the mailbox, if its designator
+has a target there; a proxy no seat holds posts nothing."
   (let ((work (press-binding *wm* proxy)))
     (when work (post (wm-mailbox *wm*) work))))
+
+(defmethod river-xkb-binding-v1-pressed ((proxy river-xkb-binding-v1))
+  (post-press proxy))
+
+(defmethod river-pointer-binding-v1-pressed ((proxy river-pointer-binding-v1))
+  (post-press proxy))
 
 ;;; river_xkb_bindings_seat_v1
 ;;;

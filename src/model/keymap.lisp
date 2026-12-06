@@ -1,17 +1,18 @@
-;;;; Keymaps: immutable values from keys to targets.
+;;;; Keymaps: immutable values from designators, keys or buttons, to targets.
 ;;;;
 ;;;; A keymap is a value: binding or unbinding returns a new keymap and leaves
 ;;;; the old one alone, so the WM thread reads a keymap with no lock (C-28).
-;;;; Functions here take parsed keys, not strings (D2). See design § Keys and
-;;;; keymaps (DEC-004).
+;;;; Functions here take parsed designators, not strings (D2). See design
+;;;; § Keys and keymaps (DEC-004) and § Buttons and bindings (DEC-114).
 
 (in-package #:orrery.model)
 
 (defstruct (keymap (:constructor %make-keymap
                        (entries &key (exit :one-shot) (held 0)
                                      (cancel-p t) (eats-p t))))
-  "Keys and their targets, as an alist in insertion order, with the options
-that say how the keymap behaves as a mode (DEC-054, DEC-056): ignored at root.
+  "Keys and buttons and their targets, as an alist in insertion order, with the
+options that say how the keymap behaves as a mode (DEC-054, DEC-056): ignored
+at root.
 
 EXIT is :one-shot, :sticky or :release; HELD the modifier bits whose release
 ends an :release mode (nonzero only then; see PARSE-EXIT-RULE); CANCEL-P says
@@ -44,7 +45,7 @@ keys. Signals INVALID-EXIT-RULE for a bad EXIT."
   (cdr (assoc key (keymap-entries keymap) :test #'equalp)))
 
 (defun keymap-keys (keymap)
-  "The keys KEYMAP binds, in insertion order."
+  "The designators, keys and buttons, KEYMAP binds, in insertion order."
   (mapcar #'car (keymap-entries keymap)))
 
 (defun keymap-bind (keymap key target)
@@ -99,16 +100,16 @@ as in PARSE-KEY. Anything else signals INVALID-EXIT-RULE."
 
 (defun keymap-with-cancel-keys (keymap cancel-keys target)
   "The keymap a mode actually binds: KEYMAP with each of CANCEL-KEYS bound to
-TARGET, appended after its own keys. Each cancel key has the keymap's held
-modifiers ORed in, because river matches modifiers exactly (DEC-054). A key
-KEYMAP binds already is kept. KEYMAP itself when its CANCEL-P is false."
+TARGET, appended after its own keys. Each cancel key, a key or a button, has
+the keymap's held modifiers ORed in, because river matches modifiers exactly
+(DEC-054). A designator KEYMAP binds already is kept. KEYMAP itself when its
+CANCEL-P is false."
   (if (keymap-cancel-p keymap)
       (let ((held (keymap-held keymap)))
         (dolist (cancel cancel-keys keymap)
-          (let ((key (make-key (key-keysym cancel)
-                               (logior (key-modifiers cancel) held))))
-            (unless (assoc key (keymap-entries keymap) :test #'equalp)
-              (setf keymap (keymap-bind keymap key target))))))
+          (let ((designator (designator-with-modifiers cancel held)))
+            (unless (assoc designator (keymap-entries keymap) :test #'equalp)
+              (setf keymap (keymap-bind keymap designator target))))))
       keymap))
 
 (defun keymap-target-p (target)

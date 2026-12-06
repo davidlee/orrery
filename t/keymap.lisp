@@ -219,3 +219,39 @@ TARGET). EXIT is an exit-rule designator."
     (is (null (keymap-eats-p (empty-keymap :eats-p nil)))
         ":eats-p nil was not kept")
     (signals invalid-exit-rule (empty-keymap :exit bad))))
+
+;;; A button is a cancel key like any other: held modifiers are ORed into it.
+
+(defun button-cancel-keys ()
+  "Cancel keys holding a keyboard key and a button."
+  (list (parse-key "F12") (make-button 272 0)))
+
+(test a-button-cancel-key-gains-the-held-modifiers
+  (let* ((*cancel-keys* (button-cancel-keys))
+         (out (keymap-with-cancel-keys
+               (option-keymap :exit '(:release "Super") :bindings '(("Super+Tab" next)))
+               *cancel-keys* 'leave)))
+    (is (eq 'leave (lookup out "Super+MouseLeft")) "Super+MouseLeft not injected")
+    (is (null (lookup out "MouseLeft")) "the bare button was injected into a held-Super mode")
+    (is (eq 'leave (lookup out "Super+F12")) "the keyboard cancel key lost its held bits")
+    (is (eq 'next (lookup out "Super+Tab")))))
+
+(test a-button-cancel-key-is-injected-as-is-without-held-modifiers
+  (let* ((*cancel-keys* (button-cancel-keys))
+         (out (keymap-with-cancel-keys (option-keymap :bindings '(("Left" own)))
+                                       *cancel-keys* 'leave)))
+    (is (eq 'leave (lookup out "MouseLeft")) "MouseLeft not injected")
+    (is (eq 'leave (lookup out "F12")) "F12 not injected")
+    (is (eq 'own (lookup out "Left")))
+    (is (equalp (list (parse-key "Left") (parse-key "F12") (make-button 272 0))
+                (keymap-keys out))
+        "cancel keys not appended after the mode's own: ~S" (keymap-keys out))))
+
+(test a-mode-binding-of-a-cancel-button-is-kept
+  (let* ((*cancel-keys* (button-cancel-keys))
+         (out (keymap-with-cancel-keys
+               (option-keymap :exit '(:release "Super")
+                              :bindings '(("Super+MouseLeft" own)))
+               *cancel-keys* 'leave)))
+    (is (eq 'own (lookup out "Super+MouseLeft"))
+        "the mode's own Super+MouseLeft was overwritten: ~S" (lookup out "Super+MouseLeft"))))

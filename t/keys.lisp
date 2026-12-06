@@ -155,3 +155,75 @@
   (let ((key (parse-key "Super+Shift+w")))
     (is (= #x77 (key-keysym key)))
     (is (= 65 (key-modifiers key)))))
+
+;;; Buttons: written and parsed like keys (DEC-113).
+
+(test button-spellings-are-one-button
+  (let ((super-left (parse-key "Super+MouseLeft")))
+    (is (button-p super-left))
+    (is (= 272 (button-code super-left)))
+    (is (= 64 (button-modifiers super-left)))
+    (is (equalp (make-button 272 64) super-left))
+    (is (equalp super-left (parse-key "super+btn_left")))
+    (is (equalp super-left (parse-key "SUPER+BTN_LEFT")))
+    (is (string= "Super+MouseLeft" (key-string super-left)))
+    (is (string= "Super+MouseLeft" (key-string (parse-key "super+btn_left"))))))
+
+(test every-button-name-has-an-alias
+  (loop for (code name alias) in '((272 "MouseLeft" "BTN_LEFT")
+                                   (273 "MouseRight" "BTN_RIGHT")
+                                   (274 "MouseMiddle" "BTN_MIDDLE")
+                                   (275 "MouseBack" "BTN_SIDE")
+                                   (276 "MouseForward" "BTN_EXTRA"))
+        do (is (= code (button-code (parse-key name))) "~A: code" name)
+           (is (equalp (parse-key name) (parse-key (string-downcase alias)))
+               "~A and ~A: one button" name alias)
+           (is (string= name (key-string (parse-key alias))) "~A prints as ~A" alias name)))
+
+(test button-string-round-trips
+  (let ((all (make-button 273 (+ 64 4 8 1 32 128))))
+    (is (string= "Super+Ctrl+Alt+Shift+Mod3+Mod5+MouseRight" (key-string all)))
+    (is (equalp all (parse-key (key-string all)))))
+  (dolist (string '("MouseMiddle" "Super+MouseLeft" "Ctrl+Alt+MouseBack"))
+    (is (equalp (parse-key string) (parse-key (key-string (parse-key string)))))))
+
+(test parse-key-accepts-a-button
+  (let ((button (make-button 274 64)))
+    (is (equalp button (parse-key button)))))
+
+(test a-key-and-a-button-never-compare-equal
+  (let ((key (make-key 272 64))
+        (button (make-button 272 64)))
+    (is (key-p key))
+    (is (not (key-p button)))
+    (is (not (button-p key)))
+    (is (not (equalp key button)))
+    (is (not (equalp (parse-key "Super+MouseLeft") key)))))
+
+(test a-word-that-is-neither-a-button-nor-a-keysym-is-invalid
+  (let ((condition (invalid-key-of "Super+Mouse9")))
+    (is (typep condition 'invalid-key))
+    (is (equal "Mouse9" (invalid-key-token condition)))
+    (is (eq :unknown-keysym (invalid-key-reason condition)))))
+
+(test shift-normalisation-is-for-keysyms-only
+  (let ((button (parse-key "Shift+MouseLeft")))
+    (is (= 272 (button-code button)))
+    (is (= 1 (button-modifiers button))))
+  (is (equalp (make-key #x71 1) (parse-key "Shift+Q")))
+  (is (equalp (make-button 272 65) (parse-key "Super+Shift+MouseLeft"))))
+
+(test a-keysym-beside-a-button-is-still-a-key
+  (let ((key (parse-key "Super+x")))
+    (is (key-p key))
+    (is (not (button-p key)))))
+
+(test designator-with-modifiers-ors-bits-into-either-type
+  (is (equalp (make-key #xff0d 72)
+              (designator-with-modifiers (make-key #xff0d 8) 64)))
+  (is (equalp (make-button 272 72)
+              (designator-with-modifiers (make-button 272 8) 64)))
+  (is (equalp (make-button 272 64)
+              (designator-with-modifiers (make-button 272 64) 64)))
+  (is (equalp (make-button 272 8)
+              (designator-with-modifiers (make-button 272 8) 0))))

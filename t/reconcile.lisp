@@ -50,3 +50,30 @@ EQUALP but not EQ."
           (first-create (position :create operations :key #'car)))
       (is (and last-destroy first-create (< last-destroy first-create))
           "a :create precedes a :destroy in ~S" operations))))
+
+;;; Buttons are designators beside keys: one diff covers both (DEC-006).
+
+(test mixed-keys-and-buttons-diff-together
+  (let* ((live (keys "Super+a" "Super+MouseLeft" "MouseMiddle"))
+         (desired (list (parse-key "Super+MouseLeft") (make-button 273 64)
+                        (parse-key "Super+b")))
+         (operations (binding-operations live desired)))
+    (is (equalp (list (cons :destroy (parse-key "Super+a"))
+                      (cons :destroy (make-button 274 0))
+                      (cons :create (make-button 273 64))
+                      (cons :create (parse-key "Super+b")))
+                operations)
+        "expected destroys of a and MouseMiddle, then creates of MouseRight and b, got ~S"
+        operations)))
+
+(test an-unchanged-button-needs-no-operation
+  (is (null (binding-operations (list (make-button 272 64))
+                                (list (make-button 272 64))))))
+
+(test a-key-and-a-button-with-one-code-are-two-bindings
+  (let ((key (make-key 272 64))
+        (button (make-button 272 64)))
+    (is (equalp (list (cons :create button))
+                (binding-operations (list key) (list key button))))
+    (is (equalp (list (cons :destroy key) (cons :create button))
+                (binding-operations (list key) (list button))))))

@@ -150,7 +150,6 @@
   :pathname "t/"
   :components ((:file "headless")
                (:file "arrangement" :depends-on ("headless"))
-               (:file "bindings" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless"))
                (:file "workspaces-headless" :depends-on ("headless"))
@@ -160,5 +159,6 @@
                (:file "session-script" :depends-on ("headless"))
                (:file "control-headless" :depends-on ("headless"))
                (:file "fixtures/pointer" :depends-on ("headless"))
-               (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer")))
+               (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
+               (:file "bindings" :depends-on ("headless" "fixtures/pointer")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

@@ -6,7 +6,8 @@
 ;;; settles the pending switch (DEC-058). See design § Mode transitions.
 
 (defvar *cancel-keys* (list (parse-key "Escape") (parse-key "Ctrl+g"))
-  "Keys injected into every mode that does not opt out; each leaves the mode.")
+  "Keys and buttons injected into every mode that does not opt out; each leaves
+the mode.")
 
 (defun seat-mode-keymap (seat)
   "The keymap value of SEAT's mode, or NIL at root or once removed."

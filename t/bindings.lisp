@@ -390,3 +390,64 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
     (let ((plan-style (plan-style (current-plan))))
       (is (and plan-style (= 11 (style-inner-gap plan-style)))
           "the next plan carries ~S" plan-style))))
+
+;;; Button bindings (SL-012): a button is bound like a key, and river gets a
+;;; pointer binding object for it. Each test holds a keyboard (its probes are
+;;; root bindings) and binds what it presses.
+
+(test button-binding-lifecycle
+  (with-saved-root-keymap
+    (setf *root-keymap* (empty-keymap))
+    (with-session (display)
+      (wait-for-seat)
+      (with-held-modifiers (display "Super")
+        (let ((before (seat-binding-count)))
+          (bind-and-wait "Super+MouseLeft" 'record-seat)
+          (let ((remembered (seat-binding "Super+MouseLeft")))
+            (is (typep remembered 'rwm:river-pointer-binding-v1)
+                "a button's binding object is ~S" remembered)
+            (is (= (1+ before) (seat-binding-count)))
+            (bind "Super+MouseLeft" 'record-context)
+            (is (eq remembered (seat-binding "Super+MouseLeft"))
+                "rebinding replaced the binding object: ~S then ~S"
+                remembered (seat-binding "Super+MouseLeft"))
+            (is (= (1+ before) (seat-binding-count))))
+          (unbind "Super+MouseLeft")
+          (is-eventually (null (seat-binding "Super+MouseLeft"))
+                         "the seat still holds a binding object after unbind: ~S"
+                         (seat-binding "Super+MouseLeft"))
+          (is (= before (seat-binding-count))
+              "expected ~D binding objects, got ~S" before (seat-binding-count)))))))
+
+(test mode-local-button
+  "A mode binds MouseMiddle: inside the mode a press runs it, and leaving the
+mode destroys the pointer binding object, so a later press runs nothing. The
+hold's probes are root bindings, so the mode is entered and left inside it."
+  (with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys*)
+    (setf *root-keymap* (empty-keymap)
+          *test-sticky-keymap* (keymap-bind (empty-keymap :exit :sticky)
+                                            (parse-key "MouseMiddle") 'record-other)
+          *cancel-keys* (test-cancel-keys))
+    (with-session (display)
+      (wait-for-seat)
+      (let ((*hold-milliseconds* 6000))
+        (with-held-modifiers (display)
+          (with-virtual-pointer (display)
+            (with-recordings
+              (is (null (seat-binding "MouseMiddle")) "fixture: bound at root")
+              (in-wm (enter-mode (current-seat) '*test-sticky-keymap*))
+              (await-mode '*test-sticky-keymap*)
+              (await-binding "MouseMiddle")
+              (pointer-press "MouseMiddle")
+              (pointer-release "MouseMiddle")
+              (is-true (await-marks 1) "the mode's button never ran; marks ~S" (marks))
+              (in-wm (leave-mode (current-seat)))
+              (await-root)
+              (is-eventually (null (seat-binding "MouseMiddle"))
+                             "the seat still holds ~S after leaving the mode"
+                             (seat-binding "MouseMiddle"))
+              (pointer-press "MouseMiddle")
+              (pointer-release "MouseMiddle")
+              (in-wm nil)
+              (is (equal '(:other) (marks))
+                  "a press after leaving the mode ran the binding: ~S" (marks)))))))))

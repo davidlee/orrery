@@ -3,7 +3,8 @@
 ;;; A virtual pointer and a held keyboard on a real compositor (SL-012 design
 ;;; § New fixtures): wlr's zwlr_virtual_pointer_v1 drives motion and buttons as
 ;;; a device river sees, and wtype holds modifiers from one probe key to
-;;; another. Both reuse the session helpers of t/headless.lisp.
+;;; another. Buttons are named as designators are, from the model's *BUTTONS*
+;;; table. Both reuse the session helpers of t/headless.lisp.
 
 ;;; The virtual pointer: one client of its own, as CALL-WITH-BAR is.
 
@@ -16,9 +17,12 @@
 (defvar *pointer-extent* nil
   "The innermost pointer's motion extent: (WIDTH . HEIGHT) of the layout.")
 
-(defconstant +button-left+ #x110 "BTN_LEFT (linux/input-event-codes.h).")
-(defconstant +button-right+ #x111 "BTN_RIGHT (linux/input-event-codes.h).")
-(defconstant +button-middle+ #x112 "BTN_MIDDLE (linux/input-event-codes.h).")
+(defun button-code-of (designator)
+  "The Linux input event code DESIGNATOR names: a BUTTON, or a string PARSE-KEY
+reads, such as \"MouseLeft\". Buttons live in one table, the model's *BUTTONS*."
+  (let ((parsed (parse-key designator)))
+    (check-type parsed button)
+    (button-code parsed)))
 
 (defun layout-extent ()
   "The WM's layout size: (WIDTH . HEIGHT), the bounding box of its outputs."
@@ -49,32 +53,33 @@
   "Move the pointer to (X . Y), sent with one flush."
   (pointer-queue (lambda () (pointer-motion-to x y)) #'pointer-frame))
 
-(defun pointer-button-request (button state)
-  "Queue a BUTTON event in STATE, :pressed or :released."
-  (vp:zwlr-virtual-pointer-v1-button *virtual-pointer* (pointer-time) button state))
+(defun pointer-button-request (code state)
+  "Queue a CODE button event in STATE, :pressed or :released."
+  (vp:zwlr-virtual-pointer-v1-button *virtual-pointer* (pointer-time) code state))
 
-(defun pointer-button (button state)
-  (pointer-queue (lambda () (pointer-button-request button state)) #'pointer-frame))
+(defun pointer-button (code state)
+  (pointer-queue (lambda () (pointer-button-request code state)) #'pointer-frame))
 
-(defun pointer-press (button)
-  "Press BUTTON, a Linux evdev code, sent with one flush."
-  (pointer-button button :pressed))
+(defun pointer-press (designator)
+  "Press the button DESIGNATOR names, sent with one flush."
+  (pointer-button (button-code-of designator) :pressed))
 
-(defun pointer-release (button)
-  "Release BUTTON, a Linux evdev code, sent with one flush."
-  (pointer-button button :released))
+(defun pointer-release (designator)
+  "Release the button DESIGNATOR names, sent with one flush."
+  (pointer-button (button-code-of designator) :released))
 
-(defun drag (button from waypoints)
-  "Drag BUTTON from FROM through WAYPOINTS, each (X . Y).
+(defun drag (designator from waypoints)
+  "Drag the button DESIGNATOR names from FROM through WAYPOINTS, each (X . Y).
 The last waypoint's motion, the release and the frame go out in one flush, so
 river sees them in one manage sequence (design § New fixtures)."
-  (pointer-move-to (car from) (cdr from))
-  (pointer-press button)
-  (loop for (x . y) in (butlast waypoints) do (pointer-move-to x y))
-  (let ((last (car (last waypoints))))
-    (pointer-queue (lambda () (pointer-motion-to (car last) (cdr last)))
-                   (lambda () (pointer-button-request button :released))
-                   #'pointer-frame)))
+  (let ((code (button-code-of designator)))
+    (pointer-move-to (car from) (cdr from))
+    (pointer-button code :pressed)
+    (loop for (x . y) in (butlast waypoints) do (pointer-move-to x y))
+    (let ((last (car (last waypoints))))
+      (pointer-queue (lambda () (pointer-motion-to (car last) (cdr last)))
+                     (lambda () (pointer-button-request code :released))
+                     #'pointer-frame))))
 
 (defun call-with-virtual-pointer (display function)
   "Connect a virtual pointer client to DISPLAY and call FUNCTION with

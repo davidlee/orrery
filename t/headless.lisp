@@ -912,10 +912,10 @@ decides it."
                      (and now (not (eq now before))))
                    "~A never moved the focus from ~S" key-string before)))
 
-;;; Binding objects: the river-xkb-binding-v1 proxies a seat holds per key.
+;;; Binding objects: the river proxies a seat holds per key or button.
 
 (defun seat-binding (key-string)
-  "The river-xkb-binding-v1 the current seat holds for KEY-STRING, or NIL."
+  "The binding object the current seat holds for KEY-STRING, a key or a button, or NIL."
   (in-wm (let ((seat (current-seat)))
            (and seat (gethash (parse-key key-string) (seat-bindings seat))))))
 
@@ -925,8 +925,8 @@ decides it."
            (and seat (hash-table-count (seat-bindings seat))))))
 
 (defun binding-object-p (object)
-  "True when OBJECT is a river-xkb-binding-v1 proxy."
-  (typep object 'xkb-bindings:river-xkb-binding-v1))
+  "True when OBJECT is a river-xkb-binding-v1 or river-pointer-binding-v1 proxy."
+  (typep object '(or xkb-bindings:river-xkb-binding-v1 rwm:river-pointer-binding-v1)))
 
 (defun await-binding (key-string)
   "Wait until the seat holds a binding object for KEY-STRING; fail the test if

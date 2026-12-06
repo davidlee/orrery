@@ -1224,3 +1224,67 @@ and send its focus on SEAT."
           "the focus went to nil and river was not told once")
       (is (null (seat-focus seat (current-cell wm))))
       (is (null (manage-sent wm)) "a later sequence sent again"))))
+
+;;; *PRESS*: the key or button whose binding is running its target (SL-012).
+
+(defun press-seen-by (designator-string)
+  "The values *PRESS* takes while the target bound to DESIGNATOR-STRING runs, when
+a fresh seat's binding object for it is pressed."
+  (let* ((seen '())
+         (*root-keymap* (test-keymap designator-string
+                                     (lambda () (push *press* seen))))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding designator-string proxy))
+         (wm (make-test-wm :seats (list seat)))
+         (work (press-binding wm proxy)))
+    (when (functionp work) (funcall work))
+    (reverse seen)))
+
+(test a-button-press-binds-press-to-the-button
+  (is (equalp (list (make-button 272 64))
+              (press-seen-by "Super+MouseLeft"))))
+
+(test a-key-press-binds-press-to-the-key
+  (is (equalp (list (make-key #x78 64))
+              (press-seen-by "Super+x"))))
+
+(test press-is-nil-outside-a-press-and-restored-after-an-error
+  (let* ((button (make-button 272 64))
+         (seat (make-seat :seat-a))
+         (seen '())
+         (failing (lambda ()
+                    (push *press* seen)
+                    (error "orrery test: the target fails"))))
+    (is (null *press*) "*press* is bound outside a press")
+    (signals error (orrery.wm::run-target seat failing button))
+    (is (equalp (list button) seen) "the target saw ~S" seen)
+    (is (null *press*) "*press* stayed bound after an error: ~S" *press*)
+    (orrery.wm::run-target seat (lambda () (push *press* seen)) (parse-key "Super+x"))
+    (is (equalp (list (parse-key "Super+x") button) seen))
+    (is (null *press*))))
+
+(defun fresh-pointer-binding-proxy ()
+  "A river-pointer-binding-v1 object that is connected to nothing."
+  (make-instance 'rwm:river-pointer-binding-v1))
+
+(test pointer-pressed-handler-posts-work
+  (let* ((log (make-log))
+         (*root-keymap* (test-keymap "Super+MouseLeft" (recorder :a log)))
+         (proxy (fresh-pointer-binding-proxy))
+         (seat (seat-holding "Super+MouseLeft" proxy))
+         (wm (make-test-wm :seats (list seat)))
+         (stranger (fresh-pointer-binding-proxy)))
+    (let ((*wm* wm))
+      (rwm:river-pointer-binding-v1-pressed proxy))
+    (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
+    (let ((items (take-all (wm-mailbox wm))))
+      (is (= 1 (length items)) "expected one posted item, got ~S" items)
+      (when (and items (functionp (first items)))
+        (funcall (first items))
+        (is (equal '(:a) (log-names log)) "the posted item ran ~S" (log-names log))
+        (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
+            (cdr (aref log 0)))))
+    ;; a proxy no seat holds posts nothing
+    (let ((*wm* wm))
+      (rwm:river-pointer-binding-v1-pressed stranger))
+    (is (null (take-all (wm-mailbox wm))) "a stranger's press posted work")))

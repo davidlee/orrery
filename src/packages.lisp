@@ -93,8 +93,10 @@ caller-owned memory, and shared memory."))
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
-   ;; keys
-   #:key #:key-keysym #:key-modifiers #:parse-key #:key-string #:invalid-key
+   ;; keys and buttons
+   #:key #:key-keysym #:key-modifiers
+   #:button #:button-code #:button-modifiers
+   #:parse-key #:key-string #:designator-with-modifiers #:invalid-key
    ;; keymaps
    #:keymap #:empty-keymap #:keymap-bind #:keymap-unbind
    #:keymap-lookup #:keymap-keys #:target-kind #:keymap-target-p
@@ -126,7 +128,8 @@ caller-owned memory, and shared memory."))
    #:leaf-placement #:make-chrome-item #:chrome-item-p
    #:placed-bars #:bar-tab-steps #:placed-bar-entry #:placed-bar-box
    #:outer-band
-   #:make-key #:key-p #:invalid-key-text #:invalid-key-token
+   #:make-key #:key-p #:make-button #:button-p
+   #:invalid-key-text #:invalid-key-token
    #:invalid-key-reason #:keymap-p
    ;; control
    #:refusal #:refuse
@@ -213,7 +216,7 @@ mailbox and gate locks."))
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:add-context
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
-   #:seat-bindings #:forget-occurrences #:*seat* #:paint
+   #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
