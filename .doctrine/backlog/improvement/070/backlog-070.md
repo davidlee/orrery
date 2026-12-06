@@ -56,3 +56,13 @@ All keys are free in every shipped keymap.
 - Lock: these keys work under a lock only because every binding does
   (RSK-007). RSK-007's allow-list must include them.
 - A window screenshot (umbriel `Alt+Print`) needs window geometry (IMP-073).
+
+## Outcome (2026-12-06)
+
+User chose noctalia for the defaults ("the default binds are designed for me
+only until they aren't"). Implemented as sketched in `sktnrrmk`
+(src/commands/commands.lisp): `define-shell-commands`, exported from the
+facade so an init file can name its own shell commands. Tests: a shell command
+spawns its line and carries its docstring (t/commands.lisp). Gate, lint and the
+perturbation run green. The user's workspace and personal keys went to their
+own init.lisp, as lambdas until IMP-019.
