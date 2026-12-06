@@ -85,6 +85,16 @@ Preflight:
 - VA-1: `rg 'tree-promote|:promote' src t scripts` → only the `promote` command's facade exports; every `tree-to-end` call passes :first or :last.
 - VA-2 / EX-9, host gate at phase end: `just test` 5563 / 0 (was 5459); `just lint` 0 warnings (twice); `just integration` 874 / 0; `just style-independence` pass; `just perturb` 16 / 16 pass (first run: keymap-resize-mode FAIL, "Headless river did not start" in `unbound-text-reaches-newest-window`, environmental; rerun after docstring edits all pass). `doctrine slice verify-vt 14`: PHASE-01 VT-1..4 and PHASE-02 VT-1..5 PASS.
 
+### PHASE-03 (C3, 2026-12-07) — completed, code f07fd7c1
+
+- Flipped in_progress before any test was written.
+- Tests (Sonnet, red first): t/plan.lisp six `recent-window-*` tests (incl. `tabbed [overlay [overlay [], b], c]` → b); t/selection.lisp 20 tests over every EX-5 bullet; shared fixture t/fixtures/selections.lisp (`edit-keeping-selection`, `selections-through-edits`, registered in orrery.asd). Red: 24 failures, all undefined function; suite loaded. Identity case: an off-tree copy equal to the lineage's container by value (`tree-equal-p`) and by `container-id`; `selection-of` the copy must be nil (two value-equal containers cannot share one window's lineage). Two moves: collapse (`:right :left`), enter a sibling container, root wrap (`:bottom :top`); each move asserted to change the tree.
+- Code (pi `implement`, ~$0.03): `selected-item`, `selection-of` (`position … :test #'eq` on the lineage), `sibling-step`, header comment, exports. Sub-orchestrator refactor: `recent-window` restated directly (first window of HISTORY among `tree-windows`, else the first) in place of pi's descent over `most-recent-child`.
+- Review (sub-orchestrator, `selection-of` against design § Two ways to keep a selection): identity on WINDOW's lineage, level = ITEM's place, nil off the lineage; no slot read outside the file; matches.
+- Negative control (loaded image, `asdf:system-source-directory` = repo root; `sibling-step` redefined to pass WINDOWS as the selection's history): selection suite 0 → 8 failed (stored-history test ×4, raised-selection test ×2, …).
+- VT-3 first read FAIL: `tree-move` was only in the fixture. Fixed by making the fixture take the edit (`#'tree-move` named in the tests), folded into the phase commit.
+- VA-1 / EX-6, host gate: `just test` 5638 / 0 (was 5563); `just lint` 0 warnings (twice); `just integration` 874 / 0; `just style-independence` pass; `just perturb` exit 0, all rows pass. After the fixture rename (tests only): `just test` 5638 / 0, lint 0 (twice); integration/style/perturb not re-run (no source or default read changed). `doctrine slice verify-vt 14`: PHASE-01..03 PASS.
+
 ## Autonomy log
 - preflight | PHASE-02/EX-6 ("every tree-promote caller") covers the two `*marks-survive-edits*` rows "promote" and "promote inside a container" too: they move to `tree-to-end` (they may become EX-10's "to-end: first" / "to-end: last" rows or stay beside them) | plan wording, scope kept | decided
 - preflight | C-65 fresh-child identity already true after SL-013; criterion and test kept, fresh-child not edited | realisation variance | decided
@@ -96,3 +106,6 @@ Preflight:
 - PHASE-02 | `reorder-window` keeps its name (a t/tree.lisp test calls it by name) though its parameter is now ITEM | renaming would edit a test outside the Verification table | decided
 - PHASE-02 | `fresh-child`'s stale docstring left; flagged for audit | charter: do not edit fresh-child (C-65 variance) | deferred
 - PHASE-02 | perturb's first run failed on a headless-river start in t/bindings.lisp; rerun green, no code change for it | environmental flake, not this phase | decided
+- PHASE-03 | `recent-window` stated directly over `tree-windows` and the history, not as a walk down `active-child` | a walk stops in an empty first child (design's `tabbed [overlay [overlay [], b], c]` case); no duplication of an existing function | decided
+- PHASE-03 | shared fixture generalised to take the edit (`edit-keeping-selection`, `selections-through-edits`) so the tests name `tree-move` | VT-3 keyword was one helper away; behaviour unchanged | decided
+- PHASE-03 | record-delta `--force` on the phase commit | default range swept in a foreign SL-015 commit (64032138) | decided
