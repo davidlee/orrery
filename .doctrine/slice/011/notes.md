@@ -26,7 +26,8 @@ fresh-as-of: 2026-12-06 · reconciled (REV-012 done); closing
 - ISS-014 — window picker shows only ids under noctalia dmenu; backlog.
 - IMP-065 — focus-window by id, deferred.
 - IMP-081 — relative value syntax, split from IMP-056 at reconcile.
-- Unanswered offer: `scripts/session` removing a stale socket (DEC-121 fourth-round amendment).
+- IMP-082 — `scripts/session` removes a stale socket (DEC-121 offer, answered yes after close).
+- IMP-083 — command discoverability (`orrery help`), raised after close.
 
 ### Reconciled
 - Audit fix landed as f898cbbc (was ad9e0e0d); ISS-015 fixed by it.
