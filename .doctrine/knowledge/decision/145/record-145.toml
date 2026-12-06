@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 145
+slug = "the-shown-plan-is-the-rule-plan-passed-through-one-pure-show-mode-step-the-cell-stores-the-shown"
+title = "The shown plan is the rule plan passed through one pure show-mode step; the cell stores the shown plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-137 needs a rule plan (for directional focus) and a shown plan (for render); DEC-136 needs one seam after rule evaluation; research X-5, T-2, T-7, R-2, R-3."
+choice = "evaluate is unchanged and yields the rule plan. One new pure step, show-mode (rule plan, mode, usable area, output rect) -> shown plan, finds the cell's active window by following container entries' active slots from the root, and only reads it. Maximised: that window's placement is the usable area through leaf-placement; every other window entry and every container entry is hidden (rects kept). Fullscreen: the same with the output rect, and the plan's new fullscreen slot names the window. No mode: the shown plan is the rule plan itself. shown-mode (mark, request) resolves the mode per DEC-142. replan stores the shown plan as cell-plan (render, chrome, arrange read it); fresh-plan stays the rule plan for commands. The window gains requested-mode. Code names: rule plan / shown plan, evaluate / show-mode; 'layer' is avoided (already used twice)."
+alternatives = ["a placement-level fullscreen flag (touches the rule-facing placement struct)", "two stored plans on the cell"]
+rationale = "One pure seam, no rule-contract change, the common case returns the rule plan unchanged; a later rule-level override plugs into show-mode."
+consequences = ["plan-inputs gains the output rect", "tests asserting on-screen visibility via fresh-plan move to cell-plan (R-2)", "commands that hit-test what is on screen (SL-012 pointer) read cell-plan"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
