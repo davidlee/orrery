@@ -67,3 +67,5 @@ picker-shaped list of the orphans alone.
 
 Gate: `just test` 5790/0, `just lint` 0 warnings, `just integration` 876/0. Not run:
 the POL-002 perturbation run (that policy applies per slice).
+
+- 2026-12-07, follow-up at the user's request: `pick-orphan`, a shell command running the picker pipeline, bound to `o` in shape-mode (`Super+o`). The default config assumes noctalia.
