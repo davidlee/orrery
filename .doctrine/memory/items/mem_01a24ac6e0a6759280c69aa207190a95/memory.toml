@@ -1,0 +1,42 @@
+memory_uid = "mem_01a24ac6e0a6759280c69aa207190a95"
+memory_key = "mem.fact.doctrine.design-apply-acceptance-records-design-accepted"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "design apply: a top-level acceptance at reviewing records design-accepted"
+summary = "At stage reviewing, a doctrine design apply payload with a top-level acceptance field records a user design-accepted act, even for a submission that only adds a node or decision"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine design apply"]
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "671d162b99c532274901ae2c66208e7eaa6fe729"
+ref_name = ""
+checkout_state_id = "f8d1e4a434291df86798c4c4033d6b0a4e20b0cb7944af45b9ad6efe155d580a"
+base_commit = "c32122bd4c07c5a8f3cdae580e6db073471146e9"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "high"
+weight = 0
+

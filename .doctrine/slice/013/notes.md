@@ -6,34 +6,37 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design run, stage reviewing, revision 56 · 5dae59cf
+fresh-as-of: 2026-12-06 · plan (design locked, run revision 65) · c32122bd
 
 ### Produced
 
-- design.md (nine sections), materialised from the run
-- DEC-135 to DEC-138, DEC-140 to DEC-156 (DEC-139 superseded by DEC-141)
-- RV-054: the design review pass, concluded; F-1 to F-17 disposed and verified
+- design.md (nine sections), locked at run revision 65
+- DEC-135 to DEC-138, DEC-140 to DEC-157 (DEC-139 superseded by DEC-141;
+  DEC-157 amends DEC-142/143/148/150: two-dimension marks)
+- RV-054: first design review pass, concluded; F-1 to F-17 verified
+- RV-055: fresh-eyes review by two pi threads (Codex out of credits);
+  F-1 to F-23 verified; the lock's disposition is `waived`, citing RV-055,
+  because RV-054 was stale
 - IMP-075: plans are evaluated from the primary seat only
+- commits: c32122bd (RV-055, DEC-157, design revision); the lock, the move
+  to plan and this harvest are committed together after it
 
 ### Learned
 
-- Research row R-2 (tests must read cell-plan) was unverified and wrong; see
-  RV-054 F-6. The research's "five rebuild sites" (R-1) missed tree-group;
-  see RV-054 F-1.
+- RV-054 F-6 and F-1: research rows R-2 and R-1 were wrong or incomplete.
 - River facts the design rests on, read in ~/.local/src/river and not visible
-  to a pi sandbox: a window renders fullscreen only while not hidden
-  (WindowManager.zig:561); a manage sequence's window state is applied as a
-  whole (Window.zig:831); a fullscreen window's decorations are clipped to
-  the output (Window.zig:974).
+  to a pi sandbox: WindowManager.zig:561 (fullscreen only while not hidden);
+  Window.zig:831 (manage state applied whole); Window.zig:974 (fullscreen
+  decorations clipped); Window.zig:581-601 with :80-94 (a window's requested
+  state resets when the WM goes away).
+- mem.fact.doctrine.design-apply-acceptance-records-design-accepted — a
+  top-level acceptance in design apply records design-accepted.
 
 ### Open
 
-- The lock needs three acts from the user: section review, disposal of
-  RV-054, acceptance of the design.
-- `doctrine design show SL-013 --format status` reports RV-054 as STALE (the
-  sections changed after the pass opened). Unknown whether a `conducted`
-  disposal naming RV-054 is accepted; follow the engine's refusal if not.
 - Design open points (design.md, last section): no fullscreen special case in
   arrange and render; the ring skip that river's clip makes redundant.
 - Ordering with SL-012: whichever lands second moves pointer hit-testing to
   cell-plan.
+- RV-055 F-14: a live REPL flip of *client-maximize* leaves a set flag; stated
+  as a known limit, not changed (it would reverse a DEC-150 consequence).
