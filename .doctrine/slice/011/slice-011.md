@@ -15,24 +15,32 @@ scripts ────┘ ◀─ {"ok":…} | {"err":…} ◀───────
 
 ## Scope & Objectives
 
-- **Socket.** On by default at `$ORRERY_SOCKET`, else
-  `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`, mode 0600; removed at exit.
-  One request per connection for query and action kinds (umbriel's shape:
-  reply, then close). The handler never touches WM state: it posts to the
-  mailbox and waits for the WM thread's answer (ADR-002).
-- **Actions.** Commands from the existing command table
-  (`src/commands/commands.lisp`) invoked by name, plus the arguments the
-  REQ-020 path needs (at least: switch to a context by index or name).
-  Arguments are typed and validated; never evaluated, never passed to a
-  shell. No `eval`, no arbitrary `spawn` (QUE-002 rule 4).
-- **Queries.** At least `contexts` and `windows`, returning plists encoded
-  as JSON, with stable ids (SL-009); `window-by-id` (IMP-060) arrives with
-  its first consumer here.
-- **Errors** are part of the vocabulary: a typed name in `{"err":…}`, not a
-  printed condition.
-- **`orrery` CLI.** Prints one item per line by default (picker-shaped),
-  JSON with `--json`; invokes actions. REQ-020's acceptance:
-  `orrery contexts | noctalia dmenu | orrery switch-context` works.
+- **Socket.** On by default in a session started by `main` (DEC-121), at
+  `$ORRERY_SOCKET`, else `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`,
+  mode 0600; removed at exit. One request per connection: reply, then close.
+  The handler never touches WM state: it validates on its own thread
+  (DEC-013), then waits for the WM thread's answer through `call-in-wm`
+  (ADR-002).
+- **Wire.** `{"cmd":NAME,"args":[…]}`; NAME is a command or a query
+  (DEC-109). Replies: `{"ok":…}`, optionally with `warnings`, or
+  `{"err":NAME,"message":…}`.
+- **Command table.** `defcommand` and `defquery` record name, typed
+  parameters and docstring; the definition is the entry and the table is the
+  allowlist (DEC-110, QUE-002 rule 4). The existing commands are converted.
+  Arguments are text parsed by the parameter's type (DEC-112): never
+  evaluated, never passed to a shell. Types here: `context`, `window`,
+  `string`. `switch-context`, `rename-context`, `close-context`,
+  `attach-window`, `detach-window` and `move-window` gain typed parameters.
+- **Refusals.** A `refusal` condition (a warning subclass) at the sites that
+  refuse; a refusal is an `err`, a plain warning rides on `ok` (DEC-110).
+- **Queries.** `contexts`, `windows` and `commands`, with snake_case keys and
+  stable ids (DEC-117); `window-by-id` (IMP-060) and `context-by-id` arrive
+  with them. With `"lines":true` the server renders one picker line per item
+  (DEC-119).
+- **`orrery` CLI.** `bin/orrery`, a shell script over `jq` and `socat`, under
+  a 50-line budget and with no per-command knowledge (DEC-119). Lines by
+  default, JSON with `--json`, a final `-` reads one line of stdin. REQ-020's
+  acceptance: `orrery contexts | noctalia dmenu | orrery switch-context -`.
 - **Session wiring.** River's init exports `ORRERY_SOCKET` to the systemd
   user environment (the init lives in `~/.config/river/init`, outside this
   repo; note the change, do it in the session).
@@ -44,34 +52,33 @@ scripts ────┘ ◀─ {"ok":…} | {"err":…} ◀───────
 - panopticon's `orrery/` backend; `orrery.el` for Emacs.
 - Relative value syntax (`+n`/`-n`, IMP-056) unless a REQ-020 command
   needs it; otherwise a follow-up.
-- Launching programs on a client's behalf.
+- Launching a program a client names. (`spawn-terminal` and `toggle-bar`
+  launch fixed programs and are commands like any other, DEC-110.)
 - Authentication beyond file mode (the socket is not a privilege boundary).
 
 ## Summary
 
-Affected surface (coarse): a new socket module beside the session
-(`src/session/`), the command table (`src/commands/commands.lisp`), window
-lookup in the model (`src/model/ids.lisp` or near it), `src/packages.lisp`,
-`orrery.asd` and `flake.nix` (JSON library), the CLI (`scripts/` or a new
-`bin/`), and tests in `t/` (pure request/response decoding; one headless
-round trip).
+Affected surface (coarse): pure table, types, request and reply logic in
+`src/model/` (DEC-111); `defcommand`, `defquery`, the table and the socket
+server in `src/session/`, started from `src/session/main.lisp`; the commands
+converted in `src/commands/commands.lisp`; `refuse` sites in
+`src/wm/context.lisp`; `window-by-id` in `src/wm/wm.lisp`;
+`src/packages.lisp`; `orrery.asd` and `flake.nix` (jzon, DEC-118; `socat`
+and `jq` for the CLI); `bin/orrery`; `scripts/perturb-defaults.lisp`; tests
+in `t/` (pure request and reply logic; one headless round trip).
 
-Risks and open questions (for research / design):
+Settled in design (2026-12-06): DEC-109 wire, DEC-110 command table and
+refusals, DEC-111 layering, DEC-112 argument syntax, DEC-117 queries,
+DEC-118 jzon, DEC-119 CLI, DEC-121 server.
 
-- JSON library: jzon (`com.inuoe.jzon`) assumed in nixpkgs' sbclPackages;
-  unchecked. Alternatives: shasht, yason, or a minimal hand-rolled encoder.
-- CLI implementation: an SBCL script starts slowly for a picker loop;
-  options include a shell script over `socat`/`nc -U`, a small compiled
-  client, or an SBCL core. Startup latency matters.
-- Threading: a socket thread per connection or one `sb-bsd-sockets` accept
-  loop; how it waits on the WM thread (`call-in-wm` already does a
-  timed request, `src/session/session.lisp:180`).
-- Commands today take no arguments (key-binding targets). How arguments
-  join the table without disturbing key bindings.
-- Which commands are safe to expose: some may be session-scoped (e.g.
-  `stop`).
-- Stale socket file after a crash: unlink-before-bind, or refuse if a live
-  peer answers.
+Open risks:
+
+- ASM-003: waking the accept thread at shutdown; tested in the first server
+  phase.
+- RSK-007: the socket is a second live channel while the session is locked;
+  recorded there, no code here.
+- CLI latency is the researcher's figure, and `socat` is unmeasured: measure
+  at implementation.
 
 ## Verification / closure intent
 
@@ -82,11 +89,13 @@ Risks and open questions (for research / design):
 - Socket file mode 0600 asserted.
 - `just test`, `just lint` (zero warnings, POL-001), `just integration`,
   perturbation run green (POL-002).
-- Live (VH): `orrery contexts | noctalia dmenu | orrery switch-context`
+- Live (VH): `orrery contexts | noctalia dmenu | orrery switch-context -`
   in the session.
 
 ## Follow-Ups
 
 - IMP-008: subscribe feed on this socket; panopticon backend.
+- IMP-065: `focus-window` by id, for a window switcher.
 - `orrery.el` after `umbriel-ipc.el`.
-- Relative value syntax if deferred.
+- Relative value syntax (IMP-056).
+- IMP-019: key targets with arguments can read the same table.

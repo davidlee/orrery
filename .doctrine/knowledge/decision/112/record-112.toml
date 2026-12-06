@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 112
+slug = "socket-arguments-are-text-parsed-by-the-parameters-declared-type-id-digits-and-names-designate-only"
+title = "Socket arguments are text parsed by the parameter's declared type; @id, digits and names designate; only the first tab-separated field is read"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "switch-context with a string naming no context creates one (DEC-103). A picker returns text, so an unnamed context listed by position would come back as a string and create a context named after the number. Contexts and windows carry minted ids."
+choice = "Each parameter type declared in a defcommand owns a parser from text, run on the socket thread before anything is posted (DEC-013). An argument on the wire is a JSON string. For a context: @ID is an id and never creates; all digits is a 1-based position; anything else is a name, with DEC-103's semantics. A JSON integer is also accepted as a position. For a window: @ID only. The parser reads only the first tab-separated field of the string, so a whole picker line is a valid argument when a query prints the designator first. Types in SL-011: context, window, string."
+alternatives = ["X: typed JSON objects ({id}, {name}, integer) built by the client: unambiguous, but the CLI needs per-kind flags and every pipe needs cut or jq"]
+rationale = "The CLI passes argv through as strings; the picker pipe needs no glue; keys (IMP-019) and the socket can share one argument syntax."
+consequences = ["a context whose name is all digits or starts with @ is reachable from the socket only by id or position", "queries must print the designator as the first tab-separated field", "resolving an id or position to a live object happens on the WM thread; parsing happens on the socket thread"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

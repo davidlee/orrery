@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 117
+slug = "control-socket-queries-contexts-windows-and-commands-with-snake-case-keys-and-ids-window-commands"
+title = "Control socket queries: contexts, windows and commands, with snake_case keys and ids; window commands are attach, detach and move"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-020 needs contexts and windows listed. window-by-id (IMP-060, DEC-086) waits for its first consumer. DEC-103 deferred the pull form of attach until a picker exists."
+choice = "Three queries. contexts, in sequence order: id, position, name (null when unnamed), current, windows (window ids). windows, every adopted open window: id, app_id, title, focused, contexts (context ids; empty for an orphan). commands, the table: name, kind, parameters (name, type), doc. Keys are snake_case. In text mode each line starts with @id. window-by-id sits in src/wm/wm.lisp beside window-of as a search over wm-windows; context-by-id beside find-context. An @id is resolved on the WM thread; one that names nothing is a refusal. attach-window, detach-window and move-window become defcommands with window and context parameters. focus-window by id is deferred to a backlog item."
+alternatives = ["B: include focus-window now (focus in the current context, else switch to the most recently used context holding it, refuse an orphan): new WM behaviour with its own edge cases"]
+rationale = "The window commands that exist give window-by-id a consumer and deliver pull-attach with no new behaviour; ids as the first field make a picked line resolve to one thing and never create a context."
+consequences = ["the field names and the id format become an external promise (DEC-090 revision candidate)", "a window switcher needs the deferred focus-window command"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 119
+slug = "the-orrery-cli-is-a-generic-shell-client-under-a-50-line-budget-the-server-renders-picker-lines-a"
+title = "The orrery CLI is a generic shell client under a 50-line budget; the server renders picker lines; a final - reads stdin"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A picker use is two CLI calls, so start-up time matters. A client that renders query results must copy what defquery knows. The user prefers a large binary to a large shell script."
+choice = """(1) A request may carry "lines":true; the server then replies with ok as an array of strings, one picker line per item, in the format the defquery declares. (2) bin/orrery is a shell script: jq builds the request from argv, socat sends it, jq prints the reply. It knows no command, query, type or line format. (3) orrery NAME [ARG...] prints lines; --json prints the value of ok as JSON; a final - reads one line of stdin as the last argument. Exit 0 ok (warnings on stderr), 1 err (name and message on stderr), 2 no socket or no reply. (4) Budget: the client stays under 50 lines and holds no per-command knowledge. A feature that needs more replaces the client; it is not extended. Candidates for the replacement, in the user's order of interest: Zig, Rust, Janet or similar before C; a saved SBCL core is also possible."""
+alternatives = ["Small C program: about 1 ms, but hand-written JSON escaping and a second language", "Saved SBCL core from the start: about 20 ms, a 121 MB artefact and a build step", "sbcl --script: about 45 ms before loading jzon", "Reading stdin whenever it is not a terminal: silently eats a line inside a while-read loop or a service"]
+rationale = "Least code; every growth pressure (new commands, help, argument checks, line formats) lands on the server, so the client has nothing to keep in step and can be swapped without users noticing."
+consequences = ["REQ-020's pipeline is: orrery contexts | noctalia dmenu | orrery switch-context -", "socat and jq become runtime dependencies of the CLI, wrapped in by the flake", "the lines key extends DEC-109's request shape", "latency figures are the researcher's, and socat is unmeasured: measure at implementation"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

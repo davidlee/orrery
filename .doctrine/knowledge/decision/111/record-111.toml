@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 111
+slug = "control-interface-layering-pure-table-and-request-logic-in-the-model-the-table-global-and-socket"
+title = "Control interface layering: pure table and request logic in the model, the table global and socket server in the session, entries registered by commands"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The socket server belongs to the session (L4), which may not name commands (L5) under ADR-003. With defcommand (DEC-110) L5 registers entries at load and the server looks names up as strings, so nothing at L4 names L5."
+choice = "L1 model (pure, no I/O, no globals): the entry record; the table as a value (add, find, collision check); parameter types and argument validation; request to validated call or named error; outcome to reply as Lisp data; the refusal condition. L4 session: the one global *command-table*, defcommand and defquery, and the socket server (accept, read a line, reply). L5 commands: the defcommand forms. L2 wm: refuse sites. This follows the keymap precedent (pure keymap logic in the model, defkeymap and bind in the session)."
+alternatives = ["A new layer above commands holding the server and table together: lets the server name commands, which it does not need, and adds a row to the layer check"]
+rationale = "Everything but the socket round trip is testable as pure functions over a table value; ADR-003's commands-are-data-below-L5 already covers lookup by name."
+consequences = ["tests of decoding and validation need no river and no socket", "JSON text to Lisp data sits at the L1 boundary; its exact home follows the JSON choice"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

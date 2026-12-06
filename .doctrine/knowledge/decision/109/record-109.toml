@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 109
+slug = "control-socket-wire-cmd-names-the-command-or-query-directly-replies-are-ok-or-a-named-err"
+title = "Control socket wire: cmd names the command or query directly; replies are ok or a named err"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "QUE-002 borrowed umbriel's three connection kinds, where a command is sent as cmd=action plus an action field. PRD-002 says a command is never called an action."
+choice = 'A request is one JSON object per line: {"cmd":NAME,"args":[...]}. NAME is a command or a query; they share one namespace and the exposure table refuses a collision. A reply is {"ok":VALUE} or {"err":NAME,"message":TEXT}, then the connection closes. err is a stable name from a fixed vocabulary; message is text for a person and carries no promise. subscribe (IMP-008) will be one more reserved cmd name.'
+alternatives = ["B: umbriel verbatim, cmd=action with an action field: needs a PRD-002 exception for a compatibility QUE-002 does not promise", "C: the kind is the key (query / command): the client must know each name's kind, which rules out a thin pass-through CLI"]
+rationale = "Queries keep umbriel's shape; the CLI passes NAME and ARGS through without a copy of the table; the glossary word action stays off the wire."
+consequences = ["PRD-002 gains wire terms: request, reply, cmd", "commands and queries may not share a name", "argument typing is settled separately (SL-011 inq-designators)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

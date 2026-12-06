@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 110
+slug = "the-command-table-defcommand-and-defquery-record-name-typed-parameters-and-docstring-a-refusal-is-a"
+title = "The command table: defcommand and defquery record name, typed parameters and docstring; a refusal is a typed warning"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "QUE-002 rule 4 exposes only the command table, but commands were plain defuns among helpers, and nothing enumerated them or typed their arguments. Commands report with warn; some warnings mean refused, others mean done with a note (src/wm/context.lisp:261, :306)."
+choice = """(1) defcommand defines the function and records an entry: name, typed parameters, docstring. The definition is the entry; there is no separate allowlist. defquery is its sibling over the same table; an entry carries its kind. (2) Every command is reachable from the socket, including exit-session, spawn-terminal and toggle-bar; no per-command opt-out. A function whose parameters have no wire type yet stays a defun and is not exposed. (3) In this slice only the socket reads the table; key bindings keep calling symbols. (4) A new condition refusal, a subclass of warning, with a helper refuse; sites that refuse signal it. The closure posted to the WM thread collects warnings: any refusal gives {"err":"refused","message":TEXT}; plain warnings ride on success as {"ok":VALUE,"warnings":[TEXT...]}. (5) A command's reply value is null; its Lisp return value is no promise. The CLI prints warnings to stderr and exits 0."""
+alternatives = ["A separate expose list beside the defuns: states each lambda list twice and leaves command undefined in code", "Every warning is a refusal: false for two existing sites", "Non-fatal warnings under err with a severity name: err drives exit status, so a command that worked would fail a script", "Ignore warnings: scripts get ok for a command that did nothing"]
+rationale = "One definition site; the table answers what a command is (PRD-002, IMP-056) and later serves IMP-019 and key help. Severity is carried by the reply key a client already branches on, and by condition type in Lisp, not by convention."
+consequences = ["about 60 defuns become defcommand; define-side-commands changes once", "refusing warn sites in src/wm/context.lisp and commands.lisp become refuse; keys and REPL see no difference", "set-rule, set-style, move-edge stay defuns until their types exist", "the table must refuse a command and a query of the same name (DEC-109)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

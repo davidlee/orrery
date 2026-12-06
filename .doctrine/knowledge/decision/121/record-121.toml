@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 121
+slug = "the-control-socket-server-started-by-main-one-accept-thread-serving-one-connection-at-a-time"
+title = "The control socket server: started by main, one accept thread serving one connection at a time, failing soft"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The server needs a thread model, a way to wait on the WM thread (call-in-wm, ADR-002), and start-up, stale-file, mode and teardown rules. Tests must not read shipped defaults (STD-001)."
+choice = "(1) main starts it after start, through call-reporting-failure, as it starts slynk; start does not. A REPL or test calls start-control-socket with its own path. (2) One accept thread serves each connection to completion: read one line (at most about 64 kB, 1 s deadline), decode, look up and parse arguments on that thread (pure L1), call-in-wm with its 5 s timeout, write the reply, close. (3) Path: ORRERY_SOCKET, else XDG_RUNTIME_DIR/orrery-WAYLAND_DISPLAY.sock; over 107 bytes is an error at start. (4) An existing file: connect; if answered, report and run without a socket; if refused, unlink and bind. (5) chmod 0600 straight after bind; no umask change. (6) accept returning NIL loops. (7) Any error serving a connection is caught: reply internal if possible, close, continue. (8) main stops the server after the WM thread ends: close the listener, unlink the file; with the WM stopped but the process alive, requests get not-running. (9) Error names: malformed, too-long, unknown-command, bad-arguments, refused, failed, no-answer, not-running, internal."
+alternatives = ["start opens the socket: every headless test would get one at the shipped default path", "A thread per connection: no head-of-line delay, but nothing bounds the thread count"]
+rationale = "Requests are short and the WM thread serialises the work anyway; the slynk precedent already defines an optional service that fails soft."
+consequences = ["on by default means in a session started by main", "a stalled client delays others by at most the 1 s read deadline", "IMP-008's long-lived subscribers will revisit the thread model", "the window between bind and chmod is safe only because XDG_RUNTIME_DIR is 0700"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

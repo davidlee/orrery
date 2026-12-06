@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 118
+slug = "json-for-the-control-socket-is-jzon-the-server-caps-the-request-line-before-decoding"
+title = "JSON for the control socket is jzon; the server caps the request line before decoding"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The protocol decodes one untrusted request line and encodes replies of objects, arrays, strings, integers, booleans and null. jzon 1.1.4 and its four pure-Lisp dependencies are in the flake's pinned nixpkgs."
+choice = "Use com.inuoe.jzon with its strict defaults (trailing content rejected, depth limit, string limit, keys never interned). The server reads at most a fixed line length (about 64 kB) before decoding. orrery.asd and flake.nix gain the dependency."
+alternatives = ["A hand-rolled encoder and decoder: no dependency, but about 100-150 lines and every limit and string escape is ours to get right, on the input orrery does not control"]
+rationale = "Less code; the decoder faces untrusted input and string escapes are where hand-written decoders fail."
+consequences = ["duplicate keys are last-wins; harmless because names are checked against the table after decoding", "five new pure-Lisp systems in the build"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-011"

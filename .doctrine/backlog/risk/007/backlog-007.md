@@ -13,3 +13,12 @@ the WM, read by binding dispatch; SL-006's modes may offer the seam (a
 "locked" keymap).
 
 Verify first: lock a nested river (e.g. swaylock) and press a binding.
+
+## Second channel: the control socket (SL-011 design, 2026-12-06)
+
+SL-011's control socket also stays live under a lock: a request that arrives
+while locked runs. The exposure is smaller than for keys (the peer is a
+process already running as the user; the socket is mode 0600), so SL-011 adds
+no code for it (user's choice, option A of SL-011's `inq-lock`). When the
+mitigation above lands, the socket must consult the same lock state: refuse
+commands, and decide whether queries still answer.
