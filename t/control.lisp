@@ -1009,3 +1009,291 @@ received (a list of lists) and the WMs the lookup was given."
 (test a-directory-of-any-mode-but-0700-is-a-problem
   (dolist (mode '(#o750 #o755 #o600 #o770 #o701 #o40755 #o40750))
     (is (stringp (directory-problem 1000 mode 1000)) "mode ~O was accepted" mode)))
+
+;;; SL-015 PHASE-01: the attributes payload (VT-2) and its wire (VT-3).
+;;;
+;;; The payload text is built here with jzon and measured here with jzon and
+;;; SB-EXT:STRING-TO-OCTETS, independently of the size predicate under test.
+
+(defun attribute-payload-text (pairs)
+  "The JSON text of PAIRS, an alist of key to a value designator: a string, a
+list of strings, or :NULL for the delete marker."
+  (let ((object (make-hash-table :test 'equal)))
+    (loop for (key . value) in pairs
+          do (setf (gethash key object)
+                   (cond ((eq value :null) 'null)
+                         ((listp value) (coerce value 'vector))
+                         (t value))))
+    (com.inuoe.jzon:stringify object)))
+
+(defun attribute-text-octets (text)
+  "TEXT parsed and reserialized compactly, as UTF-8 bytes: the size the bound
+counts, measured without the predicate under test."
+  (length (sb-ext:string-to-octets
+           (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))
+           :external-format :utf-8)))
+
+(defun attribute-text-characters (text)
+  "TEXT parsed and reserialized compactly, as characters, to show where
+characters and UTF-8 bytes disagree."
+  (length (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))))
+
+(defun attribute-32-key-pairs (&rest last-values)
+  "Thirty keys of three characters holding a 256-character value each, then one
+key per member of LAST-VALUES, a string or :NULL, numbered onwards from k30."
+  (append
+   (loop for n below 30
+         collect (cons (format nil "k~2,'0D" n)
+                       (make-string 256 :initial-element #\a)))
+   (loop for value in last-values
+         for n from 30
+         collect (cons (format nil "k~2,'0D" n) value))))
+
+(defun attribute-spaced-text (text)
+  "TEXT with a space after every comma and colon, and around it: the same JSON
+object with different input whitespace."
+  (concatenate 'string
+               "  "
+               (with-output-to-string (out)
+                 (loop for character across text
+                       do (write-char character out)
+                       when (member character '(#\, #\:))
+                         do (write-char #\Space out)))
+               "  "))
+
+(defun attribute-maps-equal-p (expected actual)
+  "True when EXPECTED and ACTUAL hold the same pairs, in any order."
+  (and (= (length expected) (length actual))
+       (every (lambda (pair)
+                (equal pair (assoc (car pair) actual :test #'equal)))
+              expected)))
+
+;;; The fixture table: t/fixtures/attributes.lisp
+
+(defun attribute-call (command &rest arguments)
+  "The fixture table's validated CALL of COMMAND on ARGUMENTS, or the request
+error validation answers."
+  (validate-request (make-request :command command :arguments arguments)
+                    *command-table*))
+
+(defun attribute-outcome (command &rest arguments)
+  "PERFORM-CALL's outcome for COMMAND on ARGUMENTS over the fixture table, or
+the request error validation answers before any call is made."
+  (let* ((table *command-table*)
+         (call (apply #'attribute-call command arguments)))
+    (if (request-error-p call)
+        call
+        (perform-call call table))))
+
+(defun attribute-listing-items ()
+  "The decoded items of the fixture's ATTR-LISTING query."
+  (let* ((table *command-table*)
+         (call (attribute-call "attr-listing")))
+    (is (call-p call) "the fixture listing did not validate: ~S" call)
+    (reply-items
+     (com.inuoe.jzon:parse (reply-json call (perform-call call table))))))
+
+(defun bad-attributes-arguments-p (result)
+  "True when RESULT refuses the arguments as :BAD-ARGUMENTS naming ATTRIBUTES."
+  (and (request-error-p result)
+       (eq :bad-arguments (request-error-name result))
+       (search "attributes: expected attributes" (request-error-message result))))
+
+;;; Parsing a payload (VT-2)
+
+(test an-object-parses-to-a-payload-with-its-key-value-pairs
+  ;; rejects: returning the parsed jzon hash table, the text, or a map whose
+  ;; pair order is the payload's
+  (let ((payload (parse-attributes
+                  (attribute-payload-text '(("role" . "editor")
+                                            ("target" . ("1" "2")))))))
+    (is (typep payload 'attribute-payload))
+    (is (attribute-maps-equal-p '(("role" . "editor") ("target" "1" "2"))
+                                (attribute-payload-map payload)))))
+
+(test an-empty-object-parses-as-a-payload-not-a-failure
+  ;; rejects: returning NIL for {}, which parse-arguments reads as "did not
+  ;; parse" and so refuses a legal no-op
+  (let ((payload (parse-attributes "{}")))
+    (is (typep payload 'attribute-payload))
+    (is (null (attribute-payload-map payload)))))
+
+(test null-in-a-payload-is-a-delete-marker-not-a-value
+  ;; rejects: testing (NULL VALUE), which would also turn false into a delete,
+  ;; and keeping the NULL token instead of a NIL cdr
+  (let ((payload (parse-attributes "{\"k\":null}")))
+    (is (typep payload 'attribute-payload))
+    (is (equal '(("k" . nil)) (attribute-payload-map payload))))
+  (is (null (parse-attributes "{\"k\":false}")))
+  (is (null (parse-attributes "{\"k\":[]}"))))
+
+(test an-integer-argument-is-not-a-payload
+  ;; rejects: handing a non-string to the JSON reader, which signals outside the
+  ;; handler's answer and replies internal instead of bad-arguments
+  (is (null (parse-attributes 42)))
+  (is (null (parse-attributes nil))))
+
+(test a-payload-at-each-shape-bound-parses
+  ;; rejects: off-by-one limits on the key length, the value length, the array
+  ;; length or the key count
+  (flet ((parses-p (text)
+           (typep (parse-attributes text) 'attribute-payload)))
+    (is (parses-p (attribute-payload-text
+                   (list (cons (make-string 64 :initial-element #\k) "v")))))
+    (is (parses-p (attribute-payload-text
+                   (list (cons "k" (make-string 256 :initial-element #\v))))))
+    (is (parses-p (attribute-payload-text
+                   (list (cons "k" (make-list 16 :initial-element "x"))))))
+    (is (parses-p (attribute-payload-text
+                   (loop for n below 32
+                         collect (cons (format nil "k~2,'0D" n) "v")))))))
+
+(test a-payload-of-exactly-8192-serialized-bytes-parses
+  ;; rejects: a bound of 8,191 bytes, or one counted in characters
+  (let ((text (attribute-payload-text
+               (attribute-32-key-pairs (make-string 222 :initial-element #\a)
+                                       "x"))))
+    (is (= 8192 (attribute-text-octets text)))
+    (is (typep (parse-attributes text) 'attribute-payload))))
+
+(test a-payload-of-exactly-8193-serialized-bytes-is-rejected
+  ;; rejects: a bound off by one at 8,192 UTF-8 bytes, in either unit
+  (let ((text (attribute-payload-text
+               (attribute-32-key-pairs (make-string 223 :initial-element #\a)
+                                       "x"))))
+    (is (= 8193 (attribute-text-octets text)))
+    (is (null (parse-attributes text)))))
+
+(test a-payload-of-8193-bytes-with-a-null-is-rejected-not-measured-after-normalization
+  ;; rejects: sizing the object after deletion normalization, where null becomes
+  ;; [] and the same payload would measure 8,191 bytes and be falsely accepted
+  (let* ((long (make-string 222 :initial-element #\a))
+         (text (attribute-payload-text (attribute-32-key-pairs long :null)))
+         (wrong-path (attribute-payload-text (attribute-32-key-pairs long '()))))
+    (is (= 8193 (attribute-text-octets text)))
+    (is (= 8191 (attribute-text-octets wrong-path)))
+    (is (null (parse-attributes text)))))
+
+(test a-payload-under-8192-characters-but-over-8192-utf8-bytes-is-rejected
+  ;; rejects: counting Lisp characters instead of UTF-8 bytes
+  (let* ((value (make-string 128 :initial-element #\é))
+         (text (attribute-payload-text
+                (loop for n below 32
+                      collect (cons (format nil "k~2,'0D" n) value)))))
+    (is (= 4385 (attribute-text-characters text)))
+    (is (< (attribute-text-characters text) 8192))
+    (is (= 8481 (attribute-text-octets text)))
+    (is (> (attribute-text-octets text) 8192))
+    (is (null (parse-attributes text)))))
+
+(test input-whitespace-does-not-change-a-payloads-size-verdict
+  ;; rejects: measuring the raw argument text instead of the parsed object
+  (let* ((compact (attribute-payload-text
+                   (attribute-32-key-pairs (make-string 223 :initial-element #\a)
+                                           "x")))
+         (spaced (attribute-spaced-text compact)))
+    (is (not (string= compact spaced)))
+    (is (= 8193 (attribute-text-octets compact)))
+    (is (= 8193 (attribute-text-octets spaced)))
+    (is (null (parse-attributes compact)))
+    (is (null (parse-attributes spaced)))))
+
+;;; Each invalid shape is refused on the request path (VT-2)
+
+(test an-invalid-payload-answers-bad-arguments-naming-attributes
+  ;; rejects: a parser that accepts a non-object, a numeric or nested value, an
+  ;; over-long key, value or array, a key with a space, a 33rd key or an
+  ;; over-size object; and any failure that is not bad-arguments on the socket
+  ;; thread
+  (with-attribute-table
+    (is (eq :done (first (attribute-outcome "attr-set" "@12"
+                                            "{\"role\":\"editor\"}"))))
+    (dolist (text (list "not json"
+                        "[]"
+                        "\"x\""
+                        "{\"k\":3}"
+                        "{\"k\":[[\"a\"]]}"
+                        (attribute-payload-text
+                         (list (cons (make-string 65 :initial-element #\k) "v")))
+                        (attribute-payload-text (list (cons "a b" "v")))
+                        (attribute-payload-text
+                         (list (cons "k" (make-string 257 :initial-element #\v))))
+                        (attribute-payload-text
+                         (list (cons "k" (make-list 17 :initial-element "x"))))
+                        (attribute-payload-text
+                         (loop for n below 33
+                               collect (cons (format nil "k~2,'0D" n) "v")))
+                        (attribute-payload-text
+                         (attribute-32-key-pairs
+                          (make-string 223 :initial-element #\a) "x"))))
+      (let ((result (attribute-outcome "attr-set" "@12" text)))
+        (is (bad-attributes-arguments-p result) "~S gave ~S" text result)))))
+
+;;; The payload over the fixture's table (VT-3)
+
+(test a-payload-request-answers-done-and-the-listing-carries-the-object
+  ;; rejects: a table without the attributes type, a command that does not
+  ;; store the payload's map, and a listing that drops the field
+  (with-attribute-table
+    (let ((call (attribute-call "attr-set" "@12" "{\"role\":\"editor\"}")))
+      (is (call-p call) "~S" call)
+      (let ((reply (com.inuoe.jzon:parse
+                    (reply-json call (perform-call call *command-table*)))))
+        (is (not (nth-value 1 (gethash "err" reply))) "~S" reply)
+        (is (eq 'null (gethash "ok" reply)) "~S" reply)))
+    (let ((attributes (field-of (attribute-listing-items) "12" "attributes")))
+      (is (hash-table-p attributes))
+      (is (equal "editor" (gethash "role" attributes))))))
+
+(test a-key-with-a-dot-and-a-slash-round-trips-unchanged
+  ;; rejects: encoding the record with ENCODE-OBJECT, which snake-cases keys
+  (with-attribute-table
+    (attribute-outcome "attr-set" "@12" "{\"org.acme/Project\":\"acme\"}")
+    (let ((attributes (field-of (attribute-listing-items) "12" "attributes")))
+      (is (= 1 (hash-table-count attributes)))
+      (is (equal "acme" (gethash "org.acme/Project" attributes))))))
+
+(test a-list-value-comes-back-as-a-json-array
+  ;; rejects: ENCODE-PLAIN-VALUE (a list becomes false), and a one-element list
+  ;; written as a bare string
+  (with-attribute-table
+    (attribute-outcome "attr-set" "@12" "{\"target\":[\"1\",\"2\"],\"one\":[\"x\"]}")
+    (let ((attributes (field-of (attribute-listing-items) "12" "attributes")))
+      (let ((target (gethash "target" attributes))
+            (one (gethash "one" attributes)))
+        (is (vectorp target))
+        (is (equal '("1" "2") (coerce target 'list)))
+        (is (and (vectorp one) (not (stringp one))))
+        (is (= 1 (length one)))
+        (is (equal "x" (aref one 0)))))))
+
+(test an-attribute-less-item-carries-an-empty-object
+  ;; rejects: null, or an absent field, for an item with no record
+  (with-attribute-table
+    (let* ((items (attribute-listing-items))
+           (attributes (field-of items "13" "attributes")))
+      (is (hash-table-p attributes))
+      (is (= 0 (hash-table-count attributes))))))
+
+(test a-malformed-payload-request-answers-bad-arguments-naming-attributes
+  ;; rejects: a parser that signals out of the request path (the reply would be
+  ;; internal), or one that accepts a non-object argument
+  (with-attribute-table
+    (dolist (text '("not json" "[]" "{\"k\":3}"))
+      (let ((result (attribute-outcome "attr-set" "@12" text)))
+        (is (bad-attributes-arguments-p result) "~S gave ~S" text result)))))
+
+;;; The record bound the funnel shares (VT-1 support)
+
+(test the-record-bound-counts-keys-and-utf8-bytes
+  ;; rejects: a bound counted in characters, and one that ignores the key count
+  (is (within-record-bounds-p
+       (loop for n below 32 collect (cons (format nil "k~2,'0D" n) "v"))))
+  (is (null (within-record-bounds-p
+             (loop for n below 33 collect (cons (format nil "k~2,'0D" n) "v")))))
+  (let ((wide (loop for n below 32
+                    collect (cons (format nil "k~2,'0D" n)
+                                  (make-string 128 :initial-element #\é)))))
+    (is (= 4385 (attribute-text-characters (attribute-payload-text wide))))
+    (is (= 8481 (attribute-text-octets (attribute-payload-text wide))))
+    (is (null (within-record-bounds-p wide)))))

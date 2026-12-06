@@ -46,6 +46,7 @@
                              (:file "mode")
                              (:file "switch")
                              (:file "reconcile")
+                             (:file "attributes")
                              (:file "control")))
                (:module "wm"
                 :serial t
@@ -107,6 +108,7 @@
                              (:file "rules")
                              (:file "answers")
                              (:file "command-table")
+                             (:file "attributes")
                              (:file "directories")
                              (:file "control-socket")
                              (:file "bounded-process")))
@@ -143,6 +145,7 @@
                (:file "context")
                (:file "zoom")
                (:file "commands")
+               (:file "attributes")
                (:file "control")
                (:file "reconcile")
                (:file "session")

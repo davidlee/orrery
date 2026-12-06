@@ -352,7 +352,8 @@ caught."
     ((:id :string :integer) (or value 'null))
     (:boolean (not (null value)))
     ((:ids :strings) (coerce (or value '()) 'vector))
-    (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))))
+    (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))
+    (:attributes (encode-attributes value))))
 
 (defun encode-item (fields item)
   "ITEM encoded as an object of FIELDS in field order."
@@ -425,3 +426,86 @@ query."
 (defun encode-reply (data)
   "DATA as a one-line JSON string."
   (com.inuoe.jzon:stringify data))
+
+;;; Attributes
+
+(defun encode-attributes (map)
+  "MAP as a JSON object with its keys verbatim, so a key another tool chose
+comes back unchanged."
+  (apply #'json-object
+         (loop for (key . value) in map
+               append (list key (encode-attribute-value value)))))
+
+(defun encode-attribute-value (value)
+  "VALUE as JSON: a string, or an array of strings. The record holds no
+deletion marker, so the else branch sees only a list of strings."
+  (if (stringp value) value (coerce value 'vector)))
+
+(defun attribute-key-p (key)
+  "True when KEY is 1 to 64 characters from A-Za-z0-9._-/, the set a rule can
+match and a shell carries unquoted. ASCII ranges, because ALPHANUMERICP admits
+every Unicode letter."
+  (and (stringp key)
+       (<= 1 (length key) 64)
+       (every (lambda (character)
+                (or (char<= #\a character #\z)
+                    (char<= #\A character #\Z)
+                    (char<= #\0 character #\9)
+                    (find character "._-/" :test #'char=)))
+              key)))
+
+(defun attribute-value-p (value)
+  "True when VALUE is a string of 1 to 256 characters, or an array of 1 to 16
+of them. Nothing else: a number, a boolean or a nested array is refused, not
+coerced."
+  (flet ((string-of-length-p (string maximum)
+           (and (stringp string) (<= 1 (length string) maximum))))
+    (or (string-of-length-p value 256)
+        (and (json-array-p value)
+             (<= 1 (length value) 16)
+             (every (lambda (element) (string-of-length-p element 256))
+                    value)))))
+
+(defun attribute-object-within-size-p (object)
+  "True when OBJECT, a jzon object, is at most 8192 UTF-8 bytes of compact
+JSON: punctuation and escaping count, and bytes, not Lisp characters."
+  (<= (length (sb-ext:string-to-octets (encode-reply object)
+                                       :external-format :utf-8))
+      8192))
+
+(defun payload-within-bounds-p (object)
+  "True when OBJECT, a parsed payload, is at most 32 keys and 8192 UTF-8 bytes
+of compact JSON, measured as parsed and before a deletion normalizes to an
+empty array."
+  (and (<= (hash-table-count object) 32)
+       (attribute-object-within-size-p object)))
+
+(defun parse-attributes (value)
+  "VALUE, a string of JSON text, as an attribute-payload; NIL when it is not
+one: not a string, not JSON, not an object, a key or value outside the grammar,
+or over the payload bound. Never signals."
+  (when (stringp value)
+    (handler-case
+        (let ((object (com.inuoe.jzon:parse value)))
+          (when (and (hash-table-p object)
+                     (payload-within-bounds-p object))
+            (let ((pairs '())
+                  (legal-p t))
+              (loop for key being the hash-keys of object
+                      using (hash-value attribute-value)
+                    do (cond ((not (attribute-key-p key)) (setf legal-p nil))
+                             ((eq attribute-value 'null) (push (cons key nil) pairs))
+                             ((attribute-value-p attribute-value)
+                              (push (cons key (if (json-array-p attribute-value)
+                                                  (coerce attribute-value 'list)
+                                                  attribute-value))
+                                    pairs))
+                             (t (setf legal-p nil))))
+              (when legal-p (make-attribute-payload :map pairs)))))
+      (com.inuoe.jzon:json-error () nil))))
+
+(defun within-record-bounds-p (map)
+  "True when MAP, a window's record, is at most 32 keys and 8192 UTF-8 bytes
+of compact JSON."
+  (and (<= (length map) 32)
+       (attribute-object-within-size-p (encode-attributes map))))

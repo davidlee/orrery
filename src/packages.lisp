@@ -167,7 +167,10 @@ caller-owned memory, and shared memory."))
    #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
    #:parse-request #:validate-request #:perform-call
    #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
-   #:snake-case #:encode-item #:item-line)
+   #:snake-case #:encode-item #:item-line
+   ;; attributes
+   #:attribute-payload #:attribute-payload-map #:merge-attributes
+   #:parse-attributes #:within-record-bounds-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
