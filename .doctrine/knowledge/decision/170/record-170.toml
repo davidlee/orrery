@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 170
+slug = "control-client-pass-through-one-positional-json-string"
+title = "The control client passes arguments through: a structured payload is one positional JSON string"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window-attribute write carries a key-value record, and the shipped client (DEC-119) knows no command, type or argument. Its request line already accepts arguments as strings or integers (DEC-109, DEC-121), and a command's lambda list accepts only required and optional parameters — no &rest, no &key (src/session/command-table.lisp:52-71). A feature that needs the client extended replaces it instead (DEC-119)."
+choice = """The client forwards positional arguments verbatim, permanently. A structured payload is a single JSON-object string: `orrery set-window-attributes @12 '{"role":"editor","target":["1","2"]}'`. A parameter type parses that string on the socket thread and the resolver disposes of it on the WM thread (DEC-121). The client gains no flags, no help, no per-command grammar, and no second spelling for the same concept."""
+alternatives = ["Client-side grammar: `--tag role=editor`, the client assembling the payload. Nicer at the shell, but it puts per-command knowledge in a 39-line script DEC-119 deliberately keeps ignorant, and would be done properly only by deriving the grammar from the published command table — a client-design slice, not an attribute slice.", "Repeated key=value positionals: refused by construction — a command lambda list has no &rest, and the client may not assemble the object itself."]
+rationale = "Two constraints meet and leave one form: no variadic parameters on the server, no per-command knowledge in the client. A JSON object in one string satisfies both, carries a list value without an ambiguous separator, and lands exactly on DEC-121's pure-parse/WM-resolve split. Because the shell's spelling is the canonical positional form, replacing the client's language never changes how a user invokes a command; sugar, if ever wanted, is an addition over it, never the canonical spelling."
+consequences = ["A launcher writes a JSON object where it might have expected flags; jq composes it (`jq -nc --arg r editor '{role:$r}'`).", 'A list value is `["1","2"]` in one single-quoted shell word.', "The parameter type must reject a payload that is not a JSON object, so a shell typo is bad-arguments rather than a silent no-op.", "IMP-008 carries the client's replacement and must keep pass-through exactly (recorded there).", "No dual syntax: the JSON string is the only spelling, so there is one concept and one form."]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-015"

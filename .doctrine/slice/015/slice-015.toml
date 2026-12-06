@@ -1,0 +1,96 @@
+id = 15
+slug = "window-extension-attributes"
+title = "Window extension attributes: external tools set key/value tags, queries list them"
+status = "plan"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/command-table.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "bin/orrery"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/attributes.lisp"
+intent = "design-target"
+note = "New file promised by design; intentionally absent until PHASE-01."
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "t/attributes.lisp"
+intent = "design-target"
+note = "New merge tests, created in PHASE-01."
+
+[[selector]]
+selector = "t/fixtures/attributes.lisp"
+intent = "design-target"
+note = "New isolated attribute wire table, created in PHASE-01."
+
+[[selector]]
+selector = "t/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control-headless.lisp"
+intent = "design-target"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-002"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-003"
+
+[[relation]]
+label = "references"
+role = "implements"
+target = "REQ-020"
+
+[[relation]]
+label = "related"
+target = "IMP-008"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

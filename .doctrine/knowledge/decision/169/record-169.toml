@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 169
+slug = "attribute-writes-merge-set-named-keys-delete-null"
+title = "An attribute write merges: it sets the keys it names and deletes those whose value is null"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window's attributes are written by outside tools that know nothing of each other: a launcher tags a window it started, another integration tags the same window for its own reason. The request reaches the WM as one string argument holding a JSON object (inq-2). The open question was what that object means as a whole."
+choice = "A write merges. Each key in the request either carries a value to set or null, which deletes the key; keys the request does not name are untouched. A request naming no key changes nothing. There is no wholesale replace, so clearing every attribute means naming every key, and a wholesale clear must be spelled separately if it is wanted."
+alternatives = ["Replace the whole map: the request assigns the attribute set, and an empty object clears it. Idempotent as a total assignment, but a second integration silently wipes the first's keys — unacceptable for a seam several tools write.", "Merge only, with no delete spelling: never loses a concurrent writer, but a key can never be removed, so a launcher that closes a project leaves its tag on every window it touched, permanently."]
+rationale = "The seam's purpose is that several tools tag one window for different reasons; the write must not make each of them a hazard to the others. Merge plus null gives set and delete in one operation, keeps the single command and single string argument, and reduces to a pure function of the old and new maps — a decision that tests like a decision, not a mutation."
+consequences = ["The stored attributes are a mergeable key-value record, not an immutable set; the window slot is mutable, like title and app-id.", "The merge is a pure L1 function of two maps, with no WM state as input, so it is tested without a compositor.", "A wholesale clear is not expressible; if one is wanted it becomes a spelling of its own (deferred, not designed here).", "Concurrent writers on different keys compose; writers on the same key take the later write, which is the only sensible rule for a last-writer field."]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-015"

@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a245a0-26c8-76f2-a436-5472535cb5e4"
+recorded_at = "2026-12-05T09:54:13.321003716Z"
+kind = "friction"
+summary = "phase completion re-widens a record-delta boundary to the sheet's start stamp"
+detail = "SL-008 PHASE-01: record-delta --commit S --force recorded S's own patch; then slice phase --status completed warned the boundary spans 2 commits (a foreign SL-007 commit between the in_progress stamp and S) and re-recorded the wide span. Needed a second record-delta --start S^ --end S after completion. Order completed-then-record-delta avoids it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

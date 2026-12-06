@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24b2b-8102-7f02-896f-06bdb99c36c4"
+recorded_at = "2026-12-06T11:44:32.002440822Z"
+kind = "friction"
+summary = "style-independence alone catches test-helper name clashes between orrery/tests and orrery/integration"
+detail = "SL-012 PHASE-03: a new fixture named-windows in t/fixtures/wm.lisp silently replaced t/arrangement.lisp's named-windows when both systems load; just test and just integration were green, style-independence failed 13 tests. A duplicate-defun check over t/ would catch it earlier."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

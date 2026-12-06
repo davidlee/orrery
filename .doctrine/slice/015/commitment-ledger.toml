@@ -1,0 +1,420 @@
+# SL-015 commitment ledger. Satisfaction and proof links are planning claims,
+# not executed evidence. Exact source quotations and identities are preserved.
+schema = "commitment-ledger/1"
+slice = "SL-015"
+design_sha256 = "81a203d1b9c24c065e225b92e3923f70d7d1f676eb7c37f7f316c5f8c2083d0b"
+locked_run_revision = 60
+materialised_run_revision = 61
+accepted_content_revision = 56
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "c33f75645e07"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "27b98e053514"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "dedc82af5ebe"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "fbb9ae59533f"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "b1e7f4e58339"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "8cb4c008a160"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = "A window can carry a record of **attributes**: a small map from an integration's\nown key to a string, or a list of strings. A program that starts a window can\nmark it — `project=acme`, `role=editor` — so that it can later find that window,\nor act on it, without orrery having to know what the mark means. The record is\norrery's own state; river knows nothing about it.\n\nThe seam exists because several tools write the same window for different\nreasons: a launcher tags what it started, a project switcher tags what belongs\ntogether, a future window rule reads the tag (IMP-033). umbriel's IPC offers the\nsame affordance, which is why the orrery launcher will use it from the first day.\n\nNothing inside orrery reads an attribute. There is no drawing change, no default\nbinding, no persistence, and no event: a window's record dies with the window.\nThis slice is the storage, the one command that writes it, and the one field\nthat reads it back.\n\nBecause the shipped client knows no commands and no flags (DEC-119), the payload\narrives as one string holding a JSON object:\n\n    orrery set-window-attributes @12 '{\"role\":\"editor\",\"target\":[\"1\",\"2\"]}'\n    orrery set-window-attributes @12 '{\"project\":null}'      # delete that key\n    orrery --json windows | jq '.[] | select(.attributes.project == \"acme\")'\n\n<!-- doctrine:section sec-02 -->"
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "The registered one-string command and packaged write/read pair add only the external record; the final boundary review excludes consumers, feeds and persistence."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-02", heading = "The record on the window" }
+quote = "`window` (`src/wm/wm.lisp:6`) gains one slot:\n\n    (attributes nil)     ; a sorted alist of key string to value, or nil for none\n\nA value is a string or a list of strings:\n\n    ((\"role\" . \"editor\") (\"target\" . (\"1\" \"2\")))\n\nAn alist, not a hash table, for three reasons: it copies in one pass, it compares\nwith `equal` in a test without a helper, and it has an order we control. The\norder is **sorted by key**, which is what makes the record canonical: the same\nset of attributes has one representation whatever sequence of writes produced\nit, so a test can assert on the map itself and a reader can see a record as a\nsorted list of tags.\n\nThe order a payload names its keys in is not observable and is not promised.\nA JSON object reaches the parser as a hash table (`com.inuoe.jzon:parse` returns\none, and the encoder builds the same thing at `src/model/control.lisp:308`), so\ndocument order is already gone before orrery could use it, and a merge that\nclaimed to follow it would be asserting something it cannot know.\nKeys are strings and are never interned. A record keyed by keywords would intern\none symbol per key some client invents, in orrery's package, and symbols are not\ncollected — a careless launcher would grow the image for the life of the session.\nStrings are what the wire carries and what a rule will compare, so a symbol\nbetween them buys nothing and costs permanence.\n\nThe slot is mutable, like `title`: the record is state orrery owns and a caller\nchanges (DEC-100, refined — see § Code impact and governance)."
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-1"]
+how = "The pure canonical sorted string-key merge feeds the mutable NIL-initialized slot on the live window, without interning keys or adding another store."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-02", heading = "The record on the window" }
+quote = "The record belongs to the window: created with it, lost with it. No persistence\nacross restarts, no resurrection after a relaunch. Anything else needs an\nidentity for \"the same window as last time\", which orrery does not have and this\nslice does not invent. That is worth one test rather than one paragraph: a\nrecord survives a tree edit and a context move, because the window object is the\nsame object, and that is the cheapest honest proof that the record is the\nwindow's and not the layout's."
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-5"]
+how = "The first live-storage phase observes a nonempty map across real tree/context transitions with identical window/id; final review excludes persistence and resurrection."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-02", heading = "The record on the window" }
+quote = "A write is a merge, not an assignment (DEC-169):\n\n    (merge-attributes old payload) -> new\n\n`payload` is the payload's **map**: an alist, not the struct (§ The write), of\nkey to value, or key to nil — the delete marker, and the only value the parse\never turns into NIL. Keys it names keep their value, keys it deletes are\nremoved, and the result is sorted by key. A payload naming no key returns `old`\nitself, so `{}` is a no-op that succeeds rather than a refusal that puzzles a\ncaller whose launcher built the object programmatically.\n\nThe parser converts JSON `null` to that delete marker; its token handling is\nspecified once in § What a payload may be.\n\nThe merge is pure and lives in L1 (`src/model/attributes.lisp`): two maps in,\none map out, no WM state read, so it is tested without a compositor. Two writers\nnaming different keys compose; two naming the same key take the later write,\nwhich is the only rule a last-writer field can have.\n\n<!-- doctrine:section sec-03 -->"
+satisfied_by = ["PHASE-01/EX-1"]
+how = "The pure unit suite exercises set, overwrite, delete, composition, sorted canonical results, non-mutation and empty-payload identity without consulting WM state."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "(defcommand set-window-attributes ((window window) (attributes attributes))\n      \"Merge ATTRIBUTES into WINDOW's record.\n    ATTRIBUTES is JSON text: an object of key to a string, or to an array of\n    strings. A key sets its value and a null value deletes the key. Keys are\n    1-64 characters from A-Za-z0-9._-/; strings are 1-256 characters, arrays\n    contain 1-16 strings. Each payload and resulting record has at most\n    32 keys and 8192 UTF-8 bytes of compact serialized JSON.\"\n      (write-window-attributes window attributes))\n\nDEC-109 gives it a name in the one namespace. It is a plain verb-noun pair with\nno shared prefix, because there is no second attribute command for it to be\ngrouped with.\n\nThe first parameter is the existing `window` type, so a picker line (truncated\nat its first tab) or `@12` both work, and an id naming nothing is `refused` by\n`id-resolver` (`src/commands/commands.lisp:379`) with no new code. The second is\nnew.\n\nThe docstring is load-bearing, not decoration. The client knows no types and no\nflags (DEC-119), so `orrery commands` — which publishes each entry's `:doc`\n(`src/session/command-table.lisp:274-281`) — is the only place a caller can learn\nwhat to send. The grammar therefore lives there and not only in this document."
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "The command phase registers the two required parameters and publishes the full grammar in the existing namespace; the shipped socket/resolver and packaged client exercise that interface."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "src/model/attributes.lisp   attribute-payload, its map accessor, merge-attributes\n    src/model/control.lisp      parse-attributes, encode-attributes and the value\n                                encoder, within-record-bounds-p\n\nMerge goes in `attributes.lisp` because it is a decision about maps and knows\nnothing of JSON. Parsing, encoding and encoded-size checks stay in\n`control.lisp`, beside its existing `json-array-p` and `encode-reply`. This is\nan ownership boundary, not a restriction on forward function calls.\n\nAdd the new helper block after `encode-reply`, at the end of `control.lisp`.\n`encode-field` can call the later `encode-attributes` definition: within-file\nforward function calls do not inherently warn. The lint script counts genuinely\nundefined names after the whole compilation (`scripts/lint.lisp:4-6`); it does\nnot require textual definition order. `attributes.lisp` precedes `control.lisp`\nin ASDF so its payload struct is available to the parser. The dependency runs\none way: nothing in `attributes.lisp` calls into `control.lisp`.\n\n`attribute-key-p`, `attribute-value-p` and `payload-within-bounds-p` are internal\nparser helpers. `attribute-object-within-size-p` is a shared internal helper for\nthe payload and record checks (§ What a payload may be). None needs an export."
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-02/EX-7"]
+how = "The first phase fixes model versus JSON file ownership, the after-encode-reply block, internal helpers and one-way ASDF dependency; later owner review checks no upward WM dependency."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "(define-parameter-type attributes :parse #'parse-attributes)\n\n`validate-request` runs the parse on the socket thread, before the WM thread is\ntouched (`src/model/control.lisp:244`), so a bad payload answers `bad-arguments`\nnaming the parameter, and nothing is posted to the WM thread. There is no\n`:resolve`: the payload names no WM object, and resolving it later would only\ndelay the same error.\n\nA successful `(parse-attributes value)` returns an `attribute-payload`; an\ninvalid argument returns NIL:\n\n    (defstruct attribute-payload (map nil))\n\nNot `window-attributes`: that name belongs to the `window` struct's own accessor\nfor the slot above, and `orrery.commands` uses both `orrery.model` and\n`orrery.wm`, so two exported symbols of one name would clash at definition.\n\nThe wrapper is not decoration. `parse-arguments` reads NIL from a parse as \"did\nnot parse\" (`src/model/control.lisp:216-226`), and `{}` is a legal payload with\nan empty map: an alist return would make a no-op indistinguishable from a\nmalformed request and refuse it. A struct is never NIL, so `{}` is accepted.\n\nA non-string argument returns NIL before anything else runs. The wire admits an\ninteger argument for a string parameter (`src/model/control.lisp:151-156`), and\nhanding that integer to the JSON reader would signal outside the handler `answer`\ninstalls around a call, so the reply would be `internal` rather than\n`bad-arguments` — the same defect as backlog item IMP-085, defended here in this\none parser rather than fixed for every string parameter."
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-5", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "The first parser phase proves wrapper success for {} and rejection of non-string/invalid inputs; the command phase registers only :parse, with no :resolve."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "| part | rule | checked by |\n|---|---|---|\n| the argument | a string holding a JSON object | parse |\n| a key | 1–64 characters from `A-Za-z0-9._-/` | parse |\n| a value | a string of 1–256 characters, or an array of 1–16 of them | parse |\n| `null` | a delete, not a stored value | parse |\n| one payload | at most 32 keys, at most 8,192 UTF-8 bytes of compact JSON | parse |\n| the window's record | at most 32 keys, at most 8,192 UTF-8 bytes of compact JSON | the funnel |\n\nThe character set is what a future rule can match and what a shell carries\nunquoted; dots and slashes let an integration namespace its keys\n(`org.acme/project`) without orrery enforcing a scheme. Numbers, booleans,\nnulls inside arrays and nested arrays are refused rather than coerced: a value\nis what a caller will match a string against, and accepting `2` where `\"2\"` was\nmeant would make the JSON and the record disagree about what a value is.\n\njzon reads `null` as the **symbol** `NULL` and `false` as NIL. The parser tests\n`(eq value 'null)` and converts it to a NIL cdr in the payload map; it rejects\nNIL (`false`) as a value. Empty arrays are also invalid. Thus only a deletion\ncan produce a NIL cdr. A `(null value)` test would delete on `false` instead.\nThe payload map is an alist with no ordering guarantee; only the merge's result\nmust be sorted by key.\n\nThe last two rows are the same bound applied twice, and they cannot be one check.\nA payload of one key added to a record of 32 is legal in itself and illegal in\nits result, and the socket thread cannot see the record. So the parser bounds\nwhat it is given, and the funnel bounds what the window holds.\n\nThe size unit is **8,192 UTF-8 bytes**, as the user clarified for DEC-172.\n`attribute-object-within-size-p (object)` measures a jzon object with:\n\n    (<= (length (sb-ext:string-to-octets (encode-reply object)\n                                        :external-format :utf-8))\n        8192)\n\n`encode-reply` uses jzon's compact writer (`src/model/control.lisp:419-421`);\nthe socket uses the same UTF-8 conversion (`src/session/control.lisp:224`).\nThe limit includes JSON punctuation and escaping, but not the enclosing reply,\nrequest string quoting or newline. It does not count Lisp characters.\n\n`payload-within-bounds-p (object)` checks the parsed object's key count and\ncalls this size helper **before** normalizing deletion tokens. JSON `null` must\nstill serialize as `null`, not the empty array the record encoder would make\nfrom a NIL cdr. `within-record-bounds-p (map)` checks the merged alist's count\nand calls the same size helper on `(encode-attributes map)`; that map has no\ndelete markers. This shares the byte measurement without confusing the two\nvalue domains.\n\nWhitespace and alternate escapes in the argument are normalized by parsing and\ncompact reserialization. The raw request line remains independently subject to\nDEC-121's transport limit: an excessively padded request can hit that limit even\nwhen its decoded attribute object fits. No transport-limit exemption is promised.\n\nDEC-172 says every size violation is `bad-arguments` from the parser. That\ncannot hold for the record's own bound, and this design splits it: a payload\nviolation is `bad-arguments` (socket thread, nothing posted); a record violation\nis `refused` (WM thread, nothing changed). The sentence is amended at reconcile."
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-02/EX-4"]
+how = "Parser tests isolate legal shapes, null/false, exact bytes and pre-normalization sizing; the live funnel independently bounds merged records and proves refusal leaves state unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "`bad-argument-error` formats \"`name`: expected `type`, got `value`\"\n(`src/model/control.lisp:202-208`), and here both the parameter's name and its\ntype are `attributes`, so every payload failure reads *attributes: expected\nattributes, got \"…\"* with the payload echoed in full. It cannot say which rule\nbroke: `parse-argument` returns NIL with no channel for a reason\n(`:211-226`). That is a limitation of the parameter-type contract, not of this\ndesign, and widening the contract is not this slice's work — it is recorded as\nIMP-086. What this design owes the caller instead is the docstring above, which\nstates every rule the message cannot."
+satisfied_by = ["PHASE-02/EX-3"]
+how = "Published command documentation supplies every grammar rule while the generic bad-arguments channel remains unchanged and IMP-086 remains outside the slice."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "One function owns the write (DEC-173):\n\n    (defun write-window-attributes (window payload)\n      \"Merge PAYLOAD's map into WINDOW's record, or refuse it whole.\"\n      (let ((new (merge-attributes (window-attributes window)\n                                   (attribute-payload-map payload))))\n        (if (within-record-bounds-p new)\n            (prog1 new (setf (window-attributes window) new))\n            (refuse \"orrery: window's attributes exceed 32 keys or 8192 UTF-8 bytes\"))))\n\n`refuse` is a warning carrying a refusal (`src/model/control.lisp:13-15`): it\nreturns NIL and does not unwind, so the store must be on the branch that returns,\nnot after a guard. `perform-call` muffles the warning and reports `refused`\n(`:273-291`). The command's Lisp function returns the funnel's value, but the\ncommand reply does not expose it.\n\nThe funnel checks before mutating. On success it stores and returns the new map;\non refusal it leaves the record unchanged and returns NIL. Tests write through\nthe command/funnel and inspect `window-attributes`, or query `windows` over the\nwire. The funnel is not a read API; its return is available for a future caller.\n\nThe funnel takes no `wm` today because it reads nothing from it, and an unused\nrequired argument is a style warning POL-001 fails on. When IMP-008's feed lands\nit takes the `wm` and broadcasts from here — one parameter, one line, one call\nsite, which is what DEC-173 buys.\n\nNothing else sets the slot. Nothing reads attributes today, so the funnel\npublishes no event and triggers no arrangement — a deliberate absence, not an\noversight.\n\nThe reply is the ordinary `done` with no value. A caller that wants to see the\nresult reads the `windows` query, which is also how it confirms the write took."
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-7"]
+how = "The sole two-argument funnel unwraps once, checks before storing and returns the map only to Lisp; command tests and the hostile store-after-refusal probe protect atomicity, while owner review excludes events/arrangement."
+needs = ["C-02", "C-04"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-03", heading = "The write" }
+quote = "A merge accepts a misspelt key in silence, and a full record refuses rather than\nevicting someone else's tag. The caller's recovery is the read it would have done\nanyway: `windows`, then a payload naming the keys to delete. That is one round\ntrip more than a clear verb would be, and it is the price of DEC-172's refusal to\nhand any one integration a whole-window clear.\n\n<!-- doctrine:section sec-04 -->"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-2", "PHASE-03/EX-5"]
+how = "Overflow leaves existing keys intact; the socket set/delete/query sequence demonstrates read-and-delete recovery, and final review excludes eviction or whole-window clear."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-04", heading = "The read" }
+quote = "`windows` (`src/commands/queries.lisp:43`) gains one field and one item entry:\n\n    (:fields ... (attributes :attributes))\n    (list ... :attributes (window-attributes window))\n\n— where that second `window-attributes` is the window struct's slot accessor.\n\nEvery item carries an object, `{}` when the window has none (DEC-171). Not\n`null`, so `jq '.attributes.project'` composes and a caller never guards the\ntype; not an absent field, so there is one shape to document.\n\nThe item's docstring gains the field, because that docstring is the only description\na caller sees: `commands` publishes each query's `:doc`\n(`src/session/command-table.lisp:274-281`), and an item whose shape is only in\na design document is an item a caller discovers by experiment.\n\nThe picker line stays `id app-id title`. A dmenu sees the line it sees today, and\na caller that wants to filter on an attribute filters the JSON — which is what\n`--json` is for. A map on a line gives a picker text it cannot align, and the\ntab-separated line shape admits no nesting."
+satisfied_by = ["PHASE-02/EX-6"]
+how = "Production windows query tests cover documented always-present objects, empty and singleton cases, verbatim keys and the unchanged id/app-id/title picker line."
+needs = ["C-13"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-04", heading = "The read" }
+quote = "`encode-field` (`src/model/control.lisp:343`) gains one clause:\n\n    (:attributes (encode-attributes value))\n\n    (defun encode-attributes (map)\n      \"MAP as a JSON object with its keys verbatim.\"\n      (apply #'json-object\n             (loop for (key . value) in map\n                   append (list key (encode-attribute-value value)))))\n\n    (defun encode-attribute-value (value)\n      \"VALUE as JSON: a string, or an array of strings.\"\n      (if (stringp value) value (coerce value 'vector)))\n\n`encode-object` cannot be reused: it snake-cases keys\n(`src/model/control.lisp:337`), which is right for field names orrery owns and\nwrong for keys another tool chose. `org.acme/Project` must come back unchanged;\na reply that renamed a caller's key would silently corrupt the only thing that\ncaller cares about. `encode-plain-value` cannot be reused either — it renders a\nlist as `false`.\n\nThe else branch never sees a NIL cdr: the merge has already removed deletions, so\nthe record holds only strings and lists of strings, and the encoder states that\ninvariant rather than defending against a shape the store cannot hold.\n\nThe object the encoder hands the JSON writer is an `equal` hash table\n(`src/model/control.lisp:306-311`), so the order of keys in the reply document\nis the writer's hash iteration, not the sorted alist. That is deterministic for a\ngiven map and is not a contract: a test over this field decodes the reply\n(`com.inuoe.jzon:parse`) and compares values, and does not compare documents.\nThe alist's order is what the *test* compares and what the record means.\n\n<!-- doctrine:section sec-05 -->"
+satisfied_by = ["PHASE-01/EX-4"]
+how = "Dedicated wire tests decode replies to check verbatim keys, string arrays and empty objects, without relying on document key order or generic key/list encoding."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = "The merge is a decision rather than a mutation, so it is tested as a function:\n\n- a payload sets new keys and the result is sorted by key regardless of payload order\n- a payload overwrites a value, keeping the record canonical\n- a payload whose value is the delete marker removes that key and leaves the rest\n- an empty payload returns the map it was given, unaltered — the `{}` no-op\n- applying the same payload twice equals applying it once\n- deleting then re-adding a key yields the map a fresh set would (canonical form)\n- a payload of 32 keys disjoint from an old record of 32 keys produces 64 keys:\n  the pure merge does not enforce the record bound; the funnel refuses that result"
+satisfied_by = ["PHASE-01/EX-1"]
+how = "The pure merge exit and its unit suite enumerate all seven authored cases, including unbounded disjoint 32+32 merge and {} identity."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = "`t/control.lisp` is the wire tier: it builds requests and decodes replies.\n\nThe probe entry this tier needs lives in **its own table**, built in\n`t/fixtures/attributes.lisp`, not in `control-table`: `control-table`'s entries\nare the listing that `t/control.lisp:637` asserts exactly, and adding a probe\nthere would redden a test this slice has no business changing. A table without\nthe `attributes` type leaves `parse-argument` returning NIL\n(`src/model/control.lisp:211-214`), so a case run against the wrong table would\nanswer `bad-arguments` for the wrong reason and prove nothing.\n\n- an object parses to an `attribute-payload` with the expected key/value pairs;\n  compare the payload as a map, not by alist order\n- `{}` parses, and is not mistaken for a failure (the NIL trap)\n- `{\"k\":null}` yields a payload whose map is exactly `((\"k\"))`, while\n  `{\"k\":false}` and `{\"k\":[]}` return NIL — proving normalization, not merely\n  parse success\n- an integer argument returns NIL (the wire admits one; see § The write)\n- exactly 64-character key, exactly 256-character value, exactly 16-value array,\n  exactly 32-key payload and a payload at exactly 8,192 serialized UTF-8 bytes\n  are all **accepted**; one at 8,193 bytes is rejected\n- a multibyte-value payload whose compact JSON is under 8,192 characters but\n  over 8,192 UTF-8 bytes is rejected; count the serialized object's bytes in\n  the test, independently of the production size predicate\n- an equivalent object with different input whitespace has the same size verdict\n- a 32-key payload with three-character keys, 30 ASCII string values of length\n  256, one of length 222, and one `null` answers `bad-arguments`: independently\n  measure its compact JSON as 8,193 bytes. Every other shape bound is legal.\n  The wrong path through the record encoder after deletion normalization would\n  encode `null` as `[]` and measure 8,191 bytes, falsely accepting this payload\n- each of these answers `bad-arguments`, naming `attributes`: text that is not\n  JSON, a JSON array, a JSON string, a number as a value, a nested array, a key\n  of 65 characters, a key holding a space, a value of 257 characters, an array\n  of 17 values, a map of 33 keys, a map over 8,192 serialized UTF-8 bytes\n- one request with two string arguments — `[\"@12\", \"{\\\"role\\\":\\\"editor\\\"}\"]` —\n  answers `done`, and the `windows` reply then carries the object, decoded\n- a key `org.acme/Project` round-trips unchanged — the test that fails if the\n  encoder is ever swapped for `encode-object`\n- a list value comes back as a JSON array, and a one-element list as a\n  one-element array rather than a bare string\n- an attribute-less window's item carries `{}`, not `null` and not an absent key"
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "The earliest wire phase uses an independent registered probe table, positive requests and decoded replies, plus exact legal-boundary and hostile null/byte controls."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = "`defcommand` expands to a plain function, so the command tier's argument is an\nalready-parsed `attribute-payload`: it is made with `(parse-attributes \"…\")`\nrather than a constructor, which keeps the export list honest and exercises the\npath a real request takes.\n\n- after the command writes through the funnel, `window-attributes` holds the merge\n- a second write of another key leaves the first in place\n- a write to a window that has no record creates one\n- two writes that together exceed the record's bound go through\n  `perform-command`, which captures `:refused`, and separately compare the\n  window's map with its pre-call value. `is-refused-unchanged` checks contexts\n  only (`t/fixtures/command-table.lisp:105-116`), not attributes. Cover both a\n  33rd key and two individually legal multibyte writes whose merged JSON\n  exceeds 8,192 bytes **without** exceeding 32 keys or 8,192 characters.\n  Use 32 three-character keys, each holding 128 `é` characters, split into two\n  16-key writes: independently verify each payload is 4,241 bytes and the merged\n  JSON is 32 keys, 4,385 characters and 8,481 bytes. The first succeeds; the\n  second answers `:refused` and leaves exactly the first write's map unchanged.\n  These controls prevent key-count refusal from masking missing byte checks,\n  and ensure a character-count implementation would wrongly accept the merge\n- a record survives a tree edit and a context move, and the window's id is the\n  same object afterwards — the locus test the scope asked for"
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "The first command phase builds parsed payloads and exercises real consumers through perform-command, comparing attributes independently on refusal and identity across real lifetime transitions."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = "Shipped entries, run through the socket, with a table the test builds from\n`table-of` (`t/control-headless.lisp:16`) over entries from `shipped-entry`\n(`t/fixtures/command-table.lisp:8`). `table-of`'s own type list gains\n`\"attributes\"`: `find-type` must resolve the new parameter type, or every request\nnaming it answers `bad-arguments` for the wrong reason and the test proves nothing.\n\n- `set-window-attributes` answers `done`, and a following `windows` request\n  reports the attribute\n- set `k` to a string, write `{\"k\":null}`, then query `windows`: `k` is absent\n  and deleting the last key leaves `{}`; this catches a leaked `NULL` token\n- a payload that is not an object answers `bad-arguments`\n- a `set-window-attributes` naming an id no window has answers `refused` with\n  \"no window has id\" — the headless tier is where the shipped `window` type and\n  its `id-resolver` (`src/commands/commands.lisp:379`) actually run;\n  `t/commands.lisp` types every parameter `live`, so no resolver is consulted there\n\nAnd one end-to-end pair through `bin/orrery` in the integration harness\n(`ORRERY_CLI`, `justfile`): write a record, then see it in\n`orrery --json windows`.\n\nEach tier names the wrong implementation it rejects in a `;; rejects:` line, as\nthe neighbouring query tests do (`t/control.lisp:773`, `:832`)."
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "The headless phase registers shipped types and exercises actual positive/resolver/null socket cases and the ORRERY_CLI executable; each tier names and rejects its hostile candidates."
+needs = ["C-10", "C-12"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-05", heading = "Verification" }
+quote = "No rendering, no plan, no default binding, no config key, no perturb row. The\ndefault-perturbation run (POL-002) must be green exactly as it stands, and its\nstaying green is evidence that the change is confined to the control surface.\n\n<!-- doctrine:section sec-06 -->"
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6", "PHASE-03/EX-7"]
+how = "Final-tree gate, integration and every existing perturbation row must be green; diff, fixture and branch reviews exclude rendering, plan, defaults, bindings, config and perturb-row changes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "| path | change |\n|---|---|\n| `src/model/attributes.lisp` | new: `attribute-payload` and its map accessor, `merge-attributes` |\n| `src/model/control.lisp` | `encode-field` gains `:attributes`; adds `parse-attributes`, `attribute-key-p`, `attribute-value-p`, `payload-within-bounds-p`, `attribute-object-within-size-p`, `encode-attributes`, `encode-attribute-value`, `within-record-bounds-p` |\n| `src/wm/wm.lisp` | `window` gains the `attributes` slot; adds `write-window-attributes`, the funnel |\n| `src/commands/commands.lisp` | adds the `attributes` parameter type and `set-window-attributes` |\n| `src/commands/queries.lisp` | `windows` gains the field and the item entry, and its docstring gains the field |\n| `src/packages.lisp` | `orrery.model` exports `attribute-payload`, `attribute-payload-map`, `merge-attributes`, `parse-attributes`, `within-record-bounds-p`; `orrery.wm` exports `window-attributes`, `write-window-attributes`; `orrery.commands` exports `set-window-attributes`; facade docstring notes the changed struct layout |\n| `orrery.asd` | lists `attributes` in the `model` module **before** `control`, which parses and encodes it; lists `t/attributes.lisp` and `t/fixtures/attributes.lisp` in the test tree |\n| `t/attributes.lisp` | new: merge behaviour |\n| `t/fixtures/attributes.lisp` | new: dedicated table with the `attributes` type and probe entry; does not modify `control-table` |\n| `t/control.lisp`, `t/commands.lisp`, `t/control-headless.lisp` | behaviour as in § Verification; control wire tests use the dedicated fixture table; headless `table-of`'s type list gains `\"attributes\"` |\n\nThe encoders, key/value predicates, payload-bound predicate and shared object-size\npredicate are internal to `orrery.model`. Only `within-record-bounds-p` needs to\ncross into `orrery.wm`; the parser crosses into the command table.\n\nNothing in `src/river/`, `src/model/plan.lisp`, `src/model/style.lisp` or the\nrender path moves: no drawing reaches an attribute.\n\nOne path in the table carries more than exports: the `orrery` facade docstring\nnotes that a slot was added to `window`, as it did for SL-009\n(`src/packages.lisp:445-447`). Start a fresh image rather than relying on reload\nacross a changed struct layout."
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-1"]
+how = "The pure exits implement model/parser/encoder behaviour and ASDF/exports; live exits implement the slot, funnel, command/query and fresh-image facade note; the socket exit updates the local shipped-type list."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "| source | how it binds |\n|---|---|\n| ADR-002 | the slot is touched only on the WM thread; the command body runs there, and `call-in-wm` (`src/session/session.lisp:186`) is how it gets there |\n| ADR-003 | parse and merge are pure L1; the write is a thin L2 command; no protocol code is involved |\n| DEC-100 | a refinement is owed: the window struct now holds orrery's own per-window state, not only what river last sent. Recorded at reconcile |\n| DEC-109 | one namespace: `set-window-attributes` is a command, not a new verb family |\n| DEC-119 | the client is untouched — one positional string argument, no flags, no per-command knowledge |\n| DEC-121 | parse on the socket thread, resolve on the WM thread, fixed error names; the payload sits far inside the 64 kB line |\n| REQ-020 | revised from querying to writing, with the criterion that carries it: a script sets `project=acme` on a window by id, and `orrery --json windows` reports it; the record survives a tree edit and a context move |\n| SPEC-001 § Control interface | three sentences, not two: the `windows` item gains an `attributes` object (empty is `{}`, never `null`); the command and its grammar — a JSON object carried as the one string argument, the key charset, the value forms, the 32-key and 8,192 UTF-8-byte bounds, merge and null-delete; and the two error names, `bad-arguments` for a payload and `refused` for the record and for an unknown window |\n| DEC-172 | size unit clarified by the user's assent to 8,192 UTF-8 bytes. Reconcile its all-errors-in-parser sentence with the record-bound refusal; replace insertion order and document-equality claims with the sorted record and unpromised wire order; remove the blanket no-truncation claim because the raw request envelope has its own transport limit |\n| DEC-173 | one funnel, no `wm` parameter until the feed needs it; adding it then is one parameter and one call site |\n| QUE-002 | answered for reads and now for writes; the feed stays IMP-008's |\n| STD-001/002/003 | fixtures supply their own config; tests state behaviour; shared helpers live in `t/fixtures/` |\n| POL-001/002 | compile/lint with zero warnings, including style and deferred undefined-name warnings; the funnel takes no unused argument; the default-perturbation run stays green |\n| IMP-085 | the general non-string-argument defect this design defends its own parser against; the fix belongs there, not here |\n| IMP-086 | the parameter-type contract cannot say why a parse failed; this design answers the caller with the docstring instead, and widening the contract is that item |\n| IMP-033 | the later consumer reads a record through a predicate; nothing here depends on its vocabulary |"
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-7"]
+how = "Current governance duties are exercised by pure/parser/wire tests, phase warning/layer gates, fixture isolation, WM-thread/funnel inspection, lifetime proof and packaged-client/full-perturbation evidence. C-23 through C-25 separately retain the documentary amendments for audit/reconcile."
+verdict = "proportionate"
+note = "This preserved whole-table quote also contains documentary amendments: only those portions are deferred, in C-23 (DEC-100), C-24 (REQ-020/SPEC-001/DEC-172) and C-25 (QUE-002). Current governance duties are not deferred."
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "DEC-169 (a write merges; `null` deletes), DEC-170 (pass-through client; one\npositional JSON string), DEC-171 (attributes on `windows`, line unchanged, empty\nis `{}`), DEC-172 (bounds, validation, error names, no whole-window clear),\nDEC-173 (one write funnel)."
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-6", "PHASE-02/EX-7", "PHASE-03/EX-3"]
+how = "Pure merge/null/encoding/bounds, the live command/funnel/query and the unchanged packaged client implement the accepted decisions without rewriting them during execution."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "- Whether SPEC-001 should advise a key convention (`org.integration/key`), or\n  leave keys wholly to the caller. This design neither enforces nor advises;\n  advice is spec's to give.\n- Whether the whole-window clear that DEC-172 declines is wanted after all. It\n  costs one command and one line in the design; it is not in this slice."
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-8"]
+how = "The public command and final boundary review introduce neither namespace advice nor wholesale clear; the audit handoff keeps both outside execution scope."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "| DEC-100 | a refinement is owed: the window struct now holds orrery's own per-window state, not only what river last sent. Recorded at reconcile |"
+satisfied_by = ["PHASE-03/EX-8"]
+how = "PHASE-03 inventories DEC-100 refinement in the handoff; only later audit/reconcile performs the authored amendment."
+verdict = "deferred"
+note = "Documentary portion of the preserved C-20 quote. /audit -> /reconcile owns DEC-100 refinement before closure; an execution handoff is not completed reconciliation."
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "| REQ-020 | revised from querying to writing, with the criterion that carries it: a script sets `project=acme` on a window by id, and `orrery --json windows` reports it; the record survives a tree edit and a context move |\n| SPEC-001 § Control interface | three sentences, not two: the `windows` item gains an `attributes` object (empty is `{}`, never `null`); the command and its grammar — a JSON object carried as the one string argument, the key charset, the value forms, the 32-key and 8,192 UTF-8-byte bounds, merge and null-delete; and the two error names, `bad-arguments` for a payload and `refused` for the record and for an unknown window |\n| DEC-172 | size unit clarified by the user's assent to 8,192 UTF-8 bytes. Reconcile its all-errors-in-parser sentence with the record-bound refusal; replace insertion order and document-equality claims with the sorted record and unpromised wire order; remove the blanket no-truncation claim because the raw request envelope has its own transport limit |"
+satisfied_by = ["PHASE-03/EX-8"]
+how = "PHASE-03 inventories REQ-020/SPEC-001 revisions and DEC-172 corrections in the handoff; only later audit/reconcile performs the authored amendment."
+verdict = "deferred"
+note = "Documentary portion of the preserved C-20 quote. /audit -> /reconcile owns REQ-020/SPEC-001 revisions and DEC-172 corrections before closure; an execution handoff is not completed reconciliation."
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-06", heading = "Code impact and governance" }
+quote = "| QUE-002 | answered for reads and now for writes; the feed stays IMP-008's |"
+satisfied_by = ["PHASE-03/EX-8"]
+how = "PHASE-03 inventories QUE-002 write resolution in the handoff; only later audit/reconcile performs the authored amendment."
+verdict = "deferred"
+note = "Documentary portion of the preserved C-20 quote. /audit -> /reconcile owns QUE-002 write resolution before closure; an execution handoff is not completed reconciliation."
+
+[[commitment]]
+id = "RV061-F-2"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-2" }
+quote = "The disputed connection is the serial ASDF manifest and cross-package exports. The earliest host phase that introduces the pure model files must load attribute-payload before control, register both new test files, and run their real suites in a fresh image without warnings; the first host phase introducing WM and command consumers must compile and run those consumers using the documented public exports. A compile-only check cannot settle test reachability: execute the merge and wire tests and then the command tests."
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-2"]
+how = "Fresh-image ASDF/export inspection is backed by executed pure merge/wire tests in PHASE-01 and executed actual command consumers in PHASE-02, never compilation alone."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "RV061-F-6"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-6" }
+quote = "Reject a candidate that replaces the verbatim attribute encoder with encode-object and thus renames org.acme/Project. The earliest wire-encoding host phase must decode the round-trip reply and assert the exact caller key; observe that this candidate fails the check. Separately the first phase introducing window storage must prove that a written record and the same window/id survive a real tree edit and context move; this is a locus obligation, not a new encoder mechanism."
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-5"]
+how = "PHASE-01 must observe the verbatim-key mutant fail; PHASE-02 separately exercises nonempty storage through real tree/context changes with identical window/id."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "RV061-F-11"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-11" }
+quote = "The funnel must hold against an individually valid payload added to a full record and against a valid multibyte payload whose merged result exceeds the byte bound; it need not protect arbitrary direct slot mutation by Lisp callers or publish feed events. The first phase introducing the WM funnel must call through perform-command, capture refused, and independently compare the pre/post attribute maps. Because refuse warns and returns normally, storing after a refusal is the hostile candidate the unchanged-state assertion must expose. The accepted design also keeps the funnel argument list at window,payload, unwraps the map once, and shares private parser predicates rather than adding a second opinion."
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-7"]
+how = "PHASE-02 inspects the two-argument single-unwrap funnel and shared private boundary helpers, then observes captured refusal plus an independent unchanged-map assertion killing store-after-refusal."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "RV061-F-13"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-13" }
+quote = "Reject the candidate that leaves jzon NULL unnormalized in the payload while accepting the parse, and the candidate that deletes on false. The earliest parser host phase must assert that parsing an object with k:null yields exactly a payload map containing the pair with NIL cdr, while false and an empty array fail. The first real-socket host phase must set k, delete it with null, query its absence and prove the last deletion leaves an empty object. These observations must fail the named candidates, not merely assert parse success."
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-03/EX-2"]
+how = "PHASE-01 exact NIL-cdr/false/[] assertions must kill wrong normalization; the first socket phase proves deletion and final {} through the shipped path."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "RV061-F-14"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-14" }
+quote = "Demonstrate the dedicated attributes wire table without modifying control-table or its exact listing. The earliest pure-wire host phase must register its own attributes type and probe entry and execute both a successful two-string request and malformed-payload requests, so missing type registration cannot explain all results. The first command host phase must construct arguments with parse-attributes, call through perform-command, and inspect the attribute slot separately on refusal; is-refused-unchanged observes contexts only. Execute these tests, rather than just compiling the fixtures."
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-03/EX-1"]
+how = "The earliest wire phase executes positive and malformed requests in its dedicated table; the first command phase parses arguments, captures refusal and independently inspects the attribute slot."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "RV061-F-17"
+kind = "explicit"
+source = { review = "RV-061", finding = "F-17" }
+quote = "Reject payload sizing after null normalization: the legal-shape 32-key object with 30 ASCII values of length 256, one of length 222, and one null is 8193 UTF-8 bytes, not the wrong 8191 bytes, and must answer bad-arguments. The earliest parser host phase independently measures that object and asserts rejection, alongside exact 8192 acceptance and 8193 rejection. Reject a record character-count check or missing byte check: the first WM-funnel host phase splits 32 three-character keys with 128 é characters each into two 16-key writes, each 4241 bytes; the merged result has 32 keys, 4385 characters and 8481 bytes. The first write succeeds; the second is refused and leaves the first map unchanged. All non-byte shape bounds remain legal. Byte counts include compact JSON punctuation and escaping, not request quoting or newline."
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-02/EX-4"]
+how = "PHASE-01 independently measures and rejects the 8193-versus-8191 null trap and kills post-normalization sizing; PHASE-02 uses legal 4241-byte inputs and 4385-character/8481-byte output to isolate byte refusal and unchanged state."
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-4"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-5"
+proves = ["PHASE-03/EX-8"]

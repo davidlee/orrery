@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 171
+slug = "attributes-on-windows-query-line-unchanged-empty-object"
+title = "Attributes ride on the windows query; the picker line is unchanged and an empty set is {}"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The consumer of the record is a launcher asking which windows carry a given key and value, so the answer has to survive one pass over every window rather than one lookup per window. The windows query already publishes id, app_id, title, focused and contexts, and renders a picker line ('id app-id title') for the lines mode the client prints by default (DEC-119)."
+choice = "Every item of the windows query carries an `attributes` object: key to string, or key to array of strings. A window with no attributes reports {} rather than null or an absent field. The query's picker line does not change, so the lines mode cannot see attributes; a caller filters the JSON with jq."
+alternatives = ["A query of its own, `attributes`, taking a window designator: pairs neatly with the write command, but answers one window at a time, so the launcher's actual question costs a round trip per window.", "A boolean parameter on windows: fits pass-through as `orrery windows true --json`, and reads at the shell as an unnamed truthy word that looks like a mistake.", "A separate listing query, windows-with-attributes: a second name for one listing, and a second place to keep the field list in step."]
+rationale = "One query, one pass, no new name. The picker line staying unchanged is what makes always carrying the field cheap: a dmenu sees the same short line it sees today, and only a JSON consumer pays for the object, which is a few keys. Reporting {} rather than null keeps jq expressions composable ('.attributes.role' works on a window that has none) and keeps the field's type uniform."
+consequences = ["The windows query's reply grows by one object per item, small next to title and contexts; SPEC-001's query field list is a delta.", "Attributes must be encoded with their keys verbatim: the existing encode-object snake-cases field names, which is wrong for keys another tool chose, so the field needs its own encoder.", "Picker lines deliberately cannot show attributes; a picker that needs to filter on one filters the JSON, which is what --json is for.", "No second query name and no flag, so there is exactly one way to read the record."]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-015"

@@ -3,10 +3,10 @@ version = 1
 
 id = 69
 slug = "child-metadata"
-title = "Children carry arbitrary metadata: one copying constructor for the occurrence record"
+title = "Per-occurrence metadata on the child: deferred until a state really differs by context"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = ["area:plan"]
@@ -17,6 +17,10 @@ tags = ["area:plan"]
 # `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
 # them. The dep/seq axes below stay typed (they carry per-edge payloads).
 [relationships]
-needs    = []                   # item→item hard prerequisite
+needs    = ["SL-013"]                   # item→item hard prerequisite
 after    = []                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "IMP-084"

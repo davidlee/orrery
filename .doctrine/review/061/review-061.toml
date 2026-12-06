@@ -1,0 +1,799 @@
+id    = 61
+slug  = "design-review-of-sl-015"
+title = "design review of SL-015"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Hostile pass over the full draft at revision 24, conducted by two independent reviewers: one verifying § The write and § The read against the code (control.lisp, command-table.lisp, commands.lisp, wm.lisp, packages.lisp, orrery.asd, the test tree), one attacking coherence, decision traceability and verification sufficiency against DEC-169..173, SPEC-001, REQ-020, ADR-002/003, DEC-100 and DEC-121. Eight findings: two blockers (a package name clash; missing orrery.asd and packages.lisp impact), four majors (record bounds unenforceable by the parser; payload-order and wire-order claims; non-existent test homes; the two load-bearing failures untestable), two nits (boundary cases, array/string, integer argument; citation drift and a non-running example). All fixed in the design at revision 26; one withdrawn as a duplicate."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Second-order pass: the repair of the first pass's findings was handed back to an independent reviewer, which returned five residuals in the repair itself (F-10) — an incomplete export list, a misnamed test fixture, two bad anchors and an order in the model module that would warn under :serial t. Fixed at revision 32 by relocating parse and encode into the wire layer and widening the export row. The ledger now holds nine dispositions and two conclusions; nothing outstanding."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Third-order pass: the second-order repair was handed back to a reviewer again, which confirmed the anchors, the export row and the module order and returned five findings (F-11) — a P0 in the funnel body's control flow, an unused parameter that fails POL-001, a two-typed merge argument, an unnamed forward-referencing bounds predicate, and a test table that cannot resolve the new type. Fixed at revision 34. Nine findings raised in total, one withdrawn, eight verified."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fourth-order pass: the third-order repair was re-reviewed, which accepted the funnel body, the predicate homes and the module order and returned five notes — two test tiers that could not carry their cases, a contradiction over who calls the merge, one anchor and one incomplete amendment row. Fixed at revision 36 with verdict OK: no blocker, no P0, the document implementable without guessing. Eleven findings raised across four passes, one withdrawn, ten verified."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fifth pass, and the first blind one: two fresh reviewers were run with disjoint lenses - one writing the implementation in its head against the code, one attacking the caller's contract and the spec surface - and neither was allowed to read this ledger, so their agreement with earlier findings is corroboration and their novel findings are new. Eight findings across four themes: a blocker on the delete marker (jzon's null is the symbol NULL, false is NIL), test-tier mechanics that could not work, an under-specified caller surface, and three smaller gaps. All fixed at revision 38. Fifteen findings raised on this ledger, one withdrawn, fourteen verified."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent repair verification of revision 50 by two read-only reviewers (runs ea731384-3622-4533-8550-06cc2852720b and 15e8af06-3c48-4bc1-9bf5-580b0682f540). Both return BLOCK. Reopened F-13/F-14/F-16 for residual coverage/contradictions/false compilation premise; F-15's caller-doc mechanics hold. Added explicit units ambiguity and residual consistency findings. Parent checked cited parser/encoder order, refusal helper, lint script, forward-call example, facade note, and command assertion helper directly. No repairs to these new findings yet, no user acceptance recorded, no design lock."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Independent repair verification of SL-015 through revision56: mechanics reviewer455cb281 PASSed null normalization/deletion proof, fixture isolation, funnel state observation, definition-order/lint claims, exports and return semantics. Byte reviewer a64278f1 PASSed contract/consistency, found two missing size-test discriminants, and resumed as f428372e to PASS both repaired tests. Parent applied repairs and executed serializer-only byte probes; it did not certify its own repaired findings or infer user design acceptance."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Original independent design-repair passes stand. Lock-gate route completion classifies prose choices/refreshes and explicitly defers six instrument obligations F-2,F-6,F-11,F-13,F-14,F-17 for transcription at plan materialisation, not implementation verification. All settled prose findings terminal; no open or contested findings. Accepted design56 unchanged."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-015"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "The payload struct and the window's slot accessor both want the name window-attributes"
+detail = "Design § The record gives the window struct a slot named attributes, whose accessor the defstruct generates as window-attributes (src/wm/wm.lisp:7-20, exported at src/packages.lisp:203). Design § The payload type separately defines (defstruct window-attributes (map nil)) in orrery.model. orrery.wm uses orrery.model (src/packages.lisp:168) and orrery.commands uses both, so the same exported name from two used packages is a redefinition/name conflict, and the design's own citations become ambiguous: 'window-attributes' would mean two things in one document. Found by both reviewers independently."
+disposition = "fix-now"
+response = "Payload and window record are distinct concepts; accepted design names the struct attribute-payload and leaves window-attributes exclusively the slot accessor. Independent mechanics review accepted the naming and export consequences."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. The payload struct is now `attribute-payload` (§ The payload type), and the section states why: `window-attributes` is the defstruct-generated accessor for the window's `attributes` slot (src/wm/wm.lisp:7-20), and orrery.commands uses both orrery.model and orrery.wm, so one exported name from two used packages would clash. § The read now says explicitly which symbol it calls. § Code impact exports `attribute-payload` from orrery.model.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Payload and window record are distinct concepts; accepted design names the struct attribute-payload and leaves window-attributes exclusively the slot accessor. Independent mechanics review accepted the naming and export consequences."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "blocker"
+title = "orrery.asd is absent from the code impact, so the new files are never compiled or run"
+detail = "orrery.asd lists every source and test file explicitly, with :serial t (model module at :24-44, test tree and fixtures below). A new src/model/attributes.lisp, t/attributes.lisp and t/fixtures/attributes.lisp is loaded only if it is listed, and in the right position: the model module ends with control, which is what encodes the field. src/packages.lisp is missing from the table for the same reason one level up — nothing exports parse-attributes, merge-attributes, write-window-attributes or set-window-attributes, so the slices of the design that other packages call do not exist as symbols. scripts/layers.lisp:92 also flags upward qualified references, so orrery.model::parse-attributes is not an escape."
+disposition = "fix-now"
+response = "The disputed connection is the serial ASDF manifest and cross-package exports. The earliest host phase that introduces the pure model files must load attribute-payload before control, register both new test files, and run their real suites in a fresh image without warnings; the first host phase introducing WM and command consumers must compile and run those consumers using the documented public exports. A compile-only check cannot settle test reachability: execute the merge and wire tests and then the command tests."
+route = "demonstrate"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. § Code impact gains rows for `orrery.asd` — `attributes` in the model module before `control`, which encodes it, plus `t/attributes.lisp` and `t/fixtures/attributes.lisp` in the test tree — and for `src/packages.lisp`, naming the four new exports (attribute-payload, parse-attributes, merge-attributes from orrery.model; write-window-attributes from orrery.wm; set-window-attributes from orrery.commands). No qualified escape is needed or used.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "The disputed connection is the serial ASDF manifest and cross-package exports. The earliest host phase that introduces the pure model files must load attribute-payload before control, register both new test files, and run their real suites in a fresh image without warnings; the first host phase introducing WM and command consumers must compile and run those consumers using the documented public exports. A compile-only check cannot settle test reachability: execute the merge and wire tests and then the command tests."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "The record's bound cannot be checked by the parser, and DEC-172 says it is"
+detail = "The parser sees one payload; DEC-172 says 'a window holds at most 32 keys, and the serialised map at most 8 kB'. A legal payload added to a record of 32 legal keys stores 33, and two legal 4 kB payloads store 8 kB+. The socket thread cannot see the record. DEC-172 also assigns every size violation to the parser, which is therefore unenforceable as written."
+disposition = "fix-now"
+response = "Accepted design separates socket-thread payload validation from WM-thread merged-record refusal. Both use at most 32 keys and 8192 compact-JSON UTF-8 bytes; DEC-172 attribution is reconciled at audit. This is the accepted ownership/error contract; its behavioural proofs remain design commitments."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed, as a split rather than one check. § The write's table now has two bounded rows: a payload of at most 32 keys and 8 kB is checked by the parser (bad-arguments, socket thread), and the window's record of at most 32 keys and 8 kB is checked by the funnel (refused, WM thread, before mutating), measured on the encoded map in characters of that document. The section says plainly why one check cannot do both — a legal payload added to a full record is legal in itself — and that DEC-172's sentence assigning every size violation to the parser cannot hold and is amended at reconcile; § Governance's DEC-172 row records the same. A test that accumulates two writes past the bound is in § Verification.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted design separates socket-thread payload validation from WM-thread merged-record refusal. Both use at most 32 keys and 8192 compact-JSON UTF-8 bytes; DEC-172 attribution is reconciled at audit. This is the accepted ownership/error contract; its behavioural proofs remain design commitments."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "The merge promises payload order, which the parse cannot know, and the wire order is not the alist's"
+detail = "JSON objects reach the parser as equal hash tables (src/model/control.lisp:145-146), so document order is gone before the merge; 'keys it adds are appended in payload order' asserts something unavailable. Conversely the design justifies the alist by wire stability, but encode-attributes ends in json-object, which builds an equal hash table (src/model/control.lisp:306-311): the order of keys in the reply is the writer's hash iteration, not the sorted alist. Both halves of the ordering argument need rework."
+disposition = "fix-now"
+response = "Accepted contract: only the stored alist is canonical and sorted by key; neither payload order nor JSON document order is promised. Merge tests compare the canonical map; wire tests decode and compare object values."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed by removing the fiction and the false justification. The record is now kept sorted by key, so it is canonical: one representation per attribute set, whatever sequence of writes produced it (§ The record, § The merge). § The record states that a payload's own key order is not observable — a JSON object arrives as an equal hash table (src/model/control.lisp:145-146), so document order is gone before the merge — and is not promised. § The read now says the reply's key order is the JSON writer's hash iteration over the equal hash table json-object builds, deterministic for a given map but not a contract, so a test over this field decodes the reply and compares values rather than comparing documents; the alist's canonical order is what the tests compare.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted contract: only the stored alist is canonical and sorted by key; neither payload order nor JSON document order is promised. Merge tests compare the canonical map; wire tests decode and compare object values."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "Verification names test files that do not exist and a suite that cannot run it"
+detail = "t/control-socket.lisp does not exist (the file is t/fixtures/control-socket.lisp, a fixture with no tests) and no t/wm-*.lisp exists at all. The real homes: t/control.lisp for reply and query shape (query-world at :715, served-items at :742, the windows field tests at :827-870), t/control-headless.lisp for shipped entries over a real socket (table-of from t/fixtures/command-table.lisp), t/commands.lisp for command behaviour. A write-then-read over a live socket needs orrery/integration and ORRERY_CLI (justfile), not the unit suite the section implies."
+disposition = "fix-now"
+response = "The actual tree and ASDF manifest are right. Refreshed the design verification and impact records to t/attributes.lisp, t/control.lisp, t/commands.lisp and t/control-headless.lisp, with support in t/fixtures/attributes.lisp and t/fixtures/control-socket.lisp. Swept scope verification and affected-surface citations for the nonexistent test-file and wrong-suite claims; current scope and design agree."
+route = "refresh"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. § Verification now names the real homes and the real suites: t/attributes.lisp (pure merge and parse), t/commands.lisp (command behaviour through the funnel, on a WM), t/control.lisp for reply and query shape (query-world at :715, served-items at :742), and t/control-headless.lisp for shipped entries over a real socket, building its table with table-of and shipped-entry from t/fixtures/command-table.lisp. The write-then-read through bin/orrery is now assigned to the integration harness (ORRERY_CLI, justfile) instead of being implied by the unit suite. The non-existent t/control-socket.lisp and t/wm-*.lisp citations are gone.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "The actual tree and ASDF manifest are right. Refreshed the design verification and impact records to t/attributes.lisp, t/control.lisp, t/commands.lisp and t/control-headless.lisp, with support in t/fixtures/attributes.lisp and t/fixtures/control-socket.lisp. Swept scope verification and affected-surface citations for the nonexistent test-file and wrong-suite claims; current scope and design agree."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "The verification cannot catch the two things the design argues hardest about"
+detail = "No key in any tier contains a '-' or '/', so swapping encode-attributes for encode-object — the exact corruption the encoder paragraph warns about — passes the whole suite; there is no org.acme/Project round trip. And nothing tests that the record survives a tree edit or a context move, which is the slice scope's own 'cheapest honest proof that the record is the window's' and what DEC-100's locus rests on."
+disposition = "fix-now"
+response = "Reject a candidate that replaces the verbatim attribute encoder with encode-object and thus renames org.acme/Project. The earliest wire-encoding host phase must decode the round-trip reply and assert the exact caller key; observe that this candidate fails the check. Separately the first phase introducing window storage must prove that a written record and the same window/id survive a real tree edit and context move; this is a locus obligation, not a new encoder mechanism."
+route = "control"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed, both. § Verification's wire tier adds a key `org.acme/Project` that must round-trip unchanged — the test that fails if encode-attributes is swapped for encode-object — and the command tier adds the locus test the scope asked for: a record survives a tree edit and a context move, with the window's id the same object afterwards.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Reject a candidate that replaces the verbatim attribute encoder with encode-object and thus renames org.acme/Project. The earliest wire-encoding host phase must decode the round-trip reply and assert the exact caller key; observe that this candidate fails the check. Separately the first phase introducing window storage must prove that a written record and the same window/id survive a real tree edit and context move; this is a locus obligation, not a new encoder mechanism."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Only over-limit cases are tested, the array/string distinction is untested, and an integer argument answers internal"
+detail = 'The refusals list 65/257/17/33/over-8kB and never the accepted boundary (64, 256, 16, 32, exactly 8 kB), so an off-by-one passes. A one-element array is never distinguished from a bare string, so a collapsing implementation passes. And the wire admits an integer argument for a string parameter (src/model/control.lisp:154-159): ["@12", 12] would reach parse-attributes, a non-string handed to the JSON reader signals, and answer installs no handler inside validate-request, so the reply is internal rather than bad-arguments.'
+disposition = "fix-now"
+response = '''
+Fixed. § Verification's parse tier now lists the accepted boundary cases (64-character key, 256-character value, 16-value array, 32-key payload, 8 kB payload) alongside the refusals, so an off-by-one cannot pass; it distinguishes a one-element array from a bare string at both the parse and the wire; and § The write gains the rule (with a test) that a non-string argument returns NIL before the JSON reader is reached, so [\"@12\", 12] answers bad-arguments rather than internal.
+'''
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = '''
+Fixed. § Verification's parse tier now lists the accepted boundary cases (64-character key, 256-character value, 16-value array, 32-key payload, 8 kB payload) alongside the refusals, so an off-by-one cannot pass; it distinguishes a one-element array from a bare string at both the parse and the wire; and § The write gains the rule (with a test) that a non-string argument returns NIL before the JSON reader is reached, so [\"@12\", 12] answers bad-arguments rather than internal.
+'''
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding]]
+id = "F-8"
+status = "withdrawn"
+severity = "nit"
+title = "Citation drift, and the documented example does not run"
+detail = "parse-arguments is at src/model/control.lisp:216-226, not 305-313; validate-request is at :244, not 227-242; the windows query is src/commands/queries.lisp:43, not 40; call-in-wm is defined at src/session/session.lisp:186 — src/session/control.lisp:29 is a call site. The overview's  fails: bin/orrery reads --json only as $1, so the request carries a literal --json argument and answers bad-arguments; the working form is . The neighbouring query tests also carry a ';; rejects:' line naming the wrong implementation; this section lists behaviour only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "detail corrupted by shell backtick substitution; re-raised as F-9"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Citation drift, and the documented example does not run"
+detail = "/tmp/f9.txt"
+disposition = "fix-now"
+response = """
+Fixed. The four anchors are corrected (parse-arguments :216-226, validate-request :244, queries.lisp:43, call-in-wm at src/session/session.lisp:186), the overview example is now `orrery --json windows`, and § Verification states that each tier names the implementation it rejects in a `;; rejects:` line, as the neighbouring query tests do.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. The four anchors are corrected (parse-arguments :216-226, validate-request :244, queries.lisp:43, call-in-wm at src/session/session.lisp:186), the overview example is now `orrery --json windows`, and § Verification states that each tier names the implementation it rejects in a `;; rejects:` line, as the neighbouring query tests do.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix verified against the materialised design at revision 26: the cited section states the corrected rule."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "blocker"
+title = "The repair set left the export list, the test-home citation and the model module order inconsistent with the mechanisms it names"
+detail = "/tmp/f10.txt"
+disposition = "fix-now"
+response = "The canonical current design mechanisms are right. Refreshed the code-impact/export list to attribute-payload, attribute-payload-map, merge-attributes, parse-attributes and within-record-bounds-p in model; window-attributes and write-window-attributes in wm; set-window-attributes in commands. ASDF loads attributes before control; tests and fixture are registered. Swept scope affected surfaces and design ownership/exports/test-home references; private encoders remain unexported. The separate F-2 obligation tests the resulting ASDF connection."
+route = "refresh"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed at revision 32, by moving the mechanism rather than widening the prose.
+Parse and encode both now live in src/model/control.lisp with the record bound (parse-attributes, encode-attributes, encode-attribute-value, within-record-bounds-p), because telling a JSON object from an array is json-array-p's job there; src/model/attributes.lisp keeps only the payload struct, its map accessor, merge-attributes and the payload-shape bounds, so it has no JSON dependency and correctly precedes control in the model module. § The write gains a "Where the parts live" table and says why the split is where it is, and why that keeps POL-001 clean. § Code impact's export row now names attribute-payload, attribute-payload-map, merge-attributes, parse-attributes, encode-attributes and within-record-bounds-p from orrery.model; window-attributes and write-window-attributes from orrery.wm; set-window-attributes from orrery.commands. § Verification now builds the headless table from table-of at t/control-headless.lisp:16 over shipped-entry at t/fixtures/command-table.lisp:8; the ;; rejects: anchors are :773 and :832; § The record cites the encoder's own make-hash-table at control.lisp:308 and names jzon's parsed object type instead of citing request-keys-p; valid-arguments-p is cited at :151-156. The funnel body in § The write shows the bound check before the mutation, so the export list and the mechanism read from the same text.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked against the materialised design at revision 32: the parts table, the export row, the funnel body and every corrected anchor agree."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "The canonical current design mechanisms are right. Refreshed the code-impact/export list to attribute-payload, attribute-payload-map, merge-attributes, parse-attributes and within-record-bounds-p in model; window-attributes and write-window-attributes in wm; set-window-attributes in commands. ASDF loads attributes before control; tests and fixture are registered. Swept scope affected surfaces and design ownership/exports/test-home references; private encoders remain unexported. The separate F-2 obligation tests the resulting ASDF connection."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "blocker"
+title = "The funnel body would store a refused write, and four smaller gaps follow it"
+detail = "/tmp/f11.txt"
+disposition = "fix-now"
+response = "The funnel must hold against an individually valid payload added to a full record and against a valid multibyte payload whose merged result exceeds the byte bound; it need not protect arbitrary direct slot mutation by Lisp callers or publish feed events. The first phase introducing the WM funnel must call through perform-command, capture refused, and independently compare the pre/post attribute maps. Because refuse warns and returns normally, storing after a refusal is the hostile candidate the unchanged-state assertion must expose. The accepted design also keeps the funnel argument list at window,payload, unwraps the map once, and shares private parser predicates rather than adding a second opinion."
+route = "probe"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed at revision 34.
+(P0) § The funnel now stores on the branch that returns: (if (within-record-bounds-p new) (prog1 new (setf (window-attributes window) new)) (refuse "orrery: window's attributes exceed 32 keys or 8 kB")), with a paragraph saying that refuse is a warning that returns NIL and does not unwind, which is why the store cannot sit after a guard. § Verification's command tier gains the test that fails if it moves: two writes past the bound leave only the first in the record.
+(P1) the funnel takes no wm, and § The write says why — an unused required argument is a style warning POL-001 fails on — and that IMP-008 adds the parameter and the broadcast as one parameter, one line, one call site. DEC-173's governance row records the same.
+(P1) § The merge now says payload is the payload's map — an alist of key to value, NIL meaning delete — not the struct, and the funnel's call dereferences the struct once.
+(P2) the payload bounds move into control.lisp with the parse, as three internal predicates named in § The write and § Code impact (attribute-key-p, attribute-value-p, payload-within-bounds-p), so no array test is duplicated and no forward reference exists; § Code impact says they and encode-attribute-value stay internal, because a second caller would be a second opinion. § Verification's boundary cases move to the wire tier with the predicates.
+(P2) § Verification and § Code impact now state that table-of's type list gains "attributes", and why: find-type must resolve it or the request answers bad-arguments for the wrong reason and the test proves nothing.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix checked against the materialised design at revision 34: the funnel branch, the parameter list, the merge argument type, the predicate homes and the table-of note all agree across sections 02, 03, 05 and 06."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "The funnel must hold against an individually valid payload added to a full record and against a valid multibyte payload whose merged result exceeds the byte bound; it need not protect arbitrary direct slot mutation by Lisp callers or publish feed events. The first phase introducing the WM funnel must call through perform-command, capture refused, and independently compare the pre/post attribute maps. Because refuse warns and returns normally, storing after a refusal is the hostile candidate the unchanged-state assertion must expose. The accepted design also keeps the funnel argument list at window,payload, unwraps the map once, and shares private parser predicates rather than adding a second opinion."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "Three notes stand after the funnel repair: two test tiers cannot carry their cases, and one section contradicts the merge's owner"
+detail = "/tmp/f12.txt"
+disposition = "fix-now"
+response = "The current fixture contracts and accepted design are right. Refreshed verification records to put the attributes type and probe in a dedicated fixture table, not control-table, and the unknown-id test in the headless shipped-window resolver tier rather than the all-live command helper. Swept impact, dependency and scope verification summaries for contradictions. DEC-172 attribution/order amendments remain one reconcile obligation. F-14 separately demonstrates the test harness connection."
+route = "refresh"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed at revision 36.
+(P1) § Verification now states that the wire tier's own table gains the `attributes` type and one entry taking an `attributes` parameter, built in t/fixtures/attributes.lisp, and why: without the type parse-argument returns NIL and every case proves nothing. § Code impact's fixture row and test row carry the same.
+(P2) the unknown-id refusal bullet moves to the headless tier, where the shipped `window` type and its id-resolver run, and the move carries the reason: t/commands.lisp types every parameter `live`, so no resolver is consulted there.
+(P2) § The write's dependency sentence now says the parse builds the payload struct and the funnel calls the merge.
+(P2) the id-resolver anchor is :379.
+(P2) § Governance's DEC-172 row now names both amendments: the size-violation attribution and the insertion-ordered alist whose consequence claimed a test could assert on the document — the record is sorted by key and the reply's key order is the writer's. The two are one reconcile item, recorded together.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 36 against t/control.lisp:28-38 and :742-751, t/fixtures/command-table.lisp:91-103, commands.lisp:379 and the DEC-172 record: each note is addressed in the section it belongs to."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "The current fixture contracts and accepted design are right. Refreshed verification records to put the attributes type and probe in a dedicated fixture table, not control-table, and the unknown-id test in the headless shipped-window resolver tier rather than the all-live command helper. Swept impact, dependency and scope verification summaries for contradictions. DEC-172 attribution/order amendments remain one reconcile obligation. F-14 separately demonstrates the test harness connection."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "blocker"
+title = "The delete rule is written against a token the JSON reader never produces"
+detail = '''
+The delete rule was written against a token the JSON reader never produces. jzon reads a JSON null as the symbol NULL and a JSON false as NIL (verified: (com.inuoe.jzon:parse "{\"a\":null,\"b\":false}") gives NULL and NIL), and the existing reply tests assert (eq null (item-field ...)) for exactly that reason (t/control.lisp:799, :838). The design said the merge's delete marker is nil and that a payload's null means delete, which would have a parser produce NULL where the merge looks for NIL, and would read false as a deletion. Implemented as written, every null delete is silently stored as the string-ish symbol NULL and every false deletes a key.
+'''
+disposition = "fix-now"
+response = "Reject the candidate that leaves jzon NULL unnormalized in the payload while accepting the parse, and the candidate that deletes on false. The earliest parser host phase must assert that parsing an object with k:null yields exactly a payload map containing the pair with NIL cdr, while false and an empty array fail. The first real-socket host phase must set k, delete it with null, query its absence and prove the last deletion leaves an empty object. These observations must fail the named candidates, not merely assert parse success."
+route = "control"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in §§ The record and The write. § The record states that a deleted key is a pair whose cdr is NIL, and that this is safe only because the parse guarantees nothing else is NIL: jzon reads null as the symbol NULL and false as NIL, so the parse tests (eq value 'null), turns it into a NIL cdr, and refuses NIL as a value. § The write's delete row says the same in one line, and adds the warning that a future reader writing (null value) would turn false into a deletion. § Verification gains the pair of cases that catches it: {"k":null} parses, {"k":false} is refused.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at revision 38 against a live jzon check: null parses to the symbol NULL and false to NIL, and the parse rule now names the token it tests."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = 'Independent repair verification at design revision 50 confirms jzon NULL/NIL handling, but rejects the claimed coverage: merely asserting that {"k":null} parses does not prove the payload map contains a NIL cdr. Require the parsed map (("k")) and a socket-level set/delete/query case proving the key disappears. Repair remains partially verified, not complete.'
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Revision 54: parse test now requires (attribute-payload-map (parse-attributes "{\"k\":null}")) to equal (("k")), and false/empty-array inputs to return NIL. Headless socket test sets k, deletes it with null, queries absence and {} after the last deletion. These distinguish normalization from mere parse success. Independent verification pending.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independent reviewer 455cb281 (artifact 455cb281-2260-49c2-a601-12af66ce9d76_reviewer_output.md) PASS: exact NIL-cdr assertion and socket set/delete/query catch leaked NULL; verified installed jzon.lisp:784-786 tokens. Design revision 54; implementation tests remain future work."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Reject the candidate that leaves jzon NULL unnormalized in the payload while accepting the parse, and the candidate that deletes on false. The earliest parser host phase must assert that parsing an object with k:null yields exactly a payload map containing the pair with NIL cdr, while false and an empty array fail. The first real-socket host phase must set k, delete it with null, query its absence and prove the last deletion leaves an empty object. These observations must fail the named candidates, not merely assert parse success."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "major"
+title = "Three test-tier mechanics could not work as described"
+detail = """
+Three test-tier mechanics could not work as the design described them. (a) The wire tier's probe entry was said to be built in the fixture without saying it needs a table of its own: control-table's entries are the listing asserted exactly at t/control.lisp:637, so a probe added there reddens a test this slice has no business changing. (b) The command tier's argument is passed straight through - defcommand expands to a plain defun (src/session/command-table.lisp:133) and perform-command types every parameter live (t/fixtures/command-table.lisp:91) - so the test must already hold an attribute-payload, and nothing in the design said how to make one; make-attribute-payload is not in the export row. (c) the over-bound refusal is only reported by perform-command, and is-refused-unchanged diffs context-state only (:105-110), so it cannot see a window slot.
+"""
+disposition = "fix-now"
+response = "Demonstrate the dedicated attributes wire table without modifying control-table or its exact listing. The earliest pure-wire host phase must register its own attributes type and probe entry and execute both a successful two-string request and malformed-payload requests, so missing type registration cannot explain all results. The first command host phase must construct arguments with parse-attributes, call through perform-command, and inspect the attribute slot separately on refusal; is-refused-unchanged observes contexts only. Execute these tests, rather than just compiling the fixtures."
+route = "demonstrate"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in § Verification and § Code impact. (a) The probe entry lives in a table of its own built by t/fixtures/attributes.lisp, not in control-table, and the section says why: control-table's entries are the listing asserted at t/control.lisp:637. (b) the command tier makes its argument with (parse-attributes "...") rather than a constructor, which keeps the export list honest and exercises the path a real request takes; the section says that defcommand expands to a plain function and that perform-command passes an already-parsed argument. (c) the over-bound test goes through perform-command, the only path reporting :refused, with the record assertion as a separate is on the window's map, and the closure about is-refused-unchanged diffing contexts only.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at revision 38 against t/control.lisp:637, t/fixtures/command-table.lisp:91-110, and src/session/command-table.lisp:133: the three mechanics are addressed in the sections that own them."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Independent verification confirms the actual test-helper mechanics, but the repaired design still contradicts itself: § Verification requires a dedicated fixture table, while § Code impact says the wire tier's own table gains an entry. The funnel prose and first command test also demand reading through a write-only funnel, while the refusal test correctly inspects the window slot. Align summaries and assertions with the dedicated table and slot reads."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Revision 54: impact table and verification both specify a dedicated attributes fixture table, leaving control-table unchanged. Tests write through command/funnel, inspect window-attributes, and use perform-command for captured refusal; funnel prose explicitly says it is not a read API. Corrected its Lisp-return versus wire-return description. Independent verification pending."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independent reviewer 455cb281 PASS: dedicated fixture preserves control-table listing; parsed payloads, perform-command refusal capture and separate window-attributes assertion match t/fixtures/command-table.lisp:91-116. Funnel explicitly not read API and Lisp/wire return distinction correct."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Demonstrate the dedicated attributes wire table without modifying control-table or its exact listing. The earliest pure-wire host phase must register its own attributes type and probe entry and execute both a successful two-string request and malformed-payload requests, so missing type registration cannot explain all results. The first command host phase must construct arguments with parse-attributes, call through perform-command, and inspect the attribute slot separately on refusal; is-refused-unchanged observes contexts only. Execute these tests, rather than just compiling the fixtures."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "The caller-facing surface is under-specified: no discoverable grammar, a tautological error, and unnoted spec deltas"
+detail = """
+The caller-facing surface was under-specified in three ways. (a) The client knows no types (DEC-119), so orrery commands' published :doc (src/session/command-table.lisp:274-281) is the only place a caller can learn the payload grammar, and the design's docstring said nothing about it while deferring the question to an open point. (b) bad-argument-error formats "name: expected type, got value" (src/model/control.lisp:202-208); with both the parameter's name and type being attributes, every failure reads attributes: expected attributes, got {the whole payload}, so the caller cannot tell a 65-character key from 33 keys or from text that is not JSON - and the design claimed a named error rather than a mysterious cut-off. (c) the SPEC-001 and REQ-020 deltas were named by title only: a spec reader would still not learn the field's type, the payload-as-string pattern, the bounds, or the two error names, and REQ-020's revision had no acceptance criterion to carry it.
+"""
+disposition = "fix-now"
+response = "Accepted design publishes the full payload grammar and bounds in the command docstring, documents the attributes object in windows, retains the current generic bad-arguments format and defers a richer parameter error channel to IMP-086. SPEC-001 and REQ-020 deltas are explicitly described for reconcile."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in § The write, § What a caller learns, and § Governance. (a) The command's docstring now carries the grammar - JSON text, an object of key to string or array of strings, null deletes, the key charset, the value forms and both bounds - and the section says the docstring is load-bearing because commands publishes :doc and the client knows no types; the third open point is closed with that decision. (b) A new section, What a caller learns when it is refused, states the message's actual shape and that both name and type are attributes, so it cannot say which rule broke; it says the limitation is the parameter-type contract's, records it as IMP-086, and points at the docstring as what the design owes instead. The overstated "named error rather than a mysterious cut-off" sentence is gone. (c) the SPEC-001 row names the three sentences to add, and the REQ-020 row names the criterion: a script sets project=acme by id, orrery --json windows reports it, and the record survives a tree edit and a context move.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at revision 38: the docstring carries the grammar, the message's limit is stated and ledgered as IMP-086, and both spec deltas now name their content."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Accepted design publishes the full payload grammar and bounds in the command docstring, documents the attributes object in windows, retains the current generic bad-arguments format and defers a richer parameter error channel to IMP-086. SPEC-001 and REQ-020 deltas are explicitly described for reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Administrative route completion: current accepted design56 retains the independently verified repair; checked route response against design and original verification turns. No implementation proof claimed. Instrument obligations are separately left answered for phase-criterion transcription."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = "Definition order, a fresh-image note and the recovery path"
+detail = """
+Three smaller gaps. (a) The new functions in control.lisp were placed by topic, not by dependency: payload-within-bounds-p and parse-attributes belong with the parsers but call encode-attributes, which belongs beside encode-field, and a call to a later definition in the same file is an undefined-function style warning that scripts/lint.lisp:24-28 journals and the lint gate fails on - the very argument the design uses for the module order. (b) A slot added to window needs the orrery facade docstring's fresh-image note, as SL-009 carried (src/packages.lisp:443-446), and § Code impact listed packages.lisp for exports only. (c) A merge silently accepts a misspelt key and a full record refuses rather than evicting, so the caller's recovery path - read windows, then send nulls - was the one thing about the feature nobody had written down.
+"""
+disposition = "fix-now"
+response = "Revision 54: removed false forward-call warning premise and impossible placement. New helper block goes after existing encode-reply at EOF; encode-field may call its later definition. Module separation is ownership/purity; payload struct loads before parser. Lint rationale now matches scripts/lint.lisp's deferred genuinely-undefined-name check. Fresh-image note retained without unsupported garbage-read claim. Independent verification pending."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. (a) § Where the parts live fixes the definition order inside control.lisp explicitly - encode-attribute-value, encode-attributes, within-record-bounds-p, attribute-key-p, attribute-value-p, payload-within-bounds-p, parse-attributes - placed after encode-field, with the lint reason stated. (b) § Code impact now has a paragraph on the facade docstring's fresh-image note, citing the SL-009 precedent, and says why it is a safety line: an image on the old struct layout reads the new field as garbage rather than failing. (c) § The write gains "Getting out", which states the recovery path - read windows, then a payload naming the keys to delete - and prices it against the clear verb DEC-172 declines.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at revision 38: the definition order is written out, the fresh-image note is in the impact, and the recovery path is in the design."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Independent verification defeats the definition-order premise. Existing parsers are before encode-field (src/model/control.lisp:98-124 versus :343), making 'after encode-field and before the existing parsers' impossible. A within-file forward call is not inherently a lint warning: wm.lisp calls send-exit-session before its definition, and scripts/lint.lisp:4-6 explicitly describes deferred undefined-name reporting after the whole compilation. Remove the false premise and impossible placement; retain ownership/load dependencies where actually needed. The fresh-image and recovery-path portions stand."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Revision 54: removed false forward-call warning premise and impossible placement. New helper block goes after existing encode-reply at EOF; encode-field may call its later definition. Module separation is ownership/purity; payload struct loads before parser. Lint rationale now matches scripts/lint.lisp's deferred genuinely-undefined-name check. Fresh-image note retained without unsupported garbage-read claim. Independent verification pending."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independent reviewer 455cb281 PASS: helper placement after encode-reply is possible, forward-call warning fiction removed, lint source handles genuinely unresolved names, ASDF loads payload struct before parser, and required cross-package exports are available. Verified repair against real source, not parent self-certification."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "major"
+title = "Encoded-map size uses contradictory units: kB versus characters"
+detail = "At revision 50, § The write's docstring/table/refusal text specify 8 kB, but the measurement paragraph specifies characters of the encoded document. Value strings are not restricted to ASCII, so these admit different records. DEC-172 says serialised map at most 8 kB and does not resolve the character substitution. Need an explicit size unit and serialization measurement basis, consistent across parser, funnel, docstring, refusal and boundary tests. Recommend UTF-8 bytes, with an exact threshold stated, and a multibyte test. This is a caller-visible decision, not a silent editorial fix; awaiting user clarification."
+disposition = "fix-now"
+response = "Reject payload sizing after null normalization: the legal-shape 32-key object with 30 ASCII values of length 256, one of length 222, and one null is 8193 UTF-8 bytes, not the wrong 8191 bytes, and must answer bad-arguments. The earliest parser host phase independently measures that object and asserts rejection, alongside exact 8192 acceptance and 8193 rejection. Reject a record character-count check or missing byte check: the first WM-funnel host phase splits 32 three-character keys with 128 é characters each into two 16-key writes, each 4241 bytes; the merged result has 32 keys, 4385 characters and 8481 bytes. The first write succeeds; the second is refused and leaves the first map unchanged. All non-byte shape bounds remain legal. Byte counts include compact JSON punctuation and escaping, not request quoting or newline."
+route = "control"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "User replied 'agreed' to the proposed 8,192 UTF-8 bytes of serialized map. Recorded only that clarification in DEC-172's choice/body, not design acceptance. Revision 54 consistently uses the byte threshold in grammar/table/refusal/tests and defines one internal shared object-size predicate using encode-reply plus sb-ext:string-to-octets :utf-8. Payload measures parsed JSON before null normalization; record measures encode-attributes of merged alist. Boundary and multibyte tests specified; raw request transport limit remains independent. SBCL/jzon probe produced 8192 and 8193-byte valid-shape objects, plus 4385-character/8481-byte multibyte object. Independent verification pending."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Independent byte reviewer a64278f1 PASSed contract and units but BLOCKed coverage: payload-size tests do not distinguish serializing null as [] after normalization (8193 actual vs8191 wrong), and merged-record byte test does not isolate byte excess from character/key excess. Require explicit discriminants with all other bounds legal. Evidence artifact a64278f1-e3bb-49fb-820a-1dbc5a7d023a_reviewer_output.md."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Revision 56 adds both independent review discriminants: payload with 32 three-character keys, 30 strings length256, one length222, one null is 8193 bytes (wrong normalized record encoding8191) => bad-arguments. Merged-record fixture has 32 keys of128 é chars, split into16-key writes each4241 bytes; merged4385chars/8481bytes must refuse second write and preserve first map. All non-byte limits explicitly remain legal. Parent executed installed SBCL+jzon experiments and independently confirmed all five sizes and key count; these are serializer probes, not unimplemented attribute tests. Sending back to original byte reviewer for verification."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Original independent byte reviewer resumed as f428372e-3329-4c5d-ad92-b487d5a0655d returned PASS for both revision56 coverage repairs: design.md391-395 rejects8193-byte null payload mismeasured8191 after wrong normalization;423-429 isolates32keys/4385chars/8481bytes from4241-byte inputs and requires refused second write plus unchanged state. Earlier same reviewer PASSed the byte contract, units and consistency. Parent's installed SBCL+jzon probes independently confirmed all counts. Verification is design-only; no implementation tests or user acceptance claimed."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Lock gate requires the previously omitted route. Reclassifying settlement instrument without changing accepted design56; earlier independent repair-verification evidence remains in the append-only turns."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Reject payload sizing after null normalization: the legal-shape 32-key object with 30 ASCII values of length 256, one of length 222, and one null is 8193 UTF-8 bytes, not the wrong 8191 bytes, and must answer bad-arguments. The earliest parser host phase independently measures that object and asserts rejection, alongside exact 8192 acceptance and 8193 rejection. Reject a record character-count check or missing byte check: the first WM-funnel host phase splits 32 three-character keys with 128 é characters each into two 16-key writes, each 4241 bytes; the merged result has 32 keys, 4385 characters and 8481 bytes. The first write succeeds; the second is refused and leaves the first map unchanged. All non-byte shape bounds remain legal. Byte counts include compact JSON punctuation and escaping, not request quoting or newline."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "minor"
+title = "Residual consistency and stale projections in the repaired design"
+detail = "Independent revision-50 sweep: (1) the parse test requires a sorted payload map, but parse ordering is not specified by the write section; either require canonical parsing or compare the payload as a map, leaving canonical order to merge. (2) the pure merge test 'payload naming 32 keys merges into a record of 32 keys' does not name overlap; disjoint inputs produce 64 keys, intentionally legal for the pure merge but rejected by the funnel. State the case. (3) encode-attributes is exported without a named cross-package consumer; reconsider the unnecessary export. The shared write-and-read helper impact row likewise has no named use. (4) deletion-token explanation is duplicated across record, table and write sections; keep one full account and cross-reference. (5) precise citation ranges have drifted; use the actual definition spans, notably is-refused-unchanged around fixtures/command-table.lisp:105-116 and refuse at control.lisp:13-15. These are design-only cleanup, not grounds to expand implementation."
+disposition = "fix-now"
+response = "Revision 54: parsed map tested without ordering promise, canonical order left to merge. Disjoint 32+32 pure merge explicitly produces 64 keys, subject to funnel refusal. Removed unused encode-attributes export and unspecified shared write/read helper. Consolidated token-normalization account, aligned impact fixture table, fixed refusal/helper citations and facade note. Scope summary updated for current file ownership, exports, byte units and real test tiers. Independent verification pending."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Revision 54: parsed map tested without ordering promise, canonical order left to merge. Disjoint 32+32 pure merge explicitly produces 64 keys, subject to funnel refusal. Removed unused encode-attributes export and unspecified shared write/read helper. Consolidated token-normalization account, aligned impact fixture table, fixed refusal/helper citations and facade note. Scope summary updated for current file ownership, exports, byte units and real test tiers. Independent verification pending."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independent mechanics reviewer455cb281 and byte/consistency reviewer a64278f1 both PASSed cross-section consistency, export/fixture boundaries, map versus payload ordering, and 32+32 pure merge at revision54. Revision56 changes only the two size-test discriminants in sec-05, not these resolved claims. Source evidence is in their retained review artifacts; verification is of design, not unimplemented code."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

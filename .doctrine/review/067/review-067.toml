@@ -1,0 +1,198 @@
+id    = 67
+slug  = "sl-015-phase-sequencing-and-implementation-viability"
+title = "SL-015 phase sequencing and implementation viability"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two source-grounded plan lanes reviewed design coverage/proportionality, canonical commitment/proof traceability and implementation viability. Repairs integrated once and freshly rechecked by separate DeepSeek reviewers; all original findings resolved. One report-only indentation allegation was falsified by exact quote containment, not accepted blindly. No locked-design issue or runtime result is asserted."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-015"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Required commitment ledger and proof reachability are missing"
+detail = """
+#### 1. P1 — Required commitment ledger and proof reachability are missing
+
+**Location:** `.doctrine/slice/015/plan-bindings.toml:3-24`; `plan.md:6-8`.
+
+The plan uses `schema = "orrery.plan.bindings"` and `[[binding]]` rows with `verdict = "covered"`. The mandatory commitment-ledger reference instead requires `commitment-ledger.toml`, schema `commitment-ledger/1`, section-level `[[extracted]]` rows, explicit commitment kinds/sources, `how`, prescribed verdicts and separate `[[proof]]` rows. No canonical commitment-ledger file exists.
+
+Current satisfaction lists do not establish which verification criteria prove each exit. Consequently the required exit→proof and verification→exit reachability checks cannot be completed.
+
+**Affected criteria:** All phases’ exit and verification criteria; dependency gates at **PHASE-02/EN-1** and **PHASE-03/EN-1**.
+
+**Minimal repair:** Convert the existing bindings into the canonical commitment ledger, preserving immutable commitment IDs and verbatim quotes. Add section extraction stamps and explicit proof links for VT/VA criteria; check coverage in both directions. Record sparse correctness dependencies and their relying-phase gates where required. Update `plan.md` to name the canonical artifact.
+
+This is a **plan-only repair**, not a locked-design defect.
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 6122d70e-7a60-49c5-864d-bf56c2eb735b plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Isolation criterion overlooks an existing test-body dependency"
+detail = """
+#### 2. P1 — Isolation criterion overlooks an existing test-body dependency
+
+**Location:** `plan.toml:83,92`, **PHASE-03/EX-7, VA-4**; `plan.md:98-101`.
+
+The plan requires changed test files to load independently without other test-file bodies. But `t/commands.lisp:927` calls `focus-name`, whose only definition is in `t/seat.lisp:1404-1406`. Normal ASDF ordering hides that dependency by loading `seat` before `commands` (`orrery.asd:132-140`).
+
+The isolation recipe also omits existing support files `t/tree-literal.lisp` and `t/named-trees.lisp`, which ASDF explicitly loads before fixtures (`orrery.asd:92-94`). Fixtures themselves call tree support, including `tree-form` (`t/fixtures/wm.lisp:195-197`).
+
+**Minimal repair:** Specify the complete support-only bootstrap explicitly, including those two support files. Add a small prerequisite repair within changed `t/commands.lisp`: remove its dependence on `focus-name`, or relocate genuinely shared support into fixtures. Do not satisfy isolation by loading `t/seat.lisp`.
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 6122d70e-7a60-49c5-864d-bf56c2eb735b plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Recommended client runner does not execute the packaged client"
+detail = """
+#### 3. P1 — Recommended client runner does not execute the packaged client
+
+**Location:** `plan.md:35-38`; **PHASE-03/EX-3, VT-2** (`plan.toml:79,88`).
+
+The prose recommends existing “bounded run-client support” immediately before discussing packaged-client proof. However:
+
+- `client-program` selects repository `bin/orrery`.
+- `run-client` always passes that path to `run-bounded`.
+- Neither reads `ORRERY_CLI`.
+
+See `t/control-headless.lisp:755-769`. Setting `ORRERY_CLI` through `just integration` does not change this runner’s executable.
+
+The existing packaged-client test correctly reads `ORRERY_CLI` and invokes `run-bounded` with it (`t/control-headless.lisp:1047-1068`).
+
+**Minimal repair:** Explicitly distinguish the runners: retain `run-client` for source-client tests, but require the new end-to-end pair to use bounded execution of the executable named by `ORRERY_CLI`, following the existing packaged-client test. No production-client change is necessary.
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 6122d70e-7a60-49c5-864d-bf56c2eb735b plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "`just gate` is incorrectly described as running style independence"
+detail = """
+#### 4. P2 — `just gate` is incorrectly described as running style independence
+
+**Location:** `plan.md:89-91`; related **PHASE-01/EX-6, VA-1** and **PHASE-02/EX-7, VA-1**.
+
+`gate: test lint` does not invoke `style-independence` (`justfile:44-46`). Style independence is a separate recipe delegating to `perturb "style"` (`justfile:30-36`).
+
+**Minimal repair:** Correct the prose to describe `just gate` as unit tests plus warning/layer lint. Keep the final full `just perturb` requirement; **PHASE-03/EX-4, VA-1** already supplies the intended default-perturbation evidence.
+
+### Correct
+
+- **Sequencing is viable:** pure contract → live storage/commands/query → shipped socket/client proof. Later phases explicitly require all preceding exits (`plan.toml:45,72`); serial execution avoids concurrent edits to shared packages/control tests.
+- **ASDF/package strategy fits the tree:** explicit manifests require the proposed additions; the new model file can precede `control`, and fixtures precede test consumers (`orrery.asd:24-49,90-114`). The intentionally absent attributes files are not defects.
+- **Refusal handling is correctly understood:** `refuse` warns without unwinding (`src/model/control.lisp:13-15`); `perform-call` captures refusal after command execution (`:273-294`). Independent attribute-state assertions in **PHASE-02/EX-4** are necessary because `is-refused-unchanged` compares contexts only (`t/fixtures/command-table.lisp:105-118`).
+- **Query and shipped-type proof homes are appropriate:** production-query helpers live in `t/control.lisp:715-751`; headless `table-of` currently registers only string/context/window types (`t/control-headless.lisp:16-22`). **PHASE-03/EN-3, EX-1** correctly require adding attributes and demonstrating success before negative requests.
+- Phase boundaries are coherent. No source-verified phase-sizing or model-capability defect warrants an additional finding. Runtime session allocation remains to be expanded before execution.
+
+### Locked-design assessment
+
+**No apparent locked-design issues found.** The four findings require plan hardening only. The supplied canonical design capture reports materialised revision 61, locked; nothing found requires reopening accepted design content revision 56.
+
+### Merge verdict
+
+**BLOCK plan approval pending the P1 repairs.** Recheck proof reachability, isolation bootstrap and packaged executable selection before authorising implementation in the separately approved isolated jj workspace with native Pi workers.
+
+[SL-015 / RV-067: source-verified plan viability; plan-only repairs required]
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 6122d70e-7a60-49c5-864d-bf56c2eb735b returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 6122d70e-7a60-49c5-864d-bf56c2eb735b plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

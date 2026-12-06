@@ -1,0 +1,43 @@
+memory_uid = "mem_01a24be0e2f87b73866a9083d132648b"
+memory_key = "mem.fact.operator.avoid-openai-subagents"
+schema_version = 1
+lifespan = "procedural"
+memory_type = "fact"
+status = "active"
+title = "Use DeepSeek Flash for subagents; avoid OpenAI quota use"
+summary = ""
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = ["subagent"]
+tags = ["operator-preference", "delegation", "model-budget"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b229940f3baeac77ae035de85abb3330bf666288"
+ref_name = ""
+checkout_state_id = "89e1fb871049d9af39c75554d35604b0f14286207cd762e25545d91cf654f82a"
+base_commit = "771c3cc30d8a0c1be4ff016232113c70c4b28113"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+

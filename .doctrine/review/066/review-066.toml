@@ -1,0 +1,178 @@
+id    = 66
+slug  = "sl-015-plan-commitments-and-proof-coverage"
+title = "SL-015 plan commitments and proof coverage"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two source-grounded plan lanes reviewed design coverage/proportionality, canonical commitment/proof traceability and implementation viability. Repairs integrated once and freshly rechecked by separate DeepSeek reviewers; all original findings resolved. One report-only indentation allegation was falsified by exact quote containment, not accepted blindly. No locked-design issue or runtime result is asserted."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-015"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Required canonical commitment ledger and proof links are missing"
+detail = """
+#### 1. P1 — Required canonical commitment ledger and proof links are missing
+
+**Evidence:** `.doctrine/slice/015/plan-bindings.toml:3` declares `orrery.plan.bindings`, using `[[binding]]`, string sources and `covered` verdicts. There is no `commitment-ledger.toml` in the slice directory.
+
+The supplied current `lib:reference/commitment-ledger.md` requires, for this three-phase plan:
+
+- `commitment-ledger.toml`, schema `commitment-ledger/1`;
+- six `[[extracted]]` section/fingerprint records;
+- `[[commitment]]` records with structured sources, exact quotes, `how` and canonical verdicts;
+- separate `[[proof]]` verification-to-exit links.
+
+The existing file has useful quotations and satisfaction sites, but no proof rows. Consequently, its coverage claims do not establish the required exit↔verification coverage.
+
+**Minimal repair:** convert the existing bindings into the canonical file, preserving quotations and commitment identities; update `plan.md:7–8` to name that file. Use the six fingerprints from the captured canonical design view. Replace generic repeated notes with specific `how` explanations and supported verdicts. Do not maintain two independently authored ledgers.
+
+If the integrator’s three-file edit boundary excludes creating the canonical file, it must contact the parent for a scope extension.
+
+A minimal proof inventory is:
+
+| Verification criterion | Exits proved |
+|---|---|
+| PHASE-01/VT-1 | EX-1 |
+| PHASE-01/VT-2 | EX-2, EX-3 |
+| PHASE-01/VT-3 | EX-4 |
+| PHASE-01/VA-1 | EX-5, EX-6 |
+| PHASE-01/VA-2 | EX-7; helper-uniqueness portion of EX-6 |
+| PHASE-02/VT-1 | EX-2 |
+| PHASE-02/VT-2 | EX-4 |
+| PHASE-02/VT-3 | EX-5 |
+| PHASE-02/VT-4 | EX-6 |
+| PHASE-02/VA-1 | EX-1, EX-3, EX-7; funnel inspection portion of EX-2 |
+| PHASE-02/VA-2 | EX-4 |
+| PHASE-03/VT-1 | EX-1, EX-2 |
+| PHASE-03/VT-2 | EX-3 |
+| PHASE-03/VA-1 through VA-5 | EX-4 through EX-8, respectively |
+
+All exit references in the canonical rows must be phase-qualified.
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 5cefd2e9-356f-4d0a-9b81-11c099f432dc plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Several satisfaction claims omit their actual supporting criteria"
+detail = """
+#### 2. P2 — Several satisfaction claims omit their actual supporting criteria
+
+These are traceability/criterion repairs, not locked-design contradictions.
+
+| Location | Verified gap | Minimal repair |
+|---|---|---|
+| `plan-bindings.toml:57–63`, C-06 | Design requires JSON helpers in `control.lisp`, after `encode-reply`, with no dependency back from `attributes.lisp` (`design.md:126–141`). The cited exits cover behaviour, exports and layering, but do not explicitly retain that file/block ownership. | Add the ownership/location requirement to **PHASE-01/EX-5**, inspected by **PHASE-01/VA-1**. |
+| `plan-bindings.toml:66–72`, C-07 | Its quoted parameter registration and absence of `:resolve` are owned by **PHASE-02/EX-3**, not the currently cited EX-2 (`plan.toml:51–52`). | Add **PHASE-02/EX-3**. |
+| `plan-bindings.toml:174–180`, C-19 | The code-impact quotation includes parser/encoder implementation and the headless type-list update. Its satisfaction list omits **PHASE-01/EX-2–4** and **PHASE-03/EX-1**. | Add those supporting exits. |
+| `plan-bindings.toml:228–234`, RV061-F-11 | EX-4 covers overflow and atomicity, but the whole quoted response also requires the two-argument funnel and single map unwrap. | Add **PHASE-02/EX-2** and **EX-7** alongside EX-4. |
+| `plan-bindings.toml:246–252`, RV061-F-14 | The separate attribute-slot observation on refusal belongs to **PHASE-02/EX-4**. The cited EX-2 and PHASE-03/EX-1 do not contain that observation. | Add **PHASE-02/EX-4**. |
+| `plan-bindings.toml:183–189`, C-20 | The entire governance table is marked deferred, although thread ownership, purity, fixture discipline and warning gates apply during execution. Also, **PHASE-01/EX-6** has no satisfaction link anywhere in the current bindings. | Distinguish current implementation duties from deferred documentary amendments; link PHASE-01/EX-6 and the corresponding current-phase exits. Keep only the authored governance revisions explicitly deferred. |
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 5cefd2e9-356f-4d0a-9b81-11c099f432dc plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "`just gate` is incorrectly described as running style independence"
+detail = """
+#### 3. P2 — `just gate` is incorrectly described as running style independence
+
+**Evidence:** `plan.md:89–90` says `just gate` includes the style-independence check. Actual `justfile:46` is `gate: test lint`; style independence is separate at `justfile:36`.
+
+**Minimal repair:** correct that sentence. No additional gate is required: **PHASE-03/EX-4 and VA-1** already require full `just perturb`, which covers the existing variants.
+
+Read-only delegated plan review; no feature execution or implementation pass is claimed."""
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Repaired in plan.toml/plan.md and the canonical commitment-ledger.toml by integration aae55a53-43dd-4ba7-bc41-91130a9df913. The published schema, proof links, ownership/satisfaction sites, current/deferred duties, support-only isolation bootstrap, ORRERY_CLI runner and exact gate descriptions were checked against actual source as applicable to this finding. Fresh independent DeepSeek verification 5cefd2e9-356f-4d0a-9b81-11c099f432dc returned PASS and explicitly resolved this original finding. Scope remains plan-only: proof rows prescribe future evidence, not executed tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted on the fresh independent source-grounded recheck 5cefd2e9-356f-4d0a-9b81-11c099f432dc plus parent rerun of the structural/quote/proof validator. No implementation pass inferred."
+
+[[finding]]
+id = "F-4"
+status = "withdrawn"
+severity = "minor"
+title = "Initial quote indentation may make the commitment ledger stale"
+detail = "Coverage recheck 5cefd2e9-356f-4d0a-9b81-11c099f432dc reported that C-05/C-06/C-07 omit four leading spaces on their first line and claimed a literal substring check would therefore fail. It otherwise returned PASS and called this report-only. Parent must adjudicate against the literal refresh rule before touching immutable quotations."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Falsified by an independent byte/text check: each complete stored quote is a literal contiguous substring of current design.md (C-05=True, C-06=True, C-07=True). Dropping leading indentation on the first line merely selects a substring starting after those spaces; subsequent lines remain exact. The full parent validator also passes all source-section quote checks. No stale-extraction failure exists, so immutable quotes are deliberately unchanged."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

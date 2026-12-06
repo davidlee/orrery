@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 173
+slug = "one-write-funnel-for-attributes-the-feed-seam"
+title = "Every attribute write passes through one WM-layer function, the seam the state feed will broadcast from"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-008's state feed is committed scope, not a possibility: it will have to report a window's attribute change as an event. If attribute writes reach the slot from more than one place — the command today, some later adopter or rule tomorrow — the feed has to find them all, and the one it misses is the silent bug. Nothing reads attributes in v1, so no arrangement depends on the write either."
+choice = "One function in the WM layer owns the write: it takes the window and the parsed payload, applies the merge (DEC-169), and returns what changed. The command body calls it and nothing else touches the slot. The feed later broadcasts from that same function."
+alternatives = ["Let each caller set the slot: one less function now, and an unbounded set of places for the feed to know about later.", "Publish a change through the existing event path immediately: no event vocabulary exists yet (PRD-001 OQ-8, IMP-008), so this would invent half a feed inside an attribute slice."]
+rationale = "A single choke point is the cheapest insurance against rework: it costs one function and makes the feed's later insertion a one-line consequence rather than a search. It also keeps the merge decision pure and the mutation thin, which is ADR-003's shape for an L2 step."
+consequences = ["No attribute write is reachable except through the funnel; a test can assert that by setting through the command and reading through the query.", "When IMP-008 lands, the event is published from one place, and no call site moves.", "Nothing reads attributes in v1, so the funnel sends no requests and triggers no arrangement; that changes only when a window rule reads one (IMP-033)."]
+decided_by = "agent"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-015"

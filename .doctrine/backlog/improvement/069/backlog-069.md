@@ -1,21 +1,51 @@
-# IMP-069: Children carry arbitrary metadata: one copying constructor for the occurrence record
+# IMP-069: Per-occurrence metadata on the child: deferred until a state really differs by context
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-The user wants a `child` (a window's or container's membership in one cell's
-tree, `src/model/tree.lisp:32`) to carry arbitrary metadata. RFC-001
-recommendation 1 and DEC-100 already make the child the occurrence record.
+A `child` (a window's or container's membership in one cell's tree,
+`src/model/tree.lisp:32`) is the occurrence record: RFC-001 recommendation 1
+and DEC-100 put per-occurrence state there, and DEC-143 / DEC-144 put the
+zoom mark there. This item is the per-occurrence counterpart of IMP-084,
+which carries free-form state that does not differ between contexts: keep
+the two stores apart, and reach for this one only when a state really is
+per-cell.
 
-Prerequisite, found by SL-013's research (`research.md` R-1, X-3): five sites
-rebuild a child field by field (`reitem`, `tree-set-weight`,
-`child-plus-weight`, `fresh-child`, `group-children`), so any slot added to
-`child` is silently dropped on resize, collapse, regroup and re-entry. One
-constructor that copies a child with changes, used everywhere, fixes that and
-is the seam for metadata.
+**No consumer yet (user, 2026-12-06).** The driver that raised this item —
+launch a window, tag it, find it in a query, act on it with a window rule —
+turned out to be a property of the *window*, not the occurrence, and moved to
+IMP-084. DEC-100's test decides which: does the state differ between the
+contexts that hold the window? Metadata on this item is deferred until a
+per-context state wants it.
 
-Open: what metadata survives a child leaving its container (`fresh-child`'s
-reset point), and whether metadata is typed slots or an open property list.
+## The constructor half is SL-013's
 
-SL-013 needs the copying constructor for its mode mark and may land that half.
+SL-013 research (`research.md` R-1, X-3) found that six sites rebuild a child
+field by field, so any slot added to `child` is silently dropped on resize,
+collapse, regroup and re-entry.
+
+| site | file |
+|---|---|
+| `reitem`, `fresh-child`, `group-children`, `tree-group`, `tree-set-weight` | `src/model/tree.lisp` |
+| `child-plus-weight` | `src/model/resize.lisp` |
+
+`tree-insert` builds a genuinely new occurrence (weight 1) and needs no copy.
+DEC-143 chose one copying constructor — `child-with` — carrying every slot,
+and SL-013's PHASE-01 lands it with the marks slot (design § One copying
+constructor). Half of this item therefore arrives with SL-013; the `needs`
+edge holds until then.
+
+What is left here is the metadata slot itself, and its two open questions:
+
+- **Which state belongs per occurrence rather than per window?** DEC-100's
+test above, applied to the first real consumer.
+- **Shape.** DEC-143 rejected an open plist for the mark because the core
+  reads it every frame and a typed slot catches a misspelt key where it is
+  written. The same reasoning says metadata (read by nothing in the core)
+  may be the open plist — keys, validation and survival decided when the
+  consumer appears, not speculatively.
+
+Survival through edits will not need inventing: DEC-144 and SL-013's table
+already state the principle, that state describing the occurrence travels
+where the occurrence travels and resets where a new occurrence is minted.

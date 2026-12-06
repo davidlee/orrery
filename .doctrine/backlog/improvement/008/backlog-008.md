@@ -10,3 +10,26 @@ from umbriel's IPC today, and PRD-001 §5 lists it as an acceptance gate.
 Blocked on the form of the external interface (QUE-002), which the feed
 shares with queries and actions (REQ-020). PRD-001's OQ-8 holds the event
 vocabulary; the umbriel metrics scripts are the reference consumer.
+
+## Known client work: the subscriber replaces the client
+
+This item carries the control client's replacement, decided during SL-015's
+design run (2026-12-06) rather than left to a trigger.
+
+- `bin/orrery` is one-shot request-reply: a request line in, one reply line
+  out, both under a read deadline (DEC-119, DEC-121). A subscriber needs the
+opposite: a long-lived connection, a stream of lines, reconnection, and an
+exit-code and lifecycle story the contract has no room for. That is DEC-119's
+"a feature that needs more replaces the client; it is not extended".
+- So the replacement serves two modes: **request-reply** and **subscribe**.
+- The request-reply mode keeps argument pass-through exactly (P): positional
+  arguments forwarded verbatim, no per-command knowledge, no flags. Replacing
+  the language must never change how a user invokes a command — the shell's
+  spelling is the canonical form, and sugar, if ever wanted, is an addition
+  over it.
+- SL-015 (window extension attributes) ships its invocation on the current
+  client and expects no rework from this replacement, because that invocation
+  is already the pass-through form.
+- DEC-119's candidate order stands: Zig, Rust, Janet or similar before C; a
+  saved SBCL core also possible. Latency and binary size are unmeasured and
+  are measured at implementation.

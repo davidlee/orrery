@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2451e-ac04-7cd2-9e96-f726c92a18b3"
+recorded_at = "2026-12-05T07:32:47.748632732Z"
+kind = "friction"
+summary = "record-delta refuses single-commit phases when a concurrent session commits inside the phase span"
+detail = "SL-007 PHASE-01/02: phase-start stamp precedes foreign doctrine commits (SL-009, SL-010) from a session sharing the jj working copy; record-delta --commit refuses as 'narrowing', and phase completion warns the span attributes the foreign commits. Needed --force each time, and again after 'phase --status completed'."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

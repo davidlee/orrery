@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Commitments pass. Scripted: 144 design quotes contained in design.md (6 in slice-007.md, verified); 150/150 rows satisfied; all exits claimed and proved; no dangling refs. Read: all 11 phases against design sec-02,05,06,07,09,10; every deferred row; backtick-token fidelity of each quote against its criteria; 33 moved fixtures checked for calls into old files and for fixtures load order (clean, risk 1); unit suite run without run-suite's *style* set: 5 checks in 2 tests fail (risk 2); keyword floors vs current tree (risk 4)."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verify pass: F-1 (rows C-093/098/121/134/136/138 now weak, VAs PHASE-03/VA-1, PHASE-09/VA-3, PHASE-10/VA-4 proved in [[proof]]), F-2 (PHASE-11/VA-4 lists reconcile records and backlog items), F-3 (justfile selector added; EX-5 says only the comment changes). All 150 quotes and extracted fingerprints unchanged vs f7fdd8c4."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-007"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Weak proofs labelled proportionate: PHASE-03/VT-2 passes on today's tree; PHASE-09/EX-5 and PHASE-10/EX-5 rest on keyword floors"
 detail = "Evidence: every keyword of PHASE-03/VT-2 (*minimum-share*, clamp-transfer-follows-minimum-share) already occurs in t/rules.lisp (lines 316-351), so VT-2 is green before the phase starts. It is the only VT proving PHASE-03/EX-3 besides VA-1, and VA-1 checks only t/properties.lisp, not the clamp-transfer tests binding once and deriving expectations. PHASE-09/VT-1 is the sole proof of PHASE-09/EX-5 (five label cases via tab-texts), and 'tab-texts', the test name and '(:bar 0)' already occur in t/chrome.lisp; only chrome-key-kind and bar-tab-steps are new, and they belong to EX-4. PHASE-10/VT-1 is the sole proof of PHASE-10/EX-5 (guard reaching both hint paths); adopt-window, :beside, :unfocused and the test name already occur in t/properties.lisp. Rows citing these exits (the PHASE-03/EX-3, PHASE-09/EX-5, PHASE-10/EX-5 rows, e.g. the clamp-transfer, tab-labels and hint-path-guard commitments) carry verdict 'proportionate'; commitment-ledger.md defines 'weak' as a keyword floor standing in for behaviour. Fix (smallest): set those rows to 'weak' with a note, and extend VA-1 (PHASE-03), add a VA to PHASE-09 (agent mutates one label case or reads the five steps) and PHASE-10 (VA-2's raised-trial run plus a mutation of the lapse arm), rather than adding keywords."
@@ -57,9 +62,14 @@ Fix (revisions-r4.md item 9, merged with RV-032 F-7):
 - No mutation probe. The guard is itself a test that fails when a path goes unreached, and the suite runs it at every phase exit.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in a2a455e6 plan.toml and commitment-ledger.toml; quotes unchanged."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Deferred rows cite PHASE-11/EX-5, which says nothing about reconcile or close"
 detail = "C-004 and C-141 (governance text updated at reconcile via a REV) and C-150 (CHR-012, IMP-036, CHR-006, CHR-010 resolved at close) list PHASE-11/EX-5 in satisfied_by. EX-5 reads 'Every row of design § Verification's coverage table has landed, and the RV-029 F-5 tab-bar-style item is recorded as waived'. It names neither the reconcile list (SPEC-002, DEC-024, DEC-025, DEC-027, DEC-031, DEC-042, DEC-047) nor the backlog items. Only CHR-010 has a real exit (PHASE-06/EX-4); nothing carries CHR-012, IMP-036 or CHR-006 to close. Deferred rows should say where they are proved later; the audit then has nothing to find. Fix: one clause in PHASE-11/EX-5 or VA-4: the slice notes list the design's reconcile records and the four backlog items to resolve at close; or set satisfied_by to [] on C-004, C-141 and C-150's non-CHR-010 part and keep the note."
@@ -82,9 +92,14 @@ Accepted. PHASE-11/EX-5 (plan.toml) names the coverage table and DEC-082 only. N
 Fix (revisions-r4.md item 10): PHASE-11/VA-4 gains one clause. The slice notes (Harvest, Open) list the governance text to change at reconcile (SPEC-002, DEC-024, DEC-025, DEC-027, DEC-031, DEC-042, DEC-047, as the design names them) and the four backlog items to resolve at close. C-004, C-141 and C-150 cite PHASE-11/VA-4 and keep verdict 'deferred'.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in a2a455e6 plan.toml and commitment-ledger.toml; quotes unchanged."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03 edits justfile, outside every slice selector and the design's code-impact table"
 detail = "plan.md L64-66 and PHASE-03/EX-5 edit the style-independence comment in justfile. slice-007.toml selectors cover src/**, t/**, orrery.asd and packages only; design § Code impact does not list justfile. The edit is needed: the 'Limit: run-suite replaces *style*' sentence (justfile L22-24) becomes false once run-suite stops setting *style*. Fix: keep it; add a 'justfile' selector to slice-007.toml (or one line in notes) so audit's selector conformance does not flag it, and state in EX-5 that only the comment changes, not the recipe."
@@ -106,6 +121,11 @@ response = """
 Accepted. justfile:22-24 says "run-suite replaces *style* with the zero style for each suite". That becomes false in PHASE-03, so the comment edit is needed. slice-007.toml's selectors cover src/**, t/**, orrery.asd and the new files only.
 Fix (revisions-r4.md item 11): add a 'justfile' selector to slice-007.toml with intent scope-relevant. PHASE-03/EX-5 says that only the comment changes, not the recipe.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in a2a455e6 plan.toml and commitment-ledger.toml; quotes unchanged."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
