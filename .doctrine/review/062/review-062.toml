@@ -1,0 +1,151 @@
+id    = 62
+slug  = "sl-014-plan-review-commitments"
+title = "SL-014 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-014"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-05/EX-2 conjoins root-outlined and no-focus into an unreachable state"
+detail = "Design lists 'root outlined' and 'no focus' as separate t/commands.lisp rows; PHASE-05/EX-2 says 'root outlined and no focus'. outlined-container needs a focus, so the conjunction is empty and the root-outlined sibling-focus case (tree eq, root still outlined) is tested nowhere."
+disposition = "fix-now"
+response = "PHASE-05/EX-2 splits the two rows: root outlined (with a focus) leaves tree, focus and selection unchanged, the root still outlined; no focus changes nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2 splits the two rows: root outlined (with a focus) leaves tree, focus and selection unchanged, the root still outlined; no focus changes nothing."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "tree-swap and reorder-window docstrings left stating the old no-wrap behaviour"
+detail = "src/model/tree.lisp:423 'there is no wrap.'; :244 'unchanged when it gives nil'. PHASE-02/EX-1 asks only for swap-position's docstring."
+disposition = "fix-now"
+response = "PHASE-02/EX-1 now requires tree-swap's docstring to describe the wrap and reorder-window's to drop the nil clause."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-1 now requires tree-swap's docstring to describe the wrap and reorder-window's to drop the nil clause."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "C-31 (level-0 boundary) rests on a gate criterion"
+detail = "C-31 cites PHASE-04/EX-1 and EX-6 (exports + gate); no cited EX states level-0 behaviour."
+disposition = "fix-now"
+response = "Level-0 movement is pinned by the existing t/commands.lisp movement tests, which PHASE-04 leaves unchanged; PHASE-04/EX-4 now says so, and C-31 cites it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Level-0 movement is pinned by the existing t/commands.lisp movement tests, which PHASE-04 leaves unchanged; PHASE-04/EX-4 now says so, and C-31 cites it."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Root-item eq for tree-to-end, tree-swap and tree-move-edge unchecked"
+detail = "Design: the root cases need no code since tree-move, tree-swap, tree-to-end, tree-move-edge return the input for an item with no holder. Only tree-move is exercised (PHASE-04/EX-4)."
+disposition = "fix-now"
+response = "PHASE-02/EX-5 adds: given the root, tree-swap and tree-to-end return the tree eq. tree-move-edge's root case is existing behaviour, unchanged; the root-outlined grow is not separately tested (proportionate)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-5 adds: given the root, tree-swap and tree-to-end return the tree eq. tree-move-edge's root case is existing behaviour, unchanged; the root-outlined grow is not separately tested (proportionate)."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/EX-2 proven only by a keyword grep"
+detail = "VT-1 (keywords over direction.lisp) proves EX-1 and EX-2; VT-2 (the tests) proves EX-3/EX-4 only."
+disposition = "fix-now"
+response = "Proof table: VT-2 proves EX-2 as well; VT-1 proves EX-1 only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Proof table: VT-2 proves EX-2 as well; VT-1 proves EX-1 only."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/EX-7 omits apply-edit"
+detail = "Design names the generator, apply-edit and holder-edit-p; EX-7 omits apply-edit (t/properties.lisp:258 maps :promote to tree-promote)."
+disposition = "fix-now"
+response = "EX-7 names apply-edit's :to-end case; VT-3 keywords gain apply-edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-7 names apply-edit's :to-end case; VT-3 keywords gain apply-edit."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "nit"
+title = "SL-013's planned Super+f / Super+m not in PHASE-06/EX-1"
+detail = "Design: clear of SL-013's planned Super+f and Super+m. EX-1 names only SL-012."
+disposition = "fix-now"
+response = "PHASE-06/EX-1 adds: Super+f and Super+m stay free."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-1 adds: Super+f and Super+m stay free."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

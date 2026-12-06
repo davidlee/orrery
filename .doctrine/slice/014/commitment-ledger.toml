@@ -438,8 +438,8 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Boundary cases" }
 quote = '''
 | No selection, or level 0 | acts on the focused window, as today | acts on the window's container |'''
-satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-6"]
-how = "selected-item gives the focus at level 0; existing tests stay green under the gate"
+satisfied_by = ["PHASE-04/EX-4"]
+how = "existing level-0 movement and resize tests stay unchanged and green"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -499,8 +499,8 @@ source = { section = "sec-02", heading = "Boundary cases" }
 quote = '''
 The root cases need no code: `tree-move`, `tree-swap`, `tree-to-end` and
 `tree-move-edge` already return the input tree for an item with no holder.'''
-satisfied_by = ["PHASE-04/EX-4"]
-how = "root-outlined test covers the eq return"
+satisfied_by = ["PHASE-02/EX-5", "PHASE-04/EX-4"]
+how = "tree-swap and tree-to-end return the tree eq given the root; root-outlined command test"
 needs = []
 verdict = "proportionate"
 note = ""
@@ -1459,8 +1459,8 @@ it. Nothing without a focus, at the root, or for an only child."
   ...)'''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "focus-sibling as stated"
-needs = ["C-100", "C-25"]
-gated_by = ["PHASE-05/EN-1", "PHASE-05/EN-2"]
+needs = ["C-100"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2929,11 +2929,11 @@ proves = ["PHASE-05/EX-3"]
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+proves = ["PHASE-01/EX-1"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
-proves = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
 
 [[proof]]
 criterion = "PHASE-01/VT-3"
@@ -2957,7 +2957,7 @@ proves = ["PHASE-02/EX-8"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
-proves = ["PHASE-02/EX-2", "PHASE-02/EX-7"]
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-6", "PHASE-02/EX-7"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"

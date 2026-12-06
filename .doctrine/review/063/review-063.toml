@@ -1,0 +1,170 @@
+id    = 63
+slug  = "sl-014-plan-review-sequencing"
+title = "SL-014 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-014"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "edit-selected-item's re-stamp unspecified; VA-1 forbids the fix"
+detail = "PHASE-04/EX-1 says edit-selected-item is selected-item, the edit, selection-of, but not that it runs through edit-through-seat-selection. The cell stamps every edit (src/wm/cell.lisp:88-92), so a selection against the unstamped tree goes void; re-stamping inside edit-selected-item would break VA-1's one-pairing rule."
+disposition = "fix-now"
+response = "Wording gap, not a design gap: design § The selected item says edit-selected-item's EDIT (the argument to edit-through-seat-selection) is selected-item, the tree edit, selection-of. PHASE-04/EX-1 now says edit-selected-item calls edit-through-seat-selection with that EDIT, so the one re-stamp covers item edits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Wording gap, not a design gap: design § The selected item says edit-selected-item's EDIT (the argument to edit-through-seat-selection) is selected-item, the tree edit, selection-of. PHASE-04/EX-1 now says edit-selected-item calls edit-through-seat-selection with that EDIT, so the one re-stamp covers item edits."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Two non-test tree-promote sites missed; not a plain rename"
+detail = "t/tree.lisp:133 *window-level-edits* holds #'tree-promote; t/tree.lisp:618 (tree-promote tree 'absent). tree-to-end takes END, so each needs a lambda."
+disposition = "fix-now"
+response = "PHASE-02/EX-6 names both sites and their replacement (lambda passing :first); VA-1 checks the result, not only absence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-6 names both sites and their replacement (lambda passing :first); VA-1 checks the result, not only absence."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-01/VT-2 keywords already present: vacuous"
+detail = "tree-move, share-v, overlay, master-stack and the worked-move row name already occur in t/direction.lisp; only tabbed is new."
+disposition = "fix-now"
+response = "PHASE-01/EX-3 prescribes a *no-place-moves* table in t/direction.lisp holding the twelve rows; VT-2 keywords are *no-place-moves* and tabbed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-3 prescribes a *no-place-moves* table in t/direction.lisp holding the twelve rows; VT-2 keywords are *no-place-moves* and tabbed."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-02 oversized; PHASE-01 and PHASE-02 independent but serial"
+detail = "Nine exits; could split swap wrap from shaping functions and run in parallel with PHASE-01."
+disposition = "tolerated"
+response = "Declined. PHASE-02 is pure, cohesive work in one source file; each function is a few lines. A split adds a phase's ceremony without reducing risk. Execution is serial; plan.md already names PHASE-01/02 as parallel candidates."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Declined. PHASE-02 is pure, cohesive work in one source file; each function is a few lines. A split adds a phase's ceremony without reducing risk. Execution is serial; plan.md already names PHASE-01/02 as parallel candidates."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/VT-4 vacuous"
+detail = "swap-next/swap-previous already in t/commands.lisp; EX-8's rewritten test has no evidence."
+disposition = "fix-now"
+response = "EX-8 names the rewritten test swap-wraps-at-the-end-of-the-container; VT-4 keyword is that name."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-8 names the rewritten test swap-wraps-at-the-end-of-the-container; VT-4 keyword is that name."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "'a step inside shape-mode stays in the mode' unverifiable in PHASE-05"
+detail = "shape-mode lands in PHASE-06; EX-2 tests only the pending-switch path."
+disposition = "fix-now"
+response = "PHASE-05/EX-2 adds: with no switch pending, inside a sticky keymap the test defines and enters, a sibling step leaves that keymap active. That is the behaviour; shape-mode is one instance (STD-001)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2 adds: with no switch pending, inside a sticky keymap the test defines and enters, a sibling step leaves that keymap active. That is the behaviour; shape-mode is one instance (STD-001)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-05/EN-2 is a merge-order note, not a gate"
+detail = "focus-sibling needs nothing PHASE-04 makes."
+disposition = "fix-now"
+response = "EN-2 reworded as the honest ordering reason: both phases edit commands.lisp, t/commands.lisp and *facade-exports*; serial order avoids a merge. It stays an entry condition because dispatch could otherwise run them in parallel."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EN-2 reworded as the honest ordering reason: both phases edit commands.lisp, t/commands.lisp and *facade-exports*; serial order avoids a merge. It stays an entry condition because dispatch could otherwise run them in parallel."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "PHASE-01/EX-5 STD-001 clause misapplied; press count unstated"
+detail = "t/commands.lisp:308-313 runs commands without keys; three of five presses now wrap."
+disposition = "fix-now"
+response = "EX-5 drops the key clause and says: of the test's five presses, the three across a share-h root's axis now wrap; the two along it stay unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-5 drops the key clause and says: of the test's five presses, the three across a share-h root's axis now wrap; the two along it stay unchanged."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
