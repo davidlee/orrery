@@ -177,3 +177,26 @@ Gotchas: section order follows creation seq, so reorder via `design adopt`
 of a reordered design.md (dry-run first). jj: commit only `.doctrine/slice/012`
 and `.doctrine/review/051`; the working copy holds the user's unrelated
 changes.
+
+## Locked (2026-12-06, run rev 60)
+
+- RV-051 converged: the round-4 Opus raiser verified F-6 and F-13..F-17
+  (no new findings). User: "review conducted, design approved", then "yes"
+  after seeing the decisions. Recorded review-disposed (conducted RV-051, rev 57).
+- review.selectors: src/model/keymap.lisp added as a design-target (sec-impact
+  changes it for F-12; it was missing). review.passes discharged.
+- The lock gate needs a route on every severe finding. The user chose that
+  I act as raiser too, for bookkeeping only: reopened the 12 severe findings, re-disposed
+  with routes, re-verified the `review` ones, concluded again (round 5).
+  - `review`: F-1..F-4, F-8, F-9, F-11, F-12, F-14, F-15.
+  - `demonstrate` F-5 (virtual-pointer client really generated and driven in a
+    clean shell) and `control` F-6 (three named mutations the gesture witness
+    must reject): left `answered`. /plan must transcribe each criterion
+    (cite RV-051 F-5 / F-6) onto the earliest phase meeting its placement
+    constraint; the raiser verifies after `slice phases`.
+- 24 section attestations (human + adversarial), design-accepted, stage locked.
+- Reconcile owes: DEC-120 (one drag in the WM), DEC-127/DEC-133 (focus history
+  compared), DEC-122 (own 3 px outline width), DEC-124 (three replants via
+  placeholder). See sec-governance.
+
+Next: /plan.
