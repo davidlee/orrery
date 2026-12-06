@@ -299,6 +299,13 @@ Preflight:
 - PHASE-05 | `resize-edges` drops an edge whose owner's content extent is not positive (`edge-fraction` would divide by zero); it does not try the opposite edge | design silent; pi review F2 | decided (variance row for audit)
 - PHASE-05 | `drag-live-p` compares area, history and style through `plan-current-p`; `plan-container-entry` (src/model/plan.lisp) replaces the hand-rolled lookups in chrome `active-window` and drag; `opposite-side` lives in src/model/side.lisp | pi review F1, F4, F5; DRY | decided
 - PHASE-05 | verify-vt VT-3 FAIL: `drag-live-p` is reached one helper away (`drag-live-under` in t/fixtures/drags.lisp), not named in t/drag.lisp | keyword variance for audit (seat rule: never add a keyword) | decided
+- PHASE-06 | drag-resize socket call does nothing (start guard 1, `*press*` NIL); refuse instead? — for audit (variance C-17) | user ruling: keep the guard | decided
+- PHASE-06 | `tree-equal-p` added in src/model/tree.lisp (ids not compared) to decide "differs from drag-last-tree"; no tree value equality existed | variance C-65 | decided
+- PHASE-06 | `drag-finish` ends a running drag without a liveness check; the check arrives with the swap drop (PHASE-07) | EX-4 wording, resize unaffected; variance C-150 | decided
+- PHASE-06 | `mark-seat-removed` clears the drag slot (adapter-direct, before the drain), so no op_end can reach a removed seat | EX-1, variance C-158 | decided
+- PHASE-06 | `start-drag` kinds through `ecase` (only :resize now); `drag-start-site` returns values | Opus review F6, F9 | decided
+- PHASE-06 | quick click: river may never send op_release if the button is released before the press sequence's manage_finish → stuck grab (Opus review F1, river source) | fix would contradict DEC-010; RSK-012 | escalated
+- PHASE-06 | no `wm-stopping` start guard (river ends the op at stop: handleDestroy → opEndPointer); a failed op_start_pointer send leaves the slot set until liveness breaks (state-before-request, as send-focus) | Opus review F7, F8 accepted | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -369,3 +376,19 @@ pi `judgement` review (6 findings): confirmed DEC-028 (tree-move-edge, climb-ans
 Workers: Sonnet ×1 (contract tests). pi `implement` ×1 (≈ $0.04; one refused start: 70 requests is above the policy maximum 60), pi `judgement` ×1. pi miss: none; it caught a wrong hand-computed test value and reported it rather than editing the test.
 
 Carry to PHASE-06: `plan-from-literal` / `is-plan` carry no area, history or content, so a WM test built from a literal plan can never pass `plan-current-p` (extend the literal or evaluate); the grab must guard a seat with no `pointer-position` before `hit-tile` (`rect-holds-point-p` destructures the point).
+
+## PHASE-06 run (C4, 2026-12-06)
+
+Commit: code 370221c1 (`feat(SL-012): the drag session over manage and drag-resize`). Sheet, ledger staleness (not stale; 61 governing quotes) and contract tests by Sonnet; API pinned by the sub-orchestrator in `.doctrine/state/slice/012/phase-06-spec.md`.
+
+Red first (Sonnet tests, before code): `just test` 4670 checks, 22 fail, all new drag-session tests, each an undefined function (SEAT-DRAG, WM-LOCKED-P, DRAG-STEP, ...).
+
+Negative controls (in the loaded image, drag-session suite, 73 checks; baseline 0 fail): start ignores `:ending` 3 fail; `:ending` cleared after the drain 7; no `settle-drags` 6; a step that always writes 1; `drag-step` without its own liveness check 1; removal keeps the slot 1.
+
+VA-2, host gate: `just test` 4715 / 0; `just lint` 0 warnings; `just integration` 830 / 0; `just perturb` 14 / 14; `just style-independence` pass. `verify-vt 12`: PHASE-06 VT-1, VT-2, VT-4 PASS. record-delta `--commit 370221c1 --force`.
+
+Opus review (user ruling; reason: manage-sequence request order and the `:ending` machine): no blocker in code; verified against river's source that op_delta precedes binding presses, a locked manageFinish keeps the held op_end, and stop ends any op. F1 (quick-click stuck grab) escalated, RSK-012. F2 (removal test did not pin "no op_end": reap drops the seat before settle) and F3 (drag-step's own liveness untested) fixed with tests; F4 (settle after the manage-time writers) fixed with an adoption-mid-drag test; F5 docstring; F6 ecase; F9 values; F7, F8 accepted.
+
+Workers: Sonnet ×1 (sheet + ledger quotes + 22 contract tests), Opus ×1 (review). pi `implement` ×1 (61 requests, ceiling after the code landed; ≈ $0.09). pi miss: none in code; spent its last request rewriting drag.lisp through its private /tmp (no effect). Orchestrator simplified `drag-resize` (`current-seat` guard dropped: guard 1 fails first).
+
+Carry to PHASE-09: RSK-012 suggests a press-and-release-in-one-flush headless case; the gesture relies on `op_delta`'s total being written through `drag-step` per sequence. Carry to PHASE-07: `start-drag`'s `ecase` gains `:swap` (no edges: the start condition is the hit window); `drag-finish` gains the liveness check and drop before `end-drag`; `drag-step` already moves the point for every kind.
