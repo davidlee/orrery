@@ -73,15 +73,20 @@ different symbol or kind."
   "The entry of TABLE named WIRE-NAME, or NIL."
   (cdr (assoc wire-name (table-entries table) :test #'equal)))
 
+(defun table-entry-list (table)
+  "TABLE's entries, in wire-name order."
+  (sort (mapcar #'cdr (table-entries table))
+        #'string< :key (lambda (entry) (wire-name (entry-name entry)))))
+
 (defun find-type (table type-name)
   "The type of TABLE named TYPE-NAME, or NIL."
   (cdr (assoc type-name (table-types table) :test #'eq)))
 
 ;;; Parsers
 
-(defun before-tab (string)
-  "STRING up to its first tab."
-  (subseq string 0 (or (position #\Tab string) (length string))))
+(defun text-before (character string)
+  "STRING up to its first CHARACTER, or all of it."
+  (subseq string 0 (or (position character string) (length string))))
 
 (defun ascii-digits-p (string)
   "True when every character of STRING is an ASCII digit."
@@ -101,7 +106,7 @@ different symbol or kind."
 (defun parse-context-designator (value)
   "VALUE as a context designator: (:id ID), a positive position, a name, or NIL."
   (cond ((stringp value)
-         (let ((text (before-tab value)))
+         (let ((text (text-before #\Tab value)))
            (cond ((zerop (length text)) nil)
                  ((char= #\@ (char text 0)) (parse-id-designator text))
                  ((ascii-digits-p text)
@@ -114,7 +119,7 @@ different symbol or kind."
 (defun parse-window-designator (value)
   "VALUE as a window designator, (:id ID), or NIL."
   (when (stringp value)
-    (parse-id-designator (before-tab value))))
+    (parse-id-designator (text-before #\Tab value))))
 
 (defun parse-string-argument (value)
   "VALUE when it is a string, whole and unchanged; otherwise NIL."

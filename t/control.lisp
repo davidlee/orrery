@@ -432,3 +432,262 @@
                           (list :id "w1"
                                 :app-id (coerce '(#\a #\Return #\b #\Rubout #\c)
                                                 'string))))))
+
+;;; SL-011 PHASE-03: defining commands. Definitions are evaluated at run time
+;;; (EVAL of a quoted form) in a table the test owns, so a macro's compile-time
+;;; checks see that table and no test publishes into the shipped one.
+
+(defun rejects-p (form)
+  "True when evaluating FORM signals an error."
+  (handler-case (progn (eval form) nil)
+    (error () t)))
+
+(defun expansion-error-p (form)
+  "True when expanding the macro call FORM signals an error."
+  (handler-case (progn (macroexpand-1 form) nil)
+    (error () t)))
+
+(defun parameter-summary (entry)
+  "ENTRY's parameters as (name type optional-p) lists."
+  (mapcar (lambda (parameter)
+            (list (parameter-name parameter)
+                  (parameter-type parameter)
+                  (and (parameter-optional-p parameter) t)))
+          (entry-parameters entry)))
+
+;;; defcommand and defquery (EX-1)
+
+(test a-defined-command-is-called-as-before
+  (with-fresh-command-table
+    (is (eq 'ctl-def-join
+            (eval '(defcommand ctl-def-join
+                       ((first string) &optional (second string "-"))
+                     "Join FIRST and SECOND."
+                     (concatenate 'string first second)))))
+    (is (string= "a-" (funcall 'ctl-def-join "a")))
+    (is (string= "ab" (funcall 'ctl-def-join "a" "b")))
+    (is (string= "Join FIRST and SECOND." (documentation 'ctl-def-join 'function)))))
+
+(test a-defined-command-has-an-entry-with-its-parameters
+  (with-fresh-command-table
+    (eval '(defcommand ctl-def-three
+               ((from string) &optional (to string "x") (label string nil))
+             "Three arguments."
+             (list from to label)))
+    (let ((entry (published-entry "ctl-def-three")))
+      (is (eq 'ctl-def-three (entry-name entry)))
+      (is (eq :command (entry-kind entry)))
+      (is (string= "Three arguments." (entry-documentation entry)))
+      (is (equal '((from string nil) (to string t) (label string t))
+                 (parameter-summary entry)))
+      (is (equal '("a" "x" nil) (funcall (entry-function entry) "a"))))))
+
+(test a-defined-query-keeps-its-fields-and-line
+  (with-fresh-command-table
+    (eval '(defquery ctl-def-items ()
+             "Some items."
+             (:line id title)
+             (:fields (id :id) (title :string))
+             (list (list :id "a" :title "t"))))
+    (let ((entry (published-entry "ctl-def-items")))
+      (is (eq :query (entry-kind entry)))
+      (is (string= "Some items." (entry-documentation entry)))
+      (is (equal '((id :id) (title :string)) (entry-fields entry)))
+      (is (equal '(id title) (entry-line entry)))
+      (is (equal '((:id "a" :title "t")) (funcall (entry-function entry)))))))
+
+(test a-malformed-definition-is-an-error-when-it-is-expanded
+  (with-fresh-command-table
+    (dolist (form '((defcommand ctl-bad (&rest more) more)
+                    (defcommand ctl-bad (&rest (more string)) more)
+                    (defcommand ctl-bad ((x string) &key (y string "a")) x)
+                    (defcommand ctl-bad ((x string) &aux (y 1)) x)
+                    (defcommand ctl-bad (x) x)
+                    (defcommand ctl-bad (&optional (x string)) x)
+                    (defcommand ctl-bad ((x string "d")) x)
+                    (defcommand ctl-bad (&optional (x string "a") &optional (y string "b")) x)
+                    (defcommand ctl-bad ((x ctl-no-such-type)) x)
+                    (defquery ctl-bad () (:line id) nil)
+                    (defquery ctl-bad () (:fields (id :id)) nil)
+                    (defquery ctl-bad () (:fields (id :id)) (:line title) nil)
+                    (define-parameter-type ctl-bad-type :resolve #'identity)))
+      (is (expansion-error-p form) "~S expanded without an error" form))))
+
+(test a-parameter-type-defined-earlier-is-usable-by-a-later-definition
+  (with-fresh-command-table
+    (eval '(progn
+            (define-parameter-type ctl-def-shout
+              :parse #'parse-string-argument
+              :resolve #'string-upcase)
+            (defcommand ctl-def-echo ((word ctl-def-shout)) word)))
+    (let ((type (find-type *command-table* 'ctl-def-shout)))
+      (is (string= "AB" (funcall (type-resolve type)
+                                 (funcall (type-parse type) "ab"))))
+      (is (equal '((word ctl-def-shout nil))
+                 (parameter-summary (published-entry "ctl-def-echo")))))))
+
+;;; Generations and the single writer (EX-2)
+
+(test publishing-gives-a-new-table-and-readers-keep-the-old-one
+  (with-fresh-command-table
+    (eval '(defcommand ctl-def-gen () :old))
+    (let ((before *command-table*)
+          (old-function (entry-function (published-entry "ctl-def-gen"))))
+      (eval '(defcommand ctl-def-other () nil))
+      (eval '(defcommand ctl-def-gen () :new))
+      (is (not (eq before *command-table*)))
+      (is (null (find-entry before "ctl-def-other")))
+      (is (eq old-function (entry-function (find-entry before "ctl-def-gen"))))
+      (is (eq :old (funcall old-function)))
+      (is (eq :new (funcall (entry-function (published-entry "ctl-def-gen"))))))))
+
+(test redefining-a-command-replaces-its-entry
+  (with-fresh-command-table
+    (eval '(defcommand ctl-def-redo () :one))
+    (let ((one (entry-function (published-entry "ctl-def-redo"))))
+      (eval '(defcommand ctl-def-redo () :two))
+      (let ((two (entry-function (published-entry "ctl-def-redo"))))
+        (is (not (eq one two)))
+        (is (eq :two (funcall two)))))))
+
+(test a-rejected-definition-leaves-the-previous-function-and-entry
+  (with-fresh-command-table
+    (eval '(defcommand ctl-same () :first))
+    (let ((entry (published-entry "ctl-same"))
+          (table *command-table*))
+      (is (rejects-p '(defquery ctl-same ()
+                       (:fields (id :id))
+                       (:line id)
+                       :second)))
+      (is (rejects-p '(defcommand |ctl-same| () :third)))
+      (is (eq entry (published-entry "ctl-same")))
+      (is (eq table *command-table*))
+      (is (eq :first (funcall 'ctl-same)))
+      (is (not (fboundp '|ctl-same|))))))
+
+(test a-plain-defun-over-a-commands-name-changes-the-keys-not-the-socket
+  (with-fresh-command-table
+    (eval '(defcommand ctl-def-keyed () :command))
+    (eval '(defun ctl-def-keyed () :plain))
+    (is (eq :plain (funcall 'ctl-def-keyed)))
+    (is (eq :command (funcall (entry-function (published-entry "ctl-def-keyed")))))))
+
+;;; Writers are serialised (EX-3, RV-047 F-4 arm b)
+
+(test two-overlapping-definitions-both-land
+  (with-fresh-command-table
+    (multiple-value-bind (first-outcome second-outcome)
+        (overlapping-definitions '(defcommand ctl-lap-a () :a)
+                                 '(defcommand ctl-lap-b () :b))
+      (is (eq :done first-outcome))
+      (is (eq :done second-outcome))
+      (is (published-entry "ctl-lap-a"))
+      (is (published-entry "ctl-lap-b"))
+      (is (eq :a (funcall 'ctl-lap-a)))
+      (is (eq :b (funcall 'ctl-lap-b))))))
+
+(test of-two-clashing-overlapping-definitions-exactly-one-lands
+  (with-fresh-command-table
+    (multiple-value-bind (winner loser)
+        (overlapping-definitions '(defcommand ctl-lap-same () :winner)
+                                 '(defcommand |ctl-lap-same| () :loser))
+      (is (eq :done winner))
+      (is (typep loser 'error))
+      (is (eq :winner (funcall (entry-function (published-entry "ctl-lap-same")))))
+      (is (not (fboundp '|ctl-lap-same|))))))
+
+(test a-definition-waits-while-the-definition-lock-is-held
+  (with-fresh-command-table
+    (let ((blocked (sb-thread:make-semaphore))
+          (thread nil))
+      (with-definition-lock
+        (setf thread
+              (definition-thread '(defcommand ctl-lock-wait () :ok)
+                                 :hook (lambda (stage)
+                                         (when (eq stage :blocked)
+                                           (sb-thread:signal-semaphore blocked)))))
+        (await-semaphore blocked)
+        (is (null (published-entry "ctl-lock-wait"))))
+      (is (eq :done (join-definition-thread thread)))
+      (is (published-entry "ctl-lock-wait")))))
+
+;;; The commands query (EX-3, EX-4)
+
+(defun commands-table ()
+  "The control-table fixture with the shipped COMMANDS query added."
+  (table-add-entry (control-table) (shipped-commands-entry)))
+
+(defun commands-reply (table &key lines-p)
+  "The decoded reply to the COMMANDS query served from TABLE."
+  (let ((call (make-call :entry (find-entry table "commands")
+                         :arguments '() :lines-p lines-p)))
+    (com.inuoe.jzon:parse (reply-json call (perform-call call table)))))
+
+(defun reply-items (reply)
+  "The items of a decoded ok reply, as a list."
+  (coerce (gethash "ok" reply) 'list))
+
+(defun item-named (name items)
+  (find name items :key (lambda (item) (gethash "name" item)) :test #'string=))
+
+(test commands-lists-exactly-the-table-it-is-served-from
+  (let ((table (commands-table))
+        (smaller (table-add-entry (make-table) (shipped-commands-entry))))
+    (with-fresh-command-table
+      (is (equal '("commands" "ctl-listing" "ctl-probe")
+                 (mapcar (lambda (item) (gethash "name" item))
+                         (reply-items (commands-reply table)))))
+      (is (equal '("commands")
+                 (mapcar (lambda (item) (gethash "name" item))
+                         (reply-items (commands-reply smaller)))))
+      (is (null *serving-table*)))))
+
+(test the-commands-reply-describes-each-entry
+  (let ((table (table-add-entry
+                (commands-table)
+                (make-entry :name 'ctl-doc :kind :command :function #'identity
+                            :documentation (format nil "First line.~%Second line.")))))
+    (with-fresh-command-table
+      (let* ((items (reply-items (commands-reply table)))
+             (probe (item-named "ctl-probe" items))
+             (listing (item-named "ctl-listing" items))
+             (documented (item-named "ctl-doc" items)))
+        (is (string= "command" (gethash "kind" probe)))
+        (is (equal '(("from" "window" nil) ("to" "window" t) ("label" "string" t))
+                   (map 'list (lambda (parameter)
+                                (list (gethash "name" parameter)
+                                      (gethash "type" parameter)
+                                      (and (gethash "optional" parameter) t)))
+                        (gethash "parameters" probe))))
+        (is (eq 'null (gethash "doc" probe)))
+        (is (string= "query" (gethash "kind" listing)))
+        (is (zerop (length (gethash "parameters" listing))))
+        (is (string= "First line." (gethash "doc" documented)))))))
+
+(test the-commands-lines-start-with-the-name-and-the-kind
+  (let ((table (table-add-entry
+                (commands-table)
+                (make-entry :name 'ctl-doc :kind :command :function #'identity
+                            :documentation (format nil "First line.~%Second line.")))))
+    (with-fresh-command-table
+      (let ((lines (reply-items (commands-reply table :lines-p t))))
+        (is (member (format nil "ctl-doc~Ccommand~CFirst line." #\Tab #\Tab)
+                    lines :test #'string=))
+        (is (member (format nil "ctl-listing~Cquery~C" #\Tab #\Tab)
+                    lines :test #'string=))))))
+
+(test the-string-type-takes-text-whole-and-needs-no-resolution
+  (let* ((type (shipped-string-type))
+         (table (table-add-entry
+                 (table-add-type (make-table) type)
+                 (make-entry :name 'ctl-echo :kind :command
+                             :parameters (list (make-parameter 'text 'string))
+                             :function #'identity))))
+    (with-fresh-command-table
+      (is (string= (format nil "a~Cb" #\Tab)
+                   (funcall (type-parse type) (format nil "a~Cb" #\Tab))))
+      (is (null (funcall (type-parse type) 3)))
+      (is (equal '(:done "a b" nil)
+                 (perform-call (make-call :entry (find-entry table "ctl-echo")
+                                          :arguments '("a b"))
+                               table))))))

@@ -137,6 +137,7 @@ caller-owned memory, and shared memory."))
    #:entry-documentation #:entry-function #:entry-fields #:entry-line
    #:table #:make-table #:table-p #:table-entries #:table-types
    #:wire-name #:table-add-entry #:table-add-type #:find-entry #:find-type
+   #:table-entry-list #:text-before
    #:*serving-table*
    #:parse-context-designator #:parse-window-designator #:parse-string-argument
    #:request #:make-request #:request-p #:request-command #:request-arguments
@@ -255,12 +256,15 @@ mailbox and gate locks."))
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn #:main
    #:bind #:unbind #:defkeymap
+   ;; the command table
+   #:*command-table* #:defcommand #:defquery #:define-parameter-type
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
    ;; test hooks: used only by the tests
    #:not-running #:no-answer #:call-unwound #:update-keymap #:skipping-debugger-hook
    #:call-with-wm-errors-skipped #:load-init-file
+   #:with-definition-lock #:*definition-stage-hook*
    #:slynk-port #:start-slynk)
   (:documentation "L4: the WM thread and the runtime API other threads use."))
 
@@ -317,6 +321,8 @@ mailbox and gate locks."))
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time
+   ;; command authoring
+   #:defcommand #:defquery #:refuse
    ;; keymaps
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; modes

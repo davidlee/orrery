@@ -61,6 +61,7 @@
                 :serial t
                 :components ((:file "skipping")
                              (:file "session")
+                             (:file "command-table")
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"
@@ -95,6 +96,7 @@
                              (:file "requests")
                              (:file "rules")
                              (:file "answers")
+                             (:file "command-table")
                              (:file "directories")))
                (:file "directories")
                (:file "layers")
