@@ -1,12 +1,15 @@
 #!/bin/sh
-# Promote a trunk commit: verify it, then move `main` and the session's
-# `stable` worktree to it (IMP-005's advance rule). Usage: promote [REV]
-# (a jj revset naming one commit; default @-). Run from the repo root.
+# Promote a trunk commit: verify it, then set `main`, `stable` and the
+# session's stable worktree to it (IMP-005's advance rule). Usage: promote
+# [REV] (a jj revset naming one commit; default @-). Run from the repo root.
 #
 # The gate and integration run on the commit itself, in a throwaway worktree:
 # the shared working copy usually holds other sessions' changes. Nothing moves
-# unless both are green. stable only fast-forwards. orrery is not restarted:
-# the next (orrery:stop) or restart loads the promoted code.
+# unless both are green. The bookmarks are set, not fast-forwarded: jj rewrites
+# commits, so the last promoted one need not be an ancestor. The worktree moves
+# by `git reset --keep`, which refuses rather than lose a local change there.
+# orrery is not restarted: the next (orrery:stop) or restart loads the
+# promoted code.
 set -eu
 
 # No argument means @-; an empty one is a mistake, such as an empty variable.
@@ -23,17 +26,12 @@ if [ -z "$commit" ] || [ "$(printf '%s\n' "$commit" | wc -l)" -ne 1 ]; then
 	echo "promote: '$rev' must name exactly one commit" >&2
 	exit 1
 fi
-if ! git merge-base --is-ancestor stable "$commit"; then
-	echo "promote: $commit is not ahead of stable; stable only fast-forwards" >&2
-	exit 1
-fi
-
 # A run that died before its cleanup leaves the worktree registered.
 git worktree remove --force "$scratch" 2>/dev/null || true
 git worktree add --detach "$scratch" "$commit"
 trap 'git -C "$root" worktree remove --force "$scratch"' EXIT
 (cd "$scratch" && just gate && just integration)
 
-jj bookmark set main -r "$commit"
-git -C "$root/.worktrees/stable" merge --ff-only "$commit"
+jj bookmark set --allow-backwards main stable -r "$commit"
+git -C "$root/.worktrees/stable" reset --keep "$commit"
 echo "promote: main and stable at $commit; restart orrery to load it"
