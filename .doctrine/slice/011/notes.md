@@ -162,3 +162,4 @@ Preflight:
 - Sonnet (capsule-worker): 12 query tests + `shipped-entry`. Reason: contract tests transcribed from EX-1/EX-2, byte-exact lines. All six controls red at first try.
 - pi implement (deepseek-flash): queries.lisp + asd; green, but hit the 35-request ceiling before answering (tree checked: work complete). ≈ $0.05.
 - Orchestrator read the diff (no pi review: phase is small, per charter).
+- seat · STD-001: tests drive shipped `commands`, `contexts`, `windows` entries via `shipped-entry` in a test-built table (C2, C3). PHASE-05/EX-2 requires it; plan outranks the orchestration note. No test asserts on the shipped table. · deferred (audit variance)
