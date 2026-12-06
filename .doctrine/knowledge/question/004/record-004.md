@@ -25,3 +25,10 @@ Per window. A floating window has one box, wherever it is shown.
 
 Pinned windows are not yet a requirement in PRD-001; this answer only keeps
 them cheap.
+
+## Note (2026-12-07)
+
+The answer stands for v1: SL-016 ships one box per window (DEC-180). The
+user's stated direction is one box per occurrence (RFC-001's third thesis),
+recorded in REQ-016 by REV-018 and held as IMP-094. The pinned-window reason
+above is one of IMP-094's open points.

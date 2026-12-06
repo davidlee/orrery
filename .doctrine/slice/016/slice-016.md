@@ -42,8 +42,9 @@ Code that already exists and should be reused rather than duplicated:
 Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
 
 - **REQ-016 criterion 1:** toggling float keeps the window in the same context.
-- **REQ-016 criterion 4:** a floating window keeps one remembered position and
-  size, wherever it is shown.
+- **REQ-016 criterion 4:** a floating window keeps a remembered position and
+  size: one per window for now, read and written by cell and window. The
+  intended direction is one per occurrence (REV-018, IMP-094).
 - **State (DEC-180, DEC-189).** Floating is per occurrence: the cell holds a
   list of floating entries. An entry is a tree `child` whose item is a window
   (a container later, IMP-093). The box is per window, in fractions, behind

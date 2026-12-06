@@ -17,5 +17,5 @@ acceptance_criteria = [
   "Toggling float keeps the window in the same context.",
   "Modifier plus drag moves a floating window; modifier plus secondary drag resizes it.",
   "Dialogs and windows with a parent float by default.",
-  "A floating window keeps one remembered position and size, wherever it is shown.",
+  "A floating window keeps a remembered position and size. For now there is one per window, wherever it is shown. The intended direction is one per occurrence, so that a window can float in different places in different contexts (RFC-001); until then the box is read and written by cell and window, so that the change stays small.",
 ]
