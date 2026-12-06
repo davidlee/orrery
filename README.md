@@ -397,7 +397,7 @@ command warned after doing its work; or `err` with a `message` for a person.
 {"cmd":"switch-context","args":["@k3x9abc"]}   a request
 {"ok":null}                                       a command that ran
 {"ok":null,"warnings":["the window is now in no context."]}
-{"ok":["@k3x9abc\t1\tweb"]}                       a query, "lines":true
+{"ok":["web\t1\t@k3x9abc"]}                       a query, "lines":true
 {"err":"refused","message":"\"zz\" names no context of this WM."}
 ```
 
@@ -448,6 +448,13 @@ orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -
 ```
 
+A picker line is tab-separated with its designator last (`title`, `app-id`,
+`@id`; `name`, `position`, `@id`), and a context or window argument reads only
+the text after the last tab, so the whole chosen line can be passed back.
+noctalia shows the first field as the title and, outside its compact mode, the
+rest beneath it. A picker that shows whole lines can pick its own display
+columns.
+
 Those pickers run in the session, so tell them the socket path from
 `~/.config/river/init`, before orrery starts:
 
@@ -478,7 +485,7 @@ name (null when it has none), whether it is current, and the ids of the windows
 in its cell."
   (:fields (id :id) (position :integer) (name :string) (current :boolean)
            (windows :ids))
-  (:line id position name)              ; the fields a picker line shows
+  (:line name position id)              ; a picker line, designator last
   (loop for context in (context-sequence *wm*)
         for position from 1
         collect (context-item context position)))

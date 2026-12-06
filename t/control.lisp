@@ -133,6 +133,10 @@
 
 ;;; parsers
 
+(defun tab-joined (&rest fields)
+  (format nil "~{~A~^~C~}" (loop for (field . more) on fields
+                                 collect field when more collect #\Tab)))
+
 (defun parsed-as-expected-p (parser cases)
   (loop for (input expected) in cases
         always (or (equal expected (funcall parser input))
@@ -152,21 +156,22 @@
        '(("@" nil) ("0" nil) ("00" nil) (0 nil) (-2 nil) ("" nil)
          (1.5 nil) (nil nil) (:work nil)))))
 
-(test the-context-parser-reads-only-the-text-before-the-first-tab
+(test the-context-parser-reads-only-the-text-after-the-last-tab
   (is (parsed-as-expected-p
        #'parse-context-designator
-       `((,(format nil "@a~Cx" #\Tab) (:id "a"))
-         (,(format nil "work~Ctitle" #\Tab) "work")
-         (,(format nil "3~Cfoo" #\Tab) 3)
-         (,(format nil "@~Cx" #\Tab) nil)
-         (,(format nil "~Cfoo" #\Tab) nil)))))
+       `((,(tab-joined "x" "@a") (:id "a"))
+         (,(tab-joined "title" "work") "work")
+         (,(tab-joined "foo" "3") 3)
+         (,(tab-joined "work" "1" "@k") (:id "k"))
+         (,(tab-joined "x" "@") nil)
+         (,(tab-joined "foo" "") nil)))))
 
 (test the-window-parser-accepts-only-ids
   (is (parsed-as-expected-p
        #'parse-window-designator
        `(("@w" (:id "w")) ("foot" nil) (3 nil) ("@" nil) ("" nil)
-         (,(format nil "@w~Cfoot" #\Tab) (:id "w"))
-         (,(format nil "foot~C@w" #\Tab) nil)))))
+         (,(tab-joined "foot" "@w") (:id "w"))
+         (,(tab-joined "@w" "foot") nil)))))
 
 (test the-string-parser-keeps-the-whole-string
   (let ((text (format nil "a~Cb" #\Tab)))
@@ -765,10 +770,6 @@ read as false."
 (defun array-list (array)
   (coerce array 'list))
 
-(defun tab-joined (&rest fields)
-  (format nil "~{~A~^~C~}" (loop for (field . more) on fields
-                                 collect field when more collect #\Tab)))
-
 (test contexts-are-listed-in-sequence-order-not-recency-order
   ;; rejects: iterating wm-contexts (the current one would come first)
   (let* ((wm (query-world))
@@ -811,15 +812,27 @@ read as false."
       (is (equal '() (windows-of (fourth ids)))))
     (is (vectorp (field-of items (fourth ids) "windows")))))
 
-(test a-contexts-line-is-id-position-and-name
-  ;; rejects: omitting the empty name column, or a 0-based position
+(test a-contexts-line-is-name-position-and-id
+  ;; rejects: omitting the empty name column, a 0-based position, or the id
+  ;; anywhere but last
   (let* ((wm (query-world))
          (ids (context-ids wm)))
-    (is (equal (list (tab-joined (format nil "@~A" (first ids)) "1" "")
-                     (tab-joined (format nil "@~A" (second ids)) "2" "work")
-                     (tab-joined (format nil "@~A" (third ids)) "3" "")
-                     (tab-joined (format nil "@~A" (fourth ids)) "4" ""))
+    (is (equal (list (tab-joined "" "1" (format nil "@~A" (first ids)))
+                     (tab-joined "work" "2" (format nil "@~A" (second ids)))
+                     (tab-joined "" "3" (format nil "@~A" (third ids)))
+                     (tab-joined "" "4" (format nil "@~A" (fourth ids))))
                (served-items wm "contexts" :lines-p t)))))
+
+(test every-picker-line-designates-its-own-item
+  ;; rejects: a line order and a parser that disagree about where the
+  ;; designator sits (ISS-014)
+  (let ((wm (query-world)))
+    (loop for (query parser) in '(("contexts" parse-context-designator)
+                                  ("windows" parse-window-designator))
+          do (loop for item in (served-items wm query)
+                   for line in (served-items wm query :lines-p t)
+                   do (is (equal (list :id (item-field item "id"))
+                                 (funcall parser line)))))))
 
 (test windows-lists-only-adopted-open-windows
   ;; rejects: listing wm-windows unfiltered (n not adopted, z closed), or only
@@ -859,17 +872,18 @@ read as false."
     (let ((orphan (field-of items "o" "contexts")))
       (is (and (vectorp orphan) (zerop (length orphan)))))))
 
-(test a-windows-line-is-id-app-id-and-title
-  ;; rejects: a missing empty title column, or the label fallback in the line
+(test a-windows-line-is-title-app-id-and-id
+  ;; rejects: a missing empty title column, the label fallback in the line, or
+  ;; the id anywhere but last
   (let ((lines (served-items (query-world) "windows" :lines-p t)))
-    (is (equal (tab-joined "@a" "alpha" "Alpha") (first lines)))
-    (is (equal (tab-joined "@e" "term" "") (sixth lines)))))
+    (is (equal (tab-joined "Alpha" "alpha" "@a") (first lines)))
+    (is (equal (tab-joined "" "term" "@e") (sixth lines)))))
 
 (test a-title-with-a-tab-and-a-newline-is-still-one-line
   ;; rejects: passing control characters through, which splits the item
   (let ((lines (served-items (query-world) "windows" :lines-p t)))
     (is (= 7 (length lines)))
-    (is (equal (tab-joined "@c" "foot" "one two three") (fourth lines)))))
+    (is (equal (tab-joined "one two three" "foot" "@c") (fourth lines)))))
 
 ;;; id-resolver: the :resolve of the context and window types
 
@@ -900,7 +914,7 @@ received (a list of lists) and the WMs the lookup was given."
   ;; the id comes from the real parsers, a fresh string
   (dolist (parse (list #'parse-context-designator #'parse-window-designator))
     (multiple-value-bind (outcome received wms)
-        (resolver-call (funcall parse (format nil "@~A~Cmail" "k1" #\Tab)))
+        (resolver-call (funcall parse (tab-joined "mail" "@k1")))
       (is (equal '(:done :ran ()) outcome))
       (is (equal '((:found)) received) "the command did not get the live object")
       (is (equal '(:the-wm) wms) "the lookup was not given *wm*"))))

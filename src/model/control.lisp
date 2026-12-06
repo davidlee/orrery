@@ -88,6 +88,10 @@ different symbol or kind."
   "STRING up to its first CHARACTER, or all of it."
   (subseq string 0 (or (position character string) (length string))))
 
+(defun text-after-last (character string)
+  "STRING after its last CHARACTER, or all of it."
+  (subseq string (1+ (or (position character string :from-end t) -1))))
+
 (defun ascii-digits-p (string)
   "True when every character of STRING is an ASCII digit."
   (and (plusp (length string))
@@ -104,9 +108,10 @@ different symbol or kind."
         (list :id id)))))
 
 (defun parse-context-designator (value)
-  "VALUE as a context designator: (:id ID), a positive position, a name, or NIL."
+  "VALUE as a context designator: (:id ID), a positive position, a name, or NIL.
+A picker line designates by its last tab-separated field."
   (cond ((stringp value)
-         (let ((text (text-before #\Tab value)))
+         (let ((text (text-after-last #\Tab value)))
            (cond ((zerop (length text)) nil)
                  ((char= #\@ (char text 0)) (parse-id-designator text))
                  ((ascii-digits-p text)
@@ -117,9 +122,10 @@ different symbol or kind."
         (t nil)))
 
 (defun parse-window-designator (value)
-  "VALUE as a window designator, (:id ID), or NIL."
+  "VALUE as a window designator, (:id ID), or NIL. A picker line designates by
+its last tab-separated field."
   (when (stringp value)
-    (parse-id-designator (text-before #\Tab value))))
+    (parse-id-designator (text-after-last #\Tab value))))
 
 (defun parse-string-argument (value)
   "VALUE when it is a string, whole and unchanged; otherwise NIL."

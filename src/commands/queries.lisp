@@ -21,7 +21,7 @@ name (null when it has none), whether it is current, and the ids of the windows
 in its cell."
   (:fields (id :id) (position :integer) (name :string) (current :boolean)
            (windows :ids))
-  (:line id position name)
+  (:line name position id)               ; the designator last (DEC-178)
   (loop for context in (context-sequence *wm*)
         for position from 1
         collect (context-item context position)))
@@ -46,7 +46,7 @@ has none), whether the current seat focuses it, and the ids of the contexts
 holding it (empty for an orphan)."
   (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
            (contexts :ids))
-  (:line id app-id title)
+  (:line title app-id id)                ; the designator last (DEC-178)
   (mapcar #'window-item
           (remove-if-not (lambda (window) (attachable-p *wm* window))
                          (wm-windows *wm*))))
