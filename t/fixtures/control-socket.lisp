@@ -33,14 +33,16 @@ list; NIL when there is no such file."
 ;;; A server
 
 (defun start-bounded-socket (path &key table (read-deadline 5) (write-deadline 5)
-                                       (line-limit 65536))
+                                       (line-limit 65536) (call-timeout 5) (join-floor 2))
   "Start a server on PATH with the bounds the test gives (generous by default),
 and return it, or NIL after the report. TABLE is a table, or a function of no
 arguments that returns one; by default, the table the session publishes. The
 server reads the bounds now, here, so it is here that they are bound."
   (let ((*read-deadline* read-deadline)
         (*write-deadline* write-deadline)
-        (*line-limit* line-limit))
+        (*line-limit* line-limit)
+        (*call-timeout* call-timeout)
+        (*join-floor* join-floor))
     (apply #'start-control-socket :path path
            (when table
              (list :table (if (typep table 'table)

@@ -5,38 +5,6 @@
 
 (in-package #:orrery.session)
 
-(defun current-command-table ()
-  "The command table now published: *command-table*, read when called."
-  *command-table*)
-
-(defun answer (line provider)
-  "The reply line to LINE, one request, against the table PROVIDER returns.
-Provider is called once, and that table serves lookup, validation and the call.
-A request that is malformed, names no command or has bad arguments is answered
-here, posting nothing to the WM thread; the rest is called on the WM thread.
-Conditions from that call each become one error name: not-running and
-no-answer, or failed for a call that signalled an error or left without
-returning."
-  (let* ((table (funcall provider))
-         (request (parse-request line))
-         (call (if (request-error-p request)
-                   request
-                   (validate-request request table))))
-    (encode-reply
-     (if (request-error-p call)
-         (request-error-reply call)
-         (handler-case
-             (call-in-wm (lambda () (perform-call call table)))
-           ;; Outside the handlers: a fault building the reply is not the
-           ;; command's, so it is not failed (the serving loop's internal).
-           (:no-error (outcome) (outcome-reply call outcome))
-           (not-running (condition)
-             (error-reply "not-running" (princ-to-string condition)))
-           (no-answer (condition)
-             (error-reply "no-answer" (princ-to-string condition)))
-           ((or call-unwound error) (condition)
-             (error-reply "failed" (princ-to-string condition))))))))
-
 ;;; The socket server's bounds. start-control-socket reads each once, in its
 ;;; caller's dynamic environment, and the server keeps the values: binding them
 ;;; around a start configures that server.
@@ -49,6 +17,45 @@ returning."
 
 (defvar *line-limit* 65536
   "Octets in one request line, newline excluded (64 kB), that a server reads.")
+
+(defvar *call-timeout* 5
+  "Seconds a server allows the WM thread to start a request's call, after which
+the request is answered no-answer and the call never runs.")
+
+(defvar *join-floor* 2
+  "Seconds stop waits for a server's thread at least (JOIN-BOUND).")
+
+(defun current-command-table ()
+  "The command table now published: *command-table*, read when called."
+  *command-table*)
+
+(defun answer (line provider &key (call-timeout *call-timeout*))
+  "The reply line to LINE, one request, against the table PROVIDER returns.
+Provider is called once, and that table serves lookup, validation and the call.
+A request that is malformed, names no command or has bad arguments is answered
+here, posting nothing to the WM thread; the rest is called on the WM thread.
+Conditions from that call each become one error name: not-running and
+no-answer, or failed for a call that signalled an error or left without
+returning. The WM thread has CALL-TIMEOUT seconds to start the call."
+  (let* ((table (funcall provider))
+         (request (parse-request line))
+         (call (if (request-error-p request)
+                   request
+                   (validate-request request table))))
+    (encode-reply
+     (if (request-error-p call)
+         (request-error-reply call)
+         (handler-case
+             (call-in-wm (lambda () (perform-call call table)) :timeout call-timeout)
+           ;; Outside the handlers: a fault building the reply is not the
+           ;; command's, so it is not failed (the serving loop's internal).
+           (:no-error (outcome) (outcome-reply call outcome))
+           (not-running (condition)
+             (error-reply "not-running" (princ-to-string condition)))
+           (no-answer (condition)
+             (error-reply "no-answer" (princ-to-string condition)))
+           ((or call-unwound error) (condition)
+             (error-reply "failed" (princ-to-string condition))))))))
 
 (defvar *start-step-hook* nil
   "A test seam: NIL, or a function of one keyword (:bound, :listening or
@@ -138,6 +145,8 @@ connection it serves."
   (read-deadline 1)
   (write-deadline 1)
   (line-limit 65536)
+  (call-timeout 5)
+  (join-floor 2)
   (listener nil)
   (thread nil)
   (lock (sb-thread:make-mutex :name "orrery control"))
@@ -245,7 +254,8 @@ octets are not UTF-8 malformed."
     (cond ((eq problem :closed))
           ((null problem)
            (write-reply-line server stream
-                             (answer line (control-server-table server))))
+                             (answer line (control-server-table server)
+                                     :call-timeout (control-server-call-timeout server))))
           (t (write-reply-line
               server stream
               (encode-reply
@@ -339,11 +349,12 @@ leaves on."
                                                     :direction :io)))))
 
 (defun join-bound (server)
-  "Seconds stop waits for SERVER's accepting thread: 2, or longer when its read
-and write deadlines together are longer, so that a client costing only those
-deadlines is not reported in flight."
-  (max 2 (+ (control-server-read-deadline server)
-            (control-server-write-deadline server))))
+  "Seconds stop waits for SERVER's accepting thread: its join floor, or longer
+when its read and write deadlines together are longer, so that a client costing
+only those deadlines is not reported in flight."
+  (max (control-server-join-floor server)
+       (+ (control-server-read-deadline server)
+          (control-server-write-deadline server))))
 
 (defun join-accepting-thread (server)
   "Wait up to JOIN-BOUND seconds for SERVER's accepting thread; true when it
@@ -432,7 +443,9 @@ the caller's dynamic environment, and the server keeps them."
         (let ((server (make-control-server :path path :listener listener :table table
                                            :read-deadline *read-deadline*
                                            :write-deadline *write-deadline*
-                                           :line-limit *line-limit*))
+                                           :line-limit *line-limit*
+                                           :call-timeout *call-timeout*
+                                           :join-floor *join-floor*))
               (releases '()))
           (flet ((register (release) (push release releases))
                  (rollback ()

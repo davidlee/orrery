@@ -107,9 +107,9 @@ both in one lambda list.)"
 ;;; Typing keys: wtype uploads a one-level keymap and injects the events. A
 ;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY), (:sleep
 ;;; MILLISECONDS), (:until-stdin-closes) or (:release MODIFIER), typed in one
-;;; wtype run: one virtual
-;;; keyboard, so one keyboard group, and no pauses between steps unless a step
-;;; asks for one (river holds input while a manage sequence is due).
+;;; wtype run: one virtual keyboard, so one keyboard group, and no pauses
+;;; between steps unless a step asks for one (river holds input while a manage
+;;; sequence is due).
 
 (defparameter *wtype-modifier-names*
   '(("Super" . "logo") ("Ctrl" . "ctrl") ("Alt" . "alt") ("Shift" . "shift"))

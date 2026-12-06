@@ -135,18 +135,23 @@
       (is (null (err-of (ask-table "{\"cmd\":\"fine\"}" table)))))))
 
 (test held-wm-replies-no-answer-and-the-command-never-runs
+  "The reply comes when the call timeout runs out: a short one gives it soon."
   (with-session ()
     (let* ((ran nil)
            (table (table-of (command-entry 'late (lambda () (setf ran t)))))
-           (reply nil))
+           (reply nil)
+           (started (get-internal-real-time)))
       (with-held-wm
         (setf reply (sb-thread:join-thread
                      (sb-thread:make-thread
                       (lambda ()
-                        (handler-case (ask-table "{\"cmd\":\"late\"}" table)
-                          (error (condition) condition))))
+                        (let ((*call-timeout* 0.3))
+                          (handler-case (ask-table "{\"cmd\":\"late\"}" table)
+                            (error (condition) condition)))))
                      :timeout 15 :default :hung)))
       (is (equal "no-answer" (and (hash-table-p reply) (err-of reply))))
+      (is (< (/ (- (get-internal-real-time) started) internal-time-units-per-second) 2)
+          "the reply waited past the call timeout")
       (in-wm nil)
       (in-wm nil)
       (is (null ran)))))
@@ -381,7 +386,7 @@ report."
                          (call-with-socket-client
                           (control-server-path server)
                           (lambda (stream)
-                            (loop repeat 15
+                            (loop repeat 5
                                   do (ignore-errors
                                        (write-char #\{ stream)
                                        (finish-output stream))
@@ -595,10 +600,10 @@ that removes it, and that the file at PATH still has IDENTITY."
         (is-false (sb-thread:thread-alive-p (control-server-thread server)))
         (is (null (path-identity (control-server-path server))))))))
 
-(test a-silent-client-past-two-seconds-of-deadline-still-lets-stop-settle
+(test a-silent-client-past-the-join-floor-still-lets-stop-settle
   ;; RV-059 F-3: the join follows the deadlines the server started with, so a
   ;; client that only costs its read deadline is not reported in flight.
-  (with-control-socket (server :read-deadline 2.5 :write-deadline 0.5)
+  (with-control-socket (server :read-deadline 0.5 :write-deadline 0.1 :join-floor 0.2)
     (with-socket-client (silent (control-server-path server))
       (declare (ignorable silent))
       (sleep 0.2)
@@ -620,8 +625,9 @@ that removes it, and that the file at PATH still has IDENTITY."
                                              (sb-thread:signal-semaphore started)
                                              (sb-thread:wait-on-semaphore release :timeout 15)))))
            (client nil))
-      ;; Deadlines of 1 s each keep stop's join at its 2 s floor.
-      (with-control-socket (server :table table :read-deadline 1 :write-deadline 1)
+      ;; Deadlines of 0.1 s each keep stop's join at its 0.5 s floor.
+      (with-control-socket (server :table table :read-deadline 0.1 :write-deadline 0.1
+                                   :join-floor 0.5)
         (unwind-protect
              (progn
                (setf client (client-thread server (request-line "blocking")))
@@ -633,9 +639,9 @@ that removes it, and that the file at PATH still has IDENTITY."
                                   (call-capturing-report
                                    (lambda () (stop-control-socket server)))))
                                :name "stopper")))
-                 ;; Stop's join waits 2 s for an unsettled thread; the file
+                 ;; Stop's join waits 0.5 s for an unsettled thread; the file
                  ;; must already be gone within it.
-                 (sleep 0.5)
+                 (sleep 0.2)
                  (is (null (path-identity (control-server-path server)))
                      "the file outlived admission")
                  (destructuring-bind (&optional settled report)
@@ -654,15 +660,16 @@ stop the server (unsettled), and keep holding for HOLD-SECONDS more. Return
 whether the command ran once the hold was released."
   (let ((ran nil))
     (with-session ()
-      ;; Deadlines of 1 s each keep stop's join at its 2 s floor, inside the
-      ;; WM thread's 5 s to start the call.
+      ;; Deadlines of 0.1 s each keep stop's join at its 0.2 s floor, inside
+      ;; the WM thread's 1 s to start the call.
       (with-control-socket (server :table (table-of (command-entry 'late
                                                                    (lambda () (setf ran t))))
-                                   :read-deadline 1 :write-deadline 1)
+                                   :read-deadline 0.1 :write-deadline 0.1
+                                   :join-floor 0.2 :call-timeout 1)
         (let ((client nil))
           (with-held-wm
             (setf client (client-thread server (request-line "late")))
-            (sleep 0.5)
+            (sleep 0.3)
             (multiple-value-bind (settled report)
                 (call-capturing-report (lambda () (stop-control-socket server)))
               (is (null settled))
@@ -676,10 +683,10 @@ whether the command ran once the hold was released."
     ran))
 
 (test a-pending-call-runs-when-the-wm-is-released-within-the-start-timeout
-  (is-true (stop-during-pending-call 0.5)))
+  (is-true (stop-during-pending-call 0.2)))
 
 (test a-pending-call-never-runs-when-the-wm-is-held-past-the-start-timeout
-  (is-false (stop-during-pending-call 5)))
+  (is-false (stop-during-pending-call 1)))
 
 ;;; The bounds the server keeps, the octets of a line, and stopping twice
 ;;; (RV-047 F-2, F-3, F-6, F-7)

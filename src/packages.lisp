@@ -292,7 +292,8 @@ mailbox and gate locks."))
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
    #:answer #:current-command-table
    ;; the control socket
-   #:*read-deadline* #:*write-deadline* #:*line-limit* #:*start-step-hook*
+   #:*read-deadline* #:*write-deadline* #:*line-limit* #:*call-timeout* #:*join-floor*
+   #:*start-step-hook*
    #:default-socket-path #:socket-path-problem #:directory-problem
    #:start-control-socket #:stop-control-socket
    #:control-server #:control-server-path #:control-server-device
