@@ -329,6 +329,7 @@ mailbox and gate locks."))
    ;; the switcher and passthrough
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
+   #:split-mode #:group-mode #:resize-mode #:shape-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; the toggles
    #:toggle-fullscreen #:toggle-maximized
@@ -380,6 +381,7 @@ mailbox and gate locks."))
    #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
+   #:split-mode #:group-mode #:resize-mode #:shape-mode
    ;; rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted

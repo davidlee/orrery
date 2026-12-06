@@ -147,6 +147,9 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
 (orrery:unbind "Super+y")
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
+;; A mode's keys: :keymap names one of split-mode, group-mode, resize-mode or
+;; shape-mode. Super may still be held from the prefix: bind both forms.
+(orrery:bind "x" 'orrery:mirror :keymap 'orrery:shape-mode)
 
 ;; A rule is a function named by a symbol:
 ;; (children params rect active) -> one placement per child, in order.
