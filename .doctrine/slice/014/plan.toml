@@ -33,11 +33,13 @@ exit_criteria = [
   { id = "EX-4", text = "t/direction.lisp also shows: the wrap applies to a container item as to a window; the wrapped item has weight 1 whatever its weight was; the no-round-trip row (share-h [a b], b up then b down, gives share-v [a b]); the *worked-moves* rows 'across the axis, no ancestor' and 'first in the order, the row has no place above' assert the wrapped trees in place of :unchanged; every other existing row stays as it is, including the rows that leave a one-container root. Also: overlay [a b c], b left, gives overlay [b a c] and a left is unchanged (overlay behaves as tabbed); a second press on the wrapped item, along the new root's axis at its end, returns the tree eq; after a wrap the old root, now the new root's child, keeps its container id unless normalise collapses it (DEC-087), and the new root has none until stamped." },
   { id = "EX-5", text = "t/commands.lisp move-with-no-room-leaves-the-tree-alone is rewritten: of its five presses, the three across a share-h root's axis now wrap and assert the wrapped tree; the two along the axis stay unchanged." },
   { id = "EX-6", text = "just test and just lint (zero warnings, POL-001) pass." },
+  { id = "EX-7", text = "t/tree.lisp *marks-survive-edits* gains a row named \"move: no place, wrapping the root\" for the no-place wrap (tree-move with no step and no climb): the moved item keeps its marks, wrap-root places it with fresh-child, and the old root, now a container, holds no marks (marks-only-on-windows-p). SL-013's rule: every rebuild of an existing child goes through child-with or fresh-child." },
 ]
 verification = [
   { id = "VT-1", expects = "wrap-root exists and reuses the side helpers", test_file = "src/model/direction.lisp", keywords = ["(defun wrap-root", "vacate", "side-rule", "side-ordered", "rule-axis", "axis-step"], waived = false },
   { id = "VT-2", expects = "wrap table, container item, weight and round-trip tests", test_file = "t/direction.lisp", keywords = ["*no-place-moves*", "tabbed"], waived = false },
   { id = "VT-3", expects = "the command-level no-room test", test_file = "t/commands.lisp", keywords = ["move-with-no-room"], waived = false },
+  { id = "VT-4", expects = "the marks-survive row for the no-place wrap", test_file = "t/tree.lisp", keywords = ["*marks-survive-edits*", "move: no place, wrapping the root"], waived = false },
   { id = "VA-1", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-6)." },
 ]
 specs        = []
@@ -60,12 +62,14 @@ exit_criteria = [
   { id = "EX-7", text = "t/properties.lisp: the generated (:promote item) edit becomes (:to-end item end) calling tree-to-end, the generator drawing both ends, in plain and stamped edit sequences; apply-edit maps :to-end to tree-to-end; holder-edit-p names :to-end in place of :promote." },
   { id = "EX-8", text = "t/commands.lisp swap-stops-at-the-end-of-the-container is rewritten, as swap-wraps-at-the-end-of-the-container, to show through the commands that a swap at the end wraps." },
   { id = "EX-9", text = "src/packages.lisp exports the new model functions the commands will call (tree-to-end, container-rotated, container-mirrored, container-equalised, tree-sibling) and no longer exports tree-promote; t/layers.lisp agrees. just test and just lint (zero warnings, POL-001; layer check) pass." },
+  { id = "EX-10", text = "t/tree.lisp *marks-survive-edits* gains rows, each a tree whose windows are all marked, applied to the root container, named: \"swap: wraps at the end\" (the wrapping swap), \"to-end: first\" and \"to-end: last\" (tree-to-end, both ends), \"rotate: next\" and \"rotate: previous\" (container-rotated, both directions), \"mirror\" (container-mirrored) and \"equalise\" (container-equalised, over unequal weights so the edit changes something). Every moved or reweighted child keeps its marks; no container child gains any. SL-013's rule: every rebuild of an existing child goes through child-with or fresh-child." },
 ]
 verification = [
   { id = "VT-1", expects = "the ordering edits exist in the model", test_file = "src/model/tree.lisp", keywords = ["(defun end-position", "(defun tree-to-end", "(defun container-rotated", "(defun container-mirrored", "(defun container-equalised", "(defun tree-sibling"], waived = false },
   { id = "VT-2", expects = "behaviour tests of the ordering edits", test_file = "t/tree.lisp", keywords = ["tree-to-end", "container-rotated", "container-mirrored", "container-equalised", "tree-sibling", "tree-swap"], waived = false },
   { id = "VT-3", expects = "the property generator's to-end edit", test_file = "t/properties.lisp", keywords = [":to-end", "tree-to-end", "holder-edit-p", "apply-edit"], waived = false },
   { id = "VT-4", expects = "the swap-wraps command test", test_file = "t/commands.lisp", keywords = ["swap-wraps-at-the-end-of-the-container"], waived = false },
+  { id = "VT-5", expects = "the marks-survive rows for the ordering edits", test_file = "t/tree.lisp", keywords = ["*marks-survive-edits*", "swap: wraps at the end", "to-end: first", "to-end: last", "rotate: next", "rotate: previous", "mirror", "equalise"], waived = false },
   { id = "VA-1", text = "Agent greps src/ and t/ for tree-promote and :promote edits and confirms none remain outside the promote command's name, and that each replacement passes an END (EX-2, EX-6, EX-7)." },
   { id = "VA-2", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-9)." },
 ]

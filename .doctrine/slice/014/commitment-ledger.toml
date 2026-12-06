@@ -2907,6 +2907,32 @@ needs = []
 verdict = "proportionate"
 note = ""
 
+[[commitment]]
+id = "C-224"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+(ADR-003); edits return a new tree, or the same tree by identity when nothing
+changes (ADR-004).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "a marks-survive row shows the no-place wrap keeps the moved item's marks"
+needs = []
+verdict = "proportionate"
+note = "a new tree must keep each moved child's marks; SL-013's rule: every rebuild of an existing child goes through child-with or fresh-child"
+
+[[commitment]]
+id = "C-225"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+(ADR-003); edits return a new tree, or the same tree by identity when nothing
+changes (ADR-004).'''
+satisfied_by = ["PHASE-02/EX-10"]
+how = "marks-survive rows show the wrapping swap, tree-to-end, rotate, mirror and equalise keep every child's marks"
+needs = []
+verdict = "proportionate"
+note = "a new tree must keep each moved child's marks; SL-013's rule: every rebuild of an existing child goes through child-with or fresh-child"
+
 [[proof]]
 criterion = "PHASE-01/VA-1"
 proves = ["PHASE-01/EX-6"]
@@ -3028,6 +3054,23 @@ commitment = "C-163"
 class = "realisation"
 change = "shape-mode is not added to *facade-exports* or exported: no shipped mode (resize-mode, split-mode, group-mode) is a facade export; the new commands are"
 basis = "user decision in the SL-014 /plan session, 2026-12-07: 'leave unexported'"
+phase = "plan"
+retires = false
+successor = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-10"]
+
+[[variance]]
+commitment = "C-65"
+class = "realisation"
+change = "already true after SL-013; fresh-child not edited; the criterion and its test stay"
+basis = "SL-013 landed fresh-child as (child-with child :weight 1), and child-with returns CHILD itself when nothing changes; verified by the SL-014 premise sweep, 2026-12-07"
 phase = "plan"
 retires = false
 successor = ""
