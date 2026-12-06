@@ -24,3 +24,8 @@ outcomes (author): it is not needed, or it becomes an explicit action
 
 A change here revises ADR-004 and SPEC-002, and every edit and test that
 relies on a normalised tree.
+
+Note 2026-12-07 (SL-014 close, C-195): add the one-child wrapper root. A move
+that enters a container can leave the root with a single container child;
+SL-014 keeps it (DEC-174 dropped the hoist, superseding DEC-167). Whether to
+compact it belongs here.

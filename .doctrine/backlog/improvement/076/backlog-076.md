@@ -46,3 +46,9 @@ Related: IDE-007 (selection extension across neighbours), IDE-008 (directional
 *focus* at the selection's level), IDE-011 (selection-steered insertion),
 IMP-048 (insertion hint as a selection kind), IMP-058 (selection survives tree
 edits by id).
+
+Note 2026-12-07 (SL-014 close, C-193): narrowed. SL-014 delivered the sibling
+half: move, swap, promote, demote, grow and shrink act on the outlined
+container (DEC-158, DEC-177). What remains is the directional swap of the
+selection with a container elsewhere, which needs a container-level neighbour
+in the published plan (`plan-neighbour` is window-addressed).

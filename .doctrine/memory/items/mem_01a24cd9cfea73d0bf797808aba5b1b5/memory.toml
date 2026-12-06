@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24cd9cfea73d0bf797808aba5b1b5"
+memory_key = "mem.pattern.doctrine.verify-design-plan-ledgers-before-close"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Verify a slice's design and plan ledgers at audit; an answered blocker still holds the close-gate"
+summary = "Answered is not resolved: design/plan RV findings stay answered until the raiser verifies; verify them at audit or the blocker refuses audit→reconcile"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "review"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "0940faed2086f00a298a2d1204e40b9a58930dce"
+ref_name = ""
+checkout_state_id = "14bc24904a8138dc791c371174b40ff207b21b2e3f5e250102bec641fac9aea3"
+base_commit = "8e78fe1ad45f5dddc11ad212ef8ee072c1da9522"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-068"
+

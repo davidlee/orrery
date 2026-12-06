@@ -6,12 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reconciled (REV-015 done; design/scope edits; selectors) · next `/close SL-014`
+fresh-as-of: 2026-12-07 · closed (RV-068 done, REV-015 done) · code 59b07544, audit fix 6b3e220e
 
 ### Produced
 - `design.md`, design run locked at revision 57 (RV-060 conducted). DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177.
 - `plan.toml` / `plan.md`: PHASE-01..PHASE-06. `commitment-ledger.toml`: C-01..C-223, 29 proofs, one variance (C-163: shape-mode not a facade export, user decision 2026-12-07).
 - RV-062 (plan, commitments) F-1..F-7 and RV-063 (plan, sequencing) F-1..F-8; RV-063 F-4 (split PHASE-02) tolerated. RV-060, RV-062, RV-063 verified and done at audit (RV-068 F-1).
+- Follow-ups minted at close: IMP-089 (arrow-block keymap helper), IMP-090 (focus commands during a pending switch). IMP-079 resolved; IMP-076 narrowed; IDE-010 noted; CHR-019 already covers the split/group perturb rows.
 - RV-068 (audit): F-2 fresh-child docstring, F-4 outline-drop test (closes PHASE-04's B′ control gap) fixed; F-3, F-5, F-6 to reconcile.
 
 ### Learned
@@ -23,11 +24,11 @@ fresh-as-of: 2026-12-07 · reconciled (REV-015 done; design/scope edits; selecto
 - The perturbation run cannot show a shipped key calls the right command (RV-060 F-24); PHASE-06/VA-1 and /audit do.
 - A ledger finding left `answered` is not resolved: an answered blocker still holds the close-gate. Verify design/plan ledgers once the phases discharge them (RV-068 F-1).
 - A negative control that cannot go red marks a missing test, not a weak control (RV-068 F-4).
+- mem.pattern.doctrine.verify-design-plan-ledgers-before-close — answered blockers hold the close-gate.
 - VT keywords already present in a test file make the gate vacuous; prescribe a new name (RV-063 F-3, F-5).
 
 ### Open
-- Reconciled: RV-068 § Reconciliation Outcome; REV-015 done.
-- /close: IMP-079 done; IMP-076 narrowed; chore for split-mode / group-mode perturbation rows; IDE-010 wrapper-root case; backlog items for an arrow-block keymap helper and for focus commands through the control socket during a pending switch (C-193..C-197). Optional idea: should swap-last act on a selected container (RV-068 F-3)?
+- Optional, not minted (user's call): should `swap-last` act on a selected container (RV-068 F-3)?
 
 ## Design triage (2026-12-06, exploring)
 
