@@ -21,9 +21,9 @@ Nothing for either mode exists in `src/` today. The river protocol
 
 ## Scope & Objectives
 
-- Per-window **mode marks** (maximised, fullscreen), kept separate from the
-  layout tree, so the window keeps its slot (ADR-004) and exiting restores its
-  tiled placement.
+- Per-occurrence **mode marks** (maximised, fullscreen) on the window's
+  `child` (S-4). The mark changes no structure, so the window keeps its slot
+  (ADR-004) and exiting restores its tiled placement.
 - **Marks are remembered, display follows focus** (user, 2026-12-06): while
   a marked window is focused, it is shown in its mode. When focus leaves, it
   is shown at its normal tiled size and the mark stays. When focus returns,
