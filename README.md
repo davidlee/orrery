@@ -75,9 +75,9 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    in the mode, without Super
 ;;                      m            mirror: the children in reverse order
 ;;                      e            equalise: every child's weight 1
-;;                      o            pick-orphan: choose a window in no
-;;                                   context in noctalia's picker and attach
-;;                                   it to this one
+;;                      o            pick-orphan: leave the mode, choose a
+;;                                   window in no context in noctalia's
+;;                                   picker and attach it to this one
 ;;                    and with Super, as at root
 ;;                      i / Shift+i  select-parent / select-child
 ;;                      . / ,        focus-next-sibling / focus-previous-sibling
