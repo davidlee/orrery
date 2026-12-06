@@ -3,11 +3,11 @@ version = 1
 
 id = 17
 slug = "tiled-resize-is-by-keys-in-v1-pointer-drag-on-tiled-windows-is-deferred"
-title = "Tiled resize is by keys in v1; pointer drag on tiled windows is deferred"
+title = "Tiled resize is by keys and by pointer drag"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-04"
+updated = "2026-12-06"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

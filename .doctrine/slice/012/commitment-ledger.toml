@@ -2982,7 +2982,7 @@ successor = ""
 commitment = "C-166"
 class = "realisation"
 change = "leave-mode (src/wm/mode.lisp) with :commit calls forget-sent-focus after commit-switch whether or not a switch was pending, as the design table names 'switcher commit (leave-mode :commit)'. So any on-release mode that commits on modifier release (enter-mode, modifiers-changed) resends focus, not only the window switcher."
-basis = "PHASE-03 execution (commit fe0a3677); recorded per /execute, no design intent changed"
+basis = "PHASE-03 execution (commit 632b9672; fe0a3677 was squashed into it); recorded per /execute, no design intent changed"
 phase = "PHASE-03"
 retires = false
 successor = ""
@@ -3053,7 +3053,7 @@ successor = ""
 [[variance]]
 commitment = "C-17"
 class = "realisation"
-change = "drag-resize is a defcommand of no arguments (src/commands/commands.lisp), so the control socket can call it; *press* is NIL there, start guard 1 fails and the call does nothing, silently. Returning a typed refusal (SL-011's refuse) instead is left open for audit; the guard is unchanged (user ruling, 2026-12-06)."
+change = "drag-resize is a defcommand of no arguments (src/commands/commands.lisp), so the control socket can call it; *press* is NIL there, start guard 1 fails and the call does nothing, silently. Returning a typed refusal (SL-011's refuse) instead is left open for audit; the guard is unchanged (user ruling, 2026-12-06). Resolved at audit (RV-064 F-1): start-drag now refuses the call."
 basis = "PHASE-06 execution (commit 370221c1); recorded per /execute, no design intent changed"
 phase = "PHASE-06"
 retires = false
@@ -3089,7 +3089,7 @@ successor = ""
 [[variance]]
 commitment = "C-98"
 class = "realisation"
-change = "drag-swap is a defcommand of no arguments (src/commands/commands.lisp), so the control socket can call it; *press* is NIL there, start guard 1 fails and the call does nothing, silently. Returning a typed refusal (SL-011's refuse) instead is left open for audit; the guard is unchanged (user ruling, 2026-12-06)."
+change = "drag-swap is a defcommand of no arguments (src/commands/commands.lisp), so the control socket can call it; *press* is NIL there, start guard 1 fails and the call does nothing, silently. Returning a typed refusal (SL-011's refuse) instead is left open for audit; the guard is unchanged (user ruling, 2026-12-06). Resolved at audit (RV-064 F-1): start-drag now refuses the call."
 basis = "PHASE-07 execution (commit c6ebf11b); recorded per /execute, no design intent changed"
 phase = "PHASE-07"
 retires = false

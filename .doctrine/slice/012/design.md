@@ -136,8 +136,8 @@ repeated here.
 | POL-002 Perturbation run at slice end | The `keymap-root` row covers the new button bindings; `*cursor-theme*` gets a new row. |
 | STD-001, STD-002, STD-003 Tests | Tests bind the buttons they press and set the style they measure; they assert behaviour; new helpers (a virtual pointer, drag fixtures) live in `t/fixtures/`. |
 
-This design refines some of its own decisions. These refinements are
-recorded at reconcile: DEC-120 becomes one drag at a time in the WM; DEC-127
+This design refines some of its own decisions. These refinements were
+recorded at reconcile (RV-064 F-7): DEC-120 becomes one drag at a time in the WM; DEC-127
 and DEC-133 add the focus history to the inputs a drag and a plan compare;
 DEC-122's outline width is a placeholder of its own; and DEC-124's swap is
 three `replant`s through a placeholder, not two, and is `tree-swap-items` over
@@ -209,7 +209,7 @@ and the inputs it checks against are the same by construction (DEC-133).
 stateDiagram-v2
   [*] --> Idle
   Idle --> Running: drag-resize / drag-swap, all guards pass<br/>→ send op_start_pointer
-  Idle --> Idle: a guard fails → nothing
+  Idle --> Idle: a guard fails → nothing (guard 1: refused)
   Idle --> Ending: op_delta with no drag<br/>(river still holds an earlier grab)
   Running --> Running: op_delta, drag live<br/>resize: write the tree · swap: move the outlines
   Running --> Ending: op_release, drag live<br/>swap: drop edit · → send op_end
@@ -227,7 +227,11 @@ start a drag only when every guard holds; otherwise they do nothing:
    `*seat*`, for the command's dynamic extent; outside a binding it is NIL.
    The commands require `(button-p *press*)`. A key binding binds a key, and
    the control socket and REPL see NIL, so none of them can start a drag and
-   every grab has a release.
+   every grab has a release. A call that fails this guard is refused
+   (`refuse`: "orrery: a ‹kind› drag starts only from a button binding."):
+   over the control socket the reply is `:refused`; from a key binding the
+   refusal shows as a warning, as `exit-session` does (SL-011). This resolves
+   C-17 and C-98 (RV-064 F-1).
 2. The WM is not locked (DEC-130).
 3. The seat's drag slot is NIL: no drag is running or ending, and river has
    reported no operation for the seat in this manage sequence (see Ending).
@@ -235,8 +239,9 @@ start a drag only when every guard holds; otherwise they do nothing:
    WM. Two seats' drags in one cell would invalidate each other at the first
    edit, and their outlines in one colour pair could not say which marker is
    whose.
-4. The rendered plan is current and the seat has a position (§ The pointer
-   target): `plan-current-p` holds and the current cell is the rendered cell.
+4. The rendered plan is current, shows no zoom, and the seat has a position
+   (§ The pointer target): `plan-current-p` holds, `plan-zoom` is NIL and the
+   current cell is the rendered cell.
 5. A visible tile of that plan contains the position. Its window is the
    grabbed window.
 
@@ -410,8 +415,8 @@ A key and a button are distinct structure types, so `equalp` never matches one
 to the other (DEC-003 refined: a binding's identity is a key or a button).
 Wheel names can join the table later (IMP-064).
 
-One function replaces the two places that rebuild a key with extra modifiers,
-so code that does this never assumes a key:
+One function replaces the one place that rebuilds a key with extra modifiers
+(`keymap-with-cancel-keys`), so code that does this never assumes a key:
 
 ```lisp
 (defgeneric designator-with-modifiers (designator bits)
@@ -599,6 +604,14 @@ The second refuses a tree, area, focus history or style that changed since
 the plan, such as a focus change queued in the mailbox ahead of the press. When
 either fails the grab does nothing: the user sees one layout and orrery would
 act on another.
+
+**No drag under a zoom** (QUE-009, RV-064 F-11). A stored plan that shows a
+zoom (`plan-zoom`, SL-013) starts no drag: its only visible tile is the zoomed
+window, so a swap has no target and a resize would read extents from rects the
+user cannot see. A zoom that begins mid-drag is left to Liveness: a zoom mark
+replaces the tree, so the drag ends; a client-requested zoom changes the plan's
+tiles, so a swap ends; a resize keeps editing the tree it started from. This
+mid-drag behaviour is inferred from `drag-live-in-p`, not tested.
 
 ### The hit test
 
@@ -956,10 +969,13 @@ holds state, adapters only post, L5 commands are thin.
 | `src/model/plan.lisp` | L1 | `plan-tiles` (window → rect and visibility, for the swap premise); `plan` gains `area` and `history`, `container-entry` gains `content`; `evaluate` sets them; `plan-current-p`; `hit-tile` |
 | `src/model/drag.lisp` (new) | L1 | `drag`, `drag-edge`, `drag-live-p`, `drag-moved`, `drag-wrote`, `resize-edges`, `resize-tree` |
 | `src/model/tree.lisp` | L1 | `tree-swap-items` |
+| `src/model/geometry.lisp` | L1 | `rect-holds-point-p` (for `hit-tile`) |
+| `src/model/side.lisp` | L1 | `opposite-side` (for `resize-edges`) |
 | `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drag` |
 | `src/wm/seat.lisp` | L2 | seat slots `pointer-position`, `drag`, `sent-cursor-theme`; `take-focus`, `click-focus` |
 | `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first, runs `settle-drags` right after `arrange`, and `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
 | `src/wm/drag.lisp` (new) | L2 | `start-drag`, `drag-step`, `drag-finish`, `settle-drags`, `end-drag` (sends `op_end`, slot `:ending`) |
+| `src/wm/cell.lisp` | L2 | `*cursor-theme*` |
 | `src/wm/bindings.lisp` | L2 | `*press*`; `run-target` binds it; object creation and destruction dispatch on key or button |
 | `src/wm/mode.lisp` | L2 | a committing `leave-mode` forgets the sent focus |
 | `src/river/river.lisp` | adapter | `pointer_position`, `op_delta`, `op_release`, `window_interaction`, `session_locked`, `session_unlocked`, `river_pointer_binding_v1.pressed`; shared `post-press` |

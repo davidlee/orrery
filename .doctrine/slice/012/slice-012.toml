@@ -95,15 +95,23 @@ selector = "scripts/perturb-defaults.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/**"
-intent = "design-target"
-
-[[selector]]
 selector = "flake.nix"
 intent = "design-target"
 
 [[selector]]
 selector = "src/model/keymap.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/geometry.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/side.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
 intent = "design-target"
 
 [[relation]]

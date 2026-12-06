@@ -59,7 +59,6 @@ Later (not required for v1; candidates for revision of this spec):
 - Stacked containers: one window shown, with a title bar per window in a
   list. Needs WM-drawn title bars (§8 OQ-9).
 - Pinned windows: a window shown in every context. See §8 OQ-10.
-- Pointer resize of tiled windows (DEC-017 defers it; v1 resizes by key).
 - Empty containers that persist without a window.
 
 Out of scope:
@@ -184,6 +183,14 @@ to windows that belong only to the closed context is an open question (§8).
 **Scratchpad toggle.** If the named scratchpad's window is visible, it hides;
 if hidden, it shows over the current context; if absent, its command is
 spawned and the window is shown when it appears.
+
+**Pointer.** A click focuses the window under the pointer. Super plus
+right-drag moves the grabbed window's nearest edges, and the layout follows the
+pointer live. Super plus left-drag swaps the grabbed window with the window it
+is dropped on; while dragging, outlines mark both. Each pointer action has a
+key: grow and shrink keys resize, and `swap-last` swaps the focused window
+with the previous one. orrery sets the cursor theme for itself and the
+programs it starts. No drag starts while a zoom is shown.
 
 **Floating and pointer.** Toggling float lifts a window above the tiled
 layer at its last floating geometry. Modifier plus drag moves it; modifier

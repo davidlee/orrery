@@ -3,3 +3,9 @@
 <!-- Knowledge record body — context, detail, links. The structured, queried
      fields live in the sister `record-NNN.toml`; this prose is free-form and is
      never structurally parsed (the storage rule). -->
+
+
+
+## Amended (SL-012 reconcile, 2026-12-07; RV-064 F-7)
+
+The focus history is among the inputs drag-live-p compares, beside area and style (design.md § Lifecycle, Liveness): it picks each container's active child, so it can decide which tab is visible and, for a configured rule, rects. Source: SL-012 locked design; user assent at reconcile, 2026-12-07.

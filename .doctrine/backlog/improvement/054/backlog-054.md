@@ -48,3 +48,9 @@ floating slice lands, whichever is first.
 - References DEC-017, REQ-016, CON-001, PRD-001 §6.
 - `after` IMP-051 — a drag's edge vocabulary should not be re-cut per rule.
 - Related to IMP-053 (floating drag is a different path: the box is the state).
+
+## Resolution (2026-12-07)
+
+Done by SL-012: T2 taken. Super+right-drag `drag-resize` moves edges through
+`tree-move-edge` (DEC-120, DEC-123); grab identity is `drag-live-p` (DEC-127,
+DEC-133). DEC-017 amended at SL-012 reconcile (RV-064 F-8).

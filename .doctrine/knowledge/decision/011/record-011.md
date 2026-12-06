@@ -19,3 +19,7 @@ Amended (SL-004, 2026-12-04; DEC-030): the default root keymap has 34 bindings (
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DEC-080): the default root keymap gains Super+i select-parent and Super+Shift+i select-child.
+
+
+
+Note 2026-12-07 (SL-012 reconcile, RV-064 F-9; user reply "agreed"): the default root keymap has 54 bindings (src/commands/commands.lisp at b7f8b24e). SL-012 added Super+MouseLeft drag-swap, Super+MouseRight drag-resize and Super+Shift+Tab swap-last (DEC-125, kept at VH-1). The other bindings added since DEC-080 came from other slices (e.g. SL-013: Super+f toggle-fullscreen, Super+m toggle-maximized); the keymap source is authoritative for the full list.

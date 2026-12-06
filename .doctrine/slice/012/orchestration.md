@@ -3,7 +3,7 @@
 The seat (`/super-orchestrator`) owns this file and updates it during the run.
 It is a starting point, not a contract. Authority stays in `design.md`
 (locked, run rev 60), `plan.toml` (9 phases) and `commitment-ledger.toml`
-(273 rows; one plan-stage variance, C-99 `*cursor-theme*` in
+(204 commitments; 26 variances by audit, one of them plan-stage: C-99 `*cursor-theme*` in
 `src/wm/cell.lisp`). Precedent: SL-011's run (`.doctrine/slice/011/orchestration.md`,
 its notes § Implementation run and § Autonomy log), which this sketch reuses.
 

@@ -100,3 +100,49 @@ tests that bear on the fixes are in t/drag-session.lisp and t/commands.lisp
   reconcile head.
 - F-10: PRD-001: remove the out-of-scope line on pointer resize of tiled
   windows. Add pointer input to §6 Behaviour. FR-016 is unchanged.
+
+## Reconciliation Outcome
+
+User assent to every drafted write: "agreed" (2026-12-07).
+
+### Direct edits applied
+- F-2: selector registry, design-target `src/model/geometry.lisp`,
+  `src/model/side.lisp`, `src/wm/cell.lisp` added; redundant `t/fixtures/**`
+  removed. design.md § Code impact gains the three rows. Conformance: 0
+  undelivered; 7 undeclared doctrine-only paths from PHASE-01's range (F-3,
+  tolerated).
+- F-1: design.md § Lifecycle. The diagram and guard 1 record the refusal.
+  Ledger variances C-17 and C-98 note that the refusal resolves them.
+- F-11: design.md guard 4 (`plan-zoom` is NIL); § The pointer target gains
+  "No drag under a zoom" with the inferred, untested mid-drag behaviour.
+- F-6: design.md:413 now says one place (`keymap-with-cancel-keys`); the
+  § Governance paragraph says "were recorded at reconcile"; ledger C-166
+  basis → 632b9672; orchestration.md row count → 204 commitments, 26
+  variances.
+- F-12: RV-058 concluded as raiser. It existed only uncommitted in the main
+  working copy; no worktree held a copy.
+- Outside the brief, with user assent: the `drag-start-site` docstring
+  (src/wm/drag.lisp) no longer calls QUE-009 undecided.
+
+### Knowledge records (`knowledge edit`, per the SL-003 precedent)
+- F-7: DEC-120 (one drag at a time in the WM; stored plan), DEC-127 and
+  DEC-133 (focus history compared), DEC-122 (outline width a placeholder),
+  DEC-124 (title and choice → `tree-swap-items`, three replants; Opus N2
+  added to the alternatives as declined). Each record carries an amendment note.
+- F-8: DEC-017 retitled "Tiled resize is by keys and by pointer drag", body
+  rewritten, with the old title kept in an amendment note. IMP-054 is resolved
+  (done).
+- F-9: DEC-011 note: 54 root bindings at b7f8b24e, SL-012's three named.
+
+### REVs completed
+- REV-013 (`reconcile-sl-012`): done. PRD-001 §2 drops the tiled
+  pointer-resize out-of-scope line; §6 gains a **Pointer** paragraph. FR-016
+  unchanged (F-10). Rationale in revision-013.md.
+
+### Withdrawn / tolerated
+- F-4 (verify-vt keyword misses) and F-3's PHASE-01 range: tolerated, with
+  the rationale given in the findings.
+- F-5: fixed during the audit; nothing to write.
+
+### Carried open
+- RSK-012 (quick-click stuck grab): accepted for this slice; stays open.
