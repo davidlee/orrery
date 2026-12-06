@@ -49,7 +49,10 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    before each edit. The grab requires the rendered plan to be current: a plan
    records its tree, style and area (`plan-current-p`), and the drag takes its
    start style and area from it (DEC-133). A grab active when the session
-   locks lasts until unlock, a river limitation (DEC-134, ISS-012).
+   locks lasts until unlock, a river limitation (DEC-134, ISS-012). An ended
+   drag leaves its slot `:ending` until the next manage sequence, and an
+   `op_delta` for a seat with no drag also sets it: no start is sent while
+   river may still hold a grab, so a start never replaces a pending `op_end`.
 4. **Drag resize (DEC-123).** The start point's cell in a grid of the
    window's thirds picks the edges: a corner picks two, a side one, the centre
    the nearest. A picked edge no container has falls back to the opposite edge.
@@ -61,7 +64,7 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    unchanged (DEC-024). During the drag, outlines in two hardcoded colours
    mark the grabbed window and the drop target. One plan hit test serves the
    marker and the drop: a visible tile of the stored plan as rendered
-   (DEC-128; plan order breaks ties). Dropping on no window, a gap, the grabbed window or
+   (DEC-128; the focused window, then plan order, breaks ties). Dropping on no window, a gap, the grabbed window or
    another cell does nothing. The key twin `swap-last` swaps the focused
    window with the seat's previous window (IMP-028).
 6. **Cursor theme.** Send `river_seat_v1.set_xcursor_theme` per seat from a
@@ -93,16 +96,22 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
 
 ## Affected surface
 
-- `src/river/river.lisp`: adapters for the seat's pointer events and for
-  `river_pointer_binding_v1`.
-- `src/wm/bindings.lisp`, `src/wm/seat.lisp`: binding reconciliation across
-  both binding kinds; seat drag state.
-- `src/model/keys.lisp`, `src/model/keymap.lisp`: button keys.
-- `src/model/resize.lisp`, `src/model/tree.lisp`: the drag → edge-move
-  mapping, swap across containers.
-- `src/commands/commands.lisp`, `src/session/keymaps.lisp`: swap command and
-  default bindings.
-- `t/`: model tests (pure), headless tests for the protocol path.
+- `src/river/river.lisp`: adapters for the seat's pointer events, the session
+  lock events and `river_pointer_binding_v1`.
+- `src/wm/bindings.lisp`, `src/wm/seat.lisp`, `src/wm/mode.lisp`: binding
+  reconciliation across both binding kinds, `*press*`, seat drag state,
+  `take-focus` and click focus.
+- `src/wm/wm.lisp`, `src/wm/drag.lisp` (new): the lock flag, the rendered
+  cell, the drag session's manage steps, the cursor-theme step.
+- `src/model/keys.lisp`: button designators.
+- `src/model/plan.lisp`, `src/model/drag.lisp` (new), `src/model/tree.lisp`,
+  `src/model/chrome.lisp`: plan area and currency, the hit test, the drag value
+  and its edits, swap across containers, the swap outlines.
+- `src/commands/commands.lisp`, `src/session/session.lisp`: drag and swap
+  commands, default bindings, the cursor theme and `spawn`'s environment.
+- `scripts/perturb-defaults.lisp`: the `cursor-theme` row.
+- `t/`: model tests (pure), headless tests for the protocol path, a
+  virtual-pointer fixture.
 
 ## Risks, assumptions, open questions
 
