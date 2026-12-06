@@ -42,6 +42,15 @@ Nothing for either mode exists in `src/` today. The river protocol
 - Off-screen/clipped placement states (IMP-052). This slice only needs the
   existing visible/hidden state, so the link is soft (user, 2026-12-06).
 
+## Settled during scoping
+
+- **S-1 — what "focused" means** (user, 2026-12-06): a marked window shows in
+  its mode while it is its **cell's active window** (the most recently focused
+  window in that cell's history), not only while it holds seat focus. A
+  fullscreen window on output B stays fullscreen while the user works on
+  output A. It reverts only when focus moves to another window in the same
+  cell. The plan decides this purely from the cell's history.
+
 ## Open questions (for design)
 
 - **OQ-1 — focus out of a mode.** Hidden siblings have no plan neighbours, so
