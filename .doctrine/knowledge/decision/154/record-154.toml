@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 154
+slug = "maximised-and-fullscreen-are-zooms-the-code-names-say-zoom-not-mode"
+title = "Maximised and fullscreen are zooms: the code names say zoom, not mode"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-145 and DEC-147 named show-mode, shown-mode, plan-mode, requested-mode, informed-mode and mode-operations. In this code 'mode' already means a keymap mode (enter-mode, leave-mode, src/model/mode.lisp, src/wm/mode.lisp)."
+choice = "A zoom is one of :maximized or :fullscreen: a way of showing one window larger than its tile without moving it. Code names: the type zoom; show-zoom, shown-zoom, requested-zoom, plan-zoom, plan-zoom-of, informed-zoom, zoom-operations, zoom-inputs. The user's per-occurrence state stays a mark, and the commands stay toggle-fullscreen and toggle-maximized. This amends the names in DEC-145 and DEC-147; their meaning is unchanged."
+alternatives = ["keep mode (two senses of one word in one code base)", "cover (informed-cover and requested-cover read badly; the word is already in chrome and neighbour docstrings)", "extent (already a container's size along an axis in the resize code)", "window-mode (long, and the collision stays for a reader)"]
+rationale = "Zoom names the effect on one window, has the tmux precedent of a pane that fills its window and keeps its slot, and is unused as an identifier in src/."
+consequences = ["IDE-016 (an overview 'zoomed out') needs another word if it is built"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

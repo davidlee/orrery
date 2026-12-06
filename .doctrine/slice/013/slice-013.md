@@ -113,7 +113,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 | DEC-142 | request and mark combine by latest act; marks are unset, a mode or off |
 | DEC-143 | typed mark slot; one copying constructor (IMP-069's prerequisite) |
 | DEC-144 | a mark stays with its occurrence through moves and move-to-context |
-| DEC-145, DEC-147 | rule plan → `show-mode` → shown plan (`plan-mode`); client state sent on transitions |
+| DEC-145, DEC-147 | rule plan → `show-zoom` → shown plan (`plan-zoom`); client state sent on transitions |
 | DEC-146 | OQ-4: river covers a top-layer bar; container chrome hidden; fullscreen rings dropped |
 | DEC-148 | `toggle-fullscreen` (Super+f), `toggle-maximized` (Super+m); code follows protocol spelling |
 | DEC-149 | governance follow-through at reconcile |
@@ -121,6 +121,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 | DEC-151 | one informed mode; a transition leaves the old mode, then enters the new |
 | DEC-152 | a window in no shown plan keeps its informed mode |
 | DEC-153 | move-to-context onto an existing occurrence keeps the destination's mark |
+| DEC-154 | code names say zoom, not mode: `show-zoom`, `plan-zoom`, `informed-zoom` |
 
 ## Affected surface
 

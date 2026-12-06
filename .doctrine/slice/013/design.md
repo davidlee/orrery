@@ -2,7 +2,7 @@
 ## Overview
 
 A user can make a window *maximised* or *fullscreen*, and a client can ask for
-fullscreen. Both are **modes**: ways of showing one window larger than its
+fullscreen. Both are **zooms**: ways of showing one window larger than its
 tile, without moving it in the layout tree.
 
 - **Maximised**: the window fills its cell's layout area. The bar, the outer
@@ -10,21 +10,21 @@ tile, without moving it in the layout tree.
 - **Fullscreen**: the window fills the whole output. River draws it alone,
   above a top-layer bar, with no border.
 
-Nothing for either mode exists in `src/` today. This slice implements the
+Nothing for either zoom exists in `src/` today. This slice implements the
 tiled half of REQ-015 (a fullscreen request is honoured; exit restores the
 placement). The floating half waits for IMP-053.
 
 The governing ideas:
 
-- A mode is **remembered and shown while active**. A window shows its mode
+- A zoom is **remembered and shown while active**. A window shows its zoom
   while it is its cell's *active window*: the window the cell's focus history
   points at. When another window of the cell becomes active, the first window
-  returns to its tile and keeps its mode for later (DEC-135).
-- The layout tree keeps its structure. A mode changes no slot, order or
-  weight, so leaving a mode restores the tiled placement with no extra state
+  returns to its tile and keeps its zoom for later (DEC-135).
+- The layout tree keeps its structure. A zoom changes no slot, order or
+  weight, so leaving a zoom restores the tiled placement with no extra state
   (ADR-004).
-- Rules know nothing of modes. `evaluate` yields the **rule plan** as today.
-  One new pure step, `show-mode`, turns it into the **shown plan** (DEC-136,
+- Rules know nothing of zooms. `evaluate` yields the **rule plan** as today.
+  One new pure step, `show-zoom`, turns it into the **shown plan** (DEC-136,
   DEC-145).
 - The client is told the truth about what is on screen, and only when it
   changes (DEC-147, DEC-151, DEC-152).
@@ -36,19 +36,19 @@ flowchart LR
   Tree["cell tree<br/>(children carry marks)"] --> Evaluate["evaluate"]
   History["focus history"] --> Evaluate
   Evaluate --> RulePlan["rule plan"]
-  RulePlan --> ShowMode["show-mode"]
+  RulePlan --> ShowMode["show-zoom"]
   Requests["window requests"] --> ShowMode
   OutputRect["output rect"] --> ShowMode
   ShowMode --> ShownPlan["shown plan<br/>(stored on the cell)"]
   RulePlan -->|"fresh-plan"| Commands["commands:<br/>directional focus, move, resize"]
   ShownPlan --> Render["render"]
   ShownPlan --> Chrome["chrome"]
-  ShownPlan --> ModeOps["mode-operations<br/>(client state)"]
+  ShownPlan --> ModeOps["zoom-operations<br/>(client state)"]
 ```
 
-Commands navigate the rule plan, so a window showing a mode still has
+Commands navigate the rule plan, so a window showing a zoom still has
 neighbours (DEC-137). Everything that puts pixels on screen or talks to the
-client reads the shown plan. When no mode is shown, `show-mode` returns the
+client reads the shown plan. When no zoom is shown, `show-zoom` returns the
 rule plan itself, so the common case costs one lookup.
 
 In scope: the mark and its survival through tree edits (`src/model/`), the
@@ -60,7 +60,7 @@ hint (the window stays on its output); a bar on the overlay layer, which
 shows over fullscreen (IDE-019); arbitrary child metadata (IMP-069).
 
 <!-- doctrine:section sec-02 -->
-## State: marks, requests and the shown mode
+## State: marks, requests and the shown zoom
 
 Three pieces of state, each with one owner (DEC-141, DEC-100).
 
@@ -68,34 +68,34 @@ Three pieces of state, each with one owner (DEC-141, DEC-100).
 |---|---|---|---|
 | **mark**: what the user asked for this occurrence | the `child` in the cell's tree | `nil` (unset), `:maximized`, `:fullscreen`, `:off` | the toggle commands; cleared by an honoured client request |
 | **request**: what the client asked for | the window struct, two flags: `fullscreen-requested-p`, `maximize-requested-p` | booleans | the four client events |
-| **informed mode**: what orrery last told the client | the window struct, `informed-mode` | `nil`, `:maximized`, `:fullscreen` | the manage sequence, after it sends a transition |
+| **informed zoom**: what orrery last told the client | the window struct, `informed-zoom` | `nil`, `:maximized`, `:fullscreen` | the manage sequence, after it sends a transition |
 
 An *occurrence* is one window in one cell (ADR-005). A window attached to two
 contexts has two children and so two marks, but one request and one informed
-mode. Code spells the values as the protocol does (`:maximized`); prose stays
+zoom. Code spells the values as the protocol does (`:maximized`); prose stays
 British (DEC-148).
 
-### From state to the shown mode
+### From state to the shown zoom
 
 Two pure functions in `src/model/` decide what an occurrence shows.
 
 ```lisp
-(deftype mode () '(member :maximized :fullscreen))
+(deftype zoom () '(member :maximized :fullscreen))
 
-(defun requested-mode (fullscreen-p maximize-p)
-  "The mode a client's two request flags ask for: fullscreen over maximised."
+(defun requested-zoom (fullscreen-p maximize-p)
+  "The zoom a client's two request flags ask for: fullscreen over maximised."
   (cond (fullscreen-p :fullscreen) (maximize-p :maximized)))
 
-(defun shown-mode (mark requested)
-  "The mode an active occurrence shows: its MARK when set (:off shows none),
+(defun shown-zoom (mark requested)
+  "The zoom an active occurrence shows: its MARK when set (:off shows none),
 else REQUESTED."
   (case mark ((nil) requested) (:off nil) (t mark)))
 ```
 
-`shown-mode` is DEC-142's "latest act wins", read together with the two
+`shown-zoom` is DEC-142's "latest act wins", read together with the two
 writers:
 
-- A user command sets the focused occurrence's mark to a mode or to `:off`.
+- A user command sets the focused occurrence's mark to a zoom or to `:off`.
   The mark then overrides the request.
 - An honoured client request sets or clears its flag and sets the mark of
   **every** occurrence of the window to `nil`. The request then governs
@@ -104,8 +104,8 @@ writers:
 `:off` exists so that a user can refuse a client's fullscreen in one context:
 with the mark merely unset, the request would show again at once (DEC-148).
 
-A mode is shown only while the window is its cell's active window (DEC-135).
-That condition is applied in `show-mode`, not here.
+A zoom is shown only while the window is its cell's active window (DEC-135).
+That condition is applied in `show-zoom`, not here.
 
 ### Which client requests are honoured
 
@@ -122,39 +122,39 @@ returns to maximised.
 
 ### Consequences worth stating
 
-- **A new window ends the shown mode.** It takes focus, so it becomes the
+- **A new window ends the shown zoom.** It takes focus, so it becomes the
   cell's active window, and the marked window returns to its tile. Focusing
-  the marked window again shows the mode again. This follows from DEC-135 and
+  the marked window again shows the zoom again. This follows from DEC-135 and
   is the same rule as any other focus change.
 - **A client fullscreen request for a window that is not active is stored,
   not shown.** The client is told it is fullscreen when the window becomes
   active.
 - **Focus on a layer surface** (a launcher, the bar) does not change a cell's
-  history, so the shown mode stays.
+  history, so the shown zoom stays.
 
 <!-- doctrine:section sec-03 -->
 ## The shown plan
 
-### The plan gains a mode
+### The plan gains a zoom
 
 ```lisp
 (defstruct (plan (:copier nil))
   (windows '() :read-only t)
   (containers '() :read-only t)
   (style nil :read-only t)
-  (mode nil :read-only t))   ; (window . mode), or nil when no mode is shown
+  (zoom nil :read-only t))   ; (window . zoom), or nil when no zoom is shown
 ```
 
-A plan with a `mode` is a shown plan in which that window shows that mode. A
-rule plan always has `mode` nil.
+A plan with a `zoom` is a shown plan in which that window shows that zoom. A
+rule plan always has `zoom` nil.
 
-### `show-mode`
+### `show-zoom`
 
 ```lisp
-(defun show-mode (plan requested output-rect)
-  "PLAN, a rule plan, with the mode of its active window applied. REQUESTED
-maps a window to its requested mode. OUTPUT-RECT is the whole output. PLAN
-itself when its active window shows no mode, or it has no window.")
+(defun show-zoom (plan requested output-rect)
+  "PLAN, a rule plan, with the zoom of its active window applied. REQUESTED
+maps a window to its requested zoom. OUTPUT-RECT is the whole output. PLAN
+itself when its active window shows no zoom, or it has no window.")
 ```
 
 The steps:
@@ -166,17 +166,17 @@ The steps:
    serves both. The walk agrees with "the most recent window of the cell's
    history", because `active-child` picks the child that holds the most
    recent window at any depth.
-2. Resolve `(shown-mode (child-mark child) (funcall requested window))`.
+2. Resolve `(shown-zoom (child-mark child) (funcall requested window))`.
    When it is nil, return `plan`.
 3. Otherwise build a new plan:
-   - the active window's placement is visible, with the mode's rect;
+   - the active window's placement is visible, with the zoom's rect;
    - every other window placement keeps its rect and becomes hidden;
    - every container entry keeps its rect and reserve and becomes hidden;
-   - `mode` is `(window . mode)`.
+   - `zoom` is `(window . zoom)`.
 
-The mode's rect:
+The zoom's rect:
 
-| mode | rect |
+| zoom | rect |
 |---|---|
 | `:maximized` | `(leaf-placement root-rect t style)`, where `root-rect` is the root container entry's rect |
 | `:fullscreen` | `output-rect`, unchanged |
@@ -187,11 +187,11 @@ padding, with its gap share and its rings. No area argument is needed.
 `leaf-placement` is the same step every tiled window goes through (DEC-037),
 so the rounding rule is shared.
 
-`show-mode` only reads the active child (research R-3). It never changes
+`show-zoom` only reads the active child (research R-3). It never changes
 which window is active, so the plan cannot oscillate.
 
 This signature differs from DEC-145's sketch in two ways, both forced by the
-decisions that followed it. The mode is resolved inside, from the active
+decisions that followed it. The zoom is resolved inside, from the active
 child's mark and the `requested` lookup, because the caller would otherwise
 walk to the active child a second time. The usable area is read from the
 root entry.
@@ -201,7 +201,7 @@ root entry.
 Render hides each window whose placement is hidden and each live window the
 plan does not mention (DEC-094). Keeping the other windows as hidden entries
 means `arrange-operations` still proposes their tiled sizes, so they are the
-right size the moment the mode ends. Hidden container entries draw no tab bar
+right size the moment the zoom ends. Hidden container entries draw no tab bar
 and no selection outline (see § Chrome), and a maximised window therefore
 covers its container's tab bar (DEC-140).
 
@@ -212,14 +212,14 @@ flowchart TB
   Inputs["plan-inputs: area, history, style"] --> EvalCell["evaluate-cell (unchanged)"]
   EvalCell -->|"rule plan"| Fresh["fresh-plan: returned, not stored"]
   EvalCell -->|"rule plan"| Replan["replan"]
-  ModeInputs["mode-inputs: requested lookup, output rect"] --> Replan
-  Replan -->|"show-mode"| CellPlan["cell-plan: the shown plan"]
+  ModeInputs["zoom-inputs: requested lookup, output rect"] --> Replan
+  Replan -->|"show-zoom"| CellPlan["cell-plan: the shown plan"]
 ```
 
-- `replan` takes the two extra inputs and stores `(show-mode rule-plan
+- `replan` takes the two extra inputs and stores `(show-zoom rule-plan
   requested output-rect)`. It stays one of the two writers of the stored plan.
-- `mode-inputs` in `src/wm/wm.lisp` chooses them, as `plan-inputs` chooses
-  the others: a function from a window to `(requested-mode ...)` of its two
+- `zoom-inputs` in `src/wm/wm.lisp` chooses them, as `plan-inputs` chooses
+  the others: a function from a window to `(requested-zoom ...)` of its two
   flags, and the laid-out output's rect.
 - `fresh-plan` is unchanged and returns the rule plan. Commands use it.
 
@@ -243,18 +243,18 @@ and may only be sent in a manage sequence.
 ### The transition diff
 
 ```lisp
-(defun plan-desired-mode (plan window)
-  "The mode PLAN shows WINDOW in, or nil."
-  (let ((mode (plan-mode plan)))
-    (and mode (eq window (car mode)) (cdr mode))))
+(defun plan-zoom-of (plan window)
+  "The zoom PLAN shows WINDOW in, or nil."
+  (let ((zoom (plan-zoom plan)))
+    (and zoom (eq window (car zoom)) (cdr zoom))))
 
-(defun mode-operations (plan informed)
-  "The operations that bring each window of PLAN from the mode INFORMED maps
-it to, to the mode PLAN shows it in: none for a window already there.")
+(defun zoom-operations (plan informed)
+  "The operations that bring each window of PLAN from the zoom INFORMED maps
+it to, to the zoom PLAN shows it in: none for a window already there.")
 ```
 
-For a window whose informed mode differs from its desired mode, the
-operations are those that end the informed mode followed by those that start
+For a window whose informed zoom differs from its desired zoom, the
+operations are those that end the informed zoom followed by those that start
 the desired one (DEC-151):
 
 | | operations |
@@ -265,11 +265,11 @@ the desired one (DEC-151):
 | start `:fullscreen` | `(:inform-fullscreen window)` `(:fullscreen window)` |
 
 Four cases cover every pair of states; maximised to fullscreen is "end
-maximised, start fullscreen". A client is never told it is in two modes.
+maximised, start fullscreen". A client is never told it is in two zooms.
 
-`mode-operations` walks the windows **of the plan** only. A live window in no
+`zoom-operations` walks the windows **of the plan** only. A live window in no
 shown plan (all its contexts are hidden) gets no operation and keeps its
-informed mode (DEC-152). Two reasons:
+informed zoom (DEC-152). Two reasons:
 
 - Ending fullscreen needs a size and position in the same sequence, and a
   window outside the plan has no rect to take them from.
@@ -279,7 +279,7 @@ informed mode (DEC-152). Two reasons:
 River draws a window fullscreen only while it is fullscreen *and* not hidden
 (river `WindowManager.zig:561`), and render hides every window outside the
 plan, so a hidden fullscreen window is not on screen. If the window is next
-shown in a cell where it has no mode, that manage sequence ends the mode with
+shown in a cell where it has no zoom, that manage sequence ends the zoom with
 a rect from the plan.
 
 ### In the manage sequence
@@ -293,25 +293,25 @@ sequenceDiagram
   River->>WM: fullscreen_requested
   Note over WM: set the flag,<br/>clear the window's marks in every cell
   River->>WM: manage_start
-  Note over WM: arrange: replan (shown plan),<br/>arrange-operations, mode-operations
+  Note over WM: arrange: replan (shown plan),<br/>arrange-operations, zoom-operations
   WM->>River: propose_dimensions (every entry)
   WM->>River: inform_fullscreen, fullscreen(output)
-  Note over WM: informed-mode := :fullscreen
+  Note over WM: informed-zoom := :fullscreen
   River->>Client: configure (fullscreen, output size)
   River->>WM: render_start
   WM->>River: show, set_position, hide others
 ```
 
-`arrange` sends `arrange-operations` and then `mode-operations` of the plan
-it just stored, and then sets each plan window's `informed-mode` to
-`plan-desired-mode`. `send-operation` gains the six cases; `:fullscreen`
+`arrange` sends `arrange-operations` and then `zoom-operations` of the plan
+it just stored, and then sets each plan window's `informed-zoom` to
+`plan-zoom-of`. `send-operation` gains the six cases; `:fullscreen`
 names the laid-out output.
 
 Arrange and render need **no special case for a fullscreen window**. They go
 on proposing its plan rect (the output rect) and positioning it. River
 ignores both while the window is fullscreen: it takes the size and position
 from the output (river `Window.zig:831`, `:974`; the protocol says the
-requests "shall not affect" a fullscreen window). When the mode ends, the
+requests "shall not affect" a fullscreen window). When the zoom ends, the
 same sequence's proposal and the following render's position carry the tiled
 rect, which is what `exit_fullscreen` asks for. This drops the suppression
 DEC-147 described; the outcome on screen is the same.
@@ -321,7 +321,7 @@ DEC-147 described; the outcome on screen is the same.
 Each handler in `src/river/river.lisp` calls one function in `src/wm/`:
 
 ```lisp
-(defun client-requests (wm window mode on-p)
+(defun client-requests (wm window zoom on-p)
   "Record that WINDOW's client asked to enter (ON-P) or leave MODE, and clear
 the user's marks on every occurrence of WINDOW.")
 ```
@@ -335,17 +335,17 @@ with `manage_start` (protocol text of all four events), as it does for title
 and app id.
 
 No `set_capabilities` request is sent. River's default says the WM supports
-both modes, which this slice makes true.
+both zooms, which this slice makes true.
 
 ### Boundaries
 
 - A window that closes drops out of the plan and of `live-windows`; nothing is
   sent for it.
-- `informed-mode` records no output. With one laid-out output this is safe. A
+- `informed-zoom` records no output. With one laid-out output this is safe. A
   second output (IMP-004) must make the output part of what was informed, and
   handle river ending fullscreen when an output is removed.
 - A client that asks for fullscreen before it is adopted has its flag set by
-  the event; the first plan that holds it shows the mode.
+  the event; the first plan that holds it shows the zoom.
 
 <!-- doctrine:section sec-05 -->
 ## Marks through tree edits and context moves
@@ -361,7 +361,7 @@ slot and overrides the named ones (DEC-143).
 (defstruct (child (:constructor child (item &optional (weight 1) mark)))
   (item nil :read-only t)
   (weight 1 :read-only t)
-  (mark nil :type (or null mode (eql :off)) :read-only t))
+  (mark nil :type (or null zoom (eql :off)) :read-only t))
 
 (defun child-with (child &key (item (child-item child))
                               (weight (child-weight child))
@@ -407,7 +407,7 @@ new child. To carry the mark, the move reads the source child's mark first
 and sets it on the destination after the attach with `tree-set-mark`. Attach
 itself is unchanged.
 
-The window's request and informed mode are window state, so none of these
+The window's request and informed zoom are window state, so none of these
 edits touches them.
 
 <!-- doctrine:section sec-06 -->
@@ -421,7 +421,7 @@ edits touches them.
 ```
 
 Both act on the focused occurrence in the current cell (DEC-148). Each reads
-what the occurrence shows, `(shown-mode mark requested)`, and sets the mark:
+what the occurrence shows, `(shown-zoom mark requested)`, and sets the mark:
 
 | the occurrence shows | `toggle-fullscreen` sets | `toggle-maximized` sets |
 |---|---|---|
@@ -429,7 +429,7 @@ what the occurrence shows, `(shown-mode mark requested)`, and sets the mark:
 | maximised | `:fullscreen` | `:off` |
 | fullscreen | `:off` | `:maximized` |
 
-One helper takes the mode; the two commands are its two calls. With no
+One helper takes the zoom; the two commands are its two calls. With no
 focused window they do nothing. Both keys are free in the default keymap.
 Both commands are facade exports, and each default binding adds a row to
 `scripts/perturb-defaults.lisp` (STD-001). `*client-maximize*` adds a row
@@ -439,17 +439,17 @@ too.
 
 `focused-neighbour` already passes `fresh-plan`, the rule plan, to
 `plan-neighbour`, so directional focus needs no change (DEC-137). From a
-window showing a mode, focus moves to its neighbour in the tiled layout. That
-neighbour becomes the cell's active window, so the mode stops showing. Moving
+window showing a zoom, focus moves to its neighbour in the tiled layout. That
+neighbour becomes the cell's active window, so the zoom stops showing. Moving
 back shows it again.
 
-### Other commands while a mode is shown
+### Other commands while a zoom is shown
 
 Move, resize, split, group and `cycle-rule` edit the tree and read the rule
-plan, as now. Their effect is real but not visible until the mode stops
-showing. No command is disabled and none ends the mode: a special case here
+plan, as now. Their effect is real but not visible until the zoom stops
+showing. No command is disabled and none ends the zoom: a special case here
 would be new behaviour with no decision behind it. A directional move keeps
-the window focused, so its mode keeps showing (the mark is kept, § Marks).
+the window focused, so its zoom keeps showing (the mark is kept, § Marks).
 
 <!-- doctrine:section sec-07 -->
 ## Chrome
@@ -457,7 +457,7 @@ the window focused, so its mode keeps showing (the mark is kept, § Marks).
 Chrome is derived from the shown plan (`wm-desired-chrome` reads `cell-plan`),
 so most of it follows with no change.
 
-| chrome | under a shown mode | why |
+| chrome | under a shown zoom | why |
 |---|---|---|
 | tab bars | not drawn | `placed-bars` reads `visible-entries`; every container entry is hidden |
 | selection outline | not drawn | `selection-outline` finds its entry among `visible-entries` |
@@ -465,7 +465,7 @@ so most of it follows with no change.
 | rings of a maximised window | drawn at its border box | a maximised window keeps its border |
 | rings of the fullscreen window | not derived | DEC-146 |
 
-The one change: `ring-strips` skips the window that `plan-desired-mode` says
+The one change: `ring-strips` skips the window that `plan-zoom-of` says
 is fullscreen. This amends DEC-041/DEC-043 (rings for each window) for that
 window.
 
@@ -488,18 +488,18 @@ nothing else can (the requests river receives).
 
 | behaviour | key cases |
 |---|---|
-| `shown-mode` | unset mark shows the request; a mode mark overrides the request; `:off` shows nothing over a fullscreen request |
-| `requested-mode` | fullscreen over maximised; neither gives nil |
-| `show-mode`: no mode | returns the rule plan itself (`eq`) |
-| `show-mode`: maximised | the active window's rect equals the rect of a sole tiled window in the same area and style; every other window and every container entry is hidden and keeps its rect |
-| `show-mode`: fullscreen | the active window's rect is the output rect; `plan-mode` names it |
-| `show-mode`: not active | a marked window that is not the active window gives the rule plan |
-| `show-mode`: nested | the active window inside a tabbed container inside a split is found and covers the root |
+| `shown-zoom` | unset mark shows the request; a zoom mark overrides the request; `:off` shows nothing over a fullscreen request |
+| `requested-zoom` | fullscreen over maximised; neither gives nil |
+| `show-zoom`: no zoom | returns the rule plan itself (`eq`) |
+| `show-zoom`: maximised | the active window's rect equals the rect of a sole tiled window in the same area and style; every other window and every container entry is hidden and keeps its rect |
+| `show-zoom`: fullscreen | the active window's rect is the output rect; `plan-zoom` names it |
+| `show-zoom`: not active | a marked window that is not the active window gives the rule plan |
+| `show-zoom`: nested | the active window inside a tabbed container inside a split is found and covers the root |
 | marks survive edits | for each tree edit in a table (resize, move, regroup, split, collapse, rule change), every surviving window's mark is unchanged |
 | `tree-set-mark` | sets, clears, and returns the tree itself when nothing changes |
-| `mode-operations` | each of the six transitions between nil, maximised and fullscreen; no operation when informed equals desired; a window not in the plan gets none |
+| `zoom-operations` | each of the six transitions between nil, maximised and fullscreen; no operation when informed equals desired; a window not in the plan gets none |
 | chrome | no tab bar, no outline and no rings for the fullscreen window; a maximised window keeps its rings |
-| directional focus | from a window showing a mode, the neighbour is its rule-plan neighbour |
+| directional focus | from a window showing a zoom, the neighbour is its rule-plan neighbour |
 
 The "marks survive edits" table is the guard against research R-1: a new
 rebuild site that drops a slot fails it.
@@ -515,7 +515,7 @@ rebuild site that drops a slot fails it.
   equals the one before.
 - `move-to-context`: the mark travels to a new occurrence; an existing
   destination occurrence keeps its own.
-- Context switch: no mode operation for a window that leaves the shown plan.
+- Context switch: no zoom operation for a window that leaves the shown plan.
 
 ### Headless
 
@@ -529,7 +529,7 @@ river.
 
 Tests bind `*client-maximize*` and supply their own keymap; none reads the
 shipped default (STD-001, the project's standing rule). Marks are layout
-independent (DEC-136), so the `show-mode` tests use one layout plus the
+independent (DEC-136), so the `show-zoom` tests use one layout plus the
 nested case, not one per rule.
 
 ### Closure evidence
@@ -546,10 +546,10 @@ new rows (POL-002).
 |---|---|
 | `src/model/tree.lisp` | `child` gains `mark`; `child-with`; `tree-set-mark`; `reitem`, `fresh-child`, `group-children`, `tree-set-weight` and collapse use `child-with` |
 | `src/model/resize.lisp` | `child-plus-weight` uses `child-with` |
-| `src/model/plan.lisp` | `plan` gains `mode`; the `mode` type, `requested-mode`, `shown-mode`, `show-mode`, `plan-desired-mode`, `mode-operations`; the active-child walk moves here |
+| `src/model/plan.lisp` | `plan` gains `zoom`; the `zoom` type, `requested-zoom`, `shown-zoom`, `show-zoom`, `plan-zoom-of`, `zoom-operations`; the active-child walk moves here |
 | `src/model/chrome.lisp` | `ring-strips` skips the fullscreen window; `active-window` uses the moved walk |
-| `src/wm/wm.lisp` | window gains `fullscreen-requested-p`, `maximize-requested-p`, `informed-mode`; `mode-inputs`; `arrange` sends mode operations and records informed modes; `send-operation` gains six cases; `*client-maximize*`; `client-requests` |
-| `src/wm/cell.lisp` | `replan` applies `show-mode` |
+| `src/wm/wm.lisp` | window gains `fullscreen-requested-p`, `maximize-requested-p`, `informed-zoom`; `zoom-inputs`; `arrange` sends zoom operations and records informed zooms; `send-operation` gains six cases; `*client-maximize*`; `client-requests` |
+| `src/wm/cell.lisp` | `replan` applies `show-zoom` |
 | `src/wm/context.lisp` | `move-to-context` carries the mark |
 | `src/river/river.lisp` | handlers for the four client events |
 | `src/commands/commands.lisp` | `toggle-fullscreen`, `toggle-maximized`; default bindings |
@@ -578,7 +578,7 @@ SL-012 lands first, SL-013's plan includes the change.
 | ADR-004 §1 | "the tree holds structure, order, weights and rules" | REV at reconcile adds per-occurrence marks (DEC-149) |
 | ADR-004 §6 | the plan is the only published geometry | the shown plan is the stored plan; the rule plan is a query value |
 | ADR-005, DEC-100 | per-occurrence state on the child, client state on the window | the state table in § State |
-| ADR-002 | window-management requests only in a manage sequence | mode operations are sent from `arrange` |
+| ADR-002 | window-management requests only in a manage sequence | zoom operations are sent from `arrange` |
 | DEC-027, REQ-014 | directional focus over visible windows | DEC-137 reads "visible" as visible in the rule plan; amendment link at reconcile |
 | DEC-041, DEC-043 | rings for each window | DEC-146 amends for the fullscreen window; link at reconcile |
 | REQ-019 | no tiled window overlaps the bar | REV at reconcile excepts a shown fullscreen window |
@@ -588,19 +588,15 @@ SL-012 lands first, SL-013's plan includes the change.
 
 ### Decisions this design rests on
 
-DEC-135 to DEC-138, DEC-140 to DEC-153; DEC-139 is superseded by DEC-141.
+DEC-135 to DEC-138, DEC-140 to DEC-154; DEC-139 is superseded by DEC-141.
 Where a later decision amends an earlier one, this design states the current
 meaning: DEC-150 (request flags, maximise policy) over DEC-141/142/145/147;
 DEC-151 and DEC-152 (transitions, off-screen windows) over DEC-147; DEC-153
-refines DEC-144.
+refines DEC-144; DEC-154 renames "mode" to "zoom" in DEC-145 and DEC-147,
+because "mode" already means a keymap mode in this code.
 
 ### Open points for review
 
-- **Names.** "Mode" already means a keymap mode in this code
-  (`enter-mode`, `leave-mode`, `src/model/mode.lisp`). DEC-145 and DEC-147
-  fixed `show-mode`, `plan-mode`, `informed-mode` and `mode-operations`.
-  The two senses never meet in one function, but a reader meets both. A
-  rename would need a decision.
 - **Arrange and render without a fullscreen special case** departs from
   DEC-147's wording on the strength of river's source and the protocol text.
   The headless test is the check.
