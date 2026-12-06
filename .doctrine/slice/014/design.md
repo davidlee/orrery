@@ -374,7 +374,16 @@ area, or a failed evaluation) cannot yield a nil focus.
 `active-window` in `src/model/chrome.lisp` is the same descent read out of a
 plan's entries, whose active children were picked by `active-child` under the
 plan's history. It becomes `recent-window` over `plan-history`, so there is
-one descent.
+one descent. Its one caller, `tab-label`, passes containers of the plan, for
+which the two agree. For a container the plan does not hold, the old form
+answered nil and the new one answers a window; nothing reaches that case.
+
+**Limits that exist today and stay.** A tabbed or overlay container shows
+the primary seat's active child, so a second seat that focuses another tab,
+by this command or by `focus-next`, holds a window that is not shown. And
+while a switch is pending, a seat's focus is the switch candidate, so
+`take-focus` does not move it; no key of the switcher keymap reaches this
+command.
 
 ### The command
 
@@ -449,7 +458,7 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 ### `t/plan.lisp`
 
 - `recent-window` of a window is the window; of a container, the most recently focused window inside it at any depth; the first window without history; nil for an empty container
-- chrome's tab labels are unchanged (existing `active-window` tests stay as they are)
+- chrome's tab labels are unchanged: `active-window` has no test of its own and one caller, `tab-label`, whose bar tests stay as they are
 
 ### `t/selection.lisp`
 
@@ -465,7 +474,15 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 - no focus: movement and sibling focus change nothing; a shaping command reaches the root
 - from a second seat, sibling focus into a container picks that seat's most recent window there, not the primary seat's
 - sibling focus walks `share-h [a, T [b c], d]` as `a → T → d → a` and back, with `T` outlined on arrival
-- `shape-mode`, entered by a key the test binds, reaches each shaping command
+- `demote`, through the command, moves the selected item
+- sibling focus on an only child changes neither focus nor selection
+- `shape-mode`, entered by a key the test binds, reaches each shaping command and each of the selection and sibling keys it binds
+
+Not tested here: stickiness, eating, cancel keys and the absence of
+fall-through to the root keymap. Those are properties of every keymap and
+`t/mode.lisp` and `t/modes-headless.lisp` own them. The four shipped root
+bindings are defaults; the perturbation run covers them and no test pins
+them (STD-001).
 
 ### Existing tests that change
 
@@ -474,7 +491,7 @@ new behaviour, not deleted.
 
 | Test | Pins today | Becomes |
 |---|---|---|
-| `t/tree.lisp` `tree-swap-does-not-wrap`, `a-boundary-swap-returns-its-input`, and the end-of-container `eq` assertions in the two `tree-swap-reorders-…` tests | a swap at an end changes nothing | the wrap rows of § Ordering edits |
+| `t/tree.lisp` `tree-swap-does-not-wrap`, `a-boundary-swap-returns-its-input`, the end-of-container assertion in `tree-swap-acts-within-the-nested-container-holding-the-window`, and the end-of-container `eq` assertions in the two `tree-swap-reorders-…` tests | a swap at an end changes nothing | the wrap rows of § Ordering edits |
 | `t/commands.lisp` `swap-stops-at-the-end-of-the-container` | the same, through the commands | swap wraps |
 | `t/direction.lisp` `*worked-moves*` rows "across the axis, no ancestor" and "first in the order, the row has no place above" | `:unchanged` | the wrapped trees |
 | `t/commands.lisp` `move-with-no-room-leaves-the-tree-alone` | no room: tree unchanged | only the along-the-axis presses stay unchanged |
@@ -516,8 +533,9 @@ renumbered and REQ-025 is unchanged:
 | `README.md` | root key table; a `shape-mode` table; the swap and move descriptions |
 | `scripts/perturb-defaults.lisp` | a `shape-mode` row in `*keymaps*` |
 
-Not touched: the plan, chrome, the protocol appliers, `normalise`,
-`edit-through-selection`, `move-edge`, `group`.
+Not touched: the plan struct and its evaluator, chrome's drawing, the
+protocol appliers, `normalise`, `edit-through-selection`, `move-edge`,
+`group`.
 
 **Coupling.** `commands.lisp` gains no knowledge of the selection struct: it
 calls three functions of `selection.lisp` and passes their values on.

@@ -204,5 +204,43 @@ role = "responder"
 disposition = "fix-now"
 response = "(1) The deep-item row (share-h [tabbed [a b c]], c down) is in the wrap table and wrap-root's docstring says P may be below the root. (2) The row is split into 'root outlined' and 'no focus'. (3) Tolerated as convention: space is bare in split-mode, group-mode and resize-mode too; the design now says the bare keys answer once Super is released."
 
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "Changed-tests table still missed one end-of-container swap assertion"
+detail = "t/tree.lisp tree-swap-acts-within-the-nested-container-holding-the-window asserts with is-tree that c :next at the end changes nothing. Source: both pi reviewers, round 2; verified."
+disposition = "fix-now"
+response = "Added by name to the 'Existing tests that change' table. The tree reviewer's sweep of t/ found no other pin."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added by name to the 'Existing tests that change' table. The tree reviewer's sweep of t/ found no other pin."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "Round 2: wording and test-row gaps after the revision"
+detail = "(1) Code impact said 'not touched: the plan, chrome' while listing plan.lisp and chrome.lisp. (2) Verification cited existing active-window tests; there are none, and recent-window answers a window where active-window answered nil for a container outside the plan. (3) A second seat focusing into a tab holds a window the plan does not show. (4) With a switch pending, take-focus does not move the focus. (5) No command row for demote, sibling focus on an only child, or shape-mode's own keys. Source: pi selection reviewer, round 2."
+disposition = "fix-now"
+response = "(1) Reworded: the plan struct, its evaluator and chrome's drawing are untouched. (2) Reworded; the widening is stated as unreachable from tab-label. (3) and (4) stated as limits that exist today and stay: one plan shows the primary seat's tab; no switcher key reaches the command. (5) Rows added for demote, the only-child step and shape-mode's keys; keymap machinery stays with t/mode.lisp and t/modes-headless.lisp, and shipped root bindings are not pinned (STD-001)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "(1) Reworded: the plan struct, its evaluator and chrome's drawing are untouched. (2) Reworded; the widening is stated as unreachable from tab-label. (3) and (4) stated as limits that exist today and stay: one plan shows the primary seat's tab; no switcher key reaches the command. (5) Rows added for demote, the only-child step and shape-mode's keys; keymap machinery stays with t/mode.lisp and t/modes-headless.lisp, and shipped root bindings are not pinned (STD-001)."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
