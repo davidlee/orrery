@@ -5,6 +5,7 @@
   :license "MIT"
   :depends-on ("alexandria"
                "cffi"
+               "com.inuoe.jzon"
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
@@ -41,7 +42,8 @@
                              (:file "focus-history")
                              (:file "mode")
                              (:file "switch")
-                             (:file "reconcile")))
+                             (:file "reconcile")
+                             (:file "control")))
                (:module "wm"
                 :serial t
                 :components ((:file "paint")
@@ -123,6 +125,7 @@
                (:file "cell")
                (:file "context")
                (:file "commands")
+               (:file "control")
                (:file "reconcile")
                (:file "session")
                (:file "skipping")

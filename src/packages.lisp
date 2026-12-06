@@ -127,7 +127,26 @@ caller-owned memory, and shared memory."))
    #:placed-bars #:bar-tab-steps #:placed-bar-entry #:placed-bar-box
    #:outer-band
    #:make-key #:key-p #:invalid-key-text #:invalid-key-token
-   #:invalid-key-reason #:keymap-p)
+   #:invalid-key-reason #:keymap-p
+   ;; control
+   #:refusal #:refuse
+   #:parameter #:make-parameter #:parameter-p #:parameter-name
+   #:parameter-type #:parameter-optional-p
+   #:type-name #:type-parse #:type-resolve #:make-parameter-type
+   #:entry #:make-entry #:entry-p #:entry-name #:entry-kind #:entry-parameters
+   #:entry-documentation #:entry-function #:entry-fields #:entry-line
+   #:table #:make-table #:table-p #:table-entries #:table-types
+   #:wire-name #:table-add-entry #:table-add-type #:find-entry #:find-type
+   #:*serving-table*
+   #:parse-context-designator #:parse-window-designator #:parse-string-argument
+   #:request #:make-request #:request-p #:request-command #:request-arguments
+   #:request-lines-p
+   #:request-error #:make-request-error #:request-error-p #:request-error-name
+   #:request-error-message
+   #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
+   #:parse-request #:validate-request #:perform-call
+   #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
+   #:snake-case #:encode-item #:item-line)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
