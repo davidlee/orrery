@@ -45,13 +45,15 @@ its outlines and its drop may act only on what the user saw."
 POSITION), the window whose visible tile holds SEAT's pointer in the current
 cell's plan, which RENDER last drew and which is current for the cell's tree.
 NIL when the seat has no pointer position, the rendered cell is not the current
-one, the stored plan is stale, or no tile is under the pointer."
+one, the stored plan is stale or shows a zoom (QUE-009: what a drag means on a
+zoomed window is undecided), or no tile is under the pointer."
   (let ((cell (current-cell wm))
         (position (seat-pointer-position seat)))
     (when (and position (eq cell (wm-rendered-cell wm)))
       (multiple-value-bind (area history style) (plan-inputs wm)
         (let ((plan (cell-plan cell)))
-          (when (plan-current-p plan (cell-tree cell) area history style)
+          (when (and (plan-current-p plan (cell-tree cell) area history style)
+                     (null (plan-zoom plan)))
             (let ((window (hit-tile plan position)))
               (when window
                 (values window cell plan position)))))))))
@@ -65,9 +67,12 @@ SEND-FOCUS writes state before its request. Every guard must hold, else NIL and
 nothing sent: the press is a button, the WM is unlocked, SEAT's slot is NIL and
 no seat of the WM holds a running drag, and SEAT's pointer is over a window of
 the current rendered plan, with an edge a KIND :RESIZE drag can move; a :swap
-drag needs the window alone."
+drag needs the window alone. A call no button press began, from a key or the
+control socket, can never start one: it is refused."
   (let ((wm *wm*))
-    (when (and (button-p *press*)
+    (when (and (or (button-p *press*)
+                   (refuse "orrery: a ~(~A~) drag starts only from a button binding."
+                           kind))
                (not (wm-locked-p wm))
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))

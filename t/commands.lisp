@@ -855,6 +855,12 @@ x, and a trailing blank one."
   (let ((wm (refusal-wm)))
     (is-refused-unchanged wm "names no context" #'switch-context 99)))
 
+(test a-drag-command-no-button-press-began-is-refused
+  ;; RV-064 F-1 (C-17, C-98): the socket, or a key, can never start a drag.
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "button binding" #'drag-resize)
+    (is-refused-unchanged wm "button binding" #'drag-swap)))
+
 ;;; Shell commands
 
 (define-shell-commands

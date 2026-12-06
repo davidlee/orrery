@@ -86,6 +86,26 @@ return SEAT's drag, which must have started."
              (session-event-work wm #'rwm:river-window-manager-v1-session-unlocked))
       (is (drag-p (grabbed wm seat)) "an unlocked WM does not start"))))
 
+(test a-press-while-the-plan-shows-a-zoom-starts-nothing
+  ;; RV-064 F-11 (QUE-009): no drag starts while the rendered plan shows a zoom.
+  (with-drag-session
+    (let* ((wm (wm-with-output (grab-ready-wm) :out 1000 600))
+           (seat (first (wm-seats wm)))
+           (a (window-in wm 'a)))
+      (flet ((zoom-a (mark)
+               (mark-in-cell (current-cell wm) a :maximized mark)
+               (let ((*wm* wm))
+                 (manage-sent wm)
+                 (rendered wm))))
+        (zoom-a :on)
+        (is (plan-zoom (cell-plan (current-cell wm))) "the plan shows no zoom")
+        (dolist (command (list #'drag-resize #'drag-swap))
+          (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
+              "~S started under a zoom" command)
+          (is (null (seat-drag seat))))
+        (zoom-a :off)
+        (is (drag-p (grabbed wm seat)) "with the zoom ended the press does not start")))))
+
 (test a-start-is-refused-while-another-seats-drag-runs
   ;; EX-2 guard 3: one drag at a time in the WM.
   (with-drag-session
