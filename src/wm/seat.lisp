@@ -37,6 +37,13 @@ is pending, the stored history with its candidate raised (DEC-058); writers
 keep writing the stored history."
   (and seat (effective-history (seat-%focus-history seat) (seat-switch seat))))
 
+(defun commit-switch (seat)
+  "Store SEAT's pending switch as its focus history, the candidate raised, so
+no other cell's occurrences are lost (DEC-104); NIL when SEAT is NIL or nothing
+is pending. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
+  (when (and seat (seat-switch seat))
+    (setf (seat-%focus-history seat) (seat-history seat))))
+
 (defun seat-selection (seat)
   "The selection SEAT has made, or NIL, as when SEAT is NIL; opaque here
 (src/model/selection.lisp)."

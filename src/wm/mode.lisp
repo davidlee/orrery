@@ -27,8 +27,7 @@ removed."
 switch's candidate raised, so no other cell's occurrences are lost (DEC-104);
 otherwise drop the pending switch. Does nothing at root or once removed."
   (when (seat-mode-keymap seat)
-    (when commit
-      (setf (seat-%focus-history seat) (seat-history seat)))
+    (when commit (commit-switch seat))
     (setf (seat-keymap seat) '*root-keymap*
           (seat-switch seat) nil)))
 
