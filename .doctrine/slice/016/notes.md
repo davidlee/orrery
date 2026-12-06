@@ -6,14 +6,15 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 42)
+fresh-as-of: 2026-12-07 · design/drafting (run revision 44)
 
 ### Produced
 
 - DEC-180..DEC-192 (accepted); REV-018 (done; REQ-016 criterion 4)
 - IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
 - design.md sections: Overview, State, The plan, Focus and commands, The
-  toggle and placement, Stacking and render, Zoom
+  toggle and placement, Stacking and render, Zoom, Membership, context
+  moves and the pointer
 
 ### Learned
 
@@ -21,10 +22,9 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 42)
 
 ### Open
 
-- Sections still to draft: membership, context moves and the pointer; the
-  shadow; verification; code impact and governance. Two carry accepted review
-  findings not yet written: finding 2 (§ The pointer), finding 4
-  (§ Membership). See "drafting; early review by Codex" below.
+- Sections still to draft: the shadow; verification; code impact and
+  governance. Every accepted finding of the early review is now written.
+  Then the forward gate: design-target selectors, `drafting-ready`.
 - IMP-090 needs a note at harvest: `focus-other-layer` joins the focus
   commands it lists.
 - The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
@@ -185,3 +185,35 @@ Choices made in drafting § Stacking and § Zoom:
   `client-requests`, `move-to-context`).
 - Finding 1's zoom half is discharged: § Zoom reads `plan-tree` and
   `padded-area`, and owes the one-window walk as a test.
+
+## 2026-12-07: Codex's fourth pass; Membership and the pointer drafted
+
+Run at revision 44. Codex's fourth pass (on revision 42) raised three points,
+each checked against the code and accepted:
+
+1. **Unsendable float.** A box scales with the area, the clamp only moves,
+   and `sendable-rect` (`src/model/plan.lisp:426`) checks integer shape only.
+   § The plan gained "A tile river cannot take": `show-floating` tests each
+   clamped tile with `sendable-rect-p` and signals `unsendable-float`;
+   `evaluate-cell`'s handler gives a warning and the empty plan. Chosen over
+   hiding that one float: one failure path, and the case needs billions of
+   pixels.
+2. **Zoom ending with no room.** § Zoom gained "Ending a zoom with no room".
+   The existing operation functions already give exit + hide, then propose +
+   show + position once the area returns; the section states it and owes a
+   test.
+3. **Tile order.** River's stack is one for all contexts and show/hide keep
+   node order, so "the tile raised last stays on top" was too strong.
+   § Stacking now guarantees only bars, floats and outlines above every tile.
+
+Choices made in drafting § Membership, context moves and the pointer:
+
+- `cell-windows` lists floats in stored order, not bottom to top as DEC-187
+  says: stacking needs a seat's history and membership must not.
+- `window-arrived (wm seat window context)` is factored out of
+  `place-in-context` (focus or remember, then tidy) for the floating arrival.
+- `hit-tile` keeps its name; floats first, topmost first, then today's tile
+  tie-break (early finding 2). `start-drag` and `drag-target` each refuse a
+  float hit. `same-tiles-p` and `plan-current-p` carry liveness with no new
+  code.
+- Early finding 4 is discharged: both move cases plus destination-holds.

@@ -418,6 +418,29 @@ can make a zero-size box, since the first box comes from a visible tile.
 `float-margin` is a new style value, default 32, with a row in
 `scripts/perturb-defaults.lisp` (STD-001).
 
+### A tile river cannot take
+
+A box is a fraction, so the tile it gives grows with the area. A box that
+was sound when it was made can, in a larger area, give a tile outside the
+signed 32-bit range of river's requests. The clamp does not help: it moves a
+tile and never resizes it. `sendable-rect` at the applier checks only that a
+rect is made of integers.
+
+`evaluate` already refuses a rule's rect on this ground, with
+`sendable-rect-p`. `show-floating` applies the same test to each clamped
+tile, and signals an error naming the window when it fails:
+
+```lisp
+(define-condition unsendable-float (error) ((window …)))
+```
+
+`evaluate-cell` handles it as it handles a failing rule (below): a warning,
+then the empty plan. The cell shows nothing until the window is tiled again
+or the area shrinks. Tiling it needs no plan: `focus-other-layer` reaches the
+float and `toggle-floating` returns it to the tree. The numbers involved are
+in the billions of pixels, so one failure path is preferred to a second kind
+of hidden float.
+
 ### show-floating
 
 ```lisp
@@ -475,8 +498,9 @@ with the tiles until the rule is fixed. That is deliberate: one failure, one
 visible state, one warning. The empty plan is current for no layout, so the
 next manage sequence evaluates again.
 
-A signal from `show-floating` itself (a floating entry with no box, which
-invariant 3 rules out) is caught by the same handler and treated the same way.
+A signal from `show-floating` itself is caught by the same handler and
+treated the same way. There are two: a floating entry with no box, which
+invariant 3 rules out, and `unsendable-float`.
 
 ### Data flow
 
@@ -522,6 +546,9 @@ Pure, with plans and boxes as literals; each supplies its own style
   refactor to `item-entries` changes nothing)
 - through a cell: with no area, and with a rule that signals, the plan is
   empty and has no entry for a float
+- `show-floating` signals `unsendable-float` for a box whose tile, in a large
+  enough area, exceeds the signed 32-bit range; through a cell that gives a
+  warning and the empty plan, and no `:propose` is made
 - the same box in a smaller area gives a proportionally smaller placement
   (criterion 4 across an output resize)
 
@@ -899,9 +926,14 @@ A window's rings are decorations attached to it, and so is its shadow
 (§ The shadow). They move in the stack with their window and need nothing
 here.
 
-Layer 2 does not apply while a float has the focus. The tiles then keep the
-order the last render gave them: river's stack persists, so the tile raised
-last stays above the other tiles.
+Layer 2 does not apply while a float has the focus. The tiles then lie in
+whatever order river's stack holds. That stack is one for all windows,
+shared by every context, and showing or hiding a window does not move it in
+the stack. So a window raised as a float in another context, and a tile
+here, may lie above the tile last raised here. What each render guarantees
+is layers 3 to 5: the bars, the floats and the outlines are above every
+tile. The order among tiles shows only where a custom rule lets visible
+tiles overlap.
 
 ### No stored order
 
@@ -1083,6 +1115,23 @@ box and returns to it when the zoom ends.
 A zoomed float has the rings the existing rule gives a zoomed tile: none
 when fullscreen. It has no shadow (§ The shadow).
 
+### Ending a zoom with no room
+
+A zoomed window's ordinary placement can lose its area while the zoom
+covers it: a strut appears or the style changes, and a float's box, or a
+tile, comes to nothing after the insets. The zoom hides that, since the zoom
+rect does not depend on the placement. When the zoom then ends, the plan has
+the window hidden, with no area:
+
+| Moment | Operations for the window |
+|---|---|
+| The zoom ends | `:inform-not-fullscreen`, `:exit-fullscreen`; no `:propose`, since the placement has no area; `:hide` |
+| Its placement has area again | `:propose` from arrange, then `:show` and `:position` from the render of the same cycle |
+
+The window is never shown at a size or position the plan did not give it.
+The operation functions already behave so for a tile, and a float takes the
+same path; the case gains a test.
+
 ### Writing the marks
 
 Three places write an occurrence's marks today, each with its own
@@ -1141,6 +1190,9 @@ Pure, on plans written as literals:
   no zoom, and the tile has its tile's placement
 - a maximised tile hides the floats
 - `show-zoom` on a plan with no window answers the plan
+- a fullscreen float whose box has no area after the insets: ending the zoom
+  gives the exit operations and `:hide`, with no `:propose` or `:position`;
+  with the area restored, `:propose` and `:position` come with the `:show`
 
 Through a headless session, each supplying its own keymap and style:
 
@@ -1150,4 +1202,165 @@ Through a headless session, each supplying its own keymap and style:
   second toggle tells it that it is not
 - a client's fullscreen request clears the fullscreen mark on a tiled
   occurrence in one context and on a floating one in another
+
+<!-- doctrine:section sec-membership -->
+## Membership, context moves and the pointer
+
+### Membership
+
+Today "the windows of a cell" is spelled `(tree-windows (cell-tree cell))` at
+each place that asks. With floats that answer is incomplete, so the question
+gets one function in the WM layer:
+
+```lisp
+(cell-windows cell)   ; → the tree's windows in tree order, then the floating windows in stored order
+```
+
+The floats come in the list's stored order, not in stacking order: stacking
+needs a seat's history, and membership must not depend on a seat.
+
+| Reader | Today reads | Effect of reading `cell-windows` |
+|---|---|---|
+| `cell-holds-p` | the tree | a float is a member |
+| `window-contexts`, `window-cells`, the orphans query | `cell-holds-p` | follow, unchanged |
+| `click-focus`, `focus-window`, `raise-or-run` | `cell-holds-p` | a float can be focused by a click or by name |
+| `place-in-context` | `cell-holds-p` | attaching a window that floats there changes nothing |
+| `detach-from-context` | `cell-holds-p` | a float can be detached; `cell-remove-windows` drops its entry (§ State) |
+| `context-blank-p` | the tree | a context holding only floats is not blank, so the sequence rules keep it |
+| `remove-context`'s orphan count | the tree | floats are counted |
+| the contexts query | the tree | floats are listed, after the tiles |
+
+Readers that mean the tree keep reading the tree: tree-order focus for the
+tiles (§ Focus), the tab labels, and a drag's check that its window is still
+a leaf.
+
+Focus history needs no change. An occurrence is `(cell . window)` whichever
+collection holds the window, and `forget-occurrences` is called by the same
+callers as today (invariant 4, § State).
+
+### Context moves
+
+`move-to-context` carries the whole occurrence: its marks, and whether it
+floats. Its checks are unchanged. What follows them depends on two facts:
+
+| The occurrence in the source | The destination holds the window | Result |
+|---|---|---|
+| a tile | no | as today: the window enters the destination's tree through `entry-position`, takes the source's marks, and leaves the source |
+| a float | no | the window enters the destination's floating list with the source's marks, and leaves the source |
+| either | yes | the window only leaves the source; the destination's occurrence keeps its own layer and its own marks |
+
+A window that arrives as a float keeps its box, which is per window, so
+invariant 3 holds without a step for it. It is given the focus or remembered
+exactly as an attached tile is.
+
+That last part is shared. `place-in-context` ends by focusing the window when
+the context is current, remembering it otherwise, and tidying the sequence.
+Those three lines become a function both arrivals call:
+
+```lisp
+(window-arrived wm seat window context)
+  ;; Give SEAT the focus on WINDOW when CONTEXT is current, else remember it
+  ;; last there; then TIDY-CONTEXTS.
+```
+
+```mermaid
+flowchart TB
+  m[move-to-context] --> c{destination holds W?}
+  c -->|yes| d[detach from source]
+  c -->|no| l{W floats in source?}
+  l -->|no| a["attach-to-context<br/>(entry-position, tree-insert, window-arrived)"]
+  a --> em["edit-marks: the source's marks"]
+  l -->|yes| af["add-floating: a fresh child with the source's marks"]
+  af --> wa[window-arrived]
+  em --> d
+  wa --> d
+```
+
+The source's marks are read with `occurrence-marks` (§ State), from whichever
+collection holds the occurrence. The existing rule stands for both arrivals:
+if entering the destination signals, the window stays in the source.
+
+A plain attach is not a move. A window that floats in one context and is
+attached to another enters that one's tree, unmarked, as today.
+
+### The pointer
+
+Three things read what is under the pointer: the press that starts a drag,
+the swap drag's target outline, and the swap's drop. They read one function,
+today `hit-tile`. It keeps its name, and "tile" keeps its meaning in the
+plan: a window entry's placement rect, a float's included.
+
+```lisp
+(hit-tile plan point)
+  ;; → the window under POINT, or nil:
+  ;;   1. the visible float whose rect holds POINT that is last in plan
+  ;;      order, the topmost;
+  ;;   2. else, among the visible tiles holding POINT, the focused window of
+  ;;      PLAN's history, then the earliest in plan order (as today).
+```
+
+Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
+for every window would have changed which of two overlapping tiles a drag
+grabs.
+
+When a float has the focus, rule 2 falls to plan order, which may differ
+from river's stack where a custom rule overlaps visible tiles (§ Stacking).
+The same gap exists today whenever the focused tile is not under the
+pointer; it is not widened here.
+
+**Drags.** Moving and resizing a float by pointer is slice B. Until then:
+
+| The pointer is over | A press bound to a drag | A swap drag passing over or dropped |
+|---|---|---|
+| a tile | starts the drag, as today | targets the tile, as today |
+| a float | starts nothing | no target: no outline, and a drop does nothing |
+| a float lying over a tile | starts nothing | no target; the float blocks the tile beneath it |
+
+Both come from one test on the hit, made where each drag reads it:
+
+- `start-drag` starts nothing when the window `drag-start-site` answers is a
+  float.
+- `drag-target` answers nil when the hit is a float.
+
+A press on a float still focuses it when the button is bound to
+`click-focus`, since that reads membership and not the hit test.
+
+**Liveness.** A swap drag may act only on what the user saw. Two existing
+checks carry that over to floats without new code:
+
+- `plan-tiles` and `same-tiles-p` walk every window entry, so a float that
+  appears, goes or changes its rect ends a running swap drag.
+- `plan-current-p` now compares the floating input (§ The plan).
+  `drag-live-p` and `drag-start-site` pass it, as they pass the tree.
+
+### Tests this section owes
+
+Pure, on plans written as literals:
+
+- a point over a float that lies over a tile hits the float
+- of two overlapping floats, the later in plan order is hit
+- a hidden float is never hit
+- two overlapping tiles: the focused one is hit, else the earlier in plan
+  order, with and without a float in the plan
+- `drag-target` is nil for a point over a float, with a tile beneath it or
+  not
+- `same-tiles-p` is false after a float entry is added and after one's rect
+  changes
+
+Through a headless session, each supplying its own keymap and style:
+
+- moving a floating window to a context that does not hold it: it floats
+  there with the same box and marks, and is gone from the source
+- moving a floating window to a context that holds it as a tile: it stays a
+  tile there with that occurrence's marks, and is gone from the source
+- moving a tiled, maximised window: it arrives tiled and maximised, as today
+- attaching a window that floats elsewhere puts it in the tree, unmarked
+- a context whose only window floats is not blank and survives tidying
+- removing a context counts its floats among the orphans
+- the contexts query lists a context's floats after its tiles
+- detaching the focused float removes its entry, and the focus falls to the
+  next window of the history
+- a click on a float focuses it
+- a swap drag started on a tile and released over a float swaps nothing
+- a press bound to a drag, over a float, starts no drag
 
