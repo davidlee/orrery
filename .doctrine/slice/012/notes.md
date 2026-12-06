@@ -6,19 +6,21 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design/inquiring rev 22 · cc582d0
+fresh-as-of: 2026-12-06 · design/inquiring rev 27
 
 ### Produced
 
 DEC-113, DEC-114, DEC-115, DEC-116, DEC-120, DEC-122, DEC-123, DEC-124,
-DEC-125 (inq-1..9); IMP-064, IMP-066; research/research.md; slice-012.md
+DEC-125, DEC-126, DEC-127, DEC-128, DEC-129 (inq-1..13);
+IMP-064, IMP-066; research/research.md; slice-012.md
 scope updated to the decisions.
 
 ### Learned
 
 River's WM protocol has no axis bindings (IMP-064 body cites river source).
 DEC-024 keeps tree-swap's weight-travels semantics; the place-and-weight swap
-is a separate edit. During a pointer op river hands the WM the cursor
+is a separate edit. river sends op_release only when a button release
+leaves none held. The pointer reads the stored plan, an exception to DEC-032. During a pointer op river hands the WM the cursor
 (IMP-066).
 
 ### Open
@@ -77,8 +79,11 @@ DEC-006 (note), DEC-011 (defaults), PRD-001 §6 at reconcile.
 
 ## Inquiry outcome (2026-12-06)
 
-All nine questions settled with the user; see the harvest ids. inq-9 (drag
-rendering) was raised by the user. Notes for drafting:
+All questions settled with the user; see the harvest ids. inq-9 (drag
+rendering) was raised by the user; inq-10..13 came from a source review the
+user pasted (drag origin, invalidation, pointer target, focus parity).
+ISS-007 is now in scope (DEC-129). Tab-bar clicks: put to the user at
+sufficiency. Notes for drafting:
 
 - DEC-125's swap-last key (Super+Shift+Tab) is provisional: the user will try
   it live; Super+Alt+Tab and Super+Shift+grave are the fallbacks. DEC-125's

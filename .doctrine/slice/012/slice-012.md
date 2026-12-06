@@ -25,7 +25,9 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
 1. **Click to focus.** Handle `river_seat_v1.window_interaction` in the thin
    adapter, then focus through the path key commands use, so focus history is
    recorded; a click always sends focus, and a window outside the current
-   cell changes nothing (DEC-115).
+   cell changes nothing (DEC-115). Click and focus keys share `take-focus`,
+   so a focus key also takes the keyboard back from a layer surface
+   (DEC-129, resolving ISS-007).
 2. **Pointer bindings in keymaps.** A keymap key may be a button with
    modifiers. Binding reconciliation creates, enables and destroys
    `river_pointer_binding_v1` objects next to xkb bindings, from one decision
@@ -38,7 +40,10 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    `op_start_pointer`. Each `op_delta` recomputes the edit from the start tree.
    If the cell's tree is no longer the one the drag last wrote, the drag ends
    (`op_end`): IMP-054's "grab identity". `op_release` finishes and sends
-   `op_end`. Seat removal discards the drag.
+   `op_end`. Seat removal discards the drag. Only a button binding's press
+   starts a drag (DEC-126). `drag-live-p` ends a drag whose cell is no longer
+   current, whose tree was replaced, whose window closed, or whose WM area
+   changed; it runs in a manage step and before each edit (DEC-127).
 4. **Drag resize (DEC-123).** The start point's cell in a grid of the
    window's thirds picks the edges: a corner picks two, a side one, the centre
    the nearest. A picked edge no container has falls back to the opposite edge.
@@ -49,7 +54,8 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    takes the other's place and weight, across containers; `tree-swap` is
    unchanged (DEC-024). During the drag, outlines in two hardcoded colours
    mark the grabbed window and the drop target. One plan hit test serves the
-   marker and the drop. Dropping on no window, a gap, the grabbed window or
+   marker and the drop: a visible tile of the stored plan as rendered
+   (DEC-128). Dropping on no window, a gap, the grabbed window or
    another cell does nothing. The key twin `swap-last` swaps the focused
    window with the seat's previous window (IMP-028).
 6. **Cursor theme.** Send `river_seat_v1.set_xcursor_theme` per seat from a
@@ -110,7 +116,8 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
   drag → `tree-move-edge` deltas, the plan hit test, swap across containers,
   the swap outlines in desired chrome.
 - Headless tests: a pointer binding is created and enabled for a keymap
-  button, and destroyed when its mode leaves.
+  button, and destroyed when its mode leaves. A real pointer gesture (press,
+  motion, release) checks the target, the final `op_delta` and `op_end`.
 - Live check (VH, a human check): click focuses, super+right-drag resizes,
   super+left-drag swaps with both outlines shown, `Super+Shift+Tab` swaps with
   the last window.

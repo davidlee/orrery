@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 126
+slug = "only-a-pointer-button-press-starts-a-drag-drag-resize-and-drag-swap-do-nothing-unless-run-from-a"
+title = "Only a pointer-button press starts a drag: drag-resize and drag-swap do nothing unless run from a button binding"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river schedules op_release only when a button release leaves no buttons held (river Cursor.zig, op mode). A drag started from a key or programmatically would hold the grab until the next click and release. DEC-120 left the start origin open."
+choice = "A button binding's press records its button on the seat for the run of its target; drag-resize and drag-swap do nothing without that record. Key bindings and other callers cannot start a drag, so every grab has a matching op_release. CON-001 holds through grow-*/shrink-* and swap-last (DEC-124). Amends DEC-120."
+alternatives = ["B: allow key starts, ending on key release or Escape (needs key-release handling, which DEC-010 makes a no-op, a cancel path and motion without a held button)", "C: allow key starts and leave the end to river (the grab persists until a click and release)"]
+rationale = "Pointer-only starts guarantee a release with no new machinery."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

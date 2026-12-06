@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 127
+slug = "a-drag-ends-when-its-cell-stops-being-current-its-tree-is-replaced-its-window-closes-or-leaves-the"
+title = "A drag ends when its cell stops being current, its tree is replaced, its window closes or leaves the tree, or the WM area changes; checked in manage and before every edit"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-120's eq check on the last-written tree misses a context switch (enter-context leaves the drag's tree untouched) and a closed window (river_window_v1.closed marks it; reap-closed-windows runs after the mailbox). The pixel-to-fraction rect comes from the start plan (DEC-123)."
+choice = "A pure drag-live-p fails when the drag's cell is not the current cell, the cell's tree is not eq the last-written tree, the grabbed window is closed or absent from the tree, or wm-area differs from the area at drag start. Failing sends op_end and clears the slot. The op_delta and op_release handlers check before editing, and a manage step after reap-closed-windows ends stale drags at once. At the drop a closed target counts as no window. Amends DEC-120."
+alternatives = ["Check only in the op_delta/op_release handlers (a stale grab and its outlines linger until the pointer moves or is released)"]
+rationale = "One predicate covers every way the drag's premises can go stale; the manage step releases the grab promptly."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

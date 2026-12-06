@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 129
+slug = "user-requested-focus-by-click-or-key-goes-through-take-focus-and-always-sends-passive-focus-changes"
+title = "User-requested focus, by click or key, goes through take-focus and always sends; passive focus changes do not"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "send-focus sends only when focus differs from seat-sent-focus. DEC-115 makes a click call focus-window then forget-sent-focus, so it always sends; focus key commands call focus-window only, so a key landing on the focused window leaves a non-exclusive layer surface holding the keyboard (ISS-007). CON-001 asks for key parity with the pointer."
+choice = "take-focus (seat cell window) = focus-window then forget-sent-focus. The click (DEC-115) and the user's focus commands (directional focus, focus-next/previous, focus-last, the switcher) call it. Passive changes (the fallback after a close, settling focus on a context switch) keep focus-window and stay silent when unchanged. Resolves ISS-007's keyboard half; refines DEC-115."
+alternatives = ["B: record a CON-001 exception; ISS-007 stays open", "C: a click sends only on change, like keys (a click cannot reclaim the keyboard from a launcher)"]
+rationale = "One path for user-requested focus keeps click and keys from drifting, and closes an open issue at the cost of one function."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"
