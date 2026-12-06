@@ -147,8 +147,8 @@ spawn logs its reason.
   DEC-090, DEC-103, IMP-056, IMP-060).
 - **Halt before audit.** After C6, write the morning report. The next steps
   are the human's PHASE-08 VH-1 (river init line, `orrery-cli` in the
-  profile, the two picker pipelines, latency), the raiser's RV-047
-  verification if still open, then `/audit SL-011`.
+  profile, the two picker pipelines, latency), then `/audit SL-011` (which
+  also takes the raiser's RV-047 verification).
 
 ## Open, for the seat to settle at preflight
 
@@ -158,11 +158,12 @@ spawn logs its reason.
 2. `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` and
    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`: both unset at planning (spawns run
    in the background; depth ok). Permission mode: check and log.
-3. **RV-047 transcription verification** (Codex, the raiser): blocks slice
-   close, not the run. The Codex thread may be open in the human's terminal:
-   ask before resuming it, or give the human the prompt to paste.
+3. **RV-047 transcription verification: left to `/audit` (user, 2026-12-06).**
+   The RV-048 commitments reviewer checked the six transcriptions (criterion
+   sketches intact; F-4 split across PHASE-03/EX-3 and PHASE-09/EX-2). The
+   raiser's formal verify on RV-047 happens at audit; the run does not touch it.
 4. `jj st` at preflight: note what other sessions hold dirty.
-5. Charters: **6, as sketched**, unless the human says otherwise.
+5. Charters: **6, as sketched (user, 2026-12-06).** Opus reviews PHASE-06 only.
 
 ## Run progress
 
