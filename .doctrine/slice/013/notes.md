@@ -6,40 +6,29 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · plan (design locked, run revision 65) · c32122bd
+fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..06; VH-1 passed) · 7d21a749 (workspace sl-013; main = d7a3812d)
 
 ### Produced
 
-- design.md (nine sections), locked at run revision 65
-- DEC-135 to DEC-138, DEC-140 to DEC-157 (DEC-139 superseded by DEC-141;
-  DEC-157 amends DEC-142/143/148/150: two-dimension marks)
-- RV-054: first design review pass, concluded; F-1 to F-17 verified
-- RV-055: fresh-eyes review by two pi threads (Codex out of credits);
-  F-1 to F-23 verified; the lock's disposition is `waived`, citing RV-055,
-  because RV-054 was stale
-- IMP-075: plans are evaluated from the primary seat only
-- commits: c32122bd (RV-055, DEC-157, design revision); the lock, the move
-  to plan and this harvest are committed together after it
+- PHASE-01..06 completed; code on main's line after the merge rebase: 09b261f7 (01), 7b8bff16 (02), 2ca9966d (03), 32dd42c4 (04), 7a1e9c9a (05), 6634fc2b + 407e47ca (06; EX-4 swap marks fix). Doctrine commits are separate, one per phase plus run progress; § Implementation run and § Autonomy log hold the run.
+- Gate at the last code commit: test 5413 / 0, lint 0, integration 874 / 0, style-independence pass, perturb 16 / 16. Promoted with SL-012 by the user (`just promote main`).
+- PHASE-05 VH-1 passed (user, live, 2026-12-07).
+- minted: CHR-020 — swap hand-off, then done here; QUE-009 — drag under a zoom; IMP-088 — pin that answer with a test; IMP-087 — test-suite wall-clock (on the default line).
+- For audit (autonomy log): C3 review F-9 (`zoom-inputs` accessor exports); PHASE-04 EX-9 export variance (`record-lost-fullscreen`, `window-cells` for `laid-out-output`); PHASE-06 `hit-tile` mutation caught only by SL-012's tests; ids CHR-020 / QUE-009 / IMP-088 minted off the default line (check for collisions when it rebases onto main).
 
 ### Learned
 
-- RV-054 F-6 and F-1: research rows R-2 and R-1 were wrong or incomplete.
-- River facts the design rests on, read in ~/.local/src/river and not visible
-  to a pi sandbox: WindowManager.zig:561 (fullscreen only while not hidden);
-  Window.zig:831 (manage state applied whole); Window.zig:974 (fullscreen
-  decorations clipped); Window.zig:581-601 with :80-94 (a window's requested
-  state resets when the WM goes away).
-- mem.fact.doctrine.design-apply-acceptance-records-design-accepted — a
-  top-level acceptance in design apply records design-accepted.
+- mem.pattern.jj.slice-in-own-workspace — running a slice in its own jj workspace beside another run.
+- mem.pattern.jj.gate-in-workspace — `.envrc` must be copied into a new workspace (hit again at preflight).
+- River facts behind the design: WindowManager.zig:561, Window.zig:831, :974, :581-601 with :80-94 (unchanged; see design.md).
 
 ### Open
 
-- Design open points (design.md, last section): no fullscreen special case in
-  arrange and render; the ring skip that river's clip makes redundant.
-- Ordering with SL-012: whichever lands second moves pointer hit-testing to
-  cell-plan.
-- RV-055 F-14: a live REPL flip of *client-maximize* leaves a set flag; stated
-  as a known limit, not changed (it would reverse a DEC-150 consequence).
+- QUE-009 — answered by live check; IMP-088 pins it.
+- DEC-149 follow-through (REV to ADR-004 §1 and REQ-019; amendment links DEC-137 → DEC-027/REQ-014, DEC-146 → DEC-041/DEC-043) — for /reconcile (plan.md § Governance follow-through).
+- REQ-015 floating half — IMP-053.
+- RV-055 F-14 — documented in `*client-maximize*`'s docstring, not changed.
+- Design open point 1 (no fullscreen special case) held in the headless test; open point 2 (ring skip river's clip makes redundant) stands.
 
 ## Implementation run
 
