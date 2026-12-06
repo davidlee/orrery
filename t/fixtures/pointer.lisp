@@ -68,6 +68,20 @@ reads, such as \"MouseLeft\". Buttons live in one table, the model's *BUTTONS*."
   "Release the button DESIGNATOR names, sent with one flush."
   (pointer-button (button-code-of designator) :released))
 
+(defun window-centre (window)
+  "The centre (X . Y) of WINDOW's tile in the stored plan, read on the WM
+thread: a point the pointer is over WINDOW at."
+  (let ((rect (placement-rect (plan-placement (current-plan) window))))
+    (cons (+ (rect-x rect) (floor (rect-width rect) 2))
+          (+ (rect-y rect) (floor (rect-height rect) 2)))))
+
+(defun click-window (window &optional (designator "MouseLeft"))
+  "Move the pointer over WINDOW and press and release the button DESIGNATOR names."
+  (let ((centre (window-centre window)))
+    (pointer-move-to (car centre) (cdr centre))
+    (pointer-press designator)
+    (pointer-release designator)))
+
 (defun drag (designator from waypoints)
   "Drag the button DESIGNATOR names from FROM through WAYPOINTS, each (X . Y).
 The last waypoint's motion, the release and the frame go out in one flush, so

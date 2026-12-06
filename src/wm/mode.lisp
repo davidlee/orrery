@@ -25,10 +25,14 @@ removed."
 
 (defun leave-mode (seat &key commit)
   "Return SEAT to root. With COMMIT, store SEAT's full history with the pending
-switch's candidate raised, so no other cell's occurrences are lost (DEC-104);
-otherwise drop the pending switch. Does nothing at root or once removed."
+switch's candidate raised, so no other cell's occurrences are lost (DEC-104),
+and forget what was sent, so the next SEND-FOCUS sends the focus: the switcher
+commit takes the keyboard back (DEC-129). Otherwise drop the pending switch.
+Does nothing at root or once removed."
   (when (seat-mode-keymap seat)
-    (when commit (commit-switch seat))
+    (when commit
+      (commit-switch seat)
+      (forget-sent-focus seat))
     (setf (seat-keymap seat) '*root-keymap*
           (seat-switch seat) nil)))
 

@@ -47,7 +47,7 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
       (let ((target (neighbour (tree-windows (cell-tree (current-cell)))
                                window direction :wrap t)))
         (when target
-          (focus-window (current-seat) (current-cell) target))))))
+          (take-focus (current-seat) (current-cell) target))))))
 
 (defmacro define-shell-commands (&body commands)
   "Define each of COMMANDS, (NAME COMMAND-LINE DOCSTRING), as a command of no
@@ -100,7 +100,7 @@ Refused when river's window manager global is too old to offer exit_session."
     (when seat
       (let ((window (previous-window seat cell)))
         (when window
-          (focus-window seat cell window))))))
+          (take-focus seat cell window))))))
 
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
@@ -282,7 +282,7 @@ or NIL, as without a focus."
 plan, if there is one."
   (let ((target (focused-neighbour side)))
     (when target
-      (focus-window (current-seat) (current-cell) target))))
+      (take-focus (current-seat) (current-cell) target))))
 
 (defun move (side)
   "Move the focused window towards SIDE in the tree. A window carried into a

@@ -10,17 +10,13 @@
   (append '((:get-layer-seat . layer-shell:river-layer-shell-v1-get-seat)
             (:destroy-layer-seat . layer-shell:river-layer-shell-seat-v1-destroy))
           (mapcar (lambda (keyword) (assoc keyword *manage-requests*))
-                  '(:destroy-seat :focus :clear-focus)))
-  "The river requests the layer-shell steps and SEND-FOCUS send, by the keyword
+                  '(:destroy-seat)))
+  "The river requests the layer-shell steps and a reap send, by the keyword
 REQUESTS-SENT records them under.")
 
 (defun fresh-layer-seat ()
   "A river-layer-shell-seat-v1 object that is connected to nothing."
   (make-instance 'layer-shell:river-layer-shell-seat-v1))
-
-(defun focus-sent (wm)
-  "The requests one SEND-FOCUS of WM sends, oldest first."
-  (requests-sent *layer-requests* (lambda () (send-focus wm))))
 
 (defun layer-seats-sent (wm)
   "The requests one RECONCILE-LAYER-SEATS of WM sends, oldest first."

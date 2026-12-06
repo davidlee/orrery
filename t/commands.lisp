@@ -864,3 +864,51 @@ x, and a trailing blank one."
 (test a-shell-command-carries-its-docstring
   (is (equal "A shell command for tests."
              (documentation 'test-shell-command 'function))))
+
+;;; Focus commands take focus (SL-012 PHASE-03, ISS-007): TAKE-FOCUS makes
+;;; SEND-FOCUS send the focus even when it is unchanged, so a focus key takes
+;;; the keyboard back from a layer surface. A command pair that returns to the
+;;; focused window changes nothing, and still sends. Passive changes stay
+;;; silent. What river is sent is read through FOCUS-SENT; each window's proxy is
+;;; its name.
+
+(defun focus-sent-after (form focus commands &key area)
+  "Build a WM from the tree literal FORM, its windows named, with FOCUS, a list
+of names, the most recent last; send its focus, run each of COMMANDS on it, and
+return the requests the next SEND-FOCUS sends."
+  (let* ((windows (windows-by-name 'a 'b 'c))
+         (wm (make-test-wm :tree (sublis windows form) :area area
+                           :focus (sublis windows focus))))
+    (focus-sent wm)
+    (dolist (command commands)
+      (run-command wm command))
+    (focus-sent wm)))
+
+(test focus-last-landing-on-the-focused-window-still-sends
+  ;; take-focus: focus-last twice goes to a, then back to b
+  (is (equal '((:focus :seat b))
+             (focus-sent-after '(share-h () a b c) '(a b) '(focus-last focus-last)))))
+
+(test a-directional-focus-landing-on-the-focused-window-still-sends
+  (is (equal '((:focus :seat b))
+             (focus-sent-after (named-form :flat-row) '(b) '(focus-left focus-right)
+                               :area *plan-area*))))
+
+(test focus-in-tree-order-landing-on-the-focused-window-still-sends
+  (is (equal '((:focus :seat b))
+             (focus-sent-after '(share-h () a b c) '(b) '(focus-next focus-previous)))))
+
+(test passive-focus-changes-to-the-focused-window-send-nothing
+  (let* ((windows (windows-by-name 'a 'b 'c 'x 'y))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a b c))
+                           :focus (sublis windows '(a b c))
+                           :contexts (list (list :tree (sublis windows '(share-h () x y))
+                                                 :focus (sublis windows '(y)))))))
+    (focus-sent wm)
+    ;; the fallback after a window that was not focused closes
+    (forget-windows wm (list (window-in wm 'a)))
+    (is (null (focus-sent wm)) "a close that left the focus sent focus")
+    ;; entering the context it is already in
+    (orrery.wm::enter-context wm (current-context wm))
+    (is (eq 'c (focus-name wm)))
+    (is (null (focus-sent wm)) "enter-context sent focus that had not changed")))

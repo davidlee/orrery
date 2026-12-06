@@ -154,6 +154,16 @@ node the name with -NODE."
             (adopted-window name (intern (format nil "~A-NODE" name) :keyword)))
           names))
 
+(defun windows-by-name (&rest names)
+  "An alist of each of NAMES, symbols, and its adopted window (ADOPTED-WINDOWS):
+SUBLIS it over a tree literal to give a WM windows that river requests can name,
+and read them back with WINDOW-IN."
+  (pairlis names (apply #'adopted-windows names)))
+
+(defun window-in (wm name)
+  "The window of WM's current cell whose proxy is NAME."
+  (find name (tree-windows (cell-tree (current-cell wm))) :key #'window-proxy))
+
 (defun membership-state (wm)
   "What a membership operation may change in WM, as data: for each cell, in the
 WM's list order, its tree literal, the primary seat's focus history there and

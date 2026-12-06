@@ -1288,3 +1288,143 @@ a fresh seat's binding object for it is pressed."
     (let ((*wm* wm))
       (rwm:river-pointer-binding-v1-pressed stranger))
     (is (null (take-all (wm-mailbox wm))) "a stranger's press posted work")))
+
+;;; Taking focus and clicking (SL-012 PHASE-03, ISS-007). TAKE-FOCUS is the
+;;; user's request, so SEND-FOCUS sends it even when the focus is unchanged; a
+;;; passive FOCUS-WINDOW stays silent. What river is sent is read through
+;;; FOCUS-SENT, the requests of one SEND-FOCUS; each window's proxy is its name.
+
+(defun click-wm (&key switch)
+  "A WM whose cell holds windows a, b and c, its one seat (proxy :seat) focused
+on c with history (c b a), and the focus already sent. With SWITCH the seat is in
+a mode with a pending switch over that history: it previews b, and that is sent."
+  (let* ((windows (windows-by-name 'a 'b 'c))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a b c))
+                           :focus (sublis windows '(a b c))))
+         (seat (first (wm-seats wm))))
+    (when switch
+      (setf (seat-keymap seat) '*test-release-keymap*
+            (seat-switch seat) (switch-over (mapcar (lambda (name) (window-in wm name))
+                                                    '(c b a))
+                                            (current-cell wm))))
+    (focus-sent wm)
+    wm))
+
+(defun click-sent (wm name)
+  "The requests the next SEND-FOCUS of WM sends after a click on its window NAME."
+  (run-command wm #'click-focus (first (wm-seats wm)) (window-in wm name))
+  (focus-sent wm))
+
+(defun focus-name (wm)
+  "The proxy of the window the primary seat of WM has in focus."
+  (window-proxy (primary-focus wm)))
+
+(test take-focus-sends-focus-that-has-not-changed
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm))))
+    (take-focus seat (current-cell wm) (window-in wm 'c))
+    (is (equal '((:focus :seat c)) (focus-sent wm))
+        "a user's request for the focused window sent nothing (ISS-007)")
+    (is (null (focus-sent wm)) "the focus was sent again with no new request")))
+
+(test passive-focus-on-the-focused-window-sends-nothing
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm))))
+    (focus-window seat (current-cell wm) (window-in wm 'c))
+    (is (null (focus-sent wm)))))
+
+(test a-click-in-the-current-cell-focuses-and-sends
+  (let ((wm (click-wm)))
+    (is (equal '((:focus :seat a)) (click-sent wm 'a)))
+    (is (eq 'a (focus-name wm)))
+    (is (equal '((:focus :seat a)) (click-sent wm 'a))
+        "a click on the focused window sent nothing")))
+
+(test a-click-on-a-window-of-another-cell-changes-nothing
+  (let* ((windows (windows-by-name 'a 'b 'x 'y))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a b))
+                           :focus (sublis windows '(a b))
+                           :contexts (list (list :tree (sublis windows '(share-h () x y))
+                                                 :focus (sublis windows '(y))))))
+         (seat (first (wm-seats wm)))
+         (history (progn (focus-sent wm) (seat-stored-history seat))))
+    (run-command wm #'click-focus seat (cdr (assoc 'x windows)))
+    (run-command wm #'click-focus seat (adopted-window 'nowhere :nowhere-node))
+    (is (null (focus-sent wm)))
+    (is (eq history (seat-stored-history seat)))))
+
+(test a-click-during-a-pending-switch-discards-it-without-commit
+  (let* ((wm (click-wm :switch t))
+         (seat (first (wm-seats wm)))
+         (cell (current-cell wm)))
+    (is (eq 'b (focus-name wm)) "fixture: the switch previews b")
+    (is (equal '((:focus :seat a)) (click-sent wm 'a)))
+    (is (null (seat-switch seat)))
+    (is (eq '*root-keymap* (seat-keymap seat)) "the seat is not at root")
+    (is (equal '(a c b) (mapcar #'window-proxy (seat-focus-history seat cell)))
+        "the switch's candidate was committed")))
+
+(test a-click-without-a-pending-switch-keeps-the-mode
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm))))
+    (setf (seat-keymap seat) '*test-release-keymap*)
+    (is (equal '((:focus :seat a)) (click-sent wm 'a)))
+    (is (eq '*test-release-keymap* (seat-keymap seat)))))
+
+(test a-click-for-a-removed-seat-does-nothing
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm)))
+         (history (seat-stored-history seat)))
+    (mark-seat-removed seat)
+    (run-command wm #'click-focus seat (window-in wm 'a))
+    (is (eq history (seat-stored-history seat)))
+    (is (null (focus-sent wm)))))
+
+(test a-click-voids-the-selection
+  (let* ((wm (outline-wm))
+         (seat (first (wm-seats wm))))
+    (run-command-as wm seat #'select-parent)
+    (is-true (selected-container wm) "fixture: a container is selected")
+    (run-command wm #'click-focus seat 'c)
+    (is (null (selected-container wm))
+        "the selection survived a click on the window it was made for")))
+
+(test a-committing-leave-mode-sends-focus-that-has-not-changed
+  (let* ((wm (click-wm :switch t))
+         (seat (first (wm-seats wm))))
+    (leave-mode seat :commit t)
+    (is (equal '((:focus :seat b)) (focus-sent wm))
+        "committing the previewed window sent nothing")))
+
+(test a-committing-leave-mode-with-no-switch-sends-focus
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm))))
+    (setf (seat-keymap seat) '*test-release-keymap*)
+    (leave-mode seat :commit t)
+    (is (equal '((:focus :seat c)) (focus-sent wm)))))
+
+;;; The river_seat_v1 window_interaction adapter: it changes no state; the
+;;; posted item focuses.
+
+(test river-seat-window-interaction-only-posts
+  (let* ((proxy (make-instance 'rwm:river-seat-v1))
+         (a (adopted-window (make-instance 'rwm:river-window-v1) :a-node))
+         (b (adopted-window (make-instance 'rwm:river-window-v1) :b-node))
+         (seat (make-seat proxy))
+         (wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)
+                           :seats (list seat))))
+    (register-windows wm a b)
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-window-interaction proxy (window-proxy a)))
+    (is (eq b (primary-focus wm)) "the handler changed the focus")
+    (let ((items (take-all (wm-mailbox wm))))
+      (is (= 1 (length items)) "expected one posted item, got ~S" items)
+      (when (and items (functionp (first items)))
+        (run-command wm (first items))
+        (is (eq a (primary-focus wm)))))
+    ;; a seat or a window the WM does not hold posts nothing
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-window-interaction (make-instance 'rwm:river-seat-v1)
+                                            (window-proxy a))
+      (rwm:river-seat-v1-window-interaction proxy (make-instance 'rwm:river-window-v1)))
+    (is (null (take-all (wm-mailbox wm))) "a stranger posted work")))

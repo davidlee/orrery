@@ -79,6 +79,20 @@ NIL. What the plan and the commands read."
         (mru-raise (seat-%focus-history seat) (occurrence cell window)))
   window)
 
+(defun take-focus (seat cell window)
+  "Focus WINDOW for SEAT in CELL as the user asked: FOCUS-WINDOW, then
+FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged."
+  (focus-window seat cell window)
+  (forget-sent-focus seat))
+
+(defun click-focus (seat window)
+  "Focus WINDOW for SEAT when it is in the current cell's tree: discard SEAT's
+pending switch first, if it has one. Otherwise nothing (DEC-020)."
+  (let ((cell (current-cell)))
+    (when (and (not (seat-removed-p seat)) (cell-holds-p cell window))
+      (when (seat-switch seat) (leave-mode seat))   ; no commit (DEC-132)
+      (take-focus seat cell window))))
+
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,
 leaving the focus alone: an attach to a cell that is not current. Returns

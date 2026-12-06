@@ -419,35 +419,77 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
           (is (= before (seat-binding-count))
               "expected ~D binding objects, got ~S" before (seat-binding-count)))))))
 
+(defun primary-seat-focus ()
+  "The window the primary seat has in focus in the current cell, or NIL."
+  (in-wm (seat-focus (current-seat) (current-cell))))
+
+(defun unfocused-window ()
+  "A window of the current cell's tree the primary seat does not have in focus."
+  (find (primary-seat-focus) (tree-windows (current-tree)) :test-not #'eq))
+
+(defun await-interaction-with (window)
+  "Wait until river has reported a pointer interaction with WINDOW (the
+window_interaction event); fail the test if it never does."
+  (is-eventually (member (window-proxy window) (observed-interactions))
+                 "river reported no window_interaction for ~S" window))
+
+(test clicking-an-unfocused-window-focuses-it
+  ;; the test supplies its rule: a new root takes the first of *rules*, and
+  ;; side by side each window has a tile of its own to click
+  (with-saved-values (*rules*)
+    (setf *rules* '(share-h))
+    (with-session (display)
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (with-observer
+        (with-held-modifiers (display)
+          (with-virtual-pointer (display)
+            (let ((target (unfocused-window)))
+              (click-window target)
+              (await-interaction-with target)
+              (is-eventually (eq target (primary-seat-focus))
+                             "the click did not focus the window; focus is ~S"
+                             (primary-seat-focus)))))))))
+
 (test mode-local-button
   "A mode binds MouseMiddle: inside the mode a press runs it, and leaving the
-mode destroys the pointer binding object, so a later press runs nothing. The
+mode destroys the pointer binding object, so a later press runs nothing and
+river reports it to the window under the pointer: with no modifiers held a click
+focuses that window, which it could not if the binding still ate the press. The
 hold's probes are root bindings, so the mode is entered and left inside it."
-  (with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys*)
-    (setf *root-keymap* (empty-keymap)
+  (with-saved-values (*root-keymap* *test-sticky-keymap* *cancel-keys* *rules*)
+    (setf *rules* '(share-h)
+          *root-keymap* (empty-keymap)
           *test-sticky-keymap* (keymap-bind (empty-keymap :exit :sticky)
                                             (parse-key "MouseMiddle") 'record-other)
           *cancel-keys* (test-cancel-keys))
     (with-session (display)
       (wait-for-seat)
-      (let ((*hold-milliseconds* 6000))
-        (with-held-modifiers (display)
-          (with-virtual-pointer (display)
-            (with-recordings
-              (is (null (seat-binding "MouseMiddle")) "fixture: bound at root")
-              (in-wm (enter-mode (current-seat) '*test-sticky-keymap*))
-              (await-mode '*test-sticky-keymap*)
-              (await-binding "MouseMiddle")
-              (pointer-press "MouseMiddle")
-              (pointer-release "MouseMiddle")
-              (is-true (await-marks 1) "the mode's button never ran; marks ~S" (marks))
-              (in-wm (leave-mode (current-seat)))
-              (await-root)
-              (is-eventually (null (seat-binding "MouseMiddle"))
-                             "the seat still holds ~S after leaving the mode"
-                             (seat-binding "MouseMiddle"))
-              (pointer-press "MouseMiddle")
-              (pointer-release "MouseMiddle")
-              (in-wm nil)
-              (is (equal '(:other) (marks))
-                  "a press after leaving the mode ran the binding: ~S" (marks)))))))))
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (with-observer
+        (let ((*hold-milliseconds* 6000))
+          (with-held-modifiers (display)
+            (with-virtual-pointer (display)
+              (with-recordings
+                (is (null (seat-binding "MouseMiddle")) "fixture: bound at root")
+                (in-wm (enter-mode (current-seat) '*test-sticky-keymap*))
+                (await-mode '*test-sticky-keymap*)
+                (await-binding "MouseMiddle")
+                (pointer-press "MouseMiddle")
+                (pointer-release "MouseMiddle")
+                (is-true (await-marks 1) "the mode's button never ran; marks ~S" (marks))
+                (in-wm (leave-mode (current-seat)))
+                (await-root)
+                (is-eventually (null (seat-binding "MouseMiddle"))
+                               "the seat still holds ~S after leaving the mode"
+                               (seat-binding "MouseMiddle"))
+                (let ((target (unfocused-window)))
+                  (click-window target "MouseMiddle")
+                  (await-interaction-with target)
+                  (is-eventually (eq target (primary-seat-focus))
+                                 "the press after the mode was eaten: focus is ~S"
+                                 (primary-seat-focus)))
+                (in-wm nil)
+                (is (equal '(:other) (marks))
+                    "a press after leaving the mode ran the binding: ~S" (marks))))))))))

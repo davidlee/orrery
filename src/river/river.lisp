@@ -119,6 +119,13 @@
     (when seat
       (post (wm-mailbox *wm*) (lambda () (setf (seat-pointer-position seat) (cons x y)))))))
 
+(defmethod river-seat-v1-window-interaction ((proxy river-seat-v1) window-proxy)
+  ;; Posts, like the xkb-seat handlers: a click changes the seat only on the WM
+  ;; thread. A proxy no seat or window holds posts nothing.
+  (let ((seat (seat-of proxy)) (window (window-of window-proxy)))
+    (when (and seat window)
+      (post (wm-mailbox *wm*) (lambda () (click-focus seat window))))))
+
 ;;; wl_buffer: river no longer reads a chrome buffer.
 
 (defmethod wl-buffer-release ((proxy wl-buffer)) (release-buffer *wm* proxy))

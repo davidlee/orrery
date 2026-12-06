@@ -82,6 +82,16 @@ muffled; an error it lets escape is recorded last as (:error text)."
            (error (condition) (push (list :error (princ-to-string condition)) sent))))))
     (nreverse sent)))
 
+(defparameter *focus-requests*
+  (mapcar (lambda (keyword) (assoc keyword *manage-requests*))
+          '(:focus :clear-focus))
+  "The two river requests SEND-FOCUS sends, by the keyword REQUESTS-SENT
+records them under.")
+
+(defun focus-sent (wm)
+  "The requests one SEND-FOCUS of WM sends, oldest first."
+  (requests-sent *focus-requests* (lambda () (send-focus wm))))
+
 (defun manage-sent (wm &key signals)
   "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
 fail, as for REQUESTS-SENT."

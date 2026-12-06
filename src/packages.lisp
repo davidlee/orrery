@@ -194,7 +194,8 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-history #:seat-focus #:seat-focus-history #:focus-window
+   #:seat-history #:seat-focus #:seat-focus-history #:focus-window #:take-focus
+   #:click-focus
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
    #:seat-selection #:seat-stored-history
