@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 144
+slug = "a-mark-stays-with-its-occurrence-through-moves-within-the-cell-and-move-to-context-an-attached"
+title = "A mark stays with its occurrence through moves within the cell and move-to-context; an attached occurrence starts unmarked"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user's mark is on the child (DEC-138, DEC-143). Children are rebuilt when an occurrence moves within its cell (directional move and re-entry via fresh-child, regroup, transparent collapse), and occurrences are added or relocated across contexts by attach-to-context and move-to-context (src/wm/context.lisp)."
+choice = "Within a cell, the mark is kept: a move, regroup or collapse is the same occurrence in a new place, so the copying constructor resets weight (it belongs to the place) and keeps the mark. attach-to-context adds a new occurrence, which starts unmarked (marks are context-local). move-to-context relocates the occurrence, and its mark travels with it. The window's client request (DEC-141) is unaffected by any of these."
+alternatives = ["move-to-context starts unmarked, as attach then detach (the user re-marks after every move)"]
+rationale = "Weight describes the place; the mark describes the occurrence. Move relocates the occurrence; attach creates one."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
