@@ -504,8 +504,8 @@ directly before the mailbox drains; drag liveness relies on that order.
 satisfied_by = ["PHASE-06/EX-1"]
 how = "EX-1 keeps closed and similar adapters updating state before the mailbox drains"
 gated_by = ["PHASE-06/EN-1"]
-verdict = "proportionate"
-note = ""
+verdict = "weak"
+note = "No test asserts the adapter order itself; the PHASE-07 closed-target drop test relies on it (RV-052 F-6)."
 
 [[commitment]]
 id = "C-34"
@@ -535,11 +535,11 @@ press, whenever the position changed, so the seat's position is current when
 the drag starts (river's XML: sent in every manage sequence when changed). The
 headless gesture test checks it.
 '''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-2", "PHASE-09/EX-1"]
 how = "the seat's pointer-position is observed at the moved-to point, and the headless resize test assumes and exercises it being set when the press's work runs."
 gated_by = ["PHASE-06/EN-1"]
-verdict = "proportionate"
-note = ""
+verdict = "weak"
+note = "PHASE-09/EX-1 checks the position is set when the press work runs, not that it is the press-time position; acceptable, since a stale position would also miss the hit the gesture asserts (RV-052 F-6)."
 
 [[commitment]]
 id = "C-36"
@@ -682,8 +682,8 @@ takes non-exclusive focus, orrery does not snatch the keyboard back.
 '''
 satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
 how = "passive changes keep focus-window and stay silent when unchanged; the unit test shows a passive change to the same window sends nothing."
-verdict = "proportionate"
-note = "EX-4's passive case is a focus change to the same window; no test drives a layer surface taking non-exclusive focus."
+verdict = "weak"
+note = "Tests cover a passive same-window change sending nothing; no test drives a real layer surface (RV-052 F-6)."
 
 [[commitment]]
 id = "C-47"
@@ -801,7 +801,7 @@ release share a sequence, the drop follows the pointer's final position, which
 may be newer than the last outline drawn. The outline shows the target for the
 pointer's latest rendered position, and the drop acts on its final position.
 '''
-satisfied_by = ["PHASE-07/EX-3", "PHASE-06/EX-7", "PHASE-07/EX-8"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-09/EX-1", "PHASE-07/EX-8"]
 how = "the drop hits drag-plan at drag-point including the final op_delta, and both gesture tests assert the decisive delta first appears in the op_release sequence."
 gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
@@ -815,7 +815,7 @@ quote = '''`Super+MouseRight` and a drag moves the grabbed window's nearest edge
 The layout follows the pointer live (DEC-122, DEC-123). This section gives the
 edit each `op_delta` makes. The drag session owns everything else.
 '''
-satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-3", "PHASE-06/EX-7", "PHASE-08/EX-3"]
+satisfied_by = ["PHASE-05/EX-3", "PHASE-06/EX-3", "PHASE-09/EX-1", "PHASE-08/EX-3"]
 how = "resize-edges picks the nearest edge(s), drag-step applies each op_delta through resize-tree, the headless gesture follows live, and Super+MouseRight is bound."
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1077,8 +1077,7 @@ id = "C-74"
 kind = "implicit"
 source = { section = "sec-swap", heading = "The outlines" }
 quote = '''Focus rings and the selection stay primary-seat only, as
-today.
-'''
+today.'''
 satisfied_by = ["PHASE-07/EX-5", "PHASE-07/EX-7"]
 how = "wm-desired-chrome appends any running swap drag's outlines while focus rings and the selection stay primary-seat only; a secondary seat's drag still yields its outlines."
 verdict = "proportionate"
@@ -1450,7 +1449,7 @@ real clients and a virtual pointer. Tests state behaviour (STD-002), bind the
 keys and buttons they press, and set the style they measure (STD-001). New
 helpers go in `t/fixtures/`, one helper per idea (STD-003).
 '''
-satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-8", "PHASE-05/EX-5", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-8", "PHASE-05/EX-5", "PHASE-09/EX-1"]
 how = "unit tests over values carry the L1 behaviour, the headless suite proves the river contract with a virtual pointer, and the helpers live one per idea in t/fixtures/."
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1467,7 +1466,7 @@ quote = '''- **Virtual pointer** (`t/fixtures/pointer.lisp`): a test client of w
   (press, absolute moves through each waypoint, release, each followed by a
   `frame`). The final waypoint's motion, the button release and the frame are
 '''
-satisfied_by = ["PHASE-01/EX-3"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-7"]
 how = "t/fixtures/pointer.lisp offers pointer-move-to, pointer-press, pointer-release and drag, the last queueing its final motion, release and frame."
 verdict = "proportionate"
 note = ""
@@ -1482,7 +1481,7 @@ quote = '''  `frame`). The final waypoint's motion, the button release and the f
   event loop next goes idle, and river's manage runs from an idle source. So
   both events land in one manage sequence. This is an inference from
 '''
-satisfied_by = ["PHASE-01/EX-3", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-09/EX-1"]
 how = "the final batch goes out in one flush, and the gesture tests show the decisive delta first in the op_release sequence, i.e. both events landed in one sequence."
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1868,7 +1867,7 @@ appears in the same manage sequence as `op_release`. Every test asserts this.
 A test that ignored the release sequence's delta would see the outcome of the
 previous waypoint and fail.
 '''
-satisfied_by = ["PHASE-06/EX-7", "PHASE-06/EX-8", "PHASE-07/EX-8"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-07/EX-8"]
 how = "the observer records manage_start, op_delta and op_release, each gesture's decisive delta first appears in the op_release sequence, and the control candidates are shown to fail."
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1885,7 +1884,7 @@ quote = '''- **Drag resize:** two windows side by side. A drag from the left win
   A second drag from a different start then gets its own deltas, measured from
   its own start, which proves river applied the first `op_end`.
 '''
-satisfied_by = ["PHASE-06/EX-7", "PHASE-06/EX-8"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
 how = "the two-window resize gesture ends at about x2, shows x2 - x0 first in the op_release sequence, clears the slot by the next sequence, and a second drag measures from its own start."
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
@@ -1925,8 +1924,8 @@ source = { section = "sec-verify", heading = "Policy runs" }
 quote = '''POL-001 holds: zero warnings. POL-002: the perturbation run is green with the
 new `cursor-theme` row.
 '''
-satisfied_by = ["PHASE-08/EX-6"]
-how = "just lint runs at zero warnings and just style-independence is green including the cursor-theme row."
+satisfied_by = ["PHASE-08/EX-6", "PHASE-01/EX-6", "PHASE-02/EX-9", "PHASE-03/EX-7", "PHASE-04/EX-7", "PHASE-05/EX-6", "PHASE-06/EX-9", "PHASE-09/EX-3", "PHASE-07/EX-9"]
+how = "PHASE-08/EX-6 runs POL-001 and POL-002 at slice end; every phase ends with lint at zero warnings and the suites green"
 verdict = "proportionate"
 note = ""
 
@@ -1952,11 +1951,734 @@ quote = '''Route added: control. Repair stands as verified (rev 53): with-held-m
 Concrete incorrect candidates the check must reject, each observed failing: (1) a WM that ignores the op_delta delivered in the release manage sequence and acts on the previous delta; (2) a second drag whose deltas are measured from the first drag's origin; (3) a gesture body that outlives the held modifier (end probe fires before the body returns).
 Host phase needs: the headless fixture and the drag implementation both present, so each candidate can be introduced as a temporary mutation and the gesture witness seen to fail, then restored.
 '''
-satisfied_by = ["PHASE-06/EX-8", "PHASE-01/EX-4"]
-how = "the one-flush fixture and the drag session exist, and the three named candidates are each shown failing and then restored."
+satisfied_by = ["PHASE-09/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-09/EX-1", "PHASE-07/EX-8"]
+how = "PHASE-09/EX-2 runs the three named mutations, citing RV-051 F-6; the repair it controls is carried by PHASE-01/EX-3 (one flush), PHASE-01/EX-4 (hold probes) and the release-batch assertions PHASE-09/EX-1 and PHASE-07/EX-8"
 gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Invariants" }
+quote = '''
+- At most one drag per seat. `op_start_pointer` is sent only from Idle, never
+  in the manage sequence that sent that seat's `op_end`, and never in a
+  sequence in which river reported an operation for the seat.
+'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-6"]
+how = "guard 3 refuses a start while another drag runs, op_delta on a NIL slot sets :ending, and the unit tests assert op_start_pointer is never sent in a sequence that sent that seat's op_end."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Invariants" }
+quote = '''
+- Every drag edit is a function of `drag-plan`'s tree and the total delta, so
+  replaying the same deltas gives the same tree.
+'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "resize-tree rebuilds from drag-plan's tree with the total delta and the unit tests replay the same deltas in any order."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Invariants" }
+quote = '''
+- A drag never edits a cell other than its own, nor a tree it did not write.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-06/EX-3"]
+how = "drag-live-p requires the drag's own cell and last-tree, and drag-step goes through edit-tree on that check."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Lifecycle" }
+quote = '''
+2. The WM is not locked (DEC-130).'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "start-drag checks the WM lock flag and the unit tests assert a start while locked does nothing."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Lifecycle" }
+quote = '''
+4. The rendered plan is current and the seat has a position (§ The pointer
+   target): `plan-current-p` holds and the current cell is the rendered cell.
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-06/EX-2"]
+how = "start-drag takes the stored plan only when plan-current-p holds and the current cell is rendered-cell, and the seat has a pointer-position."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Lifecycle" }
+quote = '''
+**Release.** `op_release` work checks liveness, then a swap makes its drop
+edit (§ Drag swap), against `drag-plan` and only onto a live target; a
+resize has already written its last step. Either way
+orrery sends `op_end` and the slot becomes `:ending`.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "drag-finish checks liveness then end-drag, which sends op_end and sets the slot to :ending."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_seat_v1.pointer_position(x, y)` | set the seat's `pointer-position` |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "the pointer_position adapter posts work that sets the seat's pointer-position slot."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_seat_v1.op_delta(dx, dy)` | `drag-step seat dx dy` |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "the op_delta adapter posts drag-step seat dx dy."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_seat_v1.op_release` | `drag-finish seat` |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "the op_release adapter posts drag-finish seat."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_window_manager_v1.session_locked` | set `wm-locked-p`; `settle-drags` then ends every running drag in this sequence |
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "session_locked sets the WM lock flag through a posted closure and settle-drags ends every running drag in that sequence."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_window_manager_v1.session_unlocked` | clear `wm-locked-p` |
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "session_unlocked clears the WM lock flag through a posted closure."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+| `river_pointer_binding_v1.pressed` | `press-binding`'s thunk, as for a key (§ Buttons) |
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "the pointer binding's pressed adapter posts press-binding's thunk through post-press, as the xkb adapter does."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Events and adapters" }
+quote = '''
+`op_delta` for a seat whose slot is NIL sets it to `:ending` (see Ending).
+Otherwise, `op_delta` and `op_release` for a seat whose slot is not a running
+drag do nothing.
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "drag-step sets :ending for a NIL slot and does nothing for a slot that is not a running drag; drag-finish likewise."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-drag", heading = "Lock and removal" }
+quote = '''
+- A removed seat takes its drag slot with it, and no `op_end` is sent: the
+  seat it would go to no longer exists (DEC-120).
+'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-6"]
+how = "removing a seat discards its drag slot and sends no op_end, and the unit tests assert it."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "The button designator" }
+quote = '''
+| `"Super+MouseLeft"` | `#S(button :code 272 :modifiers 64)` |
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "parse-key-string makes a button of code 272 with the Super bit from that designator."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "The button designator" }
+quote = '''
+| `"super+btn_left"` | the same button, printed `"Super+MouseLeft"` |
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "the lower-case designator parses to the same button and key-string prints it in canonical form."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "The button designator" }
+quote = '''
+| `"Super+x"` | a `key`, as today |
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "a name that is not in *buttons* still resolves to a keysym, so a key designator is unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "Pressing a button" }
+quote = '''
+This is the same body as the xkb `pressed` adapter. The two adapters share one
+helper (`post-press`) rather than repeating it.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "both pressed adapters call one shared post-press helper in river.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "Pressing a button" }
+quote = '''
+`released` keeps the generated
+no-op: a drag ends on `op_release` (DEC-010 unchanged).
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "the pointer binding's released stays the generated no-op, and a drag ends only on op_release."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "Pressing a button" }
+quote = '''
+`run-target` binds `*press*` to the designator that fired, beside `*seat*`:'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "run-target takes the designator and binds *press* beside *seat* for the target's dynamic extent."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-buttons", heading = "Pressing a button" }
+quote = '''
+`press-binding` already holds the designator, since `binding-of` returns
+`(values seat key)`, and passes it on. The drag commands are the only readers
+(§ The drag session, guard 1).
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "press-binding passes the designator binding-of returned on to run-target."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Target behaviour" }
+quote = '''
+| switcher commit (`leave-mode :commit`) | `commit-switch` | `commit-switch`, then `forget-sent-focus` |
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "a committing leave-mode calls forget-sent-focus after commit-switch."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Target behaviour" }
+quote = '''
+| click (`window_interaction`) | ignored | `click-focus` |
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "the window_interaction adapter posts click-focus for the seat and window."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Target behaviour" }
+quote = '''
+| fallback after a close; `enter-context`; adopting a new window | `focus-window` | unchanged: passive, silent when unchanged |
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the fallback after a close, enter-context and adopting a new window keep focus-window and stay silent when unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-focus", heading = "The click" }
+quote = '''
+The work runs in the mailbox, so the current cell is the one current when the
+sequence starts.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "click-focus reads current-cell inside the posted mailbox work, so the sequence's cell is the one it tests."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-focus", heading = "The click" }
+quote = '''
+`take-focus` writes the focus history, which voids the
+selection (DEC-104), exactly as a focus key does.
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "take-focus writes the seat's MRU history through focus-window, which voids the selection as a focus key does."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The edit" }
+quote = '''
+| `(split (A 2) (split (B 1) (C 1)))` | `(split (C 2) (split (B 1) (A 1)))` |
+| `(split (A 2) (B 1))` | `(split (B 2) (A 1))` |
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
+how = "tree-swap-windows keeps places' weights and the unit tests assert the design's two weight examples."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The edit" }
+quote = '''
+`tree-swap` (siblings, by direction) keeps DEC-024's rule that weight travels
+with the window, and is unchanged. The two are separate operations with
+separate names.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "tree-swap keeps DEC-024's weight-travels rule and is untouched; the place-and-weight swap is a separate function."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+Both outlines are drawn on the tile rects of `drag-plan`. They reuse the
+selection outline's strips: `selection-outline`'s body becomes `rect-outline
+(rect width colour key)`, which both callers use. The keys are `(:swap
+:grabbed edge)` and `(:swap :target edge)`, so chrome reconciliation moves the
+target outline instead of recreating it.'''
+satisfied_by = ["PHASE-07/EX-4", "PHASE-07/EX-5"]
+how = "swap-outlines draws on drag-plan's tiles through rect-outline, keyed (:swap :grabbed edge) and (:swap :target edge)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+Width and colours are hardcoded
+placeholders (`+swap-outline-width+`, 3 pixels, `+swap-grabbed-colour+`,
+`+swap-target-colour+`) until chrome is styled (DEC-122). The width is not the
+selection width, because a style with no selection outline (width 0, the
+default) must still show drag feedback.
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "swap-outlines uses +swap-outline-width+ 3 and the two colour constants, not the selection width."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+Every visible tile can be hit, however thin, so every hit tile gets an
+outline. `rect-outline` clamps the stroke to `min(width, floor(min(w, h) /
+2))` and cuts the four strips from the tile rect itself, so they are drawn even
+when they meet and leave no inner area (a 2-pixel or 4-pixel tile is filled by
+its side strips). When the stroke is 0, because the tile is 1 pixel across, it
+draws one strip filling the whole tile.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "rect-outline clamps the stroke to min(width, floor(min(w, h) / 2)) and draws one strip filling the tile at stroke 0."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+The selection outline keeps its own rule, drawing
+nothing when the inset rect has no area, by passing a flag.
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "rect-outline takes a flag so the selection outline still draws nothing when the inset rect has no area."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+The grabbed window is always visible in `drag-plan`: the grab hit it, and a
+focus change that could hide it ends the drag.
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-5"]
+how = "the grab hit the window and a focus-history change ends the drag through drag-live-p, so the grabbed tile is always in drag-plan."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+`desired-chrome` gains a `drag` argument, the one running swap drag in the WM
+whichever seat holds it (§ The drag session, guard 3), or NIL, and appends its
+`swap-outlines`.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "desired-chrome takes the one running swap drag whichever seat holds it, or NIL, and appends its swap-outlines."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The outlines" }
+quote = '''
+Each `op_delta` moves `drag-point`, and the next
+render redraws the outlines. When the drag ends, the slot stops holding a
+drag, so the outlines go at the next render.
+'''
+satisfied_by = ["PHASE-07/EX-5", "PHASE-07/EX-8"]
+how = "drag-step moves drag-point, render redraws the outlines, and the headless swap test asserts no outline remains after the drop."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-cursor", heading = "Sending it" }
+quote = '''
+receives the theme in its first manage sequence. Setting the variable at the
+REPL takes effect at the next manage sequence. Setting it back to NIL sends
+nothing and records NIL. River keeps the last theme until restart, and the
+docstring says so.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "a new seat with a NIL sent-cursor-theme receives the theme, NIL sends nothing and records NIL, and the docstring notes river keeps the last theme."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-cursor", heading = "Sending it" }
+quote = '''
+`set_xcursor_theme` exists from `river_seat_v1` version 2. On a seat bound
+below that, the step warns once and records the value, so it does not retry.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "reconcile-cursor-themes warns once on a seat bound below version 2 and records the value so it does not retry."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-defaults", heading = "Default bindings" }
+quote = '''
+families, where Shift turns a focus key into a move key: `Super+Tab` switches
+focus, and `Super+Shift+Tab` swaps the focused window with the last one. At root it does not clash with the switcher's own'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "the root Super+Shift+Tab follows DEC-030's Shift-moves family and does not clash with the switcher mode's own binding."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-defaults", heading = "Default bindings" }
+quote = '''
+DEC-011 is amended by these three bindings. Its binding count is taken from
+the code when the slice lands.
+'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "the slice notes record DEC-011's new binding count taken from the code at landing."
+verdict = "deferred"
+note = "DEC-011's record is amended at reconcile when the slice lands; PHASE-08/EX-7 records the count in the slice notes."
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-verify", heading = "Headless tests (real river)" }
+quote = '''
+- **Button binding:** binding `Super+MouseLeft` creates a pointer-binding
+  object. Rebinding keeps it, and unbinding destroys it. This mirrors
+  `bind-creates-binding-object`.
+'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "the headless test binds Super+MouseLeft and asserts create, keep on rebind and destroy on unbind."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-verify", heading = "Headless tests (real river)" }
+quote = '''
+- **Mode-local button:** a mode binds `MouseMiddle` to a probe. Inside the
+  mode a press fires the probe. After leaving the mode the binding object is
+  destroyed and a press no longer fires it. The compositor-side witness is a
+  `MouseMiddle` press over an unfocused window after the exit: it must reach
+  `window_interaction` and focus that window. River consumes a click that
+  still matches an enabled binding, so this fails when only the destroy
+  request is omitted.
+'''
+satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-6"]
+how = "the mode-local MouseMiddle test fires inside the mode, stops firing after the exit, and its compositor-side witness focuses the window through window_interaction."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-verify", heading = "Headless tests (real river)" }
+quote = '''
+- **Click focus:** two foot windows. Clicking the unfocused one focuses it.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "the headless click test clicks the unfocused of two foot windows and asserts it gains focus."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-verify", heading = "Headless tests (real river)" }
+quote = '''
+- **Position assumption:** the seat's `pointer-position` is set when the
+  press's work runs (§ The drag session, Assumption).
+'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-09/EX-1"]
+how = "the headless resize test relies on pointer-position being set when the press's work runs."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| ADR-003 Layered source | The drag value, its liveness check, edge choice, hit test, swap edit and outlines are pure L1 functions. Adapters only post. Commands are thin. |
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-05/EX-6"]
+how = "the drag value, its liveness check, edge choice, hit test, swap edit and outlines are pure L1 functions; adapters only post; commands stay thin."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| ADR-005 One tree per cell | A drag belongs to one cell. A drop in another cell does nothing. |
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "a drop outside the cell changes nothing, so every drag edit lands in its own cell only."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-003, DEC-012 Key identity and syntax | A button is written in the same syntax and is its own type, so a key never equals a button (DEC-113). |
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "button is its own type parsed from the same syntax, so equalp never matches a key and a button."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-006 One reconcile step | Keys and buttons go through one `binding-operations` diff; only creating the river object differs (DEC-114). |
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "one binding-operations diff covers keys and buttons; only make-binding-object and destroy-binding-object dispatch on type."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-008, DEC-095, DEC-104 Focus | Click and key focus go through `focus-window` on the seat's MRU history; history writes void the selection. |
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "click and key focus both go through focus-window on the seat's MRU history, and take-focus's history write voids the selection."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-011, DEC-030 Default keys | DEC-011 gains three root bindings (DEC-125). `Super+Shift+Tab` follows DEC-030's Shift-moves family. |
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "DEC-011 gains the three root bindings and Super+Shift+Tab follows DEC-030's Shift-moves family."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-017 Pointer resize deferred | Amended: tiled pointer resize is built here. The edge-move definition and the minimum share stand. |
+'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-06/EX-3"]
+how = "tiled pointer resize is built here on the unchanged edge-move definition, with *minimum-share* clamping against the start."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-020 Absent window changes nothing | Every drag edit and `swap-last` is a no-op when its window is gone. |
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-3", "PHASE-07/EX-6"]
+how = "drag-live-p refuses a closed or absent window, a drop on it changes nothing, and swap-last does nothing when its window is gone."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-windows` is two `replant`s. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "tree-swap-windows is three replants through a placeholder; tree-swap keeps DEC-024's weight-travels rule unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| DEC-058 Pending switch | A click during a pending switch discards it first (DEC-132). |
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "click-focus leaves the seat's mode without commit when a switch is pending, then takes focus."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| CON-001 Pointer actions have keys | Resize: `grow-*`, `shrink-*`. Swap: `swap-last`. Click focus: focus keys now also reclaim the keyboard (DEC-129). |
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-4", "PHASE-07/EX-6"]
+how = "resize keeps grow-* and shrink-*, swap has swap-last, and the focus keys now reclaim the keyboard through take-focus."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governing rules" }
+quote = '''
+| POL-002 Perturbation run at slice end | The `keymap-root` row covers the new button bindings; `*cursor-theme*` gets a new row. |
+'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-08/EX-6"]
+how = "the keymap-root perturbation row covers the new button bindings and the cursor-theme row is added, both suites green."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''
+`DEC-011` and `DEC-017` are amended in their records when the slice lands.'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "the slice notes record DEC-011's new binding count and DEC-017's amendment for reconcile."
+verdict = "deferred"
+note = "the DEC records are amended at reconcile when the slice lands; PHASE-08/EX-7 carries the amended values in the slice notes."
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''
+PRD-001 §6 is reconciled at `/reconcile`.'''
+satisfied_by = ["PHASE-08/EX-7"]
+how = "the slice notes carry PRD-001 §6 to reconcile, where the reconciliation itself is done."
+verdict = "deferred"
+note = "met at /reconcile: PHASE-08/EX-7 records PRD-001 §6 for reconcile; the reconciliation happens there."
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
@@ -2079,16 +2801,16 @@ criterion = "PHASE-06/VT-2"
 proves = ["PHASE-06/EX-6"]
 
 [[proof]]
-criterion = "PHASE-06/VT-3"
-proves = ["PHASE-06/EX-7"]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1"]
 
 [[proof]]
 criterion = "PHASE-06/VT-4"
 proves = ["PHASE-06/EX-2"]
 
 [[proof]]
-criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-8"]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-2"]
 
 [[proof]]
 criterion = "PHASE-06/VA-2"
@@ -2145,3 +2867,48 @@ proves = ["PHASE-08/EX-3"]
 [[proof]]
 criterion = "PHASE-08/VA-1"
 proves = ["PHASE-08/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-8"
+proves = ["PHASE-02/EX-5", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-7"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VT-8"
+proves = ["PHASE-07/EX-6", "PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-08/VT-5"
+proves = ["PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VT-6"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VA-2"
+proves = ["PHASE-08/EX-7"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-3"]
+
+[[variance]]
+commitment = "C-99"
+class = "realisation"
+change = "*cursor-theme* is defined in src/wm/cell.lisp beside *style* (orrery.wm), not in src/session/session.lisp: reconcile-cursor-themes runs in the WM layer (L2) and may not reference the session layer (L4) under ADR-003's layer check. spawn stays in src/session/session.lisp and reads the variable downward. Behaviour is unchanged."
+basis = "RV-053 F-2; user chose a plan variance over reopening the design (2026-12-06)"
+phase = "plan"
+retires = false
+successor = ""

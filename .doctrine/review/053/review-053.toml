@@ -1,0 +1,186 @@
+id    = 53
+slug  = "plan-review-of-sl-012-sequencing"
+title = "Plan review of SL-012: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read plan.toml (8 phases), plan.md, RV-051 F-5/F-6, and the relevant design.md sections (adapters, assumption, cursor, verification, code impact). Checked against the tree: orrery.asd system membership; the t/headless.lisp observer and harness; the generated event generics (vendor codegen.lisp:242-246, which give no-op primary methods, so an :after observer works before orrery handles an event); the river XML for pointer_position, window_interaction and op_* semantics; layer table scripts/layers.lisp and src/packages.lisp package uses; t/layers.lisp facade list; mode keymap activation (src/wm/mode.lisp); bind's default keymap; and the existence of the functions the plan names (plan-inputs, fresh-plan, climb-answer, tree-move-edge, selection-outline, focus-window, forget-sent-focus, run-target, press-binding, keymap-with-cancel-keys, reconcile-xkb-seats, spawn). Confirmed the pinned river exposes wlr_virtual_pointer. Sound: overall phase order; PHASE-04 and PHASE-05 as pure L1 work ahead of PHASE-06; PHASE-02 before PHASE-03 with the witness deferred to PHASE-03/EX-6; F-6 placed on PHASE-06, where all three mutations are feasible; PHASE-07 after PHASE-06; PHASE-08 last; unit and integration test files in their correct systems; F-5 observable in PHASE-01 via generated no-ops. Raised F-1..F-5."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-012"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-01's F-5 demonstration has no test home, no window_interaction observer, and no load placement"
+detail = """
+PHASE-01/EX-2 transcribes RV-051 F-5 (the virtual pointer demonstration). The phase does not say where that headless test lives or how it observes window_interaction.
+
+Evidence:
+- EX-2 (plan.toml:31) requires that "a press over a foot window is observed (by the test observer) as window_interaction". The observer struct in t/headless.lisp:269-275 records only sizes, manage-count, modifiers, eaten-count and finished. No PHASE-01 criterion extends it. plan.md:65-66 says the observer is extended in PHASE-06, and that extension covers only manage_start, op_delta and op_release.
+- PHASE-01's VT rows (plan.toml:38-41) check keywords in pointer.lisp, orrery.asd, flake.nix and seat.lisp. None names the test file that sends the motion and the press. The decisive F-5 check therefore has only VA-1.
+- It is feasible where placed. The vendored generator gives every event generic a no-op primary method (vendor/cl-wayland-client/codegen.lisp:242-246). So an :after method on river-seat-v1-window-interaction in t/headless.lisp works before orrery handles the event. This is the same pattern as the existing :after methods at t/headless.lisp:288-312.
+- Load placement: with-held-modifiers needs bind (src/session/keymaps.lisp:32) and the WM harness (with-session, in-wm, the semaphore probes) from t/headless.lisp. t/headless.lisp is in orrery/integration (orrery.asd:147-158), not orrery/tests. If t/fixtures/pointer.lisp joins the unit system's fixtures module (orrery.asd:85-98), it loads before headless.lisp. Inference: it must join orrery/integration as (:file "fixtures/pointer" :depends-on ("headless")), and t/bindings.lisp and t/drag-headless.lisp must depend on it. plan.md:60-62 leaves this choice open, but the code allows only one answer.
+- Inference from the river XML (river-window-management-v1.xml:1846-1851): pointer_position is sent only in a manage sequence, and "a change in pointer position alone must not cause the compositor to start a manage sequence". So after pointer-move-to the test must cause a manage sequence itself (for example in-wm's manage_dirty) before it reads pointer-position. Otherwise it waits forever.
+
+Fix: add these to PHASE-01: (a) an exit criterion that extends *observer* with a window_interaction record (window proxy per seat), as an :after method on the generated generic; (b) a VT row naming the headless test file (for example t/pointer-headless.lisp in orrery/integration) with keywords for pointer-move-to, pointer-position and window_interaction; (c) pointer.lisp's place in orrery/integration and its :depends-on edges; (d) a note that the position read must follow a manage sequence the test causes. Update plan.md:65-66 so the PHASE-06 extension is described as an addition to PHASE-01's.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-01/EX-2 now says the observer is extended in this phase to record window_interaction through an :after method on the generated no-op, and that the test causes a manage sequence before reading the position. New EX-7 places t/fixtures/pointer.lisp in orrery/integration after headless, and the demonstration in t/pointer-headless.lisp; new VT-5 names that file. plan.md updated.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-01/EX-2 now says the observer is extended in this phase to record window_interaction through an :after method on the generated no-op, and that the test causes a manage sequence before reading the position. New EX-7 places t/fixtures/pointer.lisp in orrery/integration after headless, and the demonstration in t/pointer-headless.lisp; new VT-5 names that file. plan.md updated.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-08 cannot pass the layer check: wm-layer reconcile-cursor-themes reads session-layer *cursor-theme*"
+detail = """
+PHASE-08 puts *cursor-theme* in a higher layer than the code that reads it. So the phase cannot end with the layer check green as written.
+
+Evidence:
+- PHASE-08/EX-1 (plan.toml:222) defines *cursor-theme* in src/session/session.lisp. That file is in package orrery.session (src/session/session.lisp:1), layer 4 (scripts/layers.lisp:15-18).
+- PHASE-08/EX-2 (plan.toml:223) and VT-2 (plan.toml:232) put reconcile-cursor-themes in src/wm/wm.lisp. That file is in package orrery.wm, layer 2. reconcile-cursor-themes compares each seat's sent-cursor-theme with *cursor-theme*. orrery.wm does not use orrery.session (src/packages.lisp:154-160), and orrery.session uses orrery.wm (src/packages.lisp:244-250). To read the variable, wm would have to import it (caught by package-violations) or name it orrery.session::*cursor-theme* (caught by source-violations). The layer check rejects both, so EX-6 (just lint, zero warnings, layer check) cannot pass.
+- The plan inherits this from the design: design.md:946 puts reconcile-cursor-themes in src/wm/wm.lisp and design.md:952 puts *cursor-theme* in src/session/session.lisp. *style* is the precedent for a user variable that L2 reads: it is defined in orrery.wm (src/wm/cell.lisp:38), exported there (src/packages.lisp:183) and re-exported by the facade (src/packages.lisp:341).
+
+Fix: define *cursor-theme* in the wm layer, beside *style*. spawn in session can still read it, because session uses wm. This differs from the locked design's code-impact row, so take it through /consult or a design revision before PHASE-08. Do not leave it for the worker to find at lint time.
+"""
+disposition = "fix-now"
+response = """
+Fixed by a realisation variance, at the user's choice over reopening the design: *cursor-theme* is defined in src/wm/cell.lisp beside *style*; spawn in src/session/session.lisp reads it downward. PHASE-08/EX-1 and VT-5 carry it; a [[variance]] row on C-99 records it (basis: this finding and the user's answer, phase plan); plan.md notes it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed by a realisation variance, at the user's choice over reopening the design: *cursor-theme* is defined in src/wm/cell.lisp beside *style*; spawn in src/session/session.lisp reads it downward. PHASE-08/EX-1 and VT-5 carry it; a [[variance]] row on C-99 records it (basis: this finding and the user's answer, phase plan); plan.md notes it.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Mode-local button test and its witness conflict with root-bound hold probes; order not stated"
+detail = """
+The mode-local button test (PHASE-02/EX-8) and its compositor-side witness (PHASE-03/EX-6) both run inside with-held-modifiers. The fixture as specified makes them fragile. The plan does not state the order that makes them work.
+
+Evidence:
+- with-held-modifiers binds its start and end probes with bind (design.md:1005-1007, plan.toml:33). bind adds to *root-keymap* by default (src/session/keymaps.lisp:32). In a mode, a seat's active keymap is only the mode keymap plus the cancel keys (src/wm/mode.lisp:16-23). So a probe typed while the seat is in a mode does not fire. A sticky mode that eats keys swallows it; in a one-shot mode the unbound key leaves the mode (src/model/mode.lisp, leaves-on-unbound-p).
+- With no modifiers, the probes are bare F12 and F11 (plan.toml:33). The cancel keys the mode tests use include bare F12 (t/fixtures/keymaps.lisp:37-39). So a start probe typed in such a mode would leave the mode.
+- Inference: entering or leaving the mode by press (a second wtype process, t/headless.lisp:141-153) inside the hold attaches a second virtual keyboard, which then exits. RV-051 F-6 established that River matches a pointer binding only while the seat has a keyboard (Seat.zig matchPointerBinding). Whether the held keyboard is still the seat's keyboard after that is not established.
+- PHASE-03/EX-6's mutation (omit only the destroy request) is detected only if the witness press would match the stale binding. That needs a keyboard attached during the press (same River rule). A press made outside a hold would pass even with the mutation. VA-1 (plan.toml:100) would expose this, but only after the work is done.
+
+Fix: state in PHASE-02/EX-8 that the test enters and leaves the mode through the WM (in-wm), not by key press, inside one hold that starts and ends at root, so both probes fire at root. Alternatively, give with-held-modifiers a keymap argument for its probes. State in PHASE-03/EX-6 that the witness press runs inside a hold whose modifiers match the mode binding's.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-02/EX-8: the hold starts and ends at root and the test enters and leaves the mode through in-wm inside it. PHASE-03/EX-6: the witness press runs inside with-held-modifiers so the seat has a keyboard.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-02/EX-8: the hold starts and ends at root and the test enters and leaves the mode through in-wm inside it. PHASE-03/EX-6: the witness press runs inside with-held-modifiers so the seat has a keyboard.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Parallel guidance omits PHASE-03 vs PHASE-06/07 overlap and t/layers.lisp, orrery.asd contention"
+detail = """
+The parallel guidance covers only PHASE-04 and only src/packages.lisp. The diagram allows more parallel work than that, and the tree has more shared files.
+
+Evidence:
+- plan.md:19-22 draws PHASE-03 feeding only PHASE-08. Read literally, PHASE-03 can run alongside PHASE-04 to PHASE-07. PHASE-03 edits src/wm/seat.lisp (take-focus, click-focus; plan.toml:87-89) and src/river/river.lisp (the window_interaction adapter; plan.toml:89). PHASE-06 edits the same two files (the drag slot and the op_delta, op_release and session-lock adapters; plan.toml:163) and adds src/wm/drag.lisp to orrery.asd. PHASE-07/EX-6 (swap-last) reads focus-last, which PHASE-03/EX-2 changes to call take-focus.
+- Every exporting phase also edits the facade list in t/layers.lisp:194-236 (*facade-exports*, checked by facade-exports-public-api at :245). PHASE-02, PHASE-04, PHASE-06, PHASE-07 and PHASE-08 each add API. The plan names only src/packages.lisp (plan.md:46, plan.toml:111).
+- PHASE-04 and PHASE-05 both add files to orrery.asd (t/fixtures/drags.lisp, t/drag.lisp, src/model/drag.lisp). PHASE-01 adds the virtual-pointer protocol dependency and the pointer fixture.
+
+Fix: either make PHASE-03 a predecessor of PHASE-06 in the diagram and the entry criteria (simplest; there is little to gain from running it in parallel), or list the shared files for each parallel pair: src/packages.lisp, t/layers.lisp, orrery.asd, src/wm/seat.lisp, src/river/river.lisp.
+"""
+disposition = "fix-now"
+response = """
+Fixed. plan.md now lists the only parallel candidates (PHASE-04, then PHASE-05, beside PHASE-02 and PHASE-03), states that PHASE-03 runs before PHASE-06, PHASE-09 and PHASE-07 because they share seat.lisp, river.lisp and commands.lisp, and names packages.lisp, the facade export list in t/layers.lisp and orrery.asd as contended files.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. plan.md now lists the only parallel candidates (PHASE-04, then PHASE-05, beside PHASE-02 and PHASE-03), states that PHASE-03 runs before PHASE-06, PHASE-09 and PHASE-07 because they share seat.lisp, river.lisp and commands.lisp, and names packages.lisp, the facade export list in t/layers.lisp and orrery.asd as contended files.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "PHASE-06 is oversized; the unit session and the headless gesture plus F-6 split cleanly"
+detail = """
+PHASE-06 is too large for one worker run. Its two halves can be verified separately.
+
+Evidence (plan.toml:162-171): it adds two slots and three adapter pairs (EX-1). It adds src/wm/drag.lisp with start-drag (five guards), drag-step, drag-finish, end-drag and settle-drags (EX-2 to EX-4), and two new steps in manage (EX-5). It adds a new unit file over manage with thirteen cases (EX-6), the drag-resize command, an extension to the headless observer, a new integration file with a two-drag gesture (EX-7), and three F-6 mutation-and-restore runs, each needing a full just integration (EX-8). The other phases have about half that scope.
+
+The halves separate cleanly. EX-1 to EX-6 can be verified with unit tests against fixture WMs and recorded requests (design.md: "No compositor is involved"). EX-7 and EX-8 need river and the PHASE-01 fixture. F-6's placement constraint ("the headless fixture and the drag implementation both present") holds for a second phase too.
+
+Fix (optional): split into PHASE-06 (the session, unit-tested: EX-1 to EX-6 and the drag-resize command) and a new phase (the headless resize gesture, the observer extension and F-6: EX-7 and EX-8). Append the new phase id; do not renumber. If the split is declined, record in plan.md that PHASE-06 is expected to take more than one worker run, and say where the checkpoint is.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-06 keeps the unit-tested session (EX-1..EX-6, EX-9); the headless resize gesture and the F-6 mutation runs move to a new PHASE-09 (EX-1, EX-2; VT-1, VA-1), ordered between PHASE-06 and PHASE-07. PHASE-07 and PHASE-08 entry criteria and the commitment ledger are remapped.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-06 keeps the unit-tested session (EX-1..EX-6, EX-9); the headless resize gesture and the F-6 mutation runs move to a new PHASE-09 (EX-1, EX-2; VT-1, VA-1), ordered between PHASE-06 and PHASE-07. PHASE-07 and PHASE-08 entry criteria and the commitment ledger are remapped.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

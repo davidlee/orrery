@@ -7,20 +7,30 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-Eight phases. The first proves the test environment can drive a real
-pointer. The next two add the input features that need no drag: buttons in
-keymaps, then click focus. Three more build the drag from the bottom up: what
-a plan records and what a point hits (pure), the drag value and its resize
-edits (pure), then the WM session and the first real gesture. Swap builds on
+Nine phases (ids PHASE-01..PHASE-09; PHASE-09 runs between PHASE-06 and
+PHASE-07). The first proves the test environment can drive a real pointer.
+The next two add the input features that need no drag: buttons in keymaps,
+then click focus. Four more build the drag from the bottom up: what a plan
+records and what a point hits (pure), the drag value and its resize edits
+(pure), the WM session (unit-tested over manage), then the first real
+gesture. Swap builds on
 the running session. The last phase adds the cursor theme and the default
 bindings, then runs the slice-end checks.
 
 ```text
-PHASE-01 test env ──► PHASE-02 buttons ──► PHASE-03 click focus ─────────────┐
-                            │                                                │
-PHASE-04 plan/hit ──► PHASE-05 drag (pure) ──► PHASE-06 session + resize ──► PHASE-07 swap ──► PHASE-08 cursor, defaults, checks
-                            └───────────────────────►┘
+PHASE-01 test env ──► PHASE-02 buttons ──► PHASE-03 click focus ──────────────────────────────────┐
+     │                     │                                                                     v
+     │   PHASE-04 plan/hit ──► PHASE-05 drag (pure) ──► PHASE-06 session ──► PHASE-09 gestures ──► PHASE-07 swap ──► PHASE-08 cursor, defaults, checks
+     │                     └──────────────────────────────────►┘                ^
+     └──────────────────────────────────────────────────────────────────────────┘
 ```
+
+Parallel candidates: only PHASE-04 (and then PHASE-05) beside PHASE-02 and
+PHASE-03. Every other pair shares source files: PHASE-03 shares
+`src/wm/seat.lisp`, `src/river/river.lisp` and `src/commands/commands.lisp`
+with PHASE-06, PHASE-09 and PHASE-07, so it runs before them, not beside them.
+Parallel phases also contend on `src/packages.lisp`, the facade export list in
+`t/layers.lisp` and `orrery.asd`; the orchestrator serialises those edits.
 
 The commitment ledger (`commitment-ledger.toml`) maps every design
 commitment to the exit criteria that satisfy it.
@@ -46,25 +56,34 @@ commitment to the exit criteria that satisfy it.
   serialises edits to `src/packages.lisp`.
 - **Resize before swap.** The session needs one drag kind to run end to end.
   Resize uses only the pure edits from PHASE-05. Swap adds a tree edit, the
-  tile premise, chrome changes and a drop. F-6's control lands on the first
-  real gesture (PHASE-06/EX-8), the earliest phase where both the held-keyboard
-  fixture and a drag implementation exist.
+  tile premise, chrome changes and a drop.
+- **Session, then gestures.** PHASE-06 builds the session and proves it with
+  unit tests over `manage`. PHASE-09 adds the real resize gesture and runs
+  F-6's three mutations: the earliest phase where both the held-keyboard
+  fixture and a drag implementation exist. They were one phase until the
+  sequencing review (RV-053 F-5) judged it too large for one worker run.
 - **Bindings and policy last.** The default bindings need all three commands.
   POL-002's perturbation run and the live check (VH) are slice-end checks by
   policy.
 
 ## Notes
 
-- Headless test files (`t/drag-headless.lisp`) join the `orrery/integration`
-  system. New unit test files (`t/drag.lisp`, `t/drag-session.lisp`) join
-  `orrery/tests`. Where `t/fixtures/pointer.lisp` loads is left to PHASE-01: it
-  needs a display, as the integration suite does, but STD-003 places shared
-  test support in `t/fixtures/`.
+- Headless test files (`t/pointer-headless.lisp`, `t/drag-headless.lisp`)
+  join the `orrery/integration` system. New unit test files (`t/drag.lisp`,
+  `t/drag-session.lisp`) join `orrery/tests`. `t/fixtures/pointer.lisp` sits
+  in `t/fixtures/` (STD-003) but loads in `orrery/integration` after
+  `headless`, because `with-held-modifiers` needs `bind` and `in-wm`.
+- `*cursor-theme*` is defined in `src/wm/cell.lisp` beside `*style*`, not in
+  `src/session/session.lisp` as the design says: a realisation variance
+  (RV-053 F-2, the user's choice), so the WM-layer manage step does not
+  reference the session layer (ADR-003). It is recorded in the commitment
+  ledger.
 - `plan-tiles` should derive from the existing `plan-windows` and
   `plan-placement` (with `placement-visible-p`), not duplicate them.
 - The headless observer (`*observer*`, `t/headless.lisp`) records only
-  manage counts, modifiers and sizes today. PHASE-06 extends it to record
-  `manage_start`, `op_delta` and `op_release`.
+  manage counts, modifiers and sizes today. PHASE-01 extends it to record
+  `window_interaction`; PHASE-09 extends it to record `manage_start`,
+  `op_delta` and `op_release`.
 - RV-051 F-5 (route `demonstrate`) is transcribed in PHASE-01/EX-2 and F-6
-  (route `control`) in PHASE-06/EX-8. The raiser verifies the transcription
+  (route `control`) in PHASE-09/EX-2. The raiser verifies the transcription
   after `slice phases`.

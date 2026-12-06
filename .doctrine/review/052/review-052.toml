@@ -1,0 +1,311 @@
+id    = 52
+slug  = "plan-review-of-sl-012-commitments"
+title = "Plan review of SL-012: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read design.md whole (12 sections), plan.toml (8 phases, all EN/EX/VT/VA/VH), all 146 ledger rows and 47 proofs, and RV-051 F-5/F-6. Checked: every quote verbatim against design.md (C-74 only failure) and C-R5/C-R6 equal to current responses; proof coverage scripted (5 unproved exits); each EX against its quotes for counts, names, slot lists, argument lists, manage step order, resize sign table, guard list, liveness table; every row of the unit-test table and headless list against plan exits; whitespace-normalised search for design passages with no row. Plan wording found faithful where checked; findings are coverage, missing rows and verdicts."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-012"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-03/EX-2 (focus callers, switcher commit forget-sent-focus) has no proof and no test"
+detail = """
+Design: sec-focus, Target behaviour (caller table) and sec-impact row src/wm/mode.lisp. The table changes three callers: focus (directional), focus-in-tree-order and focus-last switch to take-focus, and the switcher commit (leave-mode :commit) gains forget-sent-focus after commit-switch. Passive callers (close fallback, enter-context, adopt) stay silent.
+
+Plan: PHASE-03/EX-2 states all of this, but no [[proof]] row names PHASE-03/EX-2 (proofs for PHASE-03: VT-1 -> EX-1, EX-3; VT-2 -> EX-4; VT-3 -> EX-5, EX-6; VT-4 -> EX-3). PHASE-03/EX-4 tests one focus key on the focused window, plus the passive case. Nothing tests the switcher commit, focus-in-tree-order or focus-last. VH-1 does not cover the switcher.
+
+Ledger: C-45, C-96 and C-46 rely on PHASE-03/EX-2 and are marked proportionate.
+
+Inference: if leave-mode :commit omitted forget-sent-focus, or focus-last kept focus-window, every listed check would still pass. That is a commitment that could be built wrong and not caught. Fix: add a proof for PHASE-03/EX-2, and a unit test that a switcher commit onto the already-focused window still sends focus_window (the switcher case of ISS-007). Also set C-45/C-96 to weak until then.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-03/EX-4 now covers each EX-2 caller: focus-last, a directional focus and focus-in-tree-order landing on the focused window still send; a committing leave-mode sends when focus is unchanged; a passive change to the same window sends nothing; a click voids the selection (DEC-104). New PHASE-03/VT-5 (t/commands.lisp) and its proof row link EX-2 and EX-4.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-03/EX-4 now covers each EX-2 caller: focus-last, a directional focus and focus-in-tree-order landing on the focused window still send; a committing leave-mode sends when focus is unchanged; a passive change to the same window sends nothing; a click voids the selection (DEC-104). New PHASE-03/VT-5 (t/commands.lisp) and its proof row link EX-2 and EX-4.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-08/EX-5 cursor-theme unit tests have no proof; C-78, C-79, C-139 rest on keyword floors"
+detail = """
+Design: sec-cursor (Sending it, Exporting it) and the sec-verify unit-test row cursor: a changed *cursor-theme* is sent once per seat; unchanged, nothing; spawn's env carries the theme only when set.
+
+Plan: PHASE-08/EX-5 carries that row, but no [[proof]] row names PHASE-08/EX-5. The PHASE-08 proofs are VT-1 (keywords in src/session/session.lisp), VT-2 (keywords in src/wm/wm.lisp), VT-3, VT-4, VH-1 and VA-1. None is a test file. VA-1 runs the suites, but it proves EX-6 only.
+
+Ledger: C-139 and C-78 cite PHASE-08/EX-5, and C-79 cites EX-1 and EX-5. All are marked proportionate. Their only proofs are keyword floors on source files.
+
+Fix: add a VT for the cursor unit tests, aimed at the test file that will hold them, and a [[proof]] row for PHASE-08/EX-5. Until then, set C-78, C-79 and C-139 to weak.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-08/VT-6 (t/session.lisp: *cursor-theme*, XCURSOR_THEME) proves EX-5; VT-5 checks the variable's new home (src/wm/cell.lisp, see RV-053 F-2).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-08/VT-6 (t/session.lisp: *cursor-theme*, XCURSOR_THEME) proves EX-5; VT-5 checks the variable's new home (src/wm/cell.lisp, see RV-053 F-2).
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Swap drop and tile premise unproved: PHASE-07/EX-2, EX-3 have no proof, EX-7 proof reaches only chrome, C-72 focus-unchanged untested"
+detail = """
+Design: sec-swap, The drop: drag-finish hits drag-plan at drag-point after the fresh-plan tile check; it swaps only onto a window that is not the grabbed one and not closed-p; "Focus does not change: the focused window keeps focus in its new place." sec-drag, Liveness: the swap tile premise.
+
+Plan and ledger:
+- PHASE-07/EX-2 (tile premise) and PHASE-07/EX-3 (drop) have no [[proof]] row.
+- C-70 is satisfied only by EX-2 and EX-3, and C-72 (focus unchanged) only by EX-3. So neither row has a proved satisfying exit, yet both are marked proportionate.
+- The drop behaviour is tested only in PHASE-07/EX-7 (closed-p drop, fresh-plan refusal) and EX-8 (headless). EX-7's only proof, VT-3, targets t/chrome.lisp with keywords swap-outlines and rect-outline. That keyword floor cannot reach the drop, fresh-plan, tree-swap-windows-after-reap or swap-last tests listed in EX-7.
+- No criterion tests C-72. No unit test in EX-7, and not EX-8 either, asserts that focus stays on the focused window after a drop.
+
+Inference: a drop that moved focus to the target, or one that read a stale tile premise, would pass every listed check.
+
+Fix: give EX-2 and EX-3 proofs. Add a VT for the session-level swap tests, in their real test file. Add "focus unchanged after the drop" to EX-7 or EX-8. Add EX-7 and EX-8 to C-70 and C-72 satisfied_by.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-07/VT-7 (t/drag-session.lisp: fresh-plan, tree-swap-windows, closed-p) proves EX-2, EX-3 and EX-7; VT-8 (t/commands.lisp: swap-last) proves EX-6 and EX-7. EX-7 gains the case that after a drop the focused window keeps focus in its new place (C-72).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-07/VT-7 (t/drag-session.lisp: fresh-plan, tree-swap-windows, closed-p) proves EX-2, EX-3 and EX-7; VT-8 (t/commands.lisp: swap-last) proves EX-6 and EX-7. EX-7 gains the case that after a drop the focused window keeps focus in its new place (C-72).
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/EX-7: press-binding tests unreached by any proof; keyboard-cancellation clause of the keymap test row dropped"
+detail = """
+Design: the sec-verify unit-test rows bindings (a button press binds *press* to the button; a key press binds the key; outside a press NIL; an error inside restores it) and keymap (a button in *cancel-keys* gains a mode's held modifiers; keyboard cancellation is unchanged).
+
+Plan:
+- PHASE-02/EX-7 lists the *press* tests. Its proofs are VT-2 (t/keys.lisp: parse keywords) and VT-4 (t/reconcile.lisp: make-button). Neither reaches a bindings test. The only proof that names *press* is VT-3, a keyword floor on src/wm/bindings.lisp, which proves EX-4 and EX-5. So C-114 has no proof that exercises it.
+- PHASE-02/EX-7 tests only the first half of the keymap row: "a button in *cancel-keys* gains the held modifiers". It drops "keyboard cancellation is unchanged". EX-3 states that half, but EX-3's proofs are VT-1 (source keywords) and VT-6 (t/keymap.lisp keywords). C-138 cites EX-3 and EX-7 as proportionate.
+
+Fix: add a VT for the *press* tests in their real test file, and add the keyboard-cancellation clause to EX-7.
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-02/EX-7 restores the keyboard-cancellation-unchanged half of the keymap row; new VT-8 (t/seat.lisp: *press*, make-button, where run-target's tests live) proves EX-5 and EX-7.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-02/EX-7 restores the keyboard-cancellation-unchanged half of the keymap row; new VT-8 (t/seat.lisp: *press*, make-button, where run-target's tests live) proves EX-5 and EX-7.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "Ledger omits rows for many explicit design obligations, including all of the drag Invariants and start guards 2 and 4"
+detail = """
+The ledger has 146 rows, but many explicit design obligations have no row quoting them. I checked each one below with a whitespace-normalised search over all quotes. The authoring procedure requires one row per commitment, and the content cross-check reads plan wording against those quotes. These obligations were never cross-checked through the ledger. I compared the plan text with the design by hand. The plan states most of them faithfully (exceptions are marked).
+
+sec-drag:
+- Start guard 2 (the WM is not locked, DEC-130) and guard 4 (plan-current-p holds and the current cell is the rendered cell; the seat has a position). Only guards 1, 3 and 5 have rows (C-17, C-18, C-19). The plan covers them in PHASE-06/EX-2 (2) and (4).
+- Invariants: all three bullets (at most one drag per seat; op_start_pointer only from Idle, never in the sequence that sent that seat's op_end, never in a sequence in which river reported an operation; every edit is a function of drag-plan's tree and the total delta; a drag never edits another cell or a tree it did not write). There is no row. The plan covers them in pieces (PHASE-06/EX-6 last clause, PHASE-05/EX-5, the liveness tests), but no row ties those pieces to the invariants.
+- Release paragraph, the Events and adapters table rows, and the removed-seat bullet of Lock and removal. Covered by PHASE-06/EX-1, EX-3 and EX-4.
+
+sec-buttons: the *buttons* table, the button struct, the parse-key-string and key-string rules (Shift normalisation keysym-only), the designator table, the designator-with-modifiers generic, the *press* defvar and run-target, and the pressed adapter with post-press. The only rows are code-impact one-liners (C-86, C-95, C-97) and test rows. PHASE-02/EX-1 to EX-6 transcribe these faithfully.
+
+sec-focus:
+- The switcher-commit and passive rows of the caller table (only C-45, the focus row, exists), and shell_surface_interaction staying a no-op.
+- "take-focus writes the focus history, which voids the selection (DEC-104), exactly as a focus key does": no row and no criterion. Inference: this is automatic, because focus-window writes the history. But it is a behaviour the design states.
+
+sec-target: plan gains read-only area and history (appears only in C-88), and the rationale for the first check.
+
+sec-swap: tree-swap unchanged (DEC-024), the weight-example table, rect-outline's clamp rule, the outline keys and placeholder constants, the desired-chrome drag argument, and "the grabbed window is always visible".
+
+sec-cursor: the version-2 warn-once rule, and setting the theme back to NIL. sec-defaults/sec-impact: DEC-011's count from code, the DEC-017 amendment, PRD-001 section 6 at reconcile.
+
+sec-verify: the Held keyboard opening ("every gesture runs inside it"; the no-modifier variant) and the headless bullets Button binding, Mode-local button (with its destroy-only witness), Click focus and Position assumption.
+
+sec-governance: the ADR-003, ADR-005, DEC-006, DEC-008/095/104, DEC-017, DEC-058 and POL-001/POL-002 rows.
+
+Fix: extract these as rows, each with satisfied_by, so the ledger checks them as it checks the rest. Making the invariants explicit rows matters most.
+"""
+disposition = "fix-now"
+response = """
+Fixed. 57 rows added (C-145..C-201): the three invariants, start guards 2 and 4, the Release paragraph, each adapter row and the paragraph after it, seat removal, the core sec-buttons obligations, the focus caller rows and the DEC-104 selection rule, the remaining swap, cursor and defaults sentences, the headless bullets, the behavioural governance rows, and the DEC-011/DEC-017/PRD-001 reconcile sentences. All quotes verified verbatim; satisfied_by resolves against the revised plan; three are deferred to reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. 57 rows added (C-145..C-201): the three invariants, start guards 2 and 4, the Release paragraph, each adapter row and the paragraph after it, seat removal, the core sec-buttons obligations, the focus caller rows and the DEC-104 selection rule, the remaining swap, cursor and defaults sentences, the headless bullets, the behavioural governance rows, and the DEC-011/DEC-017/PRD-001 reconcile sentences. All quotes verified verbatim; satisfied_by resolves against the revised plan; three are deferred to reconcile.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Verdicts too generous: C-35, C-33, C-46 should be weak; gate exits link no commitment"
+detail = """
+Verdicts marked proportionate where the proof does not exercise the commitment (commitment-ledger.md, Cross-check, proportionality: such rows are weak).
+
+- C-35 (sec-drag, Assumption): the commitment is that pointer_position arrives in the press's manage sequence, so the seat's position is current when the drag starts. PHASE-06/EX-7 asserts only that pointer-position "is set" when the press's work runs. That copies the design's headless bullet, but a stale position from an earlier move would also pass. It should be weak, or EX-7 should assert that the position equals the press point after a move with no intervening sequence. Inference: the resize witness indirectly needs the right start position, so some protection exists.
+- C-33 (sec-drag, Events and adapters: closed updates state before the mailbox; liveness relies on that order): satisfied only by PHASE-06/EX-1, whose sole proof is PHASE-06/VT-1, a keyword floor on src/wm/drag.lisp. No test exercises the ordering. This should be weak.
+- C-46 (passive changes stay silent while a layer surface takes non-exclusive focus): the row's own note says no test drives a layer surface, yet the verdict is proportionate. The same-window passive test is a proxy, so this should be weak, with the note kept.
+- The per-phase gate exits (PHASE-01/EX-6, 02/EX-9, 03/EX-7, 04/EX-7, 06/EX-9, 07/EX-9) meet no commitment. C-144 (POL-001) is satisfied only by PHASE-08/EX-6. Linking the gates to C-144 would clear the extraction-gap signal.
+"""
+disposition = "fix-now"
+response = """
+Fixed. C-35, C-33 and C-46 set to weak with notes. C-144 now cites every phase's suites-pass exit (PHASE-01/EX-6 ... PHASE-07/EX-9, PHASE-09/EX-3).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. C-35, C-33 and C-46 set to weak with notes. C-144 now cites every phase's suites-pass exit (PHASE-01/EX-6 ... PHASE-07/EX-9, PHASE-09/EX-3).
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-08/EX-7 omits PRD-001 section 6 reconcile; paragraph has no row and EX-7 no proof"
+detail = """
+Design: sec-impact, closing paragraph: "DEC-011 and DEC-017 are amended in their records when the slice lands. PRD-001 section 6 is reconciled at /reconcile."
+
+Plan: PHASE-08/EX-7 tells the slice notes to record DEC-011's count, the DEC-017 amendment and the DEC-120/122/124/127/133 refinements, but it omits PRD-001 section 6. No ledger row quotes this paragraph (C-13 quotes the sec-governance refinement sentence only), and PHASE-08/EX-7 has no [[proof]] row.
+
+Fix: add PRD-001 section 6 to PHASE-08/EX-7, add a row for the paragraph, and give EX-7 a proof (a VA reading the notes would do).
+"""
+disposition = "fix-now"
+response = """
+Fixed. PHASE-08/EX-7 lists PRD-001 section 6 for reconcile; new VA-2 proves EX-7; C-201 rows the sentence (deferred to reconcile).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. PHASE-08/EX-7 lists PRD-001 section 6 for reconcile; new VA-2 proves EX-7; C-201 rows the sentence (deferred to reconcile).
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "C-74 quote carries a trailing newline the mid-line source lacks"
+detail = """
+commitment-ledger.md, Rules: "A quote that ends mid-line closes its literal on its last line, so it carries no newline the source lacks."
+
+C-74 (sec-swap, The outlines) quotes "Focus rings and the selection stay primary-seat only, as today." In design.md that sentence ends mid-line (the line goes on with "Each op_delta moves drag-point, and the next"). The quote literal ends with a newline after "today.". This is the only quote that failed a verbatim containment check against design.md. All the others, and C-R5 and C-R6 (equality against the current RV-051 responses), pass.
+"""
+disposition = "fix-now"
+response = """
+Fixed. C-74's quote now closes on its last line with no trailing newline; the strict verbatim check (no stripping) passes for all rows.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. C-74's quote now closes on its last line with no trailing newline; the strict verbatim check (no stripping) passes for all rows.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "C-R6 satisfied_by omits the exits that carry the F-6 repair (one flush, release-batch assertion)"
+detail = """
+RV-051 F-6's response, quoted in full in C-R6 (equal to the current response, checked), contains the repair content as well as the three control candidates: the final motion, button release and frame in one flush (PHASE-01/EX-3), and every gesture test asserting that the decisive delta first appears in the op_release manage sequence (PHASE-06/EX-7, PHASE-07/EX-8). C-R6 satisfied_by lists only PHASE-06/EX-8 and PHASE-01/EX-4. The plan carries every part. The ledger link is incomplete, so a later change to PHASE-07/EX-8's batch assertion would not show against C-R6. Fix: add PHASE-01/EX-3, PHASE-06/EX-7 and PHASE-07/EX-8 to C-R6 satisfied_by. (C-R5 and PHASE-01/EX-2 transcribe F-5 faithfully, cite the finding, and sit on the earliest phase the constraint allows.)
+"""
+disposition = "fix-now"
+response = """
+Fixed. C-R6 satisfied_by now names PHASE-09/EX-2 (the mutations; PHASE-06 was split, see RV-053 F-5) and the exits carrying the repair: PHASE-01/EX-3, PHASE-01/EX-4, PHASE-09/EX-1, PHASE-07/EX-8.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. C-R6 satisfied_by now names PHASE-09/EX-2 (the mutations; PHASE-06 was split, see RV-053 F-5) and the exits carrying the repair: PHASE-01/EX-3, PHASE-01/EX-4, PHASE-09/EX-1, PHASE-07/EX-8.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
