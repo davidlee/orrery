@@ -66,3 +66,41 @@ metrics (IMP-008). Pickers (IMP-056: `orrery … | noctalia dmenu | orrery …`)
 want line-per-item queries and a command entry point, which a small
 orrery-native socket and CLI may serve better. Weigh the leading option
 again on that basis.
+
+## Settling (with the user, 2026-12-06)
+
+1. **Form: orrery-native, umbriel as the default.** (user: "A, with B as a
+   sort of 'directional sensible default'") orrery serves its own protocol
+   and an `orrery` CLI, in orrery's vocabulary (contexts, cells, stable
+   ids); panopticon gets an `orrery/` backend (its umbriel one is ~400
+   lines). Where orrery has no reason to differ, it follows umbriel's
+   conventions (see "umbriel's IPC" above): it borrows them, but does not
+   promise compatibility.
+2. **Wire: JSON, one object per line, umbriel's shape.** (user: "yes")
+   Three connection kinds: query (`{"cmd":…}` → `{"ok":…}` | `{"err":…}`,
+   closes), action, subscribe (snapshot, then one per change). The `orrery`
+   CLI hides the wire from shell users. Cost: a JSON library dependency
+   (jzon in nixpkgs' sbclPackages is assumed, unchecked).
+   - **Emacs is a socket client**, like the CLI and panopticon: an
+     `orrery.el` in the pattern of `umbriel.el/umbriel-ipc.el` (JSON lines
+     over `make-network-process`, reconnect, subscribe; 473 lines).
+   - **SLY stays for development** (QUE-001): `sly-eval` / `eval-in-emacs`
+     reach orrery with no protocol, but they are `eval`, not a stable
+     interface; they depend on SLY's connection state; and they serve no
+     non-Lisp client.
+3. **On by default, owner-only.** (user: "a)") Path `$ORRERY_SOCKET`, else
+   `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`; the socket is created
+   0600 inside the per-user 0700 runtime dir. River's init exports
+   `ORRERY_SOCKET` to the systemd user environment so Emacs and the CLI find
+   it. IMP-056's rules stand: the handler posts to the mailbox and never
+   touches WM state, reads included (ADR-002); a subscriber that stops
+   reading is dropped, never waited for (REQ-026).
+4. **Commands and queries only.** (user: "agree") The socket exposes the
+   command table and queries: no eval, no spawn of an arbitrary command
+   (`spawn` in `src/session/session.lisp` stays a session function for SLY).
+   Arguments are typed data, validated (a context index is an integer, a
+   window id an id), never run as code or passed to a shell. Launching
+   arbitrary programs stays with launchers (vicinae, noctalia); if orrery
+   ever launches on a client's behalf, that is its own decision. The socket
+   is not a privilege boundary (a client already runs as the user); this
+   rule stops a confused deputy, e.g. untrusted text piped from a picker.

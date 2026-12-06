@@ -49,3 +49,16 @@ Trigger: QUE-002 settled.
 
 - `needs` QUE-002.
 - References REQ-020, REQ-026, IMP-008, IMP-055, IMP-035, ADR-002, SL-009.
+
+## QUE-002 answered (2026-12-06)
+
+The form is settled; see QUE-002's answer. Two points above change:
+
+- The socket is **on by default**, not opt-in: `$ORRERY_SOCKET`, else
+  `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`, mode 0600. It runs only
+  the command table and queries, with typed, validated arguments: no eval,
+  no arbitrary spawn.
+- umbriel's protocol is a default for conventions (JSON lines; query /
+  action / subscribe), not a compatibility target.
+
+Emacs is a first-class client (an `orrery.el` after `umbriel-ipc.el`).
