@@ -100,9 +100,49 @@ source ownership or two failed charter attempts stop the affected work.
 Defer adjacent defects to named backlog homes. Never infer host execution
 from jail results. Do not begin audit, reconciliation, promotion or closure.
 
+## Isolated-base preflight
+
+Workspace: `/workspace/orrery/.worktrees/sl-015-attributes`, named
+`sl-015-attributes`, colocated jj/Git. Both `jj root` and Git's top-level
+resolve to that workspace, not main. Exact committed planning/code base:
+`64032138e2c854446758297c7c722d9a6a01ea85` (jj change `smsmvlsm`).
+The initial empty working change was `rzrtmqpk` / `38434d9aa17be051e2adddd7b2da4a3fd493bf02`.
+Main's uncommitted source and AGENTS/flake edits were not imported. The planning
+commit selected only owned Doctrine paths; no source/test change was committed.
+
+Doctrine's sole provisioner regenerated the local runtime tier. Its allowlist
+copied no ignored files, so research and review .local.md evidence remain
+available read-only at their original main-root paths, not in the isolated
+root. Do not manually copy excluded runtime data. All three runtime phase
+sheets were materialised locally. No phase has started and no implementation
+worker has been launched.
+
+Observed baseline commands, from this exact isolated code base:
+
+- `just test`: exit 0; 5,563 checks, all pass, none skipped or failed. Full
+  output: `/tmp/sl015-isolated-baseline-unit.log`. Test output contains compiler
+  diagnostics; this is not a claim of warning-clean production compilation.
+- `just lint`: exit 127 at its first command, `nix build .#orrery-cli --no-link`;
+  `nix: command not found`. Full output:
+  `/tmp/sl015-isolated-baseline-lint.log`. The fresh-compilation Lisp lint did
+  not run. This is an unavailable gate, not a feature regression or red test.
+- No Nix executable exists on PATH or at the three standard profile/system
+  locations checked. `shellcheck` and ORRERY_CLI are also unavailable here.
+  just, SBCL, river, foot, jq and socat are present.
+- `just gate` requires this lint; `just integration` and `just perturb` build
+  the packaged client through Nix as well. Therefore none is claimed green.
+
+Stop under the agreed missing-environment envelope before implementation.
+Consult requested: make the required Nix/package-build capability available,
+or explicitly agree another verification route. Gate definitions, required
+proofs and bounds remain unchanged. Do not expose host tools, edit jail
+bindings/configuration, substitute a client or count subrecipes as the full
+gates without the user's decision. The super-orchestrator seat is established;
+its phase charters are drafted above but are not yet dispatched.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design lock, plan hardening and execution charter
+fresh-as-of: 2026-12-07 · isolated baseline; blocked preflight before implementation
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
@@ -113,5 +153,6 @@ fresh-as-of: 2026-12-07 · design lock, plan hardening and execution charter
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
 
 ### Open
+- SL-015 — execution preflight blocked on required Nix/package-build capability; awaiting consultation, no implementation started.
 - DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
