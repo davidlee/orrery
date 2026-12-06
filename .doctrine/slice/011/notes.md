@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · audit RV-059 concluded; awaiting /reconcile
+fresh-as-of: 2026-12-06 · reconciled (REV-012 done); closing
 
 ### Produced
 - All nine phases done, plan order 01 02 03 04 05 09 06 07 08, six charters (`orchestration.md` § Run progress). Code commits, after the 2026-12-06 metaedit rewrite (§ Implementation run, commit ids): fb9780fa (flake) · ac6c9c18 (01) · 489c9dbb (02) · 66cc4746 (03) · 30449426 (04) · 03e6b444 (05) · dd1b39cf (09) · d466b126 (06) · 81d8e4b7 (07) · b4c8677c (08).
@@ -22,11 +22,23 @@ fresh-as-of: 2026-12-06 · audit RV-059 concluded; awaiting /reconcile
 - mem.fact.orrery.layer-shell-startup-race — from the IMP-062 live check (design stage).
 
 ### Open
-- RV-059 — audit ledger; Reconciliation Brief there drives /reconcile (selectors, design text for F-3/F-4/F-5/F-6, STD-001 REV).
-- Audit patch — one commit in jj workspace `.worktrees/audit-sl011` on b4c8677c; to land on main (§ Audit).
-- Design § Governance changes for reconcile — REQ-020, REQ-027 AC3, REQ-028, SPEC-001, PRD-001, PRD-002, DEC-090, DEC-103, IMP-056, IMP-060.
+- RV-050 — waived, unconcluded, no findings (user ruling: leave it).
+- ISS-014 — window picker shows only ids under noctalia dmenu; backlog.
 - IMP-065 — focus-window by id, deferred.
-- Unanswered offer: `scripts/session` removing a stale socket (DEC-121 fourth-round amendment); ISS-015 makes it live.
+- IMP-081 — relative value syntax, split from IMP-056 at reconcile.
+- Unanswered offer: `scripts/session` removing a stale socket (DEC-121 fourth-round amendment).
+
+### Reconciled
+- Audit fix landed as f898cbbc (was ad9e0e0d); ISS-015 fixed by it.
+- RV-059 § Reconciliation Outcome; REV-012 (STD-001, REQ-020 active, REQ-027, REQ-028, SPEC-001 § Control interface, PRD-001, PRD-002); DEC-090/103/121 notes; IMP-056, IMP-060 done.
+- Residual: conformance reads `t/session-script.lisp` undelivered (audit fix has no delta slot); observation 01a24b18.
+
+### Close gate (2026-12-06)
+- Committed trunk 7ac93e0a, clean jj workspace: test 4467/0 · lint 0 · integration 821/0 · perturb 13/14. The red row (keymap-root) is SL-012's test reading the shipped root keymap: ISS-016. SL-011's own tree was 14/14 at audit (RV-059 § Audit gate). User closed on that basis ("Close SL-011").
+- `doctrine check gate` in the main working copy is red from SL-012's uncommitted seat work (`click-focus` undefined), not SL-011.
+
+### Rejected for memory
+- Audit-fix delta gap and the append-newline quirk are doctrine tool friction: filed as observations 01a24b18, 01a24b19, not memories.
 
 ## Further review (2026-12-06, after RV-047 concluded)
 

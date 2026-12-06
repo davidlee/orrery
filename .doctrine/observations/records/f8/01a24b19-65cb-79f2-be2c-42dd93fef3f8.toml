@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24b19-65cb-79f2-be2c-42dd93fef3f8"
+recorded_at = "2026-12-06T11:24:45.387329063Z"
+kind = "friction"
+summary = "`doctrine knowledge edit --body-mode append` leaves the record's .md without a trailing newline"
+detail = "SL-011 reconcile: appending dated notes to DEC-090, DEC-103 and DEC-121 with --body-mode append produced .md files whose last byte was '.', not a newline; fixed by hand. Expected: the body ends with a newline, as authored files do."
+
+[facets.execution]
+schema_version = 1
+interface = "mcp"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation_record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
