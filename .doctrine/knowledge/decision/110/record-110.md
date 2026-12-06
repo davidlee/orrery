@@ -21,3 +21,10 @@ collector, so an unsupported river would have replied ok and stayed up.
 - What refused promises: a refusal while resolving an argument guarantees the
   command was not called. A command's own refusal carries no rollback promise;
   authors check, then change.
+
+
+## Amended 2026-12-06, second round (review RV-047 F-4 contest; user agreed)
+
+The three defining macros run check, defun and publish under one session-level
+definition lock, because slynk and the init file can define at once. Readers
+take no lock.

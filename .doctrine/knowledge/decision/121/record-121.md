@@ -36,3 +36,18 @@ socket server is the full statement.
   at most 2 s. Settled: close, unlink, release the lock. Not settled (inside a
   started call): close the listener and the served connection, unlink, report;
   the thread keeps the lock until it ends.
+
+
+## Amended 2026-12-06, second round (review RV-047 F-1, F-5 contests; user agreed)
+
+Supersedes the stale-socket bullet of the amendment above.
+
+- No connect probe: a refused connect does not prove staleness (a live process
+  may have bound and not yet listened). Whoever binds PATH writes the file's
+  device and inode into PATH.lock under the lock, and clears the record when it
+  unlinks PATH at stop. A starter holding the lock unlinks an existing PATH
+  only when its identity equals the record. Any other existing path is left
+  for the user to remove, and the start fails naming it.
+- Stop does not cancel a request already handed to call-in-wm. A pending call
+  starts within the 5 s start timeout and runs, or is abandoned by it; stop
+  reports a request in flight.

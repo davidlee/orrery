@@ -16,3 +16,10 @@
   invoke; it runs shellcheck at build.
 - The user confirmed after the review that the shell client is still
   proportionate.
+
+
+## Amended 2026-12-06, second round (review RV-047 F-3 contest; user agreed)
+
+socat's -t does not bound connect. The client runs timeout WAIT socat -t WAIT,
+one bound for connect, send and reply; coreutils joins the package's runtime
+inputs.
