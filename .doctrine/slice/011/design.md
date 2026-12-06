@@ -534,15 +534,17 @@ Stop, in order:
 ```
 1 mark the server stopping        admission ends: no connection is accepted after this;
                                   a request already handed to call-in-wm is not cancelled
-2 wake the accept thread
-3 join it, at most 2 s
-4 not settled:  close the connection being served
-5 unlink PATH if it is still ours
+2 unlink PATH if it is still ours  the listener is still open
+3 wake the accept thread
+4 join it, at most 2 s
+5 not settled:  close the connection being served
 6 close the listener                → T if settled; NIL and a report if not
 ```
 
 "Still ours" means the path's device and inode equal those recorded at `bind`.
-If something has replaced the file since, it is left alone. The listener stays
+If something has replaced the file since, it is left alone. The unlink comes
+straight after admission ends, so no new client finds the path during the
+join (RV-048 F-1). The listener stays
 open until after the check and the unlink, in stop and in a failed start's
 rollback alike (RV-047 F-1). While it is open, its file keeps its inode even
 when something removes the path, so a replacement bound there cannot carry the
@@ -604,6 +606,7 @@ every caller; a command that hangs the WM thread has hung the session already.
 
 RSK-007: a request that arrives while the session is locked runs. No code
 here; the risk records it.
+
 
 
 <!-- doctrine:section sec-cli -->
