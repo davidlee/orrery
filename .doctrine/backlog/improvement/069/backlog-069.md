@@ -49,3 +49,17 @@ test above, applied to the first real consumer.
 Survival through edits will not need inventing: DEC-144 and SL-013's table
 already state the principle, that state describing the occurrence travels
 where the occurrence travels and resets where a new occurrence is minted.
+
+## SL-015 (2026-12-06)
+
+The affordance landed, at the window rather than the child: SL-015 adds a
+bounded `attributes` record to the window, written by `set-window-attributes`
+and read on `windows`. DEC-100 was refined to say the window struct now holds
+orrery's own per-window state as well as river's report, because a window in
+several contexts has one record and a launcher names a window id, not an
+occurrence.
+
+This item's own proposal — metadata on the occurrence's record, for state that
+really differs by context — stays deferred. It is the right shape the first
+time a tag or mark must differ between a window's contexts; nothing in SL-015
+demonstrates that need.
