@@ -692,6 +692,12 @@ a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
   (let ((wm (make-test-wm :tree '(master-stack () a b))))
     (finishes (render wm))))
 
+(test render-records-the-cell-it-drew-even-with-an-empty-plan
+  (let ((wm (make-test-wm :tree '(master-stack () a b))))
+    (is (null (wm-rendered-cell wm)) "nothing has been drawn yet")
+    (render wm)
+    (is (eq (current-cell wm) (wm-rendered-cell wm)))))
+
 ;;; The appliers: the river requests arrange and render send
 
 (test render-sends-each-operation

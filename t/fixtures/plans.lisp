@@ -58,3 +58,13 @@ having taken the proposed size."
             collect (destructuring-bind (x y width height colour) (rest step)
                       (declare (ignore colour))
                       (list (+ x0 x) (+ y0 y) width height)))))
+
+(defun tiled-plan (tiles &key history)
+  "A plan of TILES, (window x y width height [:hidden]) each, in plan order,
+with focus HISTORY as its own recorded history: tiles of known rects, gaps
+between them, overlaps and hidden entries, with no evaluation."
+  (make-plan
+   :windows (loop for (window x y width height hidden) in tiles
+                  collect (cons window (placement (rect x y width height)
+                                                  (null hidden))))
+   :history history))

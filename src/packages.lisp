@@ -81,9 +81,11 @@ caller-owned memory, and shared memory."))
    #:border-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
-   #:plan-tree
+   #:plan-tree #:plan-area #:plan-history #:plan-current-p #:plan-tiles
+   #:hit-tile
    #:container-entry #:container-entry-container #:container-entry-rect
-   #:container-entry-reserve #:container-entry-visible-p
+   #:container-entry-reserve #:container-entry-content
+   #:container-entry-visible-p
    #:container-entry-active
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
@@ -166,7 +168,8 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
-   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-finished-p #:wm-thread
+   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cell
+   #:wm-finished-p #:wm-thread
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm

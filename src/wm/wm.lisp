@@ -98,7 +98,11 @@ was last sent for, or NIL. Written only by RECONCILE-LAYER-OUTPUTS.")
 chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
    (unmapped :initform '() :accessor wm-unmapped
              :documentation "Chrome-surfaces taken off screen by a synced null
-attach, destroyed at the start of the next render sequence's chrome step.")))
+attach, destroyed at the start of the next render sequence's chrome step.")
+   (rendered-cell :initform nil :accessor wm-rendered-cell
+                  :documentation "The cell RENDER last drew, or NIL before the
+first render. Only RENDER writes it: pointer input reaches only the layout the
+user sees (design § The pointer target).")))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
   "Give WM its contexts: the first wraps CELL when one was passed, and a
@@ -368,11 +372,13 @@ river announced since the last manage sequence is not adopted and is left out."
   "Put the current cell's plan on screen: the window operations, hiding each
 live window the plan does not mention; then the chrome, first destroying what
 the last render unmapped; then the bars and the selection outline on top. The
-chrome functions are in chrome.lisp."
-  (let ((plan (cell-plan (current-cell wm)))
-        (focused (seat-focus (primary-seat wm) (current-cell wm))))
+chrome functions are in chrome.lisp. Records the cell drawn in RENDERED-CELL."
+  (let* ((cell (current-cell wm))
+         (plan (cell-plan cell))
+         (focused (seat-focus (primary-seat wm) cell)))
     (mapc #'send-operation (render-operations plan (live-windows wm)
                                               #'window-size focused))
+    (setf (wm-rendered-cell wm) cell)
     (destroy-unmapped-chrome wm)
     (let ((desired (wm-desired-chrome wm)))
       (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))

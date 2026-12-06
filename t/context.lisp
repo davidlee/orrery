@@ -287,6 +287,18 @@ for REQUESTS-SENT."
                      (:hide :outgoing))
                    (arranged-and-rendered)))))))
 
+(test a-context-switch-leaves-the-rendered-cell-until-render-draws-the-new-one
+  (let* ((wm (make-test-wm :tree '(share-h () a)
+                           :contexts (list (list :tree '(share-h () b)))))
+         (first-cell (current-cell wm)))
+    (render wm)
+    (is (eq first-cell (wm-rendered-cell wm)))
+    (switch-to-context wm (find-context wm 2))
+    (is (not (eq (current-cell wm) (wm-rendered-cell wm)))
+        "the new current cell has not been drawn")
+    (render wm)
+    (is (eq (current-cell wm) (wm-rendered-cell wm)))))
+
 (test render-sends-nothing-for-a-window-river-announced-and-not-adopted
   (with-zero-style
     (let* ((shown (adopted-window :shown :shown-node 100 50))

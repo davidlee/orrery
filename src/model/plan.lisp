@@ -3,11 +3,13 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has three parts: its window entries, an alist
+;;;; A plan has five parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order, each placement's rect its tile
 ;;;; rounded to integers, then inset by the gap share and reserved rings; its
-;;;; container entries, one per container with children, in tree pre-order;
-;;;; and the style it was evaluated with.
+;;;; container entries, one per container with children, in tree pre-order,
+;;;; each with the rect its rule laid out and the content left after its
+;;;; reserve; the style it was evaluated with; the area it was evaluated in;
+;;;; and the focus history that picked each container's active child.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -23,21 +25,28 @@
 (defstruct (plan (:copier nil))
   "What evaluating a tree answers. WINDOWS: ((window . placement) ...) in tree
 order. CONTAINERS: one container-entry per container with children, in tree
-pre-order. STYLE: the style the plan was evaluated with. `(make-plan)` is the
-empty plan: no entries and no style. Readers return the stored values, which
-are shared with the plan and must not be modified."
+pre-order. STYLE: the style the plan was evaluated with. AREA: the rect it was
+evaluated in. HISTORY: the focus history that picked each container's active
+child. `(make-plan)` is the empty plan: no entries, no style, no area and no
+history, so it is current for no real layout. Readers return the stored
+values, which are shared with the plan and must not be modified."
   (windows '() :read-only t)
   (containers '() :read-only t)
-  (style nil :read-only t))
+  (style nil :read-only t)
+  (area nil :read-only t)
+  (history nil :read-only t))
 
 (defstruct (container-entry (:copier nil))
   "A container as evaluated: CONTAINER, good for reading this plan's tree and
 for nothing across plans; its RECT, rounded edge by edge like a tile; its
-RESERVE, rounded, or nil; VISIBLE-P, inherited from its parent's entry and its
-parent's rule; and ACTIVE, the child the evaluator passed to its rule."
+RESERVE, rounded, or nil; its CONTENT, the rect its rule laid out, the rect
+left after the reserve when it has one and its exact tile otherwise; VISIBLE-P,
+inherited from its parent's entry and its parent's rule; and ACTIVE, the child
+the evaluator passed to its rule."
   (container nil :read-only t)
   (rect nil :read-only t)
   (reserve nil :read-only t)
+  (content nil :read-only t)
   (visible-p nil :read-only t)
   (active nil :read-only t))
 
@@ -172,9 +181,10 @@ invalid-placements."
 in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
 windows, most recent first, and picks each container's active child. An empty
 container has no container entry and its rule is not called. The plan records
-STYLE. A rule with a reserve function lays out the content left after the
-reserve, which its container entry records. Signals invalid-placements when a
-rule's or a reserve's result cannot be used."
+STYLE, AREA and HISTORY. A rule with a reserve function lays out the content
+left after the reserve, which its container entry records; without one an
+entry's content is its exact tile. Signals invalid-placements when a rule's or
+a reserve's result cannot be used."
   (let ((windows '())
         (containers '()))
     (labels ((visit (container rect visible-p)
@@ -186,6 +196,7 @@ rule's or a reserve's result cannot be used."
                      (push (make-container-entry :container container
                                                  :rect rounded
                                                  :reserve reserve
+                                                 :content (or content rect)
                                                  :visible-p visible-p
                                                  :active active)
                            containers)
@@ -206,7 +217,9 @@ rule's or a reserve's result cannot be used."
       (visit tree (apply #'inset-rect area (style-padding style)) t))
     (make-plan :windows (nreverse windows)
                :containers (nreverse containers)
-               :style style)))
+               :style style
+               :area area
+               :history history)))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -218,6 +231,37 @@ nil for a plan with no container entries."
   (let ((entry (first (plan-containers plan))))
     (when entry
       (container-entry-container entry))))
+
+(defun plan-current-p (plan tree area history style)
+  "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE:
+PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, and PLAN-AREA and PLAN-HISTORY
+are EQUAL to AREA and HISTORY (EQUALP for the area)."
+  (and (eq (plan-tree plan) tree)
+       (eq (plan-style plan) style)
+       (equalp (plan-area plan) area)
+       (equal (plan-history plan) history)))
+
+;;; Tiles: what the pointer reads
+
+(defun plan-tiles (plan)
+  "The tiles of PLAN: a list of (window rect visible-p), one per window entry,
+in plan order. A tile is the window's placement rect, hidden
+entries included; visible-p is the placement's. The rects are the plan's own,
+already global logical coordinates."
+  (loop for (window . placed) in (plan-windows plan)
+        collect (list window (placement-rect placed)
+                      (placement-visible-p placed))))
+
+(defun hit-tile (plan point)
+  "The window whose visible tile in PLAN holds POINT, (x . y), or nil. A tile
+is the window's placement rect, the space around a smaller client included.
+Hidden entries never hit. Where tiles overlap, the focused window of PLAN's own
+history wins, then the earlier in plan order."
+  (let* ((focused (first (plan-history plan)))
+         (hits (loop for (window rect visible-p) in (plan-tiles plan)
+                     when (and visible-p (rect-holds-point-p rect point))
+                       collect window)))
+    (if (member focused hits :test #'eq) focused (first hits))))
 
 ;;; Operations
 

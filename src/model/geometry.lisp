@@ -20,6 +20,16 @@ rect is a value: its slots have no writers."
   "True when RECT has a positive width and height."
   (and (plusp (rect-width rect)) (plusp (rect-height rect))))
 
+(defun rect-holds-point-p (rect point)
+  "True when POINT, (x . y), lies in RECT, half-open: x <= px < x + width, and
+the same on y, so the left and top edges are inside and the right and bottom
+are out."
+  (destructuring-bind (x . y) point
+    (and (<= (rect-x rect) x)
+         (< x (+ (rect-x rect) (rect-width rect)))
+         (<= (rect-y rect) y)
+         (< y (+ (rect-y rect) (rect-height rect))))))
+
 (defun inset-rect (rect top right bottom left)
   "RECT smaller by each amount on its side; a negative amount grows it. The
 origin moves by LEFT and TOP; a size that would be negative becomes zero. Exact:

@@ -554,9 +554,10 @@ for the duration as the rule function of RESULT-FN."
 
 (test plan-slots-have-no-writers
   (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
+                    (setf plan-area) (setf plan-history)
                     (setf container-entry-container) (setf container-entry-rect)
-                    (setf container-entry-reserve) (setf container-entry-visible-p)
-                    (setf container-entry-active)))
+                    (setf container-entry-reserve) (setf container-entry-content)
+                    (setf container-entry-visible-p) (setf container-entry-active)))
     (is-false (fboundp writer) "~S exists" writer)))
 
 (test plan-from-literal-and-plan-literal-are-inverse
@@ -1070,3 +1071,165 @@ has reported no size: 0 by 0."
         (sizes (sizes-of '(a 100 50))))
     (is (equal (render-operations plan nil sizes 'a)
                (render-operations plan '(a b c) sizes 'a)))))
+
+;;;; The pointer target: a plan records its inputs, says whether it is current,
+;;;; and answers which window a point hits. See design § The pointer target.
+
+(def-suite* pointer-target :in :unit)
+
+;;; A plan records its inputs
+
+(test evaluate-records-its-area-history-and-style
+  (let* ((style (test-style))
+         (plan (evaluated-plan '(share-h () a b) :history '(b a) :area *tile*
+                                                 :style style)))
+    (is (equalp *tile* (plan-area plan)))
+    (is (equal '(b a) (plan-history plan)))
+    (is (eq style (plan-style plan)))))
+
+(test the-empty-plan-has-no-area-and-no-history
+  (let ((plan (make-plan)))
+    (is (null (plan-area plan)))
+    (is (null (plan-history plan)))))
+
+(test a-container-entrys-content-is-its-exact-tile-without-a-reserve
+  (let ((plan (evaluated-plan '(share-h () a b) :style (test-style))))
+    (is (equal '((10 20 120 60))
+               (mapcar (lambda (entry) (rect-form (container-entry-content entry)))
+                       (plan-containers plan))))))
+
+(test a-container-entrys-content-is-what-its-reserve-leaves
+  ;; a bar y 20-30 across the top; the rule's content is the rest
+  (with-rules ((ruled :reserve reserve) (reserve))
+    (let ((plan (evaluate-reserved-by ruled reserve
+                                      (lambda (rect)
+                                        (declare (ignore rect))
+                                        (values (rect 10 20 120 10)
+                                                (rect 10 30 120 50))))))
+      (is (equal '((10 30 120 50))
+                 (mapcar (lambda (entry) (rect-form (container-entry-content entry)))
+                         (plan-containers plan)))))))
+
+;;; plan-current-p
+
+(defun plan-with-inputs ()
+  "(values PLAN TREE AREA HISTORY STYLE): a plan and the inputs it was
+evaluated from, each a fresh equal-valued copy of what the plan holds."
+  (let* ((tree (stamped '(share-h () a b)))
+         (style (test-style))
+         (plan (evaluate tree (rect 10 20 120 60) '(b a) style)))
+    (values plan tree (rect 10 20 120 60) (list 'b 'a) style)))
+
+(test a-plan-is-current-for-the-inputs-it-was-evaluated-from
+  ;; the area and history are fresh and equal, not the same objects
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (is-true (plan-current-p plan tree area history style))))
+
+(test a-plan-is-not-current-for-a-tree-equal-in-shape-but-not-the-same
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (declare (ignore tree))
+    (is-false (plan-current-p plan (stamped '(share-h () a b)) area history style))))
+
+(test a-plan-is-not-current-for-another-area
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (declare (ignore area))
+    (dolist (other (list (rect 11 20 120 60) (rect 10 21 120 60)
+                         (rect 10 20 121 60) (rect 10 20 120 61)))
+      (is-false (plan-current-p plan tree other history style)
+                "current for ~S" other))))
+
+(test a-plan-is-not-current-for-another-focus-history
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (declare (ignore history))
+    (is-false (plan-current-p plan tree area '(a b) style))
+    (is-false (plan-current-p plan tree area '() style))
+    (is-false (plan-current-p plan tree area '(b) style) "a shorter tail")
+    (is-false (plan-current-p plan tree area '(b c) style) "another tail")))
+
+(test a-plan-is-not-current-for-a-style-equal-in-value-but-not-the-same
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (declare (ignore style))
+    (is-false (plan-current-p plan tree area history (test-style)))))
+
+;;; hit-tile
+
+(defparameter *gapped-tiles*
+  '((a 0 0 10 10) (b 20 0 10 10) (c 0 20 10 10 :hidden))
+  "Two visible tiles with a gap between them, and a hidden one below a.")
+
+(test a-point-in-a-tile-hits-its-window
+  (let ((plan (tiled-plan *gapped-tiles*)))
+    (is (eq 'a (hit-tile plan '(5 . 5))))
+    (is (eq 'b (hit-tile plan '(25 . 5))))))
+
+(test a-point-in-a-gap-hits-nothing
+  (is (null (hit-tile (tiled-plan *gapped-tiles*) '(15 . 5)))))
+
+(test a-point-in-a-hidden-entry-hits-nothing
+  (is (null (hit-tile (tiled-plan *gapped-tiles*) '(5 . 25)))))
+
+(test a-tile-is-half-open-its-left-and-top-edges-in-its-right-and-bottom-out
+  (let ((plan (tiled-plan '((a 10 20 10 10)))))
+    (is (eq 'a (hit-tile plan '(10 . 20))))
+    (is (eq 'a (hit-tile plan '(19 . 29))))
+    (is (null (hit-tile plan '(20 . 25))) "the right edge is outside")
+    (is (null (hit-tile plan '(15 . 30))) "the bottom edge is outside")
+    (is (null (hit-tile plan '(9 . 25))))
+    (is (null (hit-tile plan '(15 . 19))))))
+
+(test the-hit-tile-of-an-empty-plan-is-nothing
+  (is (null (hit-tile (make-plan) '(0 . 0)))))
+
+(test overlapping-tiles-go-to-the-earlier-in-plan-order-without-a-history
+  (is (eq 'a (hit-tile (tiled-plan '((a 0 0 10 10) (b 5 0 10 10))) '(7 . 5)))))
+
+(test overlapping-tiles-go-to-the-focused-window-of-the-plans-own-history
+  (let ((tiles '((a 0 0 10 10) (b 5 0 10 10))))
+    (is (eq 'b (hit-tile (tiled-plan tiles :history '(b a)) '(7 . 5))))
+    (is (eq 'a (hit-tile (tiled-plan tiles :history '(a b)) '(7 . 5))))))
+
+(test a-focused-window-whose-tile-misses-the-point-does-not-take-it
+  ;; c is focused but lies elsewhere: plan order decides between a and b
+  (is (eq 'a (hit-tile (tiled-plan '((a 0 0 10 10) (b 5 0 10 10) (c 30 0 10 10))
+                                   :history '(c))
+                       '(7 . 5)))))
+
+(test a-hidden-focused-window-does-not-win-an-overlap
+  (is (eq 'a (hit-tile (tiled-plan '((a 0 0 10 10) (b 0 0 10 10 :hidden))
+                                   :history '(b))
+                       '(5 . 5)))))
+
+(test overlapping-visible-tiles-from-a-rule-resolve-by-the-plans-own-focus
+  ;; the rule gives every child the whole rect; the test has no live focus at
+  ;; all, so only the plan's own history can decide
+  (with-rules ((ruled))
+    (with-rule-functions ((ruled (rule-function #'whole-rect-placements)))
+      (flet ((hit-with-history (history)
+               (hit-tile (evaluated-plan (list ruled nil 'a 'b)
+                                         :history history :style (test-style))
+                         '(15 . 25))))
+        (is (eq 'b (hit-with-history '(b a))))
+        (is (eq 'a (hit-with-history '(a b))))
+        (is (eq 'a (hit-with-history '())) "no history: plan order")))))
+
+(test a-tile-is-the-placement-rect-whatever-the-client
+  ;; the plan knows no client sizes: the far corner of a 100x100 tile hits
+  (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 100 100)
+                                              :style (test-style))))
+    (is (eq 'a (hit-tile plan '(99 . 99))))))
+
+;;; plan-tiles
+
+(test plan-tiles-tell-layouts-apart-by-rect-and-by-visibility
+  (let ((tiles (plan-tiles (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))))
+    (is (equalp tiles (plan-tiles (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))))
+    (is (not (equalp tiles (plan-tiles (tiled-plan '((a 0 0 10 10) (b 11 0 10 10)))))))
+    (is (not (equalp tiles (plan-tiles (tiled-plan '((a 0 0 10 10) (b 10 0 10 10 :hidden)))))))))
+
+(test plan-tiles-include-hidden-entries
+  (is (not (equalp (plan-tiles (tiled-plan '((a 0 0 10 10))))
+                   (plan-tiles (tiled-plan '((a 0 0 10 10) (b 0 0 10 10 :hidden))))))))
+
+(test plan-tiles-of-an-evaluated-plan-equal-those-of-the-same-layout-by-hand
+  (is (equalp (plan-tiles (evaluated-plan '(share-h () a b) :style (test-style)))
+              (plan-tiles (tiled-plan '((a 10 20 60 60) (b 70 20 60 60)))))))
