@@ -118,6 +118,21 @@ Preflight:
 - pi runs: implement 61 requests $0.079 (hit the 60-request ceiling after the work landed and before its answer; C4 checked the tree and ran the gates itself); judgement 36 requests $0.071. pi misses: none in code; the review overstated F-1 as a lint blocker.
 - **Carry to PHASE-05**: `client-requests` clears marks; the user toggles set them — the toggle edits only the focused occurrence (PHASE-05), unlike `client-requests`. Tests that need river handlers use `proxied-window` and `deliver-window-event`; tests that bind `*client-maximize*` use `let` (unit tests only — it does nothing around a session or headless river, where the WM thread reads the global).
 
+### PHASE-05 (C5) — user toggles, context moves, end to end
+
+- Code 73accd64 (`feat(SL-013): user toggles …`). Host gate after: `just test` 5180 / 0 (was 5123 after the pre-C5 rebase); `just lint` 0 warnings; `just integration` 840 / 0 (other seats' rivers running; no failure); `just style-independence` pass.
+- Sheet: ledger staleness check (fallback form) not stale — 9/9 fingerprints, 148/148 quotes verbatim; 30 PHASE-05 rows quoted, no variance.
+- Red first (Sonnet): `just test` 5146 / 10 fail — 8 tests on undefined `toggle-fullscreen`, `move-to-context-carries-the-marks-to-a-new-occurrence` twice (marks `(NIL)`, not `(:ON)`/`(:OFF)`); `just integration` 833 / 1 (undefined toggle). Pass red by nature: the two switcher-preview tests (the preview already follows `seat-focus-history`) and the existing-destination test (that branch only detaches). C5 read every new test.
+- Shape: `toggle-zoom (zoom)` in src/commands/commands.lisp is the one helper (EX-1): through `edit-focused-window`, one `tree-set-marks` whose function returns `(toggled-marks marks (occurrence-zoom window marks #'window-zoom-requested-p) zoom)`; `toggle-fullscreen`/`toggle-maximized` are its two calls, facade exports, bound to Super+f / Super+m in the root keymap. `move-to-context` reads the source child's marks (`tree-child`, now exported from orrery.model) before the attach and sets them on the destination cell after it; an existing destination occurrence keeps its own. New fixture `mark-in-cell` (t/fixtures/wm.lisp), factored out of `mark-in-every-cell`; `named-windows` moved from t/arrangement.lisp to t/headless.lisp (shared by the headless zoom test).
+- **Headless (EX-6, design open point 1)**, read by C5: t/zoom-headless.lisp installs `(share-h () a b)`, focuses a and waits for its tile; `toggle-fullscreen` → `inform_fullscreen` and `fullscreen` in one manage sequence (cut at `manage_finish` from the request observer), the window reports the whole output size; `toggle-fullscreen` again → `inform_not_fullscreen`, `exit_fullscreen` **and** `propose_dimensions` in the same sequence; the window then reports its tile size (river reports size, not position; orrery positions every render). **Open point 1 holds: river does not misplace the window on exit; no arrange/render special case.**
+- **VA-1 (POL-002)**: `just perturb`, all rows: every row passed except `rules` — the headless test first read the default rule (its tile could be the whole output under reversed rules). Fixed by installing its own tree (above); `just perturb rules` then passed. The test-only fix touches no other row's input.
+- **Negative controls** (scratch copies, sources touched, `CL_SOURCE_REGISTRY` pointed at the copy; failures are the mutation-specific tests, so the copy was loaded):
+  1. `toggle-zoom` edits every cell holding the window: 5180 / 3 fail — all in `a-toggle-changes-only-the-focused-occurrences-marks`.
+  2. `move-to-context` drops marks (attach, detach, no `tree-set-marks`): 5180 / 2 fail — both in `move-to-context-carries-the-marks-to-a-new-occurrence`.
+- VT-6's keyword changed from `(:file "zoom-headless")` to `(:file "zoom-headless"`: the integration system is not `:serial`, so the entry needs `:depends-on ("headless")` like its siblings, and the old keyword required the dependency-less form. `verify-vt` PHASE-05 VT-1..6 PASS after `record-delta 13 PHASE-05 --commit 73accd64 --force`.
+- **VH-1 pending** — the user's live check (Super+f, Super+m, a browser video's fullscreen button), from the workspace build.
+- pi runs: implement 38 requests $0.035. pi misses: none in code; it exported `tree-child` from orrery.model beyond the brief (accepted: the existing lookup, no duplicate); boot.md noise again.
+
 ## Autonomy log
 
 - PHASE-01 · Sonnet wrote the phase sheet and the red tests in one spawn (orchestration row 01 lists them as two S tasks) · saves a spawn; same inputs · decided
@@ -138,3 +153,7 @@ Preflight:
 - PHASE-04 · `window-cells` added in src/wm/context.lisp rather than inlined in `client-requests` · inlining `context-cell` in wm.lisp draws a style warning (lint) · decided
 - PHASE-04 · `just perturb` keymap-root row fails (pointer-headless) — already ISS-016 (SL-012), not re-filed · out of scope · deferred
 - PHASE-04 · VT-3 keyword fix (tests bind `*client-maximize*` with `let`) squashed into the code commit; record-delta re-run --force · one code commit per phase · decided
+- PHASE-05 · Sonnet wrote the phase sheet, ledger check and red tests (incl. t/zoom-headless.lisp and its asd entry) in one spawn · same inputs, saves a spawn (as PHASE-01..04) · decided
+- PHASE-05 · VT-6 keyword loosened to `(:file "zoom-headless"` and the asd entry given `:depends-on ("headless")` · the integration system is not serial; the keyword demanded a dependency-less entry · decided
+- PHASE-05 · headless zoom test installs its own `(share-h () a b)` tree; `named-windows` moved to t/headless.lisp · the perturbed `rules` row showed it read the default rule (STD-001) · decided
+- PHASE-05 · accepted pi's export of `tree-child` from orrery.model · the existing child lookup, used by move-to-context; no duplicate · decided

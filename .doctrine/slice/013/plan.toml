@@ -157,7 +157,7 @@ verification = [
   { id = "VT-3", expects = "WM tests: switcher preview, REQ-015, move-to-context", test_file = "t/zoom.lisp", keywords = ["toggle-fullscreen", "toggle-maximized", "focus-", "move-to-context", "switch"], waived = false },
   { id = "VT-4", expects = "headless manage-sequence test", test_file = "t/zoom-headless.lisp", keywords = ["inform-fullscreen", "exit-fullscreen", "propose-dimensions"], waived = false },
   { id = "VT-5", expects = "facade exports agree", test_file = "t/layers.lisp", keywords = ["toggle-fullscreen", "toggle-maximized"], waived = false },
-  { id = "VT-6", expects = "the headless zoom test is part of the integration system", test_file = "orrery.asd", keywords = ["(:file \"zoom-headless\")"], waived = false },
+  { id = "VT-6", expects = "the headless zoom test is part of the integration system", test_file = "orrery.asd", keywords = ["(:file \"zoom-headless\""], waived = false },
   { id = "VA-1", text = "Agent runs the default-perturbation run and records its result in the slice notes (POL-002)." },
   { id = "VH-1", text = "User, in a live session: Super+f on a window shows it fullscreen above the bar and Super+f again restores its tile; Super+m maximises within the bar and gaps; a browser video's fullscreen button enters and leaves fullscreen." },
 ]
