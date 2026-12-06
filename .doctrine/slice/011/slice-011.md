@@ -41,9 +41,15 @@ scripts ────┘ ◀─ {"ok":…} | {"err":…} ◀───────
   a 50-line budget and with no per-command knowledge (DEC-119). Lines by
   default, JSON with `--json`, a final `-` reads one line of stdin. REQ-020's
   acceptance: `orrery contexts | noctalia dmenu | orrery switch-context -`.
+- **`call-in-wm` settles on unwind.** A call that leaves by a non-local exit
+  gives its caller a new error, `call-unwound`, instead of leaving it waiting
+  (RV-047 F-2); the one socket thread depends on it.
+- **Packaging.** The flake gains `orrery-cli`, the client wrapped with `jq`
+  and `socat` (RV-047 F-6).
 - **Session wiring.** River's init exports `ORRERY_SOCKET` to the systemd
   user environment (the init lives in `~/.config/river/init`, outside this
-  repo; note the change, do it in the session).
+  repo; note the change, do it in the session), and `orrery-cli` is installed
+  in the user's profile.
 
 ## Non-Goals
 
@@ -60,7 +66,8 @@ scripts ────┘ ◀─ {"ok":…} | {"err":…} ◀───────
 
 Affected surface (coarse): pure table, types, request and reply logic in
 `src/model/` (DEC-111); `defcommand`, `defquery`, the table and the socket
-server in `src/session/`, started from `src/session/main.lisp`; the commands
+server in `src/session/`, started from `src/session/main.lisp`; `call-in-wm`
+in `src/session/session.lisp`; the commands
 converted in `src/commands/commands.lisp`; `refuse` sites in
 `src/wm/context.lisp`; `window-by-id` in `src/wm/wm.lisp`;
 `src/packages.lisp`; `orrery.asd` and `flake.nix` (jzon, DEC-118; `socat`

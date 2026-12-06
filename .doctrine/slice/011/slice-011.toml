@@ -110,6 +110,10 @@ intent = "design-target"
 selector = "README.md"
 intent = "design-target"
 
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"
