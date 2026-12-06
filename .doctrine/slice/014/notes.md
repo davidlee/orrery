@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · plan committed, six phases materialised, slice ready · next /phase-plan PHASE-01
+fresh-as-of: 2026-12-07 · PHASE-01..06 completed, every VT PASS, run halted before audit · next `/audit SL-014` (re-runs PHASE-06/VA-1)
 
 ### Produced
 - `design.md`, design run locked at revision 57 (RV-060 conducted). DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177.
@@ -23,7 +23,7 @@ fresh-as-of: 2026-12-07 · plan committed, six phases materialised, slice ready 
 - VT keywords already present in a test file make the gate vacuous; prescribe a new name (RV-063 F-3, F-5).
 
 ### Open
-- Next: `/phase-plan` PHASE-01 (wrap table executed row by row; a row disagreeing with its trace → /consult).
+- Next: `/audit SL-014`. It re-runs PHASE-06/VA-1 and adjudicates the audit items in § Autonomy log (deferred: the fresh-child docstring, the edit-focused-window caller table / swap-last, PHASE-04's B′ control).
 - RV-060 F-12, F-21..F-25; RV-062; RV-063 await raiser verification.
 - /audit re-runs PHASE-06/VA-1 (shipped keymaps vs design § Commands and keys).
 - /reconcile: one revision for REQ-014's seven criteria and SPEC-002.
@@ -115,6 +115,14 @@ Preflight:
 - VA-1 / EX-3, host gate: `just test` 5730 / 0 (was 5688); `just lint` 0 warnings (twice; lint now runs `shellcheck bin/orrery` then the Lisp half, CHR-021); `just integration` 874 / 0; `just style-independence` pass; `just perturb` 13 / 16 on the full run, the three failures (style, write-deadline, keymap-passthrough) all "Headless river did not start" in headless suites this phase does not touch; each passed on rerun (16 / 16). `doctrine slice verify-vt 14`: PHASE-01..05 PASS.
 - Other writer: a CHR-021 session holds uncommitted edits in justfile (changed mid-gate), scripts/perturb-defaults.lisp and t/control-headless.lisp. None is in PHASE-05's files; scripts/perturb-defaults.lisp is PHASE-06's (EX-4).
 
+### PHASE-06 (C4, 2026-12-07) — completed, code 59b07544
+
+- Flipped in_progress before any edit. Sheet drafted by the sub-orchestrator. No new test (no test pins a shipped key, STD-001).
+- Code (pi `implement`, ~$0.03): `*root-keymap*` gains Super+period, Super+comma, Super+Ctrl+Return and Super+o, beside related keys; `(defkeymap (shape-mode :exit :sticky) …)` verbatim from design § shape-mode, after resize-mode, with no `:eat nil`; README root key block (the selected item is defined once; move describes the no-place wrap, swap the wrap to the other end, promote/demote and resize the selected item; "without wrapping" gone), the `o` shape-mode row with its in-mode keys. The sub-orchestrator split the in-mode keys into "without Super" (m, e) and "with Super" (i, Shift+i, period, comma), added "other keys do nothing", and named the new commands in the README file map. The sub-orchestrator added the `shape-mode` row to scripts/perturb-defaults.lisp `*keymaps*` after the CHR-021 session committed its edit to that file (a5fda5c2). `shape-mode` is not exported (C-163 variance).
+- VA-1 (Sonnet, read-only): every key → command pair matches. The four root keys match in code, design and README. All 15 shape-mode bindings in the code match the design block (same order, same comments) and the README. `:exit :sticky` is set with no `:eat` (the defkeymap default eats). The four root keys collide with no other binding; Super+f and Super+m are unchanged (toggle-fullscreen, toggle-maximized). The README says "the selected item" and describes both wraps. VA-1: match.
+- VA-2 / EX-5, host gate: `just test` 5730 / 0; `just lint` 0 warnings (twice); `just integration` 874 / 0; `just style-independence` pass; `just perturb` exit 0, 17 / 17 rows pass, including the new `keymap-shape-mode`. After the gate, a README comment line was changed so that it names `Super+period` / `Super+comma` (VT-3 keyword). The suites do not read that line, so the gate was not re-run.
+- `doctrine slice verify-vt 14`: PHASE-01..06, all 22 VT PASS. record-delta `--force` (the default range swept in CHR-021's a5fda5c2, 73f39890).
+
 ## Autonomy log
 - preflight | PHASE-02/EX-6 ("every tree-promote caller") covers the two `*marks-survive-edits*` rows "promote" and "promote inside a container" too: they move to `tree-to-end` (they may become EX-10's "to-end: first" / "to-end: last" rows or stay beside them) | plan wording, scope kept | decided
 - preflight | C-65 fresh-child identity already true after SL-013; criterion and test kept, fresh-child not edited | realisation variance | decided
@@ -136,3 +144,8 @@ Preflight:
 - PHASE-04 | record-delta `--force` on the phase commit | default range swept in foreign CHR-021 commits (8b18258e, 324f12ee) | decided
 - PHASE-05 | pi review Q5 accepted unfixed: `(when (seat-switch seat) (leave-mode seat))` twice (click-focus, focus-sibling), no `discard-switch` helper; the switch set-up written three times in t/commands.lisp | two lines; the other two set-up sites are existing tests, which stay unchanged | decided
 - PHASE-05 | perturb full run 13/16, three rows failed on "Headless river did not start" (several at once); rerun of those rows passed | known flake, under load from a concurrent session; no code change | decided
+- PHASE-06 | README in-mode keys split into "without Super" / "with Super", plus "other keys do nothing"; the README file map names the new commands | pi's version listed i and . / , without the Super they need in the mode; README is in this phase's files | decided
+- PHASE-06 | the perturb row was added by the sub-orchestrator after waiting for CHR-021 to commit its header edit to scripts/perturb-defaults.lisp (a5fda5c2), not by pi | jj commits whole files; no foreign hunk in the phase commit | decided
+- PHASE-06 | VT-3 first read FAIL (`Super+period` absent: README writes keys without the prefix under "Super+..."). The row now reads "(Super+period / Super+comma)", squashed into the phase commit. Gate not re-run: a comment line only | wording, behaviour unchanged | decided
+- PHASE-06 | record-delta `--force` on the phase commit | the default range swept in foreign CHR-021 commits (a5fda5c2, 73f39890) | decided
+- C4 | harvest: next `/audit SL-014`, which re-runs PHASE-06/VA-1 on the final tree | halt before audit (charter) | decided
