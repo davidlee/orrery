@@ -312,6 +312,13 @@ Preflight:
 - PHASE-09 | F-6 mutations run in scratch copies (rsync, sources touched, `asdf:system-source-directory` printed = the copy) | SL-011 lesson | decided
 - PHASE-09 | verify-vt VT-1 FAIL: keyword `pointer-position` absent from t/drag-headless.lisp; the position assumption is witnessed by the drag's `drag-start` equalling the press point, not by naming the slot | keyword variance for audit (never add a keyword) | decided
 - PHASE-09 | RSK-012 measured (throwaway, not committed): one-flush press + release → op_release arrives, slot NIL, next drag starts; stuck grab not reproduced; facts appended to RSK-012 | seat request, evidence only | decided
+- PHASE-07 | drag-swap socket call does nothing (start guard 1, `*press*` NIL); refuse instead? — for audit (variance C-98) | user ruling: keep the guard | decided
+- PHASE-07 | `rect-outline` omits strips with no area and keys the stroke-0 fill `:top`; `:hollow-only` tests the rect inset by the requested width (selection rule unchanged) | design silent on zero-area strips; a zero-sized buffer must not reach river; variance C-175 | decided
+- PHASE-07 | `desired-chrome`'s drag is `&optional`, so no existing chrome test changed (no drift) | EX-5, risk cell | decided
+- PHASE-07 | `drag-target` (model) shared by `swap-outlines` and the drop; `same-tiles-p` in plan.lisp; `running-swap-drag`, `swap-key` added | DRY; variances C-70, C-29 | decided
+- PHASE-07 | drop: whole liveness first, then `fresh-plan` once for the tiles (Opus N1); `drag-live-in-p` keeps its two-argument shape, tiles against the stored plan | Opus review | decided
+- PHASE-07 | Opus N2 (one walk instead of three replants is shorter) not taken: DEC-124's amendment names the three replants; for whoever owns DEC-124 | design authority | decided
+- PHASE-07 | verify-vt VT-7 FAIL: keyword `tree-swap-items` absent from t/drag-session.lisp; the drop tests assert the swapped tree literally | keyword variance for audit (never add a keyword) | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -421,3 +428,17 @@ Workers: Sonnet ×1 (reason: ledger quote transcription and a contract test from
 
 Carry to PHASE-07: the swap gesture (EX-8) reuses `resize-gesture`'s shape — generalise it over the button and its awaited delta (it lives in t/drag-headless.lisp) rather than copy it; `release-run` / `check-release-delta` already serve "the decisive delta first appears in the op_release sequence"; the observer records no seat proxy (one seat headless).
 - Seat · RSK-012 · user ruling (2026-12-07): accept the risk for SL-012; DEC-010 unchanged; RSK-012 stays open with C5's measurement; revisit if a stuck grab is seen at PHASE-08 VH-1 · escalated → ruled
+
+## PHASE-07 run (C6, 2026-12-07)
+
+Commit: code c6ebf11b (`feat(SL-012): drag swap, swap outlines and swap-last (PHASE-07)`). API pinned by the sub-orchestrator (`.doctrine/state/slice/012/phase-07-spec.md`); sheet, ledger staleness (not stale; 45 governing quotes) and contract tests by Sonnet; code by pi.
+
+Red first (Sonnet tests, before code): `just test` 4751 checks, 31 fail, all new (undefined TREE-SWAP-ITEMS, RECT-OUTLINE, SWAP-OUTLINES, DRAG-SWAP, SWAP-LAST; `desired-chrome` arity). Headless EX-8 compiled only before the code. Sonnet also ran its mutations against a throwaway reference implementation (not the tree): no tiles check, drop ignoring closed-p, primary-seat-only outlines, stored plan for fresh-plan, no liveness, target = grabbed: each caught by its named test.
+
+Opus review (user ruling; reason: three replants over lineages sharing containers): no blocker; probes of deep shared lineages, a container against a window in its ancestor's sibling, ids (kept, nothing minted), normalise (unchanged), sharing (off-lineage subtrees EQ), placeholder collision (fresh cons) all sound; drop ordering in manage sound. S1 (`same-tiles-p` untested: a rects-only mutation passed the suite) and S2 (drop not pinned to the whole liveness check) fixed with tests by pi; N1 applied; N2 declined (see Autonomy log). The S2 test first drove the step in the release's batch, so `drag-step` ended the drag before the drop's own check; reworked so the drag reaches b in one sequence and a delta-free release meets the break. Control (src edited, restored): drop without `drag-live-in-p` → 2 fail ("a locked WM: the drop swapped", "a tree edited, moving no tile: the drop swapped"); restored 4806 / 0.
+
+VA-1, host gate: `just test` 4806 / 0; `just lint` 0 warnings (first run); `just integration` 864 / 0 (848 + 16; EX-8 swap gesture green); `just perturb` 14 / 14. No existing chrome test edited. `verify-vt 12`: PHASE-07 VT-1..6, VT-8 PASS; VT-7 keyword variance. record-delta `--commit c6ebf11b --force`.
+
+Workers: Sonnet ×1 (reason: ledger quotes and contract tests transcribed from criteria; sheet + 45 quotes + 31 failing tests + fixture generalisations: `press-work`/`grab-sent` over the command, `drag-gesture` over button and delta). Opus ×1 (review, user ruling). pi `implement` ×2 (code: 61 requests, ceiling after the report, ≈ $0.11; review tests: 31 requests, ≈ $0.06). pi miss: none in code; orchestrator folded `rect-outline`'s two item builders into one. Sonnet miss: none.
+
+Carry to PHASE-08: root bindings `Super+MouseLeft` → `drag-swap`, `Super+Shift+Tab` → `swap-last` are PHASE-08's (not added); `drag-swap`/`swap-last` are exported from orrery.commands only (like `drag-resize`, not the facade).
