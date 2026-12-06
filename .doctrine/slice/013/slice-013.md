@@ -74,12 +74,30 @@ Nothing for either mode exists in `src/` today. The river protocol
   design must route a request to occurrence(s) and derive the per-window
   client state from what is shown.
 
+- **S-5 — who a request reaches** (user, 2026-12-06):
+  - user commands (enter and exit): the focused occurrence only;
+  - client `fullscreen_requested` / `maximize_requested`: the occurrences in
+    cells currently on screen;
+  - client `exit_fullscreen_requested` / `unmaximize_requested`: every
+    occurrence. The window itself is done with the mode.
+  - Open for design: a client entry request while the window is on screen in
+    no cell. Candidate: its home occurrence (the one it was adopted into).
+
 OQ-2 (layout dependence) is settled by S-2.
 
 ## Open questions (for design)
 - **OQ-4 — fullscreen and the bar.** Fullscreen covers the bar. Does a mark
   that is shown suppress bar and chrome drawing on that output, or does
-  river's `fullscreen` alone cover it?
+  river's `fullscreen` alone cover it? Evidence: river's `fullscreen` request
+  hands position and size to the compositor, and "all
+  river_shell_surface_v1 objects above the top fullscreen window … continue to
+  be rendered" (`river-window-management-v1.xml:934`). So orrery's own chrome
+  above the window must be lowered or hidden; whether a layer-shell bar shows
+  is unverified.
+- **OQ-5 — client state follows the shown state.** `inform_*`, and river's
+  `fullscreen` / `exit_fullscreen`, should track what is shown, not the mark.
+  Since river owns a fullscreen window's geometry, showing and hiding a mark
+  must send `fullscreen` / `exit_fullscreen` as focus moves within a cell.
 
 ## Affected surface
 
