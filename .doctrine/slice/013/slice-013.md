@@ -86,7 +86,8 @@ Nothing for either mode exists in `src/` today. The river protocol
 - **S-6 — maximised covers a container's tab bar** (user, 2026-12-06; was
   research T-5): maximised means the cell's usable area, whatever container
   the window sits in. A wish for "near-full-screen but with chrome" is
-  answered by smart borders (OQ-6), not by maximised.
+  answered by smart gaps and borders (IDE-005, a style option, sibling
+  item), not by maximised.
 
 OQ-2 (layout dependence) is settled by S-2.
 
