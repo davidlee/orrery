@@ -61,6 +61,15 @@ and its window is neither WINDOW-CLOSED-P nor absent from TREE."
          (plan-current-p plan (plan-tree plan) area history style)
          (lineage tree (drag-window drag)))))
 
+(defun drag-target (drag)
+  "The window HIT-TILE finds in DRAG's plan at DRAG's point, unless it is the
+grabbed window: NIL for a gap, no window, the grabbed window, a point outside
+the plan, or a :resize drag. The one reading the outlines and the drop share."
+  (when (eq :swap (drag-kind drag))
+    (let ((target (hit-tile (drag-plan drag) (drag-point drag))))
+      (unless (eq target (drag-window drag))
+        target))))
+
 ;;; Choosing the edges at the grab
 
 (defun third-cell (position start size)

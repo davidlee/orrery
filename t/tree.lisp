@@ -299,6 +299,81 @@
     (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-swap tree 'b :next))
     (is (eq tree (tree-swap tree 'd :next)))))
 
+;;; tree-swap-items exchanges two items' places, each place keeping its weight
+
+(defun swapped-form (form a b)
+  "The literal for the tree FORM reads as after TREE-SWAP-ITEMS of A and B."
+  (tree-form (tree-swap-items (tree-of form) a b)))
+
+(defun nth-item (container index)
+  "The item of CONTAINER's INDEXth child."
+  (child-item (nth index (container-children container))))
+
+(test tree-swap-items-across-containers-keeps-each-places-weight
+  (is (equal '(share-h () (c 2) (share-v () b a))
+             (swapped-form '(share-h () (a 2) (share-v () b c)) 'a 'c))))
+
+(test tree-swap-items-between-siblings-keeps-each-places-weight
+  (is (equal '(share-h () (b 2) a)
+             (swapped-form '(share-h () (a 2) b) 'a 'b)))
+  (is (equal '(share-h () (b 2) a)
+             (swapped-form '(share-h () (a 2) b) 'b 'a))))
+
+(test tree-swap-items-leaves-the-other-children-of-both-containers-alone
+  (is (equal '(share-h () (a 2) ((share-v () (b 2) d) 3) (share-v () c (e 4)))
+             (swapped-form '(share-h () (a 2) ((share-v () (b 2) c) 3)
+                             (share-v () d (e 4)))
+                           'c 'd))))
+
+(test tree-swap-items-shares-every-subtree-off-the-two-lineages
+  ;; design: only the containers on the two lineages are rebuilt
+  (let* ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3)
+                                   (share-v () d e))))
+         (sibling (nested-item tree 2))
+         (result (tree-swap-items tree 'b 'c)))
+    (is-tree '(share-h () (a 2) ((share-v () c b) 3) (share-v () d e)) result)
+    (is (not (eq tree result)) "the root was not rebuilt")
+    (is (eq sibling (nested-item result 2))
+        "a container off both lineages was rebuilt")))
+
+(test tree-swap-items-swaps-a-container-like-a-window
+  (let ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3) (overlay () d e)))))
+    (is-tree '(share-h () (a 2) ((overlay () d e) 3) (share-v () b c))
+             (tree-swap-items tree (nth-item tree 1) (nth-item tree 2)))
+    (is-tree '(share-h () ((share-v () b c) 2) (a 3) (overlay () d e))
+             (tree-swap-items tree 'a (nth-item tree 1)))))
+
+(test tree-swap-items-twice-restores-the-tree-by-value
+  (let* ((tree (tree-of '(share-h () (a 2) ((share-v () b c) 3) (share-v () d e))))
+         (once (tree-swap-items tree 'a 'e)))
+    (is (not (tree-equal-p tree once)))
+    (is (tree-equal-p tree (tree-swap-items once 'a 'e)))))
+
+(test tree-swap-items-with-identical-absent-or-root-items-gives-the-same-tree
+  (let ((tree (tree-of '(share-h () (a 2) (share-v () b c)))))
+    (is (eq tree (tree-swap-items tree 'a 'a)) "identical")
+    (is (eq tree (tree-swap-items tree 'a 'z)) "the second absent")
+    (is (eq tree (tree-swap-items tree 'z 'a)) "the first absent")
+    (is (eq tree (tree-swap-items tree 'y 'z)) "both absent")
+    (is (eq tree (tree-swap-items tree 'a :root)) ":root")
+    (is (eq tree (tree-swap-items tree :root 'a)) ":root first")))
+
+(test tree-swap-items-with-the-tree-itself-gives-the-same-tree
+  (let ((tree (tree-of '(share-h () (a 2) (share-v () b c)))))
+    (is (eq tree (tree-swap-items tree tree 'a)))
+    (is (eq tree (tree-swap-items tree 'a tree)))
+    (is (eq tree (tree-swap-items tree tree (nth-item tree 1))))))
+
+(test tree-swap-items-of-an-item-with-its-own-ancestor-gives-the-same-tree
+  (let* ((tree (tree-of '(share-h () a (share-v () b (overlay () c d)))))
+         (column (nth-item tree 1))
+         (inner (nth-item column 1)))
+    (is (eq tree (tree-swap-items tree column 'c)) "a container and its grandchild")
+    (is (eq tree (tree-swap-items tree 'c column)) "the grandchild first")
+    (is (eq tree (tree-swap-items tree column 'b)) "a container and its child")
+    (is (eq tree (tree-swap-items tree column inner)) "a container and its sub-container")
+    (is (eq tree (tree-swap-items tree inner column)) "the sub-container first")))
+
 (test tree-promote-reorders-a-window-nested-in-a-column-in-a-row
   (let ((tree (named-tree :column-in-row)))
     (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-promote tree 'c))

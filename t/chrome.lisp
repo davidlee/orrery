@@ -1401,3 +1401,121 @@ lists, that concern a tab bar."
   (let ((wm (outline-wm :stale t)))
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
     (is (null (outline-edges wm)))))
+
+;;; The shared outline and the swap outlines (SL-012 PHASE-07). RECT-OUTLINE
+;;; draws a frame of the stroke it can afford inside a tile rect, so a tile too
+;;; small for the selection outline still shows a swap outline.
+
+(defparameter *test-outline-colour* #x112233ff
+  "The colour the RECT-OUTLINE tests draw in.")
+
+(defun test-outline (rect width &rest options)
+  "The items RECT-OUTLINE draws for RECT, (x y width height), keyed (:test edge)."
+  (apply #'orrery.model::rect-outline (apply #'rect rect) width *test-outline-colour*
+         (lambda (edge) (list :test edge))
+         options))
+
+(defun selection-draws-nothing-p (rect width)
+  "True when the selection outline of WIDTH on a tile at RECT, (x y width
+height), draws nothing: the tile is too small to hold a hollow frame."
+  (let ((plan (outlined-plan :style (outline-style width) :rect rect)))
+    (null (outline-of plan (the-container plan)))))
+
+(test rect-outline-frames-a-five-pixel-tile-where-the-selection-outline-draws-nothing
+  ;; stroke min(3, floor(5 / 2)) = 2: four strips cut from the rect itself
+  (is (selection-draws-nothing-p '(10 20 5 5) 3))
+  (is (equal `(((:test :top) (:screen 10 20) 5 2)
+               ((:test :bottom) (:screen 10 23) 5 2)
+               ((:test :left) (:screen 10 22) 2 1)
+               ((:test :right) (:screen 13 22) 2 1))
+             (chrome-geometry (test-outline '(10 20 5 5) 3)))))
+
+(test rect-outline-fills-a-one-pixel-tile-where-the-selection-outline-draws-nothing
+  (is (selection-draws-nothing-p '(10 20 1 1) 3))
+  (is-chrome `(((:test :top) (:screen 10 20) 1 1 ((:fill 0 0 1 1 ,*test-outline-colour*))))
+             (test-outline '(10 20 1 1) 3)))
+
+(test rect-outline-omits-a-strip-with-no-area
+  ;; a 4 by 4 tile takes stroke 2: the side strips would be 2 by 0
+  (is (equal '((:test :top) (:test :bottom))
+             (mapcar #'chrome-item-key (test-outline '(10 20 4 4) 3)))))
+
+(test rect-outline-of-width-zero-fills-the-tile-unless-hollow-only
+  (is (equal `(((:test :top) (:screen 10 20) 30 20 ((:fill 0 0 30 20 ,*test-outline-colour*))))
+             (chrome-literal (test-outline '(10 20 30 20) 0))))
+  (is (null (test-outline '(10 20 30 20) 0 :hollow-only t))))
+
+;;; Swap outlines over a drag of a (0 0 500 600) and b (500 0 500 600): a swap
+;;; drag outlines the tile it grabbed and, when it is over another window, that
+;;; window's tile, each in a frame of +SWAP-OUTLINE-WIDTH+.
+
+(defparameter *swap-grab* '(100 . 300) "A point in a's tile.")
+
+(defun swap-drag-at (point &key (style (make-style)) (kind :swap))
+  "A KIND drag of a in the tree (share-h () a b), grabbed at *SWAP-GRAB* and moved
+to POINT, evaluated under STYLE."
+  (drag-moved-to (grabbed-drag kind '(share-h () a b) 'a *swap-grab* :style style)
+                 point))
+
+(defun swap-frame (role x y width height)
+  "The four outline items of a ROLE (:grabbed or :target) frame of the tile at
+X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
+  (let ((stroke orrery.model::+swap-outline-width+)
+        (colour (ecase role
+                  (:grabbed orrery.model::+swap-grabbed-colour+)
+                  (:target orrery.model::+swap-target-colour+))))
+    (flet ((strip (edge sx sy sw sh)
+             `((:swap ,role ,edge) (:screen ,sx ,sy) ,sw ,sh ((:fill 0 0 ,sw ,sh ,colour)))))
+      (list (strip :top x y width stroke)
+            (strip :bottom x (+ y (- height stroke)) width stroke)
+            (strip :left x (+ y stroke) stroke (- height (* 2 stroke)))
+            (strip :right (+ x (- width stroke)) (+ y stroke) stroke
+                   (- height (* 2 stroke)))))))
+
+(test a-swap-drag-over-another-window-outlines-the-grabbed-tile-then-the-target
+  (let ((items (orrery.model::swap-outlines (swap-drag-at '(700 . 300)))))
+    (is-chrome (append (swap-frame :grabbed 0 0 500 600)
+                       (swap-frame :target 500 0 500 600))
+               items)))
+
+(test the-target-outline-is-absent-over-the-grabbed-window-a-gap-and-outside
+  (let* ((style (test-style :inner-gap 40))
+         (plan (drag-plan (swap-drag-at *swap-grab* :style style)))
+         (gap (gap-point plan 'a)))
+    (is (null (hit-tile plan gap)) "no gap between a and b to test")
+    (loop for (name point) in `(("the grabbed window" (120 . 310))
+                                ("a gap" ,gap)
+                                ("outside the plan" (2000 . 300)))
+          do (is (equal '(:grabbed :grabbed :grabbed :grabbed)
+                        (swap-roles (orrery.model::swap-outlines
+                                     (swap-drag-at point :style style))))
+                 "over ~A" name))))
+
+(test a-resize-drag-and-no-drag-yield-no-swap-outlines
+  (is (null (orrery.model::swap-outlines (swap-drag-at '(700 . 300) :kind :resize))))
+  (is (null (orrery.model::swap-outlines nil))))
+
+(test desired-chrome-appends-the-swap-outlines-after-the-selection-outline
+  (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style)))
+         (plan (drag-plan drag))
+         (root (container-entry-container (first (plan-containers plan))))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root drag)))
+    (is (equal '(:selection :selection :selection :selection
+                 :grabbed :grabbed :grabbed :grabbed :target :target :target :target)
+               (mapcar (lambda (item)
+                         (let ((key (chrome-item-key item)))
+                           (if (eq :swap (chrome-key-kind key)) (second key) :selection)))
+                       items)))
+    (is (equal (chrome-literal (desired-chrome plan (reported-sizes plan) #'title-of
+                                               nil root))
+               (chrome-literal (subseq items 0 4)))
+        "the swap outlines follow the rest unchanged")))
+
+(test a-swap-drag-still-draws-both-outlines-under-selection-width-zero
+  (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style 0)))
+         (plan (drag-plan drag))
+         (root (container-entry-container (first (plan-containers plan))))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root drag)))
+    (is-chrome (append (swap-frame :grabbed 0 0 500 600)
+                       (swap-frame :target 500 0 500 600))
+               items)))

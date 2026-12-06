@@ -1233,3 +1233,30 @@ evaluated from, each a fresh equal-valued copy of what the plan holds."
 (test plan-tiles-of-an-evaluated-plan-equal-those-of-the-same-layout-by-hand
   (is (equalp (plan-tiles (evaluated-plan '(share-h () a b) :style (test-style)))
               (plan-tiles (tiled-plan '((a 10 20 60 60) (b 70 20 60 60)))))))
+
+;;; same-tiles-p
+
+(test same-tiles-p-holds-of-a-plan-and-its-own-re-evaluation
+  ;; the same tree, area, history and style; a different plan object
+  (let* ((tree (stamped '(share-h () a b)))
+         (plan (evaluate tree *tile* '(b a) (make-style)))
+         (again (evaluate tree *tile* '(b a) (make-style))))
+    (is (not (eq plan again)) "the two evaluations are one plan")
+    (is-true (same-tiles-p plan again))))
+
+(test same-tiles-p-tells-plans-apart
+  (let ((form '(share-h () a b))
+        (monocle '(overlay () (share-h () a b) (share-h () c d))))
+    (let ((plan (evaluated-plan form)))
+      (is-false (same-tiles-p plan
+                              (evaluated-plan form :area (rect 11 20 120 60)))
+                "the area the same form was laid out in")
+      (is-false (same-tiles-p plan (evaluated-plan '(share-v () a b)))
+                "the rule the same windows were laid out by")
+      (is-false (same-tiles-p (evaluated-plan monocle :history '(b a))
+                              (evaluated-plan monocle :history '(d c)))
+                "flipped visibility: the history picked the other child")
+      (is-false (same-tiles-p plan (evaluated-plan '(share-h () b a)))
+                "another window at each position: the order exchanged")
+      (is-false (same-tiles-p plan (evaluated-plan '(share-h () a b c)))
+                "another window count"))))

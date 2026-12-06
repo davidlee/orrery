@@ -38,8 +38,13 @@ a bar belongs to a container of a stamped tree."
 :right."
   (list :selection edge))
 
+(defun swap-key (role edge)
+  "The key of a swap outline's strip on EDGE, one of :top :bottom :left
+:right; ROLE is :grabbed or :target."
+  (list :swap role edge))
+
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :bar or :selection."
+  "KEY's kind: :ring, :bar, :selection or :swap."
   (first key))
 
 (defun chrome-key-window (key)
@@ -402,9 +407,46 @@ container."
        :picture (append (bar-ring-fills bar (plan-style plan) focused-p)
                         (bar-tab-steps bar plan label-of focused-p))))))
 
-;;; The selection outline. One outline at a time, inside the selected
-;;; container's entry rect: each strip is a strip of the style's selection
-;;; width, so on the inset rect the strips lie inside the entry.
+;;; The selection outline and the swap outlines. One outline is a frame of
+;;; strips cut from a tile rect, each strip of the frame's width, so on the rect
+;;; inset by the stroke the strips lie inside the tile.
+
+(defconstant +swap-outline-width+ 3
+  "The width, in pixels, of the strips of a drag swap's outline: a hardcoded
+placeholder until chrome is styled (DEC-122). It is not the selection's width,
+because a style with no selection outline must still show a drag.")
+
+(defconstant +swap-grabbed-colour+ #xfabd2fff
+  "The colour of the outline of the window a swap drag grabbed.")
+
+(defconstant +swap-target-colour+ #x8ec07cff
+  "The colour of the outline of the window a swap drag is over.")
+
+(defun rect-outline (rect width colour key &key hollow-only)
+  "Chrome items framing RECT, (x y width height), in COLOUR: four strips, keyed
+\(funcall KEY edge) for :top :bottom :left :right, each the stroke RECT can
+afford, (min WIDTH (floor (min w h) 2)) wide, cut from RECT inset by the
+stroke; a strip with no area is left out. A stroke of 0, from WIDTH 0 or a
+tile one pixel across, gives one item filling RECT, keyed (funcall KEY :top).
+HOLLOW-ONLY leaves that item out and draws nothing when RECT inset by WIDTH has
+no area: the selection's rule, its frame needing room inside it."
+  (let ((stroke (min width (floor (min (rect-width rect) (rect-height rect)) 2))))
+    (flet ((strip (edge box)
+             (destructuring-bind (x y w h) box
+               (make-chrome-item :key (funcall key edge)
+                                 :origin (list :screen x y)
+                                 :width w :height h
+                                 :picture (fill-steps (list 0 0 w h) colour)))))
+      (when (or (not hollow-only)
+                (and (plusp width)
+                     (has-area-p (inset-rect rect width width width width))))
+        (if (plusp stroke)
+            (loop with inset = (inset-rect rect stroke stroke stroke stroke)
+                  for edge in '(:top :bottom :left :right)
+                  for box = (strip-rect edge inset stroke)
+                  when (every #'plusp (cddr box))
+                    collect (strip edge box))
+            (list (strip :top (rect-box rect))))))))
 
 (defun selection-outline (plan container)
   "The selection outline of CONTAINER in PLAN: four chrome items keyed
@@ -420,18 +462,30 @@ rect inset by the width has no area."
     (when (and style entry)
       (let ((width (style-selection-width style)))
         (when (plusp width)
-          (let ((rect (inset-rect (container-entry-rect entry)
-                                  width width width width)))
-            (when (has-area-p rect)
-              (loop for edge in '(:top :bottom :left :right)
-                    for (x y w h) = (strip-rect edge rect width)
-                    collect (make-chrome-item
-                             :key (selection-key edge)
-                             :origin (list :screen x y)
-                             :width w :height h
-                             :picture (fill-steps
-                                       (list 0 0 w h)
-                                       (style-selection-colour style)))))))))))
+          (rect-outline (container-entry-rect entry) width
+                        (style-selection-colour style) #'selection-key
+                        :hollow-only t))))))
+
+(defun swap-tile-outline (plan window role)
+  "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour;
+NIL when PLAN has no placement for WINDOW."
+  (let ((placed (plan-placement plan window)))
+    (when placed
+      (rect-outline (placement-rect placed) +swap-outline-width+
+                    (ecase role
+                      (:grabbed +swap-grabbed-colour+)
+                      (:target +swap-target-colour+))
+                    (lambda (edge) (swap-key role edge))))))
+
+(defun swap-outlines (drag)
+  "Chrome items outlining DRAG's window and the window HIT-TILE finds at
+DRAG-POINT, in two colours; NIL for no drag or a :resize drag. The target
+outline is absent on a gap, on no window and on the grabbed window itself."
+  (when (and drag (eq :swap (drag-kind drag)))
+    (let ((plan (drag-plan drag))
+          (target (drag-target drag)))
+      (append (swap-tile-outline plan (drag-window drag) :grabbed)
+              (and target (swap-tile-outline plan target :target))))))
 
 ;;; Labels
 
@@ -467,15 +521,17 @@ is the focused window or nil. The style is the plan's."
   (loop for bar in bars
         collect (bar-item bar plan label-of focused)))
 
-(defun desired-chrome (plan size-of label-of focused selected)
+(defun desired-chrome (plan size-of label-of focused selected &optional drag)
   "The chrome PLAN asks for: its ring strips, then its tab bars, then the
-selection outline of SELECTED, a container of PLAN's tree or nil. SIZE-OF maps
-a window to the (values width height) its client reports, LABEL-OF to its
-label; FOCUSED is the focused window or nil."
+selection outline of SELECTED, a container of PLAN's tree or nil, then the swap
+outlines of DRAG, a running swap drag or nil. SIZE-OF maps a window to the
+(values width height) its client reports, LABEL-OF to its label; FOCUSED is the
+focused window or nil."
   (let ((bars (placed-bars plan)))
     (append (ring-strips plan size-of focused bars)
             (tab-bars plan label-of focused bars)
-            (selection-outline plan selected))))
+            (selection-outline plan selected)
+            (swap-outlines drag))))
 
 ;;; Reconcile
 

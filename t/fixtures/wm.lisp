@@ -199,6 +199,14 @@ it, not yet adopted). No proxy: it is not registered with any WM."
   "The literal for the tree of WM's cell."
   (tree-form (cell-tree (current-cell wm))))
 
+(defun proxy-form (wm)
+  "The literal for the tree of WM's cell with each window written as its proxy,
+the name WINDOWS-BY-NAME gave it."
+  (let ((tree (cell-tree (current-cell wm))))
+    (sublis (mapcar (lambda (window) (cons window (window-proxy window)))
+                    (tree-windows tree))
+            (tree-form tree))))
+
 (defun run-command (wm command &rest arguments)
   "Call COMMAND with ARGUMENTS and *WM* bound to WM; return its values."
   (let ((*wm* wm))

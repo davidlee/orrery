@@ -11,22 +11,34 @@
 (defun drag-live-in-p (wm drag)
   "True when DRAG may still act in WM: its cell is the current one, that cell
 holds the tree the drag last wrote, the plan inputs are the ones its plan was
-evaluated with, the WM is unlocked, and its window is open and in the tree."
+evaluated with, the WM is unlocked, and its window is open and in the tree. A
+:swap drag also needs the cell's stored plan to give the tiles its plan gave:
+its outlines and its drop may act only on what the user saw."
   (let ((cell (current-cell wm)))
     (multiple-value-bind (area history style) (plan-inputs wm)
-      (drag-live-p drag
-                   :cell cell
-                   :tree (cell-tree cell)
-                   :area area
-                   :history history
-                   :style style
-                   :locked-p (wm-locked-p wm)
-                   :window-closed-p (window-closed-p (drag-window drag))))))
+      (and (drag-live-p drag
+                        :cell cell
+                        :tree (cell-tree cell)
+                        :area area
+                        :history history
+                        :style style
+                        :locked-p (wm-locked-p wm)
+                        :window-closed-p (window-closed-p (drag-window drag)))
+           (or (eq :resize (drag-kind drag))
+               (same-tiles-p (drag-plan drag) (cell-plan cell)))))))
 
 (defun drag-running-p (seat)
   "True when SEAT's slot holds a running drag, a DRAG value: not NIL and not
 :ENDING."
   (drag-p (seat-drag seat)))
+
+(defun running-swap-drag (wm)
+  "The one running :swap drag of WM's seats, or NIL: whichever seat holds it."
+  (some (lambda (seat)
+          (let ((drag (seat-drag seat)))
+            (when (and (drag-p drag) (eq :swap (drag-kind drag)))
+              drag)))
+        (wm-seats wm)))
 
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
@@ -52,17 +64,18 @@ the seat's slot to the fresh drag, then send river op_start_pointer for it, as
 SEND-FOCUS writes state before its request. Every guard must hold, else NIL and
 nothing sent: the press is a button, the WM is unlocked, SEAT's slot is NIL and
 no seat of the WM holds a running drag, and SEAT's pointer is over a window of
-the current rendered plan, with an edge a KIND :RESIZE drag can move."
+the current rendered plan, with an edge a KIND :RESIZE drag can move; a :swap
+drag needs the window alone."
   (let ((wm *wm*))
     (when (and (button-p *press*)
                (not (wm-locked-p wm))
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
-        (let ((edges (and window
-                          (ecase kind
-                            (:resize (resize-edges plan window position))))))
-          (when edges
+        (let ((edges (ecase kind
+                       (:resize (and window (resize-edges plan window position)))
+                       (:swap nil))))
+          (when (if (eq kind :swap) window edges)
             (setf (seat-drag seat)
                   (make-drag :kind kind :cell cell :window window
                              :start position :plan plan :edges edges))
@@ -105,12 +118,23 @@ replace an op_end river is still to apply."
   (river-seat-v1-op-end (seat-proxy seat)))
 
 (defun drag-finish (seat)
-  "Finish SEAT's drag on river's op_release: a running drag ends, so river is sent
-op_end and the slot becomes :ending; nothing otherwise. A resize has written its
-last step already, so ending needs no liveness check; a swap's drop will check
-liveness before it edits (EX-4)."
-  (when (drag-running-p seat)
-    (end-drag seat)))
+  "Finish SEAT's drag on river's op_release: a running :swap drag first drops, then
+any running drag ends, so river is sent op_end and the slot becomes :ending;
+nothing otherwise. A resize has written its last step already, so ending needs
+no liveness check (C-150); a swap drops only when it is live against the plan of
+the tree as it is now, onto a target that is open, exchanging the two with
+TREE-SWAP-ITEMS. Focus stays where it was."
+  (let ((drag (seat-drag seat)))
+    (when (drag-p drag)
+      (when (and (eq :swap (drag-kind drag))
+                 (drag-live-in-p *wm* drag)
+                 (same-tiles-p (drag-plan drag) (fresh-plan)))
+        (let ((target (drag-target drag)))
+          (when (and target (not (window-closed-p target)))
+            (edit-tree (drag-cell drag)
+                       (lambda (tree)
+                         (tree-swap-items tree (drag-window drag) target))))))
+      (end-drag seat))))
 
 (defun settle-drags (wm)
   "End each running drag of WM whose premises no longer hold. MANAGE runs it right

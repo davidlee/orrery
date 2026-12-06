@@ -102,6 +102,15 @@ Refused when river's window manager global is too old to offer exit_session."
         (when window
           (take-focus seat cell window))))))
 
+(defcommand swap-last ()
+  "Swap the focused window with the current seat's previous window, as
+FOCUS-LAST reads it. Focus stays on the window that moved."
+  (let ((seat (current-seat)))
+    (when seat
+      (let ((previous (previous-window seat (current-cell))))
+        (when previous
+          (edit-focused-window #'tree-swap-items previous))))))
+
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
   (let ((seat (current-seat)))
@@ -356,6 +365,12 @@ DOCSTRING describes the family in terms of SIDE."
   "Resize the window under the pointer by dragging, when a button press began this
 call and the pointer is over a window of the layout on screen."
   (start-drag (current-seat) :resize))
+
+(defcommand drag-swap ()
+  "Swap the window under the pointer with the window it is released over, by
+dragging, when a button press began this call and the pointer is over a window
+of the layout on screen."
+  (start-drag (current-seat) :swap))
 
 ;;; The context and window parameter types. A parsed (:id ID) resolves to the
 ;;; live object the WM holds under that id, and an id that names nothing is

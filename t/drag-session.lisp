@@ -9,10 +9,10 @@
   (let ((*wm* wm))
     (rect-width (placement-rect (plan-placement (fresh-plan wm) (window-in wm 'a))))))
 
-(defun grabbed (wm seat)
-  "Run the sequence in which SEAT presses the grab button in WM; return SEAT's
-drag, which must have started."
-  (grab-sent wm seat)
+(defun grabbed (wm seat &optional (command #'drag-resize))
+  "Run the sequence in which SEAT presses the grab button in WM to run COMMAND;
+return SEAT's drag, which must have started."
+  (grab-sent wm seat command)
   (seat-drag seat))
 
 ;;; Start guards
@@ -325,3 +325,178 @@ check, when it posts none or several."
       (when (functionp unlock)
         (funcall unlock)
         (is (not (wm-locked-p wm)))))))
+
+;;; Swap drags (SL-012 PHASE-07). In grab-ready-wm's 1000 by 600 share-h, a is the
+;;; left half and b the right; grabbed at *GRAB-POINT*, in a.
+
+(defparameter *over-b* '(900 . 300)
+  "A point in b's tile of GRAB-READY-WM, also when a's weight is 3.")
+
+(defun dropped-form (point &key (form '(share-h () a b)))
+  "The tree literal after a swap drag of a, grabbed at *GRAB-POINT* in the WM of
+FORM, steps to POINT and is released; and, second, the tree before."
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form form))
+           (seat (first (wm-seats wm)))
+           (before (proxy-form wm)))
+      (grabbed wm seat #'drag-swap)
+      (drop-sent wm seat point)
+      (values (proxy-form wm) before))))
+
+(test a-press-of-drag-swap-starts-a-swap-drag-on-the-window-under-the-pointer
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (sent (grab-sent wm seat #'drag-swap))
+           (drag (seat-drag seat)))
+      (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+      (is (drag-p drag))
+      (when (drag-p drag)
+        (is (eq :swap (drag-kind drag)))
+        (is (eq (window-in wm 'a) (drag-window drag)))))))
+
+(test a-swap-drag-starts-on-a-lone-window-where-a-resize-has-no-edge-to-move
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () a)))
+           (seat (first (wm-seats wm))))
+      (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
+      (is (eq :swap (drag-kind (grabbed wm seat #'drag-swap)))))))
+
+(test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
+  (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))
+
+(test a-drop-leaves-the-focus-and-ends-the-drag
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (focused (primary-focus wm)))
+      (grabbed wm seat #'drag-swap)
+      (let ((sent (drop-sent wm seat *over-b*)))
+        (is (eq focused (primary-focus wm)) "the drop moved the focus")
+        (is (eq (window-in wm 'a) (primary-focus wm)))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))
+        (is (null (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))
+            "an outline outlived the drag")))))
+
+(test a-drop-on-the-grabbed-window-or-outside-the-cell-changes-nothing
+  (loop for (name point) in '(("the grabbed window" (460 . 310))
+                              ("outside the cell" (1500 . 300)))
+        do (multiple-value-bind (after before) (dropped-form point)
+             (is (equal before after) "a drop on ~A swapped" name))))
+
+(test a-drop-in-a-gap-changes-nothing
+  (with-drag-session
+    (let* ((*style* (test-style :inner-gap 40))
+           (wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (gap (gap-point (cell-plan (current-cell wm)) (window-in wm 'a)))
+           (before (cell-tree (current-cell wm))))
+      (is (null (hit-tile (cell-plan (current-cell wm)) gap)) "the layout has no gap")
+      (grabbed wm seat #'drag-swap)
+      (drop-sent wm seat gap)
+      (is (eq before (cell-tree (current-cell wm)))))))
+
+(test a-drop-on-a-closed-window-changes-nothing-and-the-survivors-keep-their-weights
+  ;; b is closed but still in the plan when the drop lands; the reap follows it
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :form '(share-h () (a 3) b (c 2))))
+           (seat (first (wm-seats wm))))
+      (grabbed wm seat #'drag-swap)
+      (drop-sent wm seat '(580 . 300)
+                 (lambda () (setf (window-closed-p (window-in wm 'b)) t)))
+      (is (equal '(share-h () (a 3) (c 2)) (proxy-form wm))))))
+
+(defmacro with-live-rule ((rule) &body body)
+  "Run BODY with RULE bound to a fresh rule that lays out as share-h until BODY
+redefines it."
+  `(with-rules ((,rule))
+     (with-rule-functions ((,rule (fdefinition 'share-h)))
+       ,@body)))
+
+(defun redefine-as-share-v (rule)
+  "Redefine RULE's function as share-v's: the same tree, area, history and style,
+other tiles."
+  (setf (fdefinition rule) (fdefinition 'share-v)))
+
+(test a-rule-redefined-mid-drag-ends-the-swap-drag-in-the-sequence-that-replans
+  (with-drag-session
+    (with-live-rule (live)
+      (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
+             (seat (first (wm-seats wm))))
+        (grabbed wm seat #'drag-swap)
+        (is (null (calls-named :op-end (manage-after-posting wm))) "the drag was not live")
+        (redefine-as-share-v live)
+        (let ((sent (manage-after-posting wm)))
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+          (is (eq :ending (seat-drag seat))))))))
+
+(test a-rule-redefined-ahead-of-the-release-in-its-sequence-refuses-the-drop
+  (with-drag-session
+    (with-live-rule (live)
+      (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
+             (seat (first (wm-seats wm)))
+             (before (cell-tree (current-cell wm))))
+        (grabbed wm seat #'drag-swap)
+        (let ((sent (drop-sent wm seat *over-b* (lambda () (redefine-as-share-v live)))))
+          (is (eq before (cell-tree (current-cell wm))) "the drop swapped")
+          (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))))
+
+(test a-drop-after-work-in-its-batch-broke-its-liveness-swaps-nothing
+  ;; EX-3: the release needs the whole liveness check, not only the tiles. The
+  ;; drag reaches b in one sequence; each row then queues its work ahead of a
+  ;; release that brings no op_delta, so the release alone sees the break.
+  (with-drag-session
+    (dolist (row
+             ;; name, a second context, the work queued ahead of the release in
+             ;; the batch, and the tree the drop must leave, from the tree before
+             (list
+              (list "a locked WM" nil
+                    (lambda (wm)
+                      (session-event-work
+                       wm #'rwm:river-window-manager-v1-session-locked))
+                    #'identity)
+              (list "a tree edited, moving no tile" nil
+                    (lambda (wm)
+                      (list (lambda ()
+                              (edit-tree (current-cell wm)
+                                         (lambda (tree)
+                                           (tree-set-param tree :root :marker 1))))))
+                    (lambda (tree) (tree-set-param tree :root :marker 1)))
+              (list "another context made current" t
+                    (lambda (wm)
+                      (list (lambda ()
+                              (let ((*seat* (first (wm-seats wm))))
+                                (next-context)))))
+                    #'identity)))
+      (destructuring-bind (name second-context breakers tree-after) row
+        (let* ((wm (grab-ready-wm :second-context second-context))
+               (seat (first (wm-seats wm)))
+               (cell (current-cell wm))
+               (before (cell-tree cell)))
+          (is (drag-p (grabbed wm seat #'drag-swap)) "~A: no swap drag" name)
+          (manage-after-posting
+           wm (lambda ()
+                (multiple-value-call #'drag-step seat
+                  (total-motion-to (seat-drag seat) *over-b*))))
+          (let ((sent (apply #'manage-after-posting wm
+                             (append (funcall breakers wm)
+                                     (list (lambda () (drag-finish seat)))))))
+            (is (tree-equal-p (funcall tree-after before) (cell-tree cell))
+                "~A: the drop swapped" name)
+            (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+                "~A: the drop sent no op_end" name)))))))
+
+(test a-secondary-seats-swap-drag-draws-its-outlines-with-the-primary-idle
+  (with-drag-session
+    (let* ((primary (make-seat :seat-a))
+           (secondary (make-seat :seat-b))
+           (wm (grab-ready-wm :seats (list primary secondary))))
+      (grabbed wm secondary #'drag-swap)
+      (is (null (seat-drag primary)))
+      (manage-after-posting
+       wm (lambda ()
+            (multiple-value-call #'drag-step secondary
+              (total-motion-to (seat-drag secondary) *over-b*))))
+      (is (equal '(:grabbed :grabbed :grabbed :grabbed :target :target :target :target)
+                 (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))))))

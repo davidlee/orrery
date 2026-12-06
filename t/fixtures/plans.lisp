@@ -68,3 +68,11 @@ between them, overlaps and hidden entries, with no evaluation."
                   collect (cons window (placement (rect x y width height)
                                                   (null hidden))))
    :history history))
+
+(defun gap-point (plan window)
+  "A point (x . y) on the right edge of WINDOW's tile in PLAN, at its middle
+height: outside the tile, in the gap to the next one when the layout leaves a
+gap, which the caller checks with HIT-TILE."
+  (let ((rect (placement-rect (plan-placement plan window))))
+    (cons (+ (rect-x rect) (rect-width rect))
+          (+ (rect-y rect) (floor (rect-height rect) 2)))))

@@ -63,7 +63,8 @@ caller-owned memory, and shared memory."))
    #:tree-windows #:tree-container-of #:find-container #:stamp-ids
    #:policy-position
    #:hint #:hint-target #:hint-side
-   #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
+   #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
+   #:tree-promote
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
    #:tree-equal-p
@@ -83,20 +84,22 @@ caller-owned memory, and shared memory."))
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-area #:plan-history #:plan-current-p #:plan-tiles
-   #:hit-tile
+   #:same-tiles-p #:hit-tile
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-content
    #:container-entry-visible-p
    #:container-entry-active
    ;; the drag
    #:drag #:drag-p #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
-   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point
+   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target
    #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
-   #:chrome-key-window #:desired-chrome #:chrome-operations
+   #:chrome-key-window #:swap-key #:desired-chrome
+   #:chrome-operations #:rect-outline #:swap-outlines
+   #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained
    ;; gate
@@ -320,7 +323,8 @@ mailbox and gate locks."))
    #:group #:group-left #:group-right #:group-up #:group-down
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
-   #:shrink-left #:shrink-right #:shrink-up #:shrink-down #:drag-resize
+   #:shrink-left #:shrink-right #:shrink-up #:shrink-down
+   #:drag-resize #:drag-swap #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window

@@ -912,3 +912,36 @@ return the requests the next SEND-FOCUS sends."
     (orrery.wm::enter-context wm (current-context wm))
     (is (eq 'c (focus-name wm)))
     (is (null (focus-sent wm)) "enter-context sent focus that had not changed")))
+
+;;; swap-last: the focused window and the previous one trade places (SL-012)
+
+(defun form-and-focus-after-swap-last (form &rest history)
+  "The literal for FORM's tree after swap-last on a WM whose one seat has focus
+HISTORY, most recent first; and the window then in focus."
+  (let ((wm (apply #'history-wm form history)))
+    (run-command wm #'swap-last)
+    (values (cell-form wm) (primary-focus wm))))
+
+(test swap-last-trades-places-with-the-previous-window-and-keeps-focus-on-it
+  (multiple-value-bind (form focus)
+      (form-and-focus-after-swap-last '(share-h () (a 2) b c) 'c 'a)
+    (is (equal '(share-h () (c 2) b a) form))
+    (is (eq 'c focus)))
+  (multiple-value-bind (form focus)
+      (form-and-focus-after-swap-last '(share-h () a (share-v () b c)) 'a 'c)
+    (is (equal '(share-h () c (share-v () b a)) form) "across containers")
+    (is (eq 'a focus))))
+
+(test swap-last-does-nothing-without-a-previous-window
+  (is-command-noop '(share-h () a b) 'a #'swap-last))
+
+(test swap-last-does-nothing-when-the-previous-window-is-not-in-the-tree
+  (let ((wm (history-wm '(share-h () a b) 'a 'gone)))
+    (let ((before (cell-tree (current-cell wm))))
+      (run-command wm #'swap-last)
+      (is (eq before (cell-tree (current-cell wm))))
+      (is (eq 'a (primary-focus wm))))))
+
+(test swap-last-does-nothing-without-a-focus-or-a-seat
+  (is-command-noop '(share-h () a b) nil #'swap-last)
+  (is-command-noop '(share-h () a b) :no-seat #'swap-last))

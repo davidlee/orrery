@@ -359,14 +359,16 @@ WM state."
   (values (window-width window) (window-height window)))
 
 (defun wm-desired-chrome (wm)
-  "The chrome the current cell's stored plan asks for, drawn for the primary
-seat: its focus rings and its selection outline (DEC-008, DEC-081)."
+  "The chrome the current cell's stored plan asks for: for the primary seat its
+focus rings and its selection outline (DEC-008, DEC-081), and the outlines of
+the running swap drag, whichever seat holds it."
   (let* ((plan (cell-plan (current-cell wm)))
          (seat (primary-seat wm))
          (focused (seat-focus seat (current-cell wm))))
     (desired-chrome plan #'window-size #'window-label focused
                     (outlined-container (seat-selection seat) (plan-tree plan)
-                                        focused (seat-stored-history seat)))))
+                                        focused (seat-stored-history seat))
+                    (running-swap-drag wm))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window

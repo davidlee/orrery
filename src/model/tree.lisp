@@ -425,6 +425,26 @@ its weight. Unchanged at the end of the container; there is no wrap."
                   (lambda (children child)
                     (swap-position children child direction))))
 
+(defun tree-swap-items (tree a b)
+  "TREE with items A and B exchanged, each an item (a window or a container):
+each takes the other's place and the weight of that place. TREE itself when A
+is B, when either is absent, :root or TREE itself (the root is no place), or
+when one holds the other."
+  (let ((a-lineage (lineage tree a))
+        (b-lineage (lineage tree b)))
+    (if (or (eq a b)
+            (null a-lineage) (null b-lineage)
+            (eq a tree) (eq b tree)
+            (member b a-lineage :test #'eq)
+            (member a b-lineage :test #'eq))
+        tree
+        ;; The lineages may share containers, so A's place holds a placeholder
+        ;; until B takes it. Each lineage is read from the tree before it.
+        (let* ((placeholder (list :swap-placeholder))
+               (once (replant a-lineage placeholder))
+               (twice (replant (lineage once b) a)))
+          (replant (lineage twice placeholder) b)))))
+
 (defun tree-promote (tree window)
   "TREE with WINDOW moved to first place in its container. The first child
 swaps with the second instead, so promoting twice toggles the top two."

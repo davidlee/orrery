@@ -19,6 +19,16 @@ at POINT, unless EDGES gives them as (edge extent) specs."
                             ((eq kind :resize)
                              (resize-edges plan window point))))))
 
+(defun total-motion-to (drag point)
+  "(values DX DY): the total motion since DRAG's grab that puts the pointer at
+POINT, (x . y)."
+  (values (- (car point) (car (drag-start drag)))
+          (- (cdr point) (cdr (drag-start drag)))))
+
+(defun drag-moved-to (drag point)
+  "DRAG moved so that its point is POINT, (x . y)."
+  (multiple-value-call #'drag-moved drag (total-motion-to drag point)))
+
 (defun drag-edge-forms (edges)
   "EDGES, drag-edges, as (edge extent) specs in the order :left :right :top
 :bottom, whatever order they came in."
@@ -67,13 +77,15 @@ the drag session tests set themselves, never the shipped ones (STD-001)."
              (*rules* '(share-h share-v)))
          ,@body))))
 
-(defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context)
-  "A WM over 1000 by 600 whose cell is a share-h of the adopted windows a and b,
-its plan stored by one MANAGE and drawn by one RENDER, so a grab can start; each
-seat of SEATS points at *GRAB-POINT*. With SECOND-CONTEXT a further context holds
-c and d. Run under WITH-DRAG-SESSION."
+(defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context
+                        (form '(share-h () a b)))
+  "A WM over 1000 by 600 whose cell is the tree literal FORM, by default a share-h
+of the adopted windows a and b; FORM may name c and d too. Its plan is stored by
+one MANAGE and drawn by one RENDER, so a grab can start; each seat of SEATS points
+at *GRAB-POINT*. With SECOND-CONTEXT a further context holds c and d. Run under
+WITH-DRAG-SESSION."
   (let* ((windows (windows-by-name 'a 'b 'c 'd))
-         (wm (make-test-wm :tree (sublis windows '(share-h () a b))
+         (wm (make-test-wm :tree (sublis windows form)
                            :focus (sublis windows '(a))
                            :seats seats :area '(0 0 1000 600)
                            :manager (make-instance 'rwm:river-window-manager-v1)
@@ -88,16 +100,36 @@ c and d. Run under WITH-DRAG-SESSION."
       (rendered wm))
     wm))
 
-(defun press-work (seat press)
-  "A mailbox item that runs drag-resize as seat SEAT's binding does, with *PRESS*
-bound to PRESS, a button, a key or NIL."
+(defun press-work (seat press &optional (command #'drag-resize))
+  "A mailbox item that runs COMMAND, drag-resize or drag-swap, as seat SEAT's
+binding does, with *PRESS* bound to PRESS, a button, a key or NIL."
   (lambda ()
     (let ((*seat* seat) (*press* press))
-      (drag-resize))))
+      (funcall command))))
 
-(defun grab-sent (wm seat)
-  "The requests one MANAGE of WM sends when SEAT presses *GRAB-BUTTON*."
-  (manage-after-posting wm (press-work seat *grab-button*)))
+(defun grab-sent (wm seat &optional (command #'drag-resize))
+  "The requests one MANAGE of WM sends when SEAT presses *GRAB-BUTTON* to run
+COMMAND."
+  (manage-after-posting wm (press-work seat *grab-button* command)))
+
+(defun drop-sent (wm seat point &rest earlier-work)
+  "The requests one MANAGE of WM sends when EARLIER-WORK, mailbox items, has run
+and SEAT's drag then steps to POINT, (x . y), and river reports the release, all
+in that one sequence."
+  (apply #'manage-after-posting wm
+         (append earlier-work
+                 (list (lambda ()
+                         (multiple-value-call #'drag-step seat
+                           (total-motion-to (seat-drag seat) point)))
+                       (lambda () (drag-finish seat))))))
+
+(defun swap-roles (items)
+  "The role, :grabbed or :target, of each swap outline among ITEMS, chrome items,
+in order."
+  (loop for item in items
+        for key = (chrome-item-key item)
+        when (eq :swap (chrome-key-kind key))
+          collect (second key)))
 
 (defun posted-by-river (wm thunk)
   "The items a river event handler posts: call THUNK, which calls it, with *WM*
