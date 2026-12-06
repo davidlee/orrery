@@ -283,6 +283,13 @@ Preflight:
 - PHASE-02 | orrery.asd: integration `bindings` now depends on `fixtures/pointer` (moved after `pointer-headless`) so t/bindings.lisp sees `with-held-modifiers` | EX-8 load order | decided
 - PHASE-02 | mode-local-button's final "press no longer fires" check cannot fail at root (empty root keymap); the destroy assertion is `seat-binding` NIL; the compositor-side witness is PHASE-03/EX-6 as planned | pi review F1, accepted | decided
 - PHASE-02 | record-delta: completion auto-recorded a span sweeping f898cbb, 6ac7d0a (SL-011 audit); narrowed with `--commit 6e8a4700 --force` | decided
+- PHASE-03 | `leave-mode :commit` forgets the sent focus whether or not a switch was pending (any committing on-release mode resends focus) | design table names "switcher commit (`leave-mode :commit`)"; EX-2 wording; simplest reading | decided (variance row for audit)
+- PHASE-03 | `click-focus` kept in src/wm/seat.lisp beside `take-focus` (VT-1); pi had put it in mode.lisp claiming a forward reference would cost lint; moved back, lint 0 warnings | design location | decided
+- PHASE-03 | `focus-sent` moved from t/layer-shell.lisp to t/fixtures/requests.lisp (with `*focus-requests*`), now shared by t/seat.lisp and t/commands.lisp | STD-003 | decided
+- PHASE-03 | Sonnet's fixture `named-windows` clashed with t/arrangement.lisp's `named-windows` when both suites load (style-independence: 13 tests, invalid number of arguments); renamed `windows-by-name` | fixture name | decided
+- PHASE-03 | no existing focus test changed under `take-focus` (no drift) | risk cell check | decided
+- PHASE-03 | the EX-6 control run in a scratch copy (rsync, sources touched, `asdf:system-source-directory` printed to prove the copy loaded) | SL-011 lesson | decided
+- PHASE-03 | click tests bind `*rules*` to `(share-h)` (perturb `rules` row failed: STD-001); fix squashed into the phase commit (fe0a3677 → 632b9672), delta re-recorded with `--commit 632b9672 --force` | one code commit per phase | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -312,4 +319,18 @@ VA-1, host gate after the phase: `just test` 4465 / 0; `just lint` 0 warnings (f
 pi `judgement` review (10 findings): fixed F2 (`*press*` export), F4 (ButtonN documented), F7 (stale comments); accepted F1 (see Autonomy log), F5 (mirrors `bind-creates-binding-object`), F6 (`reconcile-bindings` over buttons is covered by the headless lifecycle test), F8 (logged variance), F9, F10 (fixture convenience); rejected F3 (the test spells the table on purpose: EX-1 is the contract).
 
 Workers: Sonnet ×2 (sheet + 36 ledger quotes, staleness not stale; contract tests). pi `implement` ×1 session (ceiling at 60 requests after the edits landed, one continuation to report) ≈ $0.09; pi `judgement` ≈ $0.05. pi miss: none in code; the parse-key docstring it wrote was garbled ("a keysym's name or its LNX alias"), fixed by the orchestrator.
+
+## PHASE-03 run (C2, 2026-12-06)
+
+Commit: code 632b9672 (`feat(SL-012): click focus and take-focus`; first committed as fe0a3677, the `*rules*` test fix squashed in). Sheet drafted by the sub-orchestrator.
+
+Red first (Sonnet tests, before code): `just test` 4488 checks, 13 fail (undefined TAKE-FOCUS / CLICK-FOCUS; focus_window not sent for focus-last, directional, tree-order and the two committing leave-mode tests; adapter posted nothing). `just integration` 831, 4 fail from 2 tests (click and mode-local witness: focus did not move; river did report window_interaction).
+
+VA-1 (EX-6 negative control): scratch copy with `destroy-binding-object` for `river-pointer-binding-v1` returning OBJECT, no destroy request; loaded from the copy (system-source-directory confirmed). `mode-local-button`: 14 checks, 3 fail — "river reported no window_interaction", "the press after the mode was eaten: focus is …", "BODY outlived the hold". `seat-binding` NIL still passed there (the table forgets it), so only the compositor-side witness catches the leak. Same copy, `clicking-an-unfocused-window-focuses-it`: 5 / 5 pass. Restored build (the real tree): `just integration` 829 / 0.
+
+VA-2, host gate: `just test` 4498 / 0; `just lint` 0 warnings; `just integration` 829 / 0; `just style-independence` pass (after the `windows-by-name` rename; it failed first with 13 tests). `verify-vt 12`: PHASE-03 VT-1..VT-5 PASS. Caller list read against design § Target behaviour: focus / focus-in-tree-order / focus-last → take-focus; leave-mode :commit → forget-sent-focus; passive callers unchanged.
+
+Workers: Sonnet ×2 (contract tests; ledger variance rows for PHASE-02/03). pi `implement` ×1 (30 requests, ≈ $0.03). pi miss: placed `click-focus` in mode.lisp on a false lint claim. Sonnet miss: a test named "...leaves-the-mode" that asserts the mode is kept (renamed `...keeps-the-mode`); the fixture name clash above.
+
+`just perturb` (all rows) first failed `rules` (both new click tests read the shipped `*rules*`: under reversed rules the windows overlap; STD-001) and `keymap-root` (ISS-016 only). The click tests now set `*rules*` to `(share-h)` through `with-saved-values`; `just perturb rules` pass, `just integration` 829 / 0, lint 0. ISS-016 (SL-011 close) reports the PHASE-01 test `held-modifiers-surround-the-body` fails the keymap-root row: open, SL-012's to fix before close (POL-002).
 

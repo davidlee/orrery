@@ -2941,3 +2941,48 @@ successor = ""
 [[proof]]
 criterion = "PHASE-08/VT-7"
 proves = ["PHASE-08/EX-2", "PHASE-08/EX-5"]
+
+[[variance]]
+commitment = "C-86"
+class = "realisation"
+change = "key-string keeps its one modifier loop by taking the modifier bits and printed name from a new internal generic, designator-parts (src/model/keys.lisp), with methods for key and button; a button's name comes from button-name. Printing dispatches at model level on the designator, not on a binding object; the design names only that key-string prints either type. designator-parts is not exported."
+basis = "PHASE-02 execution (commit 6e8a4700); recorded per /execute, no design intent changed"
+phase = "PHASE-02"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-86"
+class = "realisation"
+change = "button-name (src/model/keys.lisp) prints a button code absent from *buttons* as \"Button<code>\" (format \"Button~D\"), which parse-key does not read back; key-string's round-trip holds only for codes in *buttons*. The design says only that key-string prints a button's first name."
+basis = "PHASE-02 execution (commit 6e8a4700); recorded per /execute, no design intent changed"
+phase = "PHASE-02"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-95"
+class = "realisation"
+change = "*press* (src/wm/bindings.lisp) is exported from orrery.wm (src/packages.lisp) beside *seat* as a test hook; the design names the special and its binding in run-target, not its export."
+basis = "PHASE-02 execution (commit 6e8a4700); recorded per /execute, no design intent changed"
+phase = "PHASE-02"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-87"
+class = "realisation"
+change = "PHASE-02/EX-3 and the design say designator-with-modifiers replaces 'two places' that rebuild a key with extra modifiers; only one existed: keymap-with-cancel-keys (src/model/keymap.lisp) rebuilt a key with extra modifiers. src/model/mode.lisp and key-string only read modifiers. The one site now uses designator-with-modifiers."
+basis = "PHASE-02 execution (commit 6e8a4700); recorded per /execute, no design intent changed"
+phase = "PHASE-02"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-166"
+class = "realisation"
+change = "leave-mode (src/wm/mode.lisp) with :commit calls forget-sent-focus after commit-switch whether or not a switch was pending, as the design table names 'switcher commit (leave-mode :commit)'. So any on-release mode that commits on modifier release (enter-mode, modifiers-changed) resends focus, not only the window switcher."
+basis = "PHASE-03 execution (commit fe0a3677); recorded per /execute, no design intent changed"
+phase = "PHASE-03"
+retires = false
+successor = ""
