@@ -87,6 +87,10 @@
     };
   in {
     packages = forAll (pkgs: {
+      # The river orrery is built against; the host's river session runs it
+      # (flakes: features/compositor.nix), so the two cannot drift.
+      river = river pkgs;
+
       # What dev-envs builds its jails, forms and shell from.
       dev-tools = pkgs.buildEnv {
         name = "orrery-dev-tools";
