@@ -1251,27 +1251,6 @@ primary seat focused on \"a1\", and whose second context, \"web\", holds \"w1\".
 as a request is: a payload from PARSE-ATTRIBUTES through PERFORM-COMMAND."
   (perform-command wm #'set-window-attributes window (parse-attributes text)))
 
-(defun attribute-compact-json (pairs)
-  "PAIRS, an alist of key string to a value string or a list of strings that
-holds no character JSON escapes, as the compact JSON text of an object: built
-here from plain strings, so the bounds are compared with a figure the test owns."
-  (format nil "{~{~A~^,~}}"
-          (mapcar (lambda (pair)
-                    (format nil "\"~A\":~A" (car pair)
-                            (let ((value (cdr pair)))
-                              (if (stringp value)
-                                  (format nil "\"~A\"" value)
-                                  (format nil "[~{\"~A\"~^,~}]" value)))))
-                  pairs)))
-
-(defun attribute-json-bytes (text)
-  "TEXT as UTF-8 bytes: what the payload and record bounds count."
-  (length (sb-ext:string-to-octets text :external-format :utf-8)))
-
-(defun attribute-json-characters (text)
-  "TEXT's length in characters, to show where characters and bytes disagree."
-  (length text))
-
 (defun attribute-keyed-pairs (values)
   "One pair for each of VALUES, a value string, under the three-character key
 k00, k01, … in order."
@@ -1352,21 +1331,27 @@ k00, k01, … in order."
     (is (null (nth-value 1 (gethash "warnings" reply))) "~S" reply)
     (is (equal '(("role" . "editor")) (window-attributes window)))))
 
-(defparameter *set-window-attributes-doc-anchors*
-  '("JSON text" "object of key to a string" "or to an array of"
-    "null value deletes the key" "A-Za-z0-9._-/" "1-256 characters"
-    "1-16 strings" "32 keys" "8192 UTF-8 bytes")
+(defun set-window-attributes-doc-anchors ()
   "The grammar the published SET-WINDOW-ATTRIBUTES docstring must carry: the
 client knows no types or flags, so COMMANDS is the only place a caller learns
-what to send. Each anchor stays inside one line of the docstring.")
+what to send. The figures come from the bounds the predicates enforce, so the
+doc cannot drift from them. Each anchor stays inside one line of the docstring."
+  (list "JSON text" "object of key to a string" "or to an array of"
+        "null value deletes the key" "A-Za-z0-9._-/"
+        (format nil "1-~D characters from" +max-attribute-key-length+)
+        (format nil "1-~D characters," +max-attribute-value-length+)
+        (format nil "1-~D strings" +max-attribute-array-length+)
+        (format nil "~D keys" +max-attribute-keys+)
+        (format nil "~D UTF-8 bytes" +max-attribute-bytes+)))
 
 (test set-window-attributes-publishes-its-grammar
-  ;; rejects: a docstring that leaves the grammar in the design document, or
-  ;; that omits null deletion, the key charset, the value forms or the byte bound
+  ;; rejects: a docstring that leaves the grammar in the design document, that
+  ;; omits null deletion, the key charset, the value forms or the byte bound, or
+  ;; whose figures disagree with the bounds enforced
   (let ((doc (documentation 'set-window-attributes 'function)))
     (is (stringp doc) "the command publishes no doc: ~S" doc)
     (when (stringp doc)
-      (dolist (anchor *set-window-attributes-doc-anchors*)
+      (dolist (anchor (set-window-attributes-doc-anchors))
         (is (search anchor doc) "the doc does not say ~S: ~A" anchor doc)))))
 
 ;;; The record's bound (VT-2): the refusal leaves the record whole, and the
@@ -1378,7 +1363,7 @@ what to send. Each anchor stays inside one line of the docstring.")
   ;; contexts only and cannot see the record
   (let* ((wm (attribute-wm))
          (window (window-by-id wm "a1"))
-         (legal (attribute-compact-json
+         (legal (attribute-payload-text
                  (attribute-keyed-pairs (make-list 32 :initial-element "v")))))
     (is (eq :done (first (attribute-write wm window legal))))
     (let ((before (window-attributes window)))
@@ -1401,9 +1386,9 @@ what to send. Each anchor stays inside one line of the docstring.")
                                     (make-string 256 :initial-element #\a))
                          (list (make-string 200 :initial-element #\a)
                                (make-string 23 :initial-element #\a)))))
-         (text (attribute-compact-json pairs)))
+         (text (attribute-payload-text pairs)))
     (is (= 32 (length pairs)))
-    (is (= 8192 (attribute-json-bytes text)))
+    (is (= 8192 (compact-json-octets text)))
     (is (eq :done (first (attribute-write wm window text))))
     (let ((record (window-attributes window)))
       (is (= 32 (length record)))
@@ -1418,16 +1403,16 @@ what to send. Each anchor stays inside one line of the docstring.")
          (window (window-by-id wm "a1"))
          (wide (make-string 128 :initial-element #\é))
          (pairs (attribute-keyed-pairs (make-list 32 :initial-element wide)))
-         (first-text (attribute-compact-json (subseq pairs 0 16)))
-         (second-text (attribute-compact-json (subseq pairs 16)))
-         (merged-text (attribute-compact-json pairs)))
-    (is (= 4241 (attribute-json-bytes first-text)))
-    (is (= 4241 (attribute-json-bytes second-text)))
+         (first-text (attribute-payload-text (subseq pairs 0 16)))
+         (second-text (attribute-payload-text (subseq pairs 16)))
+         (merged-text (attribute-payload-text pairs)))
+    (is (= 4241 (compact-json-octets first-text)))
+    (is (= 4241 (compact-json-octets second-text)))
     (is (<= (length pairs) 32))
-    (is (= 4385 (attribute-json-characters merged-text)))
-    (is (< (attribute-json-characters merged-text) 8192))
-    (is (= 8481 (attribute-json-bytes merged-text)))
-    (is (> (attribute-json-bytes merged-text) 8192))
+    (is (= 4385 (compact-json-characters merged-text)))
+    (is (< (compact-json-characters merged-text) 8192))
+    (is (= 8481 (compact-json-octets merged-text)))
+    (is (> (compact-json-octets merged-text) 8192))
     (is (eq :done (first (attribute-write wm window first-text))))
     (let ((before (window-attributes window)))
       (is (= 16 (length before)))

@@ -1,7 +1,8 @@
 ;;;; The attributes wire fixture (SL-015): its own table, so CONTROL-TABLE and
 ;;;; the listing it asserts exactly stay untouched. The attributes parameter
 ;;;; type is the parser under test; the probe command stores a payload's map
-;;;; and the listing query reads it back.
+;;;; and the listing query reads it back. The payload-text builder and its
+;;;; size measures serve every attributes test file.
 
 (in-package #:orrery/tests)
 
@@ -34,6 +35,31 @@ WITH-ATTRIBUTE-TABLE, never shared with a shipped WM.")
           (acons id (attribute-payload-map payload)
                  (remove id *attribute-store* :key #'car :test #'equal)))
     nil))
+
+;;; Payload text, and its size measured without the predicate under test
+
+(defun attribute-payload-text (pairs)
+  "The JSON text of PAIRS, an alist of key to a value designator: a string, a
+list of strings, or :NULL for the delete marker."
+  (let ((object (make-hash-table :test 'equal)))
+    (loop for (key . value) in pairs
+          do (setf (gethash key object)
+                   (cond ((eq value :null) 'null)
+                         ((listp value) (coerce value 'vector))
+                         (t value))))
+    (com.inuoe.jzon:stringify object)))
+
+(defun compact-json-octets (text)
+  "TEXT parsed and reserialized compactly, as UTF-8 bytes: the size the bound
+counts, measured without the predicate under test."
+  (length (sb-ext:string-to-octets
+           (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))
+           :external-format :utf-8)))
+
+(defun compact-json-characters (text)
+  "TEXT parsed and reserialized compactly, as characters, to show where
+characters and UTF-8 bytes disagree."
+  (length (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))))
 
 ;;; The table
 

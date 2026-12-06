@@ -170,7 +170,9 @@ caller-owned memory, and shared memory."))
    #:snake-case #:encode-item #:item-line
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
-   #:parse-attributes #:within-record-bounds-p)
+   #:parse-attributes #:within-record-bounds-p
+   #:+max-attribute-key-length+ #:+max-attribute-value-length+
+   #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 

@@ -1081,31 +1081,8 @@ received (a list of lists) and the WMs the lookup was given."
 
 ;;; SL-015 PHASE-01: the attributes payload (VT-2) and its wire (VT-3).
 ;;;
-;;; The payload text is built here with jzon and measured here with jzon and
-;;; SB-EXT:STRING-TO-OCTETS, independently of the size predicate under test.
-
-(defun attribute-payload-text (pairs)
-  "The JSON text of PAIRS, an alist of key to a value designator: a string, a
-list of strings, or :NULL for the delete marker."
-  (let ((object (make-hash-table :test 'equal)))
-    (loop for (key . value) in pairs
-          do (setf (gethash key object)
-                   (cond ((eq value :null) 'null)
-                         ((listp value) (coerce value 'vector))
-                         (t value))))
-    (com.inuoe.jzon:stringify object)))
-
-(defun attribute-text-octets (text)
-  "TEXT parsed and reserialized compactly, as UTF-8 bytes: the size the bound
-counts, measured without the predicate under test."
-  (length (sb-ext:string-to-octets
-           (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))
-           :external-format :utf-8)))
-
-(defun attribute-text-characters (text)
-  "TEXT parsed and reserialized compactly, as characters, to show where
-characters and UTF-8 bytes disagree."
-  (length (com.inuoe.jzon:stringify (com.inuoe.jzon:parse text))))
+;;; The payload text is built and measured by t/fixtures/attributes.lisp,
+;;; independently of the size predicate under test.
 
 (defun attribute-32-key-pairs (&rest last-values)
   "Thirty keys of three characters holding a 256-character value each, then one
@@ -1222,7 +1199,7 @@ the request error validation answers before any call is made."
   (let ((text (attribute-payload-text
                (attribute-32-key-pairs (make-string 222 :initial-element #\a)
                                        "x"))))
-    (is (= 8192 (attribute-text-octets text)))
+    (is (= 8192 (compact-json-octets text)))
     (is (typep (parse-attributes text) 'attribute-payload))))
 
 (test a-payload-of-exactly-8193-serialized-bytes-is-rejected
@@ -1230,7 +1207,7 @@ the request error validation answers before any call is made."
   (let ((text (attribute-payload-text
                (attribute-32-key-pairs (make-string 223 :initial-element #\a)
                                        "x"))))
-    (is (= 8193 (attribute-text-octets text)))
+    (is (= 8193 (compact-json-octets text)))
     (is (null (parse-attributes text)))))
 
 (test a-payload-of-8193-bytes-with-a-null-is-rejected-not-measured-after-normalization
@@ -1239,8 +1216,8 @@ the request error validation answers before any call is made."
   (let* ((long (make-string 222 :initial-element #\a))
          (text (attribute-payload-text (attribute-32-key-pairs long :null)))
          (wrong-path (attribute-payload-text (attribute-32-key-pairs long '()))))
-    (is (= 8193 (attribute-text-octets text)))
-    (is (= 8191 (attribute-text-octets wrong-path)))
+    (is (= 8193 (compact-json-octets text)))
+    (is (= 8191 (compact-json-octets wrong-path)))
     (is (null (parse-attributes text)))))
 
 (test a-payload-under-8192-characters-but-over-8192-utf8-bytes-is-rejected
@@ -1249,10 +1226,10 @@ the request error validation answers before any call is made."
          (text (attribute-payload-text
                 (loop for n below 32
                       collect (cons (format nil "k~2,'0D" n) value)))))
-    (is (= 4385 (attribute-text-characters text)))
-    (is (< (attribute-text-characters text) 8192))
-    (is (= 8481 (attribute-text-octets text)))
-    (is (> (attribute-text-octets text) 8192))
+    (is (= 4385 (compact-json-characters text)))
+    (is (< (compact-json-characters text) 8192))
+    (is (= 8481 (compact-json-octets text)))
+    (is (> (compact-json-octets text) 8192))
     (is (null (parse-attributes text)))))
 
 (test input-whitespace-does-not-change-a-payloads-size-verdict
@@ -1262,8 +1239,8 @@ the request error validation answers before any call is made."
                                            "x")))
          (spaced (attribute-spaced-text compact)))
     (is (not (string= compact spaced)))
-    (is (= 8193 (attribute-text-octets compact)))
-    (is (= 8193 (attribute-text-octets spaced)))
+    (is (= 8193 (compact-json-octets compact)))
+    (is (= 8193 (compact-json-octets spaced)))
     (is (null (parse-attributes compact)))
     (is (null (parse-attributes spaced)))))
 
@@ -1363,6 +1340,6 @@ the request error validation answers before any call is made."
   (let ((wide (loop for n below 32
                     collect (cons (format nil "k~2,'0D" n)
                                   (make-string 128 :initial-element #\é)))))
-    (is (= 4385 (attribute-text-characters (attribute-payload-text wide))))
-    (is (= 8481 (attribute-text-octets (attribute-payload-text wide))))
+    (is (= 4385 (compact-json-characters (attribute-payload-text wide))))
+    (is (= 8481 (compact-json-octets (attribute-payload-text wide))))
     (is (null (within-record-bounds-p wide)))))

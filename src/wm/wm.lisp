@@ -54,7 +54,8 @@ It is meant to be set in the init file.")
                                (attribute-payload-map payload))))
     (if (within-record-bounds-p new)
         (prog1 new (setf (window-attributes window) new))
-        (refuse "orrery: window's attributes exceed 32 keys or 8192 UTF-8 bytes"))))
+        (refuse "orrery: window's attributes exceed ~D keys or ~D UTF-8 bytes"
+                +max-attribute-keys+ +max-attribute-bytes+))))
 
 (defstruct (output (:constructor make-output (proxy)))
   proxy

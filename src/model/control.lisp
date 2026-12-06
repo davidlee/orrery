@@ -442,11 +442,11 @@ deletion marker, so the else branch sees only a list of strings."
   (if (stringp value) value (coerce value 'vector)))
 
 (defun attribute-key-p (key)
-  "True when KEY is 1 to 64 characters from A-Za-z0-9._-/, the set a rule can
-match and a shell carries unquoted. ASCII ranges, because ALPHANUMERICP admits
-every Unicode letter."
+  "True when KEY is 1 to +MAX-ATTRIBUTE-KEY-LENGTH+ characters from
+A-Za-z0-9._-/, the set a rule can match and a shell carries unquoted. ASCII
+ranges, because ALPHANUMERICP admits every Unicode letter."
   (and (stringp key)
-       (<= 1 (length key) 64)
+       (<= 1 (length key) +max-attribute-key-length+)
        (every (lambda (character)
                 (or (char<= #\a character #\z)
                     (char<= #\A character #\Z)
@@ -455,40 +455,37 @@ every Unicode letter."
               key)))
 
 (defun attribute-value-p (value)
-  "True when VALUE is a string of 1 to 256 characters, or an array of 1 to 16
-of them. Nothing else: a number, a boolean or a nested array is refused, not
-coerced."
-  (flet ((string-of-length-p (string maximum)
-           (and (stringp string) (<= 1 (length string) maximum))))
-    (or (string-of-length-p value 256)
+  "True when VALUE is a string of 1 to +MAX-ATTRIBUTE-VALUE-LENGTH+ characters,
+or an array of 1 to +MAX-ATTRIBUTE-ARRAY-LENGTH+ of them. Nothing else: a
+number, a boolean or a nested array is refused, not coerced."
+  (flet ((string-of-length-p (string)
+           (and (stringp string)
+                (<= 1 (length string) +max-attribute-value-length+))))
+    (or (string-of-length-p value)
         (and (json-array-p value)
-             (<= 1 (length value) 16)
-             (every (lambda (element) (string-of-length-p element 256))
-                    value)))))
+             (<= 1 (length value) +max-attribute-array-length+)
+             (every #'string-of-length-p value)))))
 
-(defun attribute-object-within-size-p (object)
-  "True when OBJECT, a jzon object, is at most 8192 UTF-8 bytes of compact
-JSON: punctuation and escaping count, and bytes, not Lisp characters."
-  (<= (length (sb-ext:string-to-octets (encode-reply object)
-                                       :external-format :utf-8))
-      8192))
-
-(defun payload-within-bounds-p (object)
-  "True when OBJECT, a parsed payload, is at most 32 keys and 8192 UTF-8 bytes
-of compact JSON, measured as parsed and before a deletion normalizes to an
-empty array."
-  (and (<= (hash-table-count object) 32)
-       (attribute-object-within-size-p object)))
+(defun within-attribute-bounds-p (key-count object)
+  "True when KEY-COUNT is at most +MAX-ATTRIBUTE-KEYS+ and OBJECT, a jzon
+object, is at most +MAX-ATTRIBUTE-BYTES+ UTF-8 bytes of compact JSON:
+punctuation and escaping count, and bytes, not Lisp characters."
+  (and (<= key-count +max-attribute-keys+)
+       (<= (length (sb-ext:string-to-octets (encode-reply object)
+                                            :external-format :utf-8))
+           +max-attribute-bytes+)))
 
 (defun parse-attributes (value)
   "VALUE, a string of JSON text, as an attribute-payload; NIL when it is not
 one: not a string, not JSON, not an object, a key or value outside the grammar,
-or over the payload bound. Never signals."
+or over the attribute bounds, measured as parsed and before a deletion
+normalizes to an empty array. Never signals."
   (when (stringp value)
     (handler-case
         (let ((object (com.inuoe.jzon:parse value)))
           (when (and (hash-table-p object)
-                     (payload-within-bounds-p object))
+                     (within-attribute-bounds-p (hash-table-count object)
+                                                object))
             (let ((pairs '())
                   (legal-p t))
               (loop for key being the hash-keys of object
@@ -505,7 +502,5 @@ or over the payload bound. Never signals."
       (com.inuoe.jzon:json-error () nil))))
 
 (defun within-record-bounds-p (map)
-  "True when MAP, a window's record, is at most 32 keys and 8192 UTF-8 bytes
-of compact JSON."
-  (and (<= (length map) 32)
-       (attribute-object-within-size-p (encode-attributes map))))
+  "True when MAP, a window's record, is within the attribute bounds."
+  (within-attribute-bounds-p (length map) (encode-attributes map)))
