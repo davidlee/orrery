@@ -266,10 +266,12 @@ show it."
 ;;; what river sends a bindings-seat: the modifier bits of each modifiers_update
 ;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
 ;;; (OBSERVER-EATEN-COUNT); each window_interaction's window proxy
-;;; (OBSERVED-INTERACTIONS, oldest first); and whether river sent finished,
-;;; which ends a graceful stop (OBSERVER-FINISHED). The test thread reads the
-;;; record under its lock, which asks river for nothing. The methods stay
-;;; defined but record only while an observer is installed.
+;;; (OBSERVED-INTERACTIONS, oldest first); each drag event river sends and each
+;;; manage_start, in one ordered record (OBSERVER-EVENTS, newest first, which
+;;; OBSERVED-SEQUENCES groups into finished sequences); and whether river sent
+;;; finished, which ends a graceful stop (OBSERVER-FINISHED). The test thread
+;;; reads the record under its lock, which asks river for nothing. The methods
+;;; stay defined but record only while an observer is installed.
 
 (defstruct (observer (:constructor make-observer ()))
   (lock (sb-thread:make-mutex :name "orrery test observer"))
@@ -278,6 +280,7 @@ show it."
   (modifiers '())                       ; NEW bits of each modifiers_update, newest first
   (eaten-count 0)                       ; ate_unbound_key events
   (interactions '())                    ; window proxies, newest first
+  (events '())                          ; drag and manage_start events, newest first
   (finished nil))                       ; true once river sent finished
 
 (defvar *observer* nil
@@ -300,7 +303,10 @@ nothing when OBSERVER is NIL."
     ((manager rwm:river-window-manager-v1))
   ;; After orrery's method, which has sent manage_finish: the sequence is over.
   ;; A sequence an error ended early (skip-event) is not counted.
-  (call-observing *observer* (lambda (observer) (incf (observer-manage-count observer)))))
+  (call-observing *observer*
+                  (lambda (observer)
+                    (incf (observer-manage-count observer))
+                    (push '(:manage-start) (observer-events observer)))))
 
 (defmethod rwm:river-window-manager-v1-finished :after
     ((manager rwm:river-window-manager-v1))
@@ -322,6 +328,19 @@ nothing when OBSERVER is NIL."
   (declare (ignore proxy))
   (call-observing *observer*
                   (lambda (observer) (push window (observer-interactions observer)))))
+
+(defmethod rwm:river-seat-v1-op-delta :after
+    ((proxy rwm:river-seat-v1) dx dy)
+  (declare (ignore proxy))
+  (call-observing *observer*
+                  (lambda (observer)
+                    (push (list :op-delta dx dy) (observer-events observer)))))
+
+(defmethod rwm:river-seat-v1-op-release :after
+    ((proxy rwm:river-seat-v1))
+  (declare (ignore proxy))
+  (call-observing *observer*
+                  (lambda (observer) (push '(:op-release) (observer-events observer)))))
 
 (defmacro with-observer (&body body)
   "Run BODY with a fresh observer installed; uninstall it afterwards."
@@ -363,6 +382,23 @@ KNOWN; return that proxy, or NIL if none came."
   "The window proxies river reported interacting with since the observer was
 installed, oldest first."
   (observed (lambda (observer) (reverse (observer-interactions observer)))))
+
+(defun observed-sequences ()
+  "The manage sequences river finished since the observer was installed, oldest
+first: each a list, oldest first, of the seat events ((:op-delta dx dy) and
+(:op-release)) river delivered before that sequence's manage_start. Events
+after the last manage_start belong to no finished sequence yet and are left
+out."
+  (observed
+   (lambda (observer)
+     (let ((sequences '())
+           (current '()))
+       (dolist (event (reverse (observer-events observer)))
+         (if (eq (first event) :manage-start)
+             (progn (push (reverse current) sequences)
+                    (setf current '()))
+             (push event current)))
+       (reverse sequences)))))
 
 (defparameter *manage-quiet* 0.25
   "Seconds without a finished manage sequence that count as the WM being quiet.")

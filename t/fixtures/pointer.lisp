@@ -82,18 +82,23 @@ thread: a point the pointer is over WINDOW at."
     (pointer-press designator)
     (pointer-release designator)))
 
+(defun release-drag-at (designator point)
+  "Send the motion to POINT, (X . Y), the release of the button DESIGNATOR names
+and the frame in one flush, so river sees them in one manage sequence (design
+§ New fixtures)."
+  (let ((code (button-code-of designator)))
+    (pointer-queue (lambda () (pointer-motion-to (car point) (cdr point)))
+                   (lambda () (pointer-button-request code :released))
+                   #'pointer-frame)))
+
 (defun drag (designator from waypoints)
   "Drag the button DESIGNATOR names from FROM through WAYPOINTS, each (X . Y).
-The last waypoint's motion, the release and the frame go out in one flush, so
-river sees them in one manage sequence (design § New fixtures)."
-  (let ((code (button-code-of designator)))
-    (pointer-move-to (car from) (cdr from))
-    (pointer-button code :pressed)
-    (loop for (x . y) in (butlast waypoints) do (pointer-move-to x y))
-    (let ((last (car (last waypoints))))
-      (pointer-queue (lambda () (pointer-motion-to (car last) (cdr last)))
-                     (lambda () (pointer-button-request code :released))
-                     #'pointer-frame))))
+The last waypoint's motion, the release and the frame go out in one flush
+(RELEASE-DRAG-AT)."
+  (pointer-move-to (car from) (cdr from))
+  (pointer-press designator)
+  (loop for (x . y) in (butlast waypoints) do (pointer-move-to x y))
+  (release-drag-at designator (car (last waypoints))))
 
 (defun call-with-virtual-pointer (display function)
   "Connect a virtual pointer client to DISPLAY and call FUNCTION with
