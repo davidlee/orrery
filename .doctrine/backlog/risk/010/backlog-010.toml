@@ -12,10 +12,10 @@ updated = "2026-12-06"
 tags = ["area:keys", "scope:infra"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = ""                 # low | medium | high | critical
-impact     = ""                 # low | medium | high | critical
-origin     = ""
-controls   = []
+likelihood = "medium"
+impact = "medium"
+origin = "phase-review"
+controls = ["defkeymap check-type only asserts the target is a symbol (src/model/keymap.lisp)", "the check it replaced was a copy of the shipped table checked against itself (IMP-036)"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

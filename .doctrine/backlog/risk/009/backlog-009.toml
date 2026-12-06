@@ -12,10 +12,10 @@ updated = "2026-12-06"
 tags = ["area:process", "scope:infra"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = ""                 # low | medium | high | critical
-impact     = ""                 # low | medium | high | critical
-origin     = ""
-controls   = []
+likelihood = "low"
+impact = "low"
+origin = "phase-review"
+controls = ["the 5 s join is far wider than a teardown; the two-phase stop adds one round trip", "with-saved-values restores into a thread that may still read it: flakiness, not loss"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

@@ -12,10 +12,10 @@ updated = "2026-12-06"
 tags = ["area:keys", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = ""                 # low | medium | high | critical
-impact     = ""                 # low | medium | high | critical
-origin     = ""
-controls   = []
+likelihood = "low"
+impact = "high"
+origin = "design-review"
+controls = ["cancel keys are injected into every non-root keymap (DEC-054)", "the modifier watch arms before an on-release mode is entered (DEC-055, DEC-061)", "reconcile cancels the eat flag; stop is two-phase (DEC-056, DEC-062)"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

@@ -12,10 +12,10 @@ updated = "2026-12-06"
 tags = ["area:process", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = ""                 # low | medium | high | critical
-impact     = ""                 # low | medium | high | critical
-origin     = ""
-controls   = []
+likelihood = "medium"
+impact = "critical"
+origin = "spec-authoring"
+controls = ["run-contained and evaluate-cell contain user code and cell evaluation", "the integration harness invokes skip-event via with-skipped-wm-errors; the session path does not"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

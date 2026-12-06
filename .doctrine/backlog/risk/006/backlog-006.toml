@@ -12,10 +12,10 @@ updated = "2026-12-06"
 tags = ["area:chrome", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = ""                 # low | medium | high | critical
-impact     = ""                 # low | medium | high | critical
-origin     = ""
-controls   = []
+likelihood = "low"
+impact = "low"
+origin = "phase-review"
+controls = ["needs two faults: an operation fails, then a request inside its cleanup fails", "draw-chrome frees its buffer in unwind-protect before the commit", "a leaked buffer is a leak, not a crash: no window or session is lost"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
