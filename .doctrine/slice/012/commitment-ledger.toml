@@ -1053,7 +1053,7 @@ kind = "explicit"
 source = { section = "sec-swap", heading = "The drop" }
 quote = '''Focus does not change: the focused window keeps focus in its new place.
 '''
-satisfied_by = ["PHASE-07/EX-3"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-7"]
 how = "the drop edits the tree only; the focused window keeps focus in its new place."
 verdict = "proportionate"
 note = ""
@@ -2272,7 +2272,7 @@ quote = '''
 `take-focus` writes the focus history, which voids the
 selection (DEC-104), exactly as a focus key does.
 '''
-satisfied_by = ["PHASE-03/EX-1"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-4"]
 how = "take-focus writes the seat's MRU history through focus-window, which voids the selection as a focus key does."
 verdict = "proportionate"
 note = ""
@@ -2511,8 +2511,8 @@ quote = '''
 '''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-09/EX-1"]
 how = "the headless resize test relies on pointer-position being set when the press's work runs."
-verdict = "proportionate"
-note = ""
+verdict = "weak"
+note = "Same check as C-35: PHASE-09/EX-1 asserts the position is set when the press work runs, not that it is the press-time position."
 
 [[commitment]]
 id = "C-188"
@@ -2533,7 +2533,7 @@ source = { section = "sec-governance", heading = "Governing rules" }
 quote = '''
 | ADR-005 One tree per cell | A drag belongs to one cell. A drop in another cell does nothing. |
 '''
-satisfied_by = ["PHASE-07/EX-3"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-05/EX-2", "PHASE-06/EX-3"]
 how = "a drop outside the cell changes nothing, so every drag edit lands in its own cell only."
 verdict = "proportionate"
 note = ""
@@ -2620,7 +2620,7 @@ quote = '''
 satisfied_by = ["PHASE-07/EX-1"]
 how = "tree-swap-windows is three replants through a placeholder; tree-swap keeps DEC-024's weight-travels rule unchanged."
 verdict = "proportionate"
-note = ""
+note = "The quote says two replants; the design's own refinement (sec-governance, recorded at reconcile) and sec-swap make it three through a placeholder, which PHASE-07/EX-1 states."
 
 [[commitment]]
 id = "C-197"
@@ -2912,3 +2912,7 @@ basis = "RV-053 F-2; user chose a plan variance over reopening the design (2026-
 phase = "plan"
 retires = false
 successor = ""
+
+[[proof]]
+criterion = "PHASE-08/VT-7"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-5"]

@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Round 2: checked each F-1..F-9 response against the revised plan.toml and commitment-ledger.toml (203 rows, 1 variance on C-99). Re-ran scripts: strict verbatim containment with no stripping (all design rows pass, C-74 fixed); C-R5/C-R6 equal to current RV-051 responses (closing newline only); proof coverage over every exit of all 9 phases (no unproved exit, no dangling proof, criterion or satisfied_by). Read the PHASE-06/PHASE-09 split, the F-6 transcription in PHASE-09/EX-2, the 57 new rows C-145..C-201 and their satisfied_by, and the cursor-theme variance. Verified all nine findings; raised F-10 (nit) for leftover linkage and verdict gaps."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Round 3: checked the F-10 disposition against commitment-ledger.toml and plan.toml (rows C-72, C-170, C-187, C-189, C-196; PHASE-08/VT-7 and its proof row). Re-ran the strict verbatim, proof-coverage and dangling-reference scripts; all clean. All ten findings verified."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-012"
 
@@ -359,7 +364,7 @@ note = "C-R6 satisfied_by names PHASE-09/EX-2, PHASE-01/EX-3, PHASE-01/EX-4, PHA
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Revision leftovers: C-72, C-170, C-189 omit their test exits; C-187 vs C-35 verdict; C-196 two-vs-three replants unnoted; cursor send test file"
 detail = """
@@ -374,10 +379,27 @@ Small linkage and consistency gaps introduced or left by the revision (ledger ro
 
 Strict-equality note (no action needed): C-R5 and C-R6 equal the current RV-051 responses except for the closing newline of the TOML literal. The response ends at a line end, not mid-line, so I read them as equal.
 """
+disposition = "fix-now"
+response = """
+Fixed. C-72 cites PHASE-07/EX-7, C-170 cites PHASE-03/EX-4, C-189 adds PHASE-05/EX-2 and PHASE-06/EX-3; C-187 set weak to agree with C-35; C-196 notes the design's two-to-three replant refinement. PHASE-08 gains VT-7 (t/seat.lisp: reconcile-cursor-themes, *cursor-theme*) for the once-per-seat test, with its proof row; VT-6 now names only the spawn half.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed. C-72 cites PHASE-07/EX-7, C-170 cites PHASE-03/EX-4, C-189 adds PHASE-05/EX-2 and PHASE-06/EX-3; C-187 set weak to agree with C-35; C-196 notes the design's two-to-three replant refinement. PHASE-08 gains VT-7 (t/seat.lisp: reconcile-cursor-themes, *cursor-theme*) for the once-per-seat test, with its proof row; VT-6 now names only the spawn half.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "All six items fixed. C-72 now cites PHASE-07/EX-7. C-170 cites PHASE-03/EX-4. C-189 adds PHASE-05/EX-2 and PHASE-06/EX-3. C-187 is weak, matching C-35. C-196 has a note citing the three-replant refinement. PHASE-08/VT-7 (t/seat.lisp: reconcile-cursor-themes, *cursor-theme*) has a proof row for EX-2 and EX-5. Scripts re-run: every quote verbatim, no unproved exit, nothing dangling."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

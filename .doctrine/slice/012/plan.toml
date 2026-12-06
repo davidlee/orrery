@@ -252,7 +252,8 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "spawn exports the cursor theme", test_file = "src/session/session.lisp", keywords = ["*cursor-theme*", "XCURSOR_THEME", "XCURSOR_SIZE"], waived = false },
   { id = "VT-5", expects = "the cursor theme variable lives in the WM layer", test_file = "src/wm/cell.lisp", keywords = ["(defvar *cursor-theme*"], waived = false },
-  { id = "VT-6", expects = "cursor theme unit tests", test_file = "t/session.lisp", keywords = ["*cursor-theme*", "XCURSOR_THEME"], waived = false },
+  { id = "VT-6", expects = "spawn carries the cursor theme only when set", test_file = "t/session.lisp", keywords = ["*cursor-theme*", "XCURSOR_THEME"], waived = false },
+  { id = "VT-7", expects = "the theme is sent once per seat, beside the xkb reconcile tests", test_file = "t/seat.lisp", keywords = ["reconcile-cursor-themes", "*cursor-theme*"], waived = false },
   { id = "VT-2", expects = "the cursor theme manage step", test_file = "src/wm/wm.lisp", keywords = ["reconcile-cursor-themes", "set-xcursor-theme"], waived = false },
   { id = "VT-3", expects = "the three root bindings", test_file = "src/commands/commands.lisp", keywords = ["\"Super+MouseLeft\"", "\"Super+MouseRight\"", "\"Super+Shift+Tab\""], waived = false },
   { id = "VT-4", expects = "the perturbation row", test_file = "scripts/perturb-defaults.lisp", keywords = ["cursor-theme", "Adwaita"], waived = false },

@@ -41,6 +41,11 @@ act = "conclude"
 role = "raiser"
 note = "Round 5 (bookkeeping): routes added to the 12 severe findings for the design lock. F-1..F-4, F-8, F-9, F-11, F-12, F-14, F-15 routed review and re-verified unchanged; F-5 routed demonstrate and F-6 routed control, left answered for verification after slice phases. No design text changed."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Raiser pass on the instrument-routed findings: compared the current F-5 and F-6 responses with the materialised SL-012 plan. F-5 is on PHASE-01/EX-2 (with EX-7, VT-5, VA-1). F-6 is on PHASE-09/EX-2 (with VA-1). Both are transcribed faithfully and each sits on the earliest phase its placement constraint allows. Verify asserts transcription only; the repair is shown at execution."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-012"
 
@@ -261,7 +266,7 @@ note = "Route review added; repair in the design text unchanged from the earlier
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The pinned test environment cannot generate the proposed virtual pointer client"
 detail = "design.md lines 824–848 and 870–878 assume the vendored generator can read wlr-protocols XML, but the code-impact table contains no provision for it. flake.nix lines 82–89 supplies only core Wayland, River and wayland-protocols XML, and lines 98–115 omit wlr-protocols from the jail closure. The generator requires a file in one of its roots (vendor/cl-wayland-client/generator.lisp:178–198,242–245). In the pinned shell with XDG fallback roots empty, the actual generator resolved stable/river-window-management-v1 and returned NIL for both the unstable and flat wlr-virtual-pointer-unstable-v1 names. River does expose the global through wlroots (pinned InputManager.zig:64,213–228); that does not supply client XML. Declare a pinned source and its generator search path in the normal test closure or specify an equivalent in-tree fixture dependency. Recheck from a clean environment."
@@ -318,9 +323,14 @@ Criterion the plan must carry: in a clean dev shell with the XDG fallbacks empty
 Host phase needs: the flake.nix and orrery.asd changes in that phase or an earlier one, and it must precede every phase whose headless gesture tests rely on the virtual pointer.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Transcribed faithfully on PHASE-01/EX-2: clean dev shell with XDG fallbacks empty, generation from the flake-provided protocol, real motion and press through River, pointer position observed at the moved-to point, a press over a window observed as window_interaction, and 'compiling is not the bar'. EX-7 places the demonstration in t/pointer-headless.lisp (VT-5), and VA-1 records the runs. Placement holds: flake.nix and orrery.asd land in the same phase (PHASE-01/EX-1, EN-2), and PHASE-01 comes before every phase with a virtual-pointer gesture (PHASE-02 onward). It is the earliest possible phase."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The headless gesture witness needs a held-modifier lifecycle and a release-sensitive oracle"
 detail = "design.md lines 872–878 relies on the existing wtype helpers to hold Super during separate pointer calls. GESTURE synchronously runs wtype to completion, with only hold, key and release steps (t/headless.lisp:122–153). That helper provides no interval in which a test can inject pointer motion while the virtual keyboard is alive and Super is confirmed down. Also, lines 916–921 can pass with an earlier delta that already reaches the target; they do not require a distinguishable final delta at release even though slice-012.md lines 135–137 explicitly requires it. Give the fixture a synchronised modifier lifetime across pointer calls. For release, use a final move that changes the expected divider or drop target and observe the corresponding state and op_end on the real compositor."
@@ -394,6 +404,11 @@ Route added: control. Repair stands as verified (rev 53): with-held-modifiers st
 Concrete incorrect candidates the check must reject, each observed failing: (1) a WM that ignores the op_delta delivered in the release manage sequence and acts on the previous delta; (2) a second drag whose deltas are measured from the first drag's origin; (3) a gesture body that outlives the held modifier (end probe fires before the body returns).
 Host phase needs: the headless fixture and the drag implementation both present, so each candidate can be introduced as a temporary mutation and the gesture witness seen to fail, then restored.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Transcribed faithfully on PHASE-09/EX-2: all three incorrect candidates are copied verbatim, each introduced as a temporary mutation, the witness seen to fail, then restored. VA-1 records the failing and the restored run for each. Placement holds: PHASE-09's EN-1 requires PHASE-01 (fixture, EX-3/EX-4) and PHASE-06 (drag session), and PHASE-09/EX-1 holds the resize gesture witness that the mutations run against. Phase order is PHASE-06, PHASE-09, PHASE-07, so PHASE-09 is the earliest phase where both the fixture and the drag exist."
 
 [[finding]]
 id = "F-7"

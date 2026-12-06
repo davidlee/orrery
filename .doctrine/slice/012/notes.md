@@ -200,3 +200,23 @@ changes.
   placeholder). See sec-governance.
 
 Next: /plan.
+
+## Planned (2026-12-06)
+
+- plan.toml: 9 phases, ordered 01-06, 09, 07, 08 (PHASE-09, the headless
+  gestures and F-6 control, was split from PHASE-06 by RV-053 F-5).
+  commitment-ledger.toml: 203 rows, 57 proofs, one variance.
+- Variance (user's choice, RV-053 F-2): `*cursor-theme*` lives in
+  src/wm/cell.lisp beside `*style*`, not in session.lisp as design.md says;
+  the WM-layer manage step may not reference the session layer (ADR-003).
+  Ledger row C-99.
+- Plan reviews: RV-052 (commitments) and RV-053 (sequencing), both run by
+  Opus subagents after Codex exited with status 1 and no output; all 15 findings
+  verified. RV-051 F-5 → PHASE-01/EX-2 and F-6 → PHASE-09/EX-2, transcription
+  verified by the raiser.
+- `slice phases` materialised; verify-vt has no uncheckable mandates; status
+  ready.
+- Parallel: only PHASE-04/05 beside PHASE-02/03. PHASE-01/EN-2: orchestrator
+  lands the flake.nix change and reloads direnv before any worker starts.
+
+Next: /phase-plan PHASE-01, then /execute (or /dispatch).
