@@ -276,12 +276,14 @@ so a definition later in the same file may use it."
   (list :name (wire-name (entry-name entry))
         :kind (string-downcase (symbol-name (entry-kind entry)))
         :parameters (mapcar #'parameter-item (entry-parameters entry))
-        :doc (when (entry-documentation entry)
-               (text-before #\Newline (entry-documentation entry)))))
+        :doc (entry-documentation entry)
+        :summary (when (entry-documentation entry)
+                   (text-before #\Newline (entry-documentation entry)))))
 
 (defquery commands ()
-  "Every command and query the socket serves, by name, each with its parameters
-and the first line of its documentation."
-  (:fields (name :string) (kind :string) (parameters :objects) (doc :string))
-  (:line name kind doc)
+  "Every command and query the socket serves, by name, each with its parameters,
+its documentation, and the documentation's first line as its summary."
+  (:fields (name :string) (kind :string) (parameters :objects) (doc :string)
+           (summary :string))
+  (:line name kind summary)
   (mapcar #'command-item (table-entry-list *serving-table*)))

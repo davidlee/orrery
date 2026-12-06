@@ -2,7 +2,10 @@
 ;;;; independence): change each shipped default to another legal value and run
 ;;;; both suites. Not part of any ASDF system, nor of the suite.
 ;;;;
-;;;;   sbcl --script scripts/perturb-defaults.lisp [NAME]
+;;;;   just perturb [NAME]
+;;;;
+;;;; The recipe sets ORRERY_CLI, which the integration suite needs; a bare
+;;;; `sbcl --script scripts/perturb-defaults.lisp [NAME]` must set it itself.
 ;;;;
 ;;;; Each perturbation runs in a fresh child sbcl, all at once: each child's
 ;;;; integration suite starts its own headless river on its own socket. One

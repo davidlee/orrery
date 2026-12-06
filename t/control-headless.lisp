@@ -595,6 +595,17 @@ that removes it, and that the file at PATH still has IDENTITY."
         (is-false (sb-thread:thread-alive-p (control-server-thread server)))
         (is (null (path-identity (control-server-path server))))))))
 
+(test a-silent-client-past-two-seconds-of-deadline-still-lets-stop-settle
+  ;; RV-059 F-3: the join follows the deadlines the server started with, so a
+  ;; client that only costs its read deadline is not reported in flight.
+  (with-control-socket (server :read-deadline 2.5 :write-deadline 0.5)
+    (with-socket-client (silent (control-server-path server))
+      (declare (ignorable silent))
+      (sleep 0.2)
+      (is-true (stop-control-socket server)
+               "stop reported a request in flight; none reached the WM thread")
+      (is-false (sb-thread:thread-alive-p (control-server-thread server))))))
+
 (defun client-thread (server line)
   "A thread that sends LINE to SERVER; its value is the reply, parsed, or NIL."
   (sb-thread:make-thread (lambda () (exchange server line :timeout 20))
@@ -609,7 +620,8 @@ that removes it, and that the file at PATH still has IDENTITY."
                                              (sb-thread:signal-semaphore started)
                                              (sb-thread:wait-on-semaphore release :timeout 15)))))
            (client nil))
-      (with-control-socket (server :table table)
+      ;; Deadlines of 1 s each keep stop's join at its 2 s floor.
+      (with-control-socket (server :table table :read-deadline 1 :write-deadline 1)
         (unwind-protect
              (progn
                (setf client (client-thread server (request-line "blocking")))
@@ -642,8 +654,11 @@ stop the server (unsettled), and keep holding for HOLD-SECONDS more. Return
 whether the command ran once the hold was released."
   (let ((ran nil))
     (with-session ()
+      ;; Deadlines of 1 s each keep stop's join at its 2 s floor, inside the
+      ;; WM thread's 5 s to start the call.
       (with-control-socket (server :table (table-of (command-entry 'late
-                                                                   (lambda () (setf ran t)))))
+                                                                   (lambda () (setf ran t))))
+                                   :read-deadline 1 :write-deadline 1)
         (let ((client nil))
           (with-held-wm
             (setf client (client-thread server (request-line "late")))

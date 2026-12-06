@@ -662,7 +662,9 @@
         (is (eq 'null (gethash "doc" probe)))
         (is (string= "query" (gethash "kind" listing)))
         (is (zerop (length (gethash "parameters" listing))))
-        (is (string= "First line." (gethash "doc" documented)))))))
+        (is (string= (format nil "First line.~%Second line.") (gethash "doc" documented)))
+        (is (string= "First line." (gethash "summary" documented)))
+        (is (eq 'null (gethash "summary" probe)))))))
 
 (test the-commands-lines-start-with-the-name-and-the-kind
   (let ((table (table-add-entry

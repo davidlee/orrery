@@ -20,16 +20,20 @@ test:
 integration:
     {{with-cli}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 
+# Evidence that no test depends on shipped config (STD-001, POL-002): run
+# scripts/perturb-defaults.lisp, every shipped default perturbed in turn (IMP-063:
+# in parallel, about a minute), or only the one NAME. Use this recipe, not a bare
+# `sbcl --script`: the integration suite needs ORRERY_CLI (SL-011 PHASE-07/EX-3).
+perturb name="":
+    {{with-cli}} sbcl --script scripts/perturb-defaults.lisp {{name}}
+
 # Prove no test depends on the default style (DEC-048: editing the default
 # style must break no test): the perturbation driver's style run redefines
 # orrery.wm:default-style to answer a deliberately different style, sets
 # orrery.wm:*style* to it, and runs both suites; fails when either fails.
 # Values captured from the default at load time are outside this check;
-# grepping covers those (DEC-048). `sbcl --script scripts/perturb-defaults.lisp`
-# with no name perturbs every shipped default at once (SL-007 PHASE-03/EX-7;
-# IMP-063: in parallel, about a minute).
-style-independence:
-    {{with-cli}} sbcl --script scripts/perturb-defaults.lisp style
+# grepping covers those (DEC-048).
+style-independence: (perturb "style")
 
 # Compile from scratch; any warning, style warning included, fails. Build the
 # packaged client too: its build runs shellcheck over bin/orrery.

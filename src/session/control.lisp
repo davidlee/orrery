@@ -338,11 +338,20 @@ leaves on."
       (ignore-errors (sb-bsd-sockets:socket-shutdown (control-server-listener server)
                                                     :direction :io)))))
 
+(defun join-bound (server)
+  "Seconds stop waits for SERVER's accepting thread: 2, or longer when its read
+and write deadlines together are longer, so that a client costing only those
+deadlines is not reported in flight."
+  (max 2 (+ (control-server-read-deadline server)
+            (control-server-write-deadline server))))
+
 (defun join-accepting-thread (server)
-  "Wait up to 2 seconds for SERVER's accepting thread; true when it ended."
+  "Wait up to JOIN-BOUND seconds for SERVER's accepting thread; true when it
+ended."
   (let ((thread (control-server-thread server)))
     (or (null thread)
-        (not (eq :hung (sb-thread:join-thread thread :timeout 2 :default :hung))))))
+        (not (eq :hung (sb-thread:join-thread thread :timeout (join-bound server)
+                                                     :default :hung))))))
 
 (defun shut-down-served-connection (server)
   "Shut down the connection SERVER is serving, so its client sees the end of the
@@ -358,8 +367,8 @@ let it be reused under that thread."
 
 (defun stop-control-socket (server)
   "Stop SERVER in the design's order: end admission, remove its socket file when
-that file is still the one it bound, wake the accepting thread, and wait up to 2
-seconds for it. A request still in flight gets its connection shut down. True
+that file is still the one it bound, wake the accepting thread, and wait for it
+for JOIN-BOUND seconds. A request still in flight gets its connection shut down. True
 when the server settled, and true for a second stop of a stopped server, which
 touches nothing; NIL after a report, saying a request was still in flight and
 may still run."
