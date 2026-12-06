@@ -106,7 +106,8 @@ both in one lambda list.)"
 
 ;;; Typing keys: wtype uploads a one-level keymap and injects the events. A
 ;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY), (:sleep
-;;; MILLISECONDS) or (:release MODIFIER), typed in one wtype run: one virtual
+;;; MILLISECONDS), (:until-stdin-closes) or (:release MODIFIER), typed in one
+;;; wtype run: one virtual
 ;;; keyboard, so one keyboard group, and no pauses between steps unless a step
 ;;; asks for one (river holds input while a manage sequence is due).
 
@@ -122,13 +123,15 @@ both in one lambda list.)"
 (defun gesture-arguments (steps)
   "The wtype arguments that type STEPS, after the program name itself. The
 leading -s 100 is GESTURE's guard against a dropped first key; a (:sleep
-MILLISECONDS) step waits that long before the next."
+MILLISECONDS) step waits that long before the next; an (:until-stdin-closes)
+step waits until wtype's stdin closes, typing nothing written to it."
   (append (list "-s" "100")
           (loop for (kind name) in steps
                 append (ecase kind
                          (:hold (list "-M" (wtype-modifier-name name)))
                          (:key (list "-k" name))
                          (:sleep (list "-s" (princ-to-string name)))
+                         (:until-stdin-closes (list "-"))
                          (:release (list "-m" (wtype-modifier-name name)))))))
 
 (defun key-string-steps (key-string)

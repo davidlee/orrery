@@ -30,13 +30,18 @@ enters an on-release keymap for Super (STD-001: never the shipped root)."
       (is-true (hold-started-p))
       (is (eql 0 (primary-seat-modifiers))))))
 
-(test body-outliving-the-hold-is-an-error
+(test the-hold-lasts-as-long-as-the-body
+  "The modifiers stay held however long the body runs, and the hold ends when
+it returns, not after a fixed time."
   (with-session (display)
     (wait-for-seat)
-    (let ((*hold-milliseconds* 300))
-      (signals error
-        (with-held-modifiers (display "Super")
-          (wait-for #'hold-ended-p))))))
+    (let ((start (get-internal-real-time)))
+      (with-held-modifiers (display "Super")
+        (sleep 0.5)
+        (is-false (hold-ended-p) "the hold ended before the body returned"))
+      (is (< (/ (- (get-internal-real-time) start) internal-time-units-per-second)
+             1.5)
+          "the hold outlived the body"))))
 
 (test virtual-pointer-reaches-the-wm
   (with-session (display)

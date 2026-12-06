@@ -131,10 +131,8 @@ The last waypoint's motion, the release and the frame go out in one flush
 CALL-WITH-VIRTUAL-POINTER."
   `(call-with-virtual-pointer ,display (lambda () ,@body)))
 
-;;; The held keyboard: one wtype run, from a start probe to a later end probe.
-
-(defvar *hold-milliseconds* 3000
-  "How long the held keyboard keeps its modifiers down between the probes.")
+;;; The held keyboard: one wtype run, from a start probe to an end probe. wtype
+;;; blocks on its stdin between the two, so the hold lasts as long as the body.
 
 (defparameter *probe-timeout* 10
   "Seconds a held keyboard's probe has to reach orrery.")
@@ -182,14 +180,19 @@ command and the waiting test share."
     (error "The held keyboard's ~A probe never fired." (probe-name probe))))
 
 (defun launch-held-keyboard (display modifiers)
-  "Start one wtype client holding MODIFIERS from a F12 press to a later F11."
+  "Start one wtype client holding MODIFIERS from a F12 press to a F11 press,
+which it types once its stdin closes (END-HOLD)."
   (uiop:launch-program
    (wtype-command display
                   (append (loop for modifier in modifiers collect (list :hold modifier))
-                          `((:key "F12") (:sleep ,*hold-milliseconds*) (:key "F11"))
+                          '((:key "F12") (:until-stdin-closes) (:key "F11"))
                           (loop for modifier in (reverse modifiers)
                                 collect (list :release modifier))))
-   :output nil :error-output nil))
+   :input :stream :output nil :error-output nil))
+
+(defun end-hold (keyboard)
+  "Let the held KEYBOARD type its end probe, release its modifiers and exit."
+  (close (uiop:process-info-input keyboard)))
 
 (defun call-with-held-modifiers (display modifiers function)
   "Call FUNCTION while a wtype client holds MODIFIERS down on DISPLAY, from
@@ -207,15 +210,12 @@ its start probe to its end probe."
            (bind-and-wait end-key (lambda () (note-probe end)))
            (setf keyboard (launch-held-keyboard display modifiers))
            (await-probe start)
-           (let ((values (multiple-value-list (funcall function))))
-             (when (hold-ended-p)
-               (error "BODY outlived the hold."))
-             (await-probe end)
-             (uiop:wait-process keyboard)
-             (values-list values)))
-      (when (and keyboard (uiop:process-alive-p keyboard))
-        (uiop:terminate-process keyboard))
-      (when keyboard (uiop:wait-process keyboard))
+           (multiple-value-prog1 (funcall function)
+             (end-hold keyboard)
+             (await-probe end)))
+      (when keyboard
+        (end-hold keyboard)
+        (uiop:wait-process keyboard))
       (unbind start-key)
       (unbind end-key))))
 
