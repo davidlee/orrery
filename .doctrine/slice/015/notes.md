@@ -154,21 +154,53 @@ not executed feature proofs. Their exact obligations are retained in the
 canonical commitment ledger; use the named phase evidence and obey any CLI
 refusal rather than assuming the design-review ledger is done.
 
+### Refreshed preflight — operator tooling fix landed (2026-12-07)
+
+- Merged the live main line into this workspace with jj: merge `wzytrtpo` /
+  `6256b257`, parents `wptozuuo` (`18e8ca67`) + `oqvxlpwv` (`cb6ed1c9`, SL-014
+  PHASE-03/04 and the CHR-021 lint fix). Clean, no conflicts. Only overlap was
+  none: this branch touched only slice-015 `notes.md` since the fork point.
+  Working copy clean; the merge is a real commit.
+- CHR-021 is effective here. `justfile` `lint` now runs `shellcheck bin/orrery`
+  then `sbcl --load scripts/lint.lisp`; it no longer shells out to `nix build`.
+  Both `shellcheck` and `sbcl` resolve on PATH.
+- `just gate` (test + lint): **exit 0**, 5,688 checks all pass (0 skip, 0 fail),
+  `lint: 0 warnings`. Full log `/tmp/sl015-gate.log`. This replaces the previous
+  unknown gate baseline; the earlier 5,563-check figure is superseded by SL-014
+  test growth.
+- Still unavailable: `nix` and `ORRERY_CLI`. `with-cli` still builds the packaged
+  client through `nix build`, so `just integration` and `just perturb` remain
+  unavailable in this jail. These are PHASE-03 gates only; PHASE-01's VT/VA
+  need `just gate` alone. Record as a known jail limitation pending PHASE-03.
+- Delegation confirmed under direct operator selection: `llm-gateway/deepseek-flash`
+  is a valid model id (`~/.pi/agent/models.json`). Direct worker spawn, a
+  `:high`-thinking worker, and a nested worker launched through a
+  `sub-orchestrator` all completed with correct cwd. One `:high` sub-orchestrator
+  request timed out at the 300 s abort boundary; an identical retry at `:low`
+  succeeded, so it was transient/thinking-length, not a capability gap. Standing
+  rule: every child and nested child is pinned to `llm-gateway/deepseek-flash`
+  (optional `:low`/`:high` thinking suffix); never another provider.
+- Seat decision: charter PHASE-01 only. The sub-orchestrator expands the runtime
+  sheet through `/phase-plan`, then drives TDD (`/execute`) with serial native
+  workers, reruns `just gate` independently, commits explicit owned paths with
+  jj, and stops at the charter edge. No audit or reconciliation.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · ready / handover · jj rqzmrwox (code base 64032138)
+fresh-as-of: 2026-12-07 · preflight refreshed · jj merge wzytrtpo/6256b257 (main cb6ed1c9 merged); gate green
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
 - RV-061 — design repair history and retained executable instrument obligations.
 - RV-066 · RV-067 — independent plan-repair verification and disposition evidence.
 - SL-015 — isolated-baseline evidence in c54e5ef9; operator-owned tooling-fix handoff.
+- SL-015 — main merged into the isolated workspace (jj merge 6256b257); `just gate` green (5,688/0, lint 0); deepseek-flash spawn/nesting confirmed.
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
 - mem.fact.operator.avoid-openai-subagents — explicit DeepSeek Flash selection for all delegation.
 
 ### Open
-- SL-015 — required-tooling consultation and operator-owned fix handoff.
+- SL-015 — `nix`/`ORRERY_CLI` still absent: `just integration` and `just perturb` unproven until PHASE-03 environment is available.
 - DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
