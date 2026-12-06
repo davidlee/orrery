@@ -206,7 +206,7 @@ logs its reason.
    is doing the merge.
 2. The SL-013 premise sweep and its plan adaptations (item 2), committed
    before C1.
-3. Charters: four, as sketched. The seat may split C3 or C4 if a hand-back
+3. Charters: four, as sketched (sketch accepted by the user, 2026-12-07). The seat may split C3 or C4 if a hand-back
    reports high context.
 4. Opus reviews PHASE-04 only, plus the PHASE-01 diagnosis if a row
    disagrees. Everything else gets a pi judgement review or the
