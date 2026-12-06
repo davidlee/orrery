@@ -6,13 +6,23 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-07 · design reviewing (RV-060 open) · wrmsputr
 
 ### Produced
+- `design.md` (eight sections), design run in `reviewing`.
+- DEC-158..DEC-166, DEC-168, DEC-174. DEC-167 superseded by DEC-174.
+- RV-060: F-1..F-12 answered (two pi rounds); F-13..F-20 raised from the Opus pass, unanswered.
 
 ### Learned
+- A mode's keys are looked up in the mode keymap only (`seat-active-keymap`); a non-eating mode passes unbound keys to the client, not the root keymap (DEC-168).
+- The plan is evaluated with the primary seat's history (`plan-inputs`); per-seat choices must not read plan entries (RV-060 F-7).
+- A wrap's return press is an ordinary entering move; nothing structural tells a wrapper root from a built one (RV-060 F-1, F-2; DEC-174).
+- `swap-position` is not exported (`src/packages.lisp`); the design's § Ordering edits says it is (RV-060 F-20).
 
 ### Open
+- RV-060 F-13..F-20. F-14 touches DEC-164, F-15 rewords DEC-159, F-18 reverses a stated non-goal: each needs the user.
+- Section reviews, review disposition and design acceptance (run gates).
+- At close: chore for missing `split-mode` / `group-mode` perturbation rows; IDE-010 gains the wrapper-root case.
 
 ## Design triage (2026-12-06, exploring)
 

@@ -242,5 +242,93 @@ role = "responder"
 disposition = "fix-now"
 response = "(1) Reworded: the plan struct, its evaluator and chrome's drawing are untouched. (2) Reworded; the widening is stated as unreachable from tab-label. (3) and (4) stated as limits that exist today and stay: one plan shows the primary seat's tab; no switcher key reaches the command. (5) Rows added for demote, the only-child step and shape-mode's keys; keymap machinery stays with t/mode.lisp and t/modes-headless.lisp, and shipped root bindings are not pinned (STD-001)."
 
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "major"
+title = "The wrap can leave nothing behind: it destroys a container and replaces the root rule"
+detail = "share-h [overlay [b]], b down: the condition holds (b is deeper), wrap-root gives share-v [share-h [overlay []], b], and normalise drops the empty containers: share-v [b]. Same for ms [tabbed [x]]. Proposed repair (reviewer's): wrap only when the tree holds a window outside the item, i.e. the vacated old root is not empty; one test replaces the two-part condition; add a table row. Source: Opus pass. Orchestrator check: VERIFIED by trace against normalise-child and the wrap as designed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-14"
+status = "open"
+severity = "major"
+title = "In master-stack, successive edge moves dissolve the layout; the design shows single presses only"
+detail = "ms [m s1 s2]: s1 up gives share-v [s1, ms [m s2]]; then s2 up has no stack step, the share-v root's beside answers (:before ms), ms [m] collapses: share-v [s1 s2 m]. Likewise m left then s1 left gives share-h [m s1 s2]. All four presses do nothing today. The wrap creates the ancestor the next climb uses. Reviewer's options: add the two-press rows so DEC-164/DEC-174 are accepted knowing them; or wrap only roots with an axis; or wrap only an outlined container (both lose the decided example share-h [a b c d], b down). Source: Opus pass. Orchestrator check: VERIFIED by trace (master-stack-step, climb-answer, normalise). Touches DEC-164: needs the user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-15"
+status = "open"
+severity = "major"
+title = "move-through-selection and its level policy can be replaced by selection-of"
+detail = "Proposed: (values (funcall fn tree item) (selection-of item new-tree focus history)): the selection follows the moved item by identity. Removes DEC-159's second level policy, the unproven 'normalise cannot collapse the moved container' invariant (which assumes a normalised input; reviewer says make-cell only stamps and edit-tree is public), and the separate void-selection rule. Cost: one lineage walk; DEC-159 reworded from 'keeps its level' to 'stands for the same item'. Source: Opus pass. Orchestrator check: plausible, the moved item is preserved by identity through replant and stamp-ids; the claim that cell trees may be un-normalised is NOT verified. Rewording DEC-159 needs the user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-16"
+status = "open"
+severity = "minor"
+title = "No test exercises the RSK-011 restamp for movement"
+detail = "Only the wrap creates a container, and the listed wrap check is in t/selection.lisp, which never stamps. Repair: in t/commands.lisp, wrap an outlined container through the command and assert the outline is on the same container id. Source: Opus pass. Not verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-17"
+status = "open"
+severity = "minor"
+title = "focus-sibling is a third place that reads and stores the selection, with decision logic in the command"
+detail = "Repair: a pure sibling-step in the model returns the sibling and the window; the command calls take-focus then change-selection with selection-of. Source: Opus pass (suspected). Not verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-18"
+status = "open"
+severity = "minor"
+title = "Resize acts on the focused window while movement acts on the outlined container"
+detail = "In resize-mode Super+Shift+arrows move the outlined container but plain arrows grow the focused window inside it and void the outline. Reviewer says tree-move-edge already accepts a container (src/model/resize.lisp:112-119), so routing move-edge through edit-selected-item is one line; otherwise state the inconsistency. Source: Opus pass. Not verified. Reverses a stated non-goal: needs the user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-19"
+status = "open"
+severity = "minor"
+title = "Unstated limits: second-seat outline, equalise in master-stack, shifting target in shape-mode, select-child depth"
+detail = "(1) Only the primary seat's outline is drawn (wm-desired-chrome, src/wm/wm.lisp:361-368), so on a second seat a sibling step changes what move-* moves with nothing on screen. (2) equalise leaves the master's width alone: master-stack ignores the master's weight and uses :ratio. (3) While walking siblings in shape-mode, rotate and mirror act on the root at a window and on T at T; at level 0 the target is not drawn. (4) Arriving at a container whose recent window is n levels deep gives level n; select-child needs n presses. Source: Opus pass. Not verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-20"
+status = "open"
+severity = "nit"
+title = "Corrections and smaller shapes"
+detail = "(1) The design says swap-position is exported; check src/packages.lisp (the two reviewers disagree). (2) tree-promote and tree-demote can be one tree-to-end (tree item end). (3) active-window can be deleted, tab-label calling recent-window. (4) recent-window reduces to 'the first window of HISTORY inside ITEM, else ITEM's first window'. (5) The arrows with and without Super block is repeated in four keymaps; a binding helper would remove about 30 lines. (6) neighbour :wrap t on a one-element list returns the item, so tree-sibling must test for an only child; the command test 'changes neither focus nor selection' may not catch a replaced history. Source: Opus pass. Not verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
