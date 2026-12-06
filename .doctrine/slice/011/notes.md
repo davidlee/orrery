@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · implementation complete, halted before audit (PHASE-08 VH-1 passed) · 5f2645f2
+fresh-as-of: 2026-12-06 · audit RV-059 concluded; awaiting /reconcile
 
 ### Produced
 - All nine phases done, plan order 01 02 03 04 05 09 06 07 08, six charters (`orchestration.md` § Run progress). Code commits, after the 2026-12-06 metaedit rewrite (§ Implementation run, commit ids): fb9780fa (flake) · ac6c9c18 (01) · 489c9dbb (02) · 66cc4746 (03) · 30449426 (04) · 03e6b444 (05) · dd1b39cf (09) · d466b126 (06) · 81d8e4b7 (07) · b4c8677c (08).
@@ -22,8 +22,8 @@ fresh-as-of: 2026-12-06 · implementation complete, halted before audit (PHASE-0
 - mem.fact.orrery.layer-shell-startup-race — from the IMP-062 live check (design stage).
 
 ### Open
-- ASM-003 — settled validated at PHASE-06; audit confirms.
-- RV-047 — the raiser's verification of the F-1..F-6 transcriptions, left to /audit (user ruling).
+- RV-059 — audit ledger; Reconciliation Brief there drives /reconcile (selectors, design text for F-3/F-4/F-5/F-6, STD-001 REV).
+- Audit patch — one commit in jj workspace `.worktrees/audit-sl011` on b4c8677c; to land on main (§ Audit).
 - Design § Governance changes for reconcile — REQ-020, REQ-027 AC3, REQ-028, SPEC-001, PRD-001, PRD-002, DEC-090, DEC-103, IMP-056, IMP-060.
 - IMP-065 — focus-window by id, deferred.
 - Unanswered offer: `scripts/session` removing a stale socket (DEC-121 fourth-round amendment); ISS-015 makes it live.
@@ -247,3 +247,12 @@ Preflight:
 - **VH-1 passed** (2026-12-06, user in the live session; recorded by the seat on the user's report). EN-1: `just promote` run by the user; orrery restarted on stable; socket `/run/user/1000/orrery-wayland-1.sock` mode 0600. River init exports ORRERY_SOCKET (added to the init's `vars`, so `dbus-update-activation-environment --systemd` imports it, in place of a separate `systemctl --user import-environment`); `orrery-cli` installed through home-manager (flakes `features/compositor.nix`). Seen: `orrery contexts`, `windows`, `commands` answer; the contexts picker switched to the chosen context; the windows picker attached the chosen window; a cancelled picker changed nothing. Latency: `time orrery contexts` 0.01 s (three runs, seat-measured against the live socket). Finding: the windows picker lists only ids (noctalia dmenu hides text after the tab) → ISS-014, not a VH failure.
 - Seen at VH: 14 stale sockets `orrery-wayland-{2..15}.sock` in /run/user/1000, created 20:40–20:43; traced to `t/session-script.lisp` running `main` with the real runtime dir → ISS-015. The 14 files deleted with the user's assent.
 
+
+## Audit (RV-059, 2026-12-06)
+
+- Surface: b4c8677c in jj workspace `.worktrees/audit-sl011` (SL-012 active in the main copy). Baseline gate: test 4388/0 · lint 0 · integration 779/0 · style-independence pass.
+- RV-047 F-1..F-6 verified by the raiser (user ruling); RV-047 done. ASM-003 confirmed validated. RV-050 left as waived (no findings, unconcluded; user ruling: not reopened).
+- Delta registry re-recorded with post-rewrite ids (`record-delta --commit … --force`, all nine); PHASE-03 no longer sweeps 8 foreign commits.
+- Audit patch, user's choices 2026-12-06: stop's join = max(2 s, read + write deadline) (F-3); `commands` `doc` is the whole docstring, new `summary` is its first line and feeds the line (F-5). Also: session-script tests put the socket at their own path (F-1, ISS-015); `just perturb` recipe, style-independence reuses it (F-9). Each new check red before its fix.
+- Friction: the shared `start-bounded-socket` fixture defaults deadlines to 5 s, so with the derived join, tests about stop's 2 s join must state 1 s deadlines.
+- Integration this time left no stray socket in /run/user/1000 before the fix (the leak needs a display number other than the live one, as in the perturbation run's parallel rows).

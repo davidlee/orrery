@@ -1,0 +1,311 @@
+id    = 59
+slug  = "sl-011-audit-conformance"
+title = "SL-011 audit: conformance"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-011 at b4c8677c against design.md (rev 56), plan.toml criteria, ADR-002/003, POL-001/002, STD-001..003: full gate and perturbation run, slice conformance and the delta registry, every deferred or variance line in notes § Autonomy log, and RV-047 F-1..F-6's routed obligations (verified on RV-047). Audit patch ad9e0e0d covers the fix-now findings.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-011"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Session-script tests should keep orrery's socket in a test directory; they leave it in the user's runtime dir (ISS-015)"
+detail = """
+Expected: STD-001 and design § Verification ("each on its own path"); no test writes into the user's real XDG_RUNTIME_DIR.
+Observed: SL-011 made `main` start the control socket by default (DEC-121). t/session-script.lisp runs the real scripts/session under a headless river and sets neither ORRERY_SOCKET nor XDG_RUNTIME_DIR, so each run binds $XDG_RUNTIME_DIR/orrery-wayland-N.sock in /run/user/1000; the tests end river by terminate-process, so main's cleanup does not run and the file stays. VH-1 found 14 such files (ISS-015). Because start never removes an existing path (RV-047 F-1), a stale file at a display number a later nested session uses leaves that orrery without a socket.
+This is a regression introduced by this slice, not pre-existing.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the audit patch (workspace audit-sl011, on b4c8677c). launch-session takes a socket path and passes ORRERY_SOCKET; both session-script tests run inside with-socket-path (a fresh 0700 directory, deleted after). New check: once the init file has run, the socket exists at the test's path (main starts it before the init file). Red before the fixture change ("the control socket is not at the test's path (ISS-015)"), green after. ISS-015 closes with this patch (reconcile/close).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the audit patch (workspace audit-sl011, on b4c8677c). launch-session takes a socket path and passes ORRERY_SOCKET; both session-script tests run inside with-socket-path (a fresh 0700 directory, deleted after). New check: once the init file has run, the socket exists at the test's path (main starts it before the init file). Red before the fixture change ("the control socket is not at the test's path (ISS-015)"), green after. ISS-015 closes with this patch (reconcile/close).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix in ad9e0e0d; new check red before, green after; patched gate and full perturbation run green (§ Audit gate)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Conformance should read clean; four test files are undeclared and PHASE-03's delta sweeps foreign doctrine commits"
+detail = """
+Expected: `doctrine slice conformance 11` lists every edited path under a design-target selector, and each phase delta is that phase's own patch.
+Observed: undeclared (26): t/shutdown.lisp (PHASE-02), t/cold-cache.lisp (PHASE-03), t/commands.lisp and t/context.lisp (PHASE-04) — real edits the design's § Code impact does not name; plus 22 .doctrine paths of SL-012/SL-013, IDE-019 and DEC-146..149, all from PHASE-03's boundary, which spans 9 commits (e098b9a2..30b978a4) instead of the one code commit. Every boundary also cites pre-rewrite oids (notes § Implementation run, commit-id map); they resolve only while jj keeps the hidden commits.
+"""
+disposition = "design-wrong"
+response = """
+Two parts. (1) Registry, fixed at audit: all nine boundaries re-recorded with `slice record-delta 11 PHASE-NN --commit <post-rewrite id> --force`; PHASE-03 now records only 66cc4746, and the 22 foreign .doctrine paths are gone from conformance. (2) The four test files are real edits of this slice that the design-target selectors omit. Reconcile: `doctrine slice selector add` for t/shutdown.lisp, t/cold-cache.lisp, t/commands.lisp, t/context.lisp and t/session-script.lisp (audit patch), with design § Code impact as the mirror. Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Two parts. (1) Registry, fixed at audit: all nine boundaries re-recorded with `slice record-delta 11 PHASE-NN --commit <post-rewrite id> --force`; PHASE-03 now records only 66cc4746, and the 22 foreign .doctrine paths are gone from conformance. (2) The four test files are real edits of this slice that the design-target selectors omit. Reconcile: `doctrine slice selector add` for t/shutdown.lisp, t/cold-cache.lisp, t/commands.lisp, t/context.lisp and t/session-script.lisp (audit patch), with design § Code impact as the mirror. Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition confirmed; brief entry (where one is owed) present in § Reconciliation Brief."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Stop's join bound should follow the deadlines; it is fixed at 2 s while the read and write deadlines are configurable"
+detail = """
+Expected (design § The socket server, Stop step 4 and § Serving): a stop with nothing in flight reports settled.
+Observed: join-accepting-thread (src/session/control.lisp:341) waits a fixed 2 s; *read-deadline* and *write-deadline* are user variables (perturbation rows raise them). With read + write deadline >= 2 s, a silent connected client keeps the thread past the join, so stop shuts the connection and reports "a request was still in flight and may still run" though nothing reached the WM thread. No client-visible harm (the connection is shut either way); the report is wrong. Deferred by the PHASE-06 orchestrator for audit.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the audit patch, by the user's choice (derive the join). join-bound = max(2, read deadline + write deadline the server started with); stop waits that long. At the default 1 s + 1 s the design's 2 s holds. New test a-silent-client-past-two-seconds-of-deadline-still-lets-stop-settle (read 2.5 s, write 0.5 s): red before (stop reported in flight), green after. The two stop-during-a-call tests now state 1 s deadlines, since the fixture's generous 5 s would push the join past call-in-wm's 5 s start timeout. Design § Stop step 4 updated at reconcile (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the audit patch, by the user's choice (derive the join). join-bound = max(2, read deadline + write deadline the server started with); stop waits that long. At the default 1 s + 1 s the design's 2 s holds. New test a-silent-client-past-two-seconds-of-deadline-still-lets-stop-settle (read 2.5 s, write 0.5 s): red before (stop reported in flight), green after. The two stop-during-a-call tests now state 1 s deadlines, since the fixture's generous 5 s would push the join past call-in-wm's 5 s start timeout. Design § Stop step 4 updated at reconcile (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix in ad9e0e0d; new check red before, green after; patched gate and full perturbation run green (§ Audit gate)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Design § The socket server should name what the code does at stop step 5 and the bind-to-lstat window"
+detail = """
+Expected: design text matches the implementation's stop and start.
+Observed: (a) step 5 says "close the connection being served"; the code shuts it down (socket-shutdown :io under the server lock, shut-down-served-connection) and leaves the close to the serving thread, because closing a descriptor another thread owns risks number reuse. Client-visible effect identical. (b) Start records the new file's identity with lstat after bind; a program that removes and replaces the path between bind and lstat would have its inode recorded and later be unlinked at stop. Same class as the accepted check-to-unlink residual, but not named in the design.
+"""
+disposition = "design-wrong"
+response = """
+The code is right; the design text is short of it. Reconcile edits design § The socket server: step 5 reads "shut down the connection being served (the serving thread closes it)", with the reason (a descriptor another thread owns is not closed from here); and the residuals paragraph names the bind-to-lstat window beside the accepted check-to-unlink residual, same class (another process of the user removes and replaces the path in a gap of microseconds). Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right; the design text is short of it. Reconcile edits design § The socket server: step 5 reads "shut down the connection being served (the serving thread closes it)", with the reason (a descriptor another thread owns is not closed from here); and the residuals paragraph names the bind-to-lstat window beside the accepted check-to-unlink residual, same class (another process of the user removes and replaces the path in a gap of microseconds). Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition confirmed; brief entry (where one is owed) present in § Reconciliation Brief."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "commands' doc field should be stated: it carries the docstring's first line, not the docstring"
+detail = """
+Expected (design § Queries, the three queries): `commands` has field `doc`; its line carries "first line of doc", implying the field holds the whole docstring.
+Observed: PHASE-03 made the JSON `doc` field the first line too, so the line can be built from field values (commitment variance C-131). A client (orrery.el, IMP-008's panopticon) cannot get a command's full documentation over the socket. Widening `doc` later changes an existing field's meaning on the wire.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the audit patch, by the user's choice (full doc in JSON). `doc` now carries the whole docstring; a new field `summary` carries its first line, and the line is name, kind, summary (the line format is unchanged). Test the-commands-reply-describes-each-entry asserts both (red before, green after); the lines test is unchanged and green. Design § Queries' commands row gains `summary` at reconcile (brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the audit patch, by the user's choice (full doc in JSON). `doc` now carries the whole docstring; a new field `summary` carries its first line, and the line is name, kind, summary (the line format is unchanged). Test the-commands-reply-describes-each-entry asserts both (red before, green after); the lines test is unchanged and green. Design § Queries' commands row gains `summary` at reconcile (brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix in ad9e0e0d; new check red before, green after; patched gate and full perturbation run green (§ Audit gate)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Client error line: the design should say NAME is the err name"
+detail = """
+Expected (design § The client, exit table): exit 1 on `err`, stderr `NAME: message`.
+Observed: bin/orrery prints `ERR: MESSAGE` from the reply, e.g. `refused: "zz" names no context of this WM.` NAME in the same section's usage lines is the command name, so the table reads ambiguously. The code's reading matches DEC-119 ("name and message").
+"""
+disposition = "design-wrong"
+response = """
+The code follows DEC-119 ("name and message"). Reconcile edits design § The client's exit table: stderr on exit 1 is `ERR: MESSAGE`, the reply's err name and message, e.g. `refused: "zz" names no context of this WM.` Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows DEC-119 ("name and message"). Reconcile edits design § The client's exit table: stderr on exit 1 is `ERR: MESSAGE`, the reply's err name and message, e.g. `refused: "zz" names no context of this WM.` Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition confirmed; brief entry (where one is owed) present in § Reconciliation Brief."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Plan-detail variances logged in the run are within the design"
+detail = """
+Collected from notes § Autonomy log and the commitment ledger, for the record:
+- 68 commands converted (29 hand-written + 15 shell + 24 side) against the plan's ~55 and the design's "about 60" (C-11). The design's rule is "everything a key can bind converts"; the count was an estimate.
+- exit-session's refusal text lives in one helper used by both the refuse and send-exit-session's guard (C-33); the design showed it inline.
+- Compile-time type registry is the type name only (C-42); `*definition-stage-hook*` is a test seam for the overlap test (C-61); `*start-step-hook*` likewise for start failures.
+- bad-arguments reads `window: expected window, got …`; the design's `expected @id` is an "e.g." and § Error names says a message promises nothing.
+- PHASE-01/EX-9 names t/layers.lisp; the layer check is what applied (plan wording; plan criteria are immutable).
+- cycle-rule is bound to a key but stays defun (design § What converts lists it); shipped context/window types are exercised by headless round trips rather than unit tests (STD-001: shipped entries are code, not config).
+"""
+disposition = "aligned"
+response = """
+Each item is within the design's rules or an estimate it did not bind: "everything a key can bind converts" gives 68; one helper for one text is DRY; the hooks and the compile-time registry are implementation detail the design leaves open; the bad-arguments text is an "e.g."; EX-9 is plan wording (immutable) and the layer check passed; cycle-rule is listed as staying defun; the shipped types are exercised by headless round trips (switch-context by @id, detach-window, the refused unnamed-context line). No change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Each item is within the design's rules or an estimate it did not bind: "everything a key can bind converts" gives 68; one helper for one text is DRY; the hooks and the compile-time registry are implementation detail the design leaves open; the bad-arguments text is an "e.g."; EX-9 is plan wording (immutable) and the layer check passed; cycle-rule is listed as staying defun; the shipped types are exercised by headless round trips (switch-context by @id, detach-window, the refused unnamed-context line). No change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition confirmed; brief entry (where one is owed) present in § Reconciliation Brief."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Tests that read shipped command entries should be checked against STD-001"
+detail = """
+Expected: STD-001 — no test depends on shipped configuration.
+Observed: t/control-headless.lisp builds test tables from shipped entries via `shipped-entry` ("commands", "contexts", "windows", "switch-context", "detach-window"); the seat deferred this to audit. STD-001 defines a shipped default as a user-settable variable's value or a keymap binding, and allows testing what code declares. A command-table entry is code (the function and its declared parameters), not a default; no test asserts on the shipped table's composition.
+"""
+disposition = "aligned"
+response = """
+STD-001 governs shipped defaults: user-settable variables' values and keymap bindings. A command-table entry is code (the function and its declared parameters), the same category as "a command declares a trait", which STD-001 allows. The tests build their own tables holding only the entries under test and assert nothing about the shipped table's composition; the perturbation run passes. No change.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+STD-001 governs shipped defaults: user-settable variables' values and keymap bindings. A command-table entry is code (the function and its declared parameters), the same category as "a command declares a trait", which STD-001 allows. The tests build their own tables holding only the entries under test and assert nothing about the shipped table's composition; the perturbation run passes. No change.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition confirmed; brief entry (where one is owed) present in § Reconciliation Brief."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "The full perturbation run should work as STD-001 documents it; bare sbcl --script now needs ORRERY_CLI"
+detail = """
+Expected: STD-001 § Verification and POL-002: `sbcl --script scripts/perturb-defaults.lisp` runs every row green.
+Observed: since PHASE-07 the integration suite's F-6 test requires ORRERY_CLI (unset fails, never skips: EX-3). The justfile sets it only in `integration` and `style-independence` (`with-cli`). Run as documented, every row's integration run fails the F-6 test. The justfile comment above style-independence still names the bare command.
+"""
+disposition = "fix-now"
+response = """
+Fixed in the audit patch: justfile gains `perturb name=""` (with-cli, then the script with NAME or every row); `style-independence` is now `perturb "style"`, so the two share one command line. The script header and the justfile comment name the recipe and say a bare `sbcl --script` must set ORRERY_CLI. The full run (`just perturb`) is the POL-002 evidence for this audit. STD-001 § Verification names the bare command; REV at reconcile to name `just perturb` (brief, governance).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in the audit patch: justfile gains `perturb name=""` (with-cli, then the script with NAME or every row); `style-independence` is now `perturb "style"`, so the two share one command line. The script header and the justfile comment name the recipe and say a bare `sbcl --script` must set ORRERY_CLI. The full run (`just perturb`) is the POL-002 evidence for this audit. STD-001 § Verification names the bare command; REV at reconcile to name `just perturb` (brief, governance).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fix in ad9e0e0d; new check red before, green after; patched gate and full perturbation run green (§ Audit gate)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
