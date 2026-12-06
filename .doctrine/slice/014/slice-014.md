@@ -42,7 +42,7 @@ resolve step — which item the command names — and the registrations.
 
 ## Scope & Objectives
 
-Settled in design (DEC-158..DEC-167); the design run carries the detail.
+Settled in design (DEC-158..DEC-168); the design run carries the detail.
 
 1. **The raised selection takes the movement verbs** (DEC-158, DEC-159).
    `move-*`, `swap-next`, `swap-previous`, `promote` and `demote` act on the
@@ -77,7 +77,9 @@ Settled in design (DEC-158..DEC-167); the design run carries the detail.
 6. **Default bindings** (DEC-163): root `Super+period` / `Super+comma` sibling
    focus, `Super+Ctrl+Return` demote, `Super+o` a sticky `shape-mode` (`Right` /
    `Down` rotate-next, `Left` / `Up` rotate-previous, `m` mirror, `e`
-   equalise, `space` leaves; DEC-166). Clear of SL-012's
+   equalise, `space` leaves; DEC-166). The mode eats unbound keys and
+   binds `Super+i`, `Super+Shift+i`, `Super+period` and `Super+comma` itself
+   (DEC-168). Clear of SL-012's
    pointer bindings and `Super+Shift+Tab`, and SL-013's `Super+f` / `Super+m`.
 
 ## Non-Goals
@@ -123,7 +125,7 @@ Settled in design (DEC-158..DEC-167); the design run carries the detail.
 
 ## Risks and open questions
 
-All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-167 and the
+All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-168 and the
 design run's inq-6 / inq-8.
 
 - **Selection after a move** (was "lineage lengthening"). Resolved by
@@ -137,9 +139,6 @@ design run's inq-6 / inq-8.
   `normalise` is unchanged, so a root-wide group stays. The design states
   DEC-164's rows for a `master-stack` and a `tabbed` root. IDE-010 (revisit
   auto-collapse) remains the place for the wider normalisation question.
-- **Bare keys in a non-eating sticky mode.** `shape-mode` binds `m` and `e`
-  and does not eat unbound keys (DEC-163), so typing with the mode on
-  reshapes the layout. Accepted; `space` leaves.
 - **Pre-existing gap:** `split-mode` and `group-mode` have no perturbation row.
   Filed separately, not fixed here.
 

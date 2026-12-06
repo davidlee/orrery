@@ -36,19 +36,35 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "README.md"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "t/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/selection.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

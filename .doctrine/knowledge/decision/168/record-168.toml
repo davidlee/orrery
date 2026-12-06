@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 168
+slug = "shape-mode-eats-unbound-keys-and-binds-the-selection-and-sibling-focus-keys-itself"
+title = "shape-mode eats unbound keys and binds the selection and sibling-focus keys itself"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "In a mode, keys are looked up in the mode's keymap only. A non-eating mode passes unbound keys to the client, so Super+i would do nothing in a non-eating shape-mode and the selection could not be retargeted without leaving. resize-mode re-binds its navigation keys inside the mode for the same reason."
+choice = "shape-mode is sticky and eats unbound keys (the defkeymap default). Besides the DEC-163 / DEC-166 keys it binds Super+i select-parent, Super+Shift+i select-child, Super+period focus-next-sibling and Super+comma focus-previous-sibling."
+alternatives = ["Non-eating, with the same four keys bound", "DEC-163 as written: leave, select, re-enter"]
+rationale = "The user can select up or down and walk siblings while shaping; stray typing does nothing, which removes the bare m / e exposure of a non-eating mode."
+consequences = ["Four root bindings are repeated in shape-mode, as resize-mode repeats its navigation keys", "Keymap layers that fall through to the root remain the real fix, outside SL-014"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"
