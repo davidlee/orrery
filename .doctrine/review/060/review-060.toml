@@ -286,12 +286,14 @@ note = "Section 07 now names tree-swap-acts-within-the-nested-container-holding-
 
 [[finding]]
 id = "F-12"
-status = "contested"
+status = "answered"
 severity = "minor"
 title = "Round 2: wording and test-row gaps after the revision"
 detail = "(1) Code impact said 'not touched: the plan, chrome' while listing plan.lisp and chrome.lisp. (2) Verification cited existing active-window tests; there are none, and recent-window answers a window where active-window answered nil for a container outside the plan. (3) A second seat focusing into a tab holds a window the plan does not show. (4) With a switch pending, take-focus does not move the focus. (5) No command row for demote, sibling focus on an only child, or shape-mode's own keys. Source: pi selection reviewer, round 2."
 disposition = "fix-now"
-response = "(1) Reworded: the plan struct, its evaluator and chrome's drawing are untouched. (2) Reworded; the widening is stated as unreachable from tab-label. (3) and (4) stated as limits that exist today and stay: one plan shows the primary seat's tab; no switcher key reaches the command. (5) Rows added for demote, the only-child step and shape-mode's keys; keymap machinery stays with t/mode.lisp and t/modes-headless.lisp, and shipped root bindings are not pinned (STD-001)."
+response = """
+Contest accepted on both seams, verified in code. (1) src/session/control.lisp calls any command without a keymap, and take-focus writes the stored history while a pending switch keeps the candidate as effective focus (src/wm/seat.lisp:36-40, 83-87). Design sec-05: the command's first step, when a switch is pending (seat-switch), discards it without committing (leave-mode), as click-focus does (DEC-132); with none pending nothing is left, so a step inside shape-mode stays in the mode. A t/commands.lisp row calls sibling focus through the control socket with a switch pending. The same gap in other focus commands is a backlog follow-up (sec-08). (2) Cell trees need not be normalised (make-cell, edit-tree stamp only), and there active-window (what a tab shows) and recent-window (a seat's most recent window) differ. The deletion of active-window (RV-060 F-20 item 3) is withdrawn: chrome.lisp is untouched and tab-label keeps reading the plan; chrome.lisp selector moved to scope-relevant. Round 4 (pi): confirmed after the guard was stated.
+"""
 
 [[finding.turn]]
 act = "raise"
@@ -307,6 +309,23 @@ response = "(1) Reworded: the plan struct, its evaluator and chrome's drawing ar
 act = "contest"
 role = "raiser"
 note = "Sections 05 and 07 resolve the code-impact overlap and add the demote, only-child and mode test rows. Two seams remain. First, design.md:418–443 excludes a shipped switcher key only. Each nullary defcommand publishes a control-table entry (src/session/command-table.lisp:137–157), and src/session/control.lisp:19–30 dispatches independently of the keymap. Replay on share-h [a, T[b c], d] with stored focus order d, a, b and pending candidate a: next sibling chooses T/b. The real take-focus stores b first, but effective focus still reads a with the switch pending, so selection-of T for b cannot apply. The stored MRU changes and cancellation subsequently exposes b. Observed those state changes in a scratch SBCL probe up to the release/cancel transition, which follows leave-mode. Define the pending-switch behavior at the command boundary and test the non-key entry. Second, the tab-label equivalence at design.md:412–416 assumes a canonical tree, while make-cell/edit-tree stamp but do not normalise (src/wm/cell.lisp:49–85). In a scratch plan of tabbed [overlay [overlay [], b], c] with empty history, the reached tab container's active child is the empty overlay, so old tab-label returns the empty string. The proposed first-window fallback gives B. State the precondition or preserve the existing label behavior for that admitted tree."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Contest accepted on both seams, verified in code. (1) src/session/control.lisp calls any command without a keymap, and take-focus writes the stored history while a pending switch keeps the candidate as effective focus (src/wm/seat.lisp:36-40, 83-87). Design sec-05: the command's first step discards a pending switch without committing it, as click-focus does (DEC-132); a t/commands.lisp row calls sibling focus through the control socket with a switch pending. The same gap in other focus commands is a backlog follow-up (sec-08). (2) Cell trees need not be normalised (make-cell, edit-tree stamp only), and there active-window (what a tab shows) and recent-window (a seat's most recent window) differ. The deletion of active-window (RV-060 F-20 item 3) is withdrawn: chrome.lisp is untouched and tab-label keeps reading the plan; chrome.lisp selector moved to scope-relevant.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Round-4 pi verification: step 0 needed click-focus's guard, or a step inside shape-mode would leave the mode"
+disposition = "fix-now"
+response = """
+Contest accepted on both seams, verified in code. (1) src/session/control.lisp calls any command without a keymap, and take-focus writes the stored history while a pending switch keeps the candidate as effective focus (src/wm/seat.lisp:36-40, 83-87). Design sec-05: the command's first step, when a switch is pending (seat-switch), discards it without committing (leave-mode), as click-focus does (DEC-132); with none pending nothing is left, so a step inside shape-mode stays in the mode. A t/commands.lisp row calls sibling focus through the control socket with a switch pending. The same gap in other focus commands is a backlog follow-up (sec-08). (2) Cell trees need not be normalised (make-cell, edit-tree stamp only), and there active-window (what a tab shows) and recent-window (a seat's most recent window) differ. The deletion of active-window (RV-060 F-20 item 3) is withdrawn: chrome.lisp is untouched and tab-label keeps reading the plan; chrome.lisp selector moved to scope-relevant. Round 4 (pi): confirmed after the guard was stated.
+"""
 
 [[finding]]
 id = "F-13"
@@ -561,58 +580,141 @@ note = "Revision 51 describes swap-position as internal, uses tree-to-end for bo
 
 [[finding]]
 id = "F-21"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The proposed REQ-014 criteria contradict the wrap guard and omit selected-item resize"
 detail = "The proposed criterion 2 in .doctrine/slice/014/design.md:549–557 requires every move with no place to put the item beside the arrangement. The section 04 table expressly keeps master-stack [m s1 s2] unchanged for s1 up, share-h [a] unchanged for a down, and share-h [a b c d] unchanged for a left. All three violate the literal proposed criterion, although they implement DEC-175. Criterion 1 omits grow-* and shrink-* even though DEC-177 intentionally changes their target and keeps the outline. Carry the wrap predicate and its negative cases into the criterion, and account explicitly for the selected-item resize criterion. The same landing inventory should call out draft SPEC-002 § Tree edits and § Directional movement (lines 146 and 180–188), which still describe non-wrapping swap and no-destination move as unconditional no-ops."
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified: proposed criterion 2 required a wrap for every move with no place, which DEC-175 contradicts, and no criterion covered DEC-177. DEC-175 and DEC-177 are right; the record that lagged was the design's proposed criteria list. Edited (design sec-07, Requirement): criterion 2 now carries the wrap predicate (axis root, across the axis, another window remains) and says every other no-place move leaves the tree unchanged; criterion 7 added for growing and shrinking an outlined container. Swept the records citing the behaviour: SPEC-002 (draft) § Tree edits (swap stops at the ends; tree-promote) and § Directional movement (no destination returns the original tree) are now named in the same landing revision; slice-014.md closure text already lists the REV.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified: proposed criterion 2 required a wrap for every move with no place, which DEC-175 contradicts, and no criterion covered DEC-177. DEC-175 and DEC-177 are right; the record that lagged was the design's proposed criteria list. Edited (design sec-07, Requirement): criterion 2 now carries the wrap predicate (axis root, across the axis, another window remains) and says every other no-place move leaves the tree unchanged; criterion 7 added for growing and shrinking an outlined container. Swept the records citing the behaviour: SPEC-002 (draft) § Tree edits (swap stops at the ends; tree-promote) and § Directional movement (no destination returns the original tree) are now named in the same landing revision; slice-014.md closure text already lists the REV.
+"""
 
 [[finding]]
 id = "F-22"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Replacing tree-promote leaves the property-test dispatcher calling an undefined function"
 detail = "Design section 07 (design.md:531–539) only migrates t/tree.lisp callers of tree-promote. Section 08 prescribes replacing the function. t/properties.lisp:246–261 still dispatches generated :promote edits to TREE-PROMOTE, including during stamped edit sequences (1519–1532). SBCL replay: apply-edit on (:promote a) succeeds with the current function and signals UNDEFINED-FUNCTION after fmakunbound of orrery.model:tree-promote. Include the property-test dispatcher migration or retain a deliberate compatibility entry point."
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: t/properties.lisp dispatches :promote to tree-promote in apply-edit (line 257), draws it in the edit generator (147-153) and names it in holder-edit-p (1594-1597), outside the t/tree.lisp callers the design migrated. Design repair: changed-tests table and code impact name all three sites; the generated edit becomes (:to-end item end) over tree-to-end, the generator draws both ends, and holder-edit-p names :to-end in place of :promote (so the holder-id property still checks reorder edits). t/properties.lisp is a design-target selector; scope affected-surface updated. Round 4 (pi): confirmed apart from holder-edit-p, then added.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: t/properties.lisp apply-edit dispatches :promote to tree-promote (line 257), outside the t/tree.lisp callers the design migrated. Design repair: changed-tests table and code impact name t/properties.lisp; the generated promote edit becomes a to-end edit (item end) over tree-to-end and the generator draws both ends; t/properties.lisp added as a design-target selector; scope affected-surface updated.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Round-4 pi verification: holder-edit-p is a third site matching :promote by name"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: t/properties.lisp dispatches :promote to tree-promote in apply-edit (line 257), draws it in the edit generator (147-153) and names it in holder-edit-p (1594-1597), outside the t/tree.lisp callers the design migrated. Design repair: changed-tests table and code impact name all three sites; the generated edit becomes (:to-end item end) over tree-to-end, the generator draws both ends, and holder-edit-p names :to-end in place of :promote (so the holder-id property still checks reorder edits). t/properties.lisp is a design-target selector; scope affected-surface updated. Round 4 (pi): confirmed apart from holder-edit-p, then added.
+"""
 
 [[finding]]
 id = "F-23"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The ordering verification admits reversed rotations and a no-op mirror"
 detail = "The design specifies distinct single-step results for [a b c] at design.md:225–233. The verification section (475–483) asks for inverse and three-repeat rotation checks and a double-mirror check. Swapping the definitions of next and previous satisfies both rotation checks. A mirror that returns the input also passes double mirror, keeps each weight attached and passes the one-child identity check. Require the actual single-press orders [c a b], [b c a] and [c b a], with asymmetric weights attached to the same items. Carry the single-step next check already named in slice-014.md:148–151 into the design's verification matrix."
+disposition = "fix-now"
+response = """
+Correct: inverse and repetition checks admit swapped rotation directions and a no-op mirror. Design sec-07 t/tree.lisp now requires one press on [a b c] with weights 1, 2, 3: rotate-next gives [c a b], rotate-previous [b c a], mirror [c b a], each child keeping its weight; the identity checks stay as properties. Scope closure text says the same.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: inverse and repetition checks admit swapped rotation directions and a no-op mirror. Design sec-07 t/tree.lisp now requires one press on [a b c] with weights 1, 2, 3: rotate-next gives [c a b], rotate-previous [b c a], mirror [c b a], each child keeping its weight; the identity checks stay as properties. Scope closure text says the same.
+"""
 
 [[finding]]
 id = "F-24"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Default perturbation cannot verify the shipped binding targets"
 detail = "Design.md:518–524 and slice-014.md:154–156 claim the default-perturbation run covers the shipped keys. scripts/perturb-defaults.lisp:39–51 and 74–86 remove the bindings, check that the value changed and run both suites. A shipped Super+Right bound to rotate-previous instead of rotate-next is invisible to that check. If the shape-mode test uses the actual shipped bindings it instead fails the empty-keymap perturbation. State how the mode test supplies its keymap independently, and record separately how the intended shipped keys and targets are checked, for example by inspecting the completed map against DEC-163/166/168 without pinning the defaults in the test suites."
+disposition = "fix-now"
+response = """
+Correct: scripts/perturb-defaults.lisp empties each shipped keymap and runs the suites, which shows only that no test depends on the defaults, not that a key calls the right command. Design sec-07: the shape-mode keymap test row is removed (keymap machinery belongs to t/mode.lisp and t/modes-headless.lisp; a test cannot read the shipped keymap under STD-001); the shipped targets are a VA check at audit, reading the root keymap and shape-mode against the Commands and keys tables (DEC-163, DEC-166, DEC-168) and the README. A command row keeps the shaping wiring tested: rotate-next through the command rotates the outlined container and keeps the outline. Scope text corrected likewise.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: scripts/perturb-defaults.lisp empties each shipped keymap and runs the suites, which shows only that no test depends on the defaults, not that a key calls the right command. Design sec-07: the shape-mode keymap test row is removed (keymap machinery belongs to t/mode.lisp and t/modes-headless.lisp; a test cannot read the shipped keymap under STD-001); the shipped targets are a VA check at audit, reading the root keymap and shape-mode against the Commands and keys tables (DEC-163, DEC-166, DEC-168) and the README. Scope text corrected likewise.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Round-4 pi verification: removing the shape-mode row dropped the only command-level test of the shaping commands"
+disposition = "fix-now"
+response = """
+Correct: scripts/perturb-defaults.lisp empties each shipped keymap and runs the suites, which shows only that no test depends on the defaults, not that a key calls the right command. Design sec-07: the shape-mode keymap test row is removed (keymap machinery belongs to t/mode.lisp and t/modes-headless.lisp; a test cannot read the shipped keymap under STD-001); the shipped targets are a VA check at audit, reading the root keymap and shape-mode against the Commands and keys tables (DEC-163, DEC-166, DEC-168) and the README. A command row keeps the shaping wiring tested: rotate-next through the command rotates the outlined container and keeps the outline. Scope text corrected likewise.
+"""
 
 [[finding]]
 id = "F-25"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The scope overstates movement's identity and weight guarantees"
 detail = "Slice scope (slice-014.md:47–54,133–139,148–151) says moving never rebuilds the selected item and preserves every weight. Section 02 of design.md:79–86 and DEC-176 explicitly allow normalization to remove or rebuild the item and drop the outline safely. Scratch SBCL replay with a cell accepting share-h [share-v [b], a] takes the outlined unary pane right and yields share-h [a b], where the pane no longer exists. Even on canonical trees the wrapped item's outer weight resets to 1 (design.md:274–295,314–315), and moving into a sibling also resets that weight. Match the scope language to the same-item guarantee for surviving containers, the documented normalization fallback, and the distinction between internal weights and the moved item's weight in its new parent."
+disposition = "fix-now"
+response = """
+Correct: the scope said a move never rebuilds the item and every weight survives, stronger than DEC-176 and the design. slice-014.md now says: in a normalised tree the item is found by identity; where normalise removes or rebuilds it (an un-normalised cell tree, e.g. a one-child share-v) the outline drops; weights inside the moved container survive, while its own weight is 1 wherever it enters a container or is wrapped.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Correct: the scope said a move never rebuilds the item and every weight survives, stronger than DEC-176 and the design. slice-014.md now says: in a normalised tree the item is found by identity; where normalise removes or rebuilds it (an un-normalised cell tree, e.g. a one-child share-v) the outline drops; weights inside the moved container survive, while its own weight is 1 wherever it enters a container or is wrapped.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

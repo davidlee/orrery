@@ -51,7 +51,10 @@ Settled in design (DEC-158..DEC-168, DEC-174..DEC-177; DEC-175 supersedes DEC-16
    focused window otherwise — the shipped verbs are extended, no
    `move-selection-*`. DEC-073's level-0 rule is not reused for movement.
    After the edit the selection is `selection-of` the same item in the new
-   tree: moving never rebuilds the moved item, so it is found by identity.
+   tree. A move never rebuilds the moved item, so in a normalised tree it is
+   found by identity; if `normalise` removes or rebuilds it (a tree the cell
+   holds un-normalised, such as a one-child `share-v` that collapses), the
+   outline drops rather than land on another container.
 2. **Moving with no place anywhere** (DEC-175). When neither the step nor the
    climb gives a place, the root's rule has an axis (`share-h`, `share-v`),
    the side runs across it and another window remains, the whole
@@ -111,8 +114,8 @@ Settled in design (DEC-158..DEC-168, DEC-174..DEC-177; DEC-175 supersedes DEC-16
   `swap-position`.
 - `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-175).
 - `src/model/resize.lisp` — `tree-move-edge` documented for an item (DEC-177).
-- `src/model/plan.lisp`, `src/model/chrome.lisp` — `recent-window`, the one
-  descent to a container's most recent window.
+- `src/model/plan.lisp` — `recent-window`, a seat's most recent window in a
+  container. Chrome's `active-window` (the window a tab shows) is unchanged.
 - `src/model/selection.lisp` — `selected-item`, `selection-of` (a selection
   naming a window and one of its ancestors) and `sibling-step` (DEC-176,
   DEC-162).
@@ -120,7 +123,9 @@ Settled in design (DEC-158..DEC-168, DEC-174..DEC-177; DEC-175 supersedes DEC-16
   from `edit-selected-container`), `edit-selected-item`, the new commands,
   `shape-mode` and `*root-keymap*`.
 - `src/packages.lisp` — exports.
-- `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/context.lisp` —
+- `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`,
+  `t/plan.lisp`, `t/context.lisp`, `t/layers.lisp` (facade exports),
+  `t/properties.lisp` (the generated promote edit) —
   behaviour tests; `t/fixtures/` if a fixture earns its place.
 - `README.md` — the default key table and a `shape-mode` table.
 - `scripts/perturb-defaults.lisp` — a `shape-mode` row, as `resize-mode` has.
@@ -131,8 +136,9 @@ All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-168, DEC-174 and th
 design run's inq-6 / inq-8.
 
 - **Selection after a move** (was "lineage lengthening"). Resolved by
-  DEC-176: moving preserves the moved item, so the kept selection is
-  `selection-of` that item in the new tree. Still the main correctness risk;
+  DEC-176: the kept selection is `selection-of` the moved item in the new
+  tree; it survives whenever the item does, and drops when `normalise`
+  removes it. Still the main correctness risk;
   a test asserts two consecutive moves keep the same container selected, by
   container id, including a move that collapses the old parent and the
   DEC-175 wrap, and a command test checks it through the cell's stamping
@@ -148,12 +154,16 @@ design run's inq-6 / inq-8.
 - Unit tests state behaviour, not shape (STD-002): a three-child `share-h`
   rotates to a given order; mirror twice is the identity; equalise makes the
   plan's widths equal; focus-sibling wraps from the last child to the first;
-  moving a selected container leaves every leaf and every weight intact.
+  one press of each rotation and of mirror gives its own order, weights
+  attached; moving a selected container leaves every leaf and every weight
+  inside it intact, while the container's own weight is 1 wherever it enters
+  a container or is wrapped.
 - No-op paths return the same tree by identity (`eq`), as every tree edit must.
 - The selection survives two consecutive geometry-changing presses (RSK above).
 - Each new command is reached through a key the test binds itself
-  (STD-001); the shipped bindings are covered by the perturbation run, not
-  pinned by a test (REQ-004). SL-012's bindings are untouched.
+  (STD-001); the shipped bindings are not pinned by a test (REQ-004): the
+  perturbation run shows no test depends on them, and an audit check (VA)
+  reads the shipped keymaps against DEC-163, DEC-166 and DEC-168. SL-012's bindings are untouched.
 - A one-child container is an `eq` no-op for the wrapping swap, both
   rotations, mirror, promote and demote.
 - Sibling focus walks `share-h [a, T[b c], d]` as a → T → d → a, both ways

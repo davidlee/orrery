@@ -6,12 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design reviewing (RV-060 all answered) · round 3
+fresh-as-of: 2026-12-07 · design reviewing (RV-060 concluded by the raiser; F-12, F-21..F-25 answered) · round 4
 
 ### Produced
 - `design.md` (eight sections), design run in `reviewing`.
 - DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177. Superseded: DEC-167 by DEC-174, DEC-164 by DEC-175, DEC-159 by DEC-176.
 - RV-060: F-1..F-20 answered. Round 3 (two pi judgement sessions) verified the F-13..F-20 repairs and found one regression in the F-17 repair (single history in `sibling-step`), fixed and re-verified.
+- RV-060 round 4 (external adversarial pass, concluded): F-21..F-25 raised, F-12 contested; all answered. A pi pass verified the repairs and found four gaps (shape-mode guard on step 0, `holder-edit-p`, shaping command test, scope test list), fixed.
 
 ### Learned
 - A mode's keys are looked up in the mode keymap only (`seat-active-keymap`); a non-eating mode passes unbound keys to the client, not the root keymap (DEC-168).
@@ -19,13 +20,16 @@ fresh-as-of: 2026-12-07 · design reviewing (RV-060 all answered) · round 3
 - A wrap's return press is an ordinary entering move; nothing structural tells a wrapper root from a built one (RV-060 F-1, F-2; DEC-174).
 - Two seat histories, not interchangeable: `seat-stored-history` is the identity tag a selection applies under (compare with `eq`, DEC-083); `seat-focus-history` is a fresh window list for choosing windows (RV-060 F-17, round 3).
 - A wrap creates the ancestor the next climb uses, so successive no-place moves compound (RV-060 F-14; DEC-175 limits the wrap to axis roots).
+- Cell trees need not be normalised (`make-cell`, `edit-tree` stamp only); a claim that holds only for a normalised tree must say so (RV-060 F-12, F-25).
+- The control socket calls any nullary command without a keymap, so "no key reaches it" never excludes a state (RV-060 F-12).
+- The perturbation run shows tests do not depend on defaults; it cannot show a shipped key calls the right command (RV-060 F-24).
 
 ### Open
 - Section reviews, review disposition and design acceptance (run gates).
-- At close: chore for missing `split-mode` / `group-mode` perturbation rows; IDE-010 gains the wrapper-root case; backlog item for an arrow-block keymap helper (RV-060 F-20 item 5).
+- At close: chore for missing `split-mode` / `group-mode` perturbation rows; IDE-010 gains the wrapper-root case; backlog items for an arrow-block keymap helper (RV-060 F-20 item 5) and for focus commands called through the control socket during a pending switch (RV-060 F-12).
 
-### Further review passes (written after round 3)
-A further pass would probe two things only. (1) The DEC-175 wrap-table rows were traced by reading `tree-move` and `normalise`, not executed; the planned one-test-per-row in `t/direction.lisp` settles them at the first phase. (2) `sibling-step`'s two histories, which the command tests for a second seat and a raised selection cover. Every other repair was verified against the code by a reviewer other than its author. No further design-review pass is needed before locking; the user may still ask for one (`/inquisition` or an external reviewer).
+### Further review passes (written after round 4)
+A further pass would probe: (1) the DEC-175 wrap rows, traced by reading, not executed; the one-test-per-row in `t/direction.lisp` settles them in the first phase; (2) the pending-switch step of sibling focus, which no review executed; the control-socket command test covers it. The external pass concluded RV-060 after verifying the earlier repairs, and every round-4 repair was checked by a pi reviewer and the gaps it found fixed. No further design-review pass is needed before locking; the user may still ask for one.
 
 ## Design triage (2026-12-06, exploring)
 

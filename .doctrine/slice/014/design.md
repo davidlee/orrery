@@ -31,8 +31,8 @@ across that side (DEC-175). The root is never replaced by one of its children
 changes (ADR-004). The tree edits already accept a container as the item they
 move (`tree-window` excludes only nil and `:root`), so container movement
 needs no new tree edit: the work is in choosing the item and keeping the
-selection. No protocol code changes; plan and chrome code change only where
-`recent-window` replaces `active-window`. The selection struct
+selection. No protocol or chrome code changes; the plan code gains only
+`recent-window`. The selection struct
 stays private to `src/model/selection.lisp` (DEC-064).
 
 **Terms.** An *item* is a window or a container, as a child holds it. The
@@ -409,17 +409,19 @@ plan's. The plan is evaluated with the primary seat's history
 to the primary seat's window. It also needs no plan, so an empty plan (no
 area, or a failed evaluation) cannot yield a nil focus.
 
-`active-window` in `src/model/chrome.lisp` is the same descent read out of a
-plan's entries. It is deleted: its one caller, `tab-label`, calls
-`recent-window` with `plan-history`. For the containers of the plan that
-`tab-label` passes the two agree, since the plan's active children were
-picked by `active-child` under that history.
+`active-window` in `src/model/chrome.lisp` stays as it is. It answers a
+different question: the window a tab shows, read from the plan's entries. A
+cell can hold a tree that is not normalised (`make-cell` and `edit-tree` stamp
+but do not normalise), and there the two differ: in `tabbed [overlay
+[overlay [], b], c]` with no history the outer overlay shows its empty child,
+so its tab label is empty, while `recent-window` answers `b`. The label must
+name what is shown.
 
 **Limits that exist today and stay.** A tabbed or overlay container shows
 the primary seat's active child, so a second seat that focuses another tab,
 by this command or by `focus-next`, holds a window that is not shown. While a
-switch is pending, a seat's focus is the switch candidate, so `take-focus`
-does not move it; no key of the switcher keymap reaches this command. Only
+switch is pending, a seat's focus is the switch candidate; see the command's
+first step. Only
 the primary seat's outline is drawn (`wm-desired-chrome`), so on a second seat
 a sibling step changes what `move-*` moves with nothing on screen to show it.
 
@@ -434,6 +436,15 @@ it. Nothing without a focus, at the root, or for an only child."
 
 In order:
 
+0. When a switch is pending (`seat-switch`), it is discarded without
+   committing it (`leave-mode`), as `click-focus` does (DEC-132): a sibling
+   step is a focus choice of its own. With no switch pending nothing is left,
+   so a step made inside `shape-mode` stays in the mode. No key of the
+   switcher keymap reaches this command, but the control socket calls any
+   command without a keymap (`src/session/control.lisp`), so the command
+   cannot assume no switch is pending. Without this step `take-focus` would
+   write the stored history while the candidate kept the effective focus, and
+   the new selection would not apply.
 1. `sibling-step` with the seat's selection, the cell's tree, the seat's
    focus, its stored history (`seat-stored-history`) and its windows in the
    cell (`seat-focus-history`) gives the sibling and the window; nil: stop.
@@ -476,8 +487,8 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 - repeated swap-next returns a three-child container to its first order after three presses
 - swap carries weights with the children
 - `tree-to-end` to `:first` and to `:last`: the three rows of the promote and demote table in § Ordering edits, each
-- rotate next then previous is the identity; three rotations of three children is the identity
-- mirror twice is the identity; mirror carries weights
+- one press on `[a b c]` with weights 1, 2, 3: `rotate-next` gives `[c a b]`, `rotate-previous` `[b c a]`, `mirror` `[c b a]`, each child keeping its own weight
+- rotate next then previous is the identity; three rotations of three children is the identity; mirror twice is the identity
 - equalise makes the plan's extents equal in a `share-h`; it does not change a child container's own children
 - each of swap, promote, demote, rotate, mirror on a one-child container, and equalise on an equal container, returns the same tree (`eq`)
 - swap, promote and demote given a container move that container among its siblings and leave every leaf and weight inside it intact
@@ -494,7 +505,6 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 ### `t/plan.lisp`
 
 - `recent-window` of a window is the window; of a container, the most recently focused window inside it at any depth; the first window without history; nil for an empty container
-- chrome's tab labels are unchanged: `active-window` had no test of its own, and the bar tests of its one caller, `tab-label`, stay as they are
 
 ### `t/selection.lisp`
 
@@ -514,14 +524,18 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 - from a second seat, sibling focus into a container picks that seat's most recent window there, not the primary seat's
 - sibling focus walks `share-h [a, T [b c], d]` as `a → T → d → a` and back, with `T` outlined on arrival
 - `demote`, through the command, moves the selected item
+- `rotate-next`, through the command, rotates the outlined container's children and keeps the outline on it
 - sibling focus on an only child changes neither the focus, the seat's focus history, nor the selection
-- `shape-mode`, entered by a key the test binds, reaches each shaping command and each of the selection and sibling keys it binds
+- sibling focus called through the control socket while a switch is pending discards the switch, focuses the sibling's window and leaves it selected
 
-Not tested here: stickiness, eating, cancel keys and the absence of
-fall-through to the root keymap. Those are properties of every keymap and
-`t/mode.lisp` and `t/modes-headless.lisp` own them. The four shipped root
-bindings are defaults; the perturbation run covers them and no test pins
-them (STD-001).
+Not tested here: the keymaps. Stickiness, eating, cancel keys and the absence
+of fall-through to the root keymap are properties of every keymap, which
+`t/mode.lisp` and `t/modes-headless.lisp` own. Which command each shipped key
+calls is a default: no test pins it (STD-001), and the perturbation run, which
+empties each shipped keymap, shows only that no test depends on it, not that
+it is right. The shipped targets are checked at audit by an agent (VA): the
+completed root keymap and `shape-mode` are read against the tables of
+§ Commands and keys (DEC-163, DEC-166, DEC-168) and the README's key tables.
 
 ### Existing tests that change
 
@@ -537,6 +551,7 @@ new behaviour, not deleted.
 | `t/commands.lisp` `a-window-edit-voids-the-selection` | `swap-next` voids a raised selection | `swap-next` moves the outlined container and keeps the selection; a window edit that still voids (`group-*`) keeps the old claim |
 | `t/tree.lisp` tests that call `tree-promote` | promote by that name | call `tree-to-end` with `:first`; the trees they assert do not change |
 | `t/layers.lisp` `*facade-exports*` | the exact set of exported names | gains the new commands and `shape-mode` |
+| `t/properties.lisp`: the edit generator, `apply-edit` and `holder-edit-p` | generated `(:promote item)` edits call `tree-promote`, also in stamped edit sequences, and count as reorder edits for the holder-id property | a `(:to-end item end)` edit calling `tree-to-end`; the generator draws both ends; `holder-edit-p` names `:to-end` in place of `:promote` |
 
 ### Gates
 
@@ -546,15 +561,21 @@ new behaviour, not deleted.
 
 ### Requirement
 
-REQ-014 gains six appended criteria through a revision at reconcile; none is
-renumbered and REQ-025 is unchanged:
+REQ-014 gains seven appended criteria through a revision at reconcile; none
+is renumbered and REQ-025 is unchanged:
 
 1. With a container outlined, move, swap, promote and demote act on that container, and the outline stays on it.
-2. A move with no place in any container puts the item beside the whole arrangement on that side.
+2. A move with no place in any container, in a root whose rule has an axis (`share-h`, `share-v`), across that axis, puts the item beside the whole arrangement on that side when another window remains outside it; in every other case such a move leaves the tree unchanged.
 3. A swap at the end of a container moves the item to the other end.
 4. Demote moves an item to last place; the last item exchanges with the one before it.
 5. Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.
 6. A container's children can be rotated either way, reversed, and given equal weights.
+7. With a container outlined, growing and shrinking move that container's edges, and the outline stays on it.
+
+The same revision updates SPEC-002 (Arrangement engine, draft), whose
+§ Tree edits says a swap stops at the ends and names `tree-promote`, and whose
+§ Directional movement says a move with no destination returns the original
+tree. Both become this design's behaviour (DEC-160, DEC-175).
 
 <!-- doctrine:section sec-08 -->
 ## Code impact
@@ -564,17 +585,18 @@ renumbered and REQ-025 is unchanged:
 | `src/model/tree.lisp` | `swap-position` answers `:first` / `:last` at the ends; `end-position`; `tree-to-end` replaces `tree-promote`; `container-rotated`, `container-mirrored`, `container-equalised`; `tree-sibling`; `fresh-child` returns its argument at weight 1; `reorder-window` loses its nil branch; docstrings that say "window" where an item is meant |
 | `src/model/direction.lisp` | `wrap-root`; `tree-move` gains the third branch; its docstring |
 | `src/model/resize.lisp` | `tree-move-edge`'s docstring and parameter name say item, not window; no change in behaviour |
-| `src/model/plan.lisp`, `src/model/chrome.lisp` | `recent-window`; `active-window` deleted, `tab-label` calls `recent-window` |
+| `src/model/plan.lisp` | `recent-window` |
 | `src/model/selection.lisp` | `selected-item`, `selection-of`, `sibling-step`; header comment names the two ways a selection is kept |
 | `src/commands/commands.lisp` | `edit-through-seat-selection`, `edit-selected-item`; `edit-selected-container` over the former; `move`, `swap-next`, `swap-previous`, `promote`, `move-edge` through `edit-selected-item`; new commands `demote`, `rotate-next`, `rotate-previous`, `mirror`, `equalise`, `focus-next-sibling`, `focus-previous-sibling`; `shape-mode`; root keymap entries; `*resize-step*`'s docstring names the selected item, not the focused window |
 | `src/packages.lisp` | exports for the new model functions and commands |
 | `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`, `t/plan.lisp` | as § Verification, including the table of existing tests that change |
 | `t/layers.lisp` | `*facade-exports*` gains the new names |
+| `t/properties.lisp` | the generated promote edit becomes a to-end edit over `tree-to-end`, in the generator, `apply-edit` and `holder-edit-p` |
 | `t/fixtures/` | a helper only if two suites need the same tree or selection set-up |
 | `README.md` | root key table; a `shape-mode` table; the swap and move descriptions |
 | `scripts/perturb-defaults.lisp` | a `shape-mode` row in `*keymaps*` |
 
-Not touched: the plan struct and its evaluator, chrome's drawing, the
+Not touched: the plan struct and its evaluator, `src/model/chrome.lisp`, the
 protocol appliers, `normalise`, `edit-through-selection`, `group`.
 
 **Coupling.** `commands.lisp` gains no knowledge of the selection struct: it
@@ -587,7 +609,10 @@ directional-swap half. A chore for the missing `split-mode` and `group-mode`
 perturbation rows. IDE-010 keeps the wider question of automatic collapse,
 now including the one-child wrapper root (DEC-174). A backlog item for a
 keymap helper that binds an arrow block with and without Super, which
-`resize-mode`, `shape-mode` and other keymaps repeat.
+`resize-mode`, `shape-mode` and other keymaps repeat. A backlog item for the
+other focus commands (`focus-next` and the like), which the control socket can
+also call while a switch is pending; sibling focus settles it for itself
+(§ Sibling focus).
 
 <!-- doctrine:section sec-06 -->
 ## Commands and keys
