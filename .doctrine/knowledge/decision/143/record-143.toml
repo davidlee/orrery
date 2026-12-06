@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 143
+slug = "the-mark-is-a-typed-child-slot-every-child-rebuild-goes-through-one-copying-constructor"
+title = "The mark is a typed child slot; every child rebuild goes through one copying constructor"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-138 puts the user's mark on the child. Five sites rebuild a child field by field (reitem, tree-set-weight, child-plus-weight, fresh-child, group-children; research R-1), so a new slot is silently dropped. IMP-069 wants arbitrary child metadata later."
+choice = "The mark is a typed slot on child, one of nil (unset), :maximised, :fullscreen or :off (DEC-142). Every child rebuild goes through one copying constructor that carries all slots, replacing the five positional rebuilds; IMP-069 later adds a metadata slot through the same constructor without touching any rebuild site."
+alternatives = ["B: an open property list slot holding the mark as one entry (lands IMP-069 storage now, loses the type check, ties the mark to metadata survival rules not yet decided)"]
+rationale = "The core reads the mark every frame, so it is typed; the copying constructor makes IMP-069 cheap."
+consequences = ["SL-013 lands IMP-069's prerequisite half (the copying constructor)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
