@@ -1,0 +1,216 @@
+# Implementation plan for SL-011 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-011"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Model: refusal, table value, parsers, request and reply"
+objective = "Build the pure L1 core of the control interface in src/model/control.lisp (design § The wire; § The command table → The table as a value; § Arguments → Parsing; § Refusals, warnings and outcomes → Target behaviour; § Queries, field encoding): the refusal condition and refuse; table, entry, parameter and type values with table-add-entry, table-add-type, find-entry; *serving-table*; the context, window and string parsers; parse-request, validate-request, perform-call, outcome-reply, item and line encoding; request-error. Add com.inuoe.jzon to orrery.asd and the flake. Pure tests only, in t/control.lisp."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-011 design locked (design run at stage locked); just test and just lint green on the starting revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "refusal is a condition, a subclass of simple-warning, in orrery.model. (refuse control &rest arguments) signals it as warn would and returns NIL; unhandled, it prints as a warning." },
+  { id = "EX-2", text = "Table values are immutable: table-add-entry and table-add-type return a new table and leave their argument unchanged; find-entry looks up by wire name (the symbol's name in lower case). table-add-entry signals, before returning anything, when the wire name belongs to a different symbol or to an entry of the other kind (DEC-109: one namespace); re-adding the same symbol's entry replaces it. An entry holds name, kind, parameters, documentation and the function object, and for a query its fields and line." },
+  { id = "EX-3", text = "Parsers (design § Arguments → Parsing): context accepts \"@ID\" → (:id \"ID\"), a string of digits or a JSON integer >= 1 → the integer, any other non-empty string → the string; window accepts \"@ID\" only; string accepts any string whole. context and window read only the text before the first tab. Anything else is bad-arguments naming the parameter, e.g. window: expected @id, got \"foot\"." },
+  { id = "EX-4", text = "parse-request takes one line and returns a request or a request-error: keys cmd (string, required), args (array of strings or integers, default []), lines (boolean, default false); any other key, a missing cmd, a wrong JSON type, non-JSON, a non-object or trailing content is malformed. validate-request against a table returns a call (entry plus parsed arguments) or a request-error: unknown-command for an unknown name; bad-arguments for too few or too many arguments or an unparseable one; omitted optionals are omitted from the call." },
+  { id = "EX-5", text = "perform-call binds *serving-table* to the table it was given around the call, collects every warning signalled (muffling it), resolves each parsed argument through its type, and applies the entry's function only if no refusal was collected. It returns (:refused texts) when any refusal was collected, else (:done value warnings). It does not catch errors." },
+  { id = "EX-6", text = "outcome-reply turns an outcome into reply data: a command's value is always null; several refusals join into one message, one per line; warnings ride on ok. An error reply is {\"err\":NAME,\"message\":TEXT} with NAME from the design's error-name table. Item encoding follows the field types (:id string, written @id in a line; :string string or null for NIL; :integer; :boolean true/false; :ids, :strings, :objects arrays); keys are snake_case; a line is the :line fields joined by tabs, and a tab, newline or other control character in a value becomes a space. An empty :ids, :strings or :objects encodes as [] and never as null; NIL for :string encodes as null." },
+  { id = "EX-7", text = "orrery.asd and flake.nix carry com.inuoe.jzon; the system loads from a cold fasl cache." },
+  { id = "EX-8", text = "t/control.lisp covers EX-1..EX-6 over a table built in the test (STD-001: no shipped table or config read): each malformed shape; unknown name; argument count both ways; each type's accepted and rejected forms; tab handling; omitted optionals; a clash between two symbols and between a command and a query; redefinition replaces; perform-call done, done with a warning, refused with the function not called when resolution refuses, an error passing through; each field type, NIL as null, snake_case, a title with a tab and a newline encoding to one line, :id with @." },
+  { id = "EX-9", text = "just test and just lint (zero warnings, POL-001; layer check) pass; t/layers.lisp agrees with the new orrery.model exports." },
+]
+verification = [
+  { id = "VT-1", expects = "the L1 control vocabulary exists in the model", test_file = "src/model/control.lisp", keywords = ["define-condition refusal", "(defun refuse", "table-add-entry", "table-add-type", "find-entry", "*serving-table*", "parse-request", "validate-request", "perform-call", "outcome-reply"], waived = false },
+  { id = "VT-2", expects = "pure tests cover parsing, validation, the table, perform-call and encoding", test_file = "t/control.lisp", keywords = ["parse-request", "validate-request", "table-add-entry", "perform-call", "outcome-reply", "malformed", "bad-arguments", "unknown-command"], waived = false },
+  { id = "VT-3", expects = "jzon is a declared dependency", test_file = "orrery.asd", keywords = ["com.inuoe.jzon"], waived = false },
+  { id = "VA-1", text = "Agent confirms src/model/control.lisp uses no session or WM symbol (layer check passes) and that table functions never mutate their argument (read the code; a test asserts the old table unchanged)." },
+  { id = "VA-2", text = "Orchestrator re-runs just test and just lint and records the results in the slice notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "call-in-wm settles on unwind"
+objective = "Fix call-in-wm for every caller (design § Refusals, warnings and outcomes → A call that leaves without returning; RV-047 F-2): the posted closure settles its outcome in the cleanup of an unwind-protect, and a function that neither returned nor signalled gives the caller a new error, call-unwound."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 completed: t/control.lisp exists (PHASE-01/EX-8). This phase touches only src/session/session.lisp, src/packages.lisp and tests; it may run in parallel with PHASE-03 if the orchestrator chooses." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/session/session.lisp: call-in-wm settles the caller in the cleanup of an unwind-protect around the posted function. A function that returns gives its values; one that signals a serious condition gives that condition, as today; one that leaves by a non-local exit gives the caller the error call-unwound. call-unwound is defined and exported beside not-running and no-answer." },
+  { id = "EX-2", text = "RV-047 F-2 (control): the incorrect candidate is the current call-in-wm body, which signals its caller only after a normal return or a caught serious condition. A test runs a function that leaves through an outer restart (as river's skip-event does) and asserts the caller receives call-unwound promptly, not after the start timeout, and that a later call is served. The test is shown to fail against the current body before the fix (red, then green)." },
+  { id = "EX-3", text = "Every existing call-in-wm test passes unchanged; just test and just lint pass." },
+]
+verification = [
+  { id = "VT-1", expects = "call-in-wm settles on unwind and the new condition exists", test_file = "src/session/session.lisp", keywords = ["call-unwound", "unwind-protect"], waived = false },
+  { id = "VT-2", expects = "the unwind test (F-2 control)", test_file = "t/control.lisp", keywords = ["call-unwound", "call-in-wm"], waived = false },
+  { id = "VA-2", text = "Orchestrator re-runs just test and just lint and records the results in the slice notes." },
+  { id = "VA-1", text = "Agent records in the phase notes the red run of EX-2's test against the unchanged call-in-wm body (the control rejecting the incorrect candidate), then the green run." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The command table in the session"
+objective = "Build src/session/command-table.lisp (design § The command table → Definitions, Generations): *command-table*, the definition lock, defcommand, defquery, define-parameter-type, the string type and the commands query. Expansion order: top-level ftype declaim, then inside the definition lock check, defun, publish. No command is converted yet."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 completed: the table value, parsers, perform-call and *serving-table* exist (PHASE-01/EX-2, EX-3, EX-5)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "defcommand and defquery accept parameters (name type) and, after &optional, (name type default); any other lambda-list keyword or an untyped parameter is a compile-time error, as is a parameter whose type is not defined. The expansion is (progn (declaim (ftype function NAME)) (with-definition-lock check, defun with the types stripped, publish)); the defun's default forms are the declared defaults. Tests: a defined command is callable as a function exactly as before; its entry has the declared parameters (name, type, optional-p); a parameter of an undefined type fails at compile time." },
+  { id = "EX-2", text = "A definition publishes a new table with one setf of *command-table*, and is the only writer. A rejected definition (clash) leaves the previous function and the previous entry. The entry holds the function object, so a plain defun over a command's name changes what keys call and not what the socket calls." },
+  { id = "EX-3", text = "RV-047 F-4 (control). The checks must reject (a) a server given a captured table value, where a command defined later is listed by commands from the new global while dispatch answers unknown-command, and (b) definitions that check, define and publish without the definition lock, so one of two overlapping definitions is lost. Tests assert: with an injected fixture table, commands lists exactly the names validate-request accepts; after a live redefinition the next request (reading the table once through the provider function) lists, checks and calls the new definition; two definitions made to overlap (the second started while the first is held between its check and its publish) both land; of two clashing definitions exactly one lands and the loser's symbol is unchanged; a rejected definition leaves the previous callable and registration intact." },
+  { id = "EX-4", text = "define-parameter-type registers a type with :parse (pure, socket thread) and :resolve (WM thread, may refuse); the string type is defined here. The commands query (fields name, kind, parameters as objects name/type/optional, doc; line name, kind, first line of doc) reads *serving-table*." },
+  { id = "EX-5", text = "The facade (orrery) exports defcommand, defquery and refuse; t/layers.lisp's facade list agrees. defcommand's docstring states the author contract: check, then change; call refuse only before the first change." },
+  { id = "EX-6", text = "Cold compile gate (POL-001; RV-047 F-4 second arm): a file that defines a command and calls it directly compiles from an empty fasl cache with zero warnings." },
+  { id = "EX-7", text = "just test and just lint pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the defining macros, lock and provider exist", test_file = "src/session/command-table.lisp", keywords = ["*command-table*", "defmacro defcommand", "defmacro defquery", "defmacro define-parameter-type", "with-definition-lock", "declaim (ftype function"], waived = false },
+  { id = "VT-2", expects = "F-4 controls: generations, overlap, clash, rejection", test_file = "t/control.lisp", keywords = ["defcommand", "*serving-table*", "with-definition-lock", "commands"], waived = false },
+  { id = "VT-3", expects = "cold compile of a defining-and-calling file", test_file = "t/cold-cache.lisp", keywords = ["defcommand"], waived = false },
+  { id = "VT-4", expects = "facade exports the defining forms", test_file = "t/layers.lisp", keywords = ["defcommand", "defquery", "refuse"], waived = false },
+  { id = "VA-2", text = "Orchestrator re-runs just test and just lint and records the results in the slice notes; agent confirms defcommand's docstring states the author contract." },
+  { id = "VA-1", text = "Agent confirms each F-4 control test fails against its incorrect candidate (a captured table; publish outside the lock) and records the red runs in the phase notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Commands converted; typed refusals"
+objective = "Add window-by-id and context-by-id (design § Arguments → Lookups), then convert src/commands/commands.lisp to defcommand (design § The command table → What converts) and make the refusing sites refuse (§ Refusals, warnings and outcomes → Target behaviour; § The wire → What ok acknowledges, What refused promises): the context and window parameter types; the context commands gain typed parameters; unresolved-context and the five context.lisp sites call refuse; exit-session checks support itself."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 completed: defcommand, define-parameter-type and the cold-compile gate pass (PHASE-03/EX-1, EX-4, EX-6)." },
+  { id = "EN-2", text = "This phase edits src/commands/commands.lisp and src/wm/context.lisp. If either carries the user's uncommitted edits, ask the user whether to commit them first." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Every command in commands.lisp that a key can bind is a defcommand, including the 24 that define-side-commands generates (the macro changes once); 16 of these are the nullary forms of focus, move, split and group, which themselves stay defun. Stay defun: helpers (focused-window, edit-focused-window, resolve-context, …); focus, move, split, group (take a side); set-rule, cycle-rule, move-edge, set-style, enter-keymap. Key bindings, keymaps, src/wm/bindings.lisp and scripts/layers.lisp are unchanged, and no existing behaviour test of a command changes." },
+  { id = "EX-2", text = "The context and window types are defined in commands.lisp: context resolves (:id …) through context-by-id and passes a position or name through for the command's find-context; window resolves (:id …) through window-by-id; an id that names nothing refuses, so the command is not called. switch-context, rename-context ((name string) &optional (context context …)), close-context, attach-window, detach-window and move-window have typed parameters." },
+  { id = "EX-3", text = "refuse replaces warn at: commands.lisp unresolved-context; context.lisp name-context (name taken; name not a non-empty string), attach (not an adopted, open window), move (not in the source context), remove (the last context). The two orphaning notes in context.lisp stay warn." },
+  { id = "EX-4", text = "exit-session refuses when exit-session-supported-p is false and requests the exit otherwise; send-exit-session keeps its guard through the same predicate (src/wm/wm.lisp). RV-047 F-8: with *exit-session-since* bound above the manager's version → refused and no exit requested; bound at it → the exit is requested." },
+  { id = "EX-5", text = "RV-047 F-7: each of orrery's own refusing commands, driven through perform-call, yields (:refused …) with WM state unchanged." },
+  { id = "EX-6", text = "just test, just lint and just integration pass." },
+  { id = "EX-7", text = "window-by-id (wm id) in src/wm/wm.lisp searches wm-windows and finds only windows satisfying attachable-p; context-by-id (wm id) sits beside find-context in src/wm/context.lisp. Ids compare with equal (DEC-090). Tests: each finds its object by id and returns NIL for an unknown id, and window-by-id returns NIL for a window not adopted or closed." },
+]
+verification = [
+  { id = "VT-1", expects = "commands are defcommands with typed context parameters", test_file = "src/commands/commands.lisp", keywords = ["(defcommand switch-context", "(defcommand move-window", "(defcommand exit-session", "define-parameter-type context", "define-parameter-type window", "exit-session-supported-p", "refuse"], waived = false },
+  { id = "VT-2", expects = "context.lisp refusing sites refuse", test_file = "src/wm/context.lisp", keywords = ["(refuse"], waived = false },
+  { id = "VT-3", expects = "exit-session and refusal state tests", test_file = "t/control.lisp", keywords = ["exit-session", "*exit-session-since*", ":refused"], waived = false },
+  { id = "VT-4", expects = "the lookups", test_file = "src/wm/wm.lisp", keywords = ["(defun window-by-id", "exit-session-supported-p"], waived = false },
+  { id = "VA-2", text = "Orchestrator re-runs just test, just lint and just integration and records the results in the slice notes." },
+  { id = "VA-1", text = "Agent confirms by grep that no keymap or bindings file changed, that warn remains only at the two orphaning notes in context.lisp, and that the converted set matches EX-1's stays-defun list." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Queries"
+objective = "Add the contexts and windows queries in src/commands/queries.lisp (§ Queries → The three queries)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 completed: commands converted and the lookups exist (PHASE-04/EX-7); queries.lisp loads after commands.lisp." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "contexts: in sequence order; fields id, position, name, current, windows (ids); line @id, position, name. windows: adopted and open; fields id, app_id, title, focused (the primary seat's focus), contexts (ids; empty for an orphan); line @id, app id, title. Each is a thin gather over existing readers." },
+  { id = "EX-2", text = "Tests drive both queries through perform-call over a test WM (STD-001) and assert items and lines, an orphan's empty contexts, and a title with a tab and a newline as one line." },
+  { id = "EX-3", text = "just test and just lint pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the two queries", test_file = "src/commands/queries.lisp", keywords = ["(defquery contexts", "(defquery windows", ":fields", ":line"], waived = false },
+  { id = "VA-1", text = "Orchestrator re-runs just test and just lint and records the results in the slice notes." },
+  { id = "VT-2", expects = "query tests", test_file = "t/control.lisp", keywords = ["contexts", "windows", "app_id"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The socket server"
+objective = "Build src/session/control.lisp (design § The socket server): default-socket-path, start-control-socket and stop-control-socket with the start sequence, rollback, stop sequence and serving loop and its three bounds; answer as the one place conditions become error names; main wiring. Settle ASM-003 and the sb-posix calls. Headless tests in t/control-headless.lisp."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02, PHASE-04 and PHASE-05 completed: call-unwound exists, commands and queries are in the table (PHASE-02/EX-1, PHASE-04/EX-1, PHASE-05/EX-1)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "default-socket-path is a pure function of ORRERY_SOCKET, XDG_RUNTIME_DIR and WAYLAND_DISPLAY; start fails with a report on a path over 107 bytes or with a character outside letters, digits and / . _ - + @, and on a parent not owned by the user with mode 0700. Pure tests cover each combination." },
+  { id = "EX-2", text = "Start: bind (an existing path of any kind makes bind fail; the report names the file and the command that removes it; nothing is touched), record device and inode, chmod 0600, listen, start the accept thread. Each acquisition registers its release; a later failure unlinks PATH if it is still ours, then closes the listener, then reports; a failure after the accept thread has started stops it as stop does. The listener stays open through the ownership check and unlink, in stop and in rollback." },
+  { id = "EX-3", text = "Stop: mark stopping (admission ends; a request already handed to call-in-wm is not cancelled), wake the accept thread, join at most 2 s; if not settled close the served connection; unlink PATH if still ours; close the listener; return T, or NIL with a report saying a request was in flight. The path is gone by the time stop returns (at most the 2 s join); a client that connects during the join is never accepted and is reset when the listener closes (plan variance on the design's \"gone at once\")." },
+  { id = "EX-4", text = "Serving: one thread, one connection at a time; accept returning NIL (interrupted) loops, and the loop leaves once stopping is marked; read one line with *read-deadline* (1 s), over 64 kB → too-long; answer reads the table once from the provider function; write with *write-deadline* (1 s); close. Any fault is caught, answered internal if possible, and the loop continues. A request that fails before call-in-wm (too-long, malformed, unknown-command, bad-arguments) never posts to the WM thread. call-in-wm's 5 s start timeout gives no-answer; a call that has started is waited for without limit. not-running and no-answer map to their names; call-unwound and an error signalled by the command map to failed. lines:true on a command is ignored: the reply is ok with null, as without it (plan variance; the design states lines only for queries)." },
+  { id = "EX-5", text = "main starts the socket after start and before load-init-file, through call-reporting-failure, and stops it after the WM thread ends. start does not open a socket. There is no global server: the server is a value its starter holds. A command defined after start (as by the init file) is reachable from the next request (tested). The facade exports start-control-socket and stop-control-socket." },
+  { id = "EX-6", text = "RV-047 F-1 (probe). Adversary: another process of the same user that takes no part in any orrery protocol. Headless tests on per-test paths: start fails naming the file and leaves it as it was for a regular file, an unlistened socket, a socket bound but not listening, and a live listener (which still accepts afterwards); of two concurrent starts on a free path exactly one succeeds; a replacement bound at the path while this server's listener is still open survives stop and survives a failed start's rollback, still accepts, and has a device/inode different from the recorded one; an unreplaced path is unlinked at stop. Not required to hold against the accepted check-to-unlink residual." },
+  { id = "EX-7", text = "RV-047 F-5 (control). Incorrect candidates the tests must reject: no rollback after bind; a reply write without a deadline; a stop claiming a pending call is withdrawn. Tests: a start forced to fail after bind leaves no file and a following start in the same process succeeds; under real back-pressure (first shown: the reply exceeds the send buffer) the write is abandoned at its deadline and the next client is served; stop during a started call and during a pending call reports unsettled, the pending command runs if the WM thread is released within the start timeout and never runs if held past it." },
+  { id = "EX-8", text = "RV-047 F-2 headless arm: a request that leaves through skip-event replies failed, and a second client is then served while the WM is alive." },
+  { id = "EX-9", text = "Headless behaviour: contexts lists the contexts; switch-context by @id switches and the current flag follows; an unnamed context's line sent after the context is collected is refused and creates no context; a detach that orphans a window replies ok with a warning; a malformed line gets malformed and the next request is served; DEC-103 holds on the socket: switch-context with a new name creates a context, and another context command given a name no context has replies refused; the socket's mode is 0600. ASM-003: stop while idle and with a silent client ends the thread and removes the file. A with-control-socket fixture lives in t/fixtures/ (STD-003)." },
+  { id = "EX-10", text = "scripts/perturb-defaults.lisp gains rows for *read-deadline*, *write-deadline* and the line limit; just test, just lint, just integration and the perturbation run pass." },
+]
+verification = [
+  { id = "VT-1", expects = "server entry points and deadlines", test_file = "src/session/control.lisp", keywords = ["default-socket-path", "start-control-socket", "stop-control-socket", "*read-deadline*", "*write-deadline*", "too-long", "internal"], waived = false },
+  { id = "VT-2", expects = "F-1 probe, F-5 and F-2 controls, ASM-003, behaviour round trips", test_file = "t/control-headless.lisp", keywords = ["with-control-socket", "skip-event", "inode", "malformed", "switch-context", "#o600"], waived = false },
+  { id = "VT-3", expects = "main wires the socket", test_file = "src/session/main.lisp", keywords = ["start-control-socket", "stop-control-socket"], waived = false },
+  { id = "VA-3", text = "Orchestrator re-runs just test, just lint, just integration and the perturbation run, and records the results in the slice notes." },
+  { id = "VA-1", text = "Agent records ASM-003's outcome and the sb-posix or alien calls chosen for deadlines and directory owner/mode in the slice notes, and settles ASM-003 (doctrine knowledge settle)." },
+  { id = "VA-2", text = "Agent confirms each F-5 control rejects its incorrect candidate (rollback disabled; deadline removed) and records the red runs." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "The orrery client and its package"
+objective = "Ship bin/orrery (design § The client) and the orrery-cli flake package (§ Installed form); socat and jq in the dev shell; just lint builds orrery-cli."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-06 completed: the server answers on a test path (PHASE-06/EX-9)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "bin/orrery is a POSIX shell script over jq and socat, under 50 lines, knowing no command, query, type or line format. orrery NAME [ARG…] sends lines:true and prints each string of ok (a command prints nothing); --json prints the value of ok as JSON; a final - is replaced by one line of stdin, and at end of input exits 1 sending nothing. Exit 0 on ok with warnings on stderr; 1 on err with NAME: message; 2 with no socket or no reply within the wait, saying the request may still run. Arguments go as JSON strings, exactly as typed. Tests: lines output; --json; - from stdin; - at end of input; exit 1 on err; exit 2 with no socket." },
+  { id = "EX-2", text = "RV-047 F-3 (control). Incorrect candidates the tests must reject: socat -t alone (connect unbounded under a full listen queue); ORRERY_TIMEOUT passed through unchecked (0, inf, 1e309 mean no limit). The wait is ORRERY_TIMEOUT, default 10 s, with the grammar one to four digits, optionally a point and one to three digits, value greater than zero and at most 3600 (10 and 2.5 accepted). The transport is timeout WAIT socat -t WAIT. Tests: a reply delayed past 0.5 s is printed; no reply within the wait exits 2; with the listen queue full the client exits 2 within its wait; ORRERY_TIMEOUT of 0, -1, inf, 1e309, 3601 and abc exits 2 before either tool starts; a socket path with a character outside letters, digits and / . _ - + @ is refused by the client." },
+  { id = "EX-3", text = "RV-047 F-6 (control). Incorrect candidate: the bare bin/orrery with no wrapper. flake.nix gains package orrery-cli (writeShellApplication over bin/orrery, runtimeInputs jq socat coreutils); a test runs the packaged program with a PATH that has neither jq nor socat and completes a request against a real socket. socat and jq join the dev shell." },
+  { id = "EX-4", text = "just lint builds orrery-cli (shellcheck at build) with zero warnings; just test, just integration and the perturbation run pass." },
+]
+verification = [
+  { id = "VT-1", expects = "client transport and timeout grammar", test_file = "bin/orrery", keywords = ["ORRERY_TIMEOUT", "timeout", "socat -t", "UNIX-CONNECT", "jq"], waived = false },
+  { id = "VT-2", expects = "orrery-cli package", test_file = "flake.nix", keywords = ["orrery-cli", "writeShellApplication", "socat", "jq"], waived = false },
+  { id = "VT-3", expects = "client tests (F-3, F-6)", test_file = "t/control-headless.lisp", keywords = ["bin/orrery", "ORRERY_TIMEOUT", "1e309", "orrery-cli"], waived = false },
+  { id = "VA-2", text = "Orchestrator runs just lint (building orrery-cli), just test, just integration and the perturbation run, and records the results in the slice notes." },
+  { id = "VA-1", text = "Agent confirms bin/orrery is under 50 lines and names no command, and records the red runs of the F-3 and F-6 controls." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Live session and documentation"
+objective = "Document the socket and client in README.md (including the author contract and the river init line), wire the live session by hand (river init exports ORRERY_SOCKET; orrery-cli in the user's profile), and run REQ-020's acceptance pipeline (design § The client; § Verification → By hand)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 completed; the orrery build carrying it is promoted (just promote) and running in the user's session." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "README.md describes the socket path and mode, the wire in brief, bin/orrery and orrery-cli, the defcommand author contract (check, then change), and the river init line exporting ORRERY_SOCKET to the systemd user environment." },
+  { id = "EX-2", text = "~/.config/river/init exports ORRERY_SOCKET to the systemd user environment and orrery-cli is installed in the user's profile. The user runs orrery contexts | noctalia dmenu | orrery switch-context - in the live session and the chosen context becomes current; orrery windows | noctalia dmenu | orrery attach-window - attaches the chosen window; a cancelled picker changes nothing; the time of one orrery contexts call is recorded in the slice notes." },
+]
+verification = [
+  { id = "VT-1", expects = "README documents the socket and client", test_file = "README.md", keywords = ["ORRERY_SOCKET", "orrery-cli", "defcommand"], waived = false },
+  { id = "VH-1", text = "The user runs the REQ-020 pipeline and a cancelled picker in the live session and reports the outcome; the measured latency of orrery contexts is recorded." },
+]
+specs             = []
+requirements      = []

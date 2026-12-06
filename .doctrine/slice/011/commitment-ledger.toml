@@ -1,0 +1,3556 @@
+schema = "commitment-ledger/1"
+
+# Extracted from design.md (locked); satisfaction sites, proofs and verdicts filled against plan.toml.
+
+[[extracted]]
+section = "sec-overview"
+fingerprint = "2e29617542ee"
+
+[[extracted]]
+section = "sec-boundaries"
+fingerprint = "fc3be6f05cb6"
+
+[[extracted]]
+section = "sec-wire"
+fingerprint = "62ab90e8e7a7"
+
+[[extracted]]
+section = "sec-table"
+fingerprint = "7ed8d6789fe1"
+
+[[extracted]]
+section = "sec-arguments"
+fingerprint = "ed8333172789"
+
+[[extracted]]
+section = "sec-outcomes"
+fingerprint = "e8d4e347213e"
+
+[[extracted]]
+section = "sec-queries"
+fingerprint = "42c0f18f236e"
+
+[[extracted]]
+section = "sec-server"
+fingerprint = "0aef21ed522c"
+
+[[extracted]]
+section = "sec-cli"
+fingerprint = "82746a33f207"
+
+[[extracted]]
+section = "sec-code-impact"
+fingerprint = "44b1375903b8"
+
+[[extracted]]
+section = "sec-verification"
+fingerprint = "57ac429feafb"
+
+[[extracted]]
+section = "sec-governance"
+fingerprint = "a2e3ebed8761"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+SL-011 gives orrery an external interface: a Unix socket that takes one JSON
+request per connection, and a small `orrery` program that speaks it. It
+discharges REQ-020 (control and query from external programs) in the form
+QUE-002 settled.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-07/EX-1"]
+how = "socket server and client built by the phases that own them"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+L5 commands   (defcommand switch-context ((context context)) "…" …)
+              (defquery contexts () "…" (:fields …) (:line …) …)
+                      │ register at load
+L4 session    *command-table*  ◀── defcommand, defquery, define-parameter-type
+              control socket server: accept ─▶ read line ─▶ answer ─▶ write, close
+                      │ call-in-wm (ADR-002)
+L2 wm         refuse at the sites that refuse; window-by-id; context-by-id
+L1 model      pure: refusal · table value · parameter parsers ·
+              line ─▶ request ─▶ call | request-error · outcome ─▶ reply ─▶ line
+
+bin/orrery    sh + jq + socat; knows no command'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-07/EX-1"]
+how = "layer check passes for L1; client knows no command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+client                 socket thread (L4, calls L1)            WM thread
+──────                 ────────────────────────────            ─────────
+{"cmd":"switch-context","args":["@k3x9abc"]}
+        ───────────▶   read line (≤ 64 kB, 1 s)
+                       parse-request      → request
+                       validate-request   → call (entry + parsed args)
+                       call-in-wm ────────────────────────▶    perform-call:
+                                                                 resolve @id → context
+                                                                 funcall, collecting warnings
+                       outcome ◀───────────────────────────    → outcome
+                       outcome-reply → {"ok":null}
+        ◀───────────   write line (1 s), close'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "serving loop reads, answers via parse/validate/perform-call, writes, closes"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+Anything that fails before `call-in-wm` never reaches the WM thread (DEC-013).'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-06/EX-9", "PHASE-06/EX-4"]
+how = "validate-request returns request-error before any call; malformed line replies without WM involvement"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+Terms used here, added to the glossary at reconcile: a **request** is the line
+a client sends; a **reply** is the line it gets back; a **query** is a named
+function that reads WM state and returns items; the **command table** holds
+every command and query the socket can reach; a **designator** is the text
+that names a context or a window in an argument.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: glossary terms are added at reconcile (design § Governance)"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Scope" }
+quote = '''
+In: the command table and the conversion of existing commands to it; typed
+refusals; three queries; the socket server; `bin/orrery`; `jzon`, `socat` and
+`jq` in the flake.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-05/EX-1", "PHASE-06/EX-4", "PHASE-07/EX-1", "PHASE-01/EX-7"]
+how = "table, conversions, refusals, queries, server, client, jzon each have exits"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Scope" }
+quote = '''
+Out, with their homes: the state feed and its events (IMP-008); `focus-window`
+by id (IMP-065); key targets with arguments (IMP-019, which can read the same
+table); relative values (IMP-056); lock handling (RSK-007); `orrery.el`.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "boundary, no exit: checked at audit"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Scope" }
+quote = '''
+Key bindings are untouched: a binding target stays a symbol that the WM
+`funcall`s. `defcommand` expands to the same `defun` as before, so no binding
+and no test of a command's behaviour changes.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 states keymaps and bindings unchanged, no behaviour test changes"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Sequencing" }
+quote = '''
+Each step ends green and is useful to the next. The plan owns the phases; this
+is the dependency order.'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-3", "PHASE-03/EX-7", "PHASE-04/EX-6", "PHASE-05/EX-3", "PHASE-06/EX-10", "PHASE-07/EX-4"]
+how = "each phase ends on just test and just lint"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Sequencing" }
+quote = '''
+1 model      refusal, table, parsers, request/reply logic, jzon      pure tests only
+2 table      defcommand, defquery, define-parameter-type;            commands converted;
+             refuse at refusing sites; exit-session refuses           behaviour tests unchanged
+3 queries    window-by-id, context-by-id, contexts/windows/commands
+4 server     socket, deadlines, main wiring                           ASM-003 tested here
+5 client     bin/orrery, flake, headless round trip, perturbation row
+6 live       README, river init, the REQ-020 pipeline by hand (VH)'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "boundary, realised sequence is plan.toml; checked at audit (lookups moved to PHASE-04, see variance)"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-boundaries", heading = "Sequencing" }
+quote = '''
+Step 2 is the largest edit and is mechanical: about 60 definitions change
+their first line.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 converts every bindable command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Request" }
+quote = '''
+One JSON object on one line, at most 64 kB:'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-06/EX-4"]
+how = "request is one line; over 64 kB is too-long"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Request" }
+quote = '''
+| `cmd` | string | yes | the name of a command or query, e.g. `"switch-context"` |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "cmd string required"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Request" }
+quote = '''
+| `args` | array of strings or integers | no (default `[]`) | positional arguments |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "args default []"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Request" }
+quote = '''
+| `lines` | boolean | no (default `false`) | for a query: reply with picker lines |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "lines boolean default false"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Request" }
+quote = '''
+Any other key, a missing `cmd`, or a value of the wrong JSON type is
+`malformed`. Strictness is deliberate: a misspelt key fails loudly.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "other key, missing cmd, wrong type is malformed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Reply" }
+quote = '''
+One JSON object on one line; then the server closes the connection.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "write, then close"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Reply" }
+quote = '''
+{"ok":null}                                        a command that ran and did not refuse
+{"ok":null,"warnings":["the window is now in no context."]}'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "command value always null; warnings ride on ok"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Reply" }
+quote = '''
+{"ok":[{…},{…}]}                                   a query: an array of items
+{"ok":["@k3x9abc\t1\tmail","@m2p8rst\t2\t"]}       a query with "lines":true'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-2"]
+how = "query items and picker lines encoded"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Reply" }
+quote = '''
+{"err":"refused","message":"\"zz\" names no context of this WM."}'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-01/EX-6"]
+how = "error names mapped in answer"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+`err` is one of these; `message` is for a person and promises nothing.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-06/EX-4"]
+how = "bad-arguments, unknown-command, malformed, too-long, internal, failed mapped"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `too-long` | socket thread | the line exceeds the limit |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "over 64 kB -> too-long"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `malformed` | socket thread | not JSON, or not a request |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "non-JSON or not a request is malformed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `unknown-command` | socket thread | no entry has that name |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "unknown name -> unknown-command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `bad-arguments` | socket thread | wrong count, or an argument its type cannot parse; the message names the parameter |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "bad count or unparseable argument -> bad-arguments naming the parameter"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `refused` | WM thread | a designator's resolution refused (the command was not called), or the command refused |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-5"]
+how = "resolution refusal and command refusal give (:refused texts)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `failed` | WM thread | the command signalled an error, or left by a non-local exit |'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-8", "PHASE-06/EX-4"]
+how = "call-unwound maps to failed; skip-event replies failed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `no-answer` | socket thread | the WM thread did not start the call within 5 s |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "no-answer mapped"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `not-running` | socket thread | no WM is running |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "not-running mapped"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-wire", heading = "Error names" }
+quote = '''
+| `internal` | socket thread | a fault in the server itself |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "any fault answered internal"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `ok` acknowledges" }
+quote = '''
+`ok` means the entry's function ran on the WM thread and signalled no refusal
+(DEC-110 point 5). It does not acknowledge what river does later in the manage
+sequence.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "function ran, no refusal collected -> :done, ok"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `ok` acknowledges" }
+quote = '''
+A command therefore checks, inside its own body, everything it can.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-4"]
+how = "author contract; exit-session checks in its own body"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `ok` acknowledges" }
+quote = '''
+`exit-session` is the case in hand: today it sets a flag, and the protocol
+version check runs later in `send-exit-session`. It gains the check itself:
+
+```lisp
+(defcommand exit-session ()
+  "…"
+  (if (exit-session-supported-p *wm*)
+      (request-exit *wm*)
+      (refuse "river_window_manager_v1 is version ~D here, and exit_session is ~
+               since ~D: the session stays up." …)))'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "exit-session refuses when unsupported, requests exit otherwise"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `ok` acknowledges" }
+quote = '''
+`send-exit-session` keeps its check as a guard, through the same predicate.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "send-exit-session keeps guard through the same predicate"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `refused` promises" }
+quote = '''
+- A refusal while resolving an argument: the command was not called. This the
+  server guarantees.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-2"]
+how = "refused argument resolution: function not applied"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `refused` promises" }
+quote = '''
+- A refusal from the command: the command says it did not do what was asked.
+  The server cannot undo what a command changed before it refused.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "defcommand docstring states check-then-change"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `refused` promises" }
+quote = '''
+The author
+  contract, stated in `defcommand`'s docstring and the README: check, then
+  change; call `refuse` only before the first change.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-08/EX-1"]
+how = "docstring and README state the author contract"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `refused` promises" }
+quote = '''
+orrery's own commands
+  keep it, and their tests assert state is unchanged after a refusal.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "each own refusing command: (:refused) with state unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-wire", heading = "What `refused` promises" }
+quote = '''
+A user's
+  command that breaks it is that command's bug; the wire makes no rollback
+  promise.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "negative promise (wire gives no rollback); no exit asserts it, checked at audit"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+A parameter is `(name type)`; after `&optional` it is `(name type default)`.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "(name type) and (name type default) after &optional"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+No other lambda-list keyword is accepted: a function that needs `&rest` or an
+untyped parameter stays a `defun`, and is thereby not exposed.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "other lambda-list keyword or untyped parameter is a compile-time error"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+A parameter
+whose type is not defined is an error when the form is compiled.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "undefined type is a compile-time error"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+`defcommand` expands to:
+
+- the `defun`, with the types stripped: `(defun move-window (&optional (window
+  (focused-window)) …) "…" …)`;'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "expansion declaim + lock{check, defun types stripped, publish}"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+- a registration: name, kind `:command`, parameters (name, type, optional or
+  not), docstring.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-1"]
+how = "entry holds name, kind, parameters, documentation"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+`defquery` is the same plus two clauses, described under Queries.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-4"]
+how = "query entry holds fields and line; commands query declares them"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-table", heading = "Definitions" }
+quote = '''
+Types are defined once each:
+
+```lisp
+(define-parameter-type context
+  :parse   #'parse-context-designator          ; pure, L1, socket thread
+  :resolve (lambda (designator) …))            ; WM thread; may refuse'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "define-parameter-type with :parse and :resolve"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-table", heading = "The table as a value (L1)" }
+quote = '''
+table        entries by wire name, and parameter types by name
+entry        name (symbol), kind, parameters, documentation, function,
+             and for a query: fields, line
+parameter    name, type name, optional-p'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "table value shape"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-table", heading = "The table as a value (L1)" }
+quote = '''
+table-add-entry table entry → table      signals on a clash (below)
+table-add-type  table type  → table
+find-entry      table "switch-context" → entry or NIL'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "table-add-entry/-type, find-entry; signals on clash"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-table", heading = "The table as a value (L1)" }
+quote = '''
+The functions are pure and return a new table;'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "functions return a new table"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-table", heading = "The table as a value (L1)" }
+quote = '''
+`*command-table*` in the
+session is the only place one is stored, and the three defining macros are its
+only writers.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "single writer, single store"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+A table value is never changed; a definition publishes a new one with a single
+`setf`.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "new table by one setf"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+- **An entry holds the function object**, not the symbol. Schema and callable
+  are published together.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "entry holds function object; defun over name changes keys only"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+A key binding still calls through the symbol, so a
+  plain `defun` over a command's name changes what keys call and not what the
+  socket calls; use `defcommand` to redefine a command.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "plain defun changes keys, not socket"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+- **A request reads the table once.** The server is given a function that
+  returns the current table (by default, one that reads `*command-table*`; a
+  test passes one that returns its fixture).'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+how = "provider function; table read once per request"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+`answer` calls it once, and that
+  value serves lookup, validation and the call.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+how = "answer reads the table once and it serves lookup, validation, call"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+- **`perform-call` binds `*serving-table*`** to that value around the call.
+  The `commands` query reads it, so it lists exactly the generation that
+  dispatched it, for a fixture table as for the live one.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+how = "perform-call binds *serving-table*; commands lists that generation"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+A definition expands in this order: check that the new entry may be added
+(signals on a clash, before anything changes); `defun`; publish. A rejected
+definition leaves the previous function and the previous entry.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "check, defun, publish order; rejected definition leaves previous"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+All
+three defining macros run check, `defun` and publish inside one session-level
+mutex, the definition lock.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "with-definition-lock; overlapping definitions both land"
+needs = ["C-57"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+Readers take
+no lock: a request reads the global once.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+how = "readers take no lock; one read per request"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+The `defun` therefore sits inside a `with-…` form, not at top level, and SBCL
+then warns of an undefined function at a later caller in the same file (the
+reviewer compiled this cold; a plain `(let () (defun …))` warns too). So the
+expansion declares the function at top level first:'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
+how = "top-level ftype declaim; cold compile no warnings"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+(progn
+  (declaim (ftype function move-window))
+  (with-definition-lock
+    (check-entry …)
+    (defun move-window (…) "…" …)
+    (publish-entry …)))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "expansion form"
+needs = ["C-58"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+The gate for the first converted command is a cold compile (empty
+fasl cache) of a file that defines a command and calls it directly, with zero
+warnings (POL-001).'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "cold compile gate"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+`main` starts the socket before it loads the init file. That is safe under
+these rules: a command the init file defines is reachable from the next
+request.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "main starts the socket before the init file"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+The wire name is the symbol's name in lower case.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "wire name is the lower-case symbol name"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+Adding an entry whose wire
+name belongs to a different symbol, or to an entry of the other kind, is an
+error at definition (DEC-109: commands and queries share one namespace).'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "clash between symbols or kinds signals"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+Re-evaluating a definition replaces its own entry, so redefinition at the REPL
+works as it does for `defun`.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "re-adding same symbol replaces"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
+quote = '''
+A user's init file may use `defcommand`; such a command is exposed like any
+other, which is the extension seam DEC-019 describes.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "defcommand usable from any file"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-table", heading = "What converts" }
+quote = '''
+| helpers (`focused-window`, `edit-focused-window`, `resolve-context`, …) | not commands |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "helpers stay defun"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-table", heading = "What converts" }
+quote = '''
+| `focus`, `move`, `split`, `group` (take a side) | no `side` type yet; their 16 nullary forms convert |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "focus move split group stay defun"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-table", heading = "What converts" }
+quote = '''
+| `set-rule`, `cycle-rule`, `move-edge`, `set-style`, `enter-keymap` | parameters with no wire type yet |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "set-rule etc stay defun"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-table", heading = "What converts" }
+quote = '''
+Everything else in `commands.lisp` that a key can bind converts, including the
+24 commands `define-side-commands` generates (the macro changes once).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "everything else converts incl. 24 side commands"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-table", heading = "What converts" }
+quote = '''
+The
+context commands gain typed parameters: `switch-context`, `rename-context
+((name string) &optional (context context …))`, `close-context`,
+`attach-window`, `detach-window`, `move-window`.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "typed parameters on the six context commands"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Arguments" }
+quote = '''
+An argument has two steps, on two threads:
+
+```
+"@k3x9abc\t1\tmail"  ──parse (socket thread, pure)──▶  (:id "k3x9abc")
+                     ──resolve (WM thread)──────────▶  #<context>   or refuse'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "parse then resolve, two steps"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+| `context` | `"@ID"` | `(:id "ID")` |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "context @ID"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+| | a string of digits, or a JSON integer ≥ 1 | the integer (a position) |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "digits or integer >=1"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+| | any other non-empty string | the string (a name) |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "other non-empty string"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+| `window` | `"@ID"` only | `(:id "ID")` |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "window @ID only"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+| `string` | any string | the string, whole |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "string whole"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+The two designator types read only the text before the first tab, so a picker
+line is a valid argument.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "designator reads text before first tab"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-80"
+kind = "implicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+so a picker
+line is a valid argument.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-08/EX-2"]
+how = "picker line accepted as an argument; live pipeline"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+`string` does not split.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "string does not split"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Parsing" }
+quote = '''
+Anything else is
+`bad-arguments`, naming the parameter: `window: expected @id, got "foot"`.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "bad-arguments names the parameter"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+- `(:id …)` becomes the live object through `context-by-id` or `window-by-id`.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "(:id) resolved via context-by-id/window-by-id"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+An id that names nothing is a refusal, and the command is not called.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "unknown id refuses, command not called"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+- A position or a name passes through unchanged: the command's own
+  `find-context` reads it, as it does for a REPL caller.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "position or name passes through to find-context"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-86"
+kind = "implicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+`find-context` reads it, as it does for a REPL caller.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "find-context handles position or name as for REPL"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+So DEC-103 holds on
+  the socket as elsewhere: `switch-context` with a new name makes a context,
+  and every other context command refuses a name no context has.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "switch-context new name creates a context; other context commands refuse a name no context has"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+- An omitted optional argument is omitted from the call; the `defun`'s default
+  form supplies it.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "omitted optionals omitted from the call"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+Because an `@id` never falls through to the name branch, a picked line can
+never create a context.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-06/EX-9"]
+how = "@id never reaches the name branch; no context created"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+The round trip of an unnamed context is therefore
+safe: its line is `@m2p8rst<TAB>2<TAB>`, and if that context has been
+collected by the time the line comes back, the reply is `refused`.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "unnamed-context round trip refused"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-91"
+kind = "implicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+if that context has been
+collected by the time the line comes back, the reply is `refused`.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "collected context -> refused, none created"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Resolving" }
+quote = '''
+Known limits, accepted in DEC-112: a context whose name is all digits or
+starts with `@` is reachable only by id or position.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "accepted limit (DEC-112), no exit: checked at audit"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Lookups" }
+quote = '''
+`window-by-id (wm id)` sits beside `window-of` in `src/wm/wm.lisp`: a search
+over `wm-windows` (DEC-086), finding only windows that satisfy `attachable-p`
+(adopted and open).'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "window-by-id over wm-windows, attachable-p only"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-arguments", heading = "Lookups" }
+quote = '''
+`context-by-id (wm id)` sits beside `find-context`. Ids are compared with
+`equal` (DEC-090).'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "context-by-id beside find-context, equal"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`refusal` is a condition, a subclass of `simple-warning`, in the model.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "refusal subclass of simple-warning"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`(refuse control &rest arguments)` signals it as `warn` would and returns NIL.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "refuse signals as warn would, returns NIL"
+needs = ["C-95"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+At a key or the REPL nothing changes: a refusal is a warning.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "unhandled refusal prints as a warning"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `commands.lisp` `unresolved-context` | names no context |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "unresolved-context refuses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `context.lisp` `name-context` (two) | name taken; name not a non-empty string |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "name-context two sites refuse"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `context.lisp` attach | not an adopted, open window |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "attach refuses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `context.lisp` move | not in the source context |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "move refuses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `context.lisp` remove | the last context cannot be removed |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "remove refuses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+| `exit-session` | protocol too old |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "exit-session refuses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+Sites that stay `warn`: the two orphaning notes, and anything not a command's
+answer.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "orphaning notes stay warn"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`perform-call` (L1, pure apart from the function it calls) runs on the WM
+thread:'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "perform-call (pure apart from function)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+collect every warning signalled, muffling it        (the client gets the text)'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "collect warnings, muffled"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+resolve each parsed argument'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "resolve each parsed argument"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+unless a refusal was collected: apply the entry's function'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "apply only if no refusal"
+needs = ["C-96"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+outcome = (:refused texts)                 any refusal
+          | (:done value warnings)           otherwise'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "outcome shapes"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+An error is not caught here: `call-in-wm` already carries it to the socket
+thread, where it becomes `failed`.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-06/EX-4"]
+how = "errors not caught in perform-call; carried by call-in-wm"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-111"
+kind = "implicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`call-in-wm` already carries it to the socket
+thread, where it becomes `failed`.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "existing call-in-wm tests pass unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`no-answer` and `not-running` are mapped
+there too.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "no-answer, not-running mapped"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "A call that leaves without returning (RV-047 F-2)" }
+quote = '''
+`call-in-wm` changes: the posted closure settles its outcome in the cleanup of
+an `unwind-protect`.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "settle in unwind-protect cleanup"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "A call that leaves without returning (RV-047 F-2)" }
+quote = '''
+If the function neither returned nor signalled, the
+outcome is a new error, `call-unwound`, signalled in the caller like any
+other.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "call-unwound when neither returned nor signalled"
+needs = ["C-113"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "A call that leaves without returning (RV-047 F-2)" }
+quote = '''
+The socket maps it to `failed`.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "call-unwound maps to failed"
+needs = ["C-114"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "A call that leaves without returning (RV-047 F-2)" }
+quote = '''
+This is a fix to `call-in-wm` for every
+caller, not a socket feature.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "fix is in call-in-wm for all callers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+`outcome-reply` (L1) turns an outcome into reply data. For a command the value
+is always null.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "outcome-reply, command value null"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+Several refusals join into one message, one per line.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "refusals joined one per line"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+Tests required by the pre-pass: a detach that orphans a window replies `ok`
+with one warning and the window is detached;'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "detach that orphans: ok with warning"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-outcomes", heading = "Target behaviour" }
+quote = '''
+each of orrery's own refusing
+commands replies `refused` with state unchanged (the author contract in § The
+wire; the server does not enforce it).'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "own refusing commands leave state unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+A query's body returns a list of plists. Its two clauses say how an item is
+encoded, so no encoder guesses whether NIL means false, null or empty:'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-1"]
+how = "query items encoded by field clauses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+| `:id` | string | `@` then the id |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":id"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+| `:string` | string, or null for NIL | the text, or empty |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":string"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+| `:integer` | number | digits |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":integer"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+| `:boolean` | true / false | not used in lines |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":boolean"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+| `:ids`, `:strings`, `:objects` | array | not used in lines |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = ":ids :strings :objects"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+A key is the field's name in snake_case (`app-id` → `app_id`).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "snake_case keys"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-queries", heading = "Queries" }
+quote = '''
+A line is the
+`:line` fields joined by tabs; a tab, newline or other control character
+inside a value becomes a space, so one item is always one physical line.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-2"]
+how = "line joined by tabs; control chars to space"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+| `contexts`, in sequence order | `id`, `position`, `name`, `current`, `windows` (ids) | `@id`, position, name |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "contexts query"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+| `windows`, adopted and open | `id`, `app_id`, `title`, `focused`, `contexts` (ids; empty for an orphan) | `@id`, app id, title |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "windows query"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+| `commands`, the table by name | `name`, `kind`, `parameters` (objects: `name`, `type`, `optional`), `doc` | name, kind, first line of doc |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "commands query"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+`contexts` and `windows` live in `src/commands/queries.lisp`; each is a thin
+gather over existing readers (`context-sequence`, `window-contexts`,
+`focused-window`).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "thin gather in queries.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-133"
+kind = "implicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+gather over existing readers (`context-sequence`, `window-contexts`,
+`focused-window`).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "reads existing readers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+`focused` is true for the window the primary seat focuses.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focused is primary seat focus"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+`commands` lives in the session, beside the table it reads; its line starts
+with the name, since an entry has no id.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "commands lives in the session, line starts with name"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-queries", heading = "The three queries" }
+quote = '''
+Queries run through the same path as commands, on the WM thread (ADR-002: no
+direct reads), and take parameters the same way; none of the three has any.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-06/EX-9"]
+how = "queries go through perform-call on the WM thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+(start-control-socket &key path (table #'current-command-table)) → server, or NIL after a report
+;; TABLE is a function of no arguments that returns the table for one request
+(stop-control-socket server)'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = "provider-function table; start/stop exported"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+`main` calls `start-control-socket` after `start`, inside
+`call-reporting-failure`, and `stop-control-socket` after the WM thread ends.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "main wiring"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+`start` does not open a socket. The server is a value that its starter holds;'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "start opens no socket"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The server is a value that its starter holds;
+there is no global server.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "server is a value held by its starter; no global"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+Start, in order; any failure is reported and the session runs without a socket:'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
+how = "failures reported; session runs without socket"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+1 path     $ORRERY_SOCKET, else $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "path from ORRERY_SOCKET or XDG_RUNTIME_DIR/WAYLAND_DISPLAY"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+(default-socket-path is a pure function of the three values)'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "default-socket-path pure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+longer than 107 bytes, or a character outside the path grammar (§ The client) → fail'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "107 bytes and grammar"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+2 parent   owned by the user, mode 0700 → else fail'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "parent owned by user, 0700"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+3 bind     PATH exists, whatever it is → bind fails; report it, naming the file and
+           the command that removes it; nothing is touched'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "bind never touches an existing path; report names file"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+else: record the new file's device and inode'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "record device and inode"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+4 chmod 0600, listen'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-9"]
+how = "chmod 0600 and listen"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+5 start the accept thread'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "start accept thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+orrery never removes a file it finds at the path (RV-047 F-1; the user chose
+this over reclaiming).'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "existing file never removed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The kernel refuses it when the
+path exists, so it is also the exclusive claim between two orrerys that start
+at once; there is no lock file.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "bind is the exclusive claim"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+orrery removes its socket at a clean stop, but
+a crash leaves the file, and the next start then runs without a socket until
+the file is removed by hand.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+how = "clean stop removes file; report gives the removal command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The report gives the exact command.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "report names the command"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The launcher
+`scripts/session` does not remove it either: run a second time in a live
+session, it would delete the running orrery's socket.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "negative (scripts/session unchanged); no exit, checked at audit"
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+Each step that acquires something registers its release, and a failure at any
+later step runs the releases in reverse before the report (RV-047 F-5):'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "releases registered and run in reverse"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+| the listener and its file (step 3) | unlink PATH if it is still ours, then close the listener |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "rollback unlinks if ours, then closes listener"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+| the thread (step 5) | stop, below |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "thread release on failure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+So a start that fails after `bind` leaves no file, and a second start in the
+same process can succeed.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "failed start after bind leaves no file; restart succeeds"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+Stop, in order:'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stop sequence"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+1 mark the server stopping        admission ends: no connection is accepted after this;
+                                  a request already handed to call-in-wm is not cancelled'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "mark stopping, admission ends, pending not cancelled"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+2 wake the accept thread'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "wake accept thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+3 join it, at most 2 s'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "join at most 2 s"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+4 not settled:  close the connection being served'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "close served connection if unsettled"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+5 unlink PATH if it is still ours'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "unlink if still ours"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+6 close the listener                → T if settled; NIL and a report if not'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "close listener, T or NIL with report"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+"Still ours" means the path's device and inode equal those recorded at `bind`.'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "still ours = device and inode as recorded"
+needs = ["C-147"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+If something has replaced the file since, it is left alone.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "replacement left alone"
+needs = ["C-166"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The listener stays
+open until after the check and the unlink, in stop and in a failed start's
+rollback alike (RV-047 F-1).'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "listener open through check and unlink"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+This check and the
+unlink are two steps, so a program that deletes orrery's live socket and binds
+the path between them would lose its file. That is the one accepted residual:
+never unlinking at stop would leave a file after every clean exit, and the
+other party has to remove a live endpoint first.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "accepted residual; EX-6 excludes it explicitly, checked at audit"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The thread can outlast the join only inside `call-in-wm`, in one of two
+states (RV-047 F-5):'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "thread can outlast join only inside call-in-wm"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+- **Pending**: posted, not yet started. Stop does not withdraw it. It starts
+  within `call-in-wm`'s 5 s and runs, or is abandoned by that timeout.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "pending: not withdrawn; runs within the start timeout or is abandoned"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+So a
+  command may run after stop has returned NIL; stop's report says a request
+  was still in flight.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-7"]
+how = "command may run after stop returned NIL; report says so"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+- **Started**: it runs to its end; with `call-unwound` (§ Refusals, warnings
+  and outcomes) that end always comes once the WM thread moves on or ends.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "started call runs to its end (call-unwound)"
+needs = ["C-114"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+In both, the client's connection is closed, so it gets no reply and the client
+program reports that the request may still run.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-1"]
+how = "client connection closed, no reply; client says request may still run"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The endpoint is gone at once,
+so no client can connect to a server that is stopping.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "path gone when stop returns; connect during join reset on close (variance)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+`main` stops the server
+only after the WM thread has ended, when `call-in-wm` returns `not-running`
+promptly; the unsettled case belongs to a manual stop with the WM alive.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "main stops server after WM thread ends"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+One thread; one connection at a time:'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "one thread, one connection at a time"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+loop  accept                     NIL (interrupted) → again; stopping → leave'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "accept loop"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+read one line              1 s deadline; over 64 kB → too-long'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "read with 1 s deadline"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+answer                     parse, validate (L1) → call-in-wm → outcome → reply'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "answer parse validate call"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+write the reply            1 s deadline'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "write with 1 s deadline"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+      close'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "close"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+`answer` is the one place conditions become error names.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "answer maps conditions to names"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+Any other fault while
+serving is caught, answered `internal` if the connection still takes it, and
+the loop goes on.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "faults caught, internal, loop continues"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+A client that stops reading, or never writes, costs the
+others at most its deadline.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-7"]
+how = "deadlines bound a slow client; next client served"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+Three bounds, named separately: `*read-deadline*` (1 s), `*write-deadline*`
+(1 s), and `call-in-wm`'s timeout (5 s for the WM thread to *start* the call).'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-10"]
+how = "read and write deadlines"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-server", heading = "Serving" }
+quote = '''
+A call that has started is waited for without limit, as `call-in-wm` does for
+every caller; a command that hangs the WM thread has hung the session already.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "-"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-server", heading = "Assumptions to settle in the first server phase" }
+quote = '''
+- ASM-003: a thread blocked in `socket-accept` wakes on `shutdown(2)` or a
+  connect-to-self. The test stops the server idle, and with a silent client
+  connected.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "ASM-003 tested: stop idle and with silent client"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-server", heading = "Assumptions to settle in the first server phase" }
+quote = '''
+- Which call gives the deadline on a stream read and write, and the owner and
+  mode of a directory: `sb-posix` where it has them, an alien call
+  where it does not. None is in use in the repo today.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "deadline and directory owner/mode calls (recorded by VA-1)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lock state" }
+quote = '''
+RSK-007: a request that arrives while the session is locked runs. No code
+here; the risk records it.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "no code here; RSK-007 records it, checked at audit"
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+`bin/orrery` is a shell script over `jq` (build the request, print the reply)
+and `socat` (the socket).'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "shell script over jq and socat"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+It knows no command, query, type or line format, and
+stays under 50 lines; a feature that needs more replaces it.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "knows no command; under 50 lines"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+orrery NAME [ARG…]         query: one line per item      command: prints nothing'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "NAME ARG prints lines; command prints nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+orrery --json NAME [ARG…]  the value of "ok", as JSON'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "--json"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+orrery NAME [ARG…] -       the final "-" is replaced by one line read from stdin'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "final - from stdin"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+| 0 | `ok` | each warning, one per line |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "exit 0, warnings on stderr"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+| 1 | `err` | `NAME: message` |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "exit 1 NAME: message"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+| 1 | `-` given and stdin is at end of input (picker cancelled) | nothing; no request is sent |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "exit 1 at end of input, nothing sent"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+| 2 | no socket, or no reply within the wait | what failed; for a missing reply, that the request may still run |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "exit 2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+Without `--json` the client sends `"lines":true` and prints each string of
+`ok`.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "lines:true and print each string"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-cli", heading = "The client" }
+quote = '''
+Arguments go as JSON strings, exactly as typed; the server's parameter
+types do all interpretation.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "arguments as JSON strings"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+The client therefore sets the wait
+explicitly, with `wait` from `$ORRERY_TIMEOUT`, default 10 s, and applies it
+to both phases.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "wait from ORRERY_TIMEOUT, default 10 s, both phases"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+`wait` has a small grammar: one to four digits, optionally a
+point and one to three digits (`10`, `2.5`), with a value greater than zero
+and at most 3600.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "grammar tested by rejected values"
+needs = ["C-202"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+The client checks the text itself and exits 2 before
+connecting on anything else.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "invalid wait exits 2 before connecting"
+needs = ["C-203"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+`timeout` and `socat` read 0, `inf` and an
+overflowing literal such as `1e309` as "no limit"; the grammar admits none of
+them. There is no unbounded mode.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "0, inf, 1e309 rejected; no unbounded mode"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket"'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "timeout WAIT socat -t WAIT"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+`timeout` (coreutils) bounds the
+whole exchange, connect included.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "timeout bounds connect: full queue exits 2 within wait"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+In that case the client exits 2 and says the request may still
+run, since a call handed to the WM thread is not cancelled.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "exit 2 and request may still run"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+a socket path may
+contain only letters, digits, and `/ . _ - + @`.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "path grammar"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+The server refuses to start
+on any other path (step 1 of start), and the client refuses to connect to one.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "server and client refuse"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Transport (RV-047 F-3)" }
+quote = '''
+If either
+holds a character outside the grammar, the server reports that and runs
+without a socket, like any other start failure.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-5"]
+how = "bad default path: report, run without socket"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+The flake gains
+a package, `orrery-cli`, built with `writeShellApplication` from `bin/orrery`
+with `runtimeInputs = [ jq socat coreutils ]`. That is the entry point clients invoke.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "orrery-cli via writeShellApplication, runtimeInputs jq socat coreutils"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+`writeShellApplication` also runs `shellcheck` at build, so the script is
+linted where it is packaged; `just lint` builds it.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "just lint builds orrery-cli (shellcheck)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+Tests in the dev shell run
+`bin/orrery` directly, and one check runs the packaged program with PATH
+emptied of `jq` and `socat`.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "packaged program with PATH lacking jq and socat"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+REQ-020's acceptance, as shipped:
+
+```
+orrery contexts | noctalia dmenu | orrery switch-context -
+orrery windows  | noctalia dmenu | orrery attach-window -'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "contexts pipeline in the live session"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+`socat` and `jq` also join the flake's dev shell, for the tests.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "socat and jq in dev shell"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+Outside the repo: `~/.config/river/init` exports `ORRERY_SOCKET` to the
+systemd user environment, and `orrery-cli` is installed into the user's
+profile.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-1"]
+how = "README documents river init export; hand wiring"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
+quote = '''
+Both are noted in the README and done by hand for the live check.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "noted in README"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/model/control.lisp` (new) | `refusal`, `refuse`; table, entry, parameter, type; `*serving-table*`; parsers; `parse-request`, `validate-request`, `perform-call`, `outcome-reply`, item and line encoding; `request-error` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+how = "model layer contents"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/session/command-table.lisp` (new) | `*command-table*`, the definition lock, `defcommand`, `defquery`, `define-parameter-type`, the `string` type, the `commands` query |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "command-table.lisp contents"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/session/control.lisp` (new) | `default-socket-path`, `start-control-socket`, `stop-control-socket`, the accept loop, `answer` |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "control.lisp contents"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/session/main.lisp` | start and stop the socket |'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "main starts and stops socket"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | `call-in-wm` settles on unwind; `call-unwound` |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "session.lisp call-in-wm, call-unwound"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | commands become `defcommand`; `context` and `window` types; `unresolved-context` refuses; `exit-session` refuses |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "commands.lisp converted, types, exit-session"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/commands/queries.lisp` (new) | `contexts`, `windows` |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "queries.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/wm/context.lisp` | refusing sites call `refuse`; `context-by-id` |'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-7"]
+how = "context.lisp refuse, context-by-id"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | `window-by-id`; `exit-session-supported-p` |'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-7"]
+how = "wm.lisp window-by-id, exit-session-supported-p"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | exports at each layer; the facade exports `defcommand`, `defquery`, `refuse`, `start-control-socket`, `stop-control-socket` |'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-5", "PHASE-06/EX-5"]
+how = "exports at each layer, facade"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `orrery.asd`, `flake.nix` | `com.inuoe.jzon`; `socat`, `jq` in the dev shell; the `orrery-cli` package |'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-07/EX-3"]
+how = "jzon; socat jq in dev shell; orrery-cli"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `bin/orrery` (new) | the client |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "bin/orrery"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `justfile` | lint builds `orrery-cli` (which runs `shellcheck`) |'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "justfile lint"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `scripts/perturb-defaults.lisp` | rows for the deadlines and the line limit |'''
+satisfied_by = ["PHASE-06/EX-10"]
+how = "perturb rows"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `t/control.lisp` (new) | pure tests |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "t/control.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `t/control-headless.lisp` (new), `t/fixtures/` | socket round trips; `with-control-socket` |'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "control-headless and with-control-socket fixture"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `t/layers.lisp` | the facade's export list |'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-5"]
+how = "t/layers.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+| `README.md` | the socket, the client, the river init line |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "README"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+No change: `src/wm/bindings.lisp`, the keymaps, `scripts/layers.lisp` (no new
+layer).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "bindings and keymaps unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+Design improvement taken on the way: `refuse` gives the six refusing sites one
+name for what they do.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "refuse replaces warn at the refusing sites"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+Not taken, and left to its item: IMP-017 (commands
+callable from any thread) could wrap `defcommand`'s function in `call-in-wm`
+in one place now that there is one place; that changes what a command is for
+REPL callers and is out of scope.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "boundary (IMP-017 out of scope), no exit: checked at audit"
+
+[[commitment]]
+id = "C-240"
+kind = "implicit"
+source = { section = "sec-code-impact", heading = "Code impact" }
+quote = '''
+that changes what a command is for
+REPL callers'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "defcommand's defun is a plain defun for REPL callers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Verification" }
+quote = '''
+Decisions are tested as pure functions; the socket gets a few round trips
+(STD-002, and the user's standing preference for a thin end-to-end layer).'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-06/EX-9"]
+how = "pure tests for decisions, few round trips"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `parse-request`: a good request; each malformed shape (not JSON, not an
+  object, no `cmd`, unknown key, wrong types, trailing content) → `malformed`.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "parse-request tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `validate-request`: unknown name; too few and too many arguments; each
+  type's accepted and rejected forms; a designator reads only the first tab
+  field and `string` reads all of it; omitted optionals.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "validate-request tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- Table: a clash between two symbols, and between a command and a query, is an
+  error, and leaves the previous function and entry; redefinition replaces.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-03/EX-3"]
+how = "clash tests; rejected definition leaves previous"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- Writers (F-4): two definitions made to overlap (the second started while
+  the first is held between its check and its publish) both appear in the
+  table afterwards; two that clash leave exactly one, and the loser's symbol
+  unchanged.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "writer overlap test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- Generations (F-4): with a fixture table, `commands` lists exactly the names
+  dispatch accepts; after a live redefinition the next request lists, checks
+  and calls the new definition.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "generation tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `call-in-wm` (F-2): a function that leaves through an outer restart gives
+  its caller `call-unwound`, and a later call is served.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "call-in-wm unwind test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `exit-session` (F-8), with `*exit-session-since*` bound by the test above
+  and at the manager's version: unsupported → refused, and no exit is
+  requested on the WM; supported → the exit is requested.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "exit-session test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `perform-call`: done; done with a warning; refused (function not called when
+  resolution refuses); an error passes through.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "perform-call tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `outcome-reply` and encoding: each field type, NIL as null, snake_case keys;
+  a line with a tab and a newline in a title is one line; `:id` gets `@`.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "outcome-reply and encoding tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `defcommand` / `defquery` expansion: the function is callable as before; the
+  entry has the declared parameters; an undefined type fails at compile time.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
+how = "expansion and compile-time failure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+A file that defines a command and calls it directly compiles from a cold
+  fasl cache with zero warnings.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "cold compile"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Pure (`t/control.lisp`), over a table built in the test" }
+quote = '''
+- `default-socket-path` for each combination of the three values.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "default-socket-path tests"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- `contexts` lists the contexts; `switch-context` by `@id` switches; the
+  current flag follows.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "contexts and switch-context round trip"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- Round trip (pre-pass): take an unnamed context's line, let the context be
+  collected, send the line: `refused`, and no context was created.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "unnamed context round trip"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- A detach that orphans a window: `ok` with a warning.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "detach orphan"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- A malformed line gets `malformed`, and the next request is served.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "malformed then next served"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- The socket's mode is 0600.'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "mode 0600"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- An existing path is never touched (F-1). Each of these makes the start fail
+  with a report naming the file, and leaves the file as it was: a regular
+  file; a socket nobody listens on; a socket bound but not yet listening; a
+  live listener, which still accepts afterwards.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "existing path cases"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+Two starts at once on a free
+  path: exactly one succeeds.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "two starts, one succeeds"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- A start forced to fail after `bind` leaves no file, and a start in the same
+  process then succeeds (F-5).'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "failed start rollback"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- Stop unlinks the path; when the file was replaced after `bind` (a different
+  inode), stop leaves the replacement, and it still accepts.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "stop unlinks; replaced file left"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+Replaced while
+  the server's listener is still open (path removed, a new listener bound
+  there before stop): stop leaves it, and it still accepts; so does a
+  failed start's rollback after the same replacement (F-1).'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "replaced while listener open"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+The test records
+  that the replacement's inode differs from the one recorded at `bind`.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "inode differs"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- Stop while idle and with a silent client: the thread ends, the file is gone
+  (ASM-003).'''
+satisfied_by = ["PHASE-06/EX-9"]
+how = "stop idle / silent client"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+Stop during a call the WM thread has started: the file is gone at
+  once, stop reports the thread unsettled, and the thread ends when the call
+  does.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-7"]
+how = "stop during started call"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+Stop during a call posted but not started (the WM thread held): stop
+  reports unsettled; when the WM thread is released within the start timeout
+  the command runs; held past it, the command never runs (F-5).'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "stop during pending call"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- Write deadline, under real back-pressure (F-5): a reply larger than the
+  socket's send buffer, to a client that never reads, is abandoned at the
+  deadline and the next client is served.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "write deadline under back-pressure"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+The test first shows the reply does
+  not fit the buffer.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "buffer shown too small"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- A request that leaves through `skip-event` replies `failed`, and a second
+  client is served while the WM is still alive (F-2).'''
+satisfied_by = ["PHASE-06/EX-8"]
+how = "skip-event headless"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- `bin/orrery`: lines, `--json`, `-` from stdin, exit 1 on `err`, exit 2 with
+  no socket;'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "bin/orrery behaviours"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+a reply delayed past `socat`'s default 0.5 s is still printed;'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "delayed reply printed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+no
+  reply within `ORRERY_TIMEOUT` exits 2 (F-3);'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "no reply exits 2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+with the listen queue full,
+  the client still exits 2 within its wait;'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "listen queue full"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+`ORRERY_TIMEOUT` of `0`, `-1`, `inf`,
+  `1e309`, `3601` or `abc` exits 2 without connecting;'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "invalid ORRERY_TIMEOUT values"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+a path outside the grammar is
+  refused by server and client.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-2"]
+how = "path outside grammar refused by both"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Headless (`t/control-headless.lisp`), each on its own path (STD-001)" }
+quote = '''
+- The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
+  (F-6).'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "packaged program without jq/socat"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Gates" }
+quote = '''
+`just test`, `just lint` (zero warnings, POL-001; builds `orrery-cli`), `just
+integration`, the perturbation run (POL-002) with its new rows.'''
+satisfied_by = ["PHASE-06/EX-10", "PHASE-07/EX-4"]
+how = "just test, lint, integration, perturbation"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-verification", heading = "By hand (VH)" }
+quote = '''
+In the live session: `orrery contexts | noctalia dmenu | orrery
+switch-context -`, a cancelled picker, and the time of one `orrery contexts`
+call (DEC-119's latency figures are unmeasured for `socat`).'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "live pipeline, cancelled picker, latency"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+Named here, written at reconcile through revisions:'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: governance changes written through revisions"
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| REQ-020 | acceptance criteria name the queries and the pipeline with `-`; status off `pending` |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: REQ-020 revision"
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| REQ-027 AC3 | "mailbox and gate are the only shared state": the socket thread also reads the command table. Each table value is immutable, the global is replaced by one `setf`, and a request reads it once; state the exception or the wording |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: REQ-027 AC3 revision"
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| REQ-028, SPEC-001 | `call-in-wm` gains a fourth outcome, `call-unwound`; SPEC-001's note on the gap closes |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: REQ-028 and SPEC-001 revision"
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| PRD-002 | add request, reply, query, command table, designator, refusal; note that `cmd` is the wire key for both kinds |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: PRD-002 revision"
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| PRD-001 | OQ-6 closes; § External control names the mechanism |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: PRD-001 revision"
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| SPEC-001 | a control-interface section |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: SPEC-001 control-interface section"
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| DEC-090 | the id format is now an external promise |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: DEC-090 note"
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| DEC-103 | the pull form of attach exists; refusals are typed |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: DEC-103 note"
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| IMP-056 | body still says opt-in and 0700; relative values remain |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: IMP-056 body"
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Governance changes for reconcile" }
+quote = '''
+| IMP-060 | done by this slice |'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: IMP-060 closed"
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Decisions and open questions" }
+quote = '''
+`inq-lock`: record on RSK-007 only.'''
+satisfied_by = []
+how = ""
+verdict = "deferred"
+note = "deferred to /reconcile: record on RSK-007"
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-governance", heading = "Decisions and open questions" }
+quote = '''
+Open, to settle in implementation: ASM-003 and the SBCL calls for
+deadlines and directory mode (§ The socket server); jzon's exact mapping for
+null and empty arrays (verify at first use; the field types isolate it in one
+function); measured client latency.'''
+satisfied_by = ["PHASE-06/EX-9", "PHASE-08/EX-2", "PHASE-01/EX-8"]
+how = "ASM-003, latency; NIL as null in encoding"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-1" }
+quote = '''
+Route probe. Disposition and design unchanged (revision 43, section The socket server; DEC-121 as amended by the user). Adversary: must hold against another process of the same user that does not take part in any orrery protocol and holds or takes the socket path: a regular file, a socket nobody listens on, a socket bound but not yet listening, a live listener present before start, and a replacement bound at the path while this server's listener is still open, before stop and before a failed start's rollback. Need not hold against a program that deletes orrery's own live socket and binds the path in the gap between the stop-time ownership check and the unlink (the accepted residual). Criterion must assert: start fails with a report naming the file and leaves every pre-existing file as it was, a pre-existing live listener still accepts; of two concurrent starts on a free path exactly one succeeds; stop and failed-start rollback leave a replacement that still accepts and whose device and inode differ from those recorded at bind; an unreplaced path is unlinked at stop. Host phase needs: the phase that builds start, stop and rollback for the socket server, with headless tests over real Unix sockets on per-test paths (STD-001).'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "F-1 probe criterion cites RV-047 F-1"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-2" }
+quote = '''
+Route control. Disposition and design unchanged (section Refusals, warnings and outcomes, A call that leaves without returning). Incorrect candidate the check must reject: the current call-in-wm body, which signals the caller only after a normal return or a caught serious condition; a function that leaves through an outer restart such as river's skip-event leaves the caller blocked past the start timeout while the WM thread carries on. Criterion must assert: with that escape the caller receives call-unwound promptly, the socket replies failed, and a second client is then served while the WM thread is still alive; the pure test must fail against the current body. Host phase needs: the phase that changes call-in-wm, before or with the first socket serving phase, plus a headless case once the server exists.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-06/EX-8"]
+how = "F-2 control criteria cite RV-047 F-2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-3" }
+quote = '''
+Route control. Disposition and design unchanged (section The client, Transport). Incorrect candidates the check must reject: a client that relies on socat -t alone, which does not bound connect, so a full listen queue blocks it past its wait; a client that passes ORRERY_TIMEOUT through to timeout and socat, so 0, inf and 1e309 mean no limit. Criterion must assert: a reply delayed past socat's default 0.5 s is still printed; no reply within the wait exits 2; with the listen queue full the client exits 2 within its wait; ORRERY_TIMEOUT values 0, -1, inf, 1e309, 3601 and abc exit 2 before either tool starts. Host phase needs: the phase that ships bin/orrery, tested against a real temporary socket whose listen queue the test can fill.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "F-3 control criterion cites RV-047 F-3"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-4" }
+quote = '''
+Route control. Disposition and design unchanged (section The command table, Generations). Incorrect candidates the check must reject: a server given a captured table value, so a command defined later from the REPL is listed by the commands query from the new global table while dispatch answers unknown-command; and definitions that check, define and publish without the session definition lock, so one of two overlapping definitions is lost. Criterion must assert: after a redefinition the commands query lists exactly what dispatch accepts; an injected table exposes exactly what dispatch accepts; two overlapping definitions both land; of two clashing definitions one lands and the loser's symbol is unchanged; a rejected definition leaves the previous callable and registration intact. Separable second arm, which the raiser may raise as a sibling (route demonstrate): a cold compile of a file that defines a command and calls it directly gives zero warnings (POL-001); the design already lists it as a gate. Host phase needs: the phase that introduces defcommand and the table provider, before the server reads the table.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+how = "F-4 control criteria cite RV-047 F-4"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-5" }
+quote = '''
+Route control. Disposition and design unchanged (section The socket server, Lifecycle, Stop and Serving). Incorrect candidates the check must reject: a start that does not release what it acquired after bind, so the file survives and a second start in the same process fails; a reply write with no deadline, so a client that never reads holds the one server thread and the next client is not served; a stop that claims a pending call is withdrawn when it may still run. Criterion must assert: a start forced to fail after bind leaves no file and a following start succeeds; under real back-pressure, shown first by a reply larger than the send buffer, the write is abandoned at its deadline and the next client is served; stop during a started call and during a pending call reports unsettled, and the pending command runs if released within the start timeout and never runs if held past it. Host phase needs: the socket server start, stop and serving phase, with a stub or held WM thread in headless tests.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "F-5 control criterion cites RV-047 F-5"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { review = "RV-047", finding = "F-6" }
+quote = '''
+Route control. Disposition and design unchanged (section The client, Installed form; DEC-119). Incorrect candidate the check must reject: the bare bin/orrery script put on PATH with no wrapper, which fails before making a request when the incoming PATH has neither jq nor socat. Criterion must assert: the packaged orrery-cli program, run with a PATH that has neither jq nor socat, completes a request against a real socket; the package build runs shellcheck. Host phase needs: the phase that adds the orrery-cli flake package, after bin/orrery exists.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "F-6 control criterion cites RV-047 F-6"
+verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-6", "PHASE-06/EX-7", "PHASE-06/EX-8", "PHASE-06/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VA-3"
+proves = ["PHASE-06/EX-10"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1"]
+
+[[proof]]
+criterion = "PHASE-08/VH-1"
+proves = ["PHASE-08/EX-2"]
+
+[[variance]]
+commitment = "C-93"
+class = "realisation"
+change = "window-by-id: the design anchors it \"beside window-of\", but window-of lives in src/river/river.lisp; window-by-id stays in src/wm/wm.lisp"
+basis = "plan.md § Notes, premise check 2026-12-06"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-130"
+class = "realisation"
+change = "the windows example calls attachable-windows, which does not exist; PHASE-05 filters wm-windows by attachable-p or adds the helper"
+basis = "plan.md § Notes, premise check 2026-12-06"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-238"
+class = "realisation"
+change = "\"six refusing sites\": the table has seven rows (six existing warn sites plus exit-session's new check)"
+basis = "plan.md § Notes, premise check 2026-12-06"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-175"
+class = "realisation"
+change = "\"the endpoint is gone at once\": the path is gone when stop returns (after at most the 2 s join); a client connecting during the join is never accepted and is reset when the listener closes"
+basis = "planner adjudication of extraction flag 1; PHASE-06/EX-3"
+phase = "PHASE-06"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-15"
+class = "realisation"
+change = "lines on a command is ignored: the reply is ok null, as without it"
+basis = "planner adjudication of extraction flag 2; PHASE-06/EX-4"
+phase = "PHASE-06"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-93"
+class = "realisation"
+change = "window-by-id lands in PHASE-04, not the design's step 3, because the PHASE-04 types use it"
+basis = "plan.md § Sequencing"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-94"
+class = "realisation"
+change = "context-by-id lands in PHASE-04, not the design's step 3, because the PHASE-04 types use it"
+basis = "plan.md § Sequencing"
+phase = "PHASE-04"
+retires = false
+successor = ""
