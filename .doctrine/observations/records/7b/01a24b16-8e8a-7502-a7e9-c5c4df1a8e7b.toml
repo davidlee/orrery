@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24b16-8e8a-7502-a7e9-c5c4df1a8e7b"
+recorded_at = "2026-12-06T11:21:39.210038034Z"
+kind = "friction"
+summary = "record-delta from a jj workspace writes the default workspace's state tree"
+detail = "SL-013 C1: doctrine slice record-delta 13 PHASE-01 --commit 9948d249 run in .worktrees/sl-013 resolved the source-delta registry to /home/david/dev/orrery/.doctrine/state/slice/013/boundaries.toml (the default workspace, gitignored state), not the workspace's own state tree. verify-vt in the workspace reads it (PHASE-01 VT PASS only after it). The charter forbids touching the default workspace; this was the instructed verb's own resolution. Also: verify-vt reports UNATTRIBUTABLE until record-delta runs, so 'verify-vt at phase end' must follow record-delta."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
