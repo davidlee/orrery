@@ -1,0 +1,5 @@
+- river-layer-shell-v1: "If the window manager does not bind this interface, the compositor should not allow clients to map layer surfaces … closing layer surfaces immediately."
+- Seen 2026-12-06 (IMP-062 live check): `~/.config/river/init` started noctalia before orrery's tools built; noctalia logged "creating" its bar and wallpaper, river closed them, noctalia did not recreate them. Windows filled the screen, no exclusive zone.
+- Fixed in the init: noctalia waits for orrery's "orrery: managing" line in `$XDG_STATE_HOME/orrery/session.log` (printed after `start` binds globals, `src/session/main.lisp`).
+- Unchecked: whether river also closes layer surfaces when the WM disconnects (orrery restart loop). If the bar vanishes after `(orrery:stop)`, restart noctalia in the loop.
+- How to apply: "no bar / wallpaper after login" → check start order before suspecting orrery's layer-shell code.

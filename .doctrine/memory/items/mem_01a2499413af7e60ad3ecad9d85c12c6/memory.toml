@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2499413af7e60ad3ecad9d85c12c6"
+memory_key = "mem.fact.orrery.layer-shell-startup-race"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river closes layer surfaces mapped before the WM binds river_layer_shell_v1"
+summary = "A bar/wallpaper started before orrery binds layer shell is closed by river and noctalia never recreates it; start layer clients after 'orrery: managing'"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = ["src/session"]
+globs = []
+commands = []
+tags = ["river", "layer-shell", "session"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a050fc6a42c5463113044430f6ae47f9af7cc263"
+ref_name = ""
+checkout_state_id = "5d0bb85ef3c4ec96c61b2438788eb384275b51270dc292964f9d0f74c4df946e"
+base_commit = "40ea4ab76a2453c2648d3cb1ebd14a32102d424b"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+
