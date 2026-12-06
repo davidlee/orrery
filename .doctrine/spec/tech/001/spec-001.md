@@ -211,7 +211,7 @@ thread is still active (RSK-009).
 | Thread guards, plan publication and the plan before proxy destruction | `t/cell.lisp` |
 | Call abandonment, calls pending at shutdown and `refresh` racing `stop` | `t/shutdown.lisp` |
 | Size proposals at clients and recovery when the harness chooses `skip-event` | `t/arrangement.lisp` |
-| Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes.lisp` |
+| Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes-headless.lisp` |
 | Chrome request order, cleanup and faults against a real headless river | `t/chrome-headless.lisp` |
 | Package and source dependencies, and the facade | `t/layers.lisp`, `just lint` |
 

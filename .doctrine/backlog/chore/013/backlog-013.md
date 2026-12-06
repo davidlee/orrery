@@ -12,3 +12,12 @@ t/modes-headless.lisp, matching t/chrome-headless.lisp, and update orrery.asd
 Wait until SL-006 is closed: its plan.toml cites t/modes.lisp as a test file 9
 times and plan criteria are immutable, so renaming earlier breaks VT
 test-file references. Source: RV-028 F-12.
+
+## Done
+
+SL-006 is done, so nothing live cites the old name. `t/modes.lisp` is now
+`t/modes-headless.lisp`, matching `t/chrome-headless.lisp`; `orrery.asd`'s
+`orrery/integration` names it `modes-headless`, and the tech spec's verification
+table (spec-001) follows. SL-007's design and review records still cite the old
+name: they are frozen evidence for a closed slice, and its plan criteria are
+immutable.
