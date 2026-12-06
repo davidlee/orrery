@@ -10,13 +10,24 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commitments pass, round 2: F-1..F-9 verified against plan.toml, design revision 51 and the ledger (retired C-161..C-164 are the only quote misses, as intended). Revision pass over PHASE-09 and PHASE-06 raised F-10 (stale PHASE-06 objective) and F-11 (control.lisp and control-headless.lisp registrations sit on PHASE-06, after PHASE-09 uses them)."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Round 3: F-10 (PHASE-06 objective now calls answer from PHASE-09) and F-11 (registrations on PHASE-09/EX-5, proved by VT-3) verified against plan.toml; the :table default moved to PHASE-06/EX-5 agrees with design § Lifecycle. All eleven findings verified."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-011"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = 'Variance on C-175 ("gone at once") changes intent; C-266 also affected and carries no variance'
 detail = '''
@@ -42,9 +53,13 @@ response = """
 Design amended by the user's choice: stop unlinks at step 2, straight after admission ends, with the listener still open. PHASE-06/EX-3 states the order. The old C-175 variance is superseded by a note variance, C-161 to C-164 are retired with successors C-299 to C-302, and C-303 covers the new sentence.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06/EX-4 serving behaviour is proved only by a keyword grep; read deadline, too-long, internal, failed, no-answer untested"
 detail = """
@@ -69,9 +84,13 @@ response = """
 PHASE-06/EX-4 now requires tests for too-long, the read deadline and internal. The failed and no-answer replies are tested through answer in PHASE-09/EX-3.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "RV-047 F-4 candidate (a), a server capturing the table, is placed on PHASE-03 where no server or answer exists; the server arm is unasserted"
 detail = """
@@ -96,9 +115,13 @@ response = """
 Arm (a), the captured-table server, moved to PHASE-09/EX-2 with answer and current-command-table. PHASE-03/EX-3 keeps arm (b).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'PHASE-06/EX-7 drops "the thread ends when the call does" from the started-call stop test (C-266, C-173)'
 detail = """
@@ -123,9 +146,13 @@ response = """
 PHASE-06/EX-7 now requires that during a started call the file is gone at once and the thread ends when the call does.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'PHASE-06/EX-9 weakens the orphaning-detach test: "a warning" for "one warning", and drops "the window is detached"'
 detail = """
@@ -150,9 +177,13 @@ response = """
 PHASE-06/EX-9 now says the orphaning detach replies ok with exactly one warning and the window is detached.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Client behaviour when the server closes without a reply is unclaimed (C-174)"
 detail = """
@@ -177,9 +208,13 @@ response = """
 PHASE-07/EX-1 now states that a connection closed without a reply exits 2, and lists a test for it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Listener-open-through-unlink order (C-168) is not distinguishable by the cited tests; no agent check covers it"
 detail = """
@@ -204,9 +239,13 @@ response = """
 Added PHASE-06/VA-4: an agent code read confirming the listener closes only after the ownership check and the unlink, on every path, since no test can observe the order.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'RV-047 F-6 sketch split across exits: "the package build runs shellcheck" is not on PHASE-07/EX-3, and C-298 cites only EX-3'
 detail = """
@@ -231,9 +270,13 @@ response = """
 The shellcheck-at-build requirement moved onto PHASE-07/EX-3, which RV-047 F-6 cites.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/EX-1 parent-directory condition is mis-stated"
 detail = """
@@ -257,6 +300,72 @@ disposition = "fix-now"
 response = """
 PHASE-06/EX-1 is restated: the start fails when the parent directory is not owned by the user or its mode is not 0700.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "PHASE-06 objective still builds `answer`, which the revision moved to PHASE-09"
+detail = """
+Expected: one phase owns `answer` (design § Serving: "`answer` is the one place conditions become error names"); after the split, PHASE-09.
+Observed: PHASE-09 objective: "Build answer in src/session/control.lisp, the one place conditions become error names". PHASE-06 objective, unchanged: "...serving loop and its three bounds; answer as the one place conditions become error names; main wiring." PHASE-06/EX-4 correctly says "answer (PHASE-09)". A PHASE-06 worker reading the objective may rebuild it.
+Repair: PHASE-06 objective: replace "answer as the one place conditions become error names" with "the serving loop calls answer (PHASE-09)".
+"""
+disposition = "fix-now"
+response = """
+PHASE-06 objective now says its serving loop calls answer, built in PHASE-09.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-06 objective now says its serving loop calls answer, built in PHASE-09.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "t/control-headless.lisp is registered in the test system by PHASE-06/EX-5, but PHASE-09 runs before it and writes its tests there"
+detail = """
+Expected: a phase that adds tests to a file also makes the test system load it, so its tests run and the phase ends green on them.
+Observed: PHASE-09/VT-2 test_file = "t/control-headless.lisp" (answer tests, F-4 arm (a)); PHASE-09/EX-4 "just test, just lint and just integration pass". The registration is on PHASE-06/EX-5: "t/control-headless.lisp joins orrery/integration after headless" — PHASE-06 now runs after PHASE-09 (plan order ... PHASE-05, PHASE-09, PHASE-06). The file does not exist yet (checked), and orrery.asd's integration system lists no such component. Likewise src/session/control.lisp, where PHASE-09 puts answer, is added to the session module only by PHASE-06/EX-5.
+Repair: move both registrations (src/session/control.lisp into the session module after command-table.lisp; t/control-headless.lisp into orrery/integration after headless) to a PHASE-09 exit, and leave PHASE-06/EX-5 with the main wiring and facade exports.
+"""
+disposition = "fix-now"
+response = """
+Registration of src/session/control.lisp and t/control-headless.lisp moved to new PHASE-09/EX-5 (proved by PHASE-09/VT-3 on orrery.asd); PHASE-06/EX-5 points there.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Registration of src/session/control.lisp and t/control-headless.lisp moved to new PHASE-09/EX-5 (proved by PHASE-09/VT-3 on orrery.asd); PHASE-06/EX-5 points there.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -2464,9 +2464,9 @@ REQ-020's acceptance, as shipped:
 orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -'''
 satisfied_by = ["PHASE-08/EX-2"]
-gated_by = ["PHASE-08/EN-1"]
 how = "contexts pipeline in the live session"
 needs = ["C-212"]
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2527,7 +2527,7 @@ kind = "explicit"
 source = { section = "sec-code-impact", heading = "Code impact" }
 quote = '''
 | `src/session/control.lisp` (new) | `default-socket-path`, `start-control-socket`, `stop-control-socket`, the accept loop, `answer` |'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-09/EX-5"]
 how = "control.lisp contents"
 verdict = "proportionate"
 
@@ -2657,7 +2657,7 @@ kind = "explicit"
 source = { section = "sec-code-impact", heading = "Code impact" }
 quote = '''
 | `t/control-headless.lisp` (new), `t/fixtures/` | socket round trips; `with-control-socket` |'''
-satisfied_by = ["PHASE-06/EX-9"]
+satisfied_by = ["PHASE-06/EX-9", "PHASE-09/EX-5"]
 how = "control-headless and with-control-socket fixture"
 verdict = "proportionate"
 
@@ -3162,9 +3162,9 @@ In the live session: `orrery contexts | noctalia dmenu | orrery
 switch-context -`, a cancelled picker, and the time of one `orrery contexts`
 call (DEC-119's latency figures are unmeasured for `socat`).'''
 satisfied_by = ["PHASE-08/EX-2"]
-gated_by = ["PHASE-08/EN-1"]
 how = "live pipeline, cancelled picker, latency"
 needs = ["C-212"]
+gated_by = ["PHASE-08/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -3523,6 +3523,10 @@ proves = ["PHASE-05/EX-3"]
 [[proof]]
 criterion = "PHASE-09/VT-1"
 proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-5"]
 
 [[proof]]
 criterion = "PHASE-09/VT-2"
