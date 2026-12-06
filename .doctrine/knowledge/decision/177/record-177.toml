@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 177
+slug = "edge-moves-act-on-the-selected-item"
+title = "Edge moves act on the selected item"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-014's scope excluded resizing the selection on the ground that an edge move already climbs to the ancestor whose edge it is. That holds only when the focused window lies on the container's edge: with b in T = share-h [a b], grow-left moves b's edge against a inside T, not T's left edge. resize-mode binds grow-*/shrink-* and, under Super+Shift, move-*, so after DEC-158 one mode acts on two different items. tree-move-edge accepts a container (check-type tree-window)."
+choice = "grow-* and shrink-* (move-edge) go through edit-selected-item: the outlined container when there is one, else the focused window as today. The selection is kept as for every movement verb."
+alternatives = ["Keep the non-goal and state the inconsistency as a limit, with a backlog item"]
+rationale = "Consistent subject within resize-mode and across all item verbs; one line per command over the entry point SL-014 already adds."
+consequences = ["The slice scope's non-goal 'Resizing the selection' is withdrawn", "group-* remains the window edit that voids a raised selection"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

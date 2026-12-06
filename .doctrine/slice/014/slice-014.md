@@ -42,20 +42,22 @@ resolve step — which item the command names — and the registrations.
 
 ## Scope & Objectives
 
-Settled in design (DEC-158..DEC-168, DEC-174); the design run carries the detail.
+Settled in design (DEC-158..DEC-168, DEC-174..DEC-177; DEC-175 supersedes DEC-164, DEC-176 supersedes DEC-159); the design run carries the detail.
 
-1. **The raised selection takes the movement verbs** (DEC-158, DEC-159).
-   `move-*`, `swap-next`, `swap-previous`, `promote` and `demote` act on the
+1. **The raised selection takes the movement verbs** (DEC-158, DEC-176,
+   DEC-177). `move-*`, `swap-next`, `swap-previous`, `promote`, `demote`,
+   `grow-*` and `shrink-*` act on the
    outlined container (selection level 1 or above) when there is one, and the
    focused window otherwise — the shipped verbs are extended, no
    `move-selection-*`. DEC-073's level-0 rule is not reused for movement.
-   After the edit the selection keeps its level and is re-made against the new
-   tree: moving never rebuilds the moved item, so the focus-to-container
-   distance is invariant.
-2. **Moving with no place anywhere** (DEC-164). When neither the step nor the
-   climb gives a place and the side runs across the root's axis, the whole
+   After the edit the selection is `selection-of` the same item in the new
+   tree: moving never rebuilds the moved item, so it is found by identity.
+2. **Moving with no place anywhere** (DEC-175). When neither the step nor the
+   climb gives a place, the root's rule has an axis (`share-h`, `share-v`),
+   the side runs across it and another window remains, the whole
    arrangement is wrapped with the item in a new root of that side's rule
    (`share-h [a b c d]`, `move-down` on `b` → `share-v [share-h [a c d], b]`).
+   A `master-stack`, `tabbed` or `overlay` root never wraps.
 3. **Sibling focus stepping** (DEC-162): `focus-next-sibling` /
    `focus-previous-sibling` step from the selected item (outlined container,
    else focused window) to its sibling, wrapping, focusing the sibling's
@@ -95,8 +97,6 @@ Settled in design (DEC-158..DEC-168, DEC-174); the design run carries the detail
   (`plan-neighbour`). That is IMP-076's other half.
 - **Moving a container to another context** (IMP-077): context membership is
   per-window, and a container is cell-local structure. Real design.
-- **Resizing the selection.** `move-edge` keeps the focused window: an edge
-  move already climbs to the ancestor whose edge it is.
 - Tab stepping (IMP-032), weight presets (IMP-018), marked/named windows
   (IDE-002, IMP-058), master-stack master position and entry (IMP-080),
   urgent focus (IMP-078, blocked on river), floating (IMP-053), directional
@@ -109,12 +109,13 @@ Settled in design (DEC-158..DEC-168, DEC-174); the design run carries the detail
 
 - `src/model/tree.lisp` — rotate, mirror, equalise and demote edits; wrapping
   `swap-position`.
-- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164).
+- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-175).
+- `src/model/resize.lisp` — `tree-move-edge` documented for an item (DEC-177).
 - `src/model/plan.lisp`, `src/model/chrome.lisp` — `recent-window`, the one
   descent to a container's most recent window.
-- `src/model/selection.lisp` — `selected-item`, `move-through-selection`, and
-  a constructor for a selection naming a window and one of its ancestors
-  (DEC-159, DEC-162).
+- `src/model/selection.lisp` — `selected-item`, `selection-of` (a selection
+  naming a window and one of its ancestors) and `sibling-step` (DEC-176,
+  DEC-162).
 - `src/commands/commands.lisp` — `edit-through-seat-selection` (generalised
   from `edit-selected-container`), `edit-selected-item`, the new commands,
   `shape-mode` and `*root-keymap*`.
@@ -130,11 +131,12 @@ All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-168, DEC-174 and th
 design run's inq-6 / inq-8.
 
 - **Selection after a move** (was "lineage lengthening"). Resolved by
-  DEC-159: moving preserves the moved item, so the stored level stays right
-  however the lineage above it changes. Still the main correctness risk; a
-  test asserts two consecutive moves keep the same container selected, by
+  DEC-176: moving preserves the moved item, so the kept selection is
+  `selection-of` that item in the new tree. Still the main correctness risk;
+  a test asserts two consecutive moves keep the same container selected, by
   container id, including a move that collapses the old parent and the
-  DEC-164 wrap.
+  DEC-175 wrap, and a command test checks it through the cell's stamping
+  (RSK-011).
 - **Root wrapper left when an item moves back in.** Accepted (DEC-174, which
   supersedes DEC-167): `tree-move` does not hoist and a wrap promises no
   round trip. The state exists today and belongs to IDE-010.
@@ -173,7 +175,7 @@ structural verbs, and four one-container ordering edits (`rotate` both ways,
 `mirror`, `equalise`) plus `demote` and a wrapping sibling swap round out the
 "reshape it by hand" surface PRD-001 §2 already promises. The selection verbs
 extend the shipped commands (DEC-158), and a move with no place wraps the
-arrangement (DEC-164).
+arrangement of a `share-h` or `share-v` root (DEC-175).
 
 ## Follow-Ups
 

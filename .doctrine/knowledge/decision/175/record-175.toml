@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 175
+slug = "a-move-with-no-place-wraps-only-a-share-h-or-share-v-root-and-only-when-other-windows-remain"
+title = "A move with no place wraps only a share-h or share-v root, and only when other windows remain"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-164 wraps the whole arrangement on any move with no place, across the root's axis, which for a rule with no axis (master-stack, tabbed, overlay) is every side. RV-060 F-14: in the shipped master-stack root, ms [m s1 s2], s1 up gives share-v [s1, ms [m s2]], and s2 up then climbs into the new share-v and the ms collapses: share-v [s1 s2 m]; both presses do nothing today. RV-060 F-13: share-h [overlay [b]], b down, wraps and normalise removes the emptied containers, giving share-v [b]: the overlay is destroyed and the root rule replaced with nothing else on screen."
+choice = "tree-move wraps (DEC-164's new root of SIDE's side-rule holding the old root without the item, and the item) only when all hold: neither the step nor the climb gives a place; the root's rule has an axis (share-h, share-v); SIDE is across that axis; and the old root without the item still holds a window. Otherwise the tree is returned unchanged. A master-stack, tabbed or overlay root never wraps. The condition on remaining windows replaces DEC-164's 'the root has another child or the item is deeper'."
+alternatives = ["DEC-164 as accepted: wrap every root, documenting the two-press rows (dissolves master-stack in the shipped default)", "Wrap only an outlined container (loses the decided example share-h [a b c d], b down)"]
+rationale = "The shipped default layout keeps its structure under plain moves, as today; the wrap stays where it is the i3 behaviour the user asked for (an axis root). The remaining-window test is the one case in which a wrap changes the tree but not what the user sees, and it would destroy a container to do so."
+consequences = ["In the shipped master-stack root, a move with no place still does nothing", "In an axis root, successive moves regroup tiles (share-h [a b c], b down then c down, gives share-v [a c b]); kept and shown", "A deep item whose root holds no other window does not wrap"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-164"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

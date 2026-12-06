@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 176
+slug = "after-a-movement-verb-the-selection-stands-for-the-same-item"
+title = "After a movement verb the selection stands for the same item"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-159 keeps the selection's stored level after a move, on the argument that a move never rebuilds the item and normalise cannot collapse it; that needs a second acting function (move-through-selection), a second level policy and a separate rule that a void selection stays void. Sibling focus already needs selection-of (the selection that stands for an item, for a window on its lineage). normalise and replace-children return an unchanged container by identity (src/model/tree.lisp)."
+choice = "A movement verb resolves the selected item, applies the tree edit, and makes the kept selection selection-of that item in the new tree for the focus under the stored history; the cell re-stamps it (selection-in-tree, RSK-011). move-through-selection is not added."
+alternatives = ["DEC-159: keep the stored level unchanged"]
+rationale = "One mechanism instead of two; no unproven invariant about normalise; a void selection resolves to the focused window, whose selection-of is level 0, so it stays void without a separate rule. Where the two could differ (an un-normalised tree in which normalise rebuilds the moved container) selection-of answers nil and drops the outline, while a kept level could name a different container."
+consequences = ["selection.lisp has one level policy for container edits (DEC-073) and identity for moves", "Each move walks the focus's lineage once to find the item"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-159"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"
