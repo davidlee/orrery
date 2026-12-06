@@ -348,7 +348,7 @@ title = "focus-sibling is a third place that reads and stores the selection, wit
 detail = "Repair: a pure sibling-step in the model returns the sibling and the window; the command calls take-focus then change-selection with selection-of. Source: Opus pass (suspected). Not verified."
 disposition = "fix-now"
 response = """
-Correct: steps 1 to 3 of focus-sibling were pure decisions in the command (ADR-003). Integrated in sec-05: sibling-step (selection tree focus history direction) in selection.lisp returns (values sibling window); the command calls it, take-focus, then stores selection-of. A t/selection.lisp row tests sibling-step; code impact updated.
+Correct: steps 1 to 3 of focus-sibling were pure decisions in the command (ADR-003). Integrated in sec-05: sibling-step (selection tree focus history windows direction) in selection.lisp returns (values sibling window). It takes two histories: HISTORY, the seat's stored history, under which the selection applies (compared by identity, DEC-083); WINDOWS, the seat's windows in the cell (seat-focus-history), for recent-window. The command calls it, take-focus, then stores selection-of under the stored history read after the focus change. A t/selection.lisp row tests both. Round 3 (pi, judgement profile) first found the single-history form broken (seat-focus-history is a fresh list, never eq, so a raised selection always resolved to level 0); the two-history form was then confirmed, with a sweep of every history argument in the design clean.
 """
 
 [[finding.turn]]
@@ -363,6 +363,15 @@ response = """
 Correct: steps 1 to 3 of focus-sibling were pure decisions in the command (ADR-003). Integrated in sec-05: sibling-step (selection tree focus history direction) in selection.lisp returns (values sibling window); the command calls it, take-focus, then stores selection-of. A t/selection.lisp row tests sibling-step; code impact updated.
 """
 
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Round-3 pi verification (selection reviewer) found the repair passed seat-focus-history where selected-item needs the eq-compared stored history; fixed and re-verified"
+disposition = "fix-now"
+response = """
+Correct: steps 1 to 3 of focus-sibling were pure decisions in the command (ADR-003). Integrated in sec-05: sibling-step (selection tree focus history windows direction) in selection.lisp returns (values sibling window). It takes two histories: HISTORY, the seat's stored history, under which the selection applies (compared by identity, DEC-083); WINDOWS, the seat's windows in the cell (seat-focus-history), for recent-window. The command calls it, take-focus, then stores selection-of under the stored history read after the focus change. A t/selection.lisp row tests both. Round 3 (pi, judgement profile) first found the single-history form broken (seat-focus-history is a fresh list, never eq, so a raised selection always resolved to level 0); the two-history form was then confirmed, with a sweep of every history argument in the design clean.
+"""
+
 [[finding]]
 id = "F-18"
 status = "answered"
@@ -372,7 +381,7 @@ detail = "In resize-mode Super+Shift+arrows move the outlined container but plai
 disposition = "design-wrong"
 route = "review"
 response = """
-Verified: resize-mode binds plain arrows to grow-* and shrink-* (focused window, through edit-focused-window, voiding the outline) and Super+Shift+arrows to move-* (the selected item after this slice), src/commands/commands.lisp:563-584; tree-move-edge accepts a container (src/model/resize.lisp:111-119). User ruling 2026-12-07 (option A, reply "A"): grow-* and shrink-* act on the selected item through edit-selected-item. The slice scope non-goal "Resizing the selection" is withdrawn. Design repair: callers table, boundary cases, code impact (move-edge no longer untouched), a command test for growing an outlined container with the outline kept, and the changed-tests row for a-window-edit-voids-the-selection names group-* as the window edit that still voids.
+Verified: resize-mode binds plain arrows to grow-* and shrink-* (focused window, through edit-focused-window, voiding the outline) and Super+Shift+arrows to move-* (the selected item after this slice), src/commands/commands.lisp:563-584; tree-move-edge accepts a container (src/model/resize.lisp:111-119). User ruling 2026-12-07 (option A, reply "A"): grow-* and shrink-* act on the selected item through edit-selected-item (DEC-177). The slice scope non-goal "Resizing the selection" is withdrawn. Design repair: callers table, boundary cases, code impact (move-edge through edit-selected-item; tree-move-edge docstring; *resize-step* docstring, found stale in round 3), a command test for growing an outlined container with the outline kept, and the changed-tests row for a-window-edit-voids-the-selection names group-* as the window edit that still voids. Round 3 (pi): confirmed.
 """
 
 [[finding.turn]]
@@ -386,6 +395,16 @@ disposition = "design-wrong"
 route = "review"
 response = """
 Verified: resize-mode binds plain arrows to grow-* and shrink-* (focused window, through edit-focused-window, voiding the outline) and Super+Shift+arrows to move-* (the selected item after this slice), src/commands/commands.lisp:563-584; tree-move-edge accepts a container (src/model/resize.lisp:111-119). User ruling 2026-12-07 (option A, reply "A"): grow-* and shrink-* act on the selected item through edit-selected-item. The slice scope non-goal "Resizing the selection" is withdrawn. Design repair: callers table, boundary cases, code impact (move-edge no longer untouched), a command test for growing an outlined container with the outline kept, and the changed-tests row for a-window-edit-voids-the-selection names group-* as the window edit that still voids.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Round-3 pi verification: stale *resize-step* docstring added to code impact"
+disposition = "design-wrong"
+route = "review"
+response = """
+Verified: resize-mode binds plain arrows to grow-* and shrink-* (focused window, through edit-focused-window, voiding the outline) and Super+Shift+arrows to move-* (the selected item after this slice), src/commands/commands.lisp:563-584; tree-move-edge accepts a container (src/model/resize.lisp:111-119). User ruling 2026-12-07 (option A, reply "A"): grow-* and shrink-* act on the selected item through edit-selected-item (DEC-177). The slice scope non-goal "Resizing the selection" is withdrawn. Design repair: callers table, boundary cases, code impact (move-edge through edit-selected-item; tree-move-edge docstring; *resize-step* docstring, found stale in round 3), a command test for growing an outlined container with the outline kept, and the changed-tests row for a-window-edit-voids-the-selection names group-* as the window edit that still voids. Round 3 (pi): confirmed.
 """
 
 [[finding]]

@@ -31,7 +31,8 @@ across that side (DEC-175). The root is never replaced by one of its children
 changes (ADR-004). The tree edits already accept a container as the item they
 move (`tree-window` excludes only nil and `:root`), so container movement
 needs no new tree edit: the work is in choosing the item and keeping the
-selection. No protocol, plan or chrome code changes. The selection struct
+selection. No protocol code changes; plan and chrome code change only where
+`recent-window` replaces `active-window`. The selection struct
 stays private to `src/model/selection.lisp` (DEC-064).
 
 **Terms.** An *item* is a window or a container, as a child holds it. The
@@ -384,16 +385,23 @@ window of HISTORY among ITEM's windows, else the first child.
 
 ```lisp
 ;; src/model/selection.lisp
-(defun sibling-step (selection tree focus history direction)
+(defun sibling-step (selection tree focus history windows direction)
   "The DIRECTION sibling of the item SELECTION stands for in TREE, and the
-window to focus in it under HISTORY: (values sibling window). Nil when there
-is no selected item, it is the root or an only child, or the sibling holds no
+window to focus in it: (values sibling window). SELECTION applies under FOCUS
+and HISTORY, the seat's stored history; WINDOWS, the windows the seat has
+focused in the cell, most recent first, pick the window. Nil when there is no
+selected item, it is the root or an only child, or the sibling holds no
 window."
   ...)
 ```
 
 `sibling-step` is `selected-item`, then `tree-sibling`, then `recent-window`.
 It holds every decision of the command; the command only acts on its answer.
+It takes two histories because they answer different questions: a selection
+applies only under the stored history it was made with, compared by identity
+(`seat-stored-history`, DEC-083), while `recent-window` needs the seat's
+windows in this cell (`seat-focus-history`), a list built afresh on each
+read.
 
 The descent uses the history of the seat that pressed the key, not the
 plan's. The plan is evaluated with the primary seat's history
@@ -427,12 +435,12 @@ it. Nothing without a focus, at the root, or for an only child."
 In order:
 
 1. `sibling-step` with the seat's selection, the cell's tree, the seat's
-   focus and its focus history in the cell (`seat-focus-history`) gives the
-   sibling and the window; nil: stop.
+   focus, its stored history (`seat-stored-history`) and its windows in the
+   cell (`seat-focus-history`) gives the sibling and the window; nil: stop.
 2. `take-focus` on that window.
-3. The seat's selection becomes `selection-of` the sibling for that window,
-   made *after* the focus change, because focusing replaces the stored history
-   a selection is tied to.
+3. The seat's selection becomes `selection-of` the sibling for that window
+   under the seat's stored history, read *after* the focus change, because
+   focusing replaces the stored history a selection is tied to.
 
 A container sibling is outlined whatever the step started from. A window
 sibling gives a level-0 selection, which draws no outline. The ring walked is
@@ -494,7 +502,7 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 - `selection-of` a container gives a selection whose outlined container is that container; of the window, level 0
 - `selection-of` the moved container, after a move that collapses its old parent, one that enters a sibling container, and the root wrap, outlines that container (same id) across two consecutive moves
 - a selection that no longer applies stays void through a move: the item is the focused window and the kept selection draws no outline
-- `sibling-step` gives the sibling and its recent window under the history it is given, for a window sibling and a container sibling; nil at the root and for an only child
+- `sibling-step` gives the sibling and its recent window under the windows it is given, for a window sibling and a container sibling; a raised selection steps from its container only under the stored history it was made with; nil at the root and for an only child
 
 ### `t/commands.lisp`
 
@@ -558,7 +566,7 @@ renumbered and REQ-025 is unchanged:
 | `src/model/resize.lisp` | `tree-move-edge`'s docstring and parameter name say item, not window; no change in behaviour |
 | `src/model/plan.lisp`, `src/model/chrome.lisp` | `recent-window`; `active-window` deleted, `tab-label` calls `recent-window` |
 | `src/model/selection.lisp` | `selected-item`, `selection-of`, `sibling-step`; header comment names the two ways a selection is kept |
-| `src/commands/commands.lisp` | `edit-through-seat-selection`, `edit-selected-item`; `edit-selected-container` over the former; `move`, `swap-next`, `swap-previous`, `promote`, `move-edge` through `edit-selected-item`; new commands `demote`, `rotate-next`, `rotate-previous`, `mirror`, `equalise`, `focus-next-sibling`, `focus-previous-sibling`; `shape-mode`; root keymap entries |
+| `src/commands/commands.lisp` | `edit-through-seat-selection`, `edit-selected-item`; `edit-selected-container` over the former; `move`, `swap-next`, `swap-previous`, `promote`, `move-edge` through `edit-selected-item`; new commands `demote`, `rotate-next`, `rotate-previous`, `mirror`, `equalise`, `focus-next-sibling`, `focus-previous-sibling`; `shape-mode`; root keymap entries; `*resize-step*`'s docstring names the selected item, not the focused window |
 | `src/packages.lisp` | exports for the new model functions and commands |
 | `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`, `t/plan.lisp` | as § Verification, including the table of existing tests that change |
 | `t/layers.lisp` | `*facade-exports*` gains the new names |
