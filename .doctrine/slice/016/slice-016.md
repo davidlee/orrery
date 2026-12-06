@@ -17,9 +17,11 @@ Three backlog items feed this slice:
   output resize, strut change or scale change. Publish floating rects in the
   plan, so the plan's window entries stay the one place anyone reads a
   window's rect (CPT-004).
-- **IMP-052** (only the parts floating needs): the plan records the area it was
-  evaluated in, and a placement distinguishes on screen, clipped and off
-  screen. Today a placement is `(rect visible-p)`. A floating rect belongs to
+- **IMP-052** (only the parts floating needs): a placement distinguishes on
+  screen, clipped and off screen. Today a placement is `(rect visible-p)`.
+  (IMP-052's other proposal, that the plan records its area, is already built:
+  DEC-133. Research found that clamped boxes may remove this need entirely;
+  see `research/research.md`.) A floating rect belongs to
   the window, not to a tile, so it can extend past the usable area.
   `plan-neighbour`, the directional-focus query, must filter on on-screen
   rather than `visible-p` (DEC-018).
@@ -48,8 +50,14 @@ Code that already exists and should be reused rather than duplicated:
   box is a default (for example, centred at the client's size). Slice B
   refines initial placement.
 - Evaluation produces floating window entries in the plan, from
-  `(boxes, area, style)`. The plan records its area, and each placement is
-  classed as on screen, clipped or off screen.
+  `(boxes, area, style)`, as a pure step after `evaluate` (the `show-zoom`
+  precedent, DEC-145). The guard `plan-current-p` covers the boxes. Placement
+  classes only if the design keeps them.
+- Membership widens from "a leaf of the cell's tree" to "a leaf or a floating
+  entry" (DEC-100's stated consequence for DEC-096), along with orphans, reap,
+  the mark walk and the history invariant (DEC-095).
+- Overlap: the hit test prefers floating windows (DEC-128's revisit), and a
+  drag that starts on a floating window does nothing until slice B.
 - Render and stacking: floating windows sit above the tiles, focus raises a
   floating window, and chrome rings draw around floating windows.
 - Keyboard focus reaches floating windows: directional focus works across
