@@ -347,6 +347,131 @@ An *orphan* is a window in no context. It stays open but is not shown;
 new-window policy is `orrery:context-new-window-policy`, which falls back to
 `orrery:*new-window-policy*` when it is nil.
 
+### Control socket and the orrery CLI
+
+orrery listens on a local socket. Any program that can connect to it can run
+orrery's commands and read its queries: one request per connection, one reply,
+then the connection closes.
+
+**Path.** The socket is `ORRERY_SOCKET` when that is set, else
+`$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`. Its mode is 0600, and its
+directory must be yours and mode 0700. The path must be absolute, hold only
+letters, digits and `/ . _ - + @`, and be at most 107 characters. If orrery
+cannot start the socket, it says why in river's log and runs without one; the
+commands and queries still work from the REPL.
+
+**The wire.** One JSON object on one line, each way.
+
+| request key | type | meaning |
+|---|---|---|
+| `cmd` | string | the name of a command or query, e.g. `"switch-context"` |
+| `args` | array of strings or integers | positional arguments, default none |
+| `lines` | boolean | for a query: reply with picker lines, one per item |
+
+The reply is `ok`, an array of items for a query, plus `warnings` when a
+command warned after doing its work; or `err` with a `message` for a person.
+
+```
+{"cmd":"switch-context","args":["@k3x9abc"]}   a request
+{"ok":null}                                       a command that ran
+{"ok":null,"warnings":["the window is now in no context."]}
+{"ok":["@k3x9abc\t1\tweb"]}                       a query, "lines":true
+{"err":"refused","message":"\"zz\" names no context of this WM."}
+```
+
+`err` is one of these; the message promises nothing.
+
+| name | meaning |
+|---|---|
+| `too-long` | the line exceeds the limit |
+| `malformed` | not JSON, or not a request |
+| `unknown-command` | no entry has that name |
+| `bad-arguments` | wrong count, or an argument its type cannot parse |
+| `refused` | a designator named nothing, or the command refused |
+| `failed` | the command signalled an error, or left by a non-local exit |
+| `no-answer` | the WM thread did not start the call within 5 s |
+| `not-running` | no WM is running |
+| `internal` | a fault in the server itself |
+
+The `commands` query lists what the socket offers: `orrery commands`.
+
+**The client.** `bin/orrery` is that client: `sh` over `jq` and `socat`. It
+knows no command, query or type; it sends what you type.
+
+```sh
+orrery NAME [ARG…]         query: one line per item; command: prints nothing
+orrery --json NAME [ARG…]  the value of "ok", as JSON
+orrery NAME [ARG…] -       the final "-" is replaced by one line from stdin
+```
+
+| exit | when |
+|---|---|
+| 0 | `ok`; each warning on stderr, one per line |
+| 1 | `err`: its name and message on stderr, e.g. `refused: "zz" names no context of this WM.` |
+| 1 | `-` given and stdin is at end of input: a cancelled picker sends nothing |
+| 2 | no socket, or no reply within the wait |
+
+`ORRERY_TIMEOUT` is that wait: 10 s by default, one to four digits with an
+optional point and up to three more (`10`, `2.5`), greater than zero and at
+most 3600. Anything else exits 2 before connecting.
+
+The installed form is `orrery-cli` (flake package `nix build .#orrery-cli`, or
+put `orrery-cli` from this flake in your profile). It is the same script with
+`jq`, `socat` and `coreutils` wrapped in, since a picker the compositor starts
+does not have the dev shell's `PATH`. A picker pipeline, the second for
+windows:
+
+```sh
+orrery contexts | noctalia dmenu | orrery switch-context -
+orrery windows  | noctalia dmenu | orrery attach-window -
+```
+
+Those pickers run in the session, so tell them the socket path from
+`~/.config/river/init`, before orrery starts:
+
+```sh
+export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"
+systemctl --user import-environment ORRERY_SOCKET
+```
+
+**Adding a command.** `defcommand` and `defquery` are exported from `orrery`,
+as is `refuse`. Each publishes the definition in the command table, so the
+socket can reach it from then on; a plain `defun` over a command's name changes
+what key bindings call, not what the socket calls.
+
+Two of orrery's own, from `src/commands/commands.lisp` and
+`src/commands/queries.lisp` (package `orrery.commands`):
+
+```lisp
+(defcommand move-window (&optional (window window (focused-window))
+                                   (destination context (current-context))
+                                   (source context (current-context)))
+  "Move WINDOW from the context SOURCE to the context DESTINATION: by default
+the focused window, moved within the current context."
+  …)
+
+(defquery contexts ()
+  "Every context of the WM, in sequence order, with its 1-based position, its
+name (null when it has none), whether it is current, and the ids of the windows
+in its cell."
+  (:fields (id :id) (position :integer) (name :string) (current :boolean)
+           (windows :ids))
+  (:line id position name)              ; the fields a picker line shows
+  (loop for context in (context-sequence *wm*)
+        for position from 1
+        collect (context-item context position)))
+```
+
+A parameter is `(name type)`; after `&optional` it is `(name type default)`,
+and no other lambda-list keyword is accepted. The types are `context`, `window`
+and `string`; `define-parameter-type` adds more, with `:parse` in the socket
+thread and `:resolve` in the WM thread.
+
+The author contract is check, then change: a command does every check that
+could make it refuse before it changes any state, and calls `refuse` only
+before its first change, so a refused request has changed nothing. A `warn`
+after a change becomes a warning on an `ok` reply.
+
 ## Design
 
 Source is split into six layers (ADR-003), one package each. A package uses
