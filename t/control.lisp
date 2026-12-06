@@ -691,3 +691,54 @@
                  (perform-call (make-call :entry (find-entry table "ctl-echo")
                                           :arguments '("a b"))
                                table))))))
+
+;;; id-resolver: the :resolve of the context and window types
+
+(defun resolver-call (value &key (lookup-table '(("k1" . :found))) (wm :the-wm))
+  "Perform a call of a test command whose one parameter has a type parsed by
+identity and resolved by ID-RESOLVER over LOOKUP-TABLE, an alist of id and
+object, with *WM* bound to WM. Return the outcome, the arguments the command
+received (a list of lists) and the WMs the lookup was given."
+  (let* ((received '())
+         (wms '())
+         (type (make-parameter-type
+                'thing #'identity
+                (id-resolver (lambda (wm id)
+                               (push wm wms)
+                               (cdr (assoc id lookup-table :test #'equal)))
+                             "thing")))
+         (entry (make-entry :name 'resolver-probe :kind :command
+                            :function (lambda (&rest arguments)
+                                        (push arguments received)
+                                        :ran)
+                            :parameters (list (make-parameter 'x 'thing))))
+         (table (table-add-entry (table-add-type (make-table) type) entry))
+         (*wm* wm))
+    (values (perform-call (make-call :entry entry :arguments (list value)) table)
+            (reverse received) wms)))
+
+(test a-known-id-reaches-the-command-as-the-object-its-lookup-finds-in-the-wm
+  ;; the id comes from the real parsers, a fresh string
+  (dolist (parse (list #'parse-context-designator #'parse-window-designator))
+    (multiple-value-bind (outcome received wms)
+        (resolver-call (funcall parse (format nil "@~A~Cmail" "k1" #\Tab)))
+      (is (equal '(:done :ran ()) outcome))
+      (is (equal '((:found)) received) "the command did not get the live object")
+      (is (equal '(:the-wm) wms) "the lookup was not given *wm*"))))
+
+(test an-id-that-names-nothing-is-refused-and-the-command-is-not-called
+  (multiple-value-bind (outcome received)
+      (resolver-call (parse-window-designator "@zz9"))
+    (is (eq :refused (first outcome)) "~S" outcome)
+    (is (= 1 (length (second outcome))))
+    (is (and (search "thing" (first (second outcome)))
+             (search "zz9" (first (second outcome))))
+        "the refusal names neither the noun nor the id: ~S" (second outcome))
+    (is (null received) "the command ran after a refusal")))
+
+(test a-position-or-a-name-passes-through-the-resolver-unchanged
+  (dolist (value (list 3 "web" "k1"))
+    (multiple-value-bind (outcome received wms) (resolver-call value)
+      (is (eq :done (first outcome)) "~S: ~S" value outcome)
+      (is (equal (list (list value)) received))
+      (is (null wms) "~S was looked up as an id" value))))

@@ -773,6 +773,85 @@ sequence, so nothing orrery sends follows the exit (ISS-005)."
       (is (warning-names-p sent "exit_session" "version 3")
           "the warning does not say what river offers: ~S" sent))))
 
+;;; exit-session refuses a river too old for it (RV-047 F-8). The tests bind
+;;; *EXIT-SESSION-SINCE* and the manager's version, never the shipped default.
+
+(defun exit-session-outcome (since river-version)
+  "Call EXIT-SESSION through PERFORM-COMMAND on a WM whose manager is bound at
+RIVER-VERSION, with *EXIT-SESSION-SINCE* bound to SINCE, then run a MANAGE.
+Return the outcome, the requests sent and the WM."
+  (let ((wm (session-wm river-version))
+        (orrery.wm::*exit-session-since* since)
+        (outcome nil))
+    (with-test-root ((test-keymap))
+      (let ((sent (requests-sent (append *exit-session-requests* *manage-requests*)
+                                 (lambda ()
+                                   (setf outcome (perform-command wm #'exit-session))
+                                   (manage wm)))))
+        (values outcome sent wm)))))
+
+(test exit-session-is-refused-by-a-river-below-the-version-that-offers-it
+  (multiple-value-bind (outcome sent wm) (exit-session-outcome 6 5)
+    (is (eq :refused (first outcome)) "not refused: ~S" outcome)
+    (when (eq :refused (first outcome))
+      (is (and (search "exit_session" (first (second outcome)))
+               (search "version 5" (first (second outcome))))
+          "the refusal does not say what river offers: ~S" outcome))
+    (is (null (calls-named :exit-session sent)) "the exit was sent: ~S" (kinds sent))
+    (is (null (wm-exit-requested wm)) "the exit stayed requested")))
+
+(test exit-session-is-requested-of-a-river-at-the-version-that-offers-it
+  (multiple-value-bind (outcome sent wm) (exit-session-outcome 6 6)
+    (is (eq :done (first outcome)) "refused: ~S" outcome)
+    (is (null (third outcome)) "it warned: ~S" outcome)
+    (is (= 1 (length (calls-named :exit-session sent))) "~S" (kinds sent))
+    (is (eq (wm-manager wm) (second (first (calls-named :exit-session sent)))))))
+
+;;; Refusals leave the WM as it was (RV-047 F-7): each of orrery's own refusing
+;;; commands, through PERFORM-CALL, is refused and has changed nothing.
+
+(defun refusal-wm ()
+  "A WM with a home context holding a, a second one named \"web\" holding w and
+x, and a trailing blank one."
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                            :contexts (list (list :tree (list 'share-h nil w 'x)
+                                                  :name "web")))))
+      (register-windows wm a w)
+      wm)))
+
+(test a-name-another-context-has-is-refused-by-rename-context
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "already the name" #'rename-context
+                          "web" (current-context wm))))
+
+(test an-empty-name-is-refused-by-rename-context
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "non-empty string" #'rename-context
+                          "" (current-context wm))))
+
+(test the-last-context-is-refused-by-close-context
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "cannot be removed" #'close-context
+                          (trailing-context wm))))
+
+(test a-window-river-has-not-adopted-is-refused-by-attach-window
+  (let ((wm (refusal-wm))
+        (announced (make-window :announced :announced-node)))
+    (setf (wm-windows wm) (append (wm-windows wm) (list announced)))
+    (is-refused-unchanged wm "not an adopted" #'attach-window
+                          announced (find-context wm "web"))))
+
+(test a-window-the-source-does-not-hold-is-refused-by-move-window
+  (let* ((wm (refusal-wm))
+         (w (find-if (lambda (window) (eq :w (window-proxy window))) (wm-windows wm))))
+    (is-refused-unchanged wm "not in the source" #'move-window
+                          w (find-context wm "web") (current-context wm))))
+
+(test a-position-no-context-has-is-refused-by-switch-context
+  (let ((wm (refusal-wm)))
+    (is-refused-unchanged wm "names no context" #'switch-context 99)))
+
 ;;; Shell commands
 
 (define-shell-commands

@@ -223,6 +223,17 @@ sends follows it (see REQUEST-EXIT)."
 version can be marshalled, and one before it cannot."
   (<= since (version proxy)))
 
+(defun exit-session-supported-p (wm)
+  "True when WM's window manager global is bound at the version that offers
+exit_session (*EXIT-SESSION-SINCE*)."
+  (version-at-least-p (wm-manager wm) *exit-session-since*))
+
+(defun exit-session-unsupported-text (wm)
+  "Why exit_session cannot be sent to WM's manager."
+  (format nil "orrery: river_window_manager_v1 is version ~D here, and ~
+               exit_session is since ~D: the session stays up."
+          (version (wm-manager wm)) *exit-session-since*))
+
 (defun request-exit (wm)
   "Ask to end the Wayland session: river exits, and every client with it. MANAGE
 sends the request at the end of the next sequence, so nothing orrery sends
@@ -234,12 +245,9 @@ follows it, as a stop does (ISS-005). A second call changes nothing."
 bound below the version that offers the request would marshal an opcode river
 does not know, so warn and send nothing instead."
   (setf (wm-exit-requested wm) nil)
-  (let ((manager (wm-manager wm)))
-    (if (version-at-least-p manager *exit-session-since*)
-        (river-window-manager-v1-exit-session manager)
-        (warn "~&orrery: river_window_manager_v1 is version ~D here, and ~
-               exit_session is since ~D: the session stays up."
-              (version manager) *exit-session-since*))))
+  (if (exit-session-supported-p wm)
+      (river-window-manager-v1-exit-session (wm-manager wm))
+      (warn "~A" (exit-session-unsupported-text wm))))
 
 ;;; Announce, reap and adopt: a window river announced enters the WM, then
 ;;; the tree and the seats; one it closed leaves them.
@@ -250,6 +258,13 @@ minter, and add it last to WM's windows; return it."
   (let ((window (make-window proxy node (funcall (wm-minter wm)))))
     (setf (wm-windows wm) (append (wm-windows wm) (list window)))
     window))
+
+(defun window-by-id (wm id)
+  "The window of WM whose id is ID (compared with EQUAL, DEC-090) that is attachable
+(adopted and open), or NIL."
+  (find-if (lambda (window)
+             (and (equal id (window-id window)) (attachable-p wm window)))
+           (wm-windows wm)))
 
 (defun reap-closed-windows (wm)
   "Drop every window river reported closed: first from every context's cell

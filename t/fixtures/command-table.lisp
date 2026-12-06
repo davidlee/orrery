@@ -81,3 +81,33 @@ Return the two threads' values: :DONE or the error."
       (sb-thread:signal-semaphore release))
     (values (join-definition-thread first-thread)
             (join-definition-thread second-thread))))
+
+;;; Calling a function as the socket would: through PERFORM-CALL
+
+(defun perform-command (wm function &rest arguments)
+  "PERFORM-CALL's outcome for calling FUNCTION on ARGUMENTS, live objects or
+designators passed as they are (their parameters' type is not defined in the
+table, so nothing resolves them), with *WM* bound to WM as on the WM thread."
+  (let* ((entry (make-entry :name 'perform-command-probe :kind :command
+                            :function function
+                            :parameters (mapcar (lambda (argument)
+                                                  (declare (ignore argument))
+                                                  (make-parameter 'argument 'live))
+                                                arguments)))
+         (table (table-add-entry (make-table) entry))
+         (*wm* wm))
+    (perform-call (make-call :entry entry :arguments arguments) table)))
+
+(defun is-refused-unchanged (wm fragment function &rest arguments)
+  "Check that calling FUNCTION on ARGUMENTS through PERFORM-COMMAND is refused
+with exactly one text containing FRAGMENT, and that WM's CONTEXT-STATE is equal
+after to what it was before."
+  (let* ((before (context-state wm))
+         (outcome (apply #'perform-command wm function arguments)))
+    (is (eq :refused (first outcome)) "~S was not refused: ~S" function outcome)
+    (when (eq :refused (first outcome))
+      (is (= 1 (length (second outcome))) "~S: ~S" function (second outcome))
+      (is (search fragment (first (second outcome)))
+          "the refusal of ~S does not say ~S: ~S" function fragment (second outcome)))
+    (is (equal before (context-state wm))
+        "~S changed the WM before it refused" function)))

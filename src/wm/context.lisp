@@ -88,6 +88,10 @@ it was removed or collected names nothing."
         ((and (integerp designator) (plusp designator))
          (nth (1- designator) (context-sequence wm)))))
 
+(defun context-by-id (wm id)
+  "The context of WM whose id is ID (compared with EQUAL, DEC-090), or NIL."
+  (find id (wm-contexts wm) :key #'context-id :test #'equal))
+
 ;;; Memberships: which contexts hold a window
 
 (defun cell-holds-p (cell window)
@@ -187,13 +191,13 @@ next render shows and hides windows."
 (defun name-context (wm context name)
   "Name CONTEXT NAME, a non-empty string, or remove its name with NIL, then
 tidy. A name another context holds, and one that is neither a non-empty string
-nor NIL, is refused with a warning; CONTEXT's own name changes nothing."
+nor NIL, is refused; CONTEXT's own name changes nothing."
   (check-context-member wm context)
   (cond ((and (stringp name) (plusp (length name)))
          (let ((holder (find-context wm name)))
            (cond ((eq holder context))
                  (holder
-                  (warn "orrery: ~S is already the name of another context." name))
+                  (refuse "orrery: ~S is already the name of another context." name))
                  (t
                   (setf (context-name context) name)
                   (tidy-contexts wm)))))
@@ -202,16 +206,16 @@ nor NIL, is refused with a warning; CONTEXT's own name changes nothing."
            (setf (context-name context) nil)
            (tidy-contexts wm)))
         (t
-         (warn "orrery: a context name is a non-empty string or NIL, not ~S." name))))
+         (refuse "orrery: a context name is a non-empty string or NIL, not ~S." name))))
 
 ;;; Memberships: joining and leaving a context
 
 (defun check-attachable (wm window)
   "True when WINDOW may take part in an operation on WM (see ATTACHABLE-P);
-otherwise warn and return NIL, so the caller changes nothing."
+otherwise refuse and return NIL, so the caller changes nothing."
   (cond ((attachable-p wm window) t)
         (t
-         (warn "orrery: ~A is not an adopted, open window of this WM." window)
+         (refuse "orrery: ~A is not an adopted, open window of this WM." window)
          nil)))
 
 (defun place-in-context (wm seat window context)
@@ -236,7 +240,7 @@ adoption, which places a window no cell holds; true when it placed the window."
         t))))
 
 (defun attach-to-context (wm seat window context)
-  "Place WINDOW in CONTEXT; warn and change nothing when it is not
+  "Place WINDOW in CONTEXT; refuse and change nothing when it is not
 attachable. Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
   (when (check-attachable wm window)
@@ -246,8 +250,8 @@ attachable. Otherwise what PLACE-IN-CONTEXT returns."
   "Remove WINDOW from CONTEXT's cell: its leaf and the stale plan with it, the
 hint when WINDOW was its target, and every seat's occurrences of it there, each
 seat's focus falling to the next window of that cell. Warn when WINDOW is now in
-no context. An unattachable window changes nothing and warns; a window the cell
-does not hold changes nothing."
+no context. An unattachable window changes nothing and is refused; a window the
+cell does not hold changes nothing."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (when (and (check-attachable wm window)
@@ -266,7 +270,7 @@ does not hold changes nothing."
 detach it from SOURCE; when DESTINATION already holds it, only detach. Every
 check runs before either cell changes: the same context twice, an unattachable
 window and one SOURCE does not hold all change nothing, the last two with a
-warning. The move decides from the checks, not from what the attach returns, and
+refusal. The move decides from the checks, not from what the attach returns, and
 a policy that signals on the way in leaves WINDOW in SOURCE alone: no detach
 follows a failed attach."
   (check-context-member wm destination)
@@ -275,8 +279,8 @@ follows a failed attach."
   (cond ((eq destination source))
         ((not (check-attachable wm window)))
         ((not (cell-holds-p (context-cell source) window))
-         (warn "orrery: ~A is not in the source context; nothing moved."
-               window))
+         (refuse "orrery: ~A is not in the source context; nothing moved."
+                 window))
         ((cell-holds-p (context-cell destination) window)
          (detach-from-context wm window source))
         (t
@@ -285,11 +289,11 @@ follows a failed attach."
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's list, orphan the windows only it held and warn with
-their number. Refused with a warning for the last context of the sequence,
-which is always blank. No client window is closed."
+their number. Refused for the last context of the sequence, which is always
+blank. No client window is closed."
   (check-context-member wm context)
   (if (eq context (trailing-context wm))
-      (warn "orrery: the last context of the sequence cannot be removed.")
+      (refuse "orrery: the last context of the sequence cannot be removed.")
       (let* ((cell (context-cell context))
              (current-p (eq context (current-context wm)))
              ;; its own cell's windows that no other context holds

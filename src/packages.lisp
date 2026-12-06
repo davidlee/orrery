@@ -174,7 +174,7 @@ mailbox and gate locks."))
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-policy #:context-new-window-policy #:context-blank-p
    #:current-context #:context-sequence #:trailing-context #:context-cells
-   #:find-context
+   #:find-context #:context-by-id
    #:window-contexts #:attachable-p #:orphans #:attach-to-context
    #:detach-from-context #:move-to-context #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context
@@ -185,8 +185,8 @@ mailbox and gate locks."))
    ;; setting the cell's insertion hint, and a plan evaluated without storing it
    #:set-hint #:fresh-plan
    ;; windows
-   #:make-window #:announce-window #:window-id #:window-proxy #:window-width
-   #:window-height
+   #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
+   #:window-width #:window-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
@@ -207,6 +207,7 @@ mailbox and gate locks."))
    #:manage #:render
    ;; ending the session, from a manage sequence
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
+   #:exit-session-supported-p #:exit-session-unsupported-text
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:add-context
@@ -305,7 +306,9 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans
    ;; the style
-   #:set-style)
+   #:set-style
+   ;; test hooks: used only by the tests
+   #:id-resolver)
   (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery

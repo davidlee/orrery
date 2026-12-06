@@ -55,7 +55,7 @@ arguments that runs the shell COMMAND-LINE through SPAWN. Each is safe to call
 from any thread."
   `(progn
      ,@(loop for (name command-line docstring) in commands
-             collect `(defun ,name ()
+             collect `(defcommand ,name ()
                         ,docstring
                         (spawn ,command-line)))))
 
@@ -83,14 +83,17 @@ wakes them (IDE-018).")
                    "Capture a region chosen with the pointer, with grim.")
   (screenshot "grim" "Capture every output, with grim."))
 
-(defun exit-session ()
+(defcommand exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol
 asks a window manager to ask for this only when the user explicitly asks, so no
 default keymap binds it: bind it yourself, ideally behind a confirming chord.
-The request goes at the end of the manage sequence, so nothing follows it."
-  (request-exit *wm*))
+The request goes at the end of the manage sequence, so nothing follows it.
+Refused when river's window manager global is too old to offer exit_session."
+  (if (exit-session-supported-p *wm*)
+      (request-exit *wm*)
+      (refuse "~A" (exit-session-unsupported-text *wm*))))
 
-(defun focus-last ()
+(defcommand focus-last ()
   "Focus the current seat's previously focused window, if it has one."
   (let ((seat (current-seat))
         (cell (current-cell)))
@@ -106,7 +109,7 @@ The request goes at the end of the manage sequence, so nothing follows it."
       (enter-mode seat keymap-symbol))))
 
 ;; Keep the export in orrery.wm: seat-active-keymap names this symbol as data.
-(defun leave-keymap ()
+(defcommand leave-keymap ()
   "Return the current seat to root, discarding a pending switch."
   (let ((seat (current-seat)))
     (when seat
@@ -115,7 +118,7 @@ The request goes at the end of the manage sequence, so nothing follows it."
 (defconstant +switch-window-keymap+ '*switcher-keymap*
   "The keymap SWITCH-WINDOW enters, by name.")
 
-(defun switch-window ()
+(defcommand switch-window ()
   "Start a pending switch on the current seat at its previous window, and
 enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   (let ((seat (current-seat)))
@@ -127,41 +130,41 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
 
 (setf (entered-keymap 'switch-window) +switch-window-keymap+)
 
-(defun switch-next ()
+(defcommand switch-next ()
   "Move the current seat's pending switch to the next older window."
   (let ((seat (current-seat)))
     (when seat
       (step-switch seat :next))))
 
-(defun switch-previous ()
+(defcommand switch-previous ()
   "Move the current seat's pending switch one place newer, wrapping."
   (let ((seat (current-seat)))
     (when seat
       (step-switch seat :previous))))
 
-(defun focus-next ()
+(defcommand focus-next ()
   "Focus the window after the focused one in tree order, wrapping."
   (focus-in-tree-order :next))
 
-(defun focus-previous ()
+(defcommand focus-previous ()
   "Focus the window before the focused one in tree order, wrapping."
   (focus-in-tree-order :previous))
 
-(defun close-window ()
+(defcommand close-window ()
   "Ask river to close the current seat's focused window, if it has one."
   (let ((window (focused-window)))
     (when window
       (request-close window))))
 
-(defun swap-next ()
+(defcommand swap-next ()
   "Exchange the focused window with its next sibling, without wrapping."
   (edit-focused-window #'tree-swap :next))
 
-(defun swap-previous ()
+(defcommand swap-previous ()
   "Exchange the focused window with its previous sibling, without wrapping."
   (edit-focused-window #'tree-swap :previous))
 
-(defun promote ()
+(defcommand promote ()
   "Move the focused window to first place among its siblings."
   (edit-focused-window #'tree-promote))
 
@@ -176,12 +179,12 @@ Does nothing without a seat."
                      (seat-focus seat (current-cell))
                      (seat-stored-history seat))))))
 
-(defun select-parent ()
+(defcommand select-parent ()
   "Select the container one level above the current seat's selection, stopping
 at the root."
   (change-selection #'raise-selection))
 
-(defun select-child ()
+(defcommand select-child ()
   "Select one level below the current seat's selection, stopping at the
 focused window."
   (change-selection #'lower-selection))
@@ -243,7 +246,7 @@ share of the extent of the container whose edge moves; positive grows the
 window."
   (edit-focused-window #'tree-move-edge edge delta))
 
-(defun cycle-root-rule ()
+(defcommand cycle-root-rule ()
   "Set the root container's rule to the one after it in *RULES*. Reaches the
 root when it has no window child to focus."
   (cycle-rule :root))
@@ -317,7 +320,7 @@ DOCSTRING describes the family in terms of SIDE."
   `(progn
      ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
                                         ("UP" :top) ("DOWN" :bottom))
-             collect `(defun ,(intern (concatenate 'string (symbol-name name) "-" direction)
+             collect `(defcommand ,(intern (concatenate 'string (symbol-name name) "-" direction)
                                       (symbol-package name))
                           ()
                         ,(format nil "~A~%~%SIDE is :~(~A~)." docstring
@@ -349,31 +352,53 @@ DOCSTRING describes the family in terms of SIDE."
                       "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
+;;; The context and window parameter types. A parsed (:id ID) resolves to the
+;;; live object the WM holds under that id, and an id that names nothing is
+;;; refused; a position or a name passes through unchanged.
+
+(defun id-resolver (lookup noun)
+  "A type's :resolve function. An (:id ID) value becomes (funcall LOOKUP *WM* ID);
+when that finds nothing, refuse (\"orrery: no NOUN has id ID.\") and return NIL.
+Any other parsed value (a position, a name) passes through unchanged."
+  (lambda (value)
+    (if (and (consp value) (eq :id (first value)))
+        (or (funcall lookup *wm* (second value))
+            (refuse "orrery: no ~A has id ~A." noun (second value)))
+        value)))
+
+(define-parameter-type context
+  :parse #'parse-context-designator
+  :resolve (id-resolver #'context-by-id "context"))
+
+(define-parameter-type window
+  :parse #'parse-window-designator
+  :resolve (id-resolver #'window-by-id "window"))
+
 ;;; The context commands. A context argument is a designator: a context, a
 ;;; string (its name) or a positive integer (its place in the sequence). These
 ;;; decide nothing: they resolve a designator and call the WM's own operation,
-;;; which warns when it must refuse. See design § Commands.
+;;; which refuses when it must. See design § Commands.
 
 (defun unresolved-context (designator)
-  "Warn that DESIGNATOR names no context of the current WM, and return NIL."
-  (warn "orrery: ~S names no context of this WM." designator)
+  "Refuse DESIGNATOR, which names no context of the current WM, and return NIL."
+  (refuse "orrery: ~S names no context of this WM." designator)
   nil)
 
 (defun resolve-context (designator)
-  "The context of the current WM that DESIGNATOR names, or NIL after a warning."
+  "The context of the current WM that DESIGNATOR names, or NIL after a refusal."
   (or (find-context *wm* designator) (unresolved-context designator)))
 
 (defmacro with-contexts (bindings &body body)
   "Run BODY with each VARIABLE of BINDINGS bound to the context its DESIGNATOR
 names: each binding is (VARIABLE DESIGNATOR), and the designators are resolved
-in order, so every one that names no context warns. Do nothing when any of them
-names none."
+in order, so every one that names no context refuses. Do nothing when any of
+them names none."
   `(let* ,(loop for (variable designator) in bindings
                 collect `(,variable (resolve-context ,designator)))
      (when (and ,@(mapcar #'first bindings))
        ,@body)))
 
-(defun switch-context (designator)
+(defcommand switch-context ((designator context))
   "Switch to the context DESIGNATOR names. A string no context has names the
 trailing context, then switches to it: so a new name makes a new context. Any
 other designator that names no context warns, and nothing changes."
@@ -381,42 +406,43 @@ other designator that names no context warns, and nothing changes."
     (cond (context (switch-to-context *wm* context))
           ((not (stringp designator)) (unresolved-context designator))
           (t
-           ;; NAME-CONTEXT warns when it refuses the name, an empty string.
+           ;; NAME-CONTEXT refuses the name, an empty string.
            (name-context *wm* (trailing-context *wm*) designator)
            (let ((named (find-context *wm* designator)))
              (when named
                (switch-to-context *wm* named)))))))
 
-(defun rename-context (name &optional (context (current-context)))
+(defcommand rename-context ((name string)
+                            &optional (context context (current-context)))
   "Name the context CONTEXT NAME, a non-empty string; by default the current
 one. A name another context has is refused with a warning."
   (with-contexts ((target context))
     (name-context *wm* target name)))
 
-(defun close-context (&optional (context (current-context)))
+(defcommand close-context (&optional (context context (current-context)))
   "Remove the context CONTEXT, orphaning the windows only it holds; by default
 the current one. No window is closed."
   (with-contexts ((target context))
     (remove-context *wm* target)))
 
-(defun attach-window (&optional (window (focused-window))
-                      (context (current-context)))
+(defcommand attach-window (&optional (window window (focused-window))
+                                    (context context (current-context)))
   "Put WINDOW in the context CONTEXT as well: by default the focused window and
 the current context. Without a focused window it does nothing, silently."
   (when window
     (with-contexts ((target context))
       (attach-to-context *wm* (current-seat) window target))))
 
-(defun detach-window (&optional (window (focused-window))
-                      (context (current-context)))
+(defcommand detach-window (&optional (window window (focused-window))
+                                    (context context (current-context)))
   "Remove WINDOW from the context CONTEXT; the defaults are ATTACH-WINDOW's."
   (when window
     (with-contexts ((target context))
       (detach-from-context *wm* window target))))
 
-(defun move-window (&optional (window (focused-window))
-                      (destination (current-context))
-                      (source (current-context)))
+(defcommand move-window (&optional (window window (focused-window))
+                                  (destination context (current-context))
+                                  (source context (current-context)))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, moved within the current context."
   (when window
@@ -443,40 +469,40 @@ the current one, if there is a window and one."
       (to-adjacent direction
                    (lambda (context) (funcall function window context))))))
 
-(defun previous-context ()
+(defcommand previous-context ()
   "Switch to the context before the current one in the sequence."
   (to-adjacent :previous #'switch-context))
 
-(defun next-context ()
+(defcommand next-context ()
   "Switch to the context after the current one in the sequence."
   (to-adjacent :next #'switch-context))
 
-(defun move-to-previous-context ()
+(defcommand move-to-previous-context ()
   "Move the focused window to the context before the current one; the user
 stays."
   (window-to-adjacent :previous #'move-window))
 
-(defun move-to-next-context ()
+(defcommand move-to-next-context ()
   "Move the focused window to the context after the current one; the user
 stays."
   (window-to-adjacent :next #'move-window))
 
-(defun attach-to-previous-context ()
+(defcommand attach-to-previous-context ()
   "Attach the focused window to the context before the current one as well."
   (window-to-adjacent :previous #'attach-window))
 
-(defun attach-to-next-context ()
+(defcommand attach-to-next-context ()
   "Attach the focused window to the context after the current one as well."
   (window-to-adjacent :next #'attach-window))
 
-(defun last-context ()
+(defcommand last-context ()
   "Switch to the first visited context after the current one in the WM's list,
 if there is one: back to where the user was."
   (let ((context (last-visited-context *wm*)))
     (when context
       (switch-context context))))
 
-(defun attach-orphans ()
+(defcommand attach-orphans ()
   "Attach every orphan, a window in no context, to the current context."
   (let ((seat (current-seat))
         (context (current-context)))

@@ -52,7 +52,7 @@ what SWITCH-WINDOW starts."
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
-                       workspace-manager contexts)
+                       workspace-manager contexts minter)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
@@ -66,10 +66,10 @@ added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
 stand-ins that the request recorders ignore; LAYER-SHELL the
 river_layer_shell_v1 proxy and WORKSPACE-MANAGER the river_workspace_manager_v1
 proxy, each by default NIL: not bound. The WM and its cells share
-one new counting minter. A cell stores its tree stamped, a copy whenever the tree
+one new counting minter, or MINTER when given. A cell stores its tree stamped, a copy whenever the tree
 has a container without an id: read the tree back with CELL-TREE, and evaluate a
 plan from that, never from the literal."
-  (let ((minter (counting-minter)))
+  (let ((minter (or minter (counting-minter))))
     (labels ((new-cell (tree plan)
                (apply #'make-cell
                       :minter minter
@@ -142,6 +142,40 @@ reaps it."
 (defun context-names (wm)
   "The name of each context of WM, in sequence order: a string or NIL."
   (mapcar #'orrery.wm::context-name (context-sequence wm)))
+
+(defun cell-tree-form (cell)
+  "The literal for CELL's tree."
+  (tree-form (cell-tree cell)))
+
+(defun adopted-windows (&rest names)
+  "One adopted window for each of NAMES, keywords: its proxy is the name and its
+node the name with -NODE."
+  (mapcar (lambda (name)
+            (adopted-window name (intern (format nil "~A-NODE" name) :keyword)))
+          names))
+
+(defun membership-state (wm)
+  "What a membership operation may change in WM, as data: for each cell, in the
+WM's list order, its tree literal, the primary seat's focus history there and
+the cell's hint."
+  (let ((seat (current-seat wm)))
+    (mapcar (lambda (cell)
+              (list (cell-tree-form cell) (seat-focus-history seat cell)
+                    (hint-data (cell-hint cell))))
+            (context-cells wm))))
+
+(defun context-state (wm)
+  "What a context command may change in WM, as data: the contexts in sequence
+order, their names and MEMBERSHIP-STATE. Compare with EQUAL."
+  (list (context-sequence wm) (context-names wm) (membership-state wm)))
+
+(defun identified-window (id &key (adopted-p t))
+  "A window with the id ID, adopted unless ADOPTED-P is NIL (as river announced
+it, not yet adopted). No proxy: it is not registered with any WM."
+  (let ((window (make-window nil nil id)))
+    (when adopted-p
+      (setf (orrery.wm::window-new-p window) nil))
+    window))
 
 (defun context-ids (wm)
   "The id of each context of WM, in sequence order."

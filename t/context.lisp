@@ -8,10 +8,6 @@
 
 (def-suite* contexts :in :unit)
 
-(defun cell-tree-form (cell)
-  "The literal for CELL's tree."
-  (tree-form (cell-tree cell)))
-
 (defun placed-window-plan (&rest windows)
   "A plan that places each of WINDOWS at (0 0 10 10)."
   (make-plan :windows (mapcar (lambda (window)
@@ -360,23 +356,6 @@ against the stored tree, so the copy does not void it."
           "the selection moved off the root"))))
 
 ;;; Memberships
-
-(defun adopted-windows (&rest names)
-  "One adopted window for each of NAMES, keywords: its proxy is the name and its
-node the name with -NODE."
-  (mapcar (lambda (name)
-            (adopted-window name (intern (format nil "~A-NODE" name) :keyword)))
-          names))
-
-(defun membership-state (wm)
-  "What a membership operation may change in WM, as data: for each cell, in the
-WM's list order, its tree literal, the primary seat's focus history there and
-the cell's hint."
-  (let ((seat (current-seat wm)))
-    (mapcar (lambda (cell)
-              (list (cell-tree-form cell) (seat-focus-history seat cell)
-                    (hint-data (cell-hint cell))))
-            (context-cells wm))))
 
 (test attachable-p-wants-an-adopted-open-window-in-the-wms-list
   (destructuring-bind (ok stranger closed) (adopted-windows :ok :stranger :closed)
@@ -1041,3 +1020,42 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (is (null (command-warnings wm command))))
     (is (equal before (membership-state wm)))
     (is (equal sequence (context-sequence wm)))))
+
+;;; Lookups by id (design § Arguments → Lookups). Production ids are strings,
+;;; so the WM mints strings and each lookup gets a fresh copy: EQUAL, not EQ.
+
+(test context-by-id-finds-each-context-by-an-equal-id
+  (let* ((wm (make-test-wm :minter (string-minter)
+                           :contexts '((:tree (share-h () x) :name "web"))))
+         (contexts (context-sequence wm)))
+    (is (<= 2 (length contexts)))
+    (dolist (context contexts)
+      (let ((id (orrery.wm::context-id context)))
+        (is (stringp id))
+        (is (eq context (context-by-id wm (copy-seq id)))
+            "no context found for a copy of the id ~S" id)))))
+
+(test context-by-id-knows-nothing-of-an-unknown-id-a-position-or-a-removed-context
+  (let* ((wm (make-test-wm :minter (string-minter)
+                           :contexts '((:tree (share-h () x) :name "web"))))
+         (web (find-context wm "web"))
+         (web-id (orrery.wm::context-id web)))
+    (is (null (context-by-id wm "nope")))
+    (is (null (context-by-id wm 1)) "a position is not an id")
+    (is (null (context-by-id wm nil)))
+    (remove-context wm web)
+    (is (null (context-by-id wm (copy-seq web-id))) "a removed context")))
+
+(test window-by-id-finds-only-an-attachable-window
+  (let* ((open (identified-window "w1"))
+         (announced (identified-window "w2" :adopted-p nil))
+         (closed (identified-window "w3"))
+         (stranger (identified-window "w4"))
+         (wm (make-test-wm)))
+    (register-windows wm open announced closed)
+    (setf (window-closed-p closed) t)
+    (is (eq open (window-by-id wm (copy-seq "w1"))) "an adopted open window")
+    (is (null (window-by-id wm "w2")) "a window river announced, not adopted")
+    (is (null (window-by-id wm "w3")) "a window river closed")
+    (is (null (window-by-id wm (window-id stranger))) "a window not in the WM's list")
+    (is (null (window-by-id wm "nope")))))
