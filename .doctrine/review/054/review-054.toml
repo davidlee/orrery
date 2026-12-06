@@ -92,14 +92,22 @@ response = "Verified: the handler at src/river/river.lisp:79 only drops the outp
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "With client maximise ignored, river still tells clients the WM supports maximise"
 detail = "pi state thread. sec-04 sends no set_capabilities. Protocol (xml 780-799): a WM that ignores maximise requests should not advertise the maximize capability; never sending the request advertises all. DEC-147 decided no set_capabilities before DEC-150 made ignoring the default."
+disposition = "fix-now"
+response = "The user chose to send set_capabilities at adoption (DEC-156): fullscreen always, maximize under *client-maximize*, neither window_menu nor minimize. sec-04 has a new subsection, sec-08 a test, sec-09 the code and fixture rows."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The user chose to send set_capabilities at adoption (DEC-156): fullscreen always, maximize under *client-maximize*, neither window_menu nor minimize. sec-04 has a new subsection, sec-08 a test, sec-09 the code and fixture rows."
 
 [[finding]]
 id = "F-6"

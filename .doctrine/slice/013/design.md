@@ -349,8 +349,15 @@ The handlers request no manage sequence: river follows each of these events
 with `manage_start` (protocol text of all four events), as it does for title
 and app id.
 
-No `set_capabilities` request is sent. River's default says the WM supports
-both zooms, which this slice makes true.
+### What clients are told orrery supports
+
+River tells each client which requests the window manager honours, and
+advertises all four (window menu, maximise, fullscreen, minimise) when the
+window manager never says. Adoption therefore sends `set_capabilities` to
+each new window, beside `set_tiled` and `use_ssd`: `fullscreen` always, and
+`maximize` when `*client-maximize*` is true (DEC-156). Window menu and
+minimise are not advertised, because orrery ignores both. A change to the
+variable affects windows adopted afterwards.
 
 ### Boundaries
 
@@ -547,6 +554,8 @@ rebuild site that drops a slot fails it.
 - A client fullscreen request clears the user's marks in every cell that
   holds the window; a maximise request does so only under
   `*client-maximize*`, and is dropped without it.
+- Adoption sends the capabilities: fullscreen alone, and with maximise under
+  `*client-maximize*`.
 - REQ-015, tiled case: enter fullscreen, leave it, and the window's placement
   equals the one before.
 - `move-to-context`: the mark travels to a new occurrence; an existing
@@ -584,14 +593,14 @@ Zero warnings (POL-001); the default-perturbation run green with the
 | `src/model/resize.lisp` | `child-plus-weight` uses `child-with` |
 | `src/model/plan.lisp` | `plan` gains `zoom`; `requested-zoom`, `shown-zoom`, `show-zoom`, `plan-zoom-of`, `zoom-operations`; the active-child walk moves here |
 | `src/model/chrome.lisp` | `ring-strips` skips the fullscreen window; `active-window` uses the moved walk |
-| `src/wm/wm.lisp` | window gains `fullscreen-requested-p`, `maximize-requested-p`, `informed-zoom`; `zoom-inputs`; `arrange` sends zoom operations and records informed zooms; `send-operation` gains six cases; `*client-maximize*`; `client-requests` |
+| `src/wm/wm.lisp` | window gains `fullscreen-requested-p`, `maximize-requested-p`, `informed-zoom`; `zoom-inputs`; `arrange` sends zoom operations and records informed zooms; `send-operation` gains six cases; `*client-maximize*`; `client-requests`; adoption sends `set_capabilities` |
 | `src/wm/cell.lisp` | `replan` applies `show-zoom` |
 | `src/wm/context.lisp` | `move-to-context` carries the mark |
 | `src/river/river.lisp` | handlers for the four client events; the output-removed handler ends fullscreen on orrery's side |
 | `src/commands/commands.lisp` | `toggle-fullscreen`, `toggle-maximized`; default bindings |
 | `src/packages.lisp` | exports |
 | `scripts/perturb-defaults.lisp` | one row: `*client-maximize*` |
-| `t/fixtures/requests.lisp` | the six requests |
+| `t/fixtures/requests.lisp` | the six requests; `set_capabilities` among the adoption requests |
 | `t/` | the tests of § Verification; `t/layers.lisp` facade export list gains the two commands; `t/plan.lisp` plan slot table gains `zoom` |
 
 Layering (ADR-003): every decision above is a pure function in
@@ -624,10 +633,11 @@ SL-012 lands first, SL-013's plan includes the change.
 
 ### Decisions this design rests on
 
-DEC-135 to DEC-138, DEC-140 to DEC-155; DEC-139 is superseded by DEC-141.
+DEC-135 to DEC-138, DEC-140 to DEC-156; DEC-139 is superseded by DEC-141.
 Where a later decision amends an earlier one, this design states the current
 meaning: DEC-150 (request flags, maximise policy) over DEC-141/142/145/147;
-DEC-151 and DEC-152 (transitions, off-screen windows) over DEC-147; DEC-153
+DEC-151, DEC-152 and DEC-156 (transitions, off-screen windows, capabilities)
+over DEC-147; DEC-153
 refines DEC-144; DEC-154 renames "mode" to "zoom" in DEC-145 and DEC-147,
 because "mode" already means a keymap mode in this code.
 

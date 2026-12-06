@@ -123,6 +123,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 | DEC-153 | move-to-context onto an existing occurrence keeps the destination's mark |
 | DEC-154 | code names say zoom, not mode: `show-zoom`, `plan-zoom`, `informed-zoom` |
 | DEC-155 | the shown zoom follows the switcher's preview |
+| DEC-156 | adoption sends the capabilities orrery honours |
 
 ## Affected surface
 

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 156
+slug = "each-adopted-window-is-sent-the-capabilities-orrery-honours-fullscreen-and-maximise-under-client"
+title = "Each adopted window is sent the capabilities orrery honours: fullscreen, and maximise under *client-maximize*"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-147 sent no set_capabilities, because the slice made both zooms true. DEC-150 then made ignoring client maximise the default. The protocol says a window manager that ignores maximise requests should not advertise the maximize capability, and that never sending the request advertises all four: window menu, maximise, fullscreen, minimise (river-window-management-v1.xml:773-799). Orrery ignores window-menu and minimise requests (RV-054 F-5)."
+choice = "Adoption sends set_capabilities to each new window: fullscreen always, maximize when *client-maximize* is true, and neither window_menu nor minimize. This amends DEC-147's 'no set_capabilities'. A change to the variable affects windows adopted afterwards."
+alternatives = ["send nothing (clients are told orrery supports three things it ignores)", "re-send to every window when the variable changes (machinery for a variable set once in a config file)"]
+rationale = "What clients are told matches what orrery does, for one request beside the two adoption already sends."
+consequences = ["the adoption request fixture gains the request", "a later slice that honours minimise or the window menu adds its bit here"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
