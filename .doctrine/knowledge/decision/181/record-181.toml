@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 181
+slug = "floating-entries-merge-into-the-plan-by-one-pure-step-after-evaluate-directional-focus-searches"
+title = "Floating entries merge into the plan by one pure step after evaluate; directional focus and cycling stay within the focused window's layer"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 §6-7: the plan is the only published geometry and the evaluator merges floating boxes into it. DEC-145 adds zoom as a pure step after evaluate. DEC-137 has directional focus read the rule plan (no marks). DEC-133's plan-current-p compares tree, area, history and style only."
+choice = "A pure show-floating step runs after evaluate and before show-zoom. It appends one window entry per floating entry of the cell after the tiles, bottom to top, placing each from box-of and the area. evaluate and the rule contract are unchanged. The plan directional focus reads (DEC-137's rule plan) is the plan before show-zoom, floating entries included. The plan records the floating input it was built from and plan-current-p compares it. Focus is layered, as in the user's umbriel setup: the active layer (tiled or floating) is the layer of the cell's focused window; each layer's history is the per-cell history (DEC-095) filtered by layer; plan-neighbour and focus-in-tree-order consider only windows of the starting window's layer; a focus-other-layer command (default Super+Shift+v) focuses the most recent window of the other layer and does nothing when that layer is empty. A float toggle command takes Super+v. No layer state is stored."
+alternatives = ["Merge floats into the shown plan only: keyboard focus cannot reach a floating window", "Merge inside evaluate: widens evaluate's inputs and REQ-038's signature", "One geometric pool for directional focus (first chosen then revised on 2026-12-07): a float over tiles can capture moves between tiles"]
+rationale = "One step mirrors show-zoom and keeps evaluate and the rule contract untouched. Layered focus matches the user's working habit (umbriel window-focus-switch-floating) and is derived entirely from the focused window and per-cell history with no stored state. It removes the pool's drawback of a float capturing moves between tiles."
+consequences = ["DEC-137 wording amended: the rule plan includes floating entries", "REQ-038 wording amended: one entry per window in the tree or the cell's floating layer", "plan gains a slot for its floating input that plan-with names", "Two new commands and default bindings (Super+v and Super+Shift+v) with perturbation rows"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

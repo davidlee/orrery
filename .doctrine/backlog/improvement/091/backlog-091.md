@@ -13,8 +13,10 @@ left of PRD-001 REQ-016:
   (river-window-management-v1).
 - Initial placement: use the client's size hint, centred on the parent when
   there is one.
-- Possibly keyboard commands that move or resize a box, if SL-016's design
-  leaves them here.
+- Keyboard commands that move and resize a box. CON-001 requires them in the
+  same slice as the pointer drag. Include `window-center` (the user's umbriel
+  `Mod+Shift+C`, floating windows only).
+- Whether a drag stores the clamped box (DEC-185).
 
 Trigger: SL-016 closed.
 

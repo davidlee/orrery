@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 186
+slug = "zoom-shows-on-the-cells-most-recent-window-tiled-or-floating-marks-live-on-the-occurrence-record"
+title = "Zoom shows on the cell's most recent window, tiled or floating; marks live on the occurrence record and move with a float toggle"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "show-zoom finds the zoom window by following container entries' active slots from the root (DEC-145); active children are chosen by the focus history, falling back to first children (src/model/plan.lisp:159-212). Marks live on the tree child (DEC-138); client-requests clears a zoom's mark on every occurrence (src/wm/wm.lisp:368, DEC-142). With a float focused, the walk reaches the most recent tile, which would show its zoom over the focused float, breaking SL-013's shown-while-focused rule."
+choice = "Zoom on floating windows is in scope. The zoom window is the first window of the plan's history that has an entry in the plan, tiled or floating, else the root's active leaf as today; for tiles this is the window the walk finds. A floating occurrence's marks live on its floating entry (DEC-100, DEC-180). Floating a window moves its child's marks to the entry; unfloating moves them to the new child. One accessor pair, occurrence-marks (cell window) and its setf, serves toggle-zoom and the client-request mark walk. A maximised float covers the root rect and a fullscreen float the output, through zoom-placement unchanged. A zoomed float drops its shadow; rings follow the existing rule (none when fullscreen)."
+alternatives = ["Defer zoom on floats: the zoom-window rule must change anyway to stop a tile's mark showing over a focused float, so deferral saves only the mark moves, the accessor and the shadow rule"]
+rationale = "The zoom-window fix is required either way; the rest is small and keeps the occurrence record the single home of per-occurrence state."
+consequences = ["DEC-145 wording amended: the zoom window is the most recent window with an entry, else the root's active leaf", "DEC-142's mark walk covers floating entries", "toggle-zoom reads and writes marks through occurrence-marks"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

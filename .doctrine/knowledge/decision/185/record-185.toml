@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 185
+slug = "floats-may-overhang-the-area-down-to-a-minimum-visible-margin-enforced-at-placement-placement"
+title = "Floats may overhang the area down to a minimum visible margin, enforced at placement; placement classes are derived from rect and plan area"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-052 asks for on-screen, clipped and off-screen placements, triggered by scrolling (REQ-013). The plan already records its area (DEC-133). A placement is (rect visible-p) (src/model/rule.lisp:6); plan-neighbour filters on visible-p (DEC-018). The user wants minimal overhang to exercise clipping as a warm-up for scrolling (2026-12-07)."
+choice = "A floating box may overhang the area. floating-placement scales the box, then a pure clamp-box (rect area margin) keeps at least a minimum visible margin (style value in pixels, default 32, with a perturbation row) inside the area, then applies the leaf step. The stored box is not rewritten, so the margin holds after any change to the area. Placement classes are derived, not stored: placement-class (rect area) answers :on-screen (inside), :clipped (overlaps the edge) or :off-screen (no intersection), against the plan's area. plan-neighbour keeps entries that are visible and not :off-screen. Render shows clipped entries at their true position, unchanged. The placement struct and rule contract are unchanged."
+alternatives = ["Clamp boxes fully inside the area on store and leave IMP-052 to REQ-013: least code, but nothing exercises clipping before scrolling", "A stored class slot on placement: touches the rule contract and about 20 test files"]
+rationale = "Lifting an edge tile by the float offset (DEC-184) already overhangs, so slice A exercises clipping naturally. Deriving the class from data the plan already holds costs one pure function and no shape change."
+consequences = ["DEC-018's 'offscreen' widens to the three classes; plan-neighbour's filter changes", "IMP-052 is partly fulfilled (classes and filter); its camera half stays with REQ-013", "Slice B decides whether a drag stores the clamped box", "The class is measured against the usable area, so a float over a panel strip is clipped"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

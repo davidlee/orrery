@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 183
+slug = "unfloating-re-enters-the-tree-through-the-one-placement-policy-anchored-on-the-cells-most-recent"
+title = "Unfloating re-enters the tree through the one placement policy, anchored on the cell's most recent tiled window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "place-in-context (src/wm/context.lisp:226) chooses a tree position from the insertion hint (DEC-025) or the context policy, anchored on the seat's focus, and is the one placement policy for adopt and attach (DEC-096). It is a no-op when cell-holds-p. policy-position applies a hint only when its target is the focused window (src/model/tree.lisp:351); tree-insert puts (:after other) at :last when OTHER is absent (:427). Floating removes the leaf and may collapse its parent, so a remembered address often goes stale."
+choice = "Unfloating places the window as a new window is placed: the context policy and the cell's insertion hint decide, with weight 1. The anchor is the cell's most recently focused tiled window (DEC-095 per-cell history filtered to tree leaves), not the floating window that has the focus; the hint applies when its target is that anchor. The position-and-insert part of place-in-context is factored out so adopt, attach and unfloat share it; the membership check and focus handling stay with each caller."
+alternatives = ["Remember the old position (parent container id, index, weight) on the floating entry and restore it when the container survives, else fall back: more state, often stale because floating collapses the parent; can be added later as a slot on the floating entry plus a check before this policy"]
+rationale = "No new state; one placement policy serves three callers. The hint gives the user a way to aim a window before unfloating it."
+consequences = ["The tile's weight is not kept across a float", "place-in-context splits into a shared tree-placement function and its membership and focus wrapper", "A remembered position stays an affordable extension of the floating entry"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

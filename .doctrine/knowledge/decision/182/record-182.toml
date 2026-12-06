@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 182
+slug = "floating-stacking-order-is-derived-from-per-cell-focus-recency-render-stacks-tiles-tab-bars-floats"
+title = "Floating stacking order is derived from per-cell focus recency; render stacks tiles, tab bars, floats, selection outline"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Render raises only the focused window, then raises all screen chrome (tab bars, then the selection outline) above every window (src/wm/wm.lisp:478, src/wm/chrome.lisp:343). With floating windows, a focused tile would cover the floats and tab bars would draw over a float. DEC-095 gives a per-cell focus history; DEC-094 stores no visibility."
+choice = "A cell's floating entries appear in the plan bottom to top by recency in the cell's focus history (DEC-095 filter); entries never focused in the cell sit lowest, in the cell's floating-list order. Focusing a float therefore raises it, with no stored order. Render stacks bottom up: tiles; (:top focused) only when the focused window is a tile; tab bars; each visible floating entry bottom to top; the selection outline. raise-screen-chrome splits so bars go below the floats and the outline above everything. Rings are decorations attached to their window and need no change."
+alternatives = ["A stored stacking list on the cell with raise and lower commands: allows keep-on-top without focus, at the cost of new state and commands; can be added later as an override on the derived order"]
+rationale = "Derived order needs no new state and makes raise-on-focus automatic. One place_top per visible float per render is cheap for the few floats expected."
+consequences = ["render-operations emits the stacking sequence; the selection outline raise moves after the floats", "show-zoom already hides floats under a fullscreen tile", "A pinned-on-top float is out of scope; it would be an override on this order"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

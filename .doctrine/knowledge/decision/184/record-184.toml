@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 184
+slug = "a-floating-box-is-a-fraction-of-the-padded-area-placed-through-the-leaf-step-the-first-box-lifts"
+title = "A floating box is a fraction of the padded area placed through the leaf step; the first box lifts the tile in place with a small offset; floats cast a two-rect shadow"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "evaluate lays the root out in the usable area (wm-area) inset by style padding; leaf-placement rounds and insets by gap share plus reserved ring width; the maximised zoom places through leaf-placement of the root rect (src/model/plan.lisp:223,390). Chrome items are RGBA fills on ARGB8888 buffers; window-origin items are river decorations created only above their window (src/wm/chrome.lisp:94,241); river-window-management-v1 also offers get_decoration_below."
+choice = "A box is a rect of rationals in units of the padded area (the rect the root container gets). floating-placement scales it onto the padded area (new geometry helper) and passes it through leaf-placement, so floats take the same gap and ring insets as tiles and (0 0 1 1) matches maximised. Rings come from ring-strips unchanged. The first time a window floats in a cell and has no box, its box is its tile rect before the leaf step (its placement grown by gap share and ring width), moved by a small style offset (default 16 px right and down), converted to a fraction and clamped (inq-6). Later floats reuse the stored box (QUE-004). Every visible floating entry casts a shadow: two fills the size of its border box, offset down-right (defaults 3 px and 6 px), each black at 8% alpha (#00000014), drawn as decorations below the window through a new (:window-below window dx dy) origin. Offset, shadow offsets and colour are style values with perturbation rows (STD-001)."
+alternatives = ["Centre at a default fraction (e.g. 2/3 x 2/3): visibly floating but the window jumps; the user preferred lifting in place", "Lift in place with no offset: not visibly floating", "Client preferred size from dimensions_hint: slice B (IMP-091)", "Fractions of the unpadded usable area: (0 0 1 1) would not match maximised"]
+rationale = "Reusing the leaf step means one inset rule for tiles, maximised windows and floats. Lifting in place avoids a jump; the offset and the shadow show the window is floating while slice A has no way to move it."
+consequences = ["geometry gains a scale-rect helper and an inverse of the leaf step's insets", "chrome gains a shadow item kind and a below-window origin; give-chrome-role gains a branch", "style gains the float offset and shadow fields; scripts/perturb-defaults.lisp gains rows", "A fullscreen float drops its shadow as it drops its rings"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

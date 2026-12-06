@@ -41,52 +41,57 @@ Code that already exists and should be reused rather than duplicated:
 
 ## Scope & Objectives
 
+Settled in design inquiry, 2026-12-07 (DEC-180..DEC-187).
+
 - **REQ-016 criterion 1:** toggling float keeps the window in the same context.
 - **REQ-016 criterion 4:** a floating window keeps one remembered position and
   size, wherever it is shown.
-- A float toggle command. It moves a window from the tree to the cell's
-  floating layer and back, and it chooses where the window re-enters the tree.
-- A per-window floating box stored as fractions of the usable area. The first
-  box is a default (for example, centred at the client's size). Slice B
-  refines initial placement.
-- Evaluation produces floating window entries in the plan, from
-  `(boxes, area, style)`, as a pure step after `evaluate` (the `show-zoom`
-  precedent, DEC-145). The guard `plan-current-p` covers the boxes. Placement
-  classes only if the design keeps them.
-- Membership widens from "a leaf of the cell's tree" to "a leaf or a floating
-  entry" (DEC-100's stated consequence for DEC-096), along with orphans, reap,
-  the mark walk and the history invariant (DEC-095).
-- Overlap: the hit test prefers floating windows (DEC-128's revisit), and a
-  drag that starts on a floating window does nothing until slice B.
-- Render and stacking: floating windows sit above the tiles, focus raises a
-  floating window, and chrome rings draw around floating windows.
-- Keyboard focus reaches floating windows: directional focus works across
-  floating and tiled entries, and off-screen entries are excluded.
-- Fullscreen and maximised work on a floating window.
-- A window shown in several contexts follows the per-window box rule.
-- Amend ADR-005 (and DEC-100 if needed) through a revision (REV) so that the
-  records agree on where floating state lives.
+- **State (DEC-180).** Floating is per occurrence: the cell holds floating
+  entries `(window, marks)`. The box is per window, in fractions, behind
+  `floating-box (cell window)` so per-occurrence boxes stay a cheap change.
+- **Plan (DEC-181, DEC-185).** A pure `show-floating` step between `evaluate`
+  and `show-zoom` appends floating entries after the tiles. The plan records
+  its floating input, and `plan-current-p` compares it. Boxes may overhang
+  down to a minimum visible margin. Placement classes (`:on-screen`,
+  `:clipped`, `:off-screen`) are derived from the rect and the plan's area.
+- **Geometry and look (DEC-184).** A box is a fraction of the padded area,
+  placed through the leaf step. The first box lifts the tile in place with a
+  small offset. Floats cast a two-rect 8% shadow through decorations below
+  the window.
+- **Focus (DEC-181).** Layered focus: directional focus and next/previous stay
+  in the focused window's layer. `focus-other-layer` (`Super+Shift+v`) and a
+  float toggle (`Super+v`).
+- **Stacking (DEC-182).** Derived from per-cell focus recency. Render stacks
+  tiles, tab bars, floats, then the selection outline.
+- **Toggle (DEC-183).** Unfloating re-enters the tree through the shared
+  placement policy, anchored on the most recent tiled window.
+- **Zoom (DEC-186).** The zoom window is the most recent window with an entry.
+  Marks live on the occurrence record and move with the toggle.
+- **Membership and overlap (DEC-187).** `cell-windows` is the one membership
+  function. The hit test takes the topmost entry. A drag on a float does
+  nothing until slice B.
+- **Records.** Amend ADR-005 and CPT-001 through a REV. Refine DEC-100. Amend
+  the wording of DEC-095, DEC-096, DEC-018, DEC-128, DEC-137, DEC-145,
+  REQ-038, and SPEC-002's "future work" line.
 
 ## Non-Goals
 
-- Pointer move and resize of floating windows (REQ-016 criterion 2), in slice B.
+- Pointer move and resize of floating windows (REQ-016 criterion 2), keyboard
+  move, resize and centre (CON-001), and whether a drag stores the clamped box.
+  All in slice B (IMP-091).
 - Dialogs and windows with a parent floating by default (REQ-016 criterion 3),
-  in slice B.
-- Initial placement from `dimensions_hint` or centred on the parent, in slice B.
-- Keyboard commands that move or resize a floating box. These are a candidate
-  for slice B or a backlog item, and the design decides which.
-- The scrolling half of IMP-052: a camera or viewport that moves to reveal an
-  off-screen child (REQ-013). Only the plan vocabulary is in scope here.
-- Hit-testing floating windows for click-to-focus (IMP-041), unless the plan
-  change makes it free. The design decides.
+  and initial placement from `dimensions_hint`, in slice B.
+- The camera half of IMP-052 (REQ-013).
+- A stored stacking order or keep-on-top; per-occurrence boxes (both are
+  affordable later).
 - Sticky and pinned windows (IDE-017), and scratchpads (IDE-015).
 
 ## Affected surface (coarse)
 
-- `src/model/plan.lisp`: plan area, placement states, merging floating entries
+- `src/model/plan.lisp`: show-floating, placement classes, hit test, zoom window, render stacking
 - `src/model/neighbour.lisp`: on-screen filter, overlapping rects
 - `src/model/geometry.lisp`: conversion between a fraction and a rect
-- `src/model/chrome.lisp`: rings for floating entries
+- `src/model/chrome.lisp`: shadows; `src/wm/chrome.lisp`: decorations below, split screen-chrome raise
 - `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/wm/context.lisp`: floating layer,
   stacking, toggle wiring
 - `src/commands/commands.lisp`, `src/session/command-table.lisp`: the toggle
@@ -96,29 +101,18 @@ Code that already exists and should be reused rather than duplicated:
 
 ## Risks, assumptions, open questions
 
-- **Conflicting records on where floating state lives (resolve in design):**
-  - ADR-005 §cell: a cell owns "its floating boxes".
-  - DEC-100 (2026-12-05): state that can differ between contexts lives on the
-    occurrence's record, which is "the cell's floating entry" for a floating
-    window. The window struct holds only what river reports.
-  - QUE-004 and REQ-016 criterion 4: one box per window.
+The conflict over where floating state lives, directional focus among
+overlapping rects, and the re-entry point were settled in design (DEC-180,
+DEC-181, DEC-183). What remains:
 
-  A consistent reading: *whether a window floats* is per-occurrence and lives
-  on the cell's floating entry, and *the box* is per-window. That means the
-  per-window box lives in WM state keyed by window, not on the window struct,
-  or DEC-100 is refined the way SL-015 is refining it. The design settles this
-  and amends ADR-005.
-- **Directional focus among overlapping rects.** `plan-neighbour` assumes the
-  tiles do not overlap. Floating rects overlap the tiles and each other.
-- **Re-entry point.** When a window returns to the tree, where does it go: its
-  old position, the insertion hint, or after the focused window?
-- **Plan shape change spreads.** About 15 sites in `src/` read `visible-p` or
-  the placement rect, and about 20 test files touch the plan. Keep the
-  placement change small, or change it behind accessors.
-- **REQ-038** ("one entry per window in the tree") is worded for the tree
-  alone. It needs an amendment to cover floating entries.
-- **Assumption:** river accepts positions outside the output and stacks with
-  `place_top` and `place_above` (river-window-management-v1).
+- **The plan change spreads.** About 15 `src/` sites and 20 test files read
+  placements. Mitigation: the placement struct is unchanged (DEC-185), so the
+  new plan slot goes through `plan-with` only.
+- **SL-015 also refines DEC-100**, for window attributes. Whichever lands
+  second words its refinement to fit the first.
+- **Assumption:** river accepts positions outside the output, stacks with
+  `place_top`, and offers `get_decoration_below` (river-window-management-v1).
+  This is not yet exercised by orrery for the decoration request.
 
 ## Verification / closure intent
 

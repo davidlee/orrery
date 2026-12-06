@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 180
+slug = "floating-is-per-occurrence-a-floating-entry-on-the-cell-the-box-is-per-window-behind-a-cell-taking"
+title = "Floating is per occurrence (a floating entry on the cell); the box is per window behind a cell-taking accessor"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 §7 and ADR-005 put floating boxes on the cell; QUE-004 and REQ-016 c4 want one box per window; DEC-100 keeps per-context state on the cell and limits the window struct to river-reported state. The user expects to revisit per-window boxes and wants that change kept affordable (2026-12-07)."
+choice = "Whether a window floats is per occurrence: each cell holds a list of floating entries (window, marks), and an entry is the window's membership of that cell. The box is per window (QUE-004), in fractions of the usable area, held in a window slot that is set when the window first floats and kept while it is tiled. Every read and write goes through floating-box (cell window) and its setf, which take the cell though today's storage ignores it. The pure layer reads boxes only through a box-of function the WM layer builds per cell."
+alternatives = ["Per-window flag: the window floats in every cell or none; duplicates the per-cell floating membership and makes a toggle edit every cell", "Box in a WM-level table keyed by window: leaves DEC-100's wording intact but adds a second store to clean on reap", "Box per occurrence on the floating entry now: contradicts QUE-004"]
+rationale = "The cell needs a floating entry anyway, as the membership record and the home of a floating occurrence's marks (DEC-100). A window slot dies with the window. Routing every access through a cell-taking accessor makes per-occurrence boxes a later change of two accessor bodies plus one entry slot."
+consequences = ["DEC-100 is refined: the window struct may hold per-window state orrery owns, not only river-reported state (as SL-015 refines it for attributes)", "ADR-005 and CPT-001 wording is amended at reconcile: a cell owns its floating entries, the box is per window", "Moving to per-occurrence boxes later: add a box slot to the floating entry, change floating-box and its setf; decide whether the window's box seeds each occurrence"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

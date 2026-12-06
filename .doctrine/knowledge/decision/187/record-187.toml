@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 187
+slug = "a-cells-members-are-its-tree-windows-and-floating-entries-the-hit-test-takes-the-topmost-entry"
+title = "A cell's members are its tree windows and floating entries; the hit test takes the topmost entry; drags on floats wait for slice B"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-096 defines membership as a leaf of the cell's tree; DEC-100 predicts it widens to a leaf or a floating entry. Sites that read tree-windows as membership: cell-holds-p, context-blank-p, remove-context's count, cell-remove-windows (detach, reap), move-to-context's mark carry (DEC-153), the client-request mark walk, toggle-zoom, focus-in-tree-order, the contexts query (src/wm/context.lisp:44,97,284,315; src/wm/cell.lisp:140; src/wm/wm.lisp:318,378; src/commands/commands.lisp:42,178; src/commands/queries.lisp:15). DEC-128's hit test prefers the focused window, then plan order, and defers floating."
+choice = "One function, cell-windows (cell), answers a cell's members: tree windows in tree order, then floating windows bottom to top. cell-holds-p, context-blank-p, remove-context's count and the contexts query read it; orphans and window-contexts follow through cell-holds-p. cell-remove-windows also drops floating entries, so detach and reap follow. move-to-context carries the whole occurrence, marks and whether it floats; a plain attach enters the tree unmarked. Marks are read and written through occurrence-marks (DEC-186). DEC-095's invariant becomes: every history entry's window is in cell-windows of its cell. The hit test answers the last visible entry in plan order holding the point; plan order is stacking order (DEC-182) and tiles never overlap. A drag that starts on a floating window does nothing until slice B; a float is never a swap target."
+alternatives = ["Keep tree-leaf membership and track floats separately at each site: nine sites with two checks each", "Keep DEC-128's focused-first tie-break: does not model stacking once floats overlap tiles"]
+rationale = "One membership function makes the widening a single change that every reader follows. Plan order already encodes stacking, so the topmost hit needs no extra input."
+consequences = ["DEC-096 and DEC-095 wording widen; DEC-128's deferral is discharged", "Without cell-windows in context-blank-p a context holding only floats would be tidied away", "Slice B adds drags on floats"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"
