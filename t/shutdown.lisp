@@ -118,6 +118,39 @@ finishing with it."
         (sb-thread:join-thread blocker)
         (stop)))))
 
+(defun call-in-wm-outcome (function)
+  "Call FUNCTION on the WM thread from a helper thread, bounded by a join
+timeout so a caller that is never answered fails the test instead of hanging
+the suite. Return the condition the call signalled, else :RETURNED; :HUNG if
+the caller was not answered in time."
+  (sb-thread:join-thread
+   (sb-thread:make-thread
+    (lambda ()
+      (handler-case (progn (call-in-wm function :timeout 10) :returned)
+        (error (condition) condition))))
+   :timeout 5 :default :hung))
+
+(test call-leaving-by-restart-fails-promptly
+  ;; RV-047 F-2: a function that leaves the WM thread through a restart
+  ;; (skip-event) neither returns nor signals; its caller must still hear.
+  (with-session ()
+    (let* ((started (get-internal-real-time))
+           (outcome (call-in-wm-outcome
+                     (lambda ()
+                       (invoke-restart (find-restart 'orrery.river:skip-event))))))
+      (is (typep outcome 'call-unwound) "the caller got ~S" outcome)
+      (is (< (- (get-internal-real-time) started)
+             (* 3 internal-time-units-per-second)))
+      (is (eq :alive (in-wm :alive))
+          "the WM did not answer a call after the unwound one"))))
+
+(test call-returns-its-values-and-signals-its-errors
+  (with-session ()
+    (is (equal '(1 2) (multiple-value-list (call-in-wm (lambda () (values 1 2))))))
+    (let ((outcome (call-in-wm-outcome (lambda () (error "boom")))))
+      (is (and (typep outcome 'error) (not (typep outcome 'call-unwound)))
+          "the caller got ~S" outcome))))
+
 (test refresh-racing-stop
   ;; Probabilistic: the gate's unit tests carry the proof; this shows the
   ;; real senders and teardown survive each other.

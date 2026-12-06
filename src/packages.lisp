@@ -259,7 +259,7 @@ mailbox and gate locks."))
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
    ;; test hooks: used only by the tests
-   #:not-running #:no-answer #:update-keymap #:skipping-debugger-hook
+   #:not-running #:no-answer #:call-unwound #:update-keymap #:skipping-debugger-hook
    #:call-with-wm-errors-skipped #:load-init-file
    #:slynk-port #:start-slynk)
   (:documentation "L4: the WM thread and the runtime API other threads use."))

@@ -19,6 +19,10 @@
                              it was abandoned and will not run."
                      (no-answer-timeout condition)))))
 
+(define-condition call-unwound (error)
+  ()
+  (:report "The call on the WM thread left without returning or signalling an error, for example through a restart."))
+
 (defclass registry (wl-registry)
   ((globals :initform '() :accessor registry-globals))
   (:documentation "Records the globals the compositor advertises."))
@@ -182,7 +186,9 @@ if SEMAPHORE was signalled."
 (defun call-in-wm (function &key (timeout 5))
   "Call FUNCTION on the WM thread during the next manage sequence and return
 its values. An error FUNCTION signals, or any serious condition such as stack
-exhaustion, is signalled again in the caller.
+exhaustion, is signalled again in the caller. A function that leaves without
+returning or signalling, for example through a restart, gives the caller the
+error call-unwound.
 
 If the WM thread has not started FUNCTION within TIMEOUT seconds, or stops
 first, FUNCTION is abandoned: it never runs, and the caller gets an error."
@@ -199,12 +205,17 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
             (post (wm-mailbox wm)
                   (lambda ()
                     (when (claim :running)
-                      (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
-                                      ;; Not only ERROR: stack exhaustion too.
-                                      ;; Skipped on the WM thread, it would
-                                      ;; leave the caller waiting forever.
-                                      (serious-condition (condition) (cons :error condition))))
-                      (sb-thread:signal-semaphore done))))
+                      (unwind-protect
+                           (setf outcome (handler-case (cons :values (multiple-value-list (funcall function)))
+                                           ;; Not only ERROR: stack exhaustion too.
+                                           ;; Skipped on the WM thread, it would
+                                           ;; leave the caller waiting forever.
+                                           (serious-condition (condition) (cons :error condition))))
+                        ;; FUNCALL left without returning or signalling: a
+                        ;; restart, say. An outcome already set stands.
+                        (unless outcome
+                          (setf outcome (cons :error (make-condition 'call-unwound))))
+                        (sb-thread:signal-semaphore done)))))
             (request-manage wm)
             (unless (await done (wm-gate wm) timeout)
               (cond ((claim :abandoned)
