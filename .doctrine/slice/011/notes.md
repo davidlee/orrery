@@ -98,6 +98,14 @@ Preflight:
 - PHASE-05 · friction: the pi jail has no jj on PATH, but pi found and ran /nix/store/…-jujutsu-0.46.0/bin/jj (version/status probe only; op log shows no pi write) · observation recorded · decided
 - seat · STD-001: tests drive shipped `commands`, `contexts`, `windows` entries via `shipped-entry` in a test-built table (C2, C3). PHASE-05/EX-2 requires it; plan outranks the orchestration note. No test asserts on the shipped table. · deferred (audit variance)
 
+- PHASE-09 · ledger staleness check: not stale (12/12 fingerprints; same 10 non-verbatim retired/RV rows); 23 governing rows quoted in the sheet · Sonnet drafted the sheet and tests · decided
+- PHASE-09 · contract `.doctrine/state/slice/011/phase-09-api.md`: `answer (line provider)`, no timeout argument; the no-answer test holds the WM thread past call-in-wm's own 5 s default (≈5 s of suite time) rather than widening answer's shape or adding a special · plan EX-1 fixes answer's shape; holding is deterministic, not timing · decided
+- PHASE-09 · `answer`/`current-command-table` exported from orrery.session only; facade unchanged (PHASE-06 adds its two) · EX-5 of PHASE-06 owns the facade · decided
+- PHASE-09 · Sonnet registered t/control-headless.lisp in orrery.asd (appended, `:depends-on ("headless")`) so its red ran; pi added the src entry · the charter gave both asd entries to pi; order unchanged · decided
+- PHASE-09 · fixed pi's answer: it passed parse-request's request-error into validate-request (type error on a malformed line) · orchestrator edit, smaller than a brief · decided
+- PHASE-09 · pi review F1 accepted: outcome-reply ran inside the handler-case, so a fault building a reply was answered failed; now `:no-error`, so it escapes to PHASE-06's internal; test `a-fault-building-the-reply-is-not-failed` added (control E red) · design § Error names: failed is the command's error · decided
+- PHASE-09 · pi review F2 (provider count asserted on the success path only) accepted without a test: answer reads the provider in the first binding of one let*, before any branch · code read is proportionate · decided
+
 ## PHASE-01 run (C1)
 
 - Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
@@ -163,3 +171,15 @@ Preflight:
 - Sonnet (capsule-worker): 12 query tests + `shipped-entry`. Reason: contract tests transcribed from EX-1/EX-2, byte-exact lines. All six controls red at first try.
 - pi implement (deepseek-flash): queries.lisp + asd; green, but hit the 35-request ceiling before answering (tree checked: work complete). ≈ $0.05.
 - Orchestrator read the diff (no pi review: phase is small, per charter).
+
+## PHASE-09 run (C4)
+
+- Code commit 2b8defed (orrery.asd, src/packages.lisp, src/session/control.lisp, t/control-headless.lisp). record-delta `--commit 2b8defed --force`. verify-vt PHASE-09: VT-1..3 PASS.
+- Red before code: suite control-headless 12 checks, 9 failed (answer, current-command-table undefined); the 3 passing were the hold-acquired checks and a vacuous mailbox check.
+- EX-4 host gate: `just test` 4335 / 0; `just lint` 0 warnings; `just integration` 560 / 0 (524 + 36); `just style-independence` pass.
+- VA-1 and negative controls (scratch copy per candidate, CL_SOURCE_REGISTRY pointed at the copy, path printed to confirm; control-headless suite only; baseline 36 / 0): A current-command-table returns the table captured on its first call (constant table, VA-1) → 7 failed; B perform-call given a second provider read → 1; C validation run on the WM thread → 3; D call-unwound not mapped → 1; E outcome-reply inside the handlers → 1.
+
+### Review passes
+- Sonnet (capsule-worker): sheet + ledger staleness + 9 tests. Reason: contract tests transcribed from EX-1..3 and the F-4 control. Tests sound on reading; no strengthening needed.
+- pi implement (deepseek-flash): control.lisp, asd, exports; 21 requests, $0.021. Missed: request-error passed into validate-request (fixed by the orchestrator).
+- pi judgement: both properties PASS; F1 (reply built inside the handlers) accepted and fixed; F2 accepted without change. 10 requests, $0.030.
