@@ -1,0 +1,2135 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "8b5d6586634b"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "309fd73d1191"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "799da636af77"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "47b820291465"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "26873e554b02"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "a3e4fbf7510f"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "07b8204a3358"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "f83d120b5023"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "5584902f2761"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+A zoom is **remembered and shown while active**. A window shows its zoom
+  while it is its cell's *active window*: the window the cell's focus history
+  points at. When another window of the cell becomes active, the first window
+  returns to its tile and keeps its zoom for later (DEC-135).'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-01/EX-3", "PHASE-05/EX-5"]
+how = "show-zoom shows the zoom only for the active child; marks survive edits (P1/EX-3); switcher test shows ends/restores"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+**Maximised**: the window fills its cell's layout area. The bar, the outer
+  gap and the window's border stay.
+- **Fullscreen**: the window fills the whole output. River draws it alone,
+  above a top-layer bar, with no border.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+how = "maximised rect via leaf-placement (keeps gap/border/rings), fullscreen rect = output rect; maximised keeps rings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The layout tree keeps its structure. A zoom changes no slot, order or
+  weight, so leaving a zoom restores the tiled placement with no extra state
+  (ADR-004).'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-05/EX-5"]
+how = "show-zoom is pure and edits no tree; REQ-015 test shows placement restored with no extra state"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Rules know nothing of zooms. `evaluate` yields the **rule plan** as today.
+  One new pure step, `show-zoom`, turns it into the **shown plan** (DEC-136,
+  DEC-145).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-03/EX-3"]
+how = "evaluate yields zoom nil rule plan; evaluate-cell unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The client is told the truth about what is on screen, and only when it
+  changes (DEC-147, DEC-151, DEC-152).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-8"]
+how = "zoom-operations diffs informed vs shown zoom; second arrange sends nothing"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Commands navigate the rule plan, so a window showing a zoom still has
+neighbours (DEC-137). Everything that puts pixels on screen or talks to the
+client reads the shown plan.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-02/EX-7", "PHASE-05/EX-4"]
+how = "fresh-plan stays the rule plan for commands; arrange/render read the stored shown plan; directional focus test"
+needs = []
+verdict = "proportionate"
+note = "Commands read fresh-plan (rule plan); render, chrome and zoom-operations read cell-plan (shown plan)."
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+When no zoom is shown, `show-zoom` returns the
+rule plan itself, so the common case costs one lookup.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-7"]
+how = "show-zoom returns PLAN itself (EQ) when no zoom; tested"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+This slice implements the
+tiled half of REQ-015 (a fullscreen request is honoured; exit restores the
+placement).'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-6"]
+how = "REQ-015 tiled case test; headless fullscreen enter/exit"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-02", heading = "State: marks, requests and the shown zoom" }
+quote = '''
+| **marks**: what the user asked for this occurrence | the `child` in the cell's tree | per zoom, `:fullscreen` and `:maximized`: unset, `:on` or `:off` | the toggle commands; `move-to-context`, which carries them; an honoured client request for a zoom, which clears that zoom's marks |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-04/EX-1", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "marks slot on child; writers: client-requests (clears), toggle helper, move-to-context"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-02", heading = "State: marks, requests and the shown zoom" }
+quote = '''
+| **request**: what the client asked for | the window struct, two flags: `fullscreen-requested-p`, `maximize-requested-p` | booleans | the four client events |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-04/EX-2"]
+how = "window flags added in P3; four events set them in P4"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-02", heading = "State: marks, requests and the shown zoom" }
+quote = '''
+| **informed zoom**: what orrery last told the client | the window struct, `informed-zoom` | `nil`, `:maximized`, `:fullscreen`, `:fullscreen-lost` | the manage sequence, after it sends a transition; the output-removed event (to `:fullscreen-lost` only) |'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-5", "PHASE-04/EX-5"]
+how = "informed-zoom slot; arrange writes it after transitions; output-removed writes :fullscreen-lost"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+;; the zoom type lives in src/model/tree.lisp with the marks (§ Marks):
+;; `child` names both, and that file compiles before plan.lisp, where the
+;; functions below live
+(deftype zoom () '(member :maximized :fullscreen))'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "deftype zoom stated verbatim"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+(defun requested-zoom (fullscreen-p maximize-p)
+  "The zoom two flags ask for: fullscreen over maximised."
+  (cond (fullscreen-p :fullscreen) (maximize-p :maximized)))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "requested-zoom semantics stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+(defun marked-p (mark requested-p)
+  "Whether one dimension is on: true for MARK :on, false for :off, else
+REQUESTED-P."
+  (ecase mark ((nil) requested-p) (:on t) (:off nil)))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "marked-p semantics stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+(defun occurrence-zoom (window marks requested-p)
+  "The zoom WINDOW shows, with an occurrence's MARKS, while it is active: each
+dimension resolved by MARKED-P from its mark and (REQUESTED-P WINDOW zoom),
+then combined by REQUESTED-ZOOM."
+  (flet ((on-p (zoom)
+           (marked-p (getf marks zoom) (funcall requested-p window zoom))))
+    (requested-zoom (on-p :fullscreen) (on-p :maximized))))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "occurrence-zoom signature and resolution stated"
+needs = ["C-14", "C-13", "C-12"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+An honoured client request for a zoom sets or clears that zoom's flag and
+  clears that zoom's mark on **every** occurrence of the window. The request
+  then governs that dimension everywhere; the other dimension's marks stay.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "client-requests sets flag and clears that zoom mark on every occurrence; other zoom stays"
+needs = ["C-10", "C-75"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+It refuses one dimension, not every zoom: with fullscreen `:off` and maximise
+on, the occurrence shows maximised. It lasts until the client's next request
+for that zoom, which clears it: the newer act wins.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-04/EX-1"]
+how = "mark :off overrides request per dimension via marked-p; client request clears the mark"
+needs = ["C-15"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+the user maximises a browser (maximise `:on`). A video in it asks for
+fullscreen: the fullscreen flag is set and the fullscreen marks are cleared,
+so the browser shows fullscreen. The video leaves fullscreen: the flag is
+cleared, and the browser shows maximised again.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "browser example named in EX-7"
+needs = ["C-15", "C-16"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "From state to the shown zoom" }
+quote = '''
+A zoom is shown only while the window is its cell's active window (DEC-135).
+That condition is applied in `show-zoom`, not here.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-7"]
+how = "show-zoom applies the zoom of the active child only; not-active test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which client requests are honoured" }
+quote = '''
+Fullscreen requests are always honoured. Maximise requests are honoured only
+while `*client-maximize*` is true; it ships `nil` (DEC-150).'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "fullscreen handlers unconditional; maximise handlers gated on *client-maximize*, which ships nil"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which client requests are honoured" }
+quote = '''
+While the variable is `nil` the two
+maximise events are dropped by their handler: no flag changes and no mark is
+cleared.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-7"]
+how = "maximise handlers change nothing when var nil; test: dropped without it"
+needs = ["C-20"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "implicit"
+source = { section = "sec-02", heading = "Consequences worth stating" }
+quote = '''
+It takes focus, so it becomes the
+  cell's active window, and the marked window returns to its tile. Focusing
+  the marked window again shows the zoom again.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-05/EX-5"]
+how = "implicit: follows from the active-child rule; P5/EX-5 tests a new window ending the zoom and refocus showing it"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "implicit"
+source = { section = "sec-02", heading = "Consequences worth stating" }
+quote = '''
+A client fullscreen request for a window that is not active is stored,
+  not shown.** The client is told it is fullscreen when the window becomes
+  active.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "EX-7 states stored-not-shown and informed on becoming active"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "Consequences worth stating" }
+quote = '''
+While a switch is pending, the
+  plan's active window is the candidate. Stepping away from a zoomed window
+  ends its zoom on screen and cancelling restores it; stepping onto a zoomed
+  candidate shows it zoomed and tells its client. The preview shows what
+  committing gives (DEC-155).'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 switcher preview test"
+needs = ["C-19"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "implicit"
+source = { section = "sec-02", heading = "Consequences worth stating" }
+quote = '''
+Focus on a layer surface** (a launcher, the bar) does not change a cell's
+  history, so the shown zoom stays.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "implicit unchanged behaviour: no code touches layer focus; only the phase gate covers it"
+needs = []
+verdict = "weak"
+note = "No test; relies on gate."
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-03", heading = "The plan gains a zoom" }
+quote = '''
+(defstruct (plan (:copier nil))
+  (windows '() :read-only t)
+  (containers '() :read-only t)
+  (style nil :read-only t)
+  (zoom nil :read-only t))   ; (window . zoom), or nil when no zoom is shown'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "plan gains read-only zoom slot"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-03", heading = "The plan gains a zoom" }
+quote = '''
+A plan with a `zoom` is a shown plan in which that window shows that zoom. A
+rule plan always has `zoom` nil.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "rule plan from evaluate has zoom nil"
+needs = ["C-26"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+(defun show-zoom (plan requested-p output-rect)
+  "PLAN, a rule plan, with the zoom of its active window applied.
+REQUESTED-P answers whether a window's client requests a zoom. OUTPUT-RECT is
+the whole output. PLAN itself when its active window shows no zoom, or it has
+no window.")'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "show-zoom (plan requested-p output-rect) as designed"
+needs = ["C-26", "C-15", "C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+Find the plan's **active child**: start at the first container entry (the
+   root) and follow each entry's `active` child until it holds a window.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "walk lives in plan.lisp, returns the child"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+the walk `active-window` in `src/model/chrome.lisp` already does; that
+   function moves to `src/model/plan.lisp` and returns the child, so one walk
+   serves both.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "active-window in chrome.lisp uses the moved walk, behaviour unchanged"
+needs = ["C-29"]
+verdict = "weak"
+note = "Only nested show-zoom test and existing tests exercise it; no direct test of the move."
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+Resolve `(occurrence-zoom (child-item child) (child-marks child)
+   requested-p)`. When it is nil, return `plan`.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "active child occurrence-zoom nil -> return PLAN"
+needs = ["C-15", "C-29"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+the active window's placement is visible, with the zoom's rect;'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "active placement visible with zoom rect"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+every other window placement becomes `(hidden-placement placement)`;
+   - every container entry becomes `(hidden-entry entry)`;'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-7"]
+how = "other placements/entries hidden copies; EX-7 equality test"
+needs = ["C-34"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+`hidden-placement` and `hidden-entry` return a copy with `visible-p` nil and
+every other slot kept. Each is the one place that lists its struct's slots
+for a copy, so a slot added later reaches the shown plan without touching
+`show-zoom`, as `child-with` does for `child` (DEC-143).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "hidden-placement/hidden-entry copy with visible-p nil; slot test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+| `:maximized` | `(leaf-placement root-rect t style)`, where `root-rect` is the root container entry's rect |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "(leaf-placement root-rect t style), root-rect = root entry rect"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+| `:fullscreen` | `output-rect`, unchanged |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "OUTPUT-RECT unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+the root has no reserve, a maximised window therefore sits exactly where a
+sole tiled window would: inside the padding, with its gap share and its
+rings.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "test: equals sole tiled window rect when root has no reserve"
+needs = ["C-35"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+When the root is tabbed, the entry's rect includes the root's tab-bar
+reserve, and the maximised window covers that bar as it covers any other
+(DEC-140). No area argument is needed.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "test: covers tabbed root reserve"
+needs = ["C-35"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-03", heading = "`show-zoom`" }
+quote = '''
+`show-zoom` only reads the active child (research R-3). It never changes
+which window is active, so the plan cannot oscillate.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "show-zoom never changes which window is active"
+needs = ["C-28"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "implicit"
+source = { section = "sec-03", heading = "Why hidden, not removed" }
+quote = '''
+Render hides each window whose placement is hidden and each live window the
+plan does not mention (DEC-094).'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "implicit existing render behaviour; render-operations test on shown plan"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-03", heading = "Why hidden, not removed" }
+quote = '''
+Keeping the other windows as hidden entries
+means `arrange-operations` still proposes their tiled sizes, so they are the
+right size the moment the zoom ends.'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-03/EX-5"]
+how = "hidden entries keep their rect (EX-7); arrange still proposes the plan rects (P3/EX-5)"
+needs = ["C-33"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+a `zoom-inputs` struct with two read-only slots, `requested-p` and
+  `output-rect`, so neither can be passed without the other.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "zoom-inputs struct, two read-only slots"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+It stores
+  `(show-zoom rule-plan requested-p output-rect)`, or the rule plan when
+  `:zoom` is nil, the default.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "replan :zoom keyword stores show-zoom result, else the rule plan"
+needs = ["C-28", "C-42"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "implicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+Its existing callers in `t/` (`t/cell.lisp`,
+  `t/chrome-applier.lisp`, `t/fixtures/wm.lisp`) pass no `:zoom` and are
+  unchanged.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "existing replan callers in t/ unchanged"
+needs = ["C-43"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+`wm-zoom-inputs` in `src/wm/wm.lisp` chooses them, as `wm-area` and
+  `plan-inputs` choose
+  the others: a function of a window and a zoom that reads the window's flag
+  for that zoom, and the laid-out output's rect, returned as one
+  `zoom-inputs` value (nil while no output is laid out).'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "wm-zoom-inputs returns one zoom-inputs or nil"
+needs = ["C-42", "C-10"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "implicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+`fresh-plan` is unchanged and returns the rule plan. Commands use it.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "fresh-plan/evaluate-cell unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "implicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+The cell holds one plan, as now. The rule plan is an unpublished query value,
+as `fresh-plan` already is, so ADR-004's "the plan is the only published
+geometry" holds for the shown plan.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-8"]
+how = "replan stores one plan; arrange test reads cell-plan"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "implicit"
+source = { section = "sec-03", heading = "Storing it" }
+quote = '''
+They run no
+manage sequence and set no mark or request, so for them the rule plan is the
+shown plan, and they stay as they are.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-9"]
+how = "implicit: callers unchanged, gate keeps tests green"
+needs = ["C-46"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+(defun plan-zoom-of (plan window)
+  "The zoom PLAN shows WINDOW in, or nil."
+  (let ((zoom (plan-zoom plan)))
+    (and zoom (eq window (car zoom)) (cdr zoom))))'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "plan-zoom-of (plan window)"
+needs = ["C-26"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+(defun zoom-operations (plan informed output)
+  "The operations that bring each window of PLAN from the zoom INFORMED maps
+it to, to the zoom PLAN shows it in: none for a window already there. OUTPUT,
+opaque here, is the output a :fullscreen operation names.")'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "zoom-operations (plan informed output) as designed"
+needs = ["C-49", "C-11"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+For a window whose informed zoom differs from its desired zoom, the
+operations are those that end the informed zoom followed by those that start
+the desired one (DEC-151):'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "ending ops then starting ops"
+needs = ["C-50"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+| end `:maximized` | `(:inform-unmaximized window)` |
+| end `:fullscreen` | `(:inform-not-fullscreen window)` `(:exit-fullscreen window)` |
+| end `:fullscreen-lost` | `(:inform-not-fullscreen window)` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "three end cases listed with same ops"
+needs = ["C-51"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+| start `:maximized` | `(:inform-maximized window)` |
+| start `:fullscreen` | `(:inform-fullscreen window)` `(:fullscreen window output)` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "two start cases listed with same ops"
+needs = ["C-51"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+A client is never told it is in two zooms.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-7"]
+how = "end-then-start structure; transition tests"
+needs = ["C-51"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-04", heading = "The transition diff" }
+quote = '''
+`zoom-operations` walks the windows **of the plan** only. A live window in no
+shown plan (all its contexts are hidden) gets no operation and keeps its
+informed zoom (DEC-152).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-8"]
+how = "plan windows only; window leaving plan gets none"
+needs = ["C-50"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+`arrange` sends `arrange-operations` and then `zoom-operations` of the plan
+it just stored, passing a lookup from a window to its `informed-zoom` as
+`informed` and the
+laid-out output's proxy as `output`,'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "arrange sends arrange-operations then zoom-operations with informed lookup and output proxy"
+needs = ["C-50", "C-43", "C-45"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+and then sets each plan window's
+`informed-zoom` to `(plan-zoom-of plan window)`.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "sets informed-zoom to plan-zoom-of"
+needs = ["C-56", "C-11"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+A plan shows a zoom only
+when `wm-zoom-inputs` is non-nil, which needs a laid-out output, so a
+`:fullscreen` operation always has one.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "wm-zoom-inputs nil without output so no shown plan, no :fullscreen op"
+needs = ["C-45"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+`send-operation` gains the six cases and
+stays a translation: each operation carries what its request needs, as
+`:position` carries its coordinates.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "send-operation gains six cases"
+needs = ["C-53", "C-52"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+Arrange and render need **no special case for a fullscreen window**. They go
+on proposing its plan rect (the output rect) and positioning it.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "arrange/render keep plan rect, no special case"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-04", heading = "In the manage sequence" }
+quote = '''
+When the zoom ends, the
+same sequence's proposal and the following render's position carry the tiled
+rect.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "headless test: reverse sends proposal in same sequence and window at tiled rect"
+needs = ["C-60"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-04", heading = "The four client events" }
+quote = '''
+(defun client-requests (wm window zoom on-p)
+  "Record that WINDOW's client asked to enter (ON-P) or leave ZOOM, and clear
+ZOOM's mark on every occurrence of WINDOW.")'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "client-requests (wm window zoom on-p)"
+needs = ["C-10", "C-82"]
+gated_by = ["PHASE-04/EN-1", "PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-04", heading = "The four client events" }
+quote = '''
+Each handler in `src/river/river.lisp` calls one function in `src/wm/`:'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-7"]
+how = "four handlers each call client-requests; EX-7 tests drive the river handlers"
+needs = ["C-62"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-04", heading = "The four client events" }
+quote = '''
+Clearing the marks walks the contexts that hold the window
+(`window-contexts`) and edits each cell's tree with `tree-set-marks`, passing a
+function that clears ZOOM (`with-mark marks zoom nil`). The other zoom's marks stay (DEC-157).'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "walks window-contexts, tree-set-marks with with-mark zoom nil"
+needs = ["C-82", "C-80"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-04", heading = "The four client events" }
+quote = '''
+The handlers request no manage sequence:'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2: no handler requests a manage sequence"
+needs = []
+verdict = "weak"
+note = "No test or VT beyond the keyword floor."
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-04", heading = "What clients are told orrery supports" }
+quote = '''
+Adoption therefore sends `set_capabilities` to
+each new window, beside `set_tiled` and `use_ssd`: `fullscreen` always, and
+`maximize` when `*client-maximize*` is true (DEC-156). Window menu and
+minimise are not advertised, because orrery ignores both.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-7"]
+how = "set_capabilities fullscreen always, maximize under var; adoption test"
+needs = ["C-20"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+so when
+  the removed output is the one laid out before the removal, the
+  output-removed handler records
+  exactly that: each window informed `:fullscreen` becomes
+  `:fullscreen-lost`. The removal of any other output changes no informed
+  zoom.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-7"]
+how = "removal of laid-out output marks :fullscreen-lost; other output no change"
+needs = ["C-11"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+The handler compares before it drops the output from `wm-outputs`
+  (`src/river/river.lisp:83`), since afterwards `laid-out-output` names a
+  survivor.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 states compared before drop from wm-outputs"
+needs = ["C-67"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+The handler sends nothing.
+  `zoom-operations` stays the only place client state is sent from: the next
+  plan that holds the window ends `:fullscreen-lost` with
+  `inform_not_fullscreen` alone, and then starts whatever the plan shows, a
+  fresh `fullscreen` included.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-03/EX-5", "PHASE-04/EX-7"]
+how = "handler sends nothing; zoom-operations sole sender; next plan ends with inform_not_fullscreen alone"
+needs = ["C-67", "C-50"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "implicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+A window in a hidden context stays
+  `:fullscreen-lost`, and so told fullscreen, until a plan next holds it;'''
+satisfied_by = ["PHASE-03/EX-8", "PHASE-04/EX-5"]
+how = "implicit: window leaving the plan keeps informed zoom (P3); lost marking only for informed :fullscreen"
+needs = ["C-55"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+`informed-zoom` records no output. With one laid-out output every
+  fullscreen window is on it. A second output (IMP-004) must make the output
+  part of what was informed.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "informed-zoom documentation states it records no output (IMP-004)"
+needs = []
+verdict = "proportionate"
+note = "Docstring only; PHASE-03/VT-3 checks the slot name, not the documentation."
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+A client that asks for fullscreen before it is adopted has its flag set by
+  the event; the first plan that holds it shows the zoom.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-7"]
+how = "events set the flag; EX-7 tests a pre-adoption request shows in the first plan holding it"
+needs = ["C-10"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "Boundaries" }
+quote = '''
+`*client-maximize*` is read when a maximise event arrives. Turning it off
+  at the REPL leaves a maximise flag already set in place until the client
+  asks to unmaximise with the variable on again; the user's maximise `:off`
+  still hides it.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "read at event arrival; REPL limit documented in docstring"
+needs = ["C-20"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+the six sites that rebuild a child field by field
+move to one constructor that copies every slot and overrides the named ones
+(DEC-143).'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "six sites plus collapse use child-with; VA-1 greps"
+needs = ["C-76"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+(defstruct (child (:constructor child (item &optional (weight 1) marks)))
+  (item nil :read-only t)
+  (weight 1 :read-only t)
+  (marks '() :type marks :read-only t))'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "child struct with marks slot"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+(defun child-with (child &key (item (child-item child))
+                              (weight (child-weight child))
+                              (marks (child-marks child)))
+  "CHILD with the given slots replaced; CHILD itself when nothing changes.")'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "child-with (child &key item weight marks)"
+needs = ["C-75"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+The marks are a property list from a zoom to `:on` or `:off`; an unset
+dimension is absent, so `'()` is "no marks" and two equal sets of marks are
+`equal`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "marks plist; () is no marks"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+a misspelt zoom or mark is an
+error where it is written, not a dimension nothing reads.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "slot :type marks; with-mark errors out of type"
+needs = ["C-77"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+(deftype zoom-mark () '(member :on :off))
+(deftype marks () '(satisfies marks-p))   ; plist, keys zoom, values zoom-mark'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "zoom-mark and marks deftypes"
+needs = ["C-12"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+(defun with-mark (marks zoom mark)
+  "MARKS with ZOOM's mark set to MARK (a zoom-mark, or nil to unset it);
+MARKS itself when ZOOM already has that mark.")'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "with-mark (marks zoom mark)"
+needs = ["C-79"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+`with-mark` checks its zoom and mark, and returns MARKS itself when nothing
+changes, so `tree-set-marks` sees an unchanged edit as unchanged whatever the
+key order. `marks-p` accepts a property list whose keys are distinct zooms
+and whose values are zoom-marks.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "checks types, EQ when unchanged either key order; marks-p keys/values"
+needs = ["C-80"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+(defun tree-set-marks (tree window function)
+  "TREE with the marks of WINDOW's child replaced by FUNCTION of them; TREE
+itself when WINDOW is not in it or the marks are unchanged.")'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tree-set-marks (tree window function)"
+needs = ["C-76"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-05", heading = "One copying constructor" }
+quote = '''
+`tree-set-marks` is built on `edit-holder`, as `tree-set-weight` is.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "built on edit-holder"
+needs = ["C-82"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+| resize (`tree-set-weight`, `child-plus-weight`) | changes | kept |
+| a subtree below changes (`reitem` with the new container) | kept | none: a child holding a container has no marks |
+| move within the cell, re-entry (`fresh-child`) | reset to 1 | kept |
+| group (`group-children`) | the group child sums its members | members keep theirs; the group child has none |
+| group a window from another container (`tree-group`) | 1 | kept: read from the window's child before it is removed |
+| collapse of a one-child container | the outer child's | **the inner child's** |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-01/EX-7"]
+how = "sites use child-with so marks kept; survive-edits table"
+needs = ["C-74"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+| `attach-to-context` | 1 | none: a new occurrence |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "attach-to-context unchanged, no marks"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+| `move-to-context`, destination does not hold the window | 1 | the source's marks travel |
+| `move-to-context`, destination already holds it | unchanged | the destination keeps its own; the source's go with the source occurrence (DEC-153) |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "move-to-context carries/keeps marks; test"
+needs = ["C-82"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+**Invariant:** marks are non-empty only on a child whose item is a window.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+how = "invariant stated and tested after each edit"
+needs = ["C-84"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+It must look
+up each such window's child in the tree as it was, and pass `(fresh-child
+old)`, which keeps the marks.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "tree-group looks up child as it was and passes fresh-child old"
+needs = ["C-74"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+It becomes `(child-with inner :weight
+(child-weight outer))`.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "collapse = child-with inner :weight outer weight"
+needs = ["C-76"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-05", heading = "What each edit does to the marks" }
+quote = '''
+To carry the marks, the move reads the source child's marks first
+and sets them on the destination after the attach with `tree-set-marks`.
+Attach itself is unchanged.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "read source marks first, set after attach with tree-set-marks"
+needs = ["C-82", "C-86"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+(defun toggle-fullscreen () ...)   ; Super+f
+(defun toggle-maximized () ...)    ; Super+m'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "two commands as calls of one helper; Super+f/Super+m bound"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+Both act on the focused occurrence in the current cell (DEC-148). Each reads
+what the occurrence shows and sets marks (DEC-157), in one
+`tree-set-marks` call on the current cell's tree whose function computes
+`(occurrence-zoom window marks requested-p)` from the marks it is handed and
+returns `toggled-marks`:'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one tree-set-marks call, function computes occurrence-zoom, returns toggled-marks"
+needs = ["C-82", "C-95", "C-15"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+| the occurrence shows | `toggle-fullscreen` sets | `toggle-maximized` sets |
+|---|---|---|
+| nothing | fullscreen `:on` | maximised `:on` |
+| maximised | fullscreen `:on` | maximised `:off` |
+| fullscreen | fullscreen `:off` | fullscreen `:off`, maximised `:on` |'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-05/EX-4"]
+how = "toggled-marks six cells; commands tested per row"
+needs = ["C-95"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+with one exception: leaving fullscreen with `toggle-fullscreen` shows
+maximised when the maximise dimension is still on, by its mark or by the
+client's request.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "test: leaving fullscreen returns to a still-marked maximise"
+needs = ["C-93"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+The table is one pure function in `src/model/tree.lisp`, beside the other
+mark functions, `toggled-marks`, from the marks, the shown
+zoom and the toggle's zoom to the new marks; `tree-set-marks` applies it.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "toggled-marks (marks shown toggle) in tree.lisp; six cells tested in P1/EX-7"
+needs = ["C-80"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+One command helper takes the zoom; the two commands are its two calls. With no
+focused window they do nothing.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "one helper, no focused window does nothing"
+needs = ["C-92"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-06", heading = "The toggles" }
+quote = '''
+Both keys are free in the default keymap.
+Both commands are facade exports. The perturbation script already empties
+the root keymap as a whole, so the two bindings need no new row;
+`*client-maximize*` adds one (STD-001).'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-04/EX-6"]
+how = "facade exports + layers.lisp; keys free; tests own keymap; perturb row for *client-maximize*"
+needs = ["C-91", "C-20"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "implicit"
+source = { section = "sec-06", heading = "Directional focus" }
+quote = '''
+`focused-neighbour` already passes `fresh-plan`, the rule plan, to
+`plan-neighbour`, so directional focus needs no change (DEC-137). From a
+window showing a zoom, focus moves to its neighbour in the tiled layout. That
+neighbour becomes the cell's active window, so the zoom stops showing. Moving
+back shows it again.'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-03/EX-3"]
+how = "implicit: fresh-plan unchanged; test: rule-plan neighbour, moving back shows zoom"
+needs = ["C-46"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "implicit"
+source = { section = "sec-06", heading = "Other commands while a zoom is shown" }
+quote = '''
+No command is disabled and none ends the zoom: a special case here
+would be new behaviour with no decision behind it.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "implicit: no code changes to these commands; phase gate only"
+needs = []
+verdict = "weak"
+note = "No criterion or test."
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-07", heading = "Chrome" }
+quote = '''
+The one change: `ring-strips` skips the window that `plan-zoom-of` says
+is fullscreen.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "ring-strips skips fullscreen window of plan-zoom-of"
+needs = ["C-49"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "implicit"
+source = { section = "sec-07", heading = "Chrome" }
+quote = '''
+| tab bars | not drawn | `placed-bars` reads `visible-entries`; every container entry is hidden |
+| selection outline | not drawn | `selection-outline` finds its entry among `visible-entries` |'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-8"]
+how = "no change to placed-bars/selection-outline; test no bar/outline"
+needs = ["C-33"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "implicit"
+source = { section = "sec-07", heading = "Chrome" }
+quote = '''
+| rings of a maximised window | drawn at its border box | a maximised window keeps its border |'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-8"]
+how = "maximised keeps rings; test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `marked-p` | unset follows the request; `:on` and `:off` override it either way |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `occurrence-zoom` | no marks show the request; a fullscreen `:off` shows nothing over a fullscreen request; a maximise `:on` shows maximised under no request and fullscreen under a fullscreen request; marks of one dimension leave the other's request in force |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named cases match"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `requested-zoom` | fullscreen over maximised; neither gives nil |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named; cases only in EX-1 semantics"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `toggled-marks` | the six cells of the toggle table, each checked by the zoom `occurrence-zoom` then shows; leaving fullscreen returns to a maximise still marked |'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-01/EX-7"]
+how = "six cells checked via occurrence-zoom (P2/EX-7) and directly (P1/EX-7); leaving fullscreen test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `show-zoom`: no zoom | returns the rule plan itself (`eq`) |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `show-zoom`: maximised | the active window's rect equals the rect of a sole tiled window in the same area and style when the root has no reserve, and also covers the reserve of a tabbed root; every other window and every container entry is hidden and keeps its rect |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "sole tiled rect, tabbed reserve, hidden equality"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `show-zoom`: fullscreen | the active window's rect is the output rect; `plan-zoom` names it |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "output rect; plan-zoom names window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `show-zoom`: not active | a marked window that is not the active window gives the rule plan |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `render-operations` on a shown plan | the zoomed window is shown and positioned at its rect; every other window is hidden |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `show-zoom`: nested | the active window inside a tabbed container inside a split is found and covers the root |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| marks survive edits | for each tree edit in a table (resize, directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse, rule change), every surviving window's marks are unchanged |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "same edit list as design"
+needs = []
+verdict = "proportionate"
+note = "The table is the guard against research R-1: a new rebuild site that drops a slot fails it."
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `with-mark`, `tree-set-marks` | set and clear one dimension, leaving the other; `tree-set-marks` returns the tree itself when nothing changes |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `hidden-entry`, `hidden-placement` | every slot but `visible-p` equals the original's; in a shown plan, every hidden entry and placement equals the hidden copy of the rule plan's |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| marks type | `with-mark` rejects a zoom or mark outside its type; returns its argument itself when nothing changes, in either key order |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| `zoom-operations` | each of the six transitions between nil, maximised and fullscreen; `:fullscreen-lost` to nil, to maximised and to fullscreen; `:fullscreen` names the given output; no operation when informed equals desired; a window not in the plan gets none |'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| chrome | no tab bar, no outline and no rings for the fullscreen window; a maximised window keeps its rings |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-08", heading = "Pure tests (`t/`)" }
+quote = '''
+| directional focus | from a window showing a zoom, the neighbour is its rule-plan neighbour |'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+`toggle-fullscreen` and `toggle-maximized`: the three rows of the toggle
+  table each; fullscreen `:off` over a client request; a toggle changes the
+  focused occurrence's marks only, and the window's other occurrences keep
+  theirs.'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+A client fullscreen request clears the fullscreen marks in every cell that
+  holds the window and leaves the maximise marks; a maximise request does the
+  same for maximise only under `*client-maximize*`, and is dropped without
+  it.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+The browser example of § State: a user-maximised window whose client
+  enters and leaves fullscreen shows maximised, then fullscreen, then
+  maximised.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+The switcher preview (DEC-155): a pending switch onto a marked window shows
+  its zoom and informs its client; stepping away ends it on screen;
+  cancelling restores it.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+Informed only on change: a second `arrange` with nothing changed sends no
+  zoom operation.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+Output removal: removing the laid-out output turns each window informed
+  `:fullscreen` into `:fullscreen-lost`; removing another output changes no
+  informed zoom.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+Adoption sends the capabilities: fullscreen alone, and with maximise under
+  `*client-maximize*`.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+REQ-015, tiled case: enter fullscreen, leave it, and the window's placement
+  equals the one before.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+`move-to-context`: the marks travel to a new occurrence; an existing
+  destination occurrence keeps its own.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-08", heading = "WM and command tests" }
+quote = '''
+Context switch: no zoom operation for a window that leaves the shown plan.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-08", heading = "Headless" }
+quote = '''
+One test: a fullscreen toggle sends `inform_fullscreen` and `fullscreen` in a
+manage sequence, and the reverse sends `inform_not_fullscreen` and
+`exit_fullscreen` with a proposal in the same sequence.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "named"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-08", heading = "Headless" }
+quote = '''
+`t/fixtures/requests.lisp` gains the six requests, so no test calls real
+river.'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-4"]
+how = "fixture records six requests (P3); set-capabilities added (P4)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-08", heading = "Test independence" }
+quote = '''
+Tests bind `*client-maximize*` and supply their own keymap; none reads the
+shipped default (STD-001, the project's standing rule).'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-05/EX-2"]
+how = "tests bind *client-maximize* (P4/EX-6) and supply own keymap (P5/EX-2)"
+needs = []
+verdict = "proportionate"
+note = "Applies to every phase; criteria state it only in P4/P5."
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-08", heading = "Test independence" }
+quote = '''
+Marks are layout
+independent (DEC-136), so the `show-zoom` tests use one layout plus the
+nested case, not one per rule.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "one layout plus nested"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-08", heading = "Closure evidence" }
+quote = '''
+Zero warnings (POL-001); the default-perturbation run green with the
+`*client-maximize*` row (POL-002).'''
+satisfied_by = ["PHASE-05/EX-7", "PHASE-01/EX-8", "PHASE-02/EX-9", "PHASE-03/EX-9", "PHASE-04/EX-8"]
+how = "lint zero warnings every phase; perturbation run in P5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+`t/layers.lisp` facade export list gains the two commands; `t/plan.lisp` plan slot table gains `zoom`; the exact adoption request sequence in `t/seat.lisp` gains `:set-capabilities`'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-02/EX-7", "PHASE-04/EX-4"]
+how = "layers export list (P5), plan slot table zoom (P2), seat adoption sequence (P4)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+The model never sees the window struct:
+it gets a lookup function.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-9"]
+how = "model gets lookups (informed, requested-p), output opaque; layer check in lint gate"
+needs = ["C-28", "C-50"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-09", heading = "Ordering with SL-012" }
+quote = '''
+Whichever slice lands second makes pointer hit-testing read
+`cell-plan`. If SL-013 lands first, SL-012's design takes that as given; if
+SL-012 lands first, SL-013's plan includes the change.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "both landing orders handled"
+needs = []
+verdict = "proportionate"
+note = "Conditional on SL-012 state; plan carries both branches."
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-09", heading = "Governance" }
+quote = '''
+| ADR-004 §1 | "the tree holds structure, order, weights and rules" | REV at reconcile adds per-occurrence marks (DEC-149) |'''
+satisfied_by = []
+how = "at /reconcile (plan.md § Governance follow-through)"
+needs = []
+verdict = "deferred"
+note = "at /reconcile (plan.md § Governance follow-through)"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-09", heading = "Governance" }
+quote = '''
+| DEC-027, REQ-014 | directional focus over visible windows | DEC-137 reads "visible" as visible in the rule plan; amendment link at reconcile |'''
+satisfied_by = []
+how = "at /reconcile (plan.md § Governance follow-through)"
+needs = []
+verdict = "deferred"
+note = "at /reconcile (plan.md § Governance follow-through)"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-09", heading = "Governance" }
+quote = '''
+| DEC-041, DEC-043 | rings for each window | DEC-146 amends for the fullscreen window; link at reconcile |'''
+satisfied_by = []
+how = "at /reconcile (plan.md § Governance follow-through)"
+needs = []
+verdict = "deferred"
+note = "at /reconcile (plan.md § Governance follow-through)"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-09", heading = "Governance" }
+quote = '''
+| REQ-019 | no tiled window overlaps the bar | REV at reconcile excepts a shown fullscreen window |'''
+satisfied_by = []
+how = "at /reconcile (plan.md § Governance follow-through)"
+needs = []
+verdict = "deferred"
+note = "at /reconcile (plan.md § Governance follow-through)"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-09", heading = "Governance" }
+quote = '''
+| REQ-015 | fullscreen honoured, exit restores | tiled half here; floating half stays open for IMP-053 |'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "tiled half proved by REQ-015 test; floating half stays open for IMP-053 (not in plan)"
+needs = []
+verdict = "proportionate"
+note = "Floating half deliberately outside the plan."
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-09", heading = "Open points for review" }
+quote = '''
+**Arrange and render without a fullscreen special case** departs from
+  DEC-147's wording on the strength of river's source and the protocol text.
+  The headless test is the check.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-03/EX-5"]
+how = "headless test is the check; EX-6 says consult if river misplaces"
+needs = ["C-60", "C-130"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-09", heading = "Open points for review" }
+quote = '''
+**Ring skip for the fullscreen window** is kept as DEC-146 decided,
+  although river's clip makes it invisible either way.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "ring skip kept as decided"
+needs = ["C-100"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+the `fullscreen_requested` output
+hint (the window stays on its output)'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2: fullscreen_requested output hint is ignored"
+needs = []
+verdict = "proportionate"
+note = "Added in the Satisfy pass: a not-in-scope boundary that PHASE-04/EX-2 states."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-7", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-6"
+proves = ["PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]

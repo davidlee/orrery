@@ -1,0 +1,179 @@
+# Implementation plan for SL-013 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-013"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Phase order is the array order. Ids are immutable; edits append.
+# Design sections are cited by heading (design.md, locked at run revision 65).
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Marks on the occurrence"
+objective = "The child carries per-occurrence marks that survive every tree edit (design § Marks through tree edits and context moves; § State → From state to the shown zoom; DEC-143, DEC-144, DEC-157): the zoom, zoom-mark and marks types; child's marks slot; child-with, the one copying constructor, adopted by all six rebuild sites and collapse; marks-p, with-mark, tree-set-marks; and the pure toggle table toggled-marks. Pure model work in src/model/tree.lisp and src/model/resize.lisp; no WM change."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-013 design locked (run revision 65); just test and just lint green on the starting revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp defines (deftype zoom () '(member :maximized :fullscreen)), (deftype zoom-mark () '(member :on :off)) and the marks type (satisfies marks-p): a property list whose keys are distinct zooms and whose values are zoom-marks; '() is no marks." },
+  { id = "EX-2", text = "child is (defstruct (child (:constructor child (item &optional (weight 1) marks))) item weight (marks '() :type marks)), all read-only. child-with (child &key item weight marks) returns CHILD with the given slots replaced, and CHILD itself when nothing changes." },
+  { id = "EX-3", text = "reitem, tree-set-weight, child-plus-weight (src/model/resize.lisp), fresh-child, group-children and tree-group build children only through child-with (or child for a new occurrence); collapse of a one-child container becomes (child-with inner :weight (child-weight outer)), keeping the inner child's marks; tree-group looks up each window taken from another container in the tree as it was and passes (fresh-child old), keeping its marks. No site outside child and child-with lists child's slots." },
+  { id = "EX-4", text = "with-mark (marks zoom mark) sets ZOOM's mark to MARK, or unsets it for nil; it signals an error for a zoom or mark outside its type and returns MARKS itself (EQ) when ZOOM already has that mark, in either key order. tree-set-marks (tree window function), built on edit-holder, replaces WINDOW's child's marks by FUNCTION of them, and returns TREE itself when WINDOW is absent or the marks are unchanged." },
+  { id = "EX-5", text = "Invariant: marks are non-empty only on a child whose item is a window. A child holding a container has no marks: reitem with a new container, and the group child of group-children, carry none." },
+  { id = "EX-6", text = "toggled-marks (marks shown toggle) in src/model/tree.lisp returns the new marks for the six cells of the toggle table (design § Commands and focus → The toggles). toggle-fullscreen sets: shown nothing → fullscreen :on; shown maximised → fullscreen :on; shown fullscreen → fullscreen :off. toggle-maximized sets: shown nothing → maximised :on; shown maximised → maximised :off; shown fullscreen → fullscreen :off and maximised :on." },
+  { id = "EX-7", text = "Tests in t/tree.lisp: a table of tree edits (resize, directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse, rule change) where every surviving window's marks are unchanged; with-mark and tree-set-marks set and clear one dimension leaving the other, and tree-set-marks returns the tree itself when nothing changes; with-mark rejects an out-of-type zoom or mark and returns its argument itself when nothing changes in either key order; the marks-only-on-windows invariant holds after each edit in the table; toggled-marks gives the table's marks for each of its six cells (checked again through occurrence-zoom in PHASE-02/EX-7)." },
+  { id = "EX-8", text = "just test and just lint (zero warnings, POL-001; layer check) pass; t/layers.lisp agrees with any new exports." },
+]
+verification = [
+  { id = "VT-1", expects = "types, slot, copying constructor and mark functions exist", test_file = "src/model/tree.lisp", keywords = ["deftype zoom", "deftype zoom-mark", "marks-p", "child-with", "with-mark", "tree-set-marks", "toggled-marks"], waived = false },
+  { id = "VT-2", expects = "child-plus-weight uses the copying constructor", test_file = "src/model/resize.lisp", keywords = ["child-with"], waived = false },
+  { id = "VT-3", expects = "marks-survive-edits table and mark function tests", test_file = "t/tree.lisp", keywords = ["with-mark", "tree-set-marks", "child-marks", "toggled-marks"], waived = false },
+  { id = "VA-1", text = "Agent greps src/ for constructor calls of child and confirms every rebuild of an existing child goes through child-with (EX-3), and records the list of sites in the phase notes." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The shown plan"
+objective = "One pure step turns a rule plan into the shown plan (design § The shown plan; § State → From state to the shown zoom; § Chrome; DEC-136, DEC-140, DEC-145, DEC-146): requested-zoom, marked-p and occurrence-zoom; plan's zoom slot; hidden-placement and hidden-entry; the active-child walk moved from chrome.lisp to plan.lisp; show-zoom and plan-zoom-of; ring-strips skips the fullscreen window. Pure model work; the WM does not call show-zoom yet."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 completed: child-marks and the marks type exist (PHASE-01/EX-1, EX-2)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/plan.lisp: requested-zoom (fullscreen-p maximize-p) gives :fullscreen over :maximized, else nil; marked-p (mark requested-p) is true for :on, false for :off, REQUESTED-P for nil; occurrence-zoom (window marks requested-p) resolves each dimension by marked-p from its mark and (funcall requested-p window zoom), then combines them by requested-zoom." },
+  { id = "EX-2", text = "plan gains a read-only zoom slot: (window . zoom), or nil; a rule plan from evaluate has zoom nil. plan-zoom-of (plan window) is the zoom PLAN shows WINDOW in, or nil." },
+  { id = "EX-3", text = "hidden-placement (src/model/rule.lisp) and hidden-entry (src/model/plan.lisp) each return a copy with visible-p nil and every other slot kept, each being the one place that lists its struct's slots for a copy." },
+  { id = "EX-4", text = "The walk from the root container entry along each entry's active child to the child holding a window lives in src/model/plan.lisp and returns that child; active-window in src/model/chrome.lisp uses it, with its behaviour unchanged." },
+  { id = "EX-5", text = "show-zoom (plan requested-p output-rect): when the active child's occurrence-zoom is nil, or the plan has no window, returns PLAN itself (EQ). Otherwise a new plan: the active window's placement visible with the zoom's rect — (leaf-placement root-rect t style) for :maximized, where root-rect is the root container entry's rect, and OUTPUT-RECT unchanged for :fullscreen; every other window placement is (hidden-placement p); every container entry is (hidden-entry e); zoom is (window . zoom); every other plan slot is kept from PLAN (so slots another slice adds, such as SL-012's area and history, survive). show-zoom never changes which window is active." },
+  { id = "EX-6", text = "ring-strips derives no ring for the window plan-zoom-of says is fullscreen; a maximised window keeps its rings; tab bars and the selection outline follow from the hidden entries with no change to placed-bars or selection-outline." },
+  { id = "EX-7", text = "Tests in t/plan.lisp: marked-p; occurrence-zoom (no marks show the request; fullscreen :off shows nothing over a fullscreen request; maximise :on shows maximised with no request and fullscreen under a fullscreen request; one dimension's marks leave the other's request in force); requested-zoom; toggled-marks's six cells, each checked by the zoom occurrence-zoom then shows, and leaving fullscreen returns to a maximise still marked; show-zoom with no zoom returns the rule plan EQ; maximised equals a sole tiled window's rect in the same area and style when the root has no reserve, and covers a tabbed root's reserve; fullscreen gives the output rect and plan-zoom names the window; a marked window that is not active gives the rule plan; nested (active window in a tabbed container inside a split) is found and covers the root; every hidden entry and placement of a shown plan equals the hidden copy of the rule plan's; hidden-entry and hidden-placement keep every slot but visible-p; render-operations on a shown plan shows and positions the zoomed window at its rect and hides every other window. One layout plus the nested case suffices (DEC-136). The plan slot table gains zoom." },
+  { id = "EX-8", text = "Tests in t/chrome.lisp: under a shown fullscreen zoom there is no tab bar, no selection outline and no ring for the fullscreen window; under a shown maximised zoom the window keeps its rings." },
+  { id = "EX-9", text = "just test and just lint (zero warnings, POL-001; layer check) pass; t/layers.lisp agrees with any new exports." },
+]
+verification = [
+  { id = "VT-1", expects = "the zoom decisions and show-zoom exist in the model", test_file = "src/model/plan.lisp", keywords = ["requested-zoom", "marked-p", "occurrence-zoom", "show-zoom", "plan-zoom-of", "hidden-entry"], waived = false },
+  { id = "VT-2", expects = "hidden-placement exists beside the placement struct", test_file = "src/model/rule.lisp", keywords = ["hidden-placement"], waived = false },
+  { id = "VT-3", expects = "pure tests of the shown plan", test_file = "t/plan.lisp", keywords = ["show-zoom", "occurrence-zoom", "toggled-marks", "hidden-entry", "hidden-placement", "render-operations"], waived = false },
+  { id = "VT-4", expects = "chrome under a shown zoom", test_file = "t/chrome.lisp", keywords = ["show-zoom", "ring-strips"], waived = false },
+  { id = "VT-5", expects = "ring skip for the fullscreen window", test_file = "src/model/chrome.lisp", keywords = ["plan-zoom-of"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Client state in the manage sequence"
+objective = "The WM stores the shown plan and tells the client its zoom on transitions only (design § The shown plan → Storing it; § Client state → The transition diff, In the manage sequence; DEC-147, DEC-151, DEC-152): zoom-operations; the window's request flags and informed-zoom; the zoom-inputs struct and replan's :zoom keyword; wm-zoom-inputs; arrange sends zoom operations and records informed zooms; send-operation's six cases; the request fixture's six requests."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 completed: show-zoom and plan-zoom-of exist (PHASE-02/EX-2, EX-5)." },
+  { id = "EN-2", text = "just integration green on the starting revision (this phase is the first to change what river receives)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "zoom-operations (plan informed output) in src/model/plan.lisp: INFORMED is a lookup from a window to its informed zoom; for each window of PLAN only, when its informed zoom differs from (plan-zoom-of plan window), the operations ending the informed zoom then those starting the desired one — end :maximized (:inform-unmaximized w); end :fullscreen (:inform-not-fullscreen w) (:exit-fullscreen w); end :fullscreen-lost (:inform-not-fullscreen w); start :maximized (:inform-maximized w); start :fullscreen (:inform-fullscreen w) (:fullscreen w output). OUTPUT is opaque to the model." },
+  { id = "EX-2", text = "The window struct (src/wm/wm.lisp) gains fullscreen-requested-p, maximize-requested-p and informed-zoom (nil, :maximized, :fullscreen or :fullscreen-lost). informed-zoom's documentation states that it records no output, so a second output (IMP-004) must make the output part of what was informed." },
+  { id = "EX-3", text = "src/wm/cell.lisp defines the zoom-inputs struct with two read-only slots, requested-p and output-rect. replan gains the keyword :zoom (default nil) and stores (show-zoom rule-plan requested-p output-rect), or the rule plan when :zoom is nil; existing replan callers in t/ are unchanged. fresh-plan and evaluate-cell are unchanged and return the rule plan." },
+  { id = "EX-4", text = "wm-zoom-inputs (src/wm/wm.lisp) returns one zoom-inputs value — a function of a window and a zoom reading that window's flag for the zoom, and the laid-out output's rect — or nil while no output is laid out." },
+  { id = "EX-5", text = "arrange replans with :zoom (wm-zoom-inputs wm), sends arrange-operations, then the zoom-operations of the plan it just stored (informed: each window's informed-zoom; output: the laid-out output's proxy), then sets each plan window's informed-zoom to (plan-zoom-of plan window). zoom-operations is the only sender of client zoom state. Arrange and render have no fullscreen special case: they keep proposing and positioning the plan rect (design § Open points: the headless test of PHASE-05 is the check)." },
+  { id = "EX-6", text = "send-operation gains six cases, each a translation to one river request: :inform-maximized, :inform-unmaximized, :inform-fullscreen, :inform-not-fullscreen, :exit-fullscreen and :fullscreen (with its output). t/fixtures/requests.lisp records the six requests." },
+  { id = "EX-7", text = "Tests in t/plan.lisp for zoom-operations: each of the six transitions between nil, maximised and fullscreen; :fullscreen-lost to nil, to maximised and to fullscreen; :fullscreen names the given output; no operation when informed equals desired; a window not in the plan gets none." },
+  { id = "EX-8", text = "WM tests (setting a window's request flag directly; this phase has no client handler yet): arrange stores a shown plan in cell-plan and sends the transition; a second arrange with nothing changed sends no zoom operation; a context switch sends no zoom operation for a window that leaves the shown plan, which keeps its informed zoom (DEC-152)." },
+  { id = "EX-9", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the transition diff", test_file = "src/model/plan.lisp", keywords = ["zoom-operations", ":inform-not-fullscreen", ":exit-fullscreen", ":fullscreen-lost"], waived = false },
+  { id = "VT-2", expects = "zoom inputs and replan's keyword", test_file = "src/wm/cell.lisp", keywords = ["zoom-inputs", ":zoom", "show-zoom"], waived = false },
+  { id = "VT-3", expects = "window state, inputs, arrange and the six requests", test_file = "src/wm/wm.lisp", keywords = ["informed-zoom", "fullscreen-requested-p", "maximize-requested-p", "wm-zoom-inputs", "zoom-operations", "river-window-v1-inform-fullscreen", "river-window-v1-exit-fullscreen"], waived = false },
+  { id = "VT-4", expects = "pure transition tests", test_file = "t/plan.lisp", keywords = ["zoom-operations", ":fullscreen-lost"], waived = false },
+  { id = "VT-5", expects = "the request fixture records the six requests", test_file = "t/fixtures/requests.lisp", keywords = ["inform-fullscreen", "inform-not-fullscreen", "inform-maximized", "inform-unmaximized", "exit-fullscreen"], patterns = ["river-window-v1-fullscreen\\)"], waived = false },
+  { id = "VT-6", expects = "WM tests: stored shown plan, informed once, context switch", test_file = "t/zoom.lisp", keywords = ["cell-plan", "informed-zoom", "requests-sent"], waived = false },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Client requests"
+objective = "The client's four requests set the window's flags and clear that dimension's marks everywhere; adoption advertises what orrery honours; output removal is recorded (design § State → Which client requests are honoured; § Client state → The four client events, What clients are told orrery supports, Boundaries; DEC-150, DEC-156, DEC-157): client-requests, the four river handlers, *client-maximize* with its documented REPL limit (RV-055 F-14), set_capabilities at adoption, :fullscreen-lost on removal of the laid-out output, and the perturbation row."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 completed: the window's flags and informed-zoom exist and arrange sends zoom operations (PHASE-03/EX-2, EX-5)." },
+  { id = "EN-2", text = "PHASE-01 and PHASE-02 completed: tree-set-marks and with-mark (PHASE-01/EX-4), and occurrence-zoom and show-zoom (PHASE-02/EX-1, EX-5)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "client-requests (wm window zoom on-p) in src/wm/ sets WINDOW's flag for ZOOM to ON-P and clears ZOOM's mark on every occurrence of WINDOW: it walks window-contexts and edits each cell's tree with tree-set-marks and (lambda (marks) (with-mark marks zoom nil)); the other zoom's marks stay." },
+  { id = "EX-2", text = "src/river/river.lisp handles fullscreen_requested, exit_fullscreen_requested, maximize_requested and unmaximize_requested, each by one call to client-requests; the two maximise handlers call it only while *client-maximize* is true and otherwise change nothing. The fullscreen_requested output hint is ignored. No handler requests a manage sequence." },
+  { id = "EX-3", text = "*client-maximize* is defined in src/wm/, ships nil, and is read when a maximise event arrives. RV-055 F-14 (documented, not fixed): its docstring states that turning it off at the REPL leaves an already-set maximise flag in place until the client asks to unmaximise with the variable on again, that the user's maximise :off still hides it, and that it is meant to be set in the init file. No code addresses the limit." },
+  { id = "EX-4", text = "Adoption sends set_capabilities beside set_tiled and use_ssd: fullscreen always, and maximize when *client-maximize* is true; window menu and minimise never. t/fixtures/requests.lisp lists :set-capabilities among the adoption requests, and the exact adoption sequence in t/seat.lisp gains it." },
+  { id = "EX-5", text = "river-output-v1-removed, when the removed output is the laid-out output — compared before the output is dropped from wm-outputs — sets each window informed :fullscreen to :fullscreen-lost and sends nothing; removing any other output changes no informed zoom." },
+  { id = "EX-6", text = "scripts/perturb-defaults.lisp gains one row perturbing *client-maximize* (STD-001); tests bind *client-maximize* and never read its shipped value." },
+  { id = "EX-7", text = "Tests in t/zoom.lisp, driving the river handlers (the generic functions src/river/river.lisp specialises), not client-requests directly: a client fullscreen request clears the fullscreen marks in every cell holding the window and leaves the maximise marks; a maximise request does the same for maximise only under *client-maximize*, and is dropped without it; a client fullscreen request for a window that is not active is stored and not shown, and is informed when the window becomes active; a client that asks for fullscreen before it is adopted shows the zoom in the first plan that holds it; the browser example (a user-maximised window whose client enters and leaves fullscreen shows maximised, fullscreen, maximised); adoption sends fullscreen alone, and with maximise under *client-maximize*; removing the laid-out output turns each window informed :fullscreen into :fullscreen-lost and the next plan ends it with inform_not_fullscreen alone; removing another output changes no informed zoom." },
+  { id = "EX-8", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass." },
+]
+verification = [
+  { id = "VT-1", expects = "client-requests and the policy variable", test_file = "src/wm/wm.lisp", keywords = ["client-requests", "*client-maximize*", "set-capabilities"], waived = false },
+  { id = "VT-2", expects = "the four handlers and the output-removed record", test_file = "src/river/river.lisp", keywords = ["fullscreen-requested", "exit-fullscreen-requested", "maximize-requested", "unmaximize-requested", "client-requests", ":fullscreen-lost"], waived = false },
+  { id = "VT-3", expects = "WM tests for client requests, adoption and output removal", test_file = "t/zoom.lisp", keywords = ["client-requests", "*client-maximize*", ":fullscreen-lost", ":set-capabilities"], waived = false },
+  { id = "VT-4", expects = "the perturbation row", test_file = "scripts/perturb-defaults.lisp", keywords = ["*client-maximize*"], waived = false },
+  { id = "VA-1", text = "Agent reads the *client-maximize* docstring against RV-055 F-14 and design § Client state → Boundaries (last bullet) and confirms the limit is stated, not fixed." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "User toggles, context moves, end to end"
+objective = "The user's two toggles and their keys, marks through move-to-context, and the end-to-end evidence (design § Commands and focus; § Marks through tree edits → What each edit does; § Verification → WM and command tests, Headless; DEC-148, DEC-153, DEC-155, REQ-015): toggle-fullscreen (Super+f) and toggle-maximized (Super+m), move-to-context carrying marks, the switcher preview, directional focus, REQ-015's tiled criterion, and the headless manage-sequence test that checks the design's first open point."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 completed: client-requests and the request handlers exist (PHASE-04/EX-1, EX-2), needed by the browser and REQ-015 tests. Through it: tree-set-marks and toggled-marks (PHASE-01/EX-4, EX-6) and occurrence-zoom (PHASE-02/EX-1)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One command helper takes a zoom and, for the focused window's occurrence in the current cell, makes one tree-set-marks call whose function computes (occurrence-zoom window marks requested-p) from the marks it is handed and returns (toggled-marks marks shown zoom); toggle-fullscreen and toggle-maximized are its two calls. With no focused window they do nothing. Both are facade exports; t/layers.lisp's facade export list gains them." },
+  { id = "EX-2", text = "The root keymap binds Super+f to toggle-fullscreen and Super+m to toggle-maximized (both free today). Tests supply their own keymap (STD-001)." },
+  { id = "EX-3", text = "move-to-context reads the source child's marks before the move and sets them on the destination after the attach with tree-set-marks when the destination did not hold the window; when it did, the destination keeps its own marks (DEC-153). attach-to-context is unchanged: a new occurrence has no marks." },
+  { id = "EX-4", text = "Tests in t/zoom.lisp: each of the three rows of the toggle table through the commands; fullscreen :off over a client request; a toggle changes only the focused occurrence's marks and the window's other occurrences keep theirs; from a window showing a zoom, directional focus moves to its rule-plan neighbour, and moving back shows the zoom again." },
+  { id = "EX-5", text = "Tests in t/zoom.lisp: the switcher preview (DEC-155) — a pending switch onto a marked window shows its zoom and informs its client, stepping away ends it on screen, cancelling restores it; REQ-015 tiled case — enter fullscreen, leave it, and the window's placement equals the one before; move-to-context — the marks travel to a new occurrence, and an existing destination occurrence keeps its own; a new window in the cell ends the shown zoom (it becomes the active window) and focusing the marked window again shows it." },
+  { id = "EX-6", text = "Headless test in t/zoom-headless.lisp: a fullscreen toggle sends inform_fullscreen and fullscreen in one manage sequence, and the reverse sends inform_not_fullscreen and exit_fullscreen with a proposal in the same sequence; the window then sits at its tiled rect. This checks the design's first open point (no fullscreen special case in arrange and render): if river misplaces the window on exit, stop and /consult rather than add a special case." },
+  { id = "EX-7", text = "just test, just lint (zero warnings, POL-001; layer check) and just integration pass; the default-perturbation run (sbcl --script scripts/perturb-defaults.lisp) is green with the *client-maximize* row (POL-002)." },
+]
+verification = [
+  { id = "VT-1", expects = "the toggle commands and their keys", test_file = "src/commands/commands.lisp", keywords = ["toggle-fullscreen", "toggle-maximized", "toggled-marks", "\"Super+f\"", "\"Super+m\""], waived = false },
+  { id = "VT-2", expects = "move-to-context carries the marks", test_file = "src/wm/context.lisp", keywords = ["tree-set-marks", "child-marks"], waived = false },
+  { id = "VT-3", expects = "WM tests: switcher preview, REQ-015, move-to-context", test_file = "t/zoom.lisp", keywords = ["toggle-fullscreen", "toggle-maximized", "focus-", "move-to-context", "switch"], waived = false },
+  { id = "VT-4", expects = "headless manage-sequence test", test_file = "t/zoom-headless.lisp", keywords = ["inform-fullscreen", "exit-fullscreen", "propose-dimensions"], waived = false },
+  { id = "VT-5", expects = "facade exports agree", test_file = "t/layers.lisp", keywords = ["toggle-fullscreen", "toggle-maximized"], waived = false },
+  { id = "VA-1", text = "Agent runs the default-perturbation run and records its result in the slice notes (POL-002)." },
+  { id = "VH-1", text = "User, in a live session: Super+f on a window shows it fullscreen above the bar and Super+f again restores its tile; Super+m maximises within the bar and gaps; a browser video's fullscreen button enters and leaves fullscreen." },
+]
+specs             = []
+requirements      = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Pointer seam with SL-012"
+objective = "Close the ordering obligation with SL-012 (design § Code impact and governance → Ordering with SL-012): pointer hit-testing reads what is on screen, the shown plan in cell-plan. SL-012's design already reads cell-plan (its § The pointer target), so the work left is to prove its hit test and plan currency behave on a shown plan, by whichever slice lands second."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 completed." },
+  { id = "EN-2", text = "The state of SL-012 is read: whether its PHASE-04 (plan inputs, plan-current-p, hit-tile) has landed on the starting revision. Recorded in the phase notes." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "If SL-012's hit test has landed: tests show that hit-tile on a shown plan hits the zoomed window anywhere in its zoom rect and never a hidden window; plan-current-p holds for a shown plan built from current inputs (the shown plan keeps the rule plan's area, history and other slots, PHASE-02/EX-5); and any pointer drag behaviour under a shown zoom that SL-012's design does not settle is taken to /consult before code." },
+  { id = "EX-2", text = "If it has not landed: SL-012's owner is handed the obligation — the same tests as EX-1 become criteria of SL-012's hit-test phase, recorded through SL-012's plan or a backlog item linked to both slices — and the hand-off is cited in SL-013's notes." },
+  { id = "EX-3", text = "just test and just lint (zero warnings, POL-001) pass." },
+]
+verification = [
+  { id = "VA-1", text = "Agent confirms which branch of EX-1/EX-2 applied, and either cites the passing tests (EX-1) or the SL-012 criterion or backlog item that carries them (EX-2)." },
+]
+specs             = []
+requirements      = []
