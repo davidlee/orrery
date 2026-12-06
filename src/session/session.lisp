@@ -229,8 +229,17 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
               (:values (values-list payload))
               (:error (error payload))))))))
 
+(defun spawn-environment (display)
+  "The environment SPAWN gives a client on DISPLAY: WAYLAND_DISPLAY, and, when
+*CURSOR-THEME* is set, XCURSOR_THEME and XCURSOR_SIZE, so the client draws the
+theme river does."
+  (list* (format nil "WAYLAND_DISPLAY=~A" display)
+         (when *cursor-theme*
+           (list (format nil "XCURSOR_THEME=~A" (car *cursor-theme*))
+                 (format nil "XCURSOR_SIZE=~A" (cdr *cursor-theme*))))))
+
 (defun spawn (command)
   "Run the shell COMMAND as a client of the managed river session."
   (uiop:launch-program
-   (list "env" (format nil "WAYLAND_DISPLAY=~A" (wm-display-name (running-wm)))
-         "sh" "-c" command)))
+   (list* "env" (append (spawn-environment (wm-display-name (running-wm)))
+                         (list "sh" "-c" command)))))

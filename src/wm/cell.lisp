@@ -39,6 +39,13 @@ reads it."
   "The style plans are evaluated with. PLAN-INPUTS reads it; a new value takes
 effect at the next manage sequence.")
 
+(defvar *cursor-theme* nil
+  "The xcursor theme, (NAME . SIZE), such as (\"Adwaita\" . 24), or NIL to leave
+river's default and the environment alone. A new value takes effect at the next
+manage sequence (RECONCILE-CURSOR-THEMES) and in the environment of a client
+SPAWN-ENVIRONMENT starts; river keeps the last theme sent until it restarts, so
+setting NIL again does not restore its default.")
+
 (defvar *new-window-policy* :after-focused
   "Where a new window enters the tree: :first or :last in the root container,
 or :after-focused, after the focused window in its container (:last when

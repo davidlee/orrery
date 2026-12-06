@@ -181,3 +181,20 @@ WM. *WM* is bound to a non-WM, so any attempt to post fails differently."
       (is (eq before (symbol-value name))
           "an invalid :exit changed the keymap: ~S"
           (keymap-keys (symbol-value name))))))
+
+;;; Spawning: SPAWN gives the child the managed session's display and, when the
+;;; cursor theme is set, the theme as XCURSOR_THEME and XCURSOR_SIZE (EX-5).
+
+(test spawn-environment-holds-only-the-display-by-default
+  (let ((*cursor-theme* nil))
+    (is (equal '("WAYLAND_DISPLAY=wayland-9")
+               (spawn-environment "wayland-9"))
+        "a NIL cursor theme gave the child more than the display")))
+
+(test spawn-environment-adds-the-cursor-theme
+  (let ((*cursor-theme* '("Adwaita" . 32)))
+    (is (equal '("WAYLAND_DISPLAY=wayland-9"
+                 "XCURSOR_THEME=Adwaita"
+                 "XCURSOR_SIZE=32")
+               (spawn-environment "wayland-9"))
+        "the cursor theme did not reach the child")))

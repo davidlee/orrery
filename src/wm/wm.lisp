@@ -214,6 +214,7 @@ REQUEST-EXIT)."
        (tidy-contexts wm)
        (reconcile-bindings wm)
        (reconcile-xkb-seats wm)
+       (reconcile-cursor-themes wm)
        (reconcile-layer-seats wm)
        (reconcile-layer-outputs wm)
        (reconcile-workspaces wm)
@@ -233,6 +234,9 @@ REQUEST-EXIT)."
   "True when PROXY's interface is bound at SINCE or later: a request since that
 version can be marshalled, and one before it cannot."
   (<= since (version proxy)))
+
+(defparameter *xcursor-theme-since* 2
+  "The version of river_seat_v1 that offers set_xcursor_theme.")
 
 (defun exit-session-supported-p (wm)
   "True when WM's window manager global is bound at the version that offers

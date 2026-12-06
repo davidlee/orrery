@@ -197,6 +197,7 @@ mailbox and gate locks."))
    #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
+   #:*cursor-theme*
    #:*new-window-policy*
    ;; setting the cell's insertion hint, and a plan evaluated without storing it
    #:set-hint #:fresh-plan
@@ -210,7 +211,7 @@ mailbox and gate locks."))
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
-   #:seat-selection #:seat-stored-history
+   #:seat-selection #:seat-stored-history #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:leave-every-mode #:unbound-key
@@ -233,7 +234,8 @@ mailbox and gate locks."))
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
-   #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
+   #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reconcile-cursor-themes
+   #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
@@ -274,7 +276,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn #:main
+   #:start #:stop #:refresh #:call-in-wm #:spawn #:spawn-environment #:main
    #:bind #:unbind #:defkeymap
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
@@ -369,7 +371,7 @@ mailbox and gate locks."))
    #:rule-axis #:axis-step
    #:entry-predecessor
    ;; styles
-   #:*style* #:set-style #:make-style #:make-ring #:ring-width
+   #:*style* #:*cursor-theme* #:set-style #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-tab-focused #:style-tab-active

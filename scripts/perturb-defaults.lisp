@@ -54,6 +54,7 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
 (defparameter *perturbations*
   `(("rules" "orrery.wm::*rules*" "(reverse old)")
     ("new-window-policy" "orrery.wm::*new-window-policy*" ":last")
+    ("cursor-theme" "orrery.wm::*cursor-theme*" "'(\"Adwaita\" . 32)")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":last")
     ("resize-step" "orrery.commands::*resize-step*" "1/10")

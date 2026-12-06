@@ -741,7 +741,9 @@ it under.")
   "Every request the EXIT-SESSION command and the MANAGE that follows it send to
 a river whose window manager global is of RIVER-VERSION, oldest first, warnings
 included."
-  (let ((wm (session-wm river-version)))
+  (let ((wm (session-wm river-version))
+        ;; the seat is hand-built: its proxy is a keyword, which answers no VERSION
+        (*cursor-theme* nil))
     (values (requests-sent (append *exit-session-requests* *manage-requests*)
                            (lambda ()
                              (run-command wm #'exit-session)
@@ -782,6 +784,7 @@ RIVER-VERSION, with *EXIT-SESSION-SINCE* bound to SINCE, then run a MANAGE.
 Return the outcome, the requests sent and the WM."
   (let ((wm (session-wm river-version))
         (orrery.wm::*exit-session-since* since)
+        (*cursor-theme* nil)
         (outcome nil))
     (with-test-root ((test-keymap))
       (let ((sent (requests-sent (append *exit-session-requests* *manage-requests*)

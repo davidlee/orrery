@@ -38,6 +38,7 @@ REQUESTS-SENT records them under.")
             (:destroy-window . rwm:river-window-v1-destroy)
             (:focus . rwm:river-seat-v1-focus-window)
             (:clear-focus . rwm:river-seat-v1-clear-focus)
+            (:set-xcursor-theme . rwm:river-seat-v1-set-xcursor-theme)
             (:op-start-pointer . rwm:river-seat-v1-op-start-pointer)
             (:op-end . rwm:river-seat-v1-op-end)
             (:manage-dirty . rwm:river-window-manager-v1-manage-dirty)
@@ -94,10 +95,20 @@ records them under.")
   "The requests one SEND-FOCUS of WM sends, oldest first."
   (requests-sent *focus-requests* (lambda () (send-focus wm))))
 
+(defun theme-manage-runs-with (wm)
+  "The cursor theme a test's MANAGE of WM runs with: *CURSOR-THEME* only when
+every seat's proxy answers VERSION, as VERSIONED-PROXY does, else NIL. A
+hand-built seat usually holds a keyword stand-in for its proxy, and the
+perturbation run sets a theme (STD-001)."
+  (and (every (lambda (seat) (typep (seat-proxy seat) 'versioned-proxy))
+              (wm-seats wm))
+       *cursor-theme*))
+
 (defun manage-sent (wm &key signals)
   "Every request one MANAGE of WM sends, oldest first. SIGNALS makes requests
-fail, as for REQUESTS-SENT."
-  (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals))
+fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
+  (let ((*cursor-theme* (theme-manage-runs-with wm)))
+    (requests-sent *manage-requests* (lambda () (manage wm)) :signals signals)))
 
 (defun kinds (requests)
   "The keyword of each of REQUESTS, in order."

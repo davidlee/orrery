@@ -20,6 +20,7 @@
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
   (sent-focus nil)                            ; the window last sent focus_window, or NIL
+  (sent-cursor-theme nil)                     ; the theme last sent set_xcursor_theme, or NIL
   (bindings (make-hash-table :test 'equalp))  ; designator -> binding object
   (%focus-history '() :type list)             ; occurrences; read with SEAT-HISTORY
   ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read

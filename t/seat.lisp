@@ -1047,6 +1047,92 @@ makes requests fail, as for REQUESTS-SENT."
       (is (equal '(:get-binding :enable-binding :get-seat :destroy-seat)
                  (kinds (manage-sent wm)))))))
 
+;;; The cursor theme: *CURSOR-THEME* reaches each live seat once per value, and
+;;; only where river_seat_v1 offers set_xcursor_theme (version 2). Every test
+;;; below binds *CURSOR-THEME* with LET and records every request it sends. A
+;;; seat's slot holds the theme it was sent before the request goes out, so a
+;;; sequence sends a theme once and a failed send is not tried again.
+
+(defun versioned-seat (&optional (version 2))
+  "A live seat whose proxy answers VERSION, as one river bound at that version
+of river_seat_v1 does."
+  (make-seat (make-instance 'versioned-proxy :version version)))
+
+(defun cursor-theme-sent (wm)
+  "The xcursor-theme requests one RECONCILE-CURSOR-THEMES of WM sends, oldest
+first. A warning it signals is recorded as (:warning text), as REQUESTS-SENT
+does."
+  (requests-sent (list (cons :set-xcursor-theme 'rwm:river-seat-v1-set-xcursor-theme))
+                 (lambda () (reconcile-cursor-themes wm))))
+
+(test a-set-theme-is-sent-once-to-each-live-seat
+  (let* ((*cursor-theme* '("Adwaita" . 32))
+         (a (versioned-seat))
+         (b (versioned-seat))
+         (gone (versioned-seat))
+         (wm (make-test-wm :seats (list a b gone))))
+    (mark-seat-removed gone)
+    (is (equal (list (list :set-xcursor-theme (seat-proxy a) "Adwaita" 32)
+                     (list :set-xcursor-theme (seat-proxy b) "Adwaita" 32))
+               (cursor-theme-sent wm))
+        "expected one request per live seat, and none for a removed one")
+    ;; the slot is written before the request, so the record is the new theme
+    (is (equal '("Adwaita" . 32) (seat-sent-cursor-theme a)))
+    (is (null (seat-sent-cursor-theme gone)) "a removed seat recorded a theme")
+    (is (null (cursor-theme-sent wm)) "the theme was sent again")))
+
+(test a-changed-theme-is-sent-again
+  (let* ((*cursor-theme* '("Adwaita" . 32))
+         (proxy (make-instance 'versioned-proxy :version 2))
+         (seat (make-seat proxy))
+         (wm (make-test-wm :seats (list seat))))
+    (is (equal (list (list :set-xcursor-theme proxy "Adwaita" 32))
+               (cursor-theme-sent wm)))
+    (is (null (cursor-theme-sent wm)) "the same theme was sent again")
+    ;; a new size for the same theme is a change too
+    (let ((*cursor-theme* '("Adwaita" . 48)))
+      (is (equal (list (list :set-xcursor-theme proxy "Adwaita" 48))
+                 (cursor-theme-sent wm))
+          "the new size was not sent")
+      (is (equal '("Adwaita" . 48) (seat-sent-cursor-theme seat)))
+      (is (null (cursor-theme-sent wm)) "the theme was sent again"))))
+
+(test a-nil-theme-sends-nothing-and-records-nil
+  ;; river keeps the last theme it was sent until it restarts, so NIL restores
+  ;; nothing; it is recorded all the same, and the sequence stays quiet.
+  (let* ((*cursor-theme* '("Adwaita" . 32))
+         (seat (versioned-seat))
+         (wm (make-test-wm :seats (list seat))))
+    (is (= 1 (length (cursor-theme-sent wm))) "fixture: no theme was sent")
+    (let ((*cursor-theme* nil))
+      (is (null (cursor-theme-sent wm)) "a NIL theme sent a request")
+      (is (null (seat-sent-cursor-theme seat)) "the slot still holds the theme")
+      (is (null (cursor-theme-sent wm)) "the NIL theme was recorded again"))))
+
+(test a-seat-below-version-2-warns-once-and-sends-nothing
+  (let* ((*cursor-theme* '("Adwaita" . 32))
+         (seat (versioned-seat 1))
+         (wm (make-test-wm :seats (list seat)))
+         (sent (cursor-theme-sent wm)))
+    (is (equal '(:warning) (kinds sent)) "expected one warning, got ~S" sent)
+    (let ((text (second (first sent))))
+      (is (and text (search "2" text))
+          "the warning does not name the version that offers the theme: ~S" sent))
+    ;; the slot is recorded before the warning's decision, so neither comes again
+    (is (equal '("Adwaita" . 32) (seat-sent-cursor-theme seat)))
+    (is (null (cursor-theme-sent wm)) "the warning was repeated")))
+
+(test manage-sends-the-cursor-theme
+  ;; EX-2: MANAGE runs the cursor-theme reconcile after the bindings-seat step,
+  ;; so one sequence carries the theme. The request table is *MANAGE-REQUESTS*'.
+  (with-test-root ((test-keymap))
+    (let* ((*cursor-theme* '("Adwaita" . 32))
+           (seat (versioned-seat))
+           (wm (make-test-wm :seats (list seat))))
+      (is (equal (list (list :set-xcursor-theme (seat-proxy seat) "Adwaita" 32))
+                 (calls-named :set-xcursor-theme (manage-sent wm)))
+          "manage sent no cursor theme"))))
+
 ;;; The two-phase stop (design § Stopping): END-SESSION marks :requested; the next
 ;;; MANAGE leaves every mode and cancels eating before any ordinary step, then asks
 ;;; for another; that one sends stop and nothing after it.

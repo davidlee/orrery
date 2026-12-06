@@ -117,6 +117,28 @@ and REAP-REMOVED-SEATS destroys it."
                          (watched-modifiers mode (seat-active-keymap seat))
                          (and mode (keymap-eats-p mode)))))))
 
+;;; The cursor theme: one river_seat_v1 request per seat, sent when the theme a
+;;; seat was last sent differs from *CURSOR-THEME*. See design § Cursor theme.
+
+(defun reconcile-cursor-themes (wm)
+  "Send each live seat of WM the cursor theme *CURSOR-THEME* asks for, once per
+value: a seat whose slot holds the theme is skipped, and the slot is written
+before the request, so a failed send is not tried again. A seat bound below
+*XCURSOR-THEME-SINCE* would marshal an opcode river does not know, so warn and
+send nothing, once. A NIL theme sends nothing: river keeps what it has."
+  (dolist (seat (wm-seats wm))
+    (unless (or (seat-removed-p seat)
+                (equal (seat-sent-cursor-theme seat) *cursor-theme*))
+      (let ((theme *cursor-theme*))
+        (setf (seat-sent-cursor-theme seat) theme)
+        (when theme
+          (if (version-at-least-p (seat-proxy seat) *xcursor-theme-since*)
+              (river-seat-v1-set-xcursor-theme (seat-proxy seat)
+                                               (car theme) (cdr theme))
+              (warn "orrery: river_seat_v1 is version ~D here, and ~
+                     set_xcursor_theme is since ~D: the cursor theme is not sent."
+                    (version (seat-proxy seat)) *xcursor-theme-since*)))))))
+
 (defun cancel-eating (wm)
   "Send the eat cancel for each live seat of WM that has eating armed, through
 APPLY-XKB-STATE, which clears EATING-P before it sends: so a caller must not
