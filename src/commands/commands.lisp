@@ -166,16 +166,18 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
       (request-close window))))
 
 (defcommand swap-next ()
-  "Exchange the focused window with its next sibling, without wrapping."
+  "Exchange the focused window with its next sibling; at the end of the
+container the window goes to the other end."
   (edit-focused-window #'tree-swap :next))
 
 (defcommand swap-previous ()
-  "Exchange the focused window with its previous sibling, without wrapping."
+  "Exchange the focused window with its previous sibling; at the start of the
+container the window goes to the other end."
   (edit-focused-window #'tree-swap :previous))
 
 (defcommand promote ()
   "Move the focused window to first place among its siblings."
-  (edit-focused-window #'tree-promote))
+  (edit-focused-window #'tree-to-end :first))
 
 (defun toggle-zoom (zoom)
   "Show the focused window's ZOOM (:fullscreen or :maximized), or end it: one

@@ -141,10 +141,13 @@ CHILD keeps its weight."
       (place-child (remove child children) child container-position)))
 
 (defun swap-position (children child direction)
-  "The position that exchanges CHILD with its DIRECTION neighbour in CHILDREN,
-or nil at the end."
+  "The position that exchanges CHILD, a member, with its DIRECTION neighbour
+in CHILDREN. Never nil: at an end it answers the other end, so an end child
+goes to the other end and the others keep their order."
   (let ((other (neighbour children child direction)))
-    (and other (list :swap other))))
+    (if other
+        (list :swap other)
+        (ecase direction (:next :first) (:previous :last)))))
 
 ;;; The lineage: the one traversal edits use
 
@@ -306,8 +309,9 @@ to LINEAGE's first item."
   (normalise (replant-with lineage fn)))
 
 (defun edit-holder (tree window fn)
-  "Like EDIT-CONTAINER for the container holding WINDOW, a TREE-WINDOW (a type
-error otherwise), with FN taking that container and WINDOW's child in it."
+  "Like EDIT-CONTAINER for the container holding WINDOW, an item: a
+TREE-WINDOW, so a window or a container (a type error otherwise), with FN
+taking that container and WINDOW's child in it."
   (check-type window tree-window)
   (edit-container tree window
                   (lambda (container)
@@ -323,20 +327,18 @@ is absent or FUNCTION returns the child."
                                    (substitute (funcall function old) old
                                                (container-children container))))))
 
-(defun reorder-window (tree window container-position-fn)
-  "TREE with WINDOW's child moved within its container to the container
-position CONTAINER-POSITION-FN gives from the children and that child;
-unchanged when it gives nil."
-  (edit-holder tree window
+(defun reorder-window (tree item container-position-fn)
+  "TREE with the child holding ITEM moved within its container to the
+container position CONTAINER-POSITION-FN gives from the children and that
+child."
+  (edit-holder tree item
                (lambda (container child)
-                 (let* ((children (container-children container))
-                        (container-position
-                         (funcall container-position-fn children child)))
-                   (if container-position
-                       (replace-children
-                        container
-                        (move-child children child container-position))
-                       container)))))
+                 (let ((children (container-children container)))
+                   (replace-children
+                    container
+                    (move-child children child
+                                (funcall container-position-fn
+                                         children child)))))))
 
 ;;; Edits
 
@@ -511,10 +513,10 @@ change nothing (see ALREADY-GROUPED-P)."
                                        members)
                                rule))))))))))
 
-(defun tree-swap (tree window direction)
-  "TREE with WINDOW exchanged with its :next or :previous sibling, each keeping
-its weight. Unchanged at the end of the container; there is no wrap."
-  (reorder-window tree window
+(defun tree-swap (tree item direction)
+  "TREE with ITEM exchanged with its :next or :previous sibling, each keeping
+its weight; an item at an end of its container goes to the other end."
+  (reorder-window tree item
                   (lambda (children child)
                     (swap-position children child direction))))
 
@@ -544,14 +546,57 @@ when one holds the other."
                  (twice (replant-child (lineage once b) (moved a-lineage))))
             (replant-child (lineage twice placeholder) (moved b-lineage)))))))
 
-(defun tree-promote (tree window)
-  "TREE with WINDOW moved to first place in its container. The first child
-swaps with the second instead, so promoting twice toggles the top two."
-  (reorder-window tree window
+(defun end-position (children child end)
+  "Where CHILD goes to reach END (:first or :last) of CHILDREN: END, or, when
+it is already there, the swap with the one child beside it: the next for
+:first, the previous for :last."
+  (if (eq child (ecase end (:first (first children))
+                       (:last (first (last children)))))
+      (swap-position children child (ecase end (:first :next) (:last :previous)))
+      end))
+
+(defun tree-to-end (tree item end)
+  "TREE with ITEM moved to END (:first or :last) of its container, or, already
+there, exchanged with the one child beside it (END-POSITION)."
+  (reorder-window tree item
                   (lambda (children child)
-                    (if (eq child (first children))
-                        (swap-position children child :next)
-                        :first))))
+                    (end-position children child end))))
+
+(defun container-rotated (container direction)
+  "CONTAINER with its children rotated one place toward DIRECTION (:next or
+:previous), the child at the far end wrapping round; weights travel with the
+children. Focus is untouched."
+  (let* ((children (container-children container))
+         (child (ecase direction
+                  (:next (first (last children)))
+                  (:previous (first children)))))
+    (replace-children
+     container
+     (if child
+         (move-child children child
+                     (swap-position children child direction))
+         children))))
+
+(defun container-mirrored (container)
+  "CONTAINER with its children in reverse order; weights travel with the
+children. Focus is untouched."
+  (replace-children container (reverse (container-children container))))
+
+(defun container-equalised (container)
+  "CONTAINER with every child at weight 1, not entering child containers;
+weights are reset, not redistributed. Focus is untouched."
+  (replace-children container
+                    (mapcar #'fresh-child (container-children container))))
+
+(defun tree-sibling (tree item direction)
+  "The item DIRECTION (:next or :previous) of ITEM among its siblings in TREE,
+wrapping; nil when ITEM is the root, absent, or an only child."
+  (let ((parent (second (lineage tree item))))
+    (when parent
+      (let ((children (container-children parent)))
+        (when (rest children)
+          (child-item (neighbour children (find-child children item) direction
+                                 :wrap t)))))))
 
 (defun container-with-rule (container rule)
   "CONTAINER with RULE as its rule; CONTAINER itself when RULE is already it."

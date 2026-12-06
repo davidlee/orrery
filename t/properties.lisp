@@ -144,13 +144,13 @@ is targeted). The steps that name a window name it by its index among the
 tree's (see STEP-WM)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
-                                    :swap :promote :set-rule :set-param
+                                    :swap :to-end :set-rule :set-param
                                     :set-weight :move-edge :move :move :move
                                     :adopt :group :group :focus :split))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
-      (:promote (list :promote window))
+      (:to-end (list :to-end window (alexandria:random-elt '(:first :last))))
       (:set-rule (list :set-rule (alexandria:random-elt (cons :root *window-pool*))
                        (alexandria:random-elt (rules-without-reserve))))
       (:set-param (list :set-param
@@ -255,7 +255,7 @@ APPLY-GROUP's. The kinds that change nothing but the tree: every kind but
       (:group (apply-group tree edit))
       (t (apply (ecase kind
                   (:insert 'tree-insert) (:swap 'tree-swap)
-                  (:promote 'tree-promote) (:set-rule 'tree-set-rule)
+                  (:to-end 'tree-to-end) (:set-rule 'tree-set-rule)
                   (:set-param 'tree-set-param)
                   (:set-weight 'tree-set-weight) (:move-edge 'tree-move-edge))
                 tree arguments)))))
@@ -1594,7 +1594,7 @@ edit sequences; then check that the sequences held some steps."
 (defun holder-edit-p (step)
   "True when STEP is a rule, param, weight or reorder edit: one that changes no
 container's membership, so a window's holder only changes by a collapse."
-  (member (first (id-step-edit step)) '(:set-rule :set-param :set-weight :swap :promote)))
+  (member (first (id-step-edit step)) '(:set-rule :set-param :set-weight :swap :to-end)))
 
 (defun misplaced-id-window (step)
   "NIL, or a window of STEP's tree whose holder after the step has another

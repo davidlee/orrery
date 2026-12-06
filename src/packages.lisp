@@ -65,7 +65,8 @@ caller-owned memory, and shared memory."))
    #:policy-position
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
-   #:tree-promote
+   #:tree-to-end #:tree-sibling
+   #:container-rotated #:container-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
    #:tree-equal-p

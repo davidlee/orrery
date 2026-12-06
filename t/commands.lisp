@@ -90,13 +90,17 @@ changes nothing may still rebuild the tree."
   (is (equal '(master-stack () a (share-v () c b) d)
              (form-after '(master-stack () a (share-v () b c) d) 'c #'swap-previous))))
 
-(test swap-stops-at-the-end-of-the-container
+(test swap-wraps-at-the-end-of-the-container
   (let ((form '(master-stack () a (share-v () b c) d)))
-    (is-form-unchanged form 'd #'swap-next)
-    (is-form-unchanged form 'a #'swap-previous)
-    ;; no wrap, and no leaving the inner container
-    (is-form-unchanged form 'c #'swap-next)
-    (is-form-unchanged form 'b #'swap-previous)))
+    (is (equal '(master-stack () d a (share-v () b c))
+               (form-after form 'd #'swap-next)))
+    (is (equal '(master-stack () (share-v () b c) d a)
+               (form-after form 'a #'swap-previous)))
+    ;; the wrap stays inside the inner container
+    (is (equal '(master-stack () a (share-v () c b) d)
+               (form-after form 'c #'swap-next)))
+    (is (equal '(master-stack () a (share-v () c b) d)
+               (form-after form 'b #'swap-previous)))))
 
 (test promote-moves-the-focus-to-first-place
   (is (equal '(master-stack () c a b)

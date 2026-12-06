@@ -130,7 +130,7 @@
 (defparameter *window-level-edits*
   (list (lambda (tree window) (tree-swap tree window :next))
         (lambda (tree window) (tree-swap tree window :previous))
-        #'tree-promote
+        (lambda (tree window) (tree-to-end tree window :first))
         (lambda (tree window) (tree-set-weight tree window 3))
         (lambda (tree window) (tree-move-edge tree window :right 1/10)))
   "Each edit that names a window, as a function of a tree and that window.")
@@ -282,22 +282,23 @@
       (is-tree '(share-h () a ((share-v () (b 2) c) 3) d x) result)
       (is (eql 1 (child-weight (car (last (container-children result)))))))))
 
-;;; tree-swap and tree-promote reorder within the window's own container
+;;; tree-swap and tree-to-end reorder within the window's own container
 
 (test tree-swap-reorders-a-window-nested-in-a-column-in-a-row
   (let ((tree (named-tree :column-in-row)))
     ;; the weights travel with the children; column and row keep theirs
     (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'b :next))
     (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'c :previous))
-    (is (eq tree (tree-swap tree 'c :next)))
-    (is (eq tree (tree-swap tree 'b :previous)))))
+    ;; at an end the item wraps to the other; in two children that is a swap
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'c :next))
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-swap tree 'b :previous))))
 
 (test tree-swap-reorders-a-window-nested-three-deep
   (let ((tree (named-tree :three-deep)))
     (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-swap tree 'c :next))
     (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-swap tree 'd :previous))
     (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-swap tree 'b :next))
-    (is (eq tree (tree-swap tree 'd :next)))))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-swap tree 'd :next))))
 
 ;;; tree-swap-items exchanges two items' places, each place keeping its weight
 
@@ -374,21 +375,21 @@
     (is (eq tree (tree-swap-items tree column inner)) "a container and its sub-container")
     (is (eq tree (tree-swap-items tree inner column)) "the sub-container first")))
 
-(test tree-promote-reorders-a-window-nested-in-a-column-in-a-row
+(test tree-to-end-first-reorders-a-window-nested-in-a-column-in-a-row
   (let ((tree (named-tree :column-in-row)))
-    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-promote tree 'c))
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-to-end tree 'c :first))
     ;; the first child toggles with the second
-    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-promote tree 'b))))
+    (is-tree '(share-h () a ((share-v () c (b 2)) 3) d) (tree-to-end tree 'b :first))))
 
-(test tree-promote-moves-a-window-to-the-front-of-a-container-of-three
+(test tree-to-end-first-moves-a-window-to-the-front-of-a-container-of-three
   (is-tree '(share-h () (share-v () l1 l2) m (share-v () r3 r1 r2))
-           (tree-promote (named-tree :centred) 'r3)))
+           (tree-to-end (named-tree :centred) 'r3 :first)))
 
-(test tree-promote-reorders-a-window-nested-three-deep
+(test tree-to-end-first-reorders-a-window-nested-three-deep
   (let ((tree (named-tree :three-deep)))
-    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-promote tree 'd))
-    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-promote tree 'c))
-    (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-promote tree 'b))))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-to-end tree 'd :first))
+    (is-tree '(share-h () a (share-v () b (share-h () d c))) (tree-to-end tree 'c :first))
+    (is-tree '(share-h () a (share-v () (share-h () c d) b)) (tree-to-end tree 'b :first))))
 
 ;;; policy-position
 
@@ -483,54 +484,186 @@
   (is-tree '(outer () (a 2) (c 3) b)
            (tree-swap (tree-of '(outer () (a 2) b (c 3))) 'c :previous)))
 
-(test tree-swap-does-not-wrap
+(test tree-swap-wraps-an-end-item-to-the-other-end
   (let ((tree (tree-of '(outer () a b c))))
-    (is-tree '(outer () a b c) (tree-swap tree 'c :next))
-    (is-tree '(outer () a b c) (tree-swap tree 'a :previous))))
+    (is-tree '(outer () c a b) (tree-swap tree 'c :next))
+    (is-tree '(outer () b c a) (tree-swap tree 'a :previous))))
 
 (test tree-swap-acts-within-the-nested-container-holding-the-window
   (let ((tree (tree-of '(outer () x (inner () a b c)))))
     (is-tree '(outer () x (inner () a c b)) (tree-swap tree 'b :next))
-    ;; a window at the end of its nested container does not escape it
-    (is-tree '(outer () x (inner () a b c)) (tree-swap tree 'c :next))))
+    ;; a window at the end of its nested container wraps inside it
+    (is-tree '(outer () x (inner () c a b)) (tree-swap tree 'c :next))))
 
 (test tree-swap-moves-a-container-sibling-whole
   (is-tree '(outer () (inner () b c) a)
            (tree-swap (tree-of '(outer () a (inner () b c))) 'a :next)))
 
-(test a-boundary-swap-returns-its-input
-  (dolist (form '((outer () a b c) (outer () x (inner () a b c))))
-    (let ((tree (tree-of form)))
-      (is (eq tree (tree-swap tree 'c :next)))
-      (is (eq tree (tree-swap tree 'a :previous))))))
+(test a-boundary-swap-wraps-in-its-own-container
+  (is-tree '(outer () c a b) (tree-swap (tree-of '(outer () a b c)) 'c :next))
+  (is-tree '(outer () b c a) (tree-swap (tree-of '(outer () a b c)) 'a :previous))
+  (let ((tree (tree-of '(outer () x (inner () a b c)))))
+    (is-tree '(outer () x (inner () c a b)) (tree-swap tree 'c :next))
+    (is-tree '(outer () x (inner () b c a)) (tree-swap tree 'a :previous))))
 
-;;; tree-promote
+;;; tree-to-end
 
-(test tree-promote-moves-the-window-to-first-place
+(test tree-to-end-first-moves-the-window-to-first-place
   (let ((tree (tree-of '(outer () a b c))))
-    (is-tree '(outer () c a b) (tree-promote tree 'c))
-    (is-tree '(outer () b a c) (tree-promote tree 'b))))
+    (is-tree '(outer () c a b) (tree-to-end tree 'c :first))
+    (is-tree '(outer () b a c) (tree-to-end tree 'b :first))))
 
-(test tree-promote-keeps-the-weight-with-the-window
+(test tree-to-end-first-keeps-the-weight-with-the-window
   (is-tree '(outer () (b 2) a (c 3))
-           (tree-promote (tree-of '(outer () a (b 2) (c 3))) 'b)))
+           (tree-to-end (tree-of '(outer () a (b 2) (c 3))) 'b :first)))
 
-(test tree-promote-of-the-first-child-swaps-it-with-the-second
-  (is-tree '(outer () b a c) (tree-promote (tree-of '(outer () a b c)) 'a)))
+(test tree-to-end-first-of-the-first-child-swaps-it-with-the-second
+  (is-tree '(outer () b a c) (tree-to-end (tree-of '(outer () a b c)) 'a :first)))
 
-(test tree-promote-twice-toggles-the-top-two
+(test tree-to-end-first-twice-toggles-the-top-two
   (let* ((tree (tree-of '(outer () a b c)))
-         (once (tree-promote tree 'a))
-         (twice (tree-promote once 'b)))
+         (once (tree-to-end tree 'a :first))
+         (twice (tree-to-end once 'b :first)))
     (is-tree '(outer () b a c) once)
     (is-tree '(outer () a b c) twice)))
 
-(test tree-promote-of-an-only-child-is-unchanged
-  (is-tree '(outer () a) (tree-promote (tree-of '(outer () a)) 'a)))
+(test tree-to-end-first-of-an-only-child-is-unchanged
+  (is-tree '(outer () a) (tree-to-end (tree-of '(outer () a)) 'a :first)))
 
-(test tree-promote-acts-within-the-nested-container
+(test tree-to-end-first-acts-within-the-nested-container
   (is-tree '(outer () x (inner () c a b))
-           (tree-promote (tree-of '(outer () x (inner () a b c))) 'c)))
+           (tree-to-end (tree-of '(outer () x (inner () a b c))) 'c :first)))
+
+;;; the sibling swap wraps (DEC-160); to-end; rotate, mirror, equalise (DEC-161)
+
+(test swap-moves-an-end-item-to-the-other-end-keeping-the-others-in-order
+  (let ((tree (tree-of '(outer () a b c d))))
+    (is-tree '(outer () d a b c) (tree-swap tree 'd :next))
+    (is-tree '(outer () b c d a) (tree-swap tree 'a :previous))))
+
+(test three-swap-nexts-return-a-three-child-container-to-its-first-order
+  (let* ((tree (tree-of '(outer () a b c)))
+         (once (tree-swap tree 'c :next))
+         (twice (tree-swap once 'c :next))
+         (thrice (tree-swap twice 'c :next)))
+    (is-tree '(outer () c a b) once)
+    (is-tree '(outer () a c b) twice)
+    (is-tree '(outer () a b c) thrice)))
+
+(test swap-carries-weights-with-the-children-at-the-ends
+  (let ((tree (tree-of '(outer () (a 2) b (c 3)))))
+    (is-tree '(outer () (c 3) (a 2) b) (tree-swap tree 'c :next))
+    (is-tree '(outer () b (c 3) (a 2)) (tree-swap tree 'a :previous))))
+
+(test swap-next-on-the-last-child-gives-the-order-of-one-rotate-next
+  (let ((tree (tree-of '(outer () (a 2) b (c 3)))))
+    (is-tree '(outer () (c 3) (a 2) b) (container-rotated tree :next))
+    (is (tree-equal-p (container-rotated tree :next) (tree-swap tree 'c :next)))))
+
+(test to-end-first-and-last-give-the-promote-and-demote-table
+  (dolist (row '((b (outer () b a c) (outer () a c b))
+                 (a (outer () b a c) (outer () b c a))
+                 (c (outer () c a b) (outer () a c b))))
+    (destructuring-bind (item promoted demoted) row
+      (let ((tree (tree-of '(outer () a b c))))
+        (is-tree promoted (tree-to-end tree item :first))
+        (is-tree demoted (tree-to-end tree item :last))))))
+
+(test to-end-keeps-weights-with-the-children
+  (let ((tree (tree-of '(outer () a (b 2) (c 3)))))
+    (is-tree '(outer () (c 3) a (b 2)) (tree-to-end tree 'c :first))
+    (is-tree '(outer () (b 2) (c 3) a) (tree-to-end tree 'a :last))))
+
+(test to-end-acts-within-the-nested-container
+  (is-tree '(outer () x (inner () a c b))
+           (tree-to-end (tree-of '(outer () x (inner () a b c))) 'b :last)))
+
+(test one-press-of-rotate-and-mirror-moves-each-child-with-its-weight
+  (let ((container (tree-of '(outer () a (b 2) (c 3)))))
+    (is-tree '(outer () (c 3) a (b 2)) (container-rotated container :next))
+    (is-tree '(outer () (b 2) (c 3) a) (container-rotated container :previous))
+    (is-tree '(outer () (c 3) (b 2) a) (container-mirrored container))))
+
+(test rotate-and-mirror-undo-themselves
+  (let* ((form '(outer () a (b 2) (c 3)))
+         (container (tree-of form)))
+    (is-tree form (container-rotated (container-rotated container :next) :previous))
+    (is-tree form (container-rotated (container-rotated container :previous) :next))
+    (is-tree form (container-rotated
+                   (container-rotated (container-rotated container :next) :next) :next))
+    (is-tree form (container-mirrored (container-mirrored container)))))
+
+(test equalise-makes-the-plans-extents-equal
+  (let ((container (tree-of '(share-h () a (b 2) (c 3)))))
+    (is-plan '((a 10 20 20 60) (b 30 20 40 60) (c 70 20 60 60))
+             (evaluated-plan container))
+    (is-plan '((a 10 20 40 60) (b 50 20 40 60) (c 90 20 40 60))
+             (evaluated-plan (container-equalised container)))))
+
+(test equalise-leaves-a-child-containers-children-alone
+  (is-tree '(share-h () a (share-v () (b 2) c))
+           (container-equalised (tree-of '(share-h () (a 2) ((share-v () (b 2) c) 3))))))
+
+(test equalise-in-a-master-stack-evens-the-stack-and-keeps-the-masters-width
+  (let* ((container (tree-of '(master-stack (:ratio 1/3) m (s1 2) (s2 3))))
+         (equalised (container-equalised container)))
+    (flet ((rect-of (container window)
+             (placement-rect (plan-placement (evaluated-plan container) window))))
+      (is (/= (rect-height (rect-of container 's1)) (rect-height (rect-of container 's2))))
+      (is (= (rect-height (rect-of equalised 's1)) (rect-height (rect-of equalised 's2))))
+      (is (= (rect-width (rect-of container 'm)) (rect-width (rect-of equalised 'm)))))
+    (is (equal '(:ratio 1/3) (container-params equalised)))))
+
+(test a-one-child-container-is-unchanged-by-each-ordering-edit
+  (let ((tree (tree-of '(outer () a))))
+    (is (eq tree (tree-swap tree 'a :next)))
+    (is (eq tree (tree-swap tree 'a :previous)))
+    (is (eq tree (tree-to-end tree 'a :first)))
+    (is (eq tree (tree-to-end tree 'a :last)))
+    (is (eq tree (container-rotated tree :next)))
+    (is (eq tree (container-rotated tree :previous)))
+    (is (eq tree (container-mirrored tree)))))
+
+(test equalise-of-an-equal-container-is-unchanged
+  (let ((tree (tree-of '(outer () a (inner () (b 2) c) d))))
+    (is (eq tree (container-equalised tree)))))
+
+(test swap-and-to-end-move-a-container-among-its-siblings-whole
+  (let* ((tree (tree-of '(outer () a ((inner () (b 2) c) 3) d)))
+         (inner (nested-item tree 1)))
+    (is-tree '(outer () a d ((inner () (b 2) c) 3)) (tree-swap tree inner :next))
+    (is-tree '(outer () ((inner () (b 2) c) 3) a d) (tree-swap tree inner :previous))
+    (is-tree '(outer () ((inner () (b 2) c) 3) a d) (tree-to-end tree inner :first))
+    (is-tree '(outer () a d ((inner () (b 2) c) 3)) (tree-to-end tree inner :last))))
+
+(test swap-and-to-end-given-the-root-return-the-tree
+  (let ((tree (tree-of '(outer () a (inner () b c)))))
+    (is (eq tree (tree-swap tree tree :next)))
+    (is (eq tree (tree-swap tree tree :previous)))
+    (is (eq tree (tree-to-end tree tree :first)))
+    (is (eq tree (tree-to-end tree tree :last)))))
+
+;;; tree-sibling
+
+(test tree-sibling-wraps-both-ways
+  (let* ((tree (tree-of '(outer () a (inner () b c) d)))
+         (inner (nested-item tree 1)))
+    (is (eq inner (tree-sibling tree 'a :next)))
+    (is (eq 'd (tree-sibling tree inner :next)))
+    (is (eq 'a (tree-sibling tree 'd :next)))
+    (is (eq 'd (tree-sibling tree 'a :previous)))
+    (is (eq 'a (tree-sibling tree inner :previous)))
+    (is (eq 'c (tree-sibling tree 'b :next)))
+    (is (eq 'b (tree-sibling tree 'c :next)))
+    (is (eq 'c (tree-sibling tree 'b :previous)))))
+
+(test tree-sibling-is-nil-for-the-root-an-absent-item-and-an-only-child
+  (let ((tree (tree-of '(outer () a (inner () b)))))
+    (is (null (tree-sibling tree tree :next)))
+    (is (null (tree-sibling tree 'absent :next)))
+    (is (null (tree-sibling tree 'b :next)))
+    (is (null (tree-sibling tree 'b :previous)))
+    (is (null (tree-sibling (tree-of '(outer () a)) 'a :next)))))
 
 ;;; tree-set-rule
 
@@ -615,7 +748,7 @@
     (dolist (edit (list (lambda (tree) (tree-remove-windows tree '(absent)))
                         (lambda (tree) (tree-swap tree 'absent :next))
                         (lambda (tree) (tree-swap tree 'absent :previous))
-                        (lambda (tree) (tree-promote tree 'absent))
+                        (lambda (tree) (tree-to-end tree 'absent :first))
                         (lambda (tree) (tree-set-rule tree 'absent 'stack))
                         (lambda (tree) (tree-set-param tree 'absent :k 2))
                         (lambda (tree) (tree-set-weight tree 'absent 3))))
@@ -1061,7 +1194,7 @@ the rule of the container holding WINDOW to RULE: the selection's route."
                         (lambda (tree) (tree-set-param tree :root :k 1))
                         (lambda (tree) (tree-set-weight tree 'a 2))
                         (lambda (tree) (tree-swap tree 'a :next))
-                        (lambda (tree) (tree-promote tree 'd))
+                        (lambda (tree) (tree-to-end tree 'd :first))
                         (lambda (tree) (tree-insert tree 'e :last))
                         (lambda (tree) (tree-remove-windows tree '(a)))
                         (lambda (tree) (tree-move tree 'a :right))
@@ -1104,9 +1237,9 @@ the rule of the container holding WINDOW to RULE: the selection's route."
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c b) (3 d))
                  (lambda (tree) (tree-swap tree 'b :next))))
 
-(test tree-promote-keeps-each-containers-id
+(test tree-to-end-first-keeps-each-containers-id
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c b) (3 d))
-                 (lambda (tree) (tree-promote tree 'c))))
+                 (lambda (tree) (tree-to-end tree 'c :first))))
 
 ;; a window enters or leaves a container
 
@@ -1288,6 +1421,10 @@ does, whatever the key order."
     (is (eq 'a (child-item new)))
     (is (eql 1 (child-weight new)))
     (is (equal '(:fullscreen :on) (child-marks new)))))
+
+(test fresh-child-of-a-weight-one-child-is-that-child
+  (let ((child (child 'a 1 '(:fullscreen :on))))
+    (is (eq child (fresh-child child)))))
 
 ;;; EX-5: a child holding a container has no marks
 
@@ -1477,10 +1614,31 @@ marks the toggle sets; the other dimension keeps its mark.")
      ,(lambda (tree) (tree-swap-items tree 'a (nth-item tree 1))))
     ("promote"
      (share-h () a b c)
-     ,(lambda (tree) (tree-promote tree 'c)))
+     ,(lambda (tree) (tree-to-end tree 'c :first)))
     ("promote inside a container"
      (share-h () a (share-v () b c) d)
-     ,(lambda (tree) (tree-promote tree 'c)))
+     ,(lambda (tree) (tree-to-end tree 'c :first)))
+    ("swap: wraps at the end"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-swap tree 'd :next)))
+    ("to-end: first"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-to-end tree 'd :first)))
+    ("to-end: last"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-to-end tree 'a :last)))
+    ("rotate: next"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (container-rotated tree :next)))
+    ("rotate: previous"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (container-rotated tree :previous)))
+    ("mirror"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (container-mirrored tree)))
+    ("equalise"
+     (share-h () (a 2) ((share-v () b c) 3) d)
+     ,(lambda (tree) (container-equalised tree)))
     ("collapse: removing a sibling leaves a marked window alone"
      (share-h () a (share-v () b c) d)
      ,(lambda (tree) (tree-remove-windows tree '(c))))
