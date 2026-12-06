@@ -132,3 +132,26 @@ pass, perturb 16 / 16, `verify-vt` 25 / 25. VH-1 passed live
 - F-9: REQ-015 gets no status change. It stays pending until IMP-053 delivers
   the floating half. Record coverage for the tiled half if the project's
   coverage practice asks for it.
+
+## Reconciliation Outcome
+
+Reconciled 2026-12-07; user assent "agreed" (with: rebase onto `main`, IMP-088 option b, REQ-014 note direct).
+
+### Pre-step
+- The SL-013 line was rebased from `d7a3812d` onto `main` (`021e9ead`, SL-012 closed) to avoid an id collision with REV-013 and to bring in SL-012's drag-under-zoom guard. One conflict: QUE-009's `answer`, merged (SL-012's mechanism and test + the user's live check). `main` itself is unchanged.
+
+### Direct edits applied
+- F-2: selectors added (`orrery.asd`, `src/model/rule.lisp`, `t/fixtures/*.lisp`, design-target); the explicit `t/fixtures/requests.lisp` selector removed as shadowed by the glob. `slice conformance 13`: 0 undeclared, 0 undelivered, 29 conformant. slice-013.md § Affected surface mirrors it and lists the files read but not edited.
+- F-3, F-4: commitment-ledger.toml gains two realisation `[[variance]]` rows on C-135 (PHASE-04/EX-9, PHASE-03/EX-10).
+- F-5: design.md § Ordering with SL-012 records QUE-009's settled outcome: no drag starts under a zoom (`drag-start-site`, SL-012 RV-064 F-11; pinned by `t/drag-session.lisp`).
+- F-7: design.md § output removal names `river-output-v1-removed` instead of `src/river/river.lisp:83`.
+- F-6 / QUE-009 follow-up: IMP-088 narrowed (triaged) to the remaining seam, `drag-finish` comparing the shown plan with a rule plan; the pin it first asked for is delivered on `main`.
+- F-8 links: dated amendment notes on DEC-027 and REQ-014 (→ DEC-137) and DEC-041 and DEC-043 (→ DEC-146).
+
+### REVs completed
+- REV-014 (`reconcile-sl-013`): done — ADR-004 §1 adds per-child zoom marks; REQ-019's criterion excepts a window shown fullscreen (F-8, DEC-149). Rationale in revision-014.md.
+
+### Withdrawn / tolerated
+- F-9: REQ-015 stays `pending` until IMP-053 (floating half). No coverage recorded for the tiled half, as in SL-012.
+
+Reconcile pass complete — handoff to /close.

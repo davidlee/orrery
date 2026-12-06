@@ -2066,6 +2066,24 @@ gated_by = ["PHASE-05/EN-1"]
 verdict = "weak"
 note = "the headless test checks outcome, not order"
 
+[[variance]]
+commitment = "C-135"
+class = "realisation"
+change = "PHASE-04/EX-9: laid-out-output stays internal (tests use orrery.wm::); record-lost-fullscreen (orrery.river) and window-cells (fixtures) are exported instead"
+basis = "RV-065 F-3"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-135"
+class = "realisation"
+change = "PHASE-03/EX-10: the zoom-inputs family is not exported; nothing outside orrery.wm uses it (jj change oyquxtzv)"
+basis = "RV-065 F-4; user, 2026-12-07"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4", "PHASE-01/EX-6"]

@@ -422,7 +422,7 @@ variable affects windows adopted afterwards.
   exactly that: each window informed `:fullscreen` becomes
   `:fullscreen-lost`. The removal of any other output changes no informed
   zoom. The handler compares before it drops the output from `wm-outputs`
-  (`src/river/river.lisp:83`), since afterwards `laid-out-output` names a
+  (`river-output-v1-removed`), since afterwards `laid-out-output` names a
   survivor. The handler sends nothing.
   `zoom-operations` stays the only place client state is sent from: the next
   plan that holds the window ends `:fullscreen-lost` with
@@ -727,6 +727,12 @@ SL-012 (pointer interaction) is in design review and hit-tests what is on
 screen. Whichever slice lands second makes pointer hit-testing read
 `cell-plan`. If SL-013 lands first, SL-012's design takes that as given; if
 SL-012 lands first, SL-013's plan includes the change.
+
+Settled (QUE-009, reconcile): a Super+drag, swap or resize, on a window
+showing a zoom does nothing. `drag-start-site` refuses a plan that shows a
+zoom (SL-012, RV-064 F-11); `t/drag-session.lisp` pins it. Live check by the
+user, 2026-12-07. IMP-088 holds the remaining seam: `drag-finish` compares
+the shown plan with a rule plan.
 
 ### Governance
 

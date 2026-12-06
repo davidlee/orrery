@@ -3,10 +3,10 @@ version = 1
 
 id = 88
 slug = "drag-under-zoom-no-op-test"
-title = "Pin Super+drag on a zoomed window as a no-op (QUE-009 answer)"
+title = "drag-finish compares the shown plan with a rule plan (the seam left after QUE-009)"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []

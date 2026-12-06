@@ -18,3 +18,6 @@ focus to `src/model/neighbour.lisp`, loaded after `plan.lisp`.
 unchanged, and their tests moved to `t/neighbour.lisp`.
 `direction.lisp` now holds only the tree moves. The behaviour decided here
 (visible entries only, no wrap, a hidden starting window) is unchanged.
+
+
+Note 2026-12-07 (SL-013 reconcile, RV-065 F-8; user reply "agreed"): amended by DEC-137: "visible" means visible in the rule plan (rules only, zoom marks not applied). Directional focus from a window showing a zoom moves to its rule-plan neighbour; render and chrome use the shown plan.

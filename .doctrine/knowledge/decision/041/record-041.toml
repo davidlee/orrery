@@ -7,7 +7,7 @@ title = "Desired chrome: a pure function of the plan to items that each carry an
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-04"
-updated = "2026-12-05"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

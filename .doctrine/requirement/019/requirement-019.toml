@@ -14,5 +14,5 @@ kind = "functional"
 description = "Layouts use only the area of each output not reserved by panels and bars (layer-shell exclusive zones)."
 tags = []
 acceptance_criteria = [
-  "With a bar reserving space at an edge, no tiled window overlaps the bar.",
+  "With a bar reserving space at an edge, no tiled window overlaps the bar, except a window shown fullscreen (DEC-146).",
 ]

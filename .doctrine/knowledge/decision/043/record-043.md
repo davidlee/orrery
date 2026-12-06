@@ -6,3 +6,5 @@
 
 
 Note 2026-12-04 (Codex review of the inquiry, accepted): item comparison is case-sensitive (see DEC-041's note). A move and a redraw of one item form one update, and a failed update destroys the item (DEC-051).
+
+Note 2026-12-07 (SL-013 reconcile, RV-065 F-8; user reply "agreed"): amended by DEC-146: a window shown fullscreen has no border rings; a maximised window keeps its rings.

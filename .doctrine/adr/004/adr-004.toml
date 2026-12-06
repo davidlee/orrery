@@ -6,7 +6,7 @@ slug = "layout-tree"
 title = "Layout state is a stored tree of containers with rules; geometry is derived into a published plan"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-04"
+updated = "2026-12-07"
 tags = []
 
 [relationships]

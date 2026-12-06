@@ -1,4 +1,4 @@
-# IMP-088: Pin Super+drag on a zoomed window as a no-op (QUE-009 answer)
+# IMP-088: drag-finish compares the shown plan with a rule plan (the seam left after QUE-009)
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
@@ -18,3 +18,9 @@ Two incidental guards, neither designed for a zoom:
 - **Drop.** `drag-finish` swaps only when `(same-tiles-p (drag-plan drag) (fresh-plan))`. `drag-plan` is the shown plan; `fresh-plan` (`src/wm/wm.lisp`) evaluates the rule plan without `show-zoom`. Under any zoom they differ, so the drop never runs. `drag-live-in-p` compares against `cell-plan` (the shown plan), so the drag stays live while it can never drop. This is a seam mismatch from merging SL-012 and SL-013: a shown plan compared with a rule plan.
 
 The test should pin the outcome (tree and marks unchanged after a swap or resize drag on a zoomed window) and state which guard it relies on. Decide whether `drag-finish` should compare like with like (the stored plan against a freshly shown plan) so the no-op does not rest on the mismatch.
+
+## Narrowed at SL-013 reconcile (2026-12-07; user reply "b")
+
+The pin is delivered on `main` by SL-012's audit (RV-064 F-11): `drag-start-site` refuses a plan that shows a zoom, for resize and swap, and `t/drag-session.lisp` `a-press-while-the-plan-shows-a-zoom-starts-nothing` pins it. The start no longer rests on the incidental guards above.
+
+What remains is the drop seam: `drag-finish` compares `drag-plan` (the shown plan) with `fresh-plan` (a rule plan without `show-zoom`). Decide whether it should compare like with like (stored plan against a freshly shown plan), and test that choice. Under a zoom no drag starts, so today the mismatch is unreachable at drop; it matters only if the start guard changes (a zoom that appears mid-drag ends the drag, per QUE-009).

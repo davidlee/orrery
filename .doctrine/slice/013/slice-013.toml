@@ -83,11 +83,19 @@ selector = "src/packages.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/requests.lisp"
+selector = "t/*.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/*.lisp"
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/rule.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/*.lisp"
 intent = "design-target"
 
 [[relation]]

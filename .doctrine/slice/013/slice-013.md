@@ -131,14 +131,19 @@ The design run (`doctrine design tree SL-013`) settled every question:
 
 - `src/model/tree.lisp` — the mark slot, the copying constructor, `tree-group`
 - `src/model/plan.lisp` — `evaluate` and placements
-- `src/model/direction.lisp`, `src/model/neighbour.lisp` — focus movement
+- `src/model/rule.lisp` — rule evaluation feeding the plan
 - `src/wm/` — window state, cell, chrome, river event handling
 - `src/river/river.lisp` — the four client request events
 - `src/model/resize.lisp` — `child-plus-weight` (copying constructor)
 - `src/model/chrome.lisp` — rings for the fullscreen window
-- `scripts/perturb-defaults.lisp`, `t/fixtures/requests.lisp`
-- `src/commands/commands.lisp`, `src/session/keymaps.lisp` — commands, bindings
-- `t/` — pure plan tests, command tests
+- `scripts/perturb-defaults.lisp`
+- `src/commands/commands.lisp` — commands, bindings
+- `orrery.asd` — system definition
+- `t/` — pure plan tests, command tests; `t/fixtures/*.lisp` — shared fixtures
+
+Read but not edited (reconcile, RV-065 F-2): `src/model/direction.lisp`,
+`src/model/neighbour.lisp` (focus movement reads the rule plan),
+`src/session/keymaps.lisp` (bindings live in `src/commands/commands.lisp`).
 
 ## Verification intent
 
