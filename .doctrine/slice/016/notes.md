@@ -6,13 +6,27 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-07 · design/drafting (run revision 38) · 2a91e670
 
 ### Produced
 
+- DEC-180..DEC-192 (accepted); REV-018 (done; REQ-016 criterion 4)
+- IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
+- design.md sections: Overview, State, The plan, Focus and commands, The
+  toggle and placement
+
 ### Learned
 
+- Drafting choices and Codex review dispositions: the two dated sections below
+
 ### Open
+
+- Sections still to draft; three carry accepted review findings not yet
+  written: finding 1's zoom half (§ Zoom), finding 2 (§ The pointer),
+  finding 4 (§ Membership). See "drafting; early review by Codex" below.
+- The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
+  later ones and by the review, and are not edited; the design states the
+  refined form. Reconcile decides whether to amend the records.
 
 ## 2026-12-07: inquiry state before drafting
 
