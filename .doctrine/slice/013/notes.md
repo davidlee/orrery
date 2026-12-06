@@ -6,29 +6,31 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..06; VH-1 passed) · 7d21a749 (workspace sl-013; main = d7a3812d)
+fresh-as-of: 2026-12-07 · audit (RV-065) · 209bf6ba (workspace sl-013; main = d7a3812d)
 
 ### Produced
 
-- PHASE-01..06 completed; code on main's line after the merge rebase: 09b261f7 (01), 7b8bff16 (02), 2ca9966d (03), 32dd42c4 (04), 7a1e9c9a (05), 6634fc2b + 407e47ca (06; EX-4 swap marks fix). Doctrine commits are separate, one per phase plus run progress; § Implementation run and § Autonomy log hold the run.
-- Gate at the last code commit: test 5413 / 0, lint 0, integration 874 / 0, style-independence pass, perturb 16 / 16. Promoted with SL-012 by the user (`just promote main`).
+- PHASE-01..06 completed; code on main's line: 09b261f7 (01), 7b8bff16 (02), 2ca9966d (03), 32dd42c4 (04), 7a1e9c9a (05), 6634fc2b + 407e47ca (06). Audit fix 209bf6ba (zoom-inputs exports dropped, RV-065 F-4) is on this workspace's line only.
+- RV-065 — the audit ledger: 13 findings, all verified; `## Synthesis` and `## Reconciliation Brief` written there.
+- Gate at 209bf6ba: test 5413 / 0, lint 0 (twice), integration 874 / 0, style-independence pass; at 407e47ca also perturb 16 / 16; `verify-vt` 25 / 25.
+- Delta registry re-recorded against main's line (RV-065 F-1).
 - PHASE-05 VH-1 passed (user, live, 2026-12-07).
-- minted: CHR-020 — swap hand-off, then done here; QUE-009 — drag under a zoom; IMP-088 — pin that answer with a test; IMP-087 — test-suite wall-clock (on the default line).
-- For audit (autonomy log): C3 review F-9 (`zoom-inputs` accessor exports); PHASE-04 EX-9 export variance (`record-lost-fullscreen`, `window-cells` for `laid-out-output`); PHASE-06 `hit-tile` mutation caught only by SL-012's tests; ids CHR-020 / QUE-009 / IMP-088 minted off the default line (check for collisions when it rebases onto main).
+- minted: CHR-020 — swap seam, done; QUE-009 — drag under a zoom; IMP-088 — pin QUE-009's answer (body updated at audit); IMP-087 — test-suite wall-clock (default line).
 
 ### Learned
 
-- mem.pattern.jj.slice-in-own-workspace — running a slice in its own jj workspace beside another run.
-- mem.pattern.jj.gate-in-workspace — `.envrc` must be copied into a new workspace (hit again at preflight).
-- River facts behind the design: WindowManager.zig:561, Window.zig:831, :974, :581-601 with :80-94 (unchanged; see design.md).
+- mem.pattern.jj.slice-in-own-workspace — running a slice in its own jj workspace; audit added per-tree id allocation and re-recording deltas.
+- mem.pattern.jj.gate-in-workspace — `.envrc` must be copied into a new workspace.
+- River facts behind the design: WindowManager.zig:561, Window.zig:831, :974, :581-601 with :80-94 (see design.md).
 
 ### Open
 
-- QUE-009 — answered by live check; IMP-088 pins it.
-- DEC-149 follow-through (REV to ADR-004 §1 and REQ-019; amendment links DEC-137 → DEC-027/REQ-014, DEC-146 → DEC-041/DEC-043) — for /reconcile (plan.md § Governance follow-through).
-- REQ-015 floating half — IMP-053.
-- RV-055 F-14 — documented in `*client-maximize*`'s docstring, not changed.
-- Design open point 1 (no fullscreen special case) held in the headless test; open point 2 (ring skip river's clip makes redundant) stands.
+- RV-065 Reconciliation Brief — the /reconcile input (selectors, commitment-ledger variances on C-135, design.md edits, DEC-149 REVs and links).
+- IMP-088 — drag under a zoom is a no-op only by accident (RV-065 F-6).
+- IMP-053 — REQ-015's floating half.
+- IMP-075 — a second seat's toggles are not shown (primary-seat plans); untested here.
+- RV-055 F-14 — documented limit in `*client-maximize*`'s docstring.
+- Landing — IMP-088 and RV-065 exist only on this line; check against the default workspace before landing (RV-065 F-12).
 
 ## Implementation run
 

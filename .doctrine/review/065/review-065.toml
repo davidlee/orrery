@@ -1,0 +1,458 @@
+id    = 65
+slug  = "sl-013-audit-conformance"
+title = "SL-013 audit: conformance"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Audit of SL-013 (conformance mode, self-audit) against design.md (locked), plan.toml and commitment-ledger.toml, on main's line plus 209bf6ba, in the jj workspace sl-013. Examined:
+- all 148 commitment-ledger rows against src/ and t/ (three pi judgement workers; cited evidence spot-checked by the auditor);
+- `slice conformance` after re-recording the delta registry;
+- the full host gate: test, lint ×2, integration, style-independence, perturb 16 / 16; re-run after 209bf6ba (perturb excepted, packages-only change);
+- `slice verify-vt` 25 / 25;
+- the autonomy log's variances and the handover's audit focus;
+- the SL-012 seams (tree-swap-items marks; drag under a zoom, traced through src/wm/drag.lisp);
+- ids minted off the default line.
+13 findings, all verified: 2 fix-now (F-1, F-4), 5 design-wrong to the Reconciliation Brief (F-2, F-3, F-5, F-7, F-8), 1 follow-up (F-6 → IMP-088), 5 aligned. No blocker.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-013"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected the delta registry to describe the code on main's line; observed pre-rebase oids and no row for the EX-4 commit"
+detail = """
+Expected: `slice conformance` reads source-delta rows for the commits that landed (main = d7a3812d line).
+Observed (before this audit): `.doctrine/state/slice/013/boundaries.toml` (primary tree's registry) held the pre-rebase oids 9948d249 / 8891a4a5 / 775086a6 / 595579c7 / 73accd64 / 8ada4138. PHASE-06's src change 407e47ca (EX-4, marks survive tree-swap-items) had no row.
+PHASE-06 has two code commits, 6634fc2b (t/plan.lisp, tests) and 407e47ca (src/model/tree.lisp, t/tree.lisp), with doctrine commits between them; the registry holds one row per phase, and a --start/--end range would pull in the doctrine commits.
+"""
+disposition = "fix-now"
+response = """
+Fixed in this audit. Re-recorded with `doctrine slice record-delta 13 PHASE-NN --start <c^> --end <c>` against main's line: PHASE-01 09b261f7, PHASE-02 7b8bff16, PHASE-03 2ca9966d, PHASE-04 32dd42c4, PHASE-05 7a1e9c9a; PHASE-06 `--commit 407e47ca --force` (the src change). PHASE-06's other commit 6634fc2b touches only t/plan.lisp, a declared path (t/*.lisp), so leaving it out of the single row hides nothing from conformance. Conformance after: undelivered 0, conformant 24, undeclared 5 (F-2).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in this audit. Re-recorded with `doctrine slice record-delta 13 PHASE-NN --start <c^> --end <c>` against main's line: PHASE-01 09b261f7, PHASE-02 7b8bff16, PHASE-03 2ca9966d, PHASE-04 32dd42c4, PHASE-05 7a1e9c9a; PHASE-06 `--commit 407e47ca --force` (the src change). PHASE-06's other commit 6634fc2b touches only t/plan.lisp, a declared path (t/*.lisp), so leaving it out of the single row hides nothing from conformance. Conformance after: undelivered 0, conformant 24, undeclared 5 (F-2).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-run conformance: undelivered 0, conformant 24; the registry names main-line oids."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected every edited path under a design-target selector; observed five undeclared paths"
+detail = """
+Expected: `doctrine slice conformance 13` reports no undeclared paths.
+Observed (after re-recording deltas): undeclared = orrery.asd (t/zoom.lisp, t/zoom-headless.lisp components; PHASE-03, PHASE-05), src/model/rule.lisp (`hidden-placement`, PHASE-02), t/fixtures/plans.lisp, t/fixtures/styles.lisp, t/fixtures/wm.lisp (PHASE-02..05; the selector `t/*.lisp` does not reach t/fixtures/). undelivered = 0. conformant = 24.
+Each touch is in scope: the plan names the asd entries (PHASE-03/EX-10, PHASE-05), STD-003 puts shared builders in t/fixtures/, and `hidden-placement` sits beside `placement` in rule.lisp because it names a placement's slots (its docstring). The selectors, not the work, are short.
+Also: slice-013.md § Affected surface lists src/model/direction.lisp, src/model/neighbour.lisp and src/session/keymaps.lisp; none was edited (bindings live in src/commands/commands.lisp's root keymap; directional focus reads `fresh-plan`, the rule plan, unchanged).
+"""
+disposition = "design-wrong"
+response = """
+The selectors are short, not the work. Reconciliation Brief § Per-slice: add design-target selectors orrery.asd, src/model/rule.lisp and t/fixtures/*.lisp with `doctrine slice selector add` (load-bearing), mirrored in slice-013.md § Affected surface, which also stops claiming edits to direction.lisp, neighbour.lisp and keymaps.lisp.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The selectors are short, not the work. Reconciliation Brief § Per-slice: add design-target selectors orrery.asd, src/model/rule.lisp and t/fixtures/*.lisp with `doctrine slice selector add` (load-bearing), mirrored in slice-013.md § Affected surface, which also stops claiming edits to direction.lisp, neighbour.lisp and keymaps.lisp.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The Brief § Per-slice entry exists and names the selector verb."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected PHASE-04 EX-9's exports (laid-out-output, *client-maximize*, client-requests); observed laid-out-output unexported, record-lost-fullscreen and window-cells exported"
+detail = """
+Expected (plan.toml PHASE-04 EX-9): laid-out-output, *client-maximize* and client-requests exported from orrery.wm "where src/river/ or t/ use them".
+Observed: src/packages.lisp:218 exports *client-maximize*, client-requests, record-lost-fullscreen; :198 exports window-cells; laid-out-output is not exported.
+- record-lost-fullscreen is called from orrery.river (src/river/river.lisp, river-output-v1-removed).
+- window-cells is used by t/fixtures/wm.lisp and client-requests.
+- laid-out-output is read only by tests, through `orrery.wm::` (t/zoom-headless.lisp:62); 20 test files reach internals with `::`, so this is house practice.
+The code follows EX-9's condition ("where ... use them"); the criterion's list does not. Recorded in the autonomy log as decided; no commitment-ledger variance row exists for it.
+"""
+disposition = "design-wrong"
+response = """
+The code follows EX-9's stated condition (export where src/river/ or t/ use it); the criterion's list was wrong. Plan criteria are immutable, so the truth goes in the commitment ledger: Reconciliation Brief § Per-slice adds a realisation variance on C-135 for PHASE-04/EX-9 (laid-out-output stays internal and tests use orrery.wm::; record-lost-fullscreen and window-cells are exported for orrery.river and t/fixtures/wm.lisp).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows EX-9's stated condition (export where src/river/ or t/ use it); the criterion's list was wrong. Plan criteria are immutable, so the truth goes in the commitment ledger: Reconciliation Brief § Per-slice adds a realisation variance on C-135 for PHASE-04/EX-9 (laid-out-output stays internal and tests use orrery.wm::; record-lost-fullscreen and window-cells are exported for orrery.river and t/fixtures/wm.lisp).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The Brief § Per-slice variance entry exists on C-135."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected exports to be used outside their package; observed the zoom-inputs family exported but used only inside orrery.wm"
+detail = """
+Expected: an exported symbol has a user outside its package (the reason EX-9 gives for exporting at all).
+Observed: src/packages.lisp:209-210 export zoom-inputs, make-zoom-inputs, zoom-inputs-requested-p, zoom-inputs-output-rect, wm-zoom-inputs. Every use is in orrery.wm: src/wm/cell.lisp:118-137 (struct, replan), src/wm/wm.lisp:404-426 (wm-zoom-inputs, arrange). No file in t/ or another src/ package names any of them.
+History: C3's Opus review F-9 raised it; accepted then because PHASE-03/EX-10 lists "zoom-inputs" among the exports; notes flag it for audit.
+Cost of keeping: five public names that widen orrery.wm's surface with no consumer. Removing them contradicts EX-10's literal text, a plan criterion.
+"""
+disposition = "fix-now"
+response = """
+User, 2026-12-07: drop them now. 209bf6ba removes zoom-inputs, make-zoom-inputs, zoom-inputs-requested-p, zoom-inputs-output-rect and wm-zoom-inputs from orrery.wm's export list (src/packages.lisp). Gate after: just test 5413 / 0, lint 0 warnings (twice), integration 874 / 0, style-independence pass. Because this departs from PHASE-03/EX-10's list, the Reconciliation Brief § Per-slice adds a variance on C-135.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User, 2026-12-07: drop them now. 209bf6ba removes zoom-inputs, make-zoom-inputs, zoom-inputs-requested-p, zoom-inputs-output-rect and wm-zoom-inputs from orrery.wm's export list (src/packages.lisp). Gate after: just test 5413 / 0, lint 0 warnings (twice), integration 874 / 0, style-independence pass. Because this departs from PHASE-03/EX-10's list, the Reconciliation Brief § Per-slice adds a variance on C-135.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "209bf6ba on this line; gate green; brief variance entry exists."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected the design to settle pointer drags under a shown zoom; observed it silent, with QUE-009 answered only by a live check"
+detail = """
+Expected: design.md states what a Super+drag (swap, resize) does on a window showing a zoom, since PHASE-06/EX-1 required any unsettled drag behaviour to go to /consult before code.
+Observed: design.md and SL-012's design are silent. QUE-009 (`doctrine show QUE-009`) was raised at PHASE-06 and answered by the user's live check on 2026-12-07: both drags do nothing on a zoomed window ("roughly the ideal case"). That answer lives only in QUE-009 and notes.md.
+"""
+disposition = "design-wrong"
+response = """
+The user settled it live (QUE-009, 2026-12-07): a Super+drag on a zoomed window does nothing. Reconciliation Brief § Per-slice: design.md § Ordering with SL-012 records that outcome, cites QUE-009 and IMP-088, and states that IMP-088 owns the pinning test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The user settled it live (QUE-009, 2026-12-07): a Super+drag on a zoomed window does nothing. Reconciliation Brief § Per-slice: design.md § Ordering with SL-012 records that outcome, cites QUE-009 and IMP-088, and states that IMP-088 owns the pinning test.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The Brief § Per-slice design.md entry exists."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected the drag no-op under a zoom to be deliberate and tested; observed it emerges from two incidental guards, with no test"
+detail = """
+Expected: QUE-009's answer (drag on a zoomed window does nothing) holds by design and a test pins it.
+Observed (src/wm/drag.lisp, src/wm/wm.lisp):
+- drag-start-site hit-tests the stored plan, `(hit-tile (cell-plan cell) position)` (drag.lisp:53-55). Under a zoom that is the shown plan, where only the zoomed window is visible, so a swap drag starts on it and finds no other target; a resize drag finds no movable edge on a whole-area rect.
+- drag-finish drops a swap only when `(same-tiles-p (drag-plan drag) (fresh-plan))` (drag.lisp:131). drag-plan is the shown plan; fresh-plan (wm.lisp:412) evaluates the rule plan without show-zoom. Under any zoom they differ, so the drop never runs. drag-live-in-p (drag.lisp:28) compares against cell-plan, the shown plan, so the drag stays live while it can never drop.
+So the no-op holds today by two independent accidents. The second is a seam mismatch from the SL-012/SL-013 merge: shown plan compared with rule plan. Nothing fails if either changes. IMP-088 exists to pin the behaviour; its body does not yet name these mechanisms.
+(Observation first raised by a pi judgement worker; both call sites read and confirmed by the auditor.)
+"""
+disposition = "follow-up"
+response = """
+User, 2026-12-07: follow-up via IMP-088. IMP-088's body now names both guards and the shown-vs-rule plan mismatch in drag-finish, and asks whether drag-finish should compare like with like. This is a code and test change that crosses into SL-012's drag session, so it is not done here; the behaviour is correct today (VH-1 live).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+User, 2026-12-07: follow-up via IMP-088. IMP-088's body now names both guards and the shown-vs-rule plan mismatch in drag-finish, and asks whether drag-finish should compare like with like. This is a code and test change that crosses into SL-012's drag session, so it is not done here; the behaviour is correct today (VH-1 live).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-088's body names both guards and the mismatch; the route is the user's choice."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Expected design.md's code pointers to resolve; observed C-68's src/river/river.lisp:83 now points elsewhere"
+detail = """
+Expected: design.md's citation for the output-removal ordering names the handler.
+Observed: design.md (quoted by commitment-ledger C-68) cites `src/river/river.lisp:83`; the handler river-output-v1-removed calls record-lost-fullscreen at :116 and drops the output at :120. The behaviour holds (compare, then drop); only the pointer has drifted. Noted already at PHASE-04 ("harmless").
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation Brief § Per-slice: design.md line 425 replaces `src/river/river.lisp:83` with the handler's name, `river-output-v1-removed`, so the pointer cannot drift again.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation Brief § Per-slice: design.md line 425 replaces `src/river/river.lisp:83` with the handler's name, `river-output-v1-removed`, so the pointer cannot drift again.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The Brief § Per-slice entry exists."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "Expected governance to describe what SL-013 built; observed ADR-004, REQ-019 and the amended decisions not yet updated (DEC-149)"
+detail = """
+Expected (DEC-149, plan.md § Governance follow-through; commitments C-138..C-141 deferred to reconcile):
+- ADR-004 §1 names per-occurrence mode marks among what the tree holds;
+- REQ-019's acceptance ("no tiled window overlaps the bar") excepts a shown fullscreen window;
+- DEC-137 linked as amending DEC-027 / REQ-014; DEC-146 linked as amending DEC-041 / DEC-043.
+Observed: ADR-004 has no mention of marks (`doctrine show ADR-004`); REQ-019 still reads "With a bar reserving space at an edge, no tiled window overlaps the bar." (`doctrine show REQ-019`). The code now draws a fullscreen window over the bar (VH-1 passed live).
+Planned for /reconcile, not a defect in the run, but governance is out of step with shipped behaviour until it lands.
+"""
+disposition = "design-wrong"
+response = """
+Planned for reconcile by DEC-149. Reconciliation Brief § Governance/spec: REV to ADR-004 §1 (per-occurrence marks); REV to REQ-019 (shown fullscreen exception); links DEC-137 amends DEC-027 and REQ-014, DEC-146 amends DEC-041 and DEC-043.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Planned for reconcile by DEC-149. Reconciliation Brief § Governance/spec: REV to ADR-004 §1 (per-occurrence marks); REV to REQ-019 (shown fullscreen exception); links DEC-137 amends DEC-027 and REQ-014, DEC-146 amends DEC-041 and DEC-043.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The Brief § Governance/spec entries exist for each DEC-149 item."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Expected REQ-015 fully satisfied; observed only its tiled half delivered (floating restore open in IMP-053)"
+detail = """
+Expected (REQ-015 acceptance): "A client's fullscreen request is honoured; exiting restores its tiled or floating placement."
+Observed: the client request is honoured and the tiled placement restored (t/zoom.lisp leaving-fullscreen-restores-the-placement-the-window-had; t/zoom-headless.lisp; VH-1 live). Floating placement does not exist yet; slice-013.md Non-Goals give it to IMP-053. REQ-015 remains `pending`.
+"""
+disposition = "aligned"
+response = """
+In scope as designed. slice-013.md Non-Goals and design § Governance hand the floating half to IMP-053. REQ-015 stays pending; this slice proves the tiled half (t/zoom.lisp, t/zoom-headless.lisp, VH-1). The brief notes it for reconcile so nobody marks REQ-015 done.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+In scope as designed. slice-013.md Non-Goals and design § Governance hand the floating half to IMP-053. REQ-015 stays pending; this slice proves the tiled half (t/zoom.lisp, t/zoom-headless.lisp, VH-1). The brief notes it for reconcile so nobody marks REQ-015 done.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Non-Goals and IMP-053 confirmed; the brief notes REQ-015 stays pending."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Expected the run to stay within plan text; observed four small departures decided in the autonomy log"
+detail = """
+Observed departures (notes.md § Autonomy log), each checked:
+1. PHASE-02: plan literals (t/tree-literal.lisp) carry :zoom beyond EX-7's "plan slot table gains zoom". Test-side only; keeps plan-literal complete for shown plans used by PHASE-03 tests.
+2. PHASE-05: tree-child exported from orrery.model (src/packages.lisp:62). Users outside orrery.model: src/wm/context.lisp (move-to-context), t/fixtures/wm.lisp, t/tree.lisp. The existing lookup, not a duplicate.
+3. PHASE-02..05: VT keyword fixes squashed into code commits, record-delta --force each time. VT gate now: `doctrine slice verify-vt 13` 25/25 PASS.
+4. PHASE-05: VT-6 keyword loosened to `(:file "zoom-headless"` so the asd entry can carry :depends-on ("headless").
+"""
+disposition = "aligned"
+response = """
+Each departure is small, recorded as decided with a reason, and checked here: (1) :zoom in plan literals is test-only; (2) tree-child has three users outside orrery.model; (3) and (4) the VT gate passes 25/25 now. No reconcile edit needed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Each departure is small, recorded as decided with a reason, and checked here: (1) :zoom in plan literals is test-only; (2) tree-child has three users outside orrery.model; (3) and (4) the VT gate passes 25/25 now. No reconcile edit needed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Each departure checked against the tree."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Expected PHASE-06 VA-2's branch to be confirmed against the tree; observed the hand-off branch recorded first, then the landed branch done after the merge rebase"
+detail = """
+Expected (PHASE-06 VA-2): either t/tree.lisp's marks-survive table has the two tree-swap-items rows and passes, or the hand-off names them.
+Observed: at C5 the hand-off branch applied (CHR-020 minted). After the merge rebase onto SL-012 (b4d1893c) tree-swap-items existed, the two rows went red against its replant-based swap, and 407e47ca fixed it (replant-child; the moved child goes through child-with, keeping its marks and taking its new place's weight). t/tree.lisp:1469-1474 holds both rows ("swap items: two windows across containers", "... a container with a sibling"). CHR-020 is resolved/done. Auditor's read of 407e47ca: placeholder keeps A's place weight; each mover is rebuilt with child-with :weight of the place it lands in; a container mover has no marks.
+Gate in this audit: just test 5413 / 0 includes the table.
+Also: hit-tile's own visibility check is guarded only by SL-012's pointer tests (PHASE-06 mutation note). hit-tile is SL-012's function; its tests own it.
+"""
+disposition = "aligned"
+response = """
+The landed branch of VA-2 applies and holds: the two rows are in t/tree.lisp and pass in this audit's gate (5413 / 0). CHR-020 is done. notes.md § "PHASE-06 EX-4 after the merge rebase" records the switch from hand-off to landed. hit-tile's own guard belongs to SL-012's tests.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+The landed branch of VA-2 applies and holds: the two rows are in t/tree.lisp and pass in this audit's gate (5413 / 0). CHR-020 is done. notes.md § "PHASE-06 EX-4 after the merge rebase" records the switch from hand-off to landed. hit-tile's own guard belongs to SL-012's tests.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The rows are present and pass in this audit's gate."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "Expected ids minted by this slice to be unique on main; observed IMP-088 and RV-065 exist only on the sl-013 workspace line"
+detail = """
+Observed (2026-12-07): CHR-020 and QUE-009 are already on main (promoted with d7a3812d) and match. IMP-088 (this workspace) and RV-065 (this audit) are not on main. The default workspace's highest ids are IMP-087 and RV-064 (SL-012's audit), so neither collides today. RV-065 was allocated past 064 deliberately (a placeholder directory held 064 during `review new`).
+Risk: if the default workspace mints IMP-088 or RV-065 before this line lands, the landing must renumber.
+"""
+disposition = "aligned"
+response = """
+No collision today. Before landing, /close re-checks the default workspace's highest IMP and RV ids. If either has reached 088 or 065, it renumbers this line's id before the merge.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+No collision today. Before landing, /close re-checks the default workspace's highest IMP and RV ids. If either has reached 088 or 065, it renumbers this line's id before the merge.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Highest ids checked 2026-12-07: IMP-087 and RV-064 on the default workspace."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "Expected RV-055 F-14 resolved in code or documented; observed documented as a known limit"
+detail = """
+RV-055 F-14: turning *client-maximize* off at the REPL leaves an already-set maximise flag until the client unmaximises with it on again. src/wm/wm.lisp's *client-maximize* docstring states the limit, says the user's maximise :off still hides it, and that the variable is meant for the init file. design.md § Client state → Boundaries (last bullet) states the same. PHASE-04 VA-1 confirmed.
+"""
+disposition = "aligned"
+response = """
+This matches the design's accepted boundary (§ Client state → Boundaries) and the docstring. The user's :off mark is the way out, so no code change is needed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+This matches the design's accepted boundary (§ Client state → Boundaries) and the docstring. The user's :off mark is the way out, so no code change is needed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Docstring and design boundary match."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

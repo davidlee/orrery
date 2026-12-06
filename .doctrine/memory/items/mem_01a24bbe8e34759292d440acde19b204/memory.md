@@ -6,3 +6,8 @@ SL-013 (2026-12-06/07) ran all six phases in `.worktrees/sl-013` while SL-011 an
 - Expected conflicts are list unions (exports, asd components, fixtures, suites, perturbation rows). Semantic seams (shared struct slots, a copying constructor, an edit added by the other slice) need a careful merge: SL-012's `tree-swap-items` silently swapped zoom marks between windows; only SL-013's marks-survive table caught it. Whichever slice lands second owns the seam tests.
 - quotient pi accepts `cwd` = the workspace under the repo root; the jail lacks `jj` and `nix` (`just lint`'s first line), so workers lint with `scripts/lint.lisp` directly.
 - To land: rebase onto the other line's last commit, gate, `jj bookmark set main`, then `just promote main` — bare `just promote` takes the default workspace's `@-`, which may sit below `main` and is refused as a backwards move.
+
+Added at SL-013's audit (2026-12-07):
+
+- **Id allocation is per tree.** `review new`, `backlog new` and `knowledge` allocate the next free number in *this* workspace's `.doctrine/`. They cannot see ids the default workspace minted but has not landed. Before minting, compare with `ls /home/david/dev/orrery/.doctrine/<kind dir> | sort | tail`. To skip a taken number, create the empty directory (e.g. `.doctrine/review/064`), run the verb, then `rmdir` it. RV-065 was allocated this way.
+- **Re-recording deltas after a rebase.** `record-delta` keeps one row per phase. `--start/--end` rejects `--force`, and its range takes in any doctrine commits between two code commits. When a phase's code commits are interleaved with doctrine commits, record the src commit with `--commit <sha> --force`. Then check that the other commit touches only declared paths.

@@ -9,3 +9,12 @@ QUE-009 is answered by a live check (user, 2026-12-07): Super+left-drag (swap) a
 Work: a test (unit over the drag start, or headless beside `t/zoom-headless.lisp` / `t/drag-headless.lisp`) showing that a drag started on a window showing a zoom changes neither the tree nor the marks. Read why it is a no-op today first (`hit-tile` on the shown plan hits only the zoomed window; the drag start guards). Then state that reason in the test.
 
 Links: QUE-009, SL-012 (drag session), SL-013 (shown plan).
+
+## Why it is a no-op today (RV-065 F-6, audit of SL-013)
+
+Two incidental guards, neither designed for a zoom:
+
+- **Start.** `drag-start-site` hit-tests the stored plan (`src/wm/drag.lisp`, `(hit-tile (cell-plan cell) position)`). Under a zoom that is the shown plan: only the zoomed window is visible. A swap drag starts on it but finds no other target. A resize drag finds no movable edge on a rect that fills the area.
+- **Drop.** `drag-finish` swaps only when `(same-tiles-p (drag-plan drag) (fresh-plan))`. `drag-plan` is the shown plan; `fresh-plan` (`src/wm/wm.lisp`) evaluates the rule plan without `show-zoom`. Under any zoom they differ, so the drop never runs. `drag-live-in-p` compares against `cell-plan` (the shown plan), so the drag stays live while it can never drop. This is a seam mismatch from merging SL-012 and SL-013: a shown plan compared with a rule plan.
+
+The test should pin the outcome (tree and marks unchanged after a swap or resize drag on a zoomed window) and state which guard it relies on. Decide whether `drag-finish` should compare like with like (the stored plan against a freshly shown plan) so the no-op does not rest on the mismatch.
