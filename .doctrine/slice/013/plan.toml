@@ -176,9 +176,11 @@ exit_criteria = [
   { id = "EX-1", text = "If SL-012's PHASE-04 has landed: the shown plan keeps the rule plan's area and history (PHASE-02/EX-5) and hidden-entry copies container-entry's content slot (PHASE-02/EX-3); tests show that hit-tile on a shown plan hits the zoomed window anywhere in its zoom rect and never a hidden window, and that plan-current-p holds for a shown plan built from current inputs; any pointer drag behaviour under a shown zoom that SL-012's design does not settle is taken to /consult before code." },
   { id = "EX-2", text = "If it has not landed: SL-012's owner is handed the obligation — when SL-012 adds a slot to plan or container-entry, show-zoom's plan copy and hidden-entry carry it, and the tests of EX-1 are added — recorded as criteria of SL-012's PHASE-04 through its plan, or a backlog item linked to both slices; the hand-off is cited in SL-013's notes." },
   { id = "EX-3", text = "just test and just lint (zero warnings, POL-001) pass." },
+  { id = "EX-4", text = "SL-012's swap edit (tree-swap-items, which exchanges two items, windows or containers): if it has landed, it rebuilds children only through child-with, so each window's child keeps its marks and takes its new place's weight, and PHASE-01/EX-7's marks-survive table gains two rows, two windows swapped across containers and a container swapped with a sibling; if it has not, the same two rows and the child-with rule are handed to SL-012 with EX-2's hand-off." },
 ]
 verification = [
   { id = "VA-1", text = "Agent confirms which branch of EX-1/EX-2 applied, and either cites the passing tests (EX-1) or the SL-012 criterion or backlog item that carries them (EX-2)." },
+  { id = "VA-2", text = "Agent confirms which branch of EX-4 applied: either t/tree.lisp's marks-survive table has the two tree-swap-items rows and passes, or the hand-off to SL-012 names them." },
 ]
 specs             = []
 requirements      = []

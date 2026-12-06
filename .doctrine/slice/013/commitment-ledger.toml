@@ -2194,3 +2194,16 @@ basis = "RV-056 F-1 / RV-057 F-1"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-137"
+class = "realisation"
+change = "PHASE-06/EX-4 adds the seam with SL-012's tree-swap-items (assumed name): the swap rebuilds children through child-with and the marks-survive table gains its two rows, or both are handed to SL-012."
+basis = "user, 2026-12-06 (assume tree-swap-items)"
+phase = "plan"
+retires = false
+successor = ""
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-4"]
