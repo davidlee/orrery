@@ -18,12 +18,13 @@ the running session. The last phase adds the cursor theme and the default
 bindings, then runs the slice-end checks.
 
 ```text
-PHASE-01 test env ──► PHASE-02 buttons ──► PHASE-03 click focus ──────────────────────────────────┐
-     │                     │                                                                     v
-     │   PHASE-04 plan/hit ──► PHASE-05 drag (pure) ──► PHASE-06 session ──► PHASE-09 gestures ──► PHASE-07 swap ──► PHASE-08 cursor, defaults, checks
-     │                     └──────────────────────────────────►┘                ^
-     └──────────────────────────────────────────────────────────────────────────┘
+PHASE-01 test env ─► PHASE-02 buttons ─► PHASE-03 click focus ─┐
+                                                               v
+PHASE-04 plan/hit ─► PHASE-05 drag (pure) ───────────► PHASE-06 session ─► PHASE-09 gestures ─► PHASE-07 swap ─► PHASE-08 cursor, defaults, checks
 ```
+
+PHASE-06's entry criteria name PHASE-02, PHASE-03, PHASE-04 and PHASE-05;
+PHASE-09 also names PHASE-01. Later phases inherit those gates.
 
 Parallel candidates: only PHASE-04 (and then PHASE-05) beside PHASE-02 and
 PHASE-03. Every other pair shares source files: PHASE-03 shares

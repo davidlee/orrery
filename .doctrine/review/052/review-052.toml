@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Read design.md whole (12 sections), plan.toml (8 phases, all EN/EX/VT/VA/VH), all 146 ledger rows and 47 proofs, and RV-051 F-5/F-6. Checked: every quote verbatim against design.md (C-74 only failure) and C-R5/C-R6 equal to current responses; proof coverage scripted (5 unproved exits); each EX against its quotes for counts, names, slot lists, argument lists, manage step order, resize sign table, guard list, liveness table; every row of the unit-test table and headless list against plan exits; whitespace-normalised search for design passages with no row. Plan wording found faithful where checked; findings are coverage, missing rows and verdicts."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Round 2: checked each F-1..F-9 response against the revised plan.toml and commitment-ledger.toml (203 rows, 1 variance on C-99). Re-ran scripts: strict verbatim containment with no stripping (all design rows pass, C-74 fixed); C-R5/C-R6 equal to current RV-051 responses (closing newline only); proof coverage over every exit of all 9 phases (no unproved exit, no dangling proof, criterion or satisfied_by). Read the PHASE-06/PHASE-09 split, the F-6 transcription in PHASE-09/EX-2, the 57 new rows C-145..C-201 and their satisfied_by, and the cursor-theme variance. Verified all nine findings; raised F-10 (nit) for leftover linkage and verdict gaps."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-012"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03/EX-2 (focus callers, switcher commit forget-sent-focus) has no proof and no test"
 detail = """
@@ -51,9 +56,14 @@ response = """
 Fixed. PHASE-03/EX-4 now covers each EX-2 caller: focus-last, a directional focus and focus-in-tree-order landing on the focused window still send; a committing leave-mode sends when focus is unchanged; a passive change to the same window sends nothing; a click voids the selection (DEC-104). New PHASE-03/VT-5 (t/commands.lisp) and its proof row link EX-2 and EX-4.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-4 now tests each EX-2 caller incl. committing leave-mode sending when focus unchanged and DEC-104 voiding; PHASE-03/VT-5 (t/commands.lisp) and proof row link EX-2 and EX-4. Coverage script: no unproved exit."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08/EX-5 cursor-theme unit tests have no proof; C-78, C-79, C-139 rest on keyword floors"
 detail = """
@@ -82,9 +92,14 @@ response = """
 Fixed. PHASE-08/VT-6 (t/session.lisp: *cursor-theme*, XCURSOR_THEME) proves EX-5; VT-5 checks the variable's new home (src/wm/cell.lisp, see RV-053 F-2).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08/VT-6 (t/session.lisp) proves EX-5; coverage script clean. Residual (accepted, not contested): VT-6 keywords reach the spawn half; the send-once-per-seat test will likely sit beside the existing reconcile-xkb tests in t/seat.lisp, which no VT names. Variance on C-99 recorded and EX-1 cites it."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Swap drop and tile premise unproved: PHASE-07/EX-2, EX-3 have no proof, EX-7 proof reaches only chrome, C-72 focus-unchanged untested"
 detail = """
@@ -117,9 +132,14 @@ response = """
 Fixed. PHASE-07/VT-7 (t/drag-session.lisp: fresh-plan, tree-swap-windows, closed-p) proves EX-2, EX-3 and EX-7; VT-8 (t/commands.lisp: swap-last) proves EX-6 and EX-7. EX-7 gains the case that after a drop the focused window keeps focus in its new place (C-72).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/VT-7 (t/drag-session.lisp: fresh-plan, tree-swap-windows, closed-p) proves EX-2, EX-3, EX-7; VT-8 (t/commands.lisp) proves swap-last; EX-7 adds focus-kept-after-drop (C-72). Coverage script clean."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-7: press-binding tests unreached by any proof; keyboard-cancellation clause of the keymap test row dropped"
 detail = """
@@ -148,9 +168,14 @@ response = """
 Fixed. PHASE-02/EX-7 restores the keyboard-cancellation-unchanged half of the keymap row; new VT-8 (t/seat.lisp: *press*, make-button, where run-target's tests live) proves EX-5 and EX-7.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-7 restores the keyboard-cancellation clause; VT-8 (t/seat.lisp: *press*, make-button) proves EX-5 and EX-7."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Ledger omits rows for many explicit design obligations, including all of the drag Invariants and start guards 2 and 4"
 detail = """
@@ -196,9 +221,14 @@ response = """
 Fixed. 57 rows added (C-145..C-201): the three invariants, start guards 2 and 4, the Release paragraph, each adapter row and the paragraph after it, seat removal, the core sec-buttons obligations, the focus caller rows and the DEC-104 selection rule, the remaining swap, cursor and defaults sentences, the headless bullets, the behavioural governance rows, and the DEC-011/DEC-017/PRD-001 reconcile sentences. All quotes verified verbatim; satisfied_by resolves against the revised plan; three are deferred to reconcile.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "57 rows C-145..C-201 added; checked: invariants (C-145..147), guards 2 and 4 (C-148, C-149), Release, adapter rows, seat removal, sec-buttons, focus caller rows, DEC-104, swap/cursor/defaults sentences, headless bullets, governance rows, reconcile sentences. All verbatim under strict containment; all satisfied_by resolve. Small linkage gaps raised separately as a nit."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Verdicts too generous: C-35, C-33, C-46 should be weak; gate exits link no commitment"
 detail = """
@@ -226,9 +256,14 @@ response = """
 Fixed. C-35, C-33 and C-46 set to weak with notes. C-144 now cites every phase's suites-pass exit (PHASE-01/EX-6 ... PHASE-07/EX-9, PHASE-09/EX-3).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-33, C-35, C-46 now weak with notes; C-144 cites every phase's suites-pass exit, including PHASE-09/EX-3."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-08/EX-7 omits PRD-001 section 6 reconcile; paragraph has no row and EX-7 no proof"
 detail = """
@@ -255,9 +290,14 @@ response = """
 Fixed. PHASE-08/EX-7 lists PRD-001 section 6 for reconcile; new VA-2 proves EX-7; C-201 rows the sentence (deferred to reconcile).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08/EX-7 lists PRD-001 section 6; VA-2 proves EX-7; C-201 rows the sentence (deferred)."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "C-74 quote carries a trailing newline the mid-line source lacks"
 detail = """
@@ -282,9 +322,14 @@ response = """
 Fixed. C-74's quote now closes on its last line with no trailing newline; the strict verbatim check (no stripping) passes for all rows.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-74 quote now ends 'today.' with no trailing newline; strict verbatim check passes for every design row."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "C-R6 satisfied_by omits the exits that carry the F-6 repair (one flush, release-batch assertion)"
 detail = """
@@ -306,6 +351,33 @@ disposition = "fix-now"
 response = """
 Fixed. C-R6 satisfied_by now names PHASE-09/EX-2 (the mutations; PHASE-06 was split, see RV-053 F-5) and the exits carrying the repair: PHASE-01/EX-3, PHASE-01/EX-4, PHASE-09/EX-1, PHASE-07/EX-8.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-R6 satisfied_by names PHASE-09/EX-2, PHASE-01/EX-3, PHASE-01/EX-4, PHASE-09/EX-1, PHASE-07/EX-8."
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "nit"
+title = "Revision leftovers: C-72, C-170, C-189 omit their test exits; C-187 vs C-35 verdict; C-196 two-vs-three replants unnoted; cursor send test file"
+detail = """
+Small linkage and consistency gaps introduced or left by the revision (ledger rows; the plan text is correct):
+
+- C-72 (sec-swap, The drop: focus does not change) is satisfied only by PHASE-07/EX-3. The test that now asserts it, "after a drop the focused window keeps focus in its new place", is in PHASE-07/EX-7, which C-72 does not cite. Add PHASE-07/EX-7.
+- C-170 (sec-focus, The click: take-focus voids the selection, DEC-104) is satisfied only by PHASE-03/EX-1, which is proved by a source keyword floor (VT-1). The test "a click voids the selection" is in PHASE-03/EX-4. Add PHASE-03/EX-4.
+- C-187 (headless Position assumption bullet) is proportionate. C-35 rests on the same PHASE-09/EX-1 check ("is set", not the press-time position) and was set to weak under F-6. The two verdicts should agree.
+- C-196 quotes the sec-governance row "tree-swap-windows is two replants", but PHASE-07/EX-1 (correctly) requires three. The design's own refinement sentence (sec-governance: DEC-124's swap is three replants through a placeholder, not two) explains the mismatch. The row's how says three, but its note is empty. Add a note citing the refinement, so the content cross-check does not read this as a mismatch.
+- C-189 (ADR-005: a drag belongs to one cell) cites only the swap drop (PHASE-07/EX-3). The resize side is the drag-live-p cell check (PHASE-05/EX-2, PHASE-06/EX-3). Add those exits.
+- PHASE-08/VT-6 (t/session.lisp) reaches the spawn half of PHASE-08/EX-5. Inference: the "sent once per seat" half will probably sit beside the existing reconcile-xkb tests in t/seat.lisp, which no VT names. If so, name that file.
+
+Strict-equality note (no action needed): C-R5 and C-R6 equal the current RV-051 responses except for the closing newline of the TOML literal. The response ends at a line end, not mid-line, so I read them as equal.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

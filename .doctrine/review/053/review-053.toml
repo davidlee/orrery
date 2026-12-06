@@ -17,12 +17,22 @@ act = "conclude"
 role = "raiser"
 note = "Read plan.toml (8 phases), plan.md, RV-051 F-5/F-6, and the relevant design.md sections (adapters, assumption, cursor, verification, code impact). Checked against the tree: orrery.asd system membership; the t/headless.lisp observer and harness; the generated event generics (vendor codegen.lisp:242-246, which give no-op primary methods, so an :after observer works before orrery handles an event); the river XML for pointer_position, window_interaction and op_* semantics; layer table scripts/layers.lisp and src/packages.lisp package uses; t/layers.lisp facade list; mode keymap activation (src/wm/mode.lisp); bind's default keymap; and the existence of the functions the plan names (plan-inputs, fresh-plan, climb-answer, tree-move-edge, selection-outline, focus-window, forget-sent-focus, run-target, press-binding, keymap-with-cancel-keys, reconcile-xkb-seats, spawn). Confirmed the pinned river exposes wlr_virtual_pointer. Sound: overall phase order; PHASE-04 and PHASE-05 as pure L1 work ahead of PHASE-06; PHASE-02 before PHASE-03 with the witness deferred to PHASE-03/EX-6; F-6 placed on PHASE-06, where all three mutations are feasible; PHASE-07 after PHASE-06; PHASE-08 last; unit and integration test files in their correct systems; F-5 observable in PHASE-01 via generated no-ops. Raised F-1..F-5."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Second pass, against the revised plan.toml (9 phases; PHASE-09 placed between PHASE-06 and PHASE-07), plan.md and commitment-ledger.toml. Re-read every entry criterion of PHASE-01, 02, 03, 06, 09, 07 and 08 and the PHASE-06 and PHASE-09 objectives. Checked by script that no PHASE-NN/EX-n reference in the ledger dangles after the split, and checked the C-99 variance row. Verified F-1, F-2, F-3 and F-5. Contested F-4: plan.md's rule that PHASE-03 runs before PHASE-06 is not in PHASE-06/EN-1 or the diagram. The split broke nothing: PHASE-09 gates on PHASE-01 and PHASE-06, and PHASE-07 and PHASE-08 gate on PHASE-09. No new findings."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Third pass: re-read PHASE-06/EN-1, PHASE-03/EX-6 and the plan.md diagram and gate prose. The F-4 gate is now in the entry criteria and the diagram. All five findings are verified. Nothing new found."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-012"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01's F-5 demonstration has no test home, no window_interaction observer, and no load placement"
 detail = """
@@ -54,9 +64,14 @@ response = """
 Fixed. PHASE-01/EX-2 now says the observer is extended in this phase to record window_interaction through an :after method on the generated no-op, and that the test causes a manage sequence before reading the position. New EX-7 places t/fixtures/pointer.lisp in orrery/integration after headless, and the demonstration in t/pointer-headless.lisp; new VT-5 names that file. plan.md updated.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-2 now extends *observer* with window_interaction through an :after method on the generated no-op (codegen.lisp:242-246 makes this work) and has the test cause a manage sequence before reading pointer-position. EX-7 places t/fixtures/pointer.lisp in orrery/integration after headless, and the demonstration in t/pointer-headless.lisp. VT-5 names that file. plan.md Notes agree."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-08 cannot pass the layer check: wm-layer reconcile-cursor-themes reads session-layer *cursor-theme*"
 detail = """
@@ -86,9 +101,14 @@ response = """
 Fixed by a realisation variance, at the user's choice over reopening the design: *cursor-theme* is defined in src/wm/cell.lisp beside *style*; spawn in src/session/session.lisp reads it downward. PHASE-08/EX-1 and VT-5 carry it; a [[variance]] row on C-99 records it (basis: this finding and the user's answer, phase plan); plan.md notes it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08/EX-1 and VT-5 put *cursor-theme* in src/wm/cell.lisp beside *style* (orrery.wm, layer 2). spawn in orrery.session reads it downward, which is allowed (session uses wm, src/packages.lisp:244-250). commitment-ledger.toml:2907-2914 carries a realisation [[variance]] on C-99 citing this finding and the user's choice. plan.md notes it."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Mode-local button test and its witness conflict with root-bound hold probes; order not stated"
 detail = """
@@ -119,9 +139,14 @@ response = """
 Fixed. PHASE-02/EX-8: the hold starts and ends at root and the test enters and leaves the mode through in-wm inside it. PHASE-03/EX-6: the witness press runs inside with-held-modifiers so the seat has a keyboard.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-8 now starts and ends the hold at root and enters and leaves the mode through in-wm inside it, so the root-bound probes fire. PHASE-03/EX-6 runs the witness press inside with-held-modifiers. The modifiers that press holds must match the binding for the destroy-omitted mutation to bite. That is not stated, but the required failing run (PHASE-03/EX-6, VA-1) catches a mismatch."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Parallel guidance omits PHASE-03 vs PHASE-06/07 overlap and t/layers.lisp, orrery.asd contention"
 detail = """
@@ -136,7 +161,7 @@ Fix: either make PHASE-03 a predecessor of PHASE-06 in the diagram and the entry
 """
 disposition = "fix-now"
 response = """
-Fixed. plan.md now lists the only parallel candidates (PHASE-04, then PHASE-05, beside PHASE-02 and PHASE-03), states that PHASE-03 runs before PHASE-06, PHASE-09 and PHASE-07 because they share seat.lisp, river.lisp and commands.lisp, and names packages.lisp, the facade export list in t/layers.lisp and orrery.asd as contended files.
+Contest accepted. PHASE-06/EN-1 now requires PHASE-03 completed, naming the shared files (seat.lisp, river.lisp, commands.lisp); PHASE-09 and PHASE-07 inherit the gate. plan.md's diagram now draws PHASE-03 into PHASE-06 and states the gates. Also closed the F-3 remainder: the PHASE-03/EX-6 witness runs in a hold with no modifiers, so the press carries exactly the old binding's modifiers.
 """
 
 [[finding.turn]]
@@ -151,9 +176,33 @@ response = """
 Fixed. plan.md now lists the only parallel candidates (PHASE-04, then PHASE-05, beside PHASE-02 and PHASE-03), states that PHASE-03 runs before PHASE-06, PHASE-09 and PHASE-07 because they share seat.lisp, river.lisp and commands.lisp, and names packages.lisp, the facade export list in t/layers.lisp and orrery.asd as contended files.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Partly fixed. plan.md now states the rule: "PHASE-03 ... runs before [PHASE-06, PHASE-09 and PHASE-07], not beside them". It also names the shared files. The plan's gates do not enforce that rule:
+- PHASE-06/EN-1 (plan.toml, PHASE-06) requires PHASE-02, PHASE-04 and PHASE-05 only. PHASE-09/EN-1 requires PHASE-01 and PHASE-06. PHASE-07/EN-1 requires PHASE-06 and PHASE-09. None of them names PHASE-03.
+- The plan.md diagram draws PHASE-03 only into PHASE-07, not into PHASE-06.
+- An orchestrator that schedules from entry criteria (as /dispatch would) can therefore start PHASE-06 once PHASE-02, PHASE-04 and PHASE-05 are complete, while PHASE-03 is still editing src/wm/seat.lisp and src/river/river.lisp. That is the contention this finding raised.
+Fix: add "PHASE-03 completed" to PHASE-06/EN-1, with the reason (shared seat.lisp, river.lisp, packages.lisp and the facade list), and redraw the diagram arrow PHASE-03 -> PHASE-06. PHASE-09 and PHASE-07 then inherit the gate.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Contest accepted. PHASE-06/EN-1 now requires PHASE-03 completed, naming the shared files (seat.lisp, river.lisp, commands.lisp); PHASE-09 and PHASE-07 inherit the gate. plan.md's diagram now draws PHASE-03 into PHASE-06 and states the gates. Also closed the F-3 remainder: the PHASE-03/EX-6 witness runs in a hold with no modifiers, so the press carries exactly the old binding's modifiers.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EN-1 now requires PHASE-03 completed and names the shared files (seat.lisp, river.lisp, commands.lisp). PHASE-09 and PHASE-07 inherit the gate through PHASE-06. The plan.md diagram draws PHASE-03 into PHASE-06. The F-3 remainder is also closed: PHASE-03/EX-6 holds with no modifiers, so the witness press carries exactly the stale binding's modifiers."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06 is oversized; the unit session and the headless gesture plus F-6 split cleanly"
 detail = """
@@ -181,6 +230,11 @@ disposition = "fix-now"
 response = """
 Fixed. PHASE-06 keeps the unit-tested session (EX-1..EX-6, EX-9); the headless resize gesture and the F-6 mutation runs move to a new PHASE-09 (EX-1, EX-2; VT-1, VA-1), ordered between PHASE-06 and PHASE-07. PHASE-07 and PHASE-08 entry criteria and the commitment ledger are remapped.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06 keeps EX-1..EX-6 and EX-9, unit-tested over manage; its objective says so. PHASE-09 (array position between PHASE-06 and PHASE-07) holds the headless resize gesture, the observer extension (EX-1) and F-6 (EX-2). PHASE-09/EN-1 gates on PHASE-01's fixture and PHASE-06's session, which is F-6's placement constraint. PHASE-07/EN-1 and PHASE-08/EN-1 name PHASE-09. PHASE-07's headless swap relies on PHASE-09's observer extension, which its EN-1 cites (PHASE-09/EX-1). No PHASE-NN/EX-n reference in commitment-ledger.toml dangles (checked by script against plan.toml)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
