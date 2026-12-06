@@ -610,17 +610,26 @@ code of its own.
 | `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `demote`, `rotate-*`, `mirror`, `equalise`, `focus-next-sibling`/`-previous-sibling`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap and its modes |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
-## References
+<!-- BEGIN:readme-index -->
+### Product Specifications
 
-- `~/.config/umbriel`: current WM
-- `~/flakes`: system config
-- `~/.local/src/argen`: Zig river WM with task contexts; the feature target
+- [PRD-001 — orrery: a live-editable tiling window manager for river](.doctrine/spec/product/001/spec-001.md) — `draft`
+- [PRD-002 — orrery glossary: defined terms](.doctrine/spec/product/002/spec-002.md) — `draft`
 
-Related projects (most cloned to `~/.local/src`):
+### Technical Specifications
 
-- https://codeberg.org/river/river - the river compositor
-- https://github.com/stumpwm/stumpwm - influential X11 WM written in CL
-- https://github.com/stumpwm/mahogany - standalone CL WM, successor of StumpWM, pre-release
-- https://github.com/szos/SDB - StumpWM debugger
-- https://github.com/defaultxr/mtwm - POC connecting SBCL to river using cl-wayland-client
-- https://code.goryachev.org/ropotamo/ropotamo - Janet + river WM, homage to StumpWM
+- [SPEC-001 — orrery WM process](.doctrine/spec/tech/001/spec-001.md) — `draft`
+- [SPEC-002 — Arrangement engine](.doctrine/spec/tech/002/spec-002.md) — `draft`
+
+### Request for Comments
+
+- [RFC-001 — Entities, occurrences and projections: orrery as the spatial side of work](.doctrine/rfc/001/rfc-001.md) — `open`
+- [RFC-002 — Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when](.doctrine/rfc/002/rfc-002.md) — `open`
+
+### Architecture Decision Records
+
+- [ADR-001 — Common Lisp (SBCL) as a river window-management client](.doctrine/adr/001/adr-001.md) — `accepted`
+- [ADR-002 — WM thread owns all state; other threads reach it via mailbox and manage_dirty](.doctrine/adr/002/adr-002.md) — `accepted`
+- [ADR-003 — Layered source: pure decisions below, thin protocol appliers above](.doctrine/adr/003/adr-003.md) — `accepted`
+- [ADR-004 — Layout state is a stored tree of containers with rules; geometry is derived into a published plan](.doctrine/adr/004/adr-004.md) — `accepted`
+- [ADR-005 — Contexts × outputs: one layout tree per cell, windows attached to many cells](.doctrine/adr/005/adr-005.md) — `accepted`

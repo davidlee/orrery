@@ -61,3 +61,7 @@ nested:
 # generator changes, so run this after editing vendor/cl-wayland-client.
 clean-bindings:
     {{sbcl}} --eval '(uiop:delete-directory-tree (asdf:apply-output-translations (asdf:system-relative-pathname "com.andrewsoutar.cl-wayland-client.protocol" "generated/")) :validate t :if-does-not-exist :ignore)'
+
+# # Refresh the spec index in README.md from .doctrine/spec/.
+readme-index:
+  @scripts/refresh-readme-index.sh

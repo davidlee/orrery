@@ -17,4 +17,23 @@ During reconcile:
 At the end of *every* turn, print a short line with the ID of the relevant Doctrine artifact(s) (if any) and a very concise summary of the current activity's focus:
 
 `[SL-014: confirm sufficiency for drafting]`
-()
+
+## References
+
+- `~/.config/umbriel`: my previous WM (and bindings)
+- `~/flakes`: system config
+- `~/.local/src/river`: What we're built on top of
+- `~/.local/src/argen`: Zig river WM with task contexts
+- `~/.local/src/gliver`: Guile river WM, emacs-first
+- `~/.local/src/noctalia`: Bar, shell we use
+- `~/.local/src/umbriel`: Nice modern WM / wlroots compositor. C++
+
+
+other (some in src too):
+
+- https://codeberg.org/river/river - the river compositor
+- https://github.com/stumpwm/stumpwm - influential X11 WM written in CL
+- https://github.com/stumpwm/mahogany - standalone CL WM, successor of StumpWM, pre-release
+- https://github.com/szos/SDB - StumpWM debugger
+- https://github.com/defaultxr/mtwm - POC connecting SBCL to river using cl-wayland-client
+- https://code.goryachev.org/ropotamo/ropotamo - Janet + river WM, homage to StumpWM
