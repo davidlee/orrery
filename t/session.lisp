@@ -79,11 +79,11 @@ at nothing yet, which is a warning, not an error."
 (test binding-a-command-or-a-keymap-target-does-not-warn
   (with-fresh-test-keymap
     (dolist (row `(("Super+i" focus-next)
-                   ("Super+o" ,(lambda () :ran)))
-                 "a target that resolved warned: ~S")
-      (is (null (warnings-from
-                  (lambda () (bind (first row) (second row)
-                                   :keymap '*test-keymap*))))))
+                   ("Super+o" ,(lambda () :ran))))
+      (let ((texts (warnings-from
+                      (lambda () (bind (first row) (second row)
+                                       :keymap '*test-keymap*)))))
+        (is (null texts) "a target that resolved warned: ~S" texts)))
     (is (null (warnings-from
                 (lambda () (bind "Super+p" '*test-keymap*
                                  :keymap '*test-keymap*)))))))

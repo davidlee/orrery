@@ -98,7 +98,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    in tree order, wrapping (reaches a hidden tab)
 ;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the focused window
 ;;                    with its next / previous sibling, without wrapping
-;;   (focus-last stays a command, unbound)
+;;   (focus-last and exit-session stay commands, unbound: exit-session ends the
+;;    whole Wayland session, so bind it behind a confirming chord if at all)
 ;;   Shift+q          close-window
 ;;   Shift+Return     promote: the focused window to first place
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
@@ -428,7 +429,7 @@ code of its own.
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
-| `src/model/selection.lisp` | the seat selection: a level above the focus, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `edit-through-selection`, `outlined-container` |
+| `src/model/selection.lisp` | the seat selection: a level above the focus, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |

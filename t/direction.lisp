@@ -133,7 +133,7 @@ EXPECTED), that the answer is EXPECTED when the handler is given INPUTS."
   "The literal of the item of the child that ENTRY-PREDECESSOR picks among the
 children of the container FORM, given INPUTS."
   (item-form (child-item (apply #'entry-predecessor (container-children (tree-of form))
-                                inputs))))
+                                                    inputs))))
 
 (test entry-predecessor-after-recent-is-the-child-holding-the-most-recent-window
   (is (eq 'c (predecessor-form '(host () a b c) :history '(c a))))

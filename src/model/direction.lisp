@@ -27,7 +27,7 @@ the far side, or nil at an end or for a nil DIRECTION."
     (and sibling (toward direction sibling))))
 
 (defun entry-predecessor (children &key history (entry-policy :after-recent)
-                     &allow-other-keys)
+                          &allow-other-keys)
   "The child of CHILDREN a newcomer lands after when it enters across an axis,
 or that master-stack's master swaps with. ENTRY-POLICY :after-recent: the
 child holding the most recently focused window of HISTORY (most recent first),

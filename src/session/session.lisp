@@ -44,7 +44,7 @@ return NIL."
 one from version 7 and wl_shm from version 2; bound at a lower version, they are
 destroyed on the client side only."
   (flet ((release-from (since release)
-           (if (<= since (version proxy))
+           (if (version-at-least-p proxy since)
                (funcall release proxy)
                (wayland-destroy proxy))))
     (typecase proxy

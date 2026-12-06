@@ -52,6 +52,10 @@ before the WM thread destroys the proxies and the display.")
 :REQUESTED once END-SESSION has run; :LEAVING once every mode is left and the
 eat cancels are sent, so the next manage sequence stops; :STOPPED once stop is
 sent. Only END-SESSION, LEAVE-FOR-STOP and MANAGE write it.")
+   (exit-requested :initform nil :accessor wm-exit-requested
+                   :documentation "True while a request to end the whole
+session waits for the end of a manage sequence. Only REQUEST-EXIT and
+SEND-EXIT-SESSION write it.")
    (outputs :initform '() :accessor wm-outputs)
    (windows :initform '() :accessor wm-windows
             :documentation "Every window river has announced and not yet
@@ -153,23 +157,6 @@ send is not repeated."
 
 ;;; Manage sequence: window management state.
 
-;;; Ending the session, not just window management: river's own exit.
-
-(defparameter *exit-session-since* 4
-  "The version of river_window_manager_v1 that offers exit_session.")
-
-(defun send-exit-session (wm)
-  "Send river's exit_session: end the Wayland session, and every client with it.
-A manager bound below the version that offers the request would send an opcode
-river does not know, so warn and send nothing instead."
-  (let ((manager (wm-manager wm))
-        (since *exit-session-since*))
-    (if (<= since (version manager))
-        (river-window-manager-v1-exit-session manager)
-        (warn "~&orrery: river_window_manager_v1 is version ~D here, and ~
-               exit_session is since ~D: the session stays up."
-              (version manager) since))))
-
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
 ;;; buffered in the same sequence. So the first sequence leaves every mode and
@@ -200,7 +187,8 @@ whatever fails. Then mark WM :LEAVING and request the sequence that stops."
 started in asks for. :LEAVING sends stop and nothing else; :STOPPED sends
 nothing; otherwise the ordinary steps run, after LEAVE-FOR-STOP when a
 mailbox item has marked WM :REQUESTED, so no failing step can hold up the
-cancel."
+cancel. A request to end the session goes after them all, so nothing orrery
+sends follows it (see REQUEST-EXIT)."
   (let ((phase (wm-stopping wm)))       ; as it was before this sequence
     (run-contained (take-all (wm-mailbox wm)))
     (case phase
@@ -221,7 +209,37 @@ cancel."
        (reconcile-workspaces wm)
        (reap-removed-seats wm)
        (arrange wm)
-       (send-focus wm)))))
+       (send-focus wm)
+       (when (wm-exit-requested wm)
+         (send-exit-session wm))))))
+
+;;; Ending the session itself: river's own exit, which ends every client with it.
+
+(defparameter *exit-session-since* 4
+  "The version of river_window_manager_v1 that offers exit_session.")
+
+(defun version-at-least-p (proxy since)
+  "True when PROXY's interface is bound at SINCE or later: a request since that
+version can be marshalled, and one before it cannot."
+  (<= since (version proxy)))
+
+(defun request-exit (wm)
+  "Ask to end the Wayland session: river exits, and every client with it. MANAGE
+sends the request at the end of the next sequence, so nothing orrery sends
+follows it, as a stop does (ISS-005). A second call changes nothing."
+  (setf (wm-exit-requested wm) t))
+
+(defun send-exit-session (wm)
+  "Send river's exit_session, and clear the request, sent or not. A manager
+bound below the version that offers the request would marshal an opcode river
+does not know, so warn and send nothing instead."
+  (setf (wm-exit-requested wm) nil)
+  (let ((manager (wm-manager wm)))
+    (if (version-at-least-p manager *exit-session-since*)
+        (river-window-manager-v1-exit-session manager)
+        (warn "~&orrery: river_window_manager_v1 is version ~D here, and ~
+               exit_session is since ~D: the session stays up."
+              (version manager) *exit-session-since*))))
 
 ;;; Announce, reap and adopt: a window river announced enters the WM, then
 ;;; the tree and the seats; one it closed leaves them.

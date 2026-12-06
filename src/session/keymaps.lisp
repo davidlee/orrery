@@ -69,6 +69,14 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                          exit)))
       `(progn
          (defvar ,name (empty-keymap))
+         ;; A symbol target that names nothing warns here, in the caller's
+         ;; thread, where the user evaluating the form will see it: UPDATE-KEYMAP
+         ;; runs its function on the WM thread (DEC-013).
+         ,@(loop for binding in bindings
+                 append (destructuring-bind (key target) binding
+                          (declare (ignore key))
+                          (when (symbolp target)
+                            (list `(warn-unresolved-target ',target)))))
          (update-keymap ',name
                         (constantly
                          (let ((,keymap (empty-keymap :exit ,exit-form
@@ -78,7 +86,7 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                                              `(setf ,keymap (keymap-bind
                                                              ,keymap (parse-key ,key)
                                                              ,(if (symbolp target)
-                                                                  `(warn-unresolved-target ',target)
+                                                                  `',target
                                                                   target)))))
                            ,keymap)))
          ',name))))

@@ -234,7 +234,7 @@ takes effect without waiting on the mailbox."
   (with-saved-root-keymap
     (with-session (display)
       (wait-for-seat)
-      (bind-and-wait "Super+e" 'fail-command)
+      (bind-and-wait "Super+e" 'failing-command)
       (bind-and-wait "Super+x" 'record-seat)
       (with-recordings
         (press display "Super+e")

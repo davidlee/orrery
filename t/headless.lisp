@@ -1000,9 +1000,6 @@ has the focus. Return ((file . window) ...), oldest first."
   (push (list :context sb-thread:*current-thread* (and *seat* (seat-proxy *seat*)))
         *marks*))
 
-(defun fail-command ()
-  "A command for tests that signals an error."
-  (error "orrery test: this command always fails"))
 
 (defun recorded-seats ()
   "The seat proxies RECORD-SEAT has recorded, oldest first."

@@ -34,9 +34,11 @@ every seat's bindings; there are few, so no reverse table is kept."
 
 (defun press-binding (wm proxy)
   "Work for a press of PROXY: a thunk that runs the target its key has now in
-its seat's active keymap, or NIL when the key has none. A target that fails is
-reported as a warning naming its key and target, and does not escape the thunk:
-one broken binding must not take the mailbox worker down with it (IMP-012)."
+its seat's active keymap, or NIL when the key has none. A target that signals an
+error is reported as a warning naming its key and target, and does not escape
+the thunk: one broken binding must not take the mailbox worker down with it
+(IMP-012). Only ERROR is caught, as in RUN-CONTAINED: a storage-condition is a
+spent heap, not a broken binding."
   (multiple-value-bind (seat key) (binding-of wm proxy)
     (let ((target (and seat (keymap-lookup (seat-active-keymap seat) key))))
       (when target

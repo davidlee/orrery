@@ -39,8 +39,9 @@ keep writing the stored history."
 
 (defun commit-switch (seat)
   "Store SEAT's pending switch as its focus history, the candidate raised, so
-no other cell's occurrences are lost (DEC-104); NIL when SEAT is NIL or nothing
-is pending. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
+no other cell's occurrences are lost (DEC-104). NIL when SEAT is NIL or nothing
+is pending, else the history it stored. Leaves the switch in place: the caller
+ends it (LEAVE-MODE)."
   (when (and seat (seat-switch seat))
     (setf (seat-%focus-history seat) (seat-history seat))))
 

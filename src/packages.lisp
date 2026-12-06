@@ -186,7 +186,7 @@ mailbox and gate locks."))
    ;; the manage and render steps
    #:manage #:render
    ;; ending the session, from a manage sequence
-   #:end-session #:send-exit-session
+   #:end-session #:request-exit #:send-exit-session #:version-at-least-p
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:add-context
@@ -196,7 +196,7 @@ mailbox and gate locks."))
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
-   #:wm-stopping #:leave-for-stop #:cancel-eating
+   #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item
@@ -235,7 +235,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn #:main
-   #:bind #:unbind #:defkeymap #:warn-unresolved-target
+   #:bind #:unbind #:defkeymap
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time

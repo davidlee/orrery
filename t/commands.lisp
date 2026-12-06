@@ -730,26 +730,45 @@ the two seats."
 
 (defparameter *exit-session-requests*
   (list (cons :exit-session 'rwm:river-window-manager-v1-exit-session))
-  "The one request EXIT-SESSION sends, by the keyword REQUESTS-SENT records it
-under.")
+  "The one request a session exit sends, by the keyword REQUESTS-SENT records
+it under.")
+
+(defun session-wm (river-version)
+  "A WM whose window manager global river bound at RIVER-VERSION."
+  (make-test-wm :manager (make-instance 'versioned-proxy :version river-version)))
 
 (defun exit-session-sent (river-version)
-  "What the EXIT-SESSION command sends against a river whose window manager
-global is of RIVER-VERSION, oldest request first, warnings included."
-  (let ((wm (make-test-wm :manager (make-instance 'versioned-proxy
-                                                  :version river-version))))
-    (values (requests-sent *exit-session-requests*
-                           (lambda () (run-command wm #'exit-session)))
+  "Every request the EXIT-SESSION command and the MANAGE that follows it send to
+a river whose window manager global is of RIVER-VERSION, oldest first, warnings
+included."
+  (let ((wm (session-wm river-version)))
+    (values (requests-sent (append *exit-session-requests* *manage-requests*)
+                           (lambda ()
+                             (run-command wm #'exit-session)
+                             (manage wm)))
             wm)))
 
-(test exit-session-ends-the-wayland-session
-  (multiple-value-bind (sent wm) (exit-session-sent 4)
-    (is (equal '(:exit-session) (kinds sent)))
-    (is (eq (wm-manager wm) (second (first sent)))
-        "the request went to another manager")))
+(test exit-session-only-asks-the-manage-sequence-to-end-the-session
+  "The command itself sends nothing: the request waits for the end of a manage
+sequence, so nothing orrery sends follows the exit (ISS-005)."
+  (let* ((wm (session-wm 4))
+         (sent (requests-sent *exit-session-requests*
+                              (lambda () (run-command wm #'exit-session)))))
+    (is (null sent) "the command sent the request itself")
+    (is-true (wm-exit-requested wm) "the command did not ask for the request")))
+
+(test exit-session-ends-the-wayland-session-last-in-the-sequence
+  (with-test-root ((test-keymap))
+    (multiple-value-bind (sent wm) (exit-session-sent 4)
+      (is (eq :exit-session (first (first (last sent))))
+          "the request is not the last one the sequence sends: ~S" (kinds sent))
+      (is (eq (wm-manager wm) (second (first (calls-named :exit-session sent))))
+          "the request went to another manager")
+      (is (null (wm-exit-requested wm)) "the request stands after it was sent"))))
 
 (test exit-session-sends-nothing-to-a-river-without-the-request
-  (let ((sent (exit-session-sent 3)))
-    (is (null (calls-named :exit-session sent)))
-    (is (warning-names-p sent "exit_session" "version 3")
-        "the warning does not say what river offers: ~S" sent)))
+  (with-test-root ((test-keymap))
+    (let ((sent (exit-session-sent 3)))
+      (is (null (calls-named :exit-session sent)))
+      (is (warning-names-p sent "exit_session" "version 3")
+          "the warning does not say what river offers: ~S" sent))))
