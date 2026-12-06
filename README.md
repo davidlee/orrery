@@ -75,6 +75,9 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    in the mode, without Super
 ;;                      m            mirror: the children in reverse order
 ;;                      e            equalise: every child's weight 1
+;;                      o            pick-orphan: choose a window in no
+;;                                   context in noctalia's picker and attach
+;;                                   it to this one
 ;;                    and with Super, as at root
 ;;                      i / Shift+i  select-parent / select-child
 ;;                      . / ,        focus-next-sibling / focus-previous-sibling
@@ -367,8 +370,9 @@ The commands of no arguments, most bound above: `previous-context`,
 window and the current context.
 
 An *orphan* is a window in no context. It stays open but is not shown;
-`attach-orphans` brings them all back into the current context, and the
-`orphans` query lists them for a picker that brings back one (below). A context's
+`attach-orphans` brings them all back into the current context, and
+`pick-orphan` (`o` in shape-mode) brings back one, chosen in noctalia's picker
+over the `orphans` query (below). A context's
 new-window policy is `orrery:context-new-window-policy`, which falls back to
 `orrery:*new-window-policy*` when it is nil.
 

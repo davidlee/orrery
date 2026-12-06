@@ -351,7 +351,7 @@ mailbox and gate locks."))
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
-   #:last-context #:attach-orphans
+   #:last-context #:attach-orphans #:pick-orphan
    ;; the style
    #:set-style
    ;; test hooks: used only by the tests
@@ -414,7 +414,7 @@ mailbox and gate locks."))
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
-   #:last-context #:attach-orphans
+   #:last-context #:attach-orphans #:pick-orphan
    ;; default commands
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session
    ;; shell commands

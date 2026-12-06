@@ -217,7 +217,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     move-window focus-window raise-or-run previous-context next-context
     move-to-previous-context
     move-to-next-context attach-to-previous-context attach-to-next-context
-    last-context attach-orphans current-context find-context
+    last-context attach-orphans pick-orphan current-context find-context
     context-new-window-policy
     share-h share-v master-stack overlay tabbed placement
     rect rect-x rect-y rect-width rect-height

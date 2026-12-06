@@ -664,6 +664,11 @@ if there is one: back to where the user was."
     (dolist (window (orrery.wm:orphans *wm*))
       (attach-to-context *wm* seat window context))))
 
+(define-shell-commands
+  (pick-orphan "orrery orphans | noctalia dmenu | orrery attach-window -"
+               "Choose an orphan, a window in no context, in noctalia's picker,
+and attach it to the current context (IMP-057). Needs the orrery CLI on PATH."))
+
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
   ("Super+Tab" switch-next)
   ("Super+Shift+Tab" switch-previous))
@@ -731,6 +736,7 @@ if there is one: back to where the user was."
   ("Super+Up" rotate-previous)
   ("m" mirror)
   ("e" equalise)
+  ("o" pick-orphan)
   ;; a mode's keys are not looked up in the root keymap
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
