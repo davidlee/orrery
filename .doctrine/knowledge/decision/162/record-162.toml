@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 162
+slug = "sibling-focus-steps-at-the-selections-level-wrapping-and-carries-the-outline-to-the-sibling"
+title = "Sibling focus steps at the selection's level, wrapping, and carries the outline to the sibling"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "focus-next walks every window depth-first, so it leaves a nested container at its ends. DEC-158 makes movement verbs act on the outlined container, else the focused window."
+choice = "focus-next-sibling / focus-previous-sibling step from the selected item (outlined container, else focused window) to its next or previous sibling, wrapping. Focus goes to the sibling's focus-history window (descending active-child; the first window without history). With a container outlined, the outline moves to the sibling: the new selection names the new focus at the sibling's depth above it. With the root outlined, or no focus, nothing changes."
+alternatives = ["(a) Window level only; the selection is voided by the focus change"]
+rationale = "Same subject rule as DEC-158, so the selection becomes a cursor that walks siblings (i3's focus-parent-then-step idiom); the cost is one selection constructor."
+consequences = ["REQ-014 gains a sibling-focus criterion", "IDE-008 remains the directional counterpart"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 158
+slug = "movement-verbs-act-on-the-outlined-container-else-the-focused-window"
+title = "Movement verbs act on the outlined container, else the focused window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A raised selection is outlined (DEC-081) but only set-rule and cycle-rule act on it; move-*, swap-next, swap-previous and promote take the focused window, so a selected pane cannot be moved. The tree edits already accept a container."
+choice = "Extend the shipped verbs: move-*, swap-next, swap-previous and promote (and SL-014's demote) act on the outlined container (selection level >= 1) when there is one, else the focused window. With the root outlined they change nothing. DEC-073's keep-the-selection rule applies."
+alternatives = ["B: add move-selection-* commands, leaving the shipped verbs alone", "Amend DEC-073 so each container-level command names its own target policy", "Reuse DEC-073's resolver unchanged (level 0 reaches the window's container)"]
+rationale = "No new commands or bindings (the root keymap holds 49); the outline already shows what will move; behaviour with no selection is unchanged; no other command yet needs a general target-policy mechanism."
+consequences = ["Four shipped verbs change meaning while a selection is raised; REQ-014 gains a criterion", "IMP-076 halves 1 and 2 are delivered by SL-014"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

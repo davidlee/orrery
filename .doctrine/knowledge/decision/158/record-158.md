@@ -1,0 +1,1 @@
+Decided in SL-014 design (inq-1; user assent 2026-12-06). Refines DEC-073 for movement: DEC-073's level-0 rule (a selected window stands for its container) is right for set-rule and cycle-rule but would make move-left with no selection move the whole pane. Movement therefore reads outlined-container, which is nil at level 0.

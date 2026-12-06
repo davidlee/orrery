@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 164
+slug = "a-move-with-no-place-anywhere-wraps-the-whole-arrangement-across-that-side"
+title = "A move with no place anywhere wraps the whole arrangement across that side"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "With root share-h [a b c d], move-down on b does nothing: share-h has no vertical step and the root has no ancestor to climb to. A share-v above already gives a place."
+choice = "When neither the step nor the climb gives a place, and SIDE is across the root's axis (every side for a root rule with no axis), tree-move makes a new root of SIDE's side-rule holding the old root without the item and the item, item first or last by SIDE, both at weight 1; normalise collapses the old root if it is left transparent with one child. Along the root's axis at an end, or when the item is the root's only child, nothing changes. Applies to the outlined container (DEC-158); DEC-159's level rule holds."
+alternatives = ["Status quo: nothing happens", "Keep the root container and push its rule and children into a new child (root identity preserved; nothing depends on it)", "A separate slice"]
+rationale = "Matches i3/sway; makes moving a selected pane to an edge possible; one fallback in tree-move. Container ids key only tab bars and cycle-root-rule addresses :root, so replacing the root is safe."
+consequences = ["REQ-014 gains a criterion for the no-place fallback", "Repeated move-down on the wrapped item is then a no-op (it is at the end along the new root's axis)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

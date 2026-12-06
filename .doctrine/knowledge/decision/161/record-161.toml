@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 161
+slug = "rotate-mirror-and-equalise-reshape-one-container-through-the-selection-weights-travel-focus-stays"
+title = "Rotate, mirror and equalise reshape one container through the selection; weights travel, focus stays"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-014 adds container-ordering edits. DEC-073 governs container-level commands (level 0 reaches the focused window's container; no focus reaches the root)."
+choice = "rotate-forward ([a b c] -> [b c a]), rotate-backward ([a b c] -> [c a b]), mirror (reverse) and equalise (every child of the one container to weight 1) are pure container-to-container functions in tree.lisp, applied through edit-selected-container under DEC-073. Weights travel with their children under rotate and mirror. Rotate and mirror do not move focus, so a tabbed or overlay container keeps showing the same child. Equalise does not descend. 0- or 1-child containers, and an already-equal container, are returned unchanged (eq)."
+alternatives = ["Rotate also moves focus to keep the shown position", "Equalise the whole subtree below the selection", "Weights stay with positions rather than children"]
+rationale = "Consistent with swap (weights travel) and with the attention/composition split (RFC-002): reshaping changes structure, not attention. A recursive equalise silently rewrites many weights; it can be added later."
+consequences = ["REQ-014 gains criteria for rotate, mirror and equalise", "The SL-014 scope's mirror claim is corrected in design"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

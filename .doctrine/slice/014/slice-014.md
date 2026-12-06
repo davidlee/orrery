@@ -42,46 +42,40 @@ resolve step — which item the command names — and the registrations.
 
 ## Scope & Objectives
 
-1. **The raised selection takes the movement verbs.** `move-*`, `swap-next`,
-   `swap-previous` and `promote` name the container the selection stands for
-   when one is outlined, and the focused window otherwise. Two shapes:
-   - **A. Extend the existing verbs** (preferred) — no new commands, no new
-     root bindings; the selection outline, already drawn, becomes the "this is
-     what will move" affordance. Costs a semantic change to four shipped verbs
-     and a REQ-014 criterion.
-   - **B. Add `move-selection-*`** — leaves the old verbs alone, but doubles the
-     verb surface and needs four more bindings for the same idea.
+Settled in design (DEC-158..DEC-164); the design run carries the detail.
 
-   DEC-073 already decides the *category*: a container-level command acts on
-   the selection's container and keeps the selection. But its level-0 rule —
-   "a selected window stands for the container holding it", so levels 0 and 1
-   reach the same container — is right for `set-rule` and **wrong for
-   movement**: applied naively, `move-left` with no selection would move the
-   whole pane instead of the window. The movement resolver must therefore read
-   `outlined-container` (non-nil only at level 1 and above, and only with a
-   focus) and fall back to the focused window, not reuse
-   `edit-through-selection` (see OQ-1).
-2. **Sibling focus stepping**: `focus-next-sibling` / `focus-previous-sibling`
-   step focus among the siblings of the focused window's own container,
-   wrapping. Today `focus-next` walks the whole tree depth-first and leaves a
-   container at its ends, so a `master-stack`'s master and stack are not a
-   cycle.
-3. **Container shaping on the selection**: `rotate-forward` (first child to
-   last), `rotate-backward`, `mirror` (reverse child order, which is also the
-   cheapest route to a master on the right) and `equalise` (every child of the
-   container to weight 1). These are container-to-container edits, so they go
-   through `edit-selected-container` exactly as `set-rule` and `cycle-rule` do:
-   DEC-073's semantics apply unchanged, level 0 reaches the container holding
-   the focused window, and the root is reached with no focus.
-4. **`demote`**: the focused window to last place, the mirror of `promote`.
-5. **Wrapping sibling swap** (IMP-079): one `:wrap` keyword through
-   `swap-position` and `tree-swap`, which `neighbour` already supports. Folded
-   in unless design finds it muddies the verb semantics. It also removes a wart:
-   `tree-promote` reaches first place by swapping with the second child when
-   already first, so promoting twice toggles the top two.
-6. **Default bindings** for every new command, per REQ-004's "every command is
-   reachable from a key binding". Must not collide with SL-012's shipped
-   pointer bindings or its `Super+Shift+Tab` (`swap-last`).
+1. **The raised selection takes the movement verbs** (DEC-158, DEC-159).
+   `move-*`, `swap-next`, `swap-previous`, `promote` and `demote` act on the
+   outlined container (selection level 1 or above) when there is one, and the
+   focused window otherwise — the shipped verbs are extended, no
+   `move-selection-*`. DEC-073's level-0 rule is not reused for movement.
+   After the edit the selection keeps its level and is re-made against the new
+   tree: moving never rebuilds the moved item, so the focus-to-container
+   distance is invariant.
+2. **Moving with no place anywhere** (DEC-164). When neither the step nor the
+   climb gives a place and the side runs across the root's axis, the whole
+   arrangement is wrapped with the item in a new root of that side's rule
+   (`share-h [a b c d]`, `move-down` on `b` → `share-v [share-h [a c d], b]`).
+3. **Sibling focus stepping** (DEC-162): `focus-next-sibling` /
+   `focus-previous-sibling` step from the selected item (outlined container,
+   else focused window) to its sibling, wrapping, focusing the sibling's
+   focus-history window; with a container outlined the outline moves to the
+   sibling.
+4. **Container shaping on the selection** (DEC-161): `rotate-forward` (first
+   child to last), `rotate-backward`, `mirror` (reverse child order) and
+   `equalise` (every child of the one container to weight 1), through
+   `edit-selected-container` under DEC-073. Weights travel with children;
+   focus does not move. Mirror reverses visual order in `share-h` / `share-v`;
+   in `master-stack` it changes which window is master — it is not a route to
+   a master on the right (IMP-080).
+5. **Wrap, promote, demote** (DEC-160, IMP-079): `swap-next` / `swap-previous`
+   always wrap by moving the item to the other end, the others keeping their
+   order. `promote` keeps its toggle of the top two; `demote` moves to last
+   place and, on the last child, swaps with the previous.
+6. **Default bindings** (DEC-163): root `Super+period` / `Super+comma` sibling
+   focus, `Super+Ctrl+Return` demote, `Super+o` a sticky `shape-mode` (arrows
+   rotate, `m` mirror, `e` equalise, `space` leaves). Clear of SL-012's
+   pointer bindings and `Super+Shift+Tab`, and SL-013's `Super+f` / `Super+m`.
 
 ## Non-Goals
 
@@ -106,52 +100,34 @@ resolve step — which item the command names — and the registrations.
 
 ## Affected surface
 
-- `src/model/tree.lisp` — the new pure edits (`rotate`, `mirror`, `equalise`,
-  `demote`, optional swap wrap); possibly an item-level swap.
-- `src/model/selection.lisp` — reading the selected container as an edit
-  target for structural verbs (currently only `edit-through-selection` and
-  `outlined-container`).
-- `src/commands/commands.lisp` — the nullary commands, the `define-side-commands`
-  registrations where a family is directional, and `*root-keymap*`.
+- `src/model/tree.lisp` — rotate, mirror, equalise and demote edits; wrapping
+  `swap-position`.
+- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164).
+- `src/model/selection.lisp` — `selected-item`, `move-through-selection`, and
+  a constructor for a selection naming a window and one of its ancestors
+  (DEC-159, DEC-162).
+- `src/commands/commands.lisp` — `edit-through-seat-selection` (generalised
+  from `edit-selected-container`), `edit-selected-item`, the new commands,
+  `shape-mode` and `*root-keymap*`.
 - `src/packages.lisp` — exports.
-- `t/tree.lisp`, `t/commands.lisp`, `t/context.lisp` — behaviour tests;
-  `t/fixtures/` if a fixture earns its place.
-- `README.md` — the default key table.
-- `scripts/perturb-defaults.lisp` — only if a new perturbation row is needed
-  (DEC-125 argues the keymap-root row covers bindings).
+- `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/context.lisp` —
+  behaviour tests; `t/fixtures/` if a fixture earns its place.
+- `README.md` — the default key table and a `shape-mode` table.
+- `scripts/perturb-defaults.lisp` — a `shape-mode` row, as `resize-mode` has.
 
 ## Risks and open questions
 
-- **OQ-1 (the movement resolver).** DEC-073 settles the category but its
-  level-0 rule would change what `move-left` means. Options: (a) a refinement
-  decision — movement verbs read the outline only, level 0 is the focused
-  window (recommended); (b) amend DEC-073 so container-level commands name
-  their target policy; (c) restrict the change to level ≥ 1 and add
-  `move-selection-*` for the rest (rejected: duplicates the surface). Whichever
-  is chosen, a REQ-014 criterion is appended (criteria ids are append-only).
-- **OQ-1b (shape).** A or B above. Recommendation: A.
-- **OQ-2 (wrap default).** Does `swap-next` wrap unconditionally, or does the
-  user choose? `tree-swap`'s "no wrap" is documented behaviour from SL-003.
-- **OQ-3 (rotate and the active child).** In a `tabbed` or `overlay` container
-  the visible child comes from focus history, not order; rotating changes the
-  tab bar but not what is shown. Is that acceptable, or should rotate also move
-  focus?
-- **OQ-4 (equalise scope).** One container, or the whole subtree below the
-  selection? Both are trivial; the second silently rewrites many weights.
-- **OQ-5 (root behaviour).** With no focus `selected-lineage` yields the root,
-  so container shaping reaches it for free — but moving the root is meaningless
-  and must be a no-op that returns the same tree, not an error.
-- **RSK (lineage *lengthening*).** RSK-011 is resolved and
-  `selection-in-tree` handles the stale-tree stamp; `selection-shortening`
-  handles a collapse. Neither handles the other direction: moving the selected
-  container *into* a sibling container, or climbing beside it, changes the
-  depth of the focused window's lineage, so the stored level no longer names
-  the same container. `climb-beside` additionally rebuilds the ancestor, so the
-  selection's container may be a subtree the edit replaced. This is the main
-  correctness risk in the slice and deserves a test of its own: two consecutive
-  presses must keep the same container selected.
-- **Binding budget.** `*root-keymap*` holds 49 bindings. Six new commands need
-  keys without colliding with SL-012's additions; the user's taste decides.
+All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-164 and the
+design run's inq-6 / inq-8.
+
+- **Selection after a move** (was "lineage lengthening"). Resolved by
+  DEC-159: moving preserves the moved item, so the stored level stays right
+  however the lineage above it changes. Still the main correctness risk; a
+  test asserts two consecutive moves keep the same container selected, by
+  container id, including a move that collapses the old parent and the
+  DEC-164 wrap.
+- **Pre-existing gap:** `split-mode` and `group-mode` have no perturbation row.
+  Filed separately, not fixed here.
 
 ## Verification and closure intent
 
@@ -165,17 +141,22 @@ resolve step — which item the command names — and the registrations.
   (REQ-004); SL-012's bindings are untouched.
 - `just lint` with zero warnings (POL-001), `just test`, `just integration`,
   `just style-independence`, and the default-perturbation run green (POL-002).
-- REQ-014 gains criteria for the new behaviour; REQ-025 is checked for the
-  container-move criterion it may already imply.
+- Root and void cases (inq-6): root outlined or no focus — movement and
+  sibling focus are `eq` no-ops keeping the selection; shaping reaches the
+  root.
+- REQ-014 gains appended criteria (selection movement, no-place wrap, swap
+  wrap, demote, sibling focus, shaping) through a REV at reconcile; REQ-025
+  unchanged. At close IMP-079 is done and IMP-076 narrows to its
+  directional-swap half.
 
 ## Summary
 
 Cheap, self-contained, no new model concept: the selection finally gets
 structural verbs, and four one-container ordering edits (`rotate` both ways,
 `mirror`, `equalise`) plus `demote` and a wrapping sibling swap round out the
-"reshape it by hand" surface PRD-001 §2 already promises. The interesting
-question is only whether the selection verbs extend the shipped commands or
-add new ones; the rest is a function and a binding each.
+"reshape it by hand" surface PRD-001 §2 already promises. The selection verbs
+extend the shipped commands (DEC-158), and a move with no place wraps the
+arrangement (DEC-164).
 
 ## Follow-Ups
 

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 163
+slug = "root-keymap-ships-superperiodcomma-sibling-focus-superctrlreturn-demote-and-supero-shape-mode"
+title = "Root keymap ships Super+period/comma sibling focus, Super+Ctrl+Return demote and Super+o shape-mode"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-014 adds seven commands; REQ-004 requires each to be reachable from a key. The root keymap holds 49 bindings."
+choice = "Root keymap: Super+period focus-next-sibling, Super+comma focus-previous-sibling, Super+Ctrl+Return demote, Super+o shape-mode. shape-mode is sticky and does not eat unbound keys (as resize-mode): Right and Super+Right rotate-forward, Left and Super+Left rotate-backward, m mirror, e equalise, space leaves."
+alternatives = ["All in the root keymap: rotate on Super+Shift+period/comma, mirror on Super+Ctrl+m, equalise on Super+e", "Super+Ctrl+n/p for sibling focus (Super+Ctrl+p is taken)"]
+rationale = "Frequent verbs get one chord; rotate repeats and mirror/equalise are rare, so a sticky mode suits them and costs one root key. Not eating keys keeps Super+i usable while shaping."
+consequences = ["Root keymap grows by four entries", "README key table gains the root keys and the shape-mode table"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

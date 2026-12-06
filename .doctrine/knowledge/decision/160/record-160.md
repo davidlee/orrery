@@ -1,0 +1,1 @@
+Decided in SL-014 design (inq-3; user assent 2026-12-06). Settles IMP-079. Implementation: swap-position answers :first or :last at the ends instead of nil; the test tree-swap-does-not-wrap is replaced. tree-swap and tree-promote are called only by the swap-next, swap-previous and promote commands.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 160
+slug = "sibling-swap-wraps-by-moving-to-the-other-end-promote-keeps-its-toggle-demote-mirrors-it"
+title = "Sibling swap wraps by moving to the other end; promote keeps its toggle; demote mirrors it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "tree-swap stops at its container's ends (SL-003). tree-promote on the first child swaps it with the second, so promoting twice toggles the top two. SL-014 adds demote."
+choice = "swap-next / swap-previous always wrap: at the end the item moves to the other end and the other children keep their order ([a b c], c, swap-next -> [c a b]); no :wrap option. promote keeps its toggle (dwm zoom). demote moves the item to last place; on the last child it swaps with the previous one."
+alternatives = ["Wrap by exchanging with the wrapped neighbour ([a b c] -> [c b a])", "A :wrap keyword or user option", "No wrap (status quo)", "Promote becomes plain move-to-first"]
+rationale = "Moving to the other end makes repeated swap a true cycle through every position, and cycles a tabbed container's tab order, without disturbing the other children (xmonad swapDown). The promote toggle is a deliberate one-key master exchange; demote is its symmetric counterpart."
+consequences = ["REQ-014 gains a wrap criterion and a demote criterion", "IMP-079 is delivered by SL-014"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

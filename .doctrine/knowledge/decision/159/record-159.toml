@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 159
+slug = "a-movement-verb-keeps-the-selection-at-its-level-only-its-tree-is-re-stamped"
+title = "A movement verb keeps the selection at its level; only its tree is re-stamped"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-073 lowers a kept selection's level by the shortening of the focused window's lineage, because a rule edit can collapse the selected container itself. A movement verb (DEC-158) never rebuilds the item it moves, but can lengthen or shorten the lineage above it (entering a sibling container, or the old parent collapsing)."
+choice = "After move-*, swap-*, promote or demote the selection keeps its stored level unchanged and is re-made against the new tree (selection-in-tree, RSK-011). The level adjustment applies only to container edits made through edit-through-selection."
+alternatives = ["Reuse edit-through-selection's shortening adjustment (would drop to the wrong container when the old parent collapses)", "Re-find the selected container by id after the edit (IMP-058 territory; not needed while the moved item is preserved)"]
+rationale = "The level is the focus-to-selected-item distance; moving preserves the item and everything below it, so the distance is invariant. Repeated presses keep moving the same container."
+consequences = ["A test asserts two consecutive moves keep the same container selected (by container id)", "selection.lisp has two acting functions with different level policies, each documented"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"
