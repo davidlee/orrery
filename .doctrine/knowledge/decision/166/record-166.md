@@ -1,0 +1,1 @@
+Decided in SL-014 design (inq-11; user reply '3. agreed', 2026-12-06). Amends DEC-161 (names and example orders of the two rotations) and DEC-163 (shape-mode arrow bindings). Everything else in both stands.

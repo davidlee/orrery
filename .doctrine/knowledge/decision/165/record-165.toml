@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 165
+slug = "a-sibling-focus-step-always-selects-the-sibling-it-lands-on"
+title = "A sibling focus step always selects the sibling it lands on"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-162 moved the outline to the sibling only when a container was outlined. In share-h [a, T[b c], d] a step from a landed inside T with no outline, and the next press stepped b<->c; from T outlined, a step to d dropped the outline for good. The walk held only when every sibling was a container."
+choice = "After focus-next-sibling / focus-previous-sibling the selection always names the sibling stepped to: a container sibling is outlined (the selection names the new focus at the sibling's depth above it) whatever the origin; a window sibling gives level 0. The ring walked is therefore the same from every start."
+alternatives = ["Keep DEC-162 as written and state the trap as intended"]
+rationale = "One subject rule for the whole walk; the outline shows what the next movement verb will act on (DEC-158)."
+consequences = ["A plain sibling step with no selection can raise an outline, after which move-* moves that container", "Test row: share-h [a, T[b c], d] walks a -> T -> d -> a in both directions"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

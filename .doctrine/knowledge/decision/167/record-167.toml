@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 167
+slug = "a-move-that-leaves-a-transparent-root-with-one-container-child-makes-that-child-the-root"
+title = "A move that leaves a transparent root with one container child makes that child the root"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-164's wrap followed by moving the item back in leaves a one-child wrapper root (master-stack [m s1 s2] -> share-h [m, master-stack [s1 s2]] -> share-h [master-stack [m s1 s2]]). normalise never collapses the root, so cycle-root-rule then cycles a wrapper with no visible effect. master-stack, the shipped root rule, has no axis, so every move with no place there wraps."
+choice = "tree-move, after its edit, replaces a root that has a transparent rule and exactly one child, a container, with that child. normalise is unchanged: it still never removes or collapses the root. A wrap and its undo are the identity on the arrangement. The design states DEC-164's rows for a master-stack root and a tabbed root explicitly."
+alternatives = ["normalise hoists on every edit (would turn a root-wide group into the root itself, changing where :first / :last new windows land)", "No hoist: accept the wrapper root"]
+rationale = "The move verbs create the wrapper, so they remove it; group's deliberate one-container root is left alone."
+consequences = ["A group and a move can reach the same shape and leave different roots", "Moving a into T in share-h [a, T[b c]] now makes T the root, where before it left share-h [T[a b c]]", "REQ-014's no-place criterion covers the round trip"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

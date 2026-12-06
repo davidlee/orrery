@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 166
+slug = "rotations-are-rotate-next-and-rotate-previous-next-moves-each-child-to-its-next-place"
+title = "Rotations are rotate-next and rotate-previous; next moves each child to its next place"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-161 named rotate-forward as [a b c] -> [b c a] and DEC-163 bound it to Right: in a share-h two of three windows moved left on a Right press. It also ran opposite to DEC-160, where swap-next at the end gives [c a b]."
+choice = "The commands are rotate-next ([a b c] -> [c a b]: each child takes its next place, the last wraps to first) and rotate-previous ([a b c] -> [b c a]). shape-mode binds Right, Super+Right, Down and Super+Down to rotate-next; Left, Super+Left, Up and Super+Up to rotate-previous."
+alternatives = ["Keep rotate-forward / rotate-backward and the DEC-163 bindings", "Keep the names and swap the arrows only"]
+rationale = "Matches the :next / :previous vocabulary of swap-next, focus-next and neighbour; a press moves the children the way the arrow points; Up/Down read naturally on a share-v."
+consequences = ["DEC-161's rotate-forward / rotate-backward names and examples are replaced", "README shape-mode table uses the new names"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

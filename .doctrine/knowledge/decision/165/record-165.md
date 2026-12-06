@@ -1,0 +1,1 @@
+Decided in SL-014 design (inq-10; user reply '1. A', 2026-12-06). Amends DEC-162, whose outline rule applied only when a container was already outlined: the walk then lost its level at any window sibling and fell into the next container. The rest of DEC-162 stands (subject rule, wrapping, focus-history window, root and no-focus no-ops).

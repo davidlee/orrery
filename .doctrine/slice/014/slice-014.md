@@ -42,7 +42,7 @@ resolve step — which item the command names — and the registrations.
 
 ## Scope & Objectives
 
-Settled in design (DEC-158..DEC-164); the design run carries the detail.
+Settled in design (DEC-158..DEC-167); the design run carries the detail.
 
 1. **The raised selection takes the movement verbs** (DEC-158, DEC-159).
    `move-*`, `swap-next`, `swap-previous`, `promote` and `demote` act on the
@@ -59,10 +59,12 @@ Settled in design (DEC-158..DEC-164); the design run carries the detail.
 3. **Sibling focus stepping** (DEC-162): `focus-next-sibling` /
    `focus-previous-sibling` step from the selected item (outlined container,
    else focused window) to its sibling, wrapping, focusing the sibling's
-   focus-history window; with a container outlined the outline moves to the
-   sibling.
-4. **Container shaping on the selection** (DEC-161): `rotate-forward` (first
-   child to last), `rotate-backward`, `mirror` (reverse child order) and
+   focus-history window. The step always selects the sibling it lands on
+   (DEC-165): a container sibling is outlined whatever the origin, a window
+   sibling gives level 0.
+4. **Container shaping on the selection** (DEC-161): `rotate-next` (each
+   child to its next place, the last to first; DEC-166), `rotate-previous`,
+   `mirror` (reverse child order) and
    `equalise` (every child of the one container to weight 1), through
    `edit-selected-container` under DEC-073. Weights travel with children;
    focus does not move. Mirror reverses visual order in `share-h` / `share-v`;
@@ -73,8 +75,9 @@ Settled in design (DEC-158..DEC-164); the design run carries the detail.
    order. `promote` keeps its toggle of the top two; `demote` moves to last
    place and, on the last child, swaps with the previous.
 6. **Default bindings** (DEC-163): root `Super+period` / `Super+comma` sibling
-   focus, `Super+Ctrl+Return` demote, `Super+o` a sticky `shape-mode` (arrows
-   rotate, `m` mirror, `e` equalise, `space` leaves). Clear of SL-012's
+   focus, `Super+Ctrl+Return` demote, `Super+o` a sticky `shape-mode` (`Right` /
+   `Down` rotate-next, `Left` / `Up` rotate-previous, `m` mirror, `e`
+   equalise, `space` leaves; DEC-166). Clear of SL-012's
    pointer bindings and `Super+Shift+Tab`, and SL-013's `Super+f` / `Super+m`.
 
 ## Non-Goals
@@ -90,6 +93,8 @@ Settled in design (DEC-158..DEC-164); the design run carries the detail.
   (`plan-neighbour`). That is IMP-076's other half.
 - **Moving a container to another context** (IMP-077): context membership is
   per-window, and a container is cell-local structure. Real design.
+- **Resizing the selection.** `move-edge` keeps the focused window: an edge
+  move already climbs to the ancestor whose edge it is.
 - Tab stepping (IMP-032), weight presets (IMP-018), marked/named windows
   (IDE-002, IMP-058), master-stack master position and entry (IMP-080),
   urgent focus (IMP-078, blocked on river), floating (IMP-053), directional
@@ -102,7 +107,8 @@ Settled in design (DEC-158..DEC-164); the design run carries the detail.
 
 - `src/model/tree.lisp` — rotate, mirror, equalise and demote edits; wrapping
   `swap-position`.
-- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164).
+- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164) and
+  root hoist (DEC-167).
 - `src/model/selection.lisp` — `selected-item`, `move-through-selection`, and
   a constructor for a selection naming a window and one of its ancestors
   (DEC-159, DEC-162).
@@ -117,7 +123,7 @@ Settled in design (DEC-158..DEC-164); the design run carries the detail.
 
 ## Risks and open questions
 
-All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-164 and the
+All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-167 and the
 design run's inq-6 / inq-8.
 
 - **Selection after a move** (was "lineage lengthening"). Resolved by
@@ -126,6 +132,14 @@ design run's inq-6 / inq-8.
   test asserts two consecutive moves keep the same container selected, by
   container id, including a move that collapses the old parent and the
   DEC-164 wrap.
+- **Root wrapper left by a wrap and its undo.** Resolved by DEC-167:
+  `tree-move` makes the one container child of a transparent root the root;
+  `normalise` is unchanged, so a root-wide group stays. The design states
+  DEC-164's rows for a `master-stack` and a `tabbed` root. IDE-010 (revisit
+  auto-collapse) remains the place for the wider normalisation question.
+- **Bare keys in a non-eating sticky mode.** `shape-mode` binds `m` and `e`
+  and does not eat unbound keys (DEC-163), so typing with the mode on
+  reshapes the layout. Accepted; `space` leaves.
 - **Pre-existing gap:** `split-mode` and `group-mode` have no perturbation row.
   Filed separately, not fixed here.
 
@@ -137,8 +151,13 @@ design run's inq-6 / inq-8.
   moving a selected container leaves every leaf and every weight intact.
 - No-op paths return the same tree by identity (`eq`), as every tree edit must.
 - The selection survives two consecutive geometry-changing presses (RSK above).
-- Binding tests: each new command is bound and reaches its command
-  (REQ-004); SL-012's bindings are untouched.
+- Each new command is reached through a key the test binds itself
+  (STD-001); the shipped bindings are covered by the perturbation run, not
+  pinned by a test (REQ-004). SL-012's bindings are untouched.
+- A one-child container is an `eq` no-op for the wrapping swap, both
+  rotations, mirror, promote and demote.
+- Sibling focus walks `share-h [a, T[b c], d]` as a → T → d → a, both ways
+  (DEC-165).
 - `just lint` with zero warnings (POL-001), `just test`, `just integration`,
   `just style-independence`, and the default-perturbation run green (POL-002).
 - Root and void cases (inq-6): root outlined or no focus — movement and
