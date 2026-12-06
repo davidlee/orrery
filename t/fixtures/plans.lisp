@@ -76,3 +76,39 @@ gap, which the caller checks with HIT-TILE."
   (let ((rect (placement-rect (plan-placement plan window))))
     (cons (+ (rect-x rect) (rect-width rect))
           (+ (rect-y rect) (floor (rect-height rect) 2)))))
+
+;;; Plans under a zoom (SL-013): marks, requests and the output
+
+(defparameter *output-rect* (rect -20 -10 1280 720)
+  "The whole output of the zoom tests: offset and larger than *WIDE-AREA*, so a
+fullscreen rect cannot be mistaken for a layout area.")
+
+(defun no-requests (window zoom)
+  "A requested-p function: no client requests anything."
+  (declare (ignore window zoom))
+  nil)
+
+(defun requesting (&rest requests)
+  "A requested-p function: true for each (window . zoom) of REQUESTS."
+  (lambda (window zoom)
+    (and (member (cons window zoom) requests :test #'equal) t)))
+
+(defun marked-plan (form marks &key history (area *tile*) (style (make-style)))
+  "The rule plan of the tree literal FORM, stamped, with each window of MARKS,
+\((window . marks) ...), marked as given."
+  (let ((tree (stamped form)))
+    (loop for (window . window-marks) in marks
+          do (setf tree (tree-set-marks tree window (constantly window-marks))))
+    (evaluated-plan tree :history history :area area :style style)))
+
+(defun show-in-output (plan &optional (requested-p #'no-requests))
+  "PLAN with its active window's zoom applied in *OUTPUT-RECT*."
+  (show-zoom plan requested-p *output-rect*))
+
+(defun differing-slots (a b)
+  "The slots, as keywords, whose values are not EQUALP in the structures A and
+B, which are of one type."
+  (loop for slot in (sb-mop:class-slots (class-of a))
+        for name = (sb-mop:slot-definition-name slot)
+        unless (equalp (slot-value a name) (slot-value b name))
+          collect (intern (symbol-name name) :keyword)))

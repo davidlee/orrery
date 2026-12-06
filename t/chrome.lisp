@@ -1519,3 +1519,46 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
     (is-chrome (append (swap-frame :grabbed 0 0 500 600)
                        (swap-frame :target 500 0 500 600))
                items)))
+
+;;; shown plan (SL-013 PHASE-02): chrome under a shown zoom. A tabbed root
+;;; holding a and b, a active and selected, under the chrome test style (a
+;;; reserved ring, tab bars, a selection outline).
+
+(defun zoom-chrome (marks &key shown-p)
+  "The desired chrome of the tabbed root (a b), a active, focused and
+selected, with MARKS (a's) given to a; of the shown plan when SHOWN-P."
+  (let* ((rule (marked-plan '(tabbed () a b) (list (cons 'a marks))
+                            :history '(a) :area *wide-area*
+                            :style (chrome-test-style)))
+         (plan (if shown-p (show-zoom rule #'no-requests *output-rect*) rule)))
+    (desired-chrome plan (reported-sizes plan) #'title-of 'a
+                    (the-container plan))))
+
+(defun ring-edges-of (window items)
+  "The edges of the ring strips of WINDOW among ITEMS."
+  (loop for item in (chrome-of-kind :ring items)
+        for key = (chrome-item-key item)
+        when (eq window (chrome-key-window key))
+          collect (third key)))
+
+(test a-tiled-window-has-bar-outline-and-rings
+  ;; the baseline the zoom tests below take chrome away from
+  (let ((items (zoom-chrome '(:fullscreen :on))))
+    (is (equal '((:bar 1)) (mapcar #'chrome-item-key (chrome-of-kind :bar items))))
+    (is (= 4 (length (chrome-of-kind :selection items))))
+    (is (equal '(:top :bottom :left :right) (ring-edges-of 'a items)))))
+
+(test under-a-shown-fullscreen-zoom-there-is-no-bar-outline-or-ring-for-it
+  (let ((items (zoom-chrome '(:fullscreen :on) :shown-p t)))
+    (is (null (chrome-of-kind :bar items)))
+    (is (null (chrome-of-kind :selection items)))
+    (is (null (ring-edges-of 'a items)))
+    ;; only the fullscreen window: hidden b keeps its rings
+    (is (equal '(:top :bottom :left :right) (ring-edges-of 'b items)))))
+
+(test under-a-shown-maximized-zoom-the-window-keeps-its-rings
+  (let ((items (zoom-chrome '(:maximized :on) :shown-p t)))
+    (is (equal '(:top :bottom :left :right) (ring-edges-of 'a items)))
+    ;; the container is hidden: no bar and no outline
+    (is (null (chrome-of-kind :bar items)))
+    (is (null (chrome-of-kind :selection items)))))

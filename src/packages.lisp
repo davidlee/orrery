@@ -43,7 +43,7 @@ caller-owned memory, and shared memory."))
    #:style-selection-width #:style-selection-colour
    #:colour #:gap-shares #:reserved-width #:style-with
    ;; rule form
-   #:placement #:placement-rect #:placement-visible-p
+   #:placement #:placement-rect #:placement-visible-p #:hidden-placement
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
@@ -79,17 +79,19 @@ caller-owned memory, and shared memory."))
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
    #:entry-predecessor #:tree-move #:plan-neighbour
+   ;; zoom decisions
+   #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
    #:border-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-area #:plan-history #:plan-current-p #:plan-tiles
-   #:same-tiles-p #:hit-tile
+   #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-content
    #:container-entry-visible-p
-   #:container-entry-active
+   #:container-entry-active #:hidden-entry
    ;; the drag
    #:drag #:drag-p #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target

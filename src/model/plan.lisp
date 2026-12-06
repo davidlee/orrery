@@ -3,13 +3,14 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has five parts: its window entries, an alist
+;;;; A plan has six parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order, each placement's rect its tile
 ;;;; rounded to integers, then inset by the gap share and reserved rings; its
 ;;;; container entries, one per container with children, in tree pre-order,
 ;;;; each with the rect its rule laid out and the content left after its
 ;;;; reserve; the style it was evaluated with; the area it was evaluated in;
-;;;; and the focus history that picked each container's active child.
+;;;; the focus history that picked each container's active child; and the zoom
+;;;; it shows, nil in a rule plan.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -27,14 +28,35 @@
 order. CONTAINERS: one container-entry per container with children, in tree
 pre-order. STYLE: the style the plan was evaluated with. AREA: the rect it was
 evaluated in. HISTORY: the focus history that picked each container's active
-child. `(make-plan)` is the empty plan: no entries, no style, no area and no
-history, so it is current for no real layout. Readers return the stored
-values, which are shared with the plan and must not be modified."
+child. ZOOM: (window . zoom), or nil when no zoom is shown; a rule plan from
+EVALUATE always has nil, a shown plan names the window that shows a zoom.
+`(make-plan)` is the empty plan: no entries, no style, no area and no history,
+so it is current for no real layout. Readers return the stored values, which
+are shared with the plan and must not be modified. A slot added here is added
+to PLAN-WITH too, or a shown plan loses it."
   (windows '() :read-only t)
   (containers '() :read-only t)
   (style nil :read-only t)
   (area nil :read-only t)
-  (history nil :read-only t))
+  (history nil :read-only t)
+  (zoom nil :read-only t))
+
+(defun plan-with (plan &rest changes)
+  "A plan like PLAN with the slots named in the keyword plist CHANGES replaced.
+The one place, with PLAN, that names the plan's slots for a copy."
+  (apply #'make-plan
+         (append changes
+                 (list :windows (plan-windows plan)
+                       :containers (plan-containers plan)
+                       :style (plan-style plan)
+                       :area (plan-area plan)
+                       :history (plan-history plan)
+                       :zoom (plan-zoom plan)))))
+
+(defun plan-zoom-of (plan window)
+  "The zoom PLAN shows WINDOW in, or nil."
+  (let ((zoom (plan-zoom plan)))
+    (and zoom (eq window (car zoom)) (cdr zoom))))
 
 (defstruct (container-entry (:copier nil))
   "A container as evaluated: CONTAINER, good for reading this plan's tree and
@@ -49,6 +71,36 @@ the evaluator passed to its rule."
   (content nil :read-only t)
   (visible-p nil :read-only t)
   (active nil :read-only t))
+
+(defun hidden-entry (entry)
+  "ENTRY, a container entry, with its visible-p nil and every other slot kept.
+The one place, with CONTAINER-ENTRY, that names a container entry's slots for a
+copy."
+  (make-container-entry :container (container-entry-container entry)
+                        :rect (container-entry-rect entry)
+                        :reserve (container-entry-reserve entry)
+                        :content (container-entry-content entry)
+                        :visible-p nil
+                        :active (container-entry-active entry)))
+
+;;; Zoom: what an occurrence shows
+
+(defun requested-zoom (fullscreen-p maximize-p)
+  "The zoom two flags ask for: fullscreen over maximised."
+  (cond (fullscreen-p :fullscreen) (maximize-p :maximized)))
+
+(defun marked-p (mark requested-p)
+  "Whether one dimension is on: true for MARK :on, false for :off, else
+REQUESTED-P."
+  (ecase mark ((nil) requested-p) (:on t) (:off nil)))
+
+(defun occurrence-zoom (window marks requested-p)
+  "The zoom WINDOW shows, with an occurrence's MARKS, while it is active: each
+dimension resolved by MARKED-P from its mark and (REQUESTED-P WINDOW zoom),
+then combined by REQUESTED-ZOOM."
+  (flet ((on-p (zoom)
+           (marked-p (getf marks zoom) (funcall requested-p window zoom))))
+    (requested-zoom (on-p :fullscreen) (on-p :maximized))))
 
 ;;; Invalid rule results
 
@@ -114,6 +166,16 @@ CHILDREN is empty."
 (defun active-child (container history)
   "The child of CONTAINER the focus history points at (see RECENT-CHILD)."
   (recent-child (container-children container) history))
+
+(defun active-leaf (container plan)
+  "The child, at any depth, that holds the window reached from CONTAINER by
+following each container's active child through PLAN's container entries; nil
+when CONTAINER has no entry in PLAN."
+  (let ((entry (plan-container-entry plan container)))
+    (when entry
+      (let* ((child (container-entry-active entry))
+             (item (child-item child)))
+        (if (container-p item) (active-leaf item plan) child)))))
 
 ;;; Leaf step
 
@@ -281,6 +343,42 @@ order (EQ), each with a rect that is EQUALP and the same visibility."
                            (equalp rect other-rect)
                            (eq (not visible-p) (not other-visible-p))))))
                 tiles others))))
+
+;;; The shown plan
+
+(defun zoom-placement (zoom root-rect output-rect style)
+  "The placement of a window showing ZOOM: the whole OUTPUT-RECT when
+:fullscreen, else ROOT-RECT, the root container entry's rect, through the leaf
+step with STYLE, so a maximised window covers the root's reserve."
+  (if (eq zoom :fullscreen)
+      (placement output-rect)
+      (leaf-placement root-rect t style)))
+
+(defun show-zoom (plan requested-p output-rect)
+  "PLAN, a rule plan, with the zoom of its active window applied.
+REQUESTED-P answers whether a window's client requests a zoom. OUTPUT-RECT is
+the whole output. PLAN itself when its active window shows no zoom, or it has
+no window."
+  (let* ((root (first (plan-containers plan)))
+         (child (and root (active-leaf (container-entry-container root) plan)))
+         (window (and child (child-item child)))
+         (zoom (and window (occurrence-zoom window (child-marks child)
+                                            requested-p))))
+    (if (null zoom)
+        plan
+        (plan-with plan
+                   :windows (loop for (entry-window . placed)
+                                     in (plan-windows plan)
+                                   collect (cons entry-window
+                                                 (if (eq entry-window window)
+                                                     (zoom-placement
+                                                      zoom
+                                                      (container-entry-rect root)
+                                                      output-rect
+                                                      (plan-style plan))
+                                                     (hidden-placement placed))))
+                   :containers (mapcar #'hidden-entry (plan-containers plan))
+                   :zoom (cons window zoom)))))
 
 ;;; Operations
 

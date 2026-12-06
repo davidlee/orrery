@@ -61,3 +61,8 @@ switch redraws a bar, and a selection outline of its own width and colour. It sh
               :font-size 12
               :selection-width 2
               :selection-colour #xFF00FFFF))
+
+(defun padded-style ()
+  "A style whose padding (one value per side), inner gap and reserved ring are
+all non-zero, so a rect laid out without any one of them differs."
+  (test-style :padding '(3 5 7 9) :inner-gap 10 :rings '((2 #xff0000ff #x00ff00ff))))

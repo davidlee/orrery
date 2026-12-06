@@ -284,15 +284,17 @@ items: per window, in plan order, the :top, :bottom, :left and :right strips.
 SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
 is the focused window or nil; BARS are the placed bars of PLAN. The style is
 the plan's. A window whose border box top lies in the outer band below a tab
-bar of a container holding it gives way."
+bar of a container holding it gives way. The window PLAN-ZOOM-OF calls
+fullscreen has none."
   (let ((style (plan-style plan)))
     (when style
       (loop for (window . placement) in (plan-windows plan)
             for rect = (placement-rect placement)
-            append (window-ring-strips
-                    window rect style (eq window focused) size-of
-                    (giving-way-edge window (rect-y (border-box rect style))
-                                     bars style))))))
+            unless (eq :fullscreen (plan-zoom-of plan window))
+              append (window-ring-strips
+                      window rect style (eq window focused) size-of
+                      (giving-way-edge window (rect-y (border-box rect style))
+                                       bars style))))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
 ;;; left and right, outermost first; it has no bottom edge. Its tabs share the
@@ -492,10 +494,8 @@ outline is absent on a gap, on no window and on the grabbed window itself."
 (defun active-window (container plan)
   "The window reached from CONTAINER by following each container's active
 child through PLAN's container entries; nil when there is none."
-  (let ((entry (plan-container-entry plan container)))
-    (when entry
-      (let ((item (child-item (container-entry-active entry))))
-        (if (container-p item) (active-window item plan) item)))))
+  (let ((child (active-leaf container plan)))
+    (when child (child-item child))))
 
 (defun tab-label (child plan label-of)
   "The label of the tab of CHILD, a child of a container of PLAN: a window's

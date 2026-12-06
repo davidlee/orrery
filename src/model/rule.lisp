@@ -9,6 +9,11 @@ its rect, ready to be shown."
   (rect nil :type rect :read-only t)
   (visible-p t :read-only t))
 
+(defun hidden-placement (placed)
+  "PLACED, a placement, with its visible-p nil and every other slot kept. The
+one place, with PLACEMENT, that names a placement's slots for a copy."
+  (placement (placement-rect placed) nil))
+
 (defstruct rule-traits
   "What a rule symbol declares about itself.
 AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule

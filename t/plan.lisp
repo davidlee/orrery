@@ -554,7 +554,7 @@ for the duration as the rule function of RESULT-FN."
 
 (test plan-slots-have-no-writers
   (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
-                    (setf plan-area) (setf plan-history)
+                    (setf plan-area) (setf plan-history) (setf plan-zoom)
                     (setf container-entry-container) (setf container-entry-rect)
                     (setf container-entry-reserve) (setf container-entry-content)
                     (setf container-entry-visible-p) (setf container-entry-active)))
@@ -572,7 +572,9 @@ for the duration as the rule function of RESULT-FN."
     (is (eq style (plan-style plan)))
     (is (equal literal (plan-literal plan)))
     (is (equal '((a 0 0 50 50))
-               (windows-literal (plan-from-literal '((a 0 0 50 50))))))))
+               (windows-literal (plan-from-literal '((a 0 0 50 50))))))
+    (let ((shown (append literal '(:zoom (a . :fullscreen)))))
+      (is (equal shown (plan-literal (plan-from-literal shown)))))))
 
 ;;; Container entries
 
@@ -1260,3 +1262,308 @@ evaluated from, each a fresh equal-valued copy of what the plan holds."
                 "another window at each position: the order exchanged")
       (is-false (same-tiles-p plan (evaluated-plan '(share-h () a b c)))
                 "another window count"))))
+
+;;; shown plan (SL-013 PHASE-02)
+;;;
+;;; The zoom decisions, then SHOW-ZOOM. Windows are symbols. A test states
+;;; what clients request with REQUESTING and what the user marked with
+;;; MARKED-PLAN (t/fixtures/plans.lisp); the layout area is *WIDE-AREA* and the
+;;; output *OUTPUT-RECT*.
+
+(def-suite* shown-plans :in :unit)
+
+;;; The decisions
+
+(test marked-p-follows-the-request-unless-marked
+  (is-false (marked-p nil nil))
+  (is-true (marked-p nil t))
+  (is-true (marked-p :on nil))
+  (is-true (marked-p :on t))
+  (is-false (marked-p :off nil))
+  (is-false (marked-p :off t)))
+
+(test requested-zoom-prefers-fullscreen-over-maximized
+  (is (eq :fullscreen (requested-zoom t t)))
+  (is (eq :fullscreen (requested-zoom t nil)))
+  (is (eq :maximized (requested-zoom nil t)))
+  (is (null (requested-zoom nil nil))))
+
+(test an-unmarked-occurrence-shows-what-its-client-requests
+  (is (null (occurrence-zoom 'a '() #'no-requests)))
+  (is (eq :maximized
+          (occurrence-zoom 'a '() (requesting '(a . :maximized)))))
+  (is (eq :fullscreen
+          (occurrence-zoom 'a '() (requesting '(a . :fullscreen)))))
+  (is (eq :fullscreen
+          (occurrence-zoom 'a '() (requesting '(a . :fullscreen)
+                                              '(a . :maximized))))))
+
+(test an-occurrence-asks-for-the-requests-of-its-own-window
+  (let ((requests (requesting '(a . :fullscreen))))
+    (is (eq :fullscreen (occurrence-zoom 'a '() requests)))
+    (is (null (occurrence-zoom 'b '() requests)))))
+
+(test fullscreen-off-shows-nothing-over-a-fullscreen-request
+  (is (null (occurrence-zoom 'a '(:fullscreen :off)
+                             (requesting '(a . :fullscreen)))))
+  ;; it refuses one dimension: a maximise still shows
+  (is (eq :maximized
+          (occurrence-zoom 'a '(:fullscreen :off)
+                           (requesting '(a . :fullscreen) '(a . :maximized))))))
+
+(test maximize-on-shows-maximized-with-no-request-and-fullscreen-under-one
+  (is (eq :maximized (occurrence-zoom 'a '(:maximized :on) #'no-requests)))
+  (is (eq :fullscreen
+          (occurrence-zoom 'a '(:maximized :on)
+                           (requesting '(a . :fullscreen))))))
+
+(test the-marks-of-one-dimension-leave-the-others-request-in-force
+  ;; maximise :off does not cancel a fullscreen request
+  (is (eq :fullscreen
+          (occurrence-zoom 'a '(:maximized :off)
+                           (requesting '(a . :fullscreen)))))
+  ;; fullscreen :on does not cancel a maximise mark
+  (is (eq :fullscreen
+          (occurrence-zoom 'a '(:fullscreen :on :maximized :on)
+                           #'no-requests)))
+  ;; maximise :off cancels only a maximise request
+  (is (null (occurrence-zoom 'a '(:maximized :off)
+                             (requesting '(a . :maximized))))))
+
+;;; toggled-marks, read back through occurrence-zoom
+
+(defparameter *toggle-outcomes*
+  '((nil :fullscreen :fullscreen)
+    (:maximized :fullscreen :fullscreen)
+    (:fullscreen :fullscreen nil)
+    (nil :maximized :maximized)
+    (:maximized :maximized nil)
+    (:fullscreen :maximized :maximized))
+  "(SHOWN TOGGLE THEN): the zoom an unmarked occurrence shows because its client
+requests it, the toggle pressed, and the zoom it shows afterwards.")
+
+(test each-toggle-cell-shows-what-the-table-says
+  (loop for (shown toggle then) in *toggle-outcomes*
+        for requested-p = (if shown (requesting (cons 'a shown)) #'no-requests)
+        for marks = (toggled-marks '() shown toggle)
+        do (is (eq shown (occurrence-zoom 'a '() requested-p)))
+           (is (eq then (occurrence-zoom 'a marks requested-p))
+               "~S then toggle ~S: expected ~S, marks ~S" shown toggle then
+               marks)))
+
+(test leaving-fullscreen-returns-to-a-maximise-still-marked
+  (let* ((maximised (toggled-marks '() nil :maximized))
+         (fullscreen (toggled-marks maximised :maximized :fullscreen))
+         (left (toggled-marks fullscreen :fullscreen :fullscreen)))
+    (is (eq :maximized (occurrence-zoom 'a maximised #'no-requests)))
+    (is (eq :fullscreen (occurrence-zoom 'a fullscreen #'no-requests)))
+    (is (eq :maximized (occurrence-zoom 'a left #'no-requests)))))
+
+(test leaving-a-requested-fullscreen-returns-to-a-marked-maximise
+  (let* ((requests (requesting '(a . :fullscreen)))
+         (marks (toggled-marks '() nil :maximized))
+         (left (toggled-marks marks :fullscreen :fullscreen)))
+    (is (eq :fullscreen (occurrence-zoom 'a marks requests)))
+    (is (eq :maximized (occurrence-zoom 'a left requests)))))
+
+;;; The plan's zoom
+
+(test a-rule-plan-shows-no-zoom
+  (let ((plan (marked-plan '(share-h () a b) '((a :maximized :on))
+                           :history '(a))))
+    (is (null (plan-zoom plan)))
+    (is (null (plan-zoom-of plan 'a)))
+    (is (null (plan-zoom (make-plan))))
+    (is (null (plan-zoom-of (make-plan) 'a)))))
+
+;;; Hidden copies
+
+(test hidden-placement-keeps-every-slot-but-visible-p
+  ;; the slot-by-slot equality is the behaviour: it is what guarantees a slot
+  ;; added later reaches the shown plan (EX-7)
+  (let* ((visible (placement (rect 1 2 3 4)))
+         (hidden (hidden-placement visible)))
+    (is-false (placement-visible-p hidden))
+    (is (equal '(:visible-p) (differing-slots visible hidden)))
+    (is (null (differing-slots hidden (hidden-placement hidden))))
+    (is (null (differing-slots (placement (rect 1 2 3 4) nil)
+                               (hidden-placement visible))))))
+
+(test hidden-entry-keeps-every-slot-but-visible-p
+  ;; the slot-by-slot equality is the behaviour: it is what guarantees a slot
+  ;; added later reaches the shown plan (EX-7)
+  (let* ((entry (make-container-entry :container (container 'tabbed :id 1)
+                                      :rect (rect 0 0 100 50)
+                                      :reserve (rect 0 0 100 10)
+                                      :visible-p t
+                                      :active (child 'a)))
+         (hidden (hidden-entry entry)))
+    (is-false (container-entry-visible-p hidden))
+    (is (equal '(:visible-p) (differing-slots entry hidden)))
+    (is (null (differing-slots hidden (hidden-entry hidden))))))
+
+;;; show-zoom: no zoom
+
+(test show-zoom-returns-the-rule-plan-when-the-active-window-shows-no-zoom
+  (let ((plan (marked-plan '(share-h () a b) '((b :maximized :on))
+                           :history '(a) :area *wide-area*)))
+    (is (eq plan (show-in-output plan)))
+    (is (eq plan (show-in-output plan (requesting '(b . :fullscreen)))))))
+
+(test show-zoom-returns-the-rule-plan-when-fullscreen-off-refuses-the-request
+  (let ((plan (marked-plan '(share-h () a b) '((a :fullscreen :off))
+                           :history '(a) :area *wide-area*)))
+    (is (eq plan (show-in-output plan (requesting '(a . :fullscreen)))))))
+
+(test show-zoom-returns-a-plan-with-no-window-itself
+  (let ((empty (make-plan))
+        (bare (evaluated-plan '(share-h ()))))
+    (is (eq empty (show-in-output empty (requesting '(a . :fullscreen)))))
+    (is (eq bare (show-in-output bare (requesting '(a . :fullscreen)))))))
+
+(test a-marked-window-that-is-not-active-gives-the-rule-plan
+  ;; a is marked and first in plan order; b is the active window
+  (let ((plan (marked-plan '(share-h () a b)
+                           '((a :maximized :on) (b))
+                           :history '(b) :area *wide-area*)))
+    (is (eq plan (show-in-output plan)))
+    (is (eq plan (show-in-output plan (requesting '(a . :fullscreen)))))))
+
+(test a-requested-zoom-of-a-window-that-is-not-active-is-not-shown
+  (let ((plan (marked-plan '(share-h () a b) '() :history '(b)
+                           :area *wide-area*)))
+    (is (eq plan (show-in-output plan (requesting '(a . :fullscreen)))))))
+
+;;; show-zoom: maximised
+
+(test a-maximized-window-fills-the-rect-of-a-sole-tiled-window
+  ;; padding, gap and a reserved ring are all non-zero, so a rect from the cell
+  ;; area, or from the root rect without the leaf step, would differ
+  (let* ((style (padded-style))
+         (plan (marked-plan '(share-h () a b) '((a :maximized :on))
+                            :history '(a) :area *wide-area* :style style))
+         (alone (evaluated-plan '(share-h () a) :area *wide-area* :style style))
+         (shown (show-in-output plan)))
+    (is (equal (placement-form (plan-placement alone 'a))
+               (placement-form (plan-placement shown 'a))))
+    (is (placement-visible-p (plan-placement shown 'a)))
+    (is (equal '(a . :maximized) (plan-zoom shown)))
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is (null (plan-zoom-of shown 'b)))))
+
+(test a-maximized-window-covers-a-tabbed-roots-reserve
+  (let* ((style (barred-style :padding '(3 5 7 9)))
+         (plan (marked-plan '(tabbed () a b) '((a :maximized :on))
+                            :history '(a) :area *wide-area* :style style))
+         (root (first (plan-containers plan)))
+         (reserve (container-entry-reserve root))
+         (shown (show-in-output plan))
+         (shown-rect (placement-rect (plan-placement shown 'a)))
+         (tiled-rect (placement-rect (plan-placement plan 'a))))
+    (is-true reserve "the tabbed root has a reserve")
+    (is (equal (placement-form (leaf-placement (container-entry-rect root) t
+                                               style))
+               (placement-form (plan-placement shown 'a))))
+    ;; tiled, a lies below the bar; maximised, it covers it
+    (is (>= (rect-y tiled-rect) (+ (rect-y reserve) (rect-height reserve))))
+    (is (< (rect-y shown-rect) (+ (rect-y reserve) (rect-height reserve))))))
+
+(test a-maximized-window-in-a-tabbed-container-in-a-split-covers-the-root
+  ;; c comes first in plan order and is not active; b is the active child of
+  ;; the tabbed container, itself the active child of the root
+  (let* ((style (padded-style))
+         (plan (marked-plan '(share-h () c (tabbed () a b))
+                            '((b :maximized :on))
+                            :history '(b) :area *wide-area* :style style))
+         (alone (evaluated-plan '(share-h () b) :area *wide-area* :style style))
+         (shown (show-in-output plan)))
+    (is (equal (placement-form (plan-placement alone 'b))
+               (placement-form (plan-placement shown 'b))))
+    (is (eq :maximized (plan-zoom-of shown 'b)))
+    (is (notany #'placement-visible-p
+                (mapcar (lambda (window) (plan-placement shown window))
+                        '(a c))))))
+
+;;; show-zoom: fullscreen
+
+(test a-fullscreen-window-takes-the-output-rect
+  (let* ((plan (marked-plan '(share-h () a b) '((a :fullscreen :on))
+                            :history '(a) :area *wide-area*
+                            :style (padded-style)))
+         (shown (show-in-output plan)))
+    (is (equal (rect-form *output-rect*)
+               (rect-form (placement-rect (plan-placement shown 'a)))))
+    (is (placement-visible-p (plan-placement shown 'a)))
+    (is (equal '(a . :fullscreen) (plan-zoom shown)))
+    (is (eq :fullscreen (plan-zoom-of shown 'a)))
+    (is (null (plan-zoom-of shown 'b)))))
+
+(test a-client-request-shows-a-zoom-with-no-marks
+  (let* ((plan (marked-plan '(share-h () a b) '() :history '(a)
+                            :area *wide-area*))
+         (shown (show-in-output plan (requesting '(a . :fullscreen)))))
+    (is (eq :fullscreen (plan-zoom-of shown 'a)))
+    (is (equal (rect-form *output-rect*)
+               (rect-form (placement-rect (plan-placement shown 'a)))))))
+
+;;; show-zoom: the rest of the plan
+
+(defparameter *shown-form* '(share-h () c (tabbed () a b))
+  "A split whose second child is a tabbed container, b active in it.")
+
+(defun maximized-b-plans ()
+  "(values rule-plan shown-plan): *SHOWN-FORM* with b maximised and active."
+  (let ((plan (marked-plan *shown-form* '((b :maximized :on)) :history '(b)
+                           :area *wide-area* :style (barred-style))))
+    (values plan (show-in-output plan))))
+
+(test every-hidden-entry-and-placement-of-a-shown-plan-is-the-rule-plans-hidden-copy
+  (multiple-value-bind (plan shown) (maximized-b-plans)
+    (is (/= 0 (length (plan-containers plan))))
+    (is (equal (mapcar #'car (plan-windows plan))
+               (mapcar #'car (plan-windows shown))))
+    (loop for (window . placement) in (plan-windows plan)
+          unless (eq window 'b)
+            do (is (null (differing-slots (hidden-placement placement)
+                                          (plan-placement shown window)))
+                   "~S" window))
+    (is (= (length (plan-containers plan)) (length (plan-containers shown))))
+    (loop for entry in (plan-containers plan)
+          for shown-entry in (plan-containers shown)
+          do (is (null (differing-slots (hidden-entry entry) shown-entry))))
+    (is-false (some #'container-entry-visible-p (plan-containers shown)))))
+
+(test show-zoom-never-changes-which-window-is-active
+  (multiple-value-bind (plan shown) (maximized-b-plans)
+    (loop for entry in (plan-containers plan)
+          for shown-entry in (plan-containers shown)
+          do (is (eq (container-entry-active entry)
+                     (container-entry-active shown-entry))))))
+
+(test show-zoom-keeps-every-plan-slot-it-does-not-change
+  ;; whatever slot another slice adds is kept: only these three may differ
+  (multiple-value-bind (plan shown) (maximized-b-plans)
+    (is (null (set-difference (differing-slots plan shown)
+                              '(:windows :containers :zoom))))
+    (is (eq (plan-style plan) (plan-style shown)))))
+
+(test show-zoom-does-not-touch-the-rule-plan
+  (let* ((plan (marked-plan '(share-h () a b) '((a :fullscreen :on))
+                            :history '(a) :area *wide-area*))
+         (before (plan-literal plan)))
+    (show-in-output plan)
+    (is (equal before (plan-literal plan)))
+    (is (null (plan-zoom plan)))))
+
+;;; render-operations on a shown plan
+
+(test render-shows-and-positions-the-zoomed-window-and-hides-the-others
+  (let* ((plan (marked-plan '(share-h () a b c) '((a :fullscreen :on))
+                            :history '(a) :area *wide-area*))
+         (shown (show-in-output plan)))
+    (is-operations (list '(:show a)
+                         (list :position 'a (rect-x *output-rect*)
+                               (rect-y *output-rect*))
+                         '(:hide b) '(:hide c) '(:top a))
+                   (render-operations shown '(a b c) (reported-sizes shown)
+                                      'a))))

@@ -171,10 +171,12 @@ that forgets x or y.")
             (list :reserve (rect-form (container-entry-reserve entry))))))
 
 (defun plan-literal (plan)
-  "PLAN as a full literal: (:windows W :containers C :style S), in plan order."
-  (list :windows (windows-literal plan)
-        :containers (mapcar #'container-entry-form (plan-containers plan))
-        :style (plan-style plan)))
+  "PLAN as a full literal: (:windows W :containers C :style S), in plan order,
+then :zoom (window . zoom) when PLAN shows one."
+  (list* :windows (windows-literal plan)
+         :containers (mapcar #'container-entry-form (plan-containers plan))
+         :style (plan-style plan)
+         (when (plan-zoom plan) (list :zoom (plan-zoom plan)))))
 
 (defun container-entry-from-form (form id)
   "The container entry of the container form FORM, over a fresh empty container
@@ -194,7 +196,7 @@ of its rule with ID; the active child is a child of weight 1."
 PLAN-LITERAL, so operations tests need no evaluation. A part the literal leaves
 out is empty (the style nil). The container of the n-th container entry has the
 id n, from 1."
-  (destructuring-bind (&key windows containers style)
+  (destructuring-bind (&key windows containers style zoom)
       (if (full-literal-p form) form (list :windows form))
     (make-plan
      :windows (loop for (window x y width height hidden) in windows
@@ -202,7 +204,8 @@ id n, from 1."
      :containers (loop for container-form in containers
                        for id from 1
                        collect (container-entry-from-form container-form id))
-     :style style)))
+     :style style
+     :zoom zoom)))
 
 (defun plan-difference (expected-form actual-form)
   "NIL when the two lists of entries are equal, else (INDEX KEY EXPECTED-ENTRY
