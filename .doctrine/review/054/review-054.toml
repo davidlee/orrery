@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Three passes over the SL-013 design: the responder's own check of the draft against src/ (F-1, F-2); two pi adversarial threads, one on state and event sequences, one on fit with the code (F-3 to F-14); the same threads re-reading the revised design (F-15 to F-17) and the state thread re-walking the reworked output-removal rule. All 17 findings disposed and verified."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-013"
@@ -352,7 +358,7 @@ note = "Closed per the raising pi thread's second-round check of the revised des
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The queued inform_not_fullscreen can reach a closed window, and gives informed-zoom a second sender"
 detail = "Both pi threads, second round, on the F-4 fix. manage runs the mailbox before reap-closed-windows (src/wm/wm.lisp), so a window that closes between the output removal and the next manage_start is sent the request. The fix also makes the event handler a second place that sends client state, against sec-02's one owner."
@@ -368,6 +374,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "The mailbox thunk is gone. The handler now only records a fourth informed value, :fullscreen-lost (client told fullscreen, river no longer fullscreen), and sends nothing. zoom-operations ends it with inform_not_fullscreen alone, for windows of a plan only, so a closed window is never sent anything and there is one sender. sec-02 table, sec-04 table and Boundaries, sec-08 and sec-09 updated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The state thread walked eight sequences against the reworked rule and reported that it holds; its three wording and coverage residues are applied in sec-04 and sec-08, and the fourth (a hidden window stays told fullscreen until next shown) is stated as a boundary."
 
 [[finding]]
 id = "F-16"

@@ -278,15 +278,16 @@ the desired one (DEC-151):
 | start `:maximized` | `(:inform-maximized window)` |
 | start `:fullscreen` | `(:inform-fullscreen window)` `(:fullscreen window)` |
 
-Four cases cover every pair of states; maximised to fullscreen is "end
+Each state has one way to end and each zoom one way to start, and every
+transition is an end followed by a start; maximised to fullscreen is "end
 maximised, start fullscreen". A client is never told it is in two zooms.
 
 `zoom-operations` walks the windows **of the plan** only. A live window in no
 shown plan (all its contexts are hidden) gets no operation and keeps its
 informed zoom (DEC-152). Two reasons:
 
-- Ending fullscreen needs a size and position in the same sequence, and a
-  window outside the plan has no rect to take them from.
+- Ending fullscreen with `exit_fullscreen` needs a size and position in the
+  same sequence, and a window outside the plan has no rect to take them from.
 - Switching away from a context and back would otherwise reconfigure the
   client twice.
 
@@ -374,7 +375,9 @@ variable affects windows adopted afterwards.
   plan that holds the window ends `:fullscreen-lost` with
   `inform_not_fullscreen` alone, and then starts whatever the plan shows, a
   fresh `fullscreen` included. A window that closes meanwhile is never in a
-  plan, so nothing is sent for it.
+  plan, so nothing is sent for it. A window in a hidden context stays
+  `:fullscreen-lost`, and so told fullscreen, until a plan next holds it; it
+  is not on screen in that time.
 - `informed-zoom` records no output. With one laid-out output every
   fullscreen window is on it. A second output (IMP-004) must make the output
   part of what was informed.
@@ -543,7 +546,7 @@ nothing else can (the requests river receives).
 | `show-zoom`: nested | the active window inside a tabbed container inside a split is found and covers the root |
 | marks survive edits | for each tree edit in a table (resize, directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse, rule change), every surviving window's mark is unchanged |
 | `tree-set-mark` | sets, clears, and returns the tree itself when nothing changes |
-| `zoom-operations` | each of the six transitions between nil, maximised and fullscreen; `:fullscreen-lost` to nil and to fullscreen; no operation when informed equals desired; a window not in the plan gets none |
+| `zoom-operations` | each of the six transitions between nil, maximised and fullscreen; `:fullscreen-lost` to nil, to maximised and to fullscreen; no operation when informed equals desired; a window not in the plan gets none |
 | chrome | no tab bar, no outline and no rings for the fullscreen window; a maximised window keeps its rings |
 | directional focus | from a window showing a zoom, the neighbour is its rule-plan neighbour |
 
