@@ -8,8 +8,8 @@ kind = "improvement"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-05"
-updated = "2026-12-05"
-tags = []
+updated = "2026-12-06"
+tags = ["area:control", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
@@ -18,13 +18,18 @@ tags = []
 # them. The dep/seq axes below stay typed (they carry per-edge payloads).
 [relationships]
 needs    = []                   # item→item hard prerequisite
-after    = []                   # item→item soft sequence: { to, rank? }
+after    = [{ to = "IMP-059", rank = 0 }]                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
 
 [[relation]]
 label = "references"
 role = "originates_from"
 target = "SL-009"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-020"
 
 [[relation]]
 label = "related"

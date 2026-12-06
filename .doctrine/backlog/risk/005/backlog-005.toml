@@ -8,8 +8,8 @@ kind = "risk"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-04"
-updated = "2026-12-04"
-tags = []
+updated = "2026-12-06"
+tags = ["area:keys", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
 likelihood = ""                 # low | medium | high | critical
@@ -26,3 +26,8 @@ controls   = []
 needs    = []                   # item→item hard prerequisite
 after    = []                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-004"
