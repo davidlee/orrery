@@ -72,6 +72,7 @@
         wtype # types keys into headless river in the integration tests
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
+        shellcheck # just lint: checks bin/orrery (CHR-021)
       ]);
 
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.

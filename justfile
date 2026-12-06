@@ -35,10 +35,11 @@ perturb name="":
 # grepping covers those (DEC-048).
 style-independence: (perturb "style")
 
-# Compile from scratch; any warning, style warning included, fails. Build the
-# packaged client too: its build runs shellcheck over bin/orrery.
+# Compile from scratch; any warning, style warning included, fails. Shellcheck
+# bin/orrery directly, not via the package's build: the gate runs in jails with
+# no nix daemon (CHR-021).
 lint:
-    nix build .#orrery-cli --no-link
+    shellcheck bin/orrery
     {{sbcl}} --load scripts/lint.lisp
 
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests and a
