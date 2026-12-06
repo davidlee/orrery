@@ -1,6 +1,7 @@
 schema = "commitment-ledger/1"
 
-# Extracted from design.md (locked); satisfaction sites, proofs and verdicts filled against plan.toml.
+# Extracted from design.md (locked, relocked at design revision 51); sec-server re-extracted.
+# Satisfaction sites, proofs and verdicts filled against plan.toml.
 
 [[extracted]]
 section = "sec-overview"
@@ -32,7 +33,7 @@ fingerprint = "42c0f18f236e"
 
 [[extracted]]
 section = "sec-server"
-fingerprint = "0aef21ed522c"
+fingerprint = "323e48fa135f"
 
 [[extracted]]
 section = "sec-cli"
@@ -110,7 +111,7 @@ kind = "explicit"
 source = { section = "sec-overview", heading = "Overview" }
 quote = '''
 Anything that fails before `call-in-wm` never reaches the WM thread (DEC-013).'''
-satisfied_by = ["PHASE-01/EX-4", "PHASE-06/EX-9", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-01/EX-4", "PHASE-09/EX-1", "PHASE-09/EX-3"]
 how = "validate-request returns request-error before any call; malformed line replies without WM involvement"
 verdict = "proportionate"
 
@@ -125,7 +126,7 @@ function that reads WM state and returns items; the **command table** holds
 every command and query the socket can reach; a **designator** is the text
 that names a context or a window in an argument.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: glossary terms are added at reconcile (design § Governance)"
 
@@ -150,7 +151,7 @@ Out, with their homes: the state feed and its events (IMP-008); `focus-window`
 by id (IMP-065); key targets with arguments (IMP-019, which can read the same
 table); relative values (IMP-056); lock handling (RSK-007); `orrery.el`.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "boundary, no exit: checked at audit"
 
@@ -173,7 +174,7 @@ source = { section = "sec-boundaries", heading = "Sequencing" }
 quote = '''
 Each step ends green and is useful to the next. The plan owns the phases; this
 is the dependency order.'''
-satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-3", "PHASE-03/EX-7", "PHASE-04/EX-6", "PHASE-05/EX-3", "PHASE-06/EX-10", "PHASE-07/EX-4"]
+satisfied_by = ["PHASE-01/EX-9", "PHASE-02/EX-3", "PHASE-03/EX-7", "PHASE-04/EX-6", "PHASE-05/EX-3", "PHASE-09/EX-4", "PHASE-06/EX-10", "PHASE-07/EX-4"]
 how = "each phase ends on just test and just lint"
 verdict = "proportionate"
 
@@ -190,7 +191,7 @@ quote = '''
 5 client     bin/orrery, flake, headless round trip, perturbation row
 6 live       README, river init, the REQ-020 pipeline by hand (VH)'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "boundary, realised sequence is plan.toml; checked at audit (lookups moved to PHASE-04, see variance)"
 
@@ -241,7 +242,7 @@ kind = "explicit"
 source = { section = "sec-wire", heading = "Request" }
 quote = '''
 | `lines` | boolean | no (default `false`) | for a query: reply with picker lines |'''
-satisfied_by = ["PHASE-01/EX-4"]
+satisfied_by = ["PHASE-01/EX-4", "PHASE-09/EX-1"]
 how = "lines boolean default false"
 verdict = "proportionate"
 
@@ -304,7 +305,7 @@ kind = "explicit"
 source = { section = "sec-wire", heading = "Error names" }
 quote = '''
 `err` is one of these; `message` is for a person and promises nothing.'''
-satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-09/EX-1", "PHASE-06/EX-4"]
 how = "bad-arguments, unknown-command, malformed, too-long, internal, failed mapped"
 verdict = "proportionate"
 
@@ -364,7 +365,7 @@ kind = "explicit"
 source = { section = "sec-wire", heading = "Error names" }
 quote = '''
 | `failed` | WM thread | the command signalled an error, or left by a non-local exit |'''
-satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-8", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-3", "PHASE-06/EX-8"]
 how = "call-unwound maps to failed; skip-event replies failed"
 verdict = "proportionate"
 
@@ -374,7 +375,7 @@ kind = "explicit"
 source = { section = "sec-wire", heading = "Error names" }
 quote = '''
 | `no-answer` | socket thread | the WM thread did not start the call within 5 s |'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-3"]
 how = "no-answer mapped"
 verdict = "proportionate"
 
@@ -384,7 +385,7 @@ kind = "explicit"
 source = { section = "sec-wire", heading = "Error names" }
 quote = '''
 | `not-running` | socket thread | no WM is running |'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "not-running mapped"
 verdict = "proportionate"
 
@@ -503,7 +504,7 @@ A user's
   command that breaks it is that command's bug; the wire makes no rollback
   promise.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "negative promise (wire gives no rollback); no exit asserts it, checked at audit"
 
@@ -586,6 +587,8 @@ Types are defined once each:
   :resolve (lambda (designator) …))            ; WM thread; may refuse'''
 satisfied_by = ["PHASE-03/EX-4"]
 how = "define-parameter-type with :parse and :resolve"
+needs = ["C-42", "C-79"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -633,6 +636,8 @@ session is the only place one is stored, and the three defining macros are its
 only writers.'''
 satisfied_by = ["PHASE-03/EX-2"]
 how = "single writer, single store"
+needs = ["C-47"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -677,7 +682,7 @@ quote = '''
 - **A request reads the table once.** The server is given a function that
   returns the current table (by default, one that reads `*command-table*`; a
   test passes one that returns its fixture).'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
 how = "provider function; table read once per request"
 verdict = "proportionate"
 
@@ -688,7 +693,7 @@ source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
 quote = '''
 `answer` calls it once, and that
   value serves lookup, validation and the call.'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
 how = "answer reads the table once and it serves lookup, validation, call"
 verdict = "proportionate"
 
@@ -736,7 +741,7 @@ source = { section = "sec-table", heading = "Generations (RV-047 F-4)" }
 quote = '''
 Readers take
 no lock: a request reads the global once.'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "readers take no lock; one read per request"
 verdict = "proportionate"
 
@@ -876,6 +881,8 @@ Everything else in `commands.lisp` that a key can bind converts, including the
 24 commands `define-side-commands` generates (the macro changes once).'''
 satisfied_by = ["PHASE-04/EX-1"]
 how = "everything else converts incl. 24 side commands"
+needs = ["C-62"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -889,6 +896,8 @@ context commands gain typed parameters: `switch-context`, `rename-context
 `attach-window`, `detach-window`, `move-window`.'''
 satisfied_by = ["PHASE-04/EX-2"]
 how = "typed parameters on the six context commands"
+needs = ["C-40", "C-46"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1104,7 +1113,7 @@ quote = '''
 Known limits, accepted in DEC-112: a context whose name is all digits or
 starts with `@` is reachable only by id or position.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "accepted limit (DEC-112), no exit: checked at audit"
 
@@ -1293,7 +1302,7 @@ source = { section = "sec-outcomes", heading = "Target behaviour" }
 quote = '''
 An error is not caught here: `call-in-wm` already carries it to the socket
 thread, where it becomes `failed`.'''
-satisfied_by = ["PHASE-01/EX-5", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-01/EX-5", "PHASE-09/EX-1"]
 how = "errors not caught in perform-call; carried by call-in-wm"
 verdict = "proportionate"
 
@@ -1315,7 +1324,7 @@ source = { section = "sec-outcomes", heading = "Target behaviour" }
 quote = '''
 `no-answer` and `not-running` are mapped
 there too.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "no-answer, not-running mapped"
 verdict = "proportionate"
 
@@ -1349,10 +1358,10 @@ kind = "explicit"
 source = { section = "sec-outcomes", heading = "A call that leaves without returning (RV-047 F-2)" }
 quote = '''
 The socket maps it to `failed`.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "call-unwound maps to failed"
 needs = ["C-114"]
-gated_by = ["PHASE-06/EN-1"]
+gated_by = ["PHASE-09/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1501,6 +1510,8 @@ quote = '''
 | `contexts`, in sequence order | `id`, `position`, `name`, `current`, `windows` (ids) | `@id`, position, name |'''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "contexts query"
+needs = ["C-94"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1511,6 +1522,8 @@ quote = '''
 | `windows`, adopted and open | `id`, `app_id`, `title`, `focused`, `contexts` (ids; empty for an orphan) | `@id`, app id, title |'''
 satisfied_by = ["PHASE-05/EX-1"]
 how = "windows query"
+needs = ["C-93"]
+gated_by = ["PHASE-05/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1521,6 +1534,7 @@ quote = '''
 | `commands`, the table by name | `name`, `kind`, `parameters` (objects: `name`, `type`, `optional`), `doc` | name, kind, first line of doc |'''
 satisfied_by = ["PHASE-03/EX-4"]
 how = "commands query"
+needs = ["C-56"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1574,7 +1588,7 @@ source = { section = "sec-queries", heading = "The three queries" }
 quote = '''
 Queries run through the same path as commands, on the WM thread (ADR-002: no
 direct reads), and take parameters the same way; none of the three has any.'''
-satisfied_by = ["PHASE-05/EX-2", "PHASE-06/EX-9"]
+satisfied_by = ["PHASE-05/EX-2", "PHASE-06/EX-9", "PHASE-09/EX-1"]
 how = "queries go through perform-call on the WM thread"
 verdict = "proportionate"
 
@@ -1586,7 +1600,7 @@ quote = '''
 (start-control-socket &key path (table #'current-command-table)) → server, or NIL after a report
 ;; TABLE is a function of no arguments that returns the table for one request
 (stop-control-socket server)'''
-satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-06/EX-5"]
 how = "provider-function table; start/stop exported"
 verdict = "proportionate"
 
@@ -1767,7 +1781,7 @@ The launcher
 `scripts/session` does not remove it either: run a second time in a live
 session, it would delete the running orrery's socket.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "negative (scripts/session unchanged); no exit, checked at audit"
 
@@ -1840,9 +1854,10 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Lifecycle" }
 quote = '''
 2 wake the accept thread'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "wake accept thread"
-verdict = "proportionate"
+satisfied_by = []
+how = ""
+verdict = ""
+note = "retired by intent variance; see successor"
 
 [[commitment]]
 id = "C-162"
@@ -1850,9 +1865,10 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Lifecycle" }
 quote = '''
 3 join it, at most 2 s'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "join at most 2 s"
-verdict = "proportionate"
+satisfied_by = []
+how = ""
+verdict = ""
+note = "retired by intent variance; see successor"
 
 [[commitment]]
 id = "C-163"
@@ -1860,9 +1876,10 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Lifecycle" }
 quote = '''
 4 not settled:  close the connection being served'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "close served connection if unsettled"
-verdict = "proportionate"
+satisfied_by = []
+how = ""
+verdict = ""
+note = "retired by intent variance; see successor"
 
 [[commitment]]
 id = "C-164"
@@ -1870,9 +1887,10 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Lifecycle" }
 quote = '''
 5 unlink PATH if it is still ours'''
-satisfied_by = ["PHASE-06/EX-3"]
-how = "unlink if still ours"
-verdict = "proportionate"
+satisfied_by = []
+how = ""
+verdict = ""
+note = "retired by intent variance; see successor"
 
 [[commitment]]
 id = "C-165"
@@ -1929,7 +1947,7 @@ the path between them would lose its file. That is the one accepted residual:
 never unlinking at stop would leave a file after every clean exit, and the
 other party has to remove a live endpoint first.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "accepted residual; EX-6 excludes it explicitly, checked at audit"
 
@@ -1998,7 +2016,7 @@ source = { section = "sec-server", heading = "Lifecycle" }
 quote = '''
 The endpoint is gone at once,
 so no client can connect to a server that is stopping.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-7"]
 how = "path gone when stop returns; connect during join reset on close (variance)"
 verdict = "proportionate"
 
@@ -2022,6 +2040,8 @@ quote = '''
 One thread; one connection at a time:'''
 satisfied_by = ["PHASE-06/EX-4"]
 how = "one thread, one connection at a time"
+needs = ["C-180"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2050,8 +2070,10 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Serving" }
 quote = '''
 answer                     parse, validate (L1) → call-in-wm → outcome → reply'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "answer parse validate call"
+needs = ["C-114", "C-71"]
+gated_by = ["PHASE-09/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2080,7 +2102,7 @@ kind = "explicit"
 source = { section = "sec-server", heading = "Serving" }
 quote = '''
 `answer` is the one place conditions become error names.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "answer maps conditions to names"
 verdict = "proportionate"
 
@@ -2114,7 +2136,7 @@ source = { section = "sec-server", heading = "Serving" }
 quote = '''
 Three bounds, named separately: `*read-deadline*` (1 s), `*write-deadline*`
 (1 s), and `call-in-wm`'s timeout (5 s for the WM thread to *start* the call).'''
-satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-10"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-06/EX-4", "PHASE-06/EX-10"]
 how = "read and write deadlines"
 verdict = "proportionate"
 
@@ -2125,7 +2147,7 @@ source = { section = "sec-server", heading = "Serving" }
 quote = '''
 A call that has started is waited for without limit, as `call-in-wm` does for
 every caller; a command that hangs the WM thread has hung the session already.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "-"
 verdict = "proportionate"
 
@@ -2161,7 +2183,7 @@ quote = '''
 RSK-007: a request that arrives while the session is locked runs. No code
 here; the risk records it.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "no code here; RSK-007 records it, checked at audit"
 
@@ -2195,6 +2217,8 @@ quote = '''
 orrery NAME [ARG…]         query: one line per item      command: prints nothing'''
 satisfied_by = ["PHASE-07/EX-1"]
 how = "NAME ARG prints lines; command prints nothing"
+needs = ["C-254"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2413,7 +2437,7 @@ source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
 quote = '''
 `writeShellApplication` also runs `shellcheck` at build, so the script is
 linted where it is packaged; `just lint` builds it.'''
-satisfied_by = ["PHASE-07/EX-4"]
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
 how = "just lint builds orrery-cli (shellcheck)"
 verdict = "proportionate"
 
@@ -2440,7 +2464,9 @@ REQ-020's acceptance, as shipped:
 orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -'''
 satisfied_by = ["PHASE-08/EX-2"]
+gated_by = ["PHASE-08/EN-1"]
 how = "contexts pipeline in the live session"
+needs = ["C-212"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2449,7 +2475,7 @@ kind = "explicit"
 source = { section = "sec-cli", heading = "Installed form (RV-047 F-6)" }
 quote = '''
 `socat` and `jq` also join the flake's dev shell, for the tests.'''
-satisfied_by = ["PHASE-07/EX-3"]
+satisfied_by = ["PHASE-01/EX-7"]
 how = "socat and jq in dev shell"
 verdict = "proportionate"
 
@@ -2641,7 +2667,7 @@ kind = "explicit"
 source = { section = "sec-code-impact", heading = "Code impact" }
 quote = '''
 | `t/layers.lisp` | the facade's export list |'''
-satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-5"]
+satisfied_by = ["PHASE-01/EX-9", "PHASE-03/EX-5", "PHASE-06/EX-5"]
 how = "t/layers.lisp"
 verdict = "proportionate"
 
@@ -2687,7 +2713,7 @@ callable from any thread) could wrap `defcommand`'s function in `call-in-wm`
 in one place now that there is one place; that changes what a command is for
 REPL callers and is out of scope.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "boundary (IMP-017 out of scope), no exit: checked at audit"
 
@@ -2768,7 +2794,7 @@ quote = '''
 - Generations (F-4): with a fixture table, `commands` lists exactly the names
   dispatch accepts; after a live redefinition the next request lists, checks
   and calls the new definition.'''
-satisfied_by = ["PHASE-03/EX-3"]
+satisfied_by = ["PHASE-09/EX-2", "PHASE-03/EX-3"]
 how = "generation tests"
 verdict = "proportionate"
 
@@ -3123,7 +3149,7 @@ source = { section = "sec-verification", heading = "Gates" }
 quote = '''
 `just test`, `just lint` (zero warnings, POL-001; builds `orrery-cli`), `just
 integration`, the perturbation run (POL-002) with its new rows.'''
-satisfied_by = ["PHASE-06/EX-10", "PHASE-07/EX-4"]
+satisfied_by = ["PHASE-06/EX-10", "PHASE-07/EX-4", "PHASE-09/EX-4"]
 how = "just test, lint, integration, perturbation"
 verdict = "proportionate"
 
@@ -3136,7 +3162,9 @@ In the live session: `orrery contexts | noctalia dmenu | orrery
 switch-context -`, a cancelled picker, and the time of one `orrery contexts`
 call (DEC-119's latency figures are unmeasured for `socat`).'''
 satisfied_by = ["PHASE-08/EX-2"]
+gated_by = ["PHASE-08/EN-1"]
 how = "live pipeline, cancelled picker, latency"
+needs = ["C-212"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -3146,7 +3174,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 Named here, written at reconcile through revisions:'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: governance changes written through revisions"
 
@@ -3157,7 +3185,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | REQ-020 | acceptance criteria name the queries and the pipeline with `-`; status off `pending` |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: REQ-020 revision"
 
@@ -3168,7 +3196,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | REQ-027 AC3 | "mailbox and gate are the only shared state": the socket thread also reads the command table. Each table value is immutable, the global is replaced by one `setf`, and a request reads it once; state the exception or the wording |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: REQ-027 AC3 revision"
 
@@ -3179,7 +3207,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | REQ-028, SPEC-001 | `call-in-wm` gains a fourth outcome, `call-unwound`; SPEC-001's note on the gap closes |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: REQ-028 and SPEC-001 revision"
 
@@ -3190,7 +3218,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | PRD-002 | add request, reply, query, command table, designator, refusal; note that `cmd` is the wire key for both kinds |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: PRD-002 revision"
 
@@ -3201,7 +3229,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | PRD-001 | OQ-6 closes; § External control names the mechanism |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: PRD-001 revision"
 
@@ -3212,7 +3240,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | SPEC-001 | a control-interface section |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: SPEC-001 control-interface section"
 
@@ -3223,7 +3251,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | DEC-090 | the id format is now an external promise |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: DEC-090 note"
 
@@ -3234,7 +3262,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | DEC-103 | the pull form of attach exists; refusals are typed |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: DEC-103 note"
 
@@ -3245,7 +3273,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | IMP-056 | body still says opt-in and 0700; relative values remain |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: IMP-056 body"
 
@@ -3256,7 +3284,7 @@ source = { section = "sec-governance", heading = "Governance changes for reconci
 quote = '''
 | IMP-060 | done by this slice |'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: IMP-060 closed"
 
@@ -3267,7 +3295,7 @@ source = { section = "sec-governance", heading = "Decisions and open questions" 
 quote = '''
 `inq-lock`: record on RSK-007 only.'''
 satisfied_by = []
-how = ""
+how = "-"
 verdict = "deferred"
 note = "deferred to /reconcile: record on RSK-007"
 
@@ -3320,7 +3348,7 @@ kind = "explicit"
 source = { review = "RV-047", finding = "F-4" }
 quote = '''
 Route control. Disposition and design unchanged (section The command table, Generations). Incorrect candidates the check must reject: a server given a captured table value, so a command defined later from the REPL is listed by the commands query from the new global table while dispatch answers unknown-command; and definitions that check, define and publish without the session definition lock, so one of two overlapping definitions is lost. Criterion must assert: after a redefinition the commands query lists exactly what dispatch accepts; an injected table exposes exactly what dispatch accepts; two overlapping definitions both land; of two clashing definitions one lands and the loser's symbol is unchanged; a rejected definition leaves the previous callable and registration intact. Separable second arm, which the raiser may raise as a sibling (route demonstrate): a cold compile of a file that defines a command and calls it directly gives zero warnings (POL-001); the design already lists it as a gate. Host phase needs: the phase that introduces defcommand and the table provider, before the server reads the table.'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-6", "PHASE-09/EX-2"]
 how = "F-4 control criteria cite RV-047 F-4"
 verdict = "proportionate"
 
@@ -3342,6 +3370,58 @@ quote = '''
 Route control. Disposition and design unchanged (section The client, Installed form; DEC-119). Incorrect candidate the check must reject: the bare bin/orrery script put on PATH with no wrapper, which fails before making a request when the incoming PATH has neither jq nor socat. Criterion must assert: the packaged orrery-cli program, run with a PATH that has neither jq nor socat, completes a request against a real socket; the package build runs shellcheck. Host phase needs: the phase that adds the orrery-cli flake package, after bin/orrery exists.'''
 satisfied_by = ["PHASE-07/EX-3"]
 how = "F-6 control criterion cites RV-047 F-6"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+2 unlink PATH if it is still ours  the listener is still open'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stop step 2 unlinks if still ours, listener open"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+3 wake the accept thread'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stop step 3 wakes the accept thread"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+4 join it, at most 2 s'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stop step 4 joins at most 2 s"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+5 not settled:  close the connection being served'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stop step 5 closes the served connection if unsettled"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-server", heading = "Lifecycle" }
+quote = '''
+The unlink comes
+straight after admission ends, so no new client finds the path during the
+join (RV-048 F-1).'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-7"]
+how = "path gone as soon as admission ends"
 verdict = "proportionate"
 
 [[proof]]
@@ -3393,12 +3473,12 @@ criterion = "PHASE-03/VT-3"
 proves = ["PHASE-03/EX-6"]
 
 [[proof]]
-criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-3"]
-
-[[proof]]
 criterion = "PHASE-03/VT-4"
 proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-3"]
 
 [[proof]]
 criterion = "PHASE-03/VA-2"
@@ -3441,12 +3521,24 @@ criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-3"]
 
 [[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-2", "PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-4"]
+
+[[proof]]
 criterion = "PHASE-06/VT-1"
 proves = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
 
 [[proof]]
 criterion = "PHASE-06/VT-2"
-proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-6", "PHASE-06/EX-7", "PHASE-06/EX-8", "PHASE-06/EX-9"]
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-6", "PHASE-06/EX-7", "PHASE-06/EX-8", "PHASE-06/EX-9"]
 
 [[proof]]
 criterion = "PHASE-06/VT-3"
@@ -3465,6 +3557,10 @@ criterion = "PHASE-06/VA-3"
 proves = ["PHASE-06/EX-10"]
 
 [[proof]]
+criterion = "PHASE-06/VA-4"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
 criterion = "PHASE-07/VT-1"
 proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
 
@@ -3474,7 +3570,7 @@ proves = ["PHASE-07/EX-3"]
 
 [[proof]]
 criterion = "PHASE-07/VT-3"
-proves = ["PHASE-07/EX-2", "PHASE-07/EX-3"]
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
 
 [[proof]]
 criterion = "PHASE-07/VA-1"
@@ -3506,7 +3602,7 @@ commitment = "C-130"
 class = "realisation"
 change = "the windows example calls attachable-windows, which does not exist; PHASE-05 filters wm-windows by attachable-p or adds the helper"
 basis = "plan.md § Notes, premise check 2026-12-06"
-phase = "PHASE-05"
+phase = "plan"
 retires = false
 successor = ""
 
@@ -3524,7 +3620,7 @@ commitment = "C-175"
 class = "realisation"
 change = "\"the endpoint is gone at once\": the path is gone when stop returns (after at most the 2 s join); a client connecting during the join is never accepted and is reset when the listener closes"
 basis = "planner adjudication of extraction flag 1; PHASE-06/EX-3"
-phase = "PHASE-06"
+phase = "plan"
 retires = false
 successor = ""
 
@@ -3533,7 +3629,7 @@ commitment = "C-15"
 class = "realisation"
 change = "lines on a command is ignored: the reply is ok null, as without it"
 basis = "planner adjudication of extraction flag 2; PHASE-06/EX-4"
-phase = "PHASE-06"
+phase = "plan"
 retires = false
 successor = ""
 
@@ -3542,7 +3638,7 @@ commitment = "C-93"
 class = "realisation"
 change = "window-by-id lands in PHASE-04, not the design's step 3, because the PHASE-04 types use it"
 basis = "plan.md § Sequencing"
-phase = "PHASE-04"
+phase = "plan"
 retires = false
 successor = ""
 
@@ -3551,6 +3647,69 @@ commitment = "C-94"
 class = "realisation"
 change = "context-by-id lands in PHASE-04, not the design's step 3, because the PHASE-04 types use it"
 basis = "plan.md § Sequencing"
-phase = "PHASE-04"
+phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-175"
+class = "realisation"
+change = "note: the earlier realisation variance on this row is superseded. Design revision 51 now has stop unlink at step 2, straight after admission ends, so the design itself says the endpoint is gone at once and no variance is needed"
+basis = "design revision 51, user's choice resolving RV-048 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-247"
+class = "realisation"
+change = "the call-in-wm unwind test is an integration test (it needs a running WM), not the design's pure test; PHASE-02/EX-2"
+basis = "RV-049 F-2"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-15"
+class = "realisation"
+change = "note: lines on a command is now met by PHASE-09/EX-1 (answer), moved there from PHASE-06/EX-4"
+basis = "RV-049 F-8"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-161"
+class = "intent"
+change = "retired: the stop order changed; this step is restated as C-300"
+basis = "design revision 51, user's choice resolving RV-048 F-1"
+phase = "plan"
+retires = true
+successor = "C-300"
+
+[[variance]]
+commitment = "C-162"
+class = "intent"
+change = "retired: the stop order changed; this step is restated as C-301"
+basis = "design revision 51, user's choice resolving RV-048 F-1"
+phase = "plan"
+retires = true
+successor = "C-301"
+
+[[variance]]
+commitment = "C-163"
+class = "intent"
+change = "retired: the stop order changed; this step is restated as C-302"
+basis = "design revision 51, user's choice resolving RV-048 F-1"
+phase = "plan"
+retires = true
+successor = "C-302"
+
+[[variance]]
+commitment = "C-164"
+class = "intent"
+change = "retired: the stop order changed; this step is restated as C-299"
+basis = "design revision 51, user's choice resolving RV-048 F-1"
+phase = "plan"
+retires = true
+successor = "C-299"

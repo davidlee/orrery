@@ -1,0 +1,262 @@
+id    = 48
+slug  = "sl-011-plan-review-commitments"
+title = "SL-011 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-011"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = 'Variance on C-175 ("gone at once") changes intent; C-266 also affected and carries no variance'
+detail = '''
+Expected: a `realisation` variance leaves the design's intent unchanged; where two binding design statements conflict, the user chooses (boot Authority: "Two binding sources that contradict each other is drift: surface it").
+Observed: design § The socket server says "The endpoint is gone at once, so no client can connect to a server that is stopping." and § Verification says "Stop during a call the WM thread has started: the file is gone at once, stop reports the thread unsettled, and the thread ends when the call does." The same section's stop order puts the unlink at step 5, after "3 join it, at most 2 s". The plan resolves the conflict against the stated purpose: PHASE-06/EX-3 "The path is gone by the time stop returns (at most the 2 s join); a client that connects during the join is never accepted and is reset when the listener closes (plan variance on the design's \"gone at once\")". Ledger variance C-175 class = "realisation", basis "planner adjudication". That is an intent change: clients CAN connect to a stopping server for up to 2 s. C-266 (the verification line, same "gone at once") is marked proportionate on PHASE-06/EX-3, EX-7 with no variance, and EX-7 does not assert it.
+A realisation that keeps intent exists: unlink-if-ours before the wake/join (stopping is already marked; the listener stays open, so the F-1 inode argument in C-168 still holds), close the listener last. That deviates only from the numbered order.
+Repair: put the choice to the user — (a) reorder stop so the unlink follows step 1, keeping "gone at once" and the listener-open rule, and assert "file gone at once" in the started-call stop test; or (b) accept the 2 s window as a recorded intent change. Then re-class C-175 accordingly and add C-266 to the same variance (or restore its clause in EX-7).
+'''
+disposition = "fix-now"
+response = """
+Design amended by the user's choice: stop unlinks at step 2, straight after admission ends, with the listener still open. PHASE-06/EX-3 states the order. The old C-175 variance is superseded by a note variance, C-161 to C-164 are retired with successors C-299 to C-302, and C-303 covers the new sentence.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Design amended by the user's choice: stop unlinks at step 2, straight after admission ends, with the listener still open. PHASE-06/EX-3 states the order. The old C-175 variance is superseded by a note variance, C-161 to C-164 are retired with successors C-299 to C-302, and C-303 covers the new sentence.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-06/EX-4 serving behaviour is proved only by a keyword grep; read deadline, too-long, internal, failed, no-answer untested"
+detail = """
+Expected: rows marked proportionate on an exit are exercised by that exit's proof; POL-002 perturbation rows perturb a value some test depends on.
+Observed: ledger proofs: PHASE-06/EX-4 is proved only by `PHASE-06/VT-1` (test_file src/session/control.lisp, keywords "*read-deadline*", "too-long", "internal"...). VT-2 (t/control-headless.lisp) proves EX-2, EX-3, EX-6, EX-7, EX-8, EX-9 — not EX-4. Rows resting on EX-4 alone include C-22 (too-long), C-28 (no-answer), C-30 (internal), C-179 ("read one line 1 s deadline; over 64 kB → too-long"), C-183 ("answer is the one place conditions become error names"), C-184 ("Any other fault while serving is caught, answered internal ... and the loop goes on"), C-185 ("A client that stops reading, or never writes, costs the others at most its deadline" — EX-7 covers only the write half). No headless criterion sends an over-64 kB line, a client that never writes (then a second client served), or a command that signals an error (→ failed). PHASE-06/EX-10 adds perturbation rows for "*read-deadline*, *write-deadline* and the line limit"; with no test reading *read-deadline* or the line limit, those rows cannot fail.
+Repair: add to PHASE-06/EX-9 (or a new EX) headless cases: a line over the limit → too-long and the next request served; a client that connects and never writes is dropped at *read-deadline* and the next client served; a command that signals an error → failed. Add PHASE-06/EX-4 to VT-2's proves. Mapping of no-answer/not-running/internal can be a pure test of `answer` with a stub call function.
+"""
+disposition = "fix-now"
+response = """
+PHASE-06/EX-4 now requires tests for too-long, the read deadline and internal. The failed and no-answer replies are tested through answer in PHASE-09/EX-3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-06/EX-4 now requires tests for too-long, the read deadline and internal. The failed and no-answer replies are tested through answer in PHASE-09/EX-3.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "RV-047 F-4 candidate (a), a server capturing the table, is placed on PHASE-03 where no server or answer exists; the server arm is unasserted"
+detail = """
+Expected: each routed finding's incorrect candidate is rejected by a test on a phase that contains the thing the candidate describes. RV-047 F-4 response: "Incorrect candidates the check must reject: a server given a captured table value, so a command defined later from the REPL is listed by the commands query from the new global table while dispatch answers unknown-command ... Criterion must assert: after a redefinition the commands query lists exactly what dispatch accepts".
+Observed: PHASE-03/EX-3 carries candidate (a) and asserts "after a live redefinition the next request (reading the table once through the provider function) lists, checks and calls the new definition". PHASE-03 builds no server and no `answer` (both PHASE-06, src/session/control.lisp per C-221), so its test can only exercise a stand-in, and the real `answer` written in PHASE-06 is not held to it. PHASE-06/EX-4 says "answer reads the table once from the provider function" and EX-5 "A command defined after start ... is reachable from the next request (tested)", but neither cites F-4, neither asserts that `commands` and dispatch agree over the socket, and EX-5 is proved only by VT-3 (keyword grep of main.lisp). No exit names the provider `current-command-table` or start-control-socket's `:table` key (C-137 quotes `(start-control-socket &key path (table #'current-command-table))`; its sites EX-4/EX-5 do not state it).
+Repair: keep PHASE-03/EX-3's lock and clash arms; move or duplicate the generation arm to PHASE-06: "RV-047 F-4 server arm: start-control-socket takes :table, defaulting to current-command-table; through a running server, a command defined after start is listed by `commands` and accepted and called by the next request; with an injected fixture table, `commands` over the socket lists exactly what dispatch accepts". Add C-54, C-55, C-137, C-296 sites accordingly and have VT-2 (headless) prove it.
+"""
+disposition = "fix-now"
+response = """
+Arm (a), the captured-table server, moved to PHASE-09/EX-2 with answer and current-command-table. PHASE-03/EX-3 keeps arm (b).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Arm (a), the captured-table server, moved to PHASE-09/EX-2 with answer and current-command-table. PHASE-03/EX-3 keeps arm (b).
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = 'PHASE-06/EX-7 drops "the thread ends when the call does" from the started-call stop test (C-266, C-173)'
+detail = """
+Expected (design § Verification, C-266): "Stop during a call the WM thread has started: the file is gone at once, stop reports the thread unsettled, and the thread ends when the call does." C-173: "Started: it runs to its end; with call-unwound ... that end always comes once the WM thread moves on or ends."
+Observed: PHASE-06/EX-7: "stop during a started call and during a pending call reports unsettled, the pending command runs if the WM thread is released within the start timeout and never runs if held past it." Nothing asserts the accept thread ends after the started call ends. C-266 and C-173 are marked proportionate on EX-7.
+Repair: append to PHASE-06/EX-7: "after stop returns NIL during a started call, the accept thread ends when the call returns". (The "gone at once" clause is the subject of the variance finding.)
+"""
+disposition = "fix-now"
+response = """
+PHASE-06/EX-7 now requires that during a started call the file is gone at once and the thread ends when the call does.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-06/EX-7 now requires that during a started call the file is gone at once and the thread ends when the call does.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = 'PHASE-06/EX-9 weakens the orphaning-detach test: "a warning" for "one warning", and drops "the window is detached"'
+detail = """
+Expected (design § Refusals, warnings and outcomes, C-119): "a detach that orphans a window replies `ok` with one warning and the window is detached".
+Observed: PHASE-06/EX-9: "a detach that orphans a window replies ok with a warning". A reply carrying two warnings, or a detach that warned without detaching, passes.
+Repair: "a detach that orphans a window replies ok with exactly one warning, and the window is then in no context".
+"""
+disposition = "fix-now"
+response = """
+PHASE-06/EX-9 now says the orphaning detach replies ok with exactly one warning and the window is detached.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-06/EX-9 now says the orphaning detach replies ok with exactly one warning and the window is detached.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Client behaviour when the server closes without a reply is unclaimed (C-174)"
+detail = """
+Expected (design § The socket server, C-174): "In both, the client's connection is closed, so it gets no reply and the client program reports that the request may still run." The exit table (C-199) gives exit 2 with "for a missing reply, that the request may still run".
+Observed: C-174 cites PHASE-06/EX-3 and PHASE-07/EX-1. PHASE-07/EX-1 says "2 with no socket or no reply within the wait" and its tests are "lines output; --json; - from stdin; - at end of input; exit 1 on err; exit 2 with no socket". A closed connection with an empty reply is neither "no socket" nor a timeout: socat returns at once with no output, and an unguarded `jq` on empty input exits 0 with nothing printed, so the client would report success.
+Repair: add to PHASE-07/EX-1: "a connection closed with no reply line exits 2 and says the request may still run", with a test against a server that accepts and closes.
+"""
+disposition = "fix-now"
+response = """
+PHASE-07/EX-1 now states that a connection closed without a reply exits 2, and lists a test for it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-07/EX-1 now states that a connection closed without a reply exits 2, and lists a test for it.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Listener-open-through-unlink order (C-168) is not distinguishable by the cited tests; no agent check covers it"
+detail = """
+Expected: C-168 "The listener stays open until after the check and the unlink, in stop and in a failed start's rollback alike (RV-047 F-1)" is proved by something that would fail on the wrong order.
+Observed: C-168 is proportionate on PHASE-06/EX-2, EX-6. EX-6's test binds the replacement "while this server's listener is still open", so the replacement always has a fresh inode and the check leaves it whether the implementation closes the listener before or after the check. The incorrect order (close, then check and unlink) fails only when the inode is reused in the gap, which no test provokes. PHASE-06's VA-1/VA-2 do not mention it.
+Repair: add a PHASE-06 VA: "Agent confirms by reading stop and the rollback that the ownership check and unlink precede closing the listener, and records it." Add it to C-168's proof.
+"""
+disposition = "fix-now"
+response = """
+Added PHASE-06/VA-4: an agent code read confirming the listener closes only after the ownership check and the unlink, on every path, since no test can observe the order.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Added PHASE-06/VA-4: an agent code read confirming the listener closes only after the ownership check and the unlink, on every path, since no test can observe the order.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = 'RV-047 F-6 sketch split across exits: "the package build runs shellcheck" is not on PHASE-07/EX-3, and C-298 cites only EX-3'
+detail = """
+Expected: the routed finding's criterion survives intact on its exit. RV-047 F-6: "Criterion must assert: the packaged orrery-cli program, run with a PATH that has neither jq nor socat, completes a request against a real socket; the package build runs shellcheck."
+Observed: PHASE-07/EX-3 carries the PATH clause only. The shellcheck clause is on PHASE-07/EX-4 ("just lint builds orrery-cli (shellcheck at build)"). Ledger C-298 satisfied_by = ["PHASE-07/EX-3"].
+Repair: either add "the package build runs shellcheck" to EX-3, or add PHASE-07/EX-4 to C-298's satisfied_by so the raiser's verification finds both halves.
+"""
+disposition = "fix-now"
+response = """
+The shellcheck-at-build requirement moved onto PHASE-07/EX-3, which RV-047 F-6 cites.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The shellcheck-at-build requirement moved onto PHASE-07/EX-3, which RV-047 F-6 cites.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PHASE-06/EX-1 parent-directory condition is mis-stated"
+detail = """
+Expected (design § The socket server, start step 2, C-145): "parent owned by the user, mode 0700 → else fail", i.e. fail unless both hold.
+Observed: PHASE-06/EX-1: "start fails ... on a parent not owned by the user with mode 0700". Read literally this fails only when the parent is not owned by the user AND has mode 0700; a user-owned 0755 parent, or a foreign 0755 parent, would pass.
+Repair: "start fails unless the parent directory is owned by the user and has mode 0700", with a test for each failing half.
+"""
+disposition = "fix-now"
+response = """
+PHASE-06/EX-1 is restated: the start fails when the parent directory is not owned by the user or its mode is not 0700.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-06/EX-1 is restated: the start fails when the parent directory is not owned by the user or its mode is not 0700.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

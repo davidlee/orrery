@@ -1,0 +1,296 @@
+id    = 49
+slug  = "sl-011-plan-review-sequencing"
+title = "SL-011 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-011"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-04's types are undefined at compile time under PHASE-03's compile-time type check"
+detail = """
+Defect. PHASE-04 defines the `context` and `window` parameter types in src/commands/commands.lisp (PHASE-04/EX-2; VT-1 keywords "define-parameter-type context") and uses them in defcommands later in the same file. PHASE-03/EX-1 makes "a parameter whose type is not defined ... a compile-time error" (C-42). Under compile-file the whole file is compiled before any of it loads, so unless define-parameter-type registers the type name at compile time, every `(defcommand switch-context ((context context)))` fails to compile. `just lint` (scripts/lint.lisp:31-32) compiles orrery/integration with :force from scratch, so PHASE-04 cannot end green on PHASE-03's machinery as specified. Nothing in PHASE-03 requires compile-time visibility: its only type, `string`, is defined in command-table.lisp, a file loaded before any user (orrery.asd serial session module), and its cold-compile fixture (EX-6) defines a command only.
+
+Missed need: PHASE-04/EX-2 (C-46, type defined beside its users) needs C-42's check to see types defined earlier in the same file. The commitment ledger records no such edge.
+
+Repair. PHASE-03/EX-1 (or EX-4): define-parameter-type makes its type known at compile time (eval-when :compile-toplevel as well as load), so a defcommand later in the same file compiles. PHASE-03/EX-6's cold-compile fixture file defines a parameter type, a command using it, and a direct call, and compiles with zero warnings. Add the need C-46 -> C-42 to the commitment ledger.
+"""
+disposition = "fix-now"
+response = """
+PHASE-03/EX-4 now registers parameter types at compile time as well as load time with eval-when, so a defcommand later in the same file can use a type defined above it. Ledger need C-46 on C-42 recorded.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-03/EX-4 now registers parameter types at compile time as well as load time with eval-when, so a defcommand later in the same file can use a type defined above it. Ledger need C-46 on C-42 recorded.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-02's call-in-wm test cannot run in the unit suite; gate omits integration; spurious PHASE-01 need"
+detail = """
+Defect. PHASE-02's F-2 control test is placed in the unit suite (VT-2 test_file t/control.lisp; EN-1 makes the phase wait on PHASE-01 only so that file exists), and its gate is "just test and just lint" (EX-3). But call-in-wm cannot run without a real river: it posts then calls request-manage (src/session/session.lisp:144-146), which sends manage_dirty through the WM gate and flushes wm-display; on a test WM with no display that errors or signals not-running; called on the WM thread itself it funcalls directly and never posts (session.lisp:190-191), so the unwind path is not exercised. Every existing call-in-wm test is in the integration system (t/bindings.lisp:31, t/shutdown.lisp:10-115, helpers t/headless.lisp:105,363), and `just gate` is test + lint only (justfile: "integration needs river, so it stays outside"). So: EX-2's red/green test cannot live in t/control.lisp; EX-3's "every existing call-in-wm test passes unchanged" is not exercised by the phase's stated gate; and EN-1's dependency on PHASE-01 is spurious.
+
+Knock-on: the claimed parallel run beside PHASE-03 collides on t/control.lisp (PHASE-03/VT-2) and src/packages.lisp (PHASE-02 exports call-unwound from orrery.session; PHASE-03 adds session and facade exports).
+
+Repair. PHASE-02/VT-2 names an integration file (t/bindings.lisp beside call-in-wm-resignals-error, or t/shutdown.lisp), driven under the headless river; EX-3's gate adds `just integration`. Drop EN-1's PHASE-01 dependency: PHASE-02 depends on nothing in this slice and can run first or beside PHASE-01. State that a parallel run touches packages.lisp in a different defpackage form only.
+"""
+disposition = "fix-now"
+response = """
+The PHASE-02 unwind test is an integration test in t/shutdown.lisp, with no PHASE-01 dependency, and the gate in PHASE-02/EX-3 includes just integration. The phase runs serially, not in parallel. A realisation variance on C-247 records that the test is not the design's pure test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The PHASE-02 unwind test is an integration test in t/shutdown.lisp, with no PHASE-01 dependency, and the gate in PHASE-02/EX-3 includes just integration. The phase runs serially, not in parallel. A realisation variance on C-247 records that the test is not the design's pure test.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-03/EX-3 provider-function arm needs the server's answer (PHASE-06)"
+detail = """
+Defect. PHASE-03/EX-3 requires tests that reject "a server given a captured table value" and assert that "after a live redefinition the next request (reading the table once through the provider function) lists, checks and calls the new definition". The provider function and the request path that reads it once belong to `answer` in the socket server (design § The command table -> Generations: "The server is given a function that returns the current table ... `answer` calls it once"), which PHASE-06 builds (PHASE-06/EX-4 "answer reads the table once from the provider function"; EX-5 "A command defined after start ... is reachable from the next request (tested)"). In PHASE-03 there is no server and no provider consumer, so the incorrect candidate (a captured table in the server) does not exist to be rejected, and the test can only assert that the global changes. Missed need: PHASE-03/EX-3 arm (a) needs PHASE-06's answer. The routed text for F-4 asks for the host phase "before the server reads the table" for the table side, which PHASE-03 is; the server side cannot be.
+
+Repair. Split F-4 arm (a): PHASE-03/EX-3 keeps the table-side checks (perform-call over an injected fixture table: commands lists exactly what validate-request accepts; overlap, clash, rejection under the lock). Move "a server given a captured table value is rejected; after a live redefinition the next request lists, checks and calls the new definition" to PHASE-06 (extend EX-5, test in t/control-headless.lisp), and update the commitment ledger's satisfaction site for the RV-047 F-4 route.
+"""
+disposition = "fix-now"
+response = """
+As RV-048 F-3: arm (a) moved to PHASE-09/EX-2 with answer and current-command-table, and PHASE-03/EX-3 keeps arm (b).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+As RV-048 F-3: arm (a) moved to PHASE-09/EX-2 with answer and current-command-table, and PHASE-03/EX-3 keeps arm (b).
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-03's cold-compile gate lives in the integration suite its own gate does not run"
+detail = """
+Defect. PHASE-03/EX-6 (the POL-001 cold-compile gate, RV-047 F-4 second arm) is verified by VT-3 in t/cold-cache.lisp. That file is a component of orrery/integration (orrery.asd, integration system) and its suite is `(def-suite* cold-cache :in :integration)` (t/cold-cache.lisp:7). PHASE-03's gate, EX-7, is "just test and just lint pass"; `just test` runs only the :unit suite and `just gate` excludes integration. So the criterion the phase exists to gate is never run by the phase's own gate. The test needs no river (its helper, load-alone-on-cold-cache, spawns a child SBCL), so its placement under integration only hides it.
+
+Repair. Put the cold-compile test in the unit suite (t/control.lisp, or a unit file), compiling a fixture source file under t/fixtures/ in a fresh SBCL or with compile-file into a temporary output, failing on any warning; or, if it stays in t/cold-cache.lisp, add `just integration` to PHASE-03/EX-7 and VA-2. Note also that `just lint` already compiles cold, so from PHASE-04 on the real converted commands.lisp is covered; the fixture is needed only for PHASE-03.
+"""
+disposition = "fix-now"
+response = """
+PHASE-03/EX-7 now includes just integration, which runs the cold-compile test t/cold-cache.lisp.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-03/EX-7 now includes just integration, which runs the cold-compile test t/cold-cache.lisp.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Flake/toolchain changes land inside the phases that need them; packaged-CLI test has no path to the build"
+detail = """
+Defect (inference from the tree; the jail mechanics are not in this repo). Toolchain changes land inside the phases that first need them: PHASE-01 adds com.inuoe.jzon to flake.nix and orrery.asd (EX-7) and its tests need jzon loaded; PHASE-07 adds socat and jq to the dev shell and an orrery-cli package (EX-3) and its tests run the packaged program. Evidence: lisp libraries come only from the nix sbcl withPackages list (flake.nix:24-31) or vendor/ (justfile CL_SOURCE_REGISTRY); workers' jails mount the dev-tools closure (flake.nix packages.dev-tools, "jails mount this closure"; .envrc use_dev_envs). A worker that edits flake.nix cannot rebuild that closure, so it cannot load jzon or run socat/jq, and its gate fails until the orchestrator rebuilds the environment. PHASE-07/EX-3's test must also locate the built orrery-cli (a nix build output); no criterion says how the Lisp test finds it, and nothing in t/ runs nix today.
+
+Repair. PHASE-01/EN: the orchestrator lands the flake change (jzon in the sbcl package list) and reloads the environment before the worker starts; same for PHASE-07 (socat, jq, orrery-cli). PHASE-07/EX-3 states how the test reaches the packaged program (e.g. an environment variable set by a just recipe that runs nix build first, with the test skipped-as-failure when unset), and which just target runs it.
+"""
+disposition = "fix-now"
+response = """
+The dev shell changes (jzon, socat, jq) are settled in PHASE-01/EX-7. PHASE-07/EX-3 finds the packaged program through ORRERY_CLI, which just integration sets from the built package.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The dev shell changes (jzon, socat, jq) are settled in PHASE-01/EX-7. PHASE-07/EX-3 finds the packaged program through ORRERY_CLI, which just integration sets from the built package.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Unstated asd placement and facade-test updates; PHASE-05/EN-1 is an exit criterion"
+detail = """
+Defect. Several mechanical edits each phase needs to end green are unstated or misplaced:
+- PHASE-05/EN-1 says "queries.lisp loads after commands.lisp". That cannot hold at entry (the file does not exist), and the commands module in orrery.asd has no :serial t and one component, so adding queries.lisp needs :serial t or :depends-on ("commands"); queries.lisp uses focused-window from commands.lisp. It is an exit criterion.
+- PHASE-06/EX-5 adds start-control-socket and stop-control-socket to the facade, but t/layers.lisp's facade-exports-public-api test (t/layers.lisp:194-251) asserts the facade's exports exactly; unlike PHASE-03/EX-5, PHASE-06 does not say to update *facade-exports*, so `just test` goes red.
+- Component placement for the new files is not stated: src/model/control.lisp in the model module; src/session/command-table.lisp before any session file that defines a query (and before main.lisp); src/session/control.lisp after session.lisp and before main.lisp; t/control.lisp in orrery/tests; t/control-headless.lisp in orrery/integration with :depends-on ("headless").
+Repair. Move PHASE-05/EN-1's clause to a PHASE-05 exit criterion ("orrery.asd: commands module serial, queries after commands"). Add to PHASE-06/EX-5: t/layers.lisp *facade-exports* gains the two names. Add one line per phase naming the asd component and its position.
+"""
+disposition = "fix-now"
+response = """
+The asd placement is stated in PHASE-01/EX-7, PHASE-03/EX-4, PHASE-05/EX-1 and PHASE-06/EX-5. PHASE-05/EN-1 is fixed, and PHASE-06/EX-5 requires the t/layers.lisp facade check.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The asd placement is stated in PHASE-01/EX-7, PHASE-03/EX-4, PHASE-05/EX-1 and PHASE-06/EX-5. PHASE-05/EN-1 is fixed, and PHASE-06/EX-5 requires the t/layers.lisp facade check.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "exit-session refusal must keep the existing test's text; F-8 test belongs beside session-wm in t/commands.lisp"
+detail = """
+Defect. PHASE-04/EX-4 moves the version check into exit-session (refuse at command time) while EX-1 promises "no existing behaviour test of a command changes". The existing test exit-session-sends-nothing-to-a-river-without-the-request (t/commands.lisp:769-773) asserts that a warning naming "exit_session" and "version 3" is among what the command plus the manage sequence emit; today that text comes from send-exit-session (src/wm/wm.lisp:232-242). After the change the warning comes from exit-session's refusal, so the test passes unchanged only if the refusal text names exit_session and the bound version. The plan also tests F-8 by binding *exit-session-since* (not exported from orrery.wm) in t/control.lisp (VT-3), while t/commands.lisp already has the fixture for exactly this, session-wm RIVER-VERSION (t/commands.lisp:735-737), built on a versioned proxy.
+
+Repair. EX-4: the refusal names exit_session, the manager's version and the version required, as send-exit-session's warning does (one message builder shared by both). Place the F-8 test in t/commands.lisp beside the existing three, using session-wm with versions 3 and 4 instead of binding *exit-session-since*; drive it through perform-call for the :refused outcome. Adjust VT-3's test_file accordingly.
+"""
+disposition = "fix-now"
+response = """
+PHASE-04/EX-4 keeps the words the existing exit-session test checks, and the new tests sit beside it in t/commands.lisp, with VT-3 moved there.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+PHASE-04/EX-4 keeps the words the existing exit-session test checks, and the new tests sit beside it in t/commands.lisp, with VT-3 moved there.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "PHASE-06 is too large; split off answer and the error-name map"
+detail = """
+Defect (sizing). PHASE-06 carries ten exit criteria: the pure path policy, start/rollback/stop with their ordering rules, the serving loop with three bounds, answer and the condition-to-error-name map, main wiring, F-1 probe, F-5 and F-2 controls, ASM-003, nine behaviour round trips, a fixture, and perturbation rows. It is the slice's risk (plan.md: "PHASE-06 carries the risk") and the largest unit of new code; one worker's context is unlikely to hold it with the red/green evidence VA-2 asks for.
+
+There is a green, reviewable seam: `answer` (one line in, one reply line out: read the table once through the provider, parse, validate, call-in-wm with perform-call, outcome-reply, the error-name map including call-unwound -> failed, no-answer, not-running, too-long) needs no socket. It can be tested in the integration suite under the headless river by calling it directly, which also lands F-2's "replies failed" arm and F-4's provider arm (see the finding on PHASE-03/EX-3).
+
+Repair. Split PHASE-06 into (a) answer and the error-name map, with EX-4's mapping clauses, the provider/F-4 server arm and the F-2 reply arm, tested by direct calls; (b) default-socket-path, start/stop/rollback, serving loop and deadlines, main wiring, F-1, F-5, ASM-003, the round trips and the perturbation rows. (b) needs (a). Keep (b) whole: start/stop and serving share the accept thread and cannot be split greenly.
+"""
+disposition = "fix-now"
+response = """
+Split: the new PHASE-09 builds answer before PHASE-06, which keeps the socket lifecycle and serving loop.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Split: the new PHASE-09 builds answer before PHASE-06, which keeps the socket lifecycle and serving loop.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Commitment ledger needs omit the cross-phase edges plan.toml's EN criteria assert"
+detail = """
+Defect. The commitment ledger's `needs` records only eleven edges, and only one crosses a phase boundary (C-114 PHASE-02 -> C-115/C-173 PHASE-06). plan.toml's entrance criteria assert four more cross-phase dependencies that have no rationale in the ledger: PHASE-03 -> PHASE-04 (conversion needs defcommand and define-parameter-type; C-40/C-46 users), PHASE-04 -> PHASE-05 (queries need window-by-id/context-by-id and focused-window; C-132 needs C-93), PHASE-05 -> PHASE-06 (headless round trips read contexts), PHASE-06 -> PHASE-07 (client tests against a server). Plus the missed edge C-46 -> C-42 (raised separately). lib:reference/commitment-ledger.md § Plan review: "plan.toml owns the realised sequence and the commitment ledger's needs is its rationale; the sequencing reviewer checks they agree." With these edges absent, the two do not agree and an auditor cannot tell which EN clauses are load-bearing (e.g. PHASE-02/EN-1's PHASE-01 dependency, which is not).
+
+Repair. Add `needs` for each cross-phase edge the EN criteria assert, citing the commitment on each side; drop EN clauses that have no corresponding need.
+"""
+disposition = "fix-now"
+response = """
+Cross-phase needs edges taken from the entry criteria are added to the commitment ledger, with gated_by on the relying entry criterion where it cites the needed exit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Cross-phase needs edges taken from the entry criteria are added to the commitment ledger, with gated_by on the relying entry criterion where it cites the needed exit.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "Further parallel candidates: PHASE-02 beside PHASE-01; most of PHASE-07 beside PHASE-03..06"
+detail = """
+Observation on parallel candidates. The plan claims only PHASE-02 beside PHASE-03. Two more are available once their gating is corrected: (1) PHASE-02 depends on nothing in the slice (see the finding on PHASE-02's test placement), so it can run beside PHASE-01. (2) Most of PHASE-07's client work needs only the wire format, not orrery's server: the F-3 tests (delayed reply, no reply, full listen queue, ORRERY_TIMEOUT grammar, path refusal) and lines/--json/stdin/exit codes can run against a test listener that answers canned JSON lines; the transport and timeout code is file-disjoint from src/. Only the F-6 "completes a request" check and a final round trip need PHASE-06.
+
+Repair (optional). Note PHASE-02 || PHASE-01 in plan.md. Consider letting PHASE-07 enter after PHASE-01 with a canned-reply listener fixture, leaving one round-trip criterion that needs PHASE-06; worth it only if wall-clock matters.
+"""
+disposition = "tolerated"
+response = """
+Not taken: drafting bin/orrery alongside the server. The client tests need the server, and the script is small. Reason recorded in plan.md.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Not taken: drafting bin/orrery alongside the server. The client tests need the server, and the script is small. Reason recorded in plan.md.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
