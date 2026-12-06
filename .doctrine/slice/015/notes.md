@@ -134,25 +134,41 @@ Observed baseline commands, from this exact isolated code base:
 
 Stop under the agreed missing-environment envelope before implementation.
 Consult requested: make the required Nix/package-build capability available,
-or explicitly agree another verification route. Gate definitions, required
-proofs and bounds remain unchanged. Do not expose host tools, edit jail
-bindings/configuration, substitute a client or count subrecipes as the full
-gates without the user's decision. The super-orchestrator seat is established;
-its phase charters are drafted above but are not yet dispatched.
+or explicitly agree another verification route. The operator replied:
+"yes, I've got a fix incoming. handover for a fresh context to run from your
+orchestration plan once that lands". The operator owns this tooling fix; the
+next seat resumes after it is effective in the assigned workspace. This is
+not permission to change jail bindings or replace the required gates here.
+Gate definitions, proofs and bounds remain unchanged. Refresh changed or
+previously unavailable preflight evidence after the fix; do not repeat plan
+hardening or redesign merely because a fresh context starts.
+
+The accepted locked design runtime remains at the main root, managed run
+`dr-01a24b5c-3dac-7ee1-8690-e7ec871580a0`, revision 61. The provisioner excludes
+that coordination runtime, so `design show --format status` in the isolated
+workspace reports a missing snapshot. Do not reconstruct with `--from-design`
+or claim inherited attestations. Query main read-only when canonical run
+inspection is necessary. Its status also reports RV-061 stale with six
+answered instrument findings: F-2, F-6, F-11, F-13, F-14 and F-17. These are
+not executed feature proofs. Their exact obligations are retained in the
+canonical commitment ledger; use the named phase evidence and obey any CLI
+refusal rather than assuming the design-review ledger is done.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · isolated baseline; blocked preflight before implementation
+fresh-as-of: 2026-12-07 · ready / handover · jj rqzmrwox (code base 64032138)
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
 - RV-061 — design repair history and retained executable instrument obligations.
-- RV-066 · RV-067 — independently verified plan repairs, no outstanding findings.
+- RV-066 · RV-067 — independent plan-repair verification and disposition evidence.
+- SL-015 — isolated-baseline evidence in c54e5ef9; operator-owned tooling-fix handoff.
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
+- mem.fact.operator.avoid-openai-subagents — explicit DeepSeek Flash selection for all delegation.
 
 ### Open
-- SL-015 — execution preflight blocked on required Nix/package-build capability; awaiting consultation, no implementation started.
+- SL-015 — required-tooling consultation and operator-owned fix handoff.
 - DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
