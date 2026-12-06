@@ -45,8 +45,8 @@ its outlines and its drop may act only on what the user saw."
 POSITION), the window whose visible tile holds SEAT's pointer in the current
 cell's plan, which RENDER last drew and which is current for the cell's tree.
 NIL when the seat has no pointer position, the rendered cell is not the current
-one, the stored plan is stale or shows a zoom (QUE-009: what a drag means on a
-zoomed window is undecided), or no tile is under the pointer."
+one, the stored plan is stale or shows a zoom (QUE-009: no drag under a zoom),
+or no tile is under the pointer."
   (let ((cell (current-cell wm))
         (position (seat-pointer-position seat)))
     (when (and position (eq cell (wm-rendered-cell wm)))
