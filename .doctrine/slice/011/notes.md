@@ -96,6 +96,7 @@ Preflight:
 - PHASE-05 · tests drive the shipped contexts/windows entries: `shipped-commands-entry` generalised to `shipped-entry (wire-name)` (one helper), each test builds a table holding only the entry under test · plan EX-2 requires driving the shipped queries through perform-call; extends C2's narrow STD-001 exception by two entries, no assertion on the shipped table's composition; flag for audit · decided
 - PHASE-05 · orrery.wm exports context-id, context-name, context-cell (pi's code reached them with `orrery.wm::`) · a query in orrery.commands reads them; no internal references across packages · decided
 - PHASE-05 · friction: the pi jail has no jj on PATH, but pi found and ran /nix/store/…-jujutsu-0.46.0/bin/jj (version/status probe only; op log shows no pi write) · observation recorded · decided
+- seat · STD-001: tests drive shipped `commands`, `contexts`, `windows` entries via `shipped-entry` in a test-built table (C2, C3). PHASE-05/EX-2 requires it; plan outranks the orchestration note. No test asserts on the shipped table. · deferred (audit variance)
 
 ## PHASE-01 run (C1)
 
@@ -162,4 +163,3 @@ Preflight:
 - Sonnet (capsule-worker): 12 query tests + `shipped-entry`. Reason: contract tests transcribed from EX-1/EX-2, byte-exact lines. All six controls red at first try.
 - pi implement (deepseek-flash): queries.lisp + asd; green, but hit the 35-request ceiling before answering (tree checked: work complete). ≈ $0.05.
 - Orchestrator read the diff (no pi review: phase is small, per charter).
-- seat · STD-001: tests drive shipped `commands`, `contexts`, `windows` entries via `shipped-entry` in a test-built table (C2, C3). PHASE-05/EX-2 requires it; plan outranks the orchestration note. No test asserts on the shipped table. · deferred (audit variance)
