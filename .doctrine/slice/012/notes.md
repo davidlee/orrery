@@ -255,3 +255,19 @@ the name. Scope held: no container hit test, no selection-aware command.
   `tree-swap-windows` (slice-014.md:89); review-052 quotes the old name as
   history.
 - Reconcile owes: DEC-124 now also carries the rename and the item domain.
+
+## Implementation run
+
+Seat: /super-orchestrator (Opus 5.5), started 2026-12-06. Order 01 02 03 04 05 06 09 07 08 in seven charters (C1 01 · C2 02+03 · C3 04+05 · C4 06 · C5 09 · C6 07, 08 folded in if context allows · C7 08); halt before audit. Charter plan and standing facts: `orchestration.md`.
+
+User rulings (2026-12-06; tier 1 via the handover): wait for SL-011 to halt (done: its orchestration.md ends "Run halted before audit"); seven charters; Opus reviews PHASE-06 and PHASE-07's `tree-swap-items` and drop only. RV-051, RV-052, RV-053 concluded; do not reopen. C-99: `*cursor-theme*` lives in `src/wm/cell.lisp`. `drag-resize`, `drag-swap`, `swap-last` are `defcommand`s. A socket call to a drag command does nothing (start guard 1); keep the guard, log "refuse instead?" as a variance for audit.
+
+Preflight:
+- PHASE-01/EN-2 already done before this seat started: commit 6be44b76 (`wlr-protocols` last in `WAYLAND_PROTOCOL_DIRS`, in dev-tools). `direnv exec .` finds `unstable/wlr-virtual-pointer-unstable-v1.xml`; the jail's read form sees it too. Design run locked (rev 68).
+- Host baseline: `just test` 4388 pass / 0 fail; `just lint` 0 warnings; `just integration` 779 / 0; `just style-independence` pass. Known noise in `just test`'s tail: an "undefined variable #:TEST-EXIT-RULE" WARNING from a test that compiles a deliberate `defkeymap` form, printed after the summary; not a failure.
+- Host gate command: `direnv exec . just <recipe>` from the repo root (test, lint, integration, style-independence).
+- pi jail (quotient forms, probed this session, no form change needed): read form has sbcl, just, wtype, foot, river, rg, network; root read-only. Write form: `just test` 4388 / 0, same as the host. **`just lint` fails in the jail** (exit 127): its first line is `nix build .#orrery-cli` (SL-011 PHASE-07) and the jail has no nix. Workers lint with the Lisp half only: `CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//" sbcl --noinform --non-interactive --eval '(require :asdf)' --load scripts/lint.lisp` (0 warnings on the second run; the first run hit ISS-008). The `nix build` half (shellcheck of `bin/orrery`) is host-only; SL-012 does not touch `bin/orrery`. No jj, no nix, no shellcheck in the jail. `just integration` / `just style-independence` host-only. The jail shares `~/.cache/common-lisp` with the host: never run a host gate and a jail compile at the same time.
+- Env: CLAUDE_CODE_DISABLE_BACKGROUND_TASKS unset (spawns run in the background; parent woken by notification); CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH unset (Sonnet/Opus spawns available); permission mode auto.
+- Other writers at preflight (`jj st`): uncommitted `.doctrine/` files (backlog 064, memories, observations b3/e4, review 031/045/046/058) and `AGENTS.md`; also `flake.nix` gained two commented-out dev-tools lines (`# shellcheck`, `# python314`) after 6be44b76, not the seat's. Never touch or commit any of them. No SL-013 jj workspace exists; other workspaces (`.worktrees/backlog-wins`, `nanoid`, `render-proto`) are separate trees but share the fasl cache.
+
+## Autonomy log
