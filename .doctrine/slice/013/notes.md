@@ -59,5 +59,21 @@ Preflight:
 - SL-012 at preflight (`default@-` = 530431c2): PHASE-01 completed (ed376c41, 5f2645f2); seat running C2 (PHASE-02, PHASE-03). Its PHASE-04 (`area`/`history` on `plan`, `content` on `container-entry`, `plan-current-p`, `hit-tile`) and PHASE-07 (`tree-swap-items`) have **not** landed. DEC-124 (e0843dc0) already renames the swap to `tree-swap-items` over any item, so the name is settled. The pre-C3 and pre-C5 rebases pick up whatever lands.
 - Other writers: none in this workspace. `jj st` here at preflight showed only the slice-status change. The default workspace's dirty files are not on this line.
 
+### PHASE-01 (C1) — marks on the child
+
+- Code 9948d249 (`feat(SL-013): marks on the child; child-with at every rebuild site`). Host gate after: `just test` 4667 / 0 (baseline 4392; +275 checks from the new t/tree.lisp section); `just lint` 0 warnings.
+- Red first: Sonnet's tests ran 4418 checks, 4397 pass, 21 fail, all "undefined function" for the new names (tests read by C1 before trusting them).
+- **VA-1, rebuild sites** (grep of `src/` for `(child `): the only constructor calls left are `child-with` itself (`(child item weight marks)`), `group-children`'s group child (a new occurrence holding a container) and `tree-insert`'s `(child window)` (a new occurrence). Every rebuild of an existing child goes through `child-with`: `reitem`, `fresh-child`, `tree-set-weight` and `tree-set-marks` (both via the new `tree-update-child`), `child-plus-weight` (src/model/resize.lisp), `group-children` (members via `fresh-child`), `tree-group` (a member from another container: `(fresh-child (tree-child tree window))`, read from the tree before `remove-window`), and collapse in `normalise-child` (`(child-with inner :weight (child-weight outer))`). The defstruct now has `(:copier nil)`, so no `copy-child` path exists.
+- **Negative controls** (scratch copy of the workspace, sources touched, `CL_SOURCE_REGISTRY` pointed at the copy; `asdf:system-source-directory` confirmed the copy was loaded):
+  1. `tree-group` builds `(child window)` for a moved member: 4664 / 3 fail — "regroup a window from another container" (C lost its marks) and "regroup windows from several containers" (B, C).
+  2. collapse back to `reitem`: 4660 / 7 fail — `collapse-keeps-the-inner-childs-marks-and-the-outer-childs-weight` plus table rows incl. "move: out of a container, leaving one window to collapse" and "regroup a window from another container".
+- Decisions in code: `child-with` compares marks with `equal` (an equal fresh plist is "unchanged"); `reitem` drops marks when its new item is a container (EX-5); `marks-p` sits in `eval-when` because SBCL checks the `(satisfies marks-p)` slot type while compiling constructor calls in the same file (pi reproduced the compile failure without it).
+- Review (pi `judgement`): pass, no blockers. Adopted: `tree-update-child` shared by `tree-set-weight`/`tree-set-marks`; `(:copier nil)`; destructuring loop in `with-mark`; marks clauses in the `group-children` and `tree-group` docstrings. Noted for later: unchanged-edit EQ now rests on `same-members-p` being element-wise `eq` (relevant to SL-012's `tree-swap-items`); `tree-set-marks` would mark a container's child if handed a container (EX-5 binds the construction sites, not this edit; no guard added).
+- Gates at phase end: `verify-vt` PHASE-01 VT-1..3 PASS (UNATTRIBUTABLE until `record-delta`; later phases UNATTRIBUTABLE/FAIL as expected). Delta: `record-delta 13 PHASE-01 --commit 9948d249`.
+- pi runs: implement 37 requests $0.069; judgement 32 requests $0.061. pi misses: none in code; both runs reported a missing `.doctrine/state/boot.md` and the implementer tried `jj` (absent in the jail) — harmless noise.
+
 ## Autonomy log
 
+- PHASE-01 · Sonnet wrote the phase sheet and the red tests in one spawn (orchestration row 01 lists them as two S tasks) · saves a spawn; same inputs · decided
+- PHASE-01 · C1 applied the pi review's simplifications itself (tree-update-child, :copier nil, with-mark loop, two docstrings) · smaller than a brief · decided
+- PHASE-01 · record-delta resolved its registry to the default workspace's gitignored state (.doctrine/state/slice/013/boundaries.toml at the repo root); accepted, since it is the charter's verb and touches only SL-013's untracked state; friction recorded · decided
