@@ -34,6 +34,18 @@ Each change is marked with an `orrery:` comment in the source.
    package uses theirs. Before this, an extension protocol loaded alone on
    a cold cache failed with "No package named …/WAYLAND" (ISS-002;
    `t/cold-cache.lisp`).
+6. `codegen.lisp`, `core.lisp`: requests with an `array` argument compile
+   and marshal (IMP-062, `river_workspace_v1.set_coordinates`). Upstream
+   spliced the array buffer's binding without its own list, left its type
+   unquoted, named a struct that does not exist (`wayland-array` for
+   `wayland-array-arg`), set the whole argument union instead of its `array`
+   slot, and called an undefined `arg`; `core` now exports `alloc`, the
+   struct slot requests set.
+7. `codegen.lisp`: a null `allow-null` string argument is sent as the null
+   pointer (IMP-062, `create_workspace`'s `identifier`). Upstream handed `NIL`
+   to CFFI's `:string` translator, which signals.
+
+Both paths are covered end to end by `t/workspaces-headless.lisp`.
 
 ## Known limits
 

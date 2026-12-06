@@ -121,7 +121,9 @@ The CAR of the result is the original integer; the CDR is the ~
                               (error "~A::~A requires version ~A, but only have version ~A"
                                      ,interface-name ,request-name ,since (version ,object)))))
             (with-foreign-objects ((,wayland-arguments '(:union wayland-argument) ,arg-index)
-                                   ,@(unless (zerop n-arrays) `(,wayland-arrays (:struct wayland-array) ,n-arrays)))
+                                   ;; orrery: a binding of its own, the type quoted.
+                                   ,@(unless (zerop n-arrays)
+                                       `((,wayland-arrays '(:struct wayland-array-arg) ,n-arrays))))
               (macrolet ((with-maybe-vector-data ((pointer array) &body body)
                            `(flet ((thunk (,pointer) ,@body))
                               (let ((array ,array))
@@ -184,7 +186,10 @@ The CAR of the result is the original integer; the CDR is the ~
                  `(with-constant-maybe-string (,string-pointer ,var))
                  `(with-constant-string (,string-pointer ,var))))
            (collect arg-setup-forms
-             `(setf (c-access (:union wayland-argument) ,wayland-arguments (,arg-index) :. string) ,string-pointer))))
+             ;; orrery: a null string is the null pointer; the :STRING slot
+             ;; translator rejects NIL.
+             `(setf (c-access (:union wayland-argument) ,wayland-arguments (,arg-index) :. string)
+                    ,(if allow-null-p `(or ,string-pointer (null-pointer)) string-pointer)))))
         (array
          (let ((array-pointer (gensym (lispify name 'array-pointer)))
                (array-index (prog1 n-arrays (incf n-arrays))))
@@ -192,15 +197,18 @@ The CAR of the result is the original integer; the CDR is the ~
              (if allow-null-p
                  `(with-maybe-vector-data (,array-pointer ,var))
                  `(with-pointer-to-vector-data (,array-pointer ,var))))
+           ;; orrery: the struct is WAYLAND-ARRAY-ARG; the union's ARRAY slot
+           ;; takes the struct's address (ARR :&). Upstream named a missing
+           ;; struct, set the whole union and called an undefined ARG.
            (collect arg-setup-forms
              `(macrolet ((arr (&rest stuff)
-                           `(c-access (:struct wayland-array) ,',wayland-arrays (,',array-index) ,@stuff)))
-                (setf (c-access (:union wayland-argument) ,wayland-arguments (,arg-index))
+                           `(c-access (:struct wayland-array-arg) ,',wayland-arrays (,',array-index) ,@stuff)))
+                (setf (c-access (:union wayland-argument) ,wayland-arguments (,arg-index) :. array)
                       (if ,(if allow-null-p var t)
                           (progn (setf (arr :. size) (length ,var)
                                        (arr :. alloc) (length ,var)
                                        (arr :. data) ,array-pointer)
-                                 (arg :&))
+                                 (arr :&))
                           (null-pointer)))))))
         (new-id
          (assert (null (shiftf new-object-var var)))

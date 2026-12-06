@@ -3,7 +3,7 @@
   (:export #:libwayland-client)
   (:export #:wayland-proxy #:pointer #:version #:wayland-interface #:dispatch-wayland-event #:wayland-destroy)
   (:export #:find-proxy #:set-proxy-pointer #:destroy-proxy)
-  (:export #:wayland-array-arg #:size #:data)
+  (:export #:wayland-array-arg #:size #:alloc #:data) ; orrery: ALLOC, which requests set
   (:export #:wayland-argument #:int #:uint #:fixed #:string #:object #:array #:fd)
   (:export #:wayland-message #:name #:signature #:types)
   (:export #:wayland-interface #:name #:version #:method-count #:methods #:event-count #:events)
