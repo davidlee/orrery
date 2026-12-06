@@ -46,8 +46,8 @@
                              (:file "mode")
                              (:file "switch")
                              (:file "reconcile")
-                             (:file "attributes")
-                             (:file "control")))
+                             (:file "control")
+                             (:file "attributes")))
                (:module "wm"
                 :serial t
                 :components ((:file "paint")
