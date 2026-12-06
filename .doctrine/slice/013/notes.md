@@ -170,3 +170,7 @@ Preflight:
 - PHASE-06 · no pi run: the seam code arrived with the pre-C5 rebase, so only tests were needed (Sonnet) · nothing to implement · decided
 - PHASE-06 · pointer drag under a zoom recorded as QUE-009, no code · SL-012's design does not settle it and its drag code has not landed (EX-1 consult point) · deferred
 - PHASE-06 · EX-2/EX-4 hand-off as backlog CHR-020 linked to SL-012 and SL-013 · SL-012 PHASE-07 not landed; SL-012's plan belongs to its seat · deferred
+
+### PHASE-06 EX-4 after the merge rebase (seat, 2026-12-07)
+
+User asked to merge SL-013 on top of SL-012's finished line. Rebased onto b4d1893c (SL-012 halted before audit; brings PHASE-06..09 incl. `tree-swap-items`). Conflicts from PHASE-02 on, resolved by Opus as unions (exports, `same-tiles-p` + shown-plan sections, `gap-point` + zoom fixtures, swap-outline + zoom-chrome tests, `cursor-theme` + `client-maximize` perturbation rows, `drag-headless` + `zoom-headless` asd components); `desired-chrome`'s 5-argument calls still hold (SL-012 made `drag` `&optional`). PHASE-06's EX-4 branch is now "landed" (VA-2): design.md § "What each edit does to the marks" (DEC-144) — marks describe the occurrence, weight the place — so marks travel with the window. The two marks-survive swap rows went red (3 fail) against SL-012's `replant`-based swap; fixed in b779f7d0 (`replant-child`; moved child via `child-with`). CHR-020 resolved (done). Gate on the tip: test 5413 / 0, lint 0, integration 874 / 0, style-independence pass, perturb 16 / 16.

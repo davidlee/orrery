@@ -24,3 +24,7 @@ obligation to SL-012 (SL-013 PHASE-06 EX-2/EX-4):
    element-wise `eq` (SL-013 PHASE-01 review note).
 
 Whichever slice lands second does this; SL-012 is expected to land second.
+
+## Resolution (2026-12-07)
+
+SL-013 landed second after all (rebased onto SL-012's finished line, b4d1893c), so SL-013 did this itself in b779f7d0 (PHASE-06/EX-4). Items 1 and 2: the two rows went red first (3 fail: swapped windows took each other's marks; a window swapped with a container lost its marks — `replant` keeps the old place's marks via `reitem`). Fix: `replant-child`; `tree-swap-items` builds each moved child as `(child-with mover :weight (child-weight place))`. Item 3: an `eq` swap (A is B, absent, root, nested) returns TREE itself by its guard; no further change.
