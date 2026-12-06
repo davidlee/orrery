@@ -32,6 +32,12 @@ lint:
 # zero-warning lint. `integration` needs river, so it stays outside.
 gate: test lint
 
+# REV is a jj revset naming one commit. Gate and integration run on it in a
+# throwaway worktree (IMP-005's advance rule); restart orrery afterwards.
+# Verify REV, then move main and stable to it.
+promote rev="@-":
+    scripts/promote '{{rev}}'
+
 # Nested river in a window on the current desktop, for REPL sessions.
 nested:
     river -no-xwayland -c 'echo "orrery: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; exec sleep infinity'
