@@ -66,6 +66,7 @@ caller-owned memory, and shared memory."))
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-promote
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
+   #:tree-equal-p
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
@@ -88,7 +89,7 @@ caller-owned memory, and shared memory."))
    #:container-entry-visible-p
    #:container-entry-active
    ;; the drag
-   #:drag #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
+   #:drag #:drag-p #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point
    #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
@@ -174,7 +175,7 @@ mailbox and gate locks."))
   (:export
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cell
-   #:wm-finished-p #:wm-thread
+   #:wm-locked-p #:wm-finished-p #:wm-thread
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm
@@ -203,7 +204,7 @@ mailbox and gate locks."))
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:seat-focus #:seat-focus-history #:focus-window #:take-focus
-   #:click-focus
+   #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
    #:seat-selection #:seat-stored-history
@@ -213,6 +214,8 @@ mailbox and gate locks."))
    #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding
+   ;; the drag session: a press starts it, river's events step and finish it
+   #:start-drag #:drag-step #:drag-finish #:end-drag #:settle-drags
    ;; outputs
    #:make-output #:output-proxy #:output-x #:output-y #:output-width
    #:output-height #:output-layer-output #:output-non-exclusive-area
@@ -317,7 +320,7 @@ mailbox and gate locks."))
    #:group #:group-left #:group-right #:group-up #:group-down
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
-   #:shrink-left #:shrink-right #:shrink-up #:shrink-down
+   #:shrink-left #:shrink-right #:shrink-up #:shrink-down #:drag-resize
    ;; contexts
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window

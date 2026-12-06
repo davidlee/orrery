@@ -15,6 +15,7 @@
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
   (pointer-position nil)                      ; (x . y) global logical, or NIL
+  (drag nil)                                  ; a drag, :ending, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
@@ -112,11 +113,14 @@ the next window of its own history in that cell."
           (and (seat-switch seat) (switch-drop (seat-switch seat) predicate)))))
 
 (defun mark-seat-removed (seat)
-  "Record that river removed SEAT: no keymap and no pending switch. Reconcile
-destroys its bindings and REAP-REMOVED-SEATS its proxy (DEC-007)."
+  "Record that river removed SEAT: no keymap, no pending switch and no drag.
+The drag slot goes with the seat it would be ended on, so no op_end is sent
+(DEC-120). Reconcile destroys its bindings and REAP-REMOVED-SEATS its proxy
+(DEC-007)."
   (setf (seat-removed-p seat) t
         (seat-keymap seat) nil
-        (seat-switch seat) nil))
+        (seat-switch seat) nil
+        (seat-drag seat) nil))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."

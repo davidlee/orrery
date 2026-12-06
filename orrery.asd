@@ -57,7 +57,8 @@
                              (:file "context")
                              (:file "workspaces")
                              (:file "mode")
-                             (:file "bindings")))
+                             (:file "bindings")
+                             (:file "drag")))
                (:module "river"
                 :components ((:file "river")))
                (:module "session"
@@ -119,6 +120,7 @@
                (:file "selection")
                (:file "plan")
                (:file "drag")
+               (:file "drag-session")
                (:file "chrome")
                (:file "paint")
                (:file "chrome-applier")

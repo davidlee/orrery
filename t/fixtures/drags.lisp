@@ -47,3 +47,66 @@ PREMISES, keywords of DRAG-LIVE-P that replace them."
                          :area (plan-area plan) :history (plan-history plan)
                          :style (plan-style plan)
                          :locked-p nil :window-closed-p nil)))))
+
+;;; A WM over the drag session: windows a and b side by side, a grab in a's
+;;; right third.
+
+(defparameter *grab-point* '(450 . 300)
+  "In a's right third and middle band of GRAB-READY-WM's 1000 by 600 share-h:
+a grab here picks the :right edge, the divider between a and b.")
+
+(defparameter *grab-button* (parse-key "MouseRight")
+  "The button the tests press to start a drag.")
+
+(defmacro with-drag-session (&body body)
+  "Run BODY with the root keymap, cancel keys, minimum share, style and rules
+the drag session tests set themselves, never the shipped ones (STD-001)."
+  `(with-test-root ((test-keymap))
+     (with-minimum-share
+       (let ((*style* (make-style))
+             (*rules* '(share-h share-v)))
+         ,@body))))
+
+(defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context)
+  "A WM over 1000 by 600 whose cell is a share-h of the adopted windows a and b,
+its plan stored by one MANAGE and drawn by one RENDER, so a grab can start; each
+seat of SEATS points at *GRAB-POINT*. With SECOND-CONTEXT a further context holds
+c and d. Run under WITH-DRAG-SESSION."
+  (let* ((windows (windows-by-name 'a 'b 'c 'd))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a b))
+                           :focus (sublis windows '(a))
+                           :seats seats :area '(0 0 1000 600)
+                           :manager (make-instance 'rwm:river-window-manager-v1)
+                           :contexts (and second-context
+                                          (list (list :tree (sublis windows '(share-h () c d))
+                                                      :focus (sublis windows '(c))))))))
+    (apply #'register-windows wm (mapcar #'cdr windows))
+    (dolist (seat seats)
+      (setf (seat-pointer-position seat) *grab-point*))
+    (let ((*wm* wm))
+      (manage-sent wm)
+      (rendered wm))
+    wm))
+
+(defun press-work (seat press)
+  "A mailbox item that runs drag-resize as seat SEAT's binding does, with *PRESS*
+bound to PRESS, a button, a key or NIL."
+  (lambda ()
+    (let ((*seat* seat) (*press* press))
+      (drag-resize))))
+
+(defun grab-sent (wm seat)
+  "The requests one MANAGE of WM sends when SEAT presses *GRAB-BUTTON*."
+  (manage-after-posting wm (press-work seat *grab-button*)))
+
+(defun posted-by-river (wm thunk)
+  "The items a river event handler posts: call THUNK, which calls it, with *WM*
+bound as on the WM thread, and take what it posted off WM's mailbox, oldest first."
+  (let ((*wm* wm))
+    (funcall thunk))
+  (take-all (wm-mailbox wm)))
+
+(defun session-event-work (wm handler)
+  "The items river's session lock event HANDLER, a function of the manager
+proxy, posts to WM, built with a river_window_manager_v1 manager."
+  (posted-by-river wm (lambda () (funcall handler (wm-manager wm)))))

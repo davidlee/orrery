@@ -157,6 +157,31 @@ window, or nil for a window not in TREE. A type error for nil."
         (some (lambda (child) (find-container (child-item child) id))
               (container-children tree)))))
 
+(defun tree-equal-p (left right)
+  "True when LEFT and RIGHT are equal tree values: the same rule, EQUAL params,
+and the same number of children in the same order, each with the same weight
+and an equal item. Containers compare recursively; any other item, a window,
+compares with EQ. Ids are not part of the value. Unlike EQ this sees that two
+edits, or two evaluations, made the same tree."
+  (labels ((items-equal-p (left right)
+             (if (and (container-p left) (container-p right))
+                 (tree-equal-p left right)
+                 (eq left right)))
+           (children-equal-p (left right)
+             (and (= (length left) (length right))
+                  (every (lambda (left right)
+                           (and (eql (child-weight left) (child-weight right))
+                                (items-equal-p (child-item left)
+                                               (child-item right))))
+                         left right))))
+    (or (eq left right)
+        (and (container-p left)
+             (container-p right)
+             (eq (container-rule left) (container-rule right))
+             (equal (container-params left) (container-params right))
+             (children-equal-p (container-children left)
+                               (container-children right))))))
+
 ;;; Rebuilding with sharing
 
 (defun rebuild-container (container &key (id (container-id container))

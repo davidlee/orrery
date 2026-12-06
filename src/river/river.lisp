@@ -33,6 +33,16 @@
   (let ((node (river-window-v1-get-node proxy (make-instance 'river-node-v1))))
     (announce-window *wm* proxy node)))
 
+(defmethod river-window-manager-v1-session-locked ((manager river-window-manager-v1))
+  ;; Posts, unlike river_window_v1.closed: the drag session reads locked-p, and
+  ;; the work belongs to the sequence the lock arrives in.
+  (let ((wm *wm*))
+    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) t)))))
+
+(defmethod river-window-manager-v1-session-unlocked ((manager river-window-manager-v1))
+  (let ((wm *wm*))
+    (post (wm-mailbox wm) (lambda () (setf (wm-locked-p wm) nil)))))
+
 (defmethod river-window-manager-v1-output ((manager river-window-manager-v1) proxy)
   (setf (wm-outputs *wm*) (append (wm-outputs *wm*) (list (make-output proxy)))))
 
@@ -125,6 +135,18 @@
   (let ((seat (seat-of proxy)) (window (window-of window-proxy)))
     (when (and seat window)
       (post (wm-mailbox *wm*) (lambda () (click-focus seat window))))))
+
+(defmethod river-seat-v1-op-delta ((proxy river-seat-v1) dx dy)
+  ;; Posts, like pointer_position: the drag steps only on the WM thread. A
+  ;; proxy no seat holds posts nothing.
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (post (wm-mailbox *wm*) (lambda () (drag-step seat dx dy))))))
+
+(defmethod river-seat-v1-op-release ((proxy river-seat-v1))
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (post (wm-mailbox *wm*) (lambda () (drag-finish seat))))))
 
 ;;; wl_buffer: river no longer reads a chrome buffer.
 

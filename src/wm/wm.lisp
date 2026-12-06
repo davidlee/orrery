@@ -102,7 +102,10 @@ attach, destroyed at the start of the next render sequence's chrome step.")
    (rendered-cell :initform nil :accessor wm-rendered-cell
                   :documentation "The cell RENDER last drew, or NIL before the
 first render. Only RENDER writes it: pointer input reaches only the layout the
-user sees (design § The pointer target).")))
+user sees (design § The pointer target).")
+   (locked-p :initform nil :accessor wm-locked-p
+             :documentation "The session lock: set by river's session_locked,
+cleared by session_unlocked. No drag outlives a lock (DEC-130).")))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
   "Give WM its contexts: the first wraps CELL when one was passed, and a
@@ -187,13 +190,16 @@ whatever fails. Then mark WM :LEAVING and request the sequence that stops."
   (river-window-manager-v1-manage-dirty (wm-manager wm)))
 
 (defun manage (wm)
-  "One manage sequence: the mailbox, then what the stop phase the sequence
-started in asks for. :LEAVING sends stop and nothing else; :STOPPED sends
-nothing; otherwise the ordinary steps run, after LEAVE-FOR-STOP when a
-mailbox item has marked WM :REQUESTED, so no failing step can hold up the
-cancel. A request to end the session goes after them all, so nothing orrery
-sends follows it (see REQUEST-EXIT)."
+  "One manage sequence: the ended drag slots cleared, the mailbox, then what the
+stop phase the sequence started in asks for. :LEAVING sends stop and nothing
+else; :STOPPED sends nothing; otherwise the ordinary steps run, after
+LEAVE-FOR-STOP when a mailbox item has marked WM :REQUESTED, so no failing step
+can hold up the cancel. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
+premises an earlier step broke ends in this sequence. A request to end the
+session goes after them all, so nothing orrery sends follows it (see
+REQUEST-EXIT)."
   (let ((phase (wm-stopping wm)))       ; as it was before this sequence
+    (clear-ended-drags wm)
     (run-contained (take-all (wm-mailbox wm)))
     (case phase
       (:leaving
@@ -213,6 +219,7 @@ sends follows it (see REQUEST-EXIT)."
        (reconcile-workspaces wm)
        (reap-removed-seats wm)
        (arrange wm)
+       (settle-drags wm)
        (send-focus wm)
        (when (wm-exit-requested wm)
          (send-exit-session wm))))))

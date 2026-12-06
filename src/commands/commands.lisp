@@ -352,6 +352,11 @@ DOCSTRING describes the family in terms of SIDE."
                       "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
+(defcommand drag-resize ()
+  "Resize the window under the pointer by dragging, when a button press began this
+call and the pointer is over a window of the layout on screen."
+  (start-drag (current-seat) :resize))
+
 ;;; The context and window parameter types. A parsed (:id ID) resolves to the
 ;;; live object the WM holds under that id, and an id that names nothing is
 ;;; refused; a position or a name passes through unchanged.
