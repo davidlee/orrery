@@ -1,0 +1,84 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 2
+slug = "navigation-manipulation-ergonomics"
+title = "Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when"
+status = "open"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "SL-014"
+
+[[relation]]
+label = "related"
+target = "SL-012"
+
+[[relation]]
+label = "related"
+target = "SL-013"
+
+[[relation]]
+label = "related"
+target = "SL-010"
+
+[[relation]]
+label = "related"
+target = "PRD-001"
+
+[[relation]]
+label = "related"
+target = "IMP-076"
+
+[[relation]]
+label = "related"
+target = "IMP-077"
+
+[[relation]]
+label = "related"
+target = "IMP-078"
+
+[[relation]]
+label = "related"
+target = "IMP-079"
+
+[[relation]]
+label = "related"
+target = "IMP-080"
+
+[[relation]]
+label = "related"
+target = "CHR-018"
+
+[[relation]]
+label = "related"
+target = "IMP-019"
+
+[[relation]]
+label = "related"
+target = "IMP-032"
+
+[[relation]]
+label = "related"
+target = "IMP-056"
+
+[[relation]]
+label = "related"
+target = "RFC-001"
+
+[[relation]]
+label = "related"
+target = "CPT-005"
+
+[[relation]]
+label = "related"
+target = "DEC-073"
+
