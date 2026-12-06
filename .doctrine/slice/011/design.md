@@ -249,6 +249,19 @@ A definition expands in this order: check that the new entry may be added
 (signals on a clash, before anything changes); `defun`; publish. A rejected
 definition leaves the previous function and the previous entry.
 
+**Writers are serialised.** The init file loads on the main thread while a
+slynk REPL may be evaluating definitions, so two definitions can overlap. All
+three defining macros run check, `defun` and publish inside one session-level
+mutex, the definition lock. Without it, two writers could each build a table
+from the same old value and one would overwrite the other, or a clash check
+could pass against a table that is replaced before the publish. Readers take
+no lock: a request reads the global once.
+
+The `defun` therefore sits inside a `with-…` form, not at top level. SBCL
+still notes the function as defined for the rest of the compilation unit (the
+`(let (…) (defun …))` idiom); POL-001's zero-warning gate checks this at the
+first converted command.
+
 `main` starts the socket before it loads the init file. That is safe under
 these rules: a command the init file defines is reachable from the next
 request.
@@ -453,7 +466,8 @@ Governed by DEC-121; ASM-003 is tested here.
 ### Lifecycle
 
 ```lisp
-(start-control-socket &key path (table *command-table*)) → server, or NIL after a report
+(start-control-socket &key path (table #'current-command-table)) → server, or NIL after a report
+;; TABLE is a function of no arguments that returns the table for one request
 (stop-control-socket server)
 ```
 
@@ -472,20 +486,23 @@ Start, in order; any failure is reported and the session runs without a socket:
 3 lock     open PATH.lock, exclusive non-blocking flock → else fail
            ("another orrery owns PATH")
 4 stale    PATH exists:
-             not a socket                      → fail, untouched
-             a socket, connect succeeds        → fail, untouched (something is listening)
-             a socket, connect refused         → unlink (stale)
-             a socket, any other connect error → fail, untouched (uncertain)
-5 bind, chmod 0600, listen
+             its device and inode equal the record in PATH.lock → unlink (ours, and stale)
+             anything else → fail, untouched ("remove PATH by hand")
+5 bind, chmod 0600, write PATH's device and inode into PATH.lock, listen
 6 start the accept thread
 ```
 
-The lock and the probe do different jobs (RV-047 F-1). The lock serialises
-orrery instances that start at once, so two of them cannot both judge the same
-file stale. The probe is the evidence that the file is stale: a listener that
-never took the lock (another program, or an older orrery) still answers
-`connect`, and is left alone. Only a refused connection to a socket file is
-reclaimed.
+Reclaiming needs proof of ownership, not a guess about liveness (RV-047 F-1).
+A probe cannot give it: a socket file that refuses `connect` may belong to a
+live process that has bound and not yet listened. So the lock file carries an
+ownership record. Whoever binds PATH writes the new file's device and inode
+into `PATH.lock` while holding the lock, and clears the record when it unlinks
+PATH at stop. A starter that holds the lock and finds PATH with exactly the
+recorded identity knows two things: a participant in this protocol made that
+file, and that participant no longer holds the lock, so it is dead. Any other
+existing PATH (no record, a different identity, not a socket) is left for the
+user to remove, and the start fails with a message that says so. There is no
+connect probe.
 
 Each step that acquires something registers its release, and a failure at any
 later step runs the releases in reverse before the report (RV-047 F-5):
@@ -493,7 +510,7 @@ later step runs the releases in reverse before the report (RV-047 F-5):
 | acquired | released by |
 |---|---|
 | the lock (step 3) | closing its descriptor |
-| the bound file (step 5) | unlink, only after this server's own `bind` succeeded |
+| the bound file and its record (step 5) | unlink and clear the record, only after this server's own `bind` succeeded |
 | the listener (step 5) | close |
 | the thread (step 6) | stop, below |
 
@@ -503,7 +520,8 @@ start in the same process can succeed.
 Stop, in order:
 
 ```
-1 mark the server stopping        admission ends: no connection is accepted after this
+1 mark the server stopping        admission ends: no connection is accepted after this;
+                                  a request already handed to call-in-wm is not cancelled
 2 wake the accept thread
 3 join it, at most 2 s
 4 settled:      close the listener, unlink PATH, release the lock      → T
@@ -511,11 +529,21 @@ Stop, in order:
                 unlink PATH; the thread keeps the lock until it ends   → NIL, and a report
 ```
 
-The thread can outlast the join only inside a call the WM thread has started.
-Closing its connection makes its reply fail, so it ends as soon as the call
-does; with `call-unwound` (§ Refusals, warnings and outcomes) a started call
-always ends once the WM thread moves on or ends. The endpoint is gone either
-way, so no client can connect to a server that is stopping. The lock file
+The thread can outlast the join only inside `call-in-wm`, in one of two
+states (RV-047 F-5):
+
+- **Pending**: posted, not yet started. Stop does not withdraw it. It starts
+  within `call-in-wm`'s 5 s and runs, or is abandoned by that timeout. So a
+  command may run after stop has returned NIL; stop's report says a request
+  was still in flight.
+- **Started**: it runs to its end; with `call-unwound` (§ Refusals, warnings
+  and outcomes) that end always comes once the WM thread moves on or ends.
+
+In both, the client's connection is closed, so it gets no reply and the client
+program reports that the request may still run. The endpoint is gone at once,
+so no client can connect to a server that is stopping. `main` stops the server
+only after the WM thread has ended, when `call-in-wm` returns `not-running`
+promptly; the unsettled case belongs to a manual stop with the WM alive. The lock file
 itself stays; it holds nothing.
 
 ### Serving
@@ -585,24 +613,36 @@ types do all interpretation.
 `socat` by default gives up 0.5 s after its input ends, which is sooner than a
 valid reply can take: the server allows 1 s to read, 5 s for the WM thread to
 start the call, and 1 s to write. The client therefore sets the wait
-explicitly, `socat -t "$wait"`, with `wait` from `$ORRERY_TIMEOUT`, default 10
-s. The server closes the connection after its reply, so a normal call returns
-at once; the wait is only reached when no reply comes. In that case the client
-exits 2 and says the request may still run, since a call the WM thread has
-started is not cancelled.
+explicitly, with `wait` from `$ORRERY_TIMEOUT`, default 10 s, and applies it
+to both phases:
+
+```
+timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket"
+```
+
+`-t` covers the wait for a reply after the request is sent. It does not cover
+`connect`, which blocks when the server's listen queue is full (one worker,
+busy with a slow call, and clients queueing). `timeout` (coreutils) bounds the
+whole exchange, connect included. The server closes the connection after its
+reply, so a normal call returns at once; the wait is only reached when no
+reply comes. In that case the client exits 2 and says the request may still
+run, since a call handed to the WM thread is not cancelled.
 
 `socat` reads `,` and `!!` in an address as syntax. Rather than quote per
 transport, the path grammar is restricted at both ends: a socket path may
 contain only letters, digits, and `/ . _ - + @`. The server refuses to start
 on any other path (step 1 of start), and the client refuses to connect to one.
-The default path always qualifies.
+The default path is built from `$XDG_RUNTIME_DIR` and `$WAYLAND_DISPLAY`; with
+their usual values (`/run/user/1000`, `wayland-1`) it qualifies. If either
+holds a character outside the grammar, the server reports that and runs
+without a socket, like any other start failure.
 
 ### Installed form (RV-047 F-6)
 
 DEC-119 promises `jq` and `socat` as wrapped runtime dependencies; a picker
 started by the compositor does not have the dev shell's PATH. The flake gains
 a package, `orrery-cli`, built with `writeShellApplication` from `bin/orrery`
-with `runtimeInputs = [ jq socat ]`. That is the entry point clients invoke.
+with `runtimeInputs = [ jq socat coreutils ]`. That is the entry point clients invoke.
 `writeShellApplication` also runs `shellcheck` at build, so the script is
 linted where it is packaged; `just lint` builds it. Tests in the dev shell run
 `bin/orrery` directly, and one check runs the packaged program with PATH
@@ -627,7 +667,7 @@ profile. Both are noted in the README and done by hand for the live check.
 | path | change |
 |---|---|
 | `src/model/control.lisp` (new) | `refusal`, `refuse`; table, entry, parameter, type; `*serving-table*`; parsers; `parse-request`, `validate-request`, `perform-call`, `outcome-reply`, item and line encoding; `request-error` |
-| `src/session/command-table.lisp` (new) | `*command-table*`, `defcommand`, `defquery`, `define-parameter-type`, the `string` type, the `commands` query |
+| `src/session/command-table.lisp` (new) | `*command-table*`, the definition lock, `defcommand`, `defquery`, `define-parameter-type`, the `string` type, the `commands` query |
 | `src/session/control.lisp` (new) | `default-socket-path`, `start-control-socket`, `stop-control-socket`, the accept loop, `answer` |
 | `src/session/main.lisp` | start and stop the socket |
 | `src/session/session.lisp` | `call-in-wm` settles on unwind; `call-unwound` |
@@ -669,6 +709,10 @@ Decisions are tested as pure functions; the socket gets a few round trips
   field and `string` reads all of it; omitted optionals.
 - Table: a clash between two symbols, and between a command and a query, is an
   error, and leaves the previous function and entry; redefinition replaces.
+- Writers (F-4): two definitions made to overlap (the second started while
+  the first is held between its check and its publish) both appear in the
+  table afterwards; two that clash leave exactly one, and the loser's symbol
+  unchanged.
 - Generations (F-4): with a fixture table, `commands` lists exactly the names
   dispatch accepts; after a live redefinition the next request lists, checks
   and calls the new definition.
@@ -695,15 +739,20 @@ Decisions are tested as pure functions; the socket gets a few round trips
 - A malformed line gets `malformed`, and the next request is served.
 - The socket's mode is 0600; a non-socket file at the path is left alone and
   the start fails; a second server on the same path fails on the lock.
-- A listener at the path that holds no lock (F-1): the start fails, and the
-  original listener still accepts afterwards. A socket file nobody listens on
-  is reclaimed.
+- Ownership (F-1), each with the lock free: a listener at the path with no
+  record → the start fails and the listener still accepts afterwards; a socket
+  bound but not yet listening, with no record → the start fails and the file
+  is untouched; a socket file whose identity matches the record (a server
+  that died without stopping) → reclaimed; a stale socket file with no record
+  → the start fails and names the file.
 - A start forced to fail after `bind` leaves no file and no lock, and a start
   in the same process then succeeds (F-5).
 - Stop while idle and with a silent client: the thread ends, the file is gone
   (ASM-003). Stop during a call the WM thread has started: the file is gone at
   once, stop reports the thread unsettled, and the thread ends when the call
-  does.
+  does. Stop during a call posted but not started (the WM thread held): stop
+  reports unsettled; when the WM thread is released within the start timeout
+  the command runs; held past it, the command never runs (F-5).
 - Write deadline, under real back-pressure (F-5): a reply larger than the
   socket's send buffer, to a client that never reads, is abandoned at the
   deadline and the next client is served. The test first shows the reply does
@@ -712,7 +761,8 @@ Decisions are tested as pure functions; the socket gets a few round trips
   client is served while the WM is still alive (F-2).
 - `bin/orrery`: lines, `--json`, `-` from stdin, exit 1 on `err`, exit 2 with
   no socket; a reply delayed past `socat`'s default 0.5 s is still printed; no
-  reply within `ORRERY_TIMEOUT` exits 2 (F-3); a path outside the grammar is
+  reply within `ORRERY_TIMEOUT` exits 2 (F-3); with the listen queue full,
+  the client still exits 2 within its wait; a path outside the grammar is
   refused by server and client.
 - The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
   (F-6).
@@ -762,8 +812,11 @@ Chosen in drafting, within those decisions:
 - Unknown request keys are `malformed`.
 - A cancelled picker exits 1 without sending.
 
-Changed by review RV-047 (2026-12-06): the stale-socket rule needs a refused
-connect as well as the lock (F-1, amends DEC-121); `call-in-wm` settles on
+Changed by review RV-047 (2026-12-06): a path is reclaimed only on an
+ownership record kept in the lock file, with no connect probe (F-1, amends
+DEC-121); definitions are serialised by a lock (F-4); the client bounds
+connect as well as the reply (F-3); a pending call is not cancelled by stop
+(F-5); `call-in-wm` settles on
 unwind (F-2); the client sets its wait and the path grammar is restricted
 (F-3, amends DEC-119 and DEC-121); table generations (F-4); rollback on a
 failed start and the stop sequence (F-5, amends DEC-121); the `orrery-cli`
