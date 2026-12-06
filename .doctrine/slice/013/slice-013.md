@@ -51,6 +51,14 @@ Nothing for either mode exists in `src/` today. The river protocol
   output A. It reverts only when focus moves to another window in the same
   cell. The plan decides this purely from the cell's history.
 
+- **S-2 — layout independence** (user, 2026-12-06): a mark means the same in
+  every layout. Maximised = the cell's usable area; fullscreen = the whole
+  output. The plan applies marks after the rules run; rules know nothing of
+  marks. **Constraint:** keep rule-interpreted marks cheap to add later (e.g.
+  a scrolling strip showing a full-width column). So the mark is applied at
+  one seam — a single pure step after rule evaluation — that a later
+  rule-level override can hook into with the uniform behaviour as default.
+
 ## Open questions (for design)
 
 - **OQ-1 — focus out of a mode.** Hidden siblings have no plan neighbours, so
