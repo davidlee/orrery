@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24b03774773c19f94130edb8df014"
+memory_key = "mem.pattern.orrery.negative-control-scratch-copy"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Negative-control runs: set CL_SOURCE_REGISTRY inside direnv exec, or the repo loads instead of the copy"
+summary = "A mutated scratch copy must be loaded with direnv exec . env CL_SOURCE_REGISTRY=<copy>/:<copy>/vendor// sbcl; set before direnv exec, .envrc overrides it and the repo's system loads, so every control silently runs green"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["testing", "negative-control"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a3df130ca60ee0111e232201216471a70cfe0d49"
+ref_name = ""
+checkout_state_id = "de1ca3c05aa08e0d151ac4e55565561686370c653fa144d5be69f7a665615af0"
+base_commit = "5f2645f276ab25af00e59b47864fbaf3331aaa19"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-011"
+

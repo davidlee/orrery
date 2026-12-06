@@ -1,0 +1,50 @@
+memory_uid = "mem_01a24b0377b67952a276d13583eaf08a"
+memory_key = "mem.fact.orrery.sbcl-accept-wakes-on-shutdown"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "SBCL: socket-shutdown :io wakes a thread blocked in socket-accept; close alone does not"
+summary = "To stop an accept loop, shut the listener down (:io); the blocked socket-accept returns at once with EINVAL. Closing the fd leaves the thread blocked."
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["sockets", "sbcl"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a3df130ca60ee0111e232201216471a70cfe0d49"
+ref_name = ""
+checkout_state_id = "814cc3e4d4ba7dab837416035a5ba6f74381e0f8b5ec3b113a2bc1059881c599"
+base_commit = "5f2645f276ab25af00e59b47864fbaf3331aaa19"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-011"
+
+[[source]]
+kind = "knowledge"
+ref = "ASM-003"
+

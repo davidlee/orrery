@@ -6,27 +6,27 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design (reviewing, run revision 41) · 09d433bb
+fresh-as-of: 2026-12-06 · implementation complete, halted before audit (PHASE-08 VH-1 passed) · 5f2645f2
 
 ### Produced
-- SL-011 scope (`slice-011.md`, rewritten against the decisions); research round 1 (`research/research.md`, gitignored; raw threads in `research/raw/`).
-- `design.md`: twelve sections, materialised at run revision 41; 20 design-target selectors.
-- Decisions: DEC-109, DEC-110, DEC-111, DEC-112, DEC-117, DEC-118, DEC-119, DEC-121 (110, 112, 119, 121 carry dated amendments from the Codex pre-pass and RV-047).
-- ASM-003 (accept wake-up at shutdown). IMP-065 (focus-window by id, deferred). RSK-007 annotated (socket under lock).
-- RV-047: design review, five rounds; all eight findings `fix-now` and verified by the raiser; concluded at revision 43.
-- QUE-002 answered (originates); IMP-056, IMP-060 started.
+- All nine phases done, plan order 01 02 03 04 05 09 06 07 08, six charters (`orchestration.md` § Run progress). Code commits, after the 2026-12-06 metaedit rewrite (§ Implementation run, commit ids): fb9780fa (flake) · ac6c9c18 (01) · 489c9dbb (02) · 66cc4746 (03) · 30449426 (04) · 03e6b444 (05) · dd1b39cf (09) · d466b126 (06) · 81d8e4b7 (07) · b4c8677c (08).
+- Final host gate (C6, PHASE-07 tree; PHASE-08 changed README only): test 4388 / 0 · lint 0 warnings (builds orrery-cli, shellcheck) · integration 779 / 0 · style-independence pass, perturbation 14 rows.
+- Every routed negative control shown red; counts per phase in § Autonomy log and § PHASE-NN run.
+- PHASE-08 VH-1 passed (§ PHASE-08 run). Outside the repo, the user's: river init exports ORRERY_SOCKET; orrery-cli via home-manager; init.lisp binds Super+j / Super+Shift+j to the pickers.
+- Minted: ISS-014 — window picker shows only ids (noctalia dmenu and the tab); ISS-015 — session-script tests leave sockets in the real runtime dir.
+- Audit inputs: § Autonomy log (deferred and variance lines, incl. the seat's STD-001 ruling); variance rows in `commitment-ledger.toml` (`phase = "PHASE-NN"`); `.doctrine/state/slice/011/phase-0{1,3,4,6}-api.md`, `phase-07-client-spec.md` (gitignored runtime contracts).
 
 ### Learned
-- mem.fact.orrery.layer-shell-startup-race (from the IMP-062 live check, same session).
-- A design run orders `design.md` by section id; reorder by editing the file with its markers, then `doctrine design adopt` (candidate memory, not yet recorded).
-- From RV-047, recorded in `design.md` only: a defun inside a lock form needs a top-level ftype declaim (F-4); socat's -t does not bound connect and 0/inf/1e309 mean no limit (F-3); sb-posix ctime is whole seconds (F-1); a closed listener frees its inode for reuse, so stop and rollback keep it open through the ownership check and unlink (F-1).
+- mem.pattern.orrery.negative-control-scratch-copy — set CL_SOURCE_REGISTRY inside `direnv exec`, or controls run against the repo.
+- mem.fact.orrery.sbcl-accept-wakes-on-shutdown — `socket-shutdown :io` wakes `socket-accept`; close does not.
+- mem.fact.orrery.layer-shell-startup-race — from the IMP-062 live check (design stage).
 
 ### Open
-- RV-047 F-1 (probe) and F-2..F-6 (control) are transcribed onto phase exits (plan.md § Sequencing); the raiser (Codex) verifies each transcription now that `slice phases` has run.
-- PHASE-01/EN-2: the orchestrator lands the flake change and reloads direnv before the first worker.
-- ASM-003 untested until the first server phase.
-- Governance revisions for reconcile: `design.md` § Governance changes for reconcile.
-- Unanswered offer to the user: have `scripts/session` remove a stale socket (declined by default; see DEC-121 fourth-round amendment).
+- ASM-003 — settled validated at PHASE-06; audit confirms.
+- RV-047 — the raiser's verification of the F-1..F-6 transcriptions, left to /audit (user ruling).
+- Design § Governance changes for reconcile — REQ-020, REQ-027 AC3, REQ-028, SPEC-001, PRD-001, PRD-002, DEC-090, DEC-103, IMP-056, IMP-060.
+- IMP-065 — focus-window by id, deferred.
+- Unanswered offer: `scripts/session` removing a stale socket (DEC-121 fourth-round amendment); ISS-015 makes it live.
 
 ## Further review (2026-12-06, after RV-047 concluded)
 
@@ -57,6 +57,8 @@ Preflight:
 - pi jail (quotient write form, re-probed after a quotient reconnect picked up the new closure): `just test` 4041 / 0; `just lint` 0 warnings on the second run (first run fatal: ISS-008 cold cache; run lint twice before diagnosing). Has sbcl (jzon loads), socat, jq, just; no nix, no jj, no shellcheck (shellcheck runs inside `nix build`, host-only). The jail shares `~/.cache/common-lisp` with the host: don't run a host gate and a jail compile at the same time. `just integration` / `just style-independence` host-only. Socket tests are run by the sub-orchestrator on the host.
 - Env: CLAUDE_CODE_DISABLE_BACKGROUND_TASKS unset (spawns run in the background; parent woken by notification); CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH unset (default; Sonnet/Opus spawns available); permission mode auto.
 - Other writers at preflight (`jj st`): uncommitted `.doctrine/` files (backlog 064, memories, observations, review 031/045/046/051) and `AGENTS.md`. Never touch or commit them. `src/commands.lisp` and `src/context.lisp` were clean at preflight; re-check at PHASE-04/EN-2.
+
+- **Commit ids (2026-12-06, after VH-1).** The user's `jj git push` refused commits with no author/committer (jail commits; fixed in flakes c79a2345). `jj metaedit` on 12 such commits rebased every unpushed descendant, so ids cited above and in `orchestration.md` and record-delta are pre-rewrite. Map, code commits, old → new: 9682f4cd → fb9780fa · 98c88348 → ac6c9c18 · ff68d3aa → 489c9dbb · 30b978a4 → 66cc4746 · 98f5befe → 30449426 · 2458b36e → 03e6b444 · 2b8defed → dd1b39cf · 0b8e01f0 → d466b126 · 47904fb5 → 81d8e4b7 · 65f26f8d → b4c8677c. Change ids are stable; `jj evolog -r <change>` resolves any other.
 
 ## Autonomy log
 
@@ -243,5 +245,5 @@ Preflight:
 - pi implement (deepseek-flash): 18 requests, $0.016.
 - **EN-1 and EX-2 / VH-1, pending: the human's.** No agent can pass it. To do: `just promote` (gate + integration on the commit, moves main and stable), restart orrery; add to `~/.config/river/init`, before orrery starts: `export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"` and `systemctl --user import-environment ORRERY_SOCKET`; install `orrery-cli` from this flake in the user profile. Then in the live session: `orrery contexts | noctalia dmenu | orrery switch-context -` makes the chosen context current; `orrery windows | noctalia dmenu | orrery attach-window -` attaches the chosen window; a cancelled picker changes nothing; record `time orrery contexts` here. Record "VH-1 passed/failed, date, what was seen" under this section.
 - **VH-1 passed** (2026-12-06, user in the live session; recorded by the seat on the user's report). EN-1: `just promote` run by the user; orrery restarted on stable; socket `/run/user/1000/orrery-wayland-1.sock` mode 0600. River init exports ORRERY_SOCKET (added to the init's `vars`, so `dbus-update-activation-environment --systemd` imports it, in place of a separate `systemctl --user import-environment`); `orrery-cli` installed through home-manager (flakes `features/compositor.nix`). Seen: `orrery contexts`, `windows`, `commands` answer; the contexts picker switched to the chosen context; the windows picker attached the chosen window; a cancelled picker changed nothing. Latency: `time orrery contexts` 0.01 s (three runs, seat-measured against the live socket). Finding: the windows picker lists only ids (noctalia dmenu hides text after the tab) → ISS-014, not a VH failure.
-- Seen at VH: 14 stale sockets `orrery-wayland-{2..15}.sock` in /run/user/1000, created 20:40–20:43 (inference: left by the promote's integration run). Not yet confirmed or filed.
+- Seen at VH: 14 stale sockets `orrery-wayland-{2..15}.sock` in /run/user/1000, created 20:40–20:43; traced to `t/session-script.lisp` running `main` with the real runtime dir → ISS-015. The 14 files deleted with the user's assent.
 
