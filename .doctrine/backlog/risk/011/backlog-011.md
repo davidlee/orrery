@@ -19,3 +19,13 @@ Today no FN passed there makes a container (`container-with-rule` and the
 rule/param edits rebuild in place, keeping ids), so nothing fails. Remedy
 options: re-resolve the selection by container id after the edit
 (`find-container`), or have callers stamp before selecting.
+
+Done 2026-12-06, without ids: `selection-in-tree` (src/model/selection.lisp)
+keeps the selection's window, level and history but stores it against the tree
+`edit-tree` returned, so stamping's copy no longer voids it, and
+`edit-selected-container` uses it. The level needed no work:
+`edit-through-selection` already adjusts it by the focus's lineage-length change,
+which covers a container added below the selection as well as a collapse.
+Residual, unchanged: an edit that replaces the selected container leaves the
+level naming its replacement, which is what a collapse did before.
+IMP-058 (a container id) stays open for its own reasons, not as this remedy.

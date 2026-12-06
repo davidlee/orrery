@@ -105,7 +105,7 @@ child, and entry uses the near end. Across it, entry can use the most
 recent child or the last child, depending on the caller's entry policy.
 Without an axis, the step handler uses child order and the beside and edge
 handlers have no answer. Directional handlers accept additional keyword
-inputs. `entry-anchor` interprets the supplied focus history and entry
+inputs. `entry-predecessor` interprets the supplied focus history and entry
 policy (the `:history` and `:entry-policy` inputs). Its most recent child
 comes from `recent-child`, the same derivation the evaluator uses for the
 active child.

@@ -24,3 +24,13 @@ unbound symbols are accepted before choosing.
 
 Place the check in one function that both `bind` and `defkeymap` call, next to
 key parsing.
+
+## Done
+
+`warn-unresolved-target` in `src/session/keymaps.lisp`, called by `bind` and by
+`defkeymap`'s expansion. It sits beside the two writers rather than next to key
+parsing (the Proposal's suggestion): it reads `fboundp` and `keymap-target-p`,
+and it is a diagnostic about a keymap's target, not about a key's spelling.
+`defkeymap` warns in the caller's thread, before `update-keymap`, which runs its
+function on the WM thread; a warning raised inside that function would reach the
+WM thread's output, not the REPL that evaluated the form.

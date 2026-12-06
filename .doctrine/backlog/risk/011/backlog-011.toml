@@ -15,7 +15,7 @@ tags = ["area:focus", "scope:post-v1"]
 likelihood = "low"
 impact = "low"
 origin = "phase-review"
-controls = ["no FN passed to edit-selected-container makes a container today; rules and params rebuild in place"]
+controls = ["the selection is stored against the tree the cell keeps (selection-in-tree), not the edit's unstamped result"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
