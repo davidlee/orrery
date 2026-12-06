@@ -3130,3 +3130,39 @@ basis = "PHASE-07 execution (commit c6ebf11b); recorded per /execute, no design 
 phase = "PHASE-07"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-78"
+class = "realisation"
+change = "reconcile-cursor-themes is defined in src/wm/bindings.lisp right after reconcile-xkb-seats, not in src/wm/wm.lisp; *xcursor-theme-since* (2) sits in src/wm/wm.lisp beside *exit-session-since*. verify-vt PHASE-08 VT-2 fails on the keyword set-xcursor-theme, which is in bindings.lisp (keyword variance)."
+basis = "PHASE-08 execution (commit d9b013df); recorded per /execute, no design intent changed; wm.lisp loads before seat.lisp's defstruct, so the seat accessors there cannot inline (POL-001: 2 style warnings in a first placement)"
+phase = "PHASE-08"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-93"
+class = "realisation"
+change = "manage in src/wm/wm.lisp calls reconcile-cursor-themes as the row says, but the function is defined in src/wm/bindings.lisp (see C-78); only the call site is in wm.lisp."
+basis = "PHASE-08 execution (commit d9b013df); recorded per /execute, no design intent changed; wm.lisp loads before seat.lisp's defstruct (POL-001)"
+phase = "PHASE-08"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-79"
+class = "realisation"
+change = "spawn takes its env from a pure spawn-environment (display) in src/session/session.lisp (exported from orrery.session), so the env list is unit-testable; spawn's shape is unchanged."
+basis = "PHASE-08 execution (commit d9b013df); recorded per /execute, no design intent changed; the EX-5 test of 'only when set' needs the env without launching a process"
+phase = "PHASE-08"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-77"
+class = "realisation"
+change = "*cursor-theme* is also re-exported from the facade package orrery beside *style*, so the user sets it from config; t/layers.lisp follows."
+basis = "PHASE-08 execution (commit d9b013df); recorded per /execute, no design intent changed; a user value set from config; design silent on the facade"
+phase = "PHASE-08"
+retires = false
+successor = ""

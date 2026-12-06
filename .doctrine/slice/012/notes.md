@@ -319,6 +319,12 @@ Preflight:
 - PHASE-07 | drop: whole liveness first, then `fresh-plan` once for the tiles (Opus N1); `drag-live-in-p` keeps its two-argument shape, tiles against the stored plan | Opus review | decided
 - PHASE-07 | Opus N2 (one walk instead of three replants is shorter) not taken: DEC-124's amendment names the three replants; for whoever owns DEC-124 | design authority | decided
 - PHASE-07 | verify-vt VT-7 FAIL: keyword `tree-swap-items` absent from t/drag-session.lisp; the drop tests assert the swapped tree literally | keyword variance for audit (never add a keyword) | decided
+- PHASE-08 | `reconcile-cursor-themes` lives in src/wm/bindings.lisp right after `reconcile-xkb-seats` (design: "beside"); `*xcursor-theme-since*` (2) in src/wm/wm.lisp beside `*exit-session-since*`. In wm.lisp it breaks POL-001: wm.lisp loads before seat.lisp's defstruct, so the seat accessors cannot inline (2 style warnings) | realisation choice; variance row for audit | decided
+- PHASE-08 | verify-vt VT-2 FAIL: keyword `set-xcursor-theme` absent from src/wm/wm.lisp (it is in bindings.lisp; wm.lisp has the `reconcile-cursor-themes` call in manage) | keyword variance for audit (never add a keyword) | decided
+- PHASE-08 | `spawn-environment (display)` (src/session/session.lisp, exported from orrery.session) is the pure env list `spawn` passes to `env`; spawn's shape unchanged | testability, adjacent refactor | decided
+- PHASE-08 | `*cursor-theme*` re-exported from the facade `orrery` beside `*style*` (a user value; t/layers.lisp follows) | design silent on the facade | decided
+- PHASE-08 | `manage-sent` (t/fixtures/requests.lisp) runs manage with the theme only when every seat's proxy is a `versioned-proxy` (`theme-manage-runs-with`), else NIL; the two exit-session manage helpers in t/commands.lisp bind it NIL: hand-built seats hold keyword proxies that answer no VERSION (STD-001; perturb cursor-theme row green) | fixture | decided
+- PHASE-08 | no unit test reads the shipped root keymap for the three bindings (STD-001; keymap-root row); EX-3's "no clash" holds structurally: the switcher's Super+Shift+Tab is in its mode keymap, which shadows root only inside the mode; checked live at VH-1 | criteria reading | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -442,3 +448,41 @@ VA-1, host gate: `just test` 4806 / 0; `just lint` 0 warnings (first run); `just
 Workers: Sonnet ×1 (reason: ledger quotes and contract tests transcribed from criteria; sheet + 45 quotes + 31 failing tests + fixture generalisations: `press-work`/`grab-sent` over the command, `drag-gesture` over button and delta). Opus ×1 (review, user ruling). pi `implement` ×2 (code: 61 requests, ceiling after the report, ≈ $0.11; review tests: 31 requests, ≈ $0.06). pi miss: none in code; orchestrator folded `rect-outline`'s two item builders into one. Sonnet miss: none.
 
 Carry to PHASE-08: root bindings `Super+MouseLeft` → `drag-swap`, `Super+Shift+Tab` → `swap-last` are PHASE-08's (not added); `drag-swap`/`swap-last` are exported from orrery.commands only (like `drag-resize`, not the facade).
+
+## PHASE-08 run (C7, 2026-12-07)
+
+Commit: code d9b013df (`feat(SL-012): cursor theme and the default pointer bindings (PHASE-08)`); parent 1204d3af is a foreign SL-014 doctrine commit. Spec pinned by the sub-orchestrator (`.doctrine/state/slice/012/phase-08-spec.md`); sheet by the sub-orchestrator (ledger not stale: design.md unchanged since the rows were written); tests and code by pi.
+
+Red first (pi tests, before code): `just test` 4821 checks, 14 fail, all in the 7 new tests (undefined RECONCILE-CURSOR-THEMES, SEAT-SENT-CURSOR-THEME, SPAWN-ENVIRONMENT).
+
+VA-1, host gate: `just test` 4826 / 0; `just lint` 0 warnings (twice; a first placement in wm.lisp gave 2 style warnings, moved to bindings.lisp); `just integration` 864 / 0; `just style-independence` pass; `just perturb` 15 / 15 rows pass (new `cursor-theme` row: both suites green with ("Adwaita" . 32), integration against real river included). `verify-vt 12`: PHASE-08 VT-1, 3..7 PASS; VT-2 keyword variance (see Autonomy log). record-delta `PHASE-08 --commit d9b013df --force`.
+
+Workers: pi `implement` ×2 on one session (tests: 44 requests, ≈ $0.07; code: ceiling at 56 requests after the edits and the perturbed unit run landed, not continued, ≈ $0.09). pi miss: put `reconcile-cursor-themes` in seat.lisp and `*xcursor-theme-since*` in wm.lisp (spec said wm.lisp; the spec was wrong on load order); spent its last requests on an unrelated `lookup` search.
+
+### For reconcile (EX-7)
+
+- **DEC-011** (default root keymap): the root keymap in src/commands/commands.lisp now has **52 bindings** (49 before SL-012; counted from the `*root-keymap*` defkeymap at d9b013df). SL-012 adds Super+MouseLeft → drag-swap, Super+MouseRight → drag-resize, Super+Shift+Tab → swap-last (DEC-125). Super+Shift+Tab is provisional until VH-1's verdict (fallbacks Super+Alt+Tab, Super+Shift+grave).
+- **DEC-017** (pointer resize deferred): amend: tiled pointer resize is built in SL-012 (Super+right-drag, `drag-resize`); the edge-move definition and the minimum share stand.
+- **PRD-001 §6**: reconcile at /reconcile (design § Code impact: "PRD-001 §6 is reconciled at `/reconcile`"): pointer input — click focus, drag resize, drag swap, swap-last, cursor theme — is now built.
+- **DEC-120**: becomes one drag at a time in the WM (not per seat).
+- **DEC-122**: the swap outline width is a placeholder of its own (outline colours stay placeholders).
+- **DEC-124**: the swap is `tree-swap-items` over any item, three `replant`s through a placeholder, not two (amended in DEC-124's record 2026-12-06 from RFC-002 / IMP-076; confirm the record). Also for DEC-124's owner: PHASE-07 Opus N2 (one walk would be shorter than three replants), declined in the run.
+- **DEC-127** and **DEC-133**: add the focus history to the inputs a drag and a plan compare (`plan-current-p`).
+- From the Autonomy log, for audit rather than reconcile but listed so nothing is lost: variance rows C-17 and C-98 (a control-socket call to `drag-resize` / `drag-swap` does nothing; refuse instead?); RSK-012 (quick-click stuck grab; accepted for SL-012 by the user, revisit if seen at VH-1); verify-vt keyword variances PHASE-05 VT-3, PHASE-09 VT-1, PHASE-07 VT-7, PHASE-08 VT-2; ISS-007 and ISS-016 resolved.
+
+### VH-1: pending, the human's
+
+No agent can pass it. Steps, in a nested or the real session running this commit (d9b013df or later):
+1. Restart orrery on this build (`just promote` then restart, as for SL-011, or a nested river).
+2. Click an unfocused window: it takes keyboard focus.
+3. Hold Super, right-drag near a divider: the edge (or edges, near a corner) follow the pointer live; release ends the drag.
+4. Hold Super, left-drag a window over another: both outlines show while dragging; on release the two windows swap; release over the same window or empty space changes nothing.
+5. Focus window A, then B; press Super+Shift+Tab: B swaps with A. Inside the switcher (Super+Tab held), Super+Shift+Tab still steps back through the list (no clash).
+6. Verdict on Super+Shift+Tab: keep, or move to Super+Alt+Tab / Super+Shift+grave (EX-3: the binding moves in PHASE-08 if so).
+7. Watch for a stuck grab after a quick Super+click (RSK-012).
+Record "VH-1 passed/failed, date, what was seen, Super+Shift+Tab verdict" under this section.
+
+
+VA-2 (Sonnet, reason: close reading against criteria; 2026-12-07): PASS — every EX-7 item listed and accurate against design § Governing rules and § Code impact; root binding count independently 52. Ledger: variance rows C-78, C-93, C-79, C-77 (phase PHASE-08) by the same spawn.
+
+PHASE-08 flipped `completed` with **VH-1 pending (the human's)**, as SL-010 PHASE-07 and SL-011 PHASE-08 did.
