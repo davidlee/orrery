@@ -72,8 +72,26 @@ Preflight:
 - Gates at phase end: `verify-vt` PHASE-01 VT-1..3 PASS (UNATTRIBUTABLE until `record-delta`; later phases UNATTRIBUTABLE/FAIL as expected). Delta: `record-delta 13 PHASE-01 --commit 9948d249`.
 - pi runs: implement 37 requests $0.069; judgement 32 requests $0.061. pi misses: none in code; both runs reported a missing `.doctrine/state/boot.md` and the implementer tried `jj` (absent in the jail) — harmless noise.
 
+### PHASE-02 (C2) — the shown plan
+
+- Code 8891a4a5 (`feat(SL-013): the shown plan — occurrence-zoom, show-zoom, hidden copies, fullscreen ring skip`). Host gate after: `just test` 4774 / 0 (was 4667); `just lint` 0 warnings. EX-6/EX-8 not split off: the phase fitted one charter.
+- Sheet: ledger staleness check (fallback form) not stale — 9/9 fingerprints match, 148/148 quotes verbatim; 49 PHASE-02 rows quoted; only C-28 carries a variance (plan-stage, realisation: show-zoom keeps every plan slot it does not change).
+- Red first: Sonnet's tests ran 4701 checks, 30 fail, all undefined functions (`show-zoom`, `occurrence-zoom`, `requested-zoom`, `marked-p`, `plan-zoom`, `hidden-entry`, `hidden-placement`). Green count is higher (4774) because red tests stopped at their first error. C2 read every new test before trusting its red.
+- Shape: `plan-with` (keyword-plist copy, `style-with` idiom) is the one place that lists plan's slots for a copy; the `plan` docstring says a new slot is added there too. `active-leaf (container plan)` is the moved walk, returning the child; `active-window` is its thin caller. `zoom-placement` holds the rect table. `plan-with`, `active-leaf`, `zoom-placement` stay internal. Plan literals (`t/tree-literal.lisp`) carry `:zoom` when a plan shows one.
+- **Negative controls** (scratch copies, sources touched, `asdf:system-source-directory` confirmed the copy loaded):
+  1. show-zoom takes the first window's child instead of the active one: 4762 / 10 fail — `a-marked-window-that-is-not-active-gives-the-rule-plan`, `a-requested-zoom-of-a-window-that-is-not-active-is-not-shown`, the nested case, the hidden-copies test.
+  2. maximised placement is the root rect without `leaf-placement`: 4769 / 3 fail — `a-maximized-window-fills-the-rect-of-a-sole-tiled-window`, `…-covers-a-tabbed-roots-reserve`, the nested case.
+- Review (pi `judgement`): slots kept, `active-window` unchanged for every input (case by case), rects from the root entry, nothing changes `container-entry-active`. Adopted: `plan-with` lists slots once; the add-a-slot obligation in the `plan` docstring (the keep-every-slot test only catches a dropped slot whose value is non-nil — SL-012's `area` is); `zoom-placement` takes the root rect; `:zoom` in plan literals; the fullscreen chrome test asserts hidden b keeps its rings (pins the skip to `plan-zoom-of`, not "the visible window"). Not adopted: no `arrange-operations` test on a shown plan here (PHASE-03 tests what river receives).
+- **Carry to PHASE-05**: `plan-neighbour` (src/model/neighbour.lisp) collects only visible placements, so on a shown plan it answers nil. Directional focus under a zoom must use the rule plan, not the shown `cell-plan`.
+- Gates at phase end: `verify-vt` PHASE-02 VT-1..5 PASS (VT-4 first failed on keyword `show-zoom` absent from t/chrome.lisp — the helper called the fixture wrapper; it now calls `show-zoom` directly, squashed into the phase commit). Delta: `record-delta 13 PHASE-02 --commit 8891a4a5 --force` (re-recorded after the squash).
+- pi runs: implement 46 requests $0.051; judgement 38 requests $0.062. pi misses: none in code; the implementer chose `plan-with` with a doubled slot list (fixed in refactor).
+
 ## Autonomy log
 
 - PHASE-01 · Sonnet wrote the phase sheet and the red tests in one spawn (orchestration row 01 lists them as two S tasks) · saves a spawn; same inputs · decided
 - PHASE-01 · C1 applied the pi review's simplifications itself (tree-update-child, :copier nil, with-mark loop, two docstrings) · smaller than a brief · decided
 - PHASE-01 · record-delta resolved its registry to the default workspace's gitignored state (.doctrine/state/slice/013/boundaries.toml at the repo root); accepted, since it is the charter's verb and touches only SL-013's untracked state; friction recorded · decided
+- PHASE-02 · Sonnet wrote the phase sheet and the red tests in one spawn · same inputs, saves a spawn (as PHASE-01) · decided
+- PHASE-02 · C2 applied the pi review's points itself (plan-with single slot list, docstring obligation, zoom-placement takes root-rect, hidden-b-keeps-rings assert) · smaller than a brief · decided
+- PHASE-02 · plan literals gain :zoom (t/tree-literal.lisp, inverse test extended), beyond EX-7's "plan slot table" (read as plan-slots-have-no-writers) · keeps plan-literal full for shown plans in PHASE-03 tests · decided
+- PHASE-02 · VT-4 keyword fix squashed into the phase commit; record-delta re-run with --force · keeps one code commit per phase · decided
