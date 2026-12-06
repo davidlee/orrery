@@ -152,7 +152,11 @@ Next:
      `main`: git's `main` ref is stale (jj owns the trunk). Roll back by
      resetting it and restarting orrery. Automated 2026-12-06 as
      `just promote [REV]` (scripts/promote): gate and integration in a
-     throwaway worktree, then main and stable move to REV;
+     throwaway worktree, then main and stable move to REV. Changed
+     2026-12-07 at the user's request: the bookmarks are set, not
+     fast-forwarded (jj rewrites commits, and a fast-forward of the detached
+     stable worktree failed on divergence), and the worktree moves by
+     `git reset --keep REV`;
    - DONE 2026-12-06: `stable` created at merge `ba0f3e4`, worktree
      `.worktrees/stable`, fasls built. `session-wm` fast-forwarded to the same
      commit (the user's request, to check SL-010 in the live session) and its
