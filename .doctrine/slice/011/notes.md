@@ -106,6 +106,18 @@ Preflight:
 - PHASE-09 · pi review F1 accepted: outcome-reply ran inside the handler-case, so a fault building a reply was answered failed; now `:no-error`, so it escapes to PHASE-06's internal; test `a-fault-building-the-reply-is-not-failed` added (control E red) · design § Error names: failed is the command's error · decided
 - PHASE-09 · pi review F2 (provider count asserted on the success path only) accepted without a test: answer reads the provider in the first binding of one let*, before any branch · code read is proportionate · decided
 
+- PHASE-06 · spike first (host): ASM-003 holds via shutdown(2); close alone does not wake accept; connect-to-self unusable (path unlinked before the wake) · charter's interrupt condition not met · decided
+- PHASE-06 · contract `.doctrine/state/slice/011/phase-06-api.md`: identity by lstat (fstat gives the sockfs inode); accepted socket non-blocking so the write deadline holds; sb-sys:with-deadline for whole-line read and whole-reply write, outside answer; bounds captured at start (the thread sees only globals); test seam *start-step-hook* (:bound :listening :serving) · design leaves the calls open (§ Assumptions) · decided
+- PHASE-06 · stop step 5 shuts the served connection down (socket-shutdown, under the server lock) instead of closing it from the stopping thread · closing a descriptor another thread owns risks reuse; client-visible effect is the design's · decided (design clarification, audit variance)
+- PHASE-06 · line limit counts octets (64 kB = 65536 octets); invalid UTF-8 answers malformed · Opus review: characters let ~256 kB through and invalid UTF-8 blocked to the deadline · decided
+- PHASE-06 · partial line at end of input is a line, except while stopping (then no line) · Opus review S2: stop's step 5 would otherwise run a half-sent request after stop returned · decided
+- PHASE-06 · stop idempotent (recorded identity cleared after step 2; a second stop returns T, touches nothing); main stops the server in an unwind-protect cleanup · Opus review nit and S3 · decided
+- PHASE-06 · relative socket paths refused (not absolute); accept failure while serving sleeps 0.1 s · Opus review nits · decided
+- PHASE-06 · rollback after the thread started: stop replaces the listener's release (it ran unlink-if-ours after stop closed the listener — VA-4 violation found on the orchestrator's code read) · decided
+- PHASE-06 · stop's 2 s join is fixed by design while the deadlines are configurable: with read+write deadline ≥ 2 s a silent client makes stop report "in flight" though nothing is · design bound kept; flag for audit (record in design or derive the join) · deferred
+- PHASE-06 · bind-to-lstat window: a replacement between bind and lstat would have its inode recorded; same class as the accepted check-to-unlink residual, not named in the design · deferred (audit: document the residual)
+- PHASE-06 · tests strengthened by the orchestrator: unsettled-stop test checks the file is gone during the join (unlink-after-join candidate otherwise green); idle-stop test serves once and waits before stop (no-shutdown candidate otherwise green: stop raced the loop's top); bounds test sets the globals (a let cannot reach the thread) · a control that cannot fail is no control · decided
+
 ## PHASE-01 run (C1)
 
 - Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
@@ -183,3 +195,19 @@ Preflight:
 - Sonnet (capsule-worker): sheet + ledger staleness + 9 tests. Reason: contract tests transcribed from EX-1..3 and the F-4 control. Tests sound on reading; no strengthening needed.
 - pi implement (deepseek-flash): control.lisp, asd, exports; 21 requests, $0.021. Missed: request-error passed into validate-request (fixed by the orchestrator).
 - pi judgement: both properties PASS; F1 (reply built inside the handlers) accepted and fixed; F2 accepted without change. 10 requests, $0.030.
+
+## PHASE-06 run (C5)
+
+- Code commit 0b8e01f0 (orrery.asd, scripts/perturb-defaults.lisp, src/packages.lisp, src/session/control.lisp, src/session/main.lisp, t/control-headless.lisp, t/control.lisp, t/fixtures/command-table.lisp, t/fixtures/control-socket.lisp, t/layers.lisp). record-delta `--commit 0b8e01f0 --force`. verify-vt PHASE-06: VT-1..3 PASS.
+- VA-1: ASM-003 validated (`doctrine knowledge settle`). Spike (SBCL 2.6.9): a thread in `socket-accept` returns at once with EINVAL (`invalid-argument-error`) after `socket-shutdown :io` on the listener; `close` of the descriptor does not wake it (join timed out). Calls chosen: deadlines `sb-sys:with-deadline` (signals `deadline-timeout`, a serious-condition) with the accepted socket in non-blocking mode (blocking writes ignore the deadline); identity `sb-posix:lstat` dev/ino (not `fstat`: sockfs inode); directory owner/mode `sb-posix:stat` `stat-uid`/`stat-mode` vs `sb-posix:getuid`. Tests: stopping-an-idle-server-…, stopping-with-a-silent-client-connected-….
+- Red before code: 11 pure + 26 headless tests failed (undefined functions); review follow-up tests red on the pre-fix code (invalid UTF-8 answered internal; octet limit read as characters; relative path accepted).
+- VA-3 host gate: `just test` 4388 / 0; `just lint` 0 warnings; `just integration` 687 / 0; `just style-independence` pass; full perturbation run (all 14 rows incl. read-deadline, write-deadline, line-limit) pass.
+- VA-2 and negative controls (scratch copy per candidate, rsync + touch, CL_SOURCE_REGISTRY inside direnv exec, loaded path printed; control-headless suite; baseline 163 / 0), final code: A no rollback after bind → 7 failed; B reply write without a deadline → 2; C stop claims settled with a call pending/started → 6; E unlink without the ownership check → 4; F unlink after the join → 1; G no shutdown wake → 3; H no read deadline → 4; J reclaim an existing path before bind → 19. Earlier code: I serving faults uncaught → run aborted (thread death).
+- VA-4 (code read, final code): the listener is closed only in `close-listener`, called by the start release after `unlink-if-ours`, and by `stop-control-socket` at step 6 after step 2's `unlink-if-ours`; after the thread starts, stop replaces the listener release. Holds on every path; the Opus review concurs.
+
+### Review passes
+- Sonnet (capsule-worker): sheet + ledger staleness (not stale; 100 PHASE-06 rows quoted) + scaffolding + 11 pure / 26 headless tests + fixture `t/fixtures/control-socket.lisp`. Reason: verbatim quotes and contract tests from EX-1..9 and the F-1/F-5 candidates. Ran one read-only `git diff --stat` against the brief. Two tests too weak (see Autonomy log).
+- pi implement (deepseek-flash): control.lisp lifecycle + loop, main, perturbation rows; 44 requests, $0.10; green first time on the host.
+- Opus (capsule-worker, read-only). Reason: user ruling — the socket's ownership and stop/rollback order are the trust boundary and RV-047's blocker. No blockers; 5 should, 5 nits; all fixed or deferred (Autonomy log).
+- pi implement: review tests, 30 requests, $0.04 (flagged the brief's inert `let` around the bounds test; fixed by the orchestrator). pi implement: review code fixes, 26 requests, $0.04; green first time.
+
