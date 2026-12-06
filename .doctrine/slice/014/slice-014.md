@@ -42,7 +42,7 @@ resolve step — which item the command names — and the registrations.
 
 ## Scope & Objectives
 
-Settled in design (DEC-158..DEC-168); the design run carries the detail.
+Settled in design (DEC-158..DEC-168, DEC-174); the design run carries the detail.
 
 1. **The raised selection takes the movement verbs** (DEC-158, DEC-159).
    `move-*`, `swap-next`, `swap-previous`, `promote` and `demote` act on the
@@ -109,8 +109,9 @@ Settled in design (DEC-158..DEC-168); the design run carries the detail.
 
 - `src/model/tree.lisp` — rotate, mirror, equalise and demote edits; wrapping
   `swap-position`.
-- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164) and
-  root hoist (DEC-167).
+- `src/model/direction.lisp` — `tree-move`'s no-place fallback (DEC-164).
+- `src/model/plan.lisp`, `src/model/chrome.lisp` — `recent-window`, the one
+  descent to a container's most recent window.
 - `src/model/selection.lisp` — `selected-item`, `move-through-selection`, and
   a constructor for a selection naming a window and one of its ancestors
   (DEC-159, DEC-162).
@@ -125,7 +126,7 @@ Settled in design (DEC-158..DEC-168); the design run carries the detail.
 
 ## Risks and open questions
 
-All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-168 and the
+All scope questions (OQ-1..OQ-5) are settled by DEC-158..DEC-168, DEC-174 and the
 design run's inq-6 / inq-8.
 
 - **Selection after a move** (was "lineage lengthening"). Resolved by
@@ -134,11 +135,9 @@ design run's inq-6 / inq-8.
   test asserts two consecutive moves keep the same container selected, by
   container id, including a move that collapses the old parent and the
   DEC-164 wrap.
-- **Root wrapper left by a wrap and its undo.** Resolved by DEC-167:
-  `tree-move` makes the one container child of a transparent root the root;
-  `normalise` is unchanged, so a root-wide group stays. The design states
-  DEC-164's rows for a `master-stack` and a `tabbed` root. IDE-010 (revisit
-  auto-collapse) remains the place for the wider normalisation question.
+- **Root wrapper left when an item moves back in.** Accepted (DEC-174, which
+  supersedes DEC-167): `tree-move` does not hoist and a wrap promises no
+  round trip. The state exists today and belongs to IDE-010.
 - **Pre-existing gap:** `split-mode` and `group-mode` have no perturbation row.
   Filed separately, not fixed here.
 

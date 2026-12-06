@@ -1,0 +1,208 @@
+id    = 60
+slug  = "design-review-of-sl-014"
+title = "design review of SL-014"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-014"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "The hoist fires on ordinary entering moves, not only after a wrap"
+detail = "share-h [a, share-h [b c]], a right: take-step enters the inner container, the root is left with one container child, and the designed hoist replaces the root. The guard (root had more than one child) cannot tell a wrapper made by wrap-root from a pre-existing root emptied by an enter, so the stated rationale ('removes a wrapper this move created') is false. Existing rows assert the opposite: t/direction.lisp:299-304 expect (share-h () (master-stack () a m s1)); :328 likewise. With a same-axis inner container the move can no longer be undone by moving back. Source: pi tree reviewer; verified against t/direction.lisp and direction.lisp."
+disposition = "design-wrong"
+response = "Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "blocker"
+title = "A wrap followed by the opposite move does not restore the arrangement in general"
+detail = "The reverse press is an enter, governed by the entered rule's entry handler and fresh-child. ms [m s1 s2], s1 up, s1 down gives ms [m s2 s1] (master-stack-entry :bottom is :last). share-h [a b c d], d down, d up gives share-h [a d b c] under :after-recent. share-h [a b], b up gives share-v [b a], and b down then swaps inside share-v: the root rule never returns. Weights reset to 1. So DEC-167's 'a wrap and its undo are the identity', the design's round-trip test and proposed REQ-014 criterion 2 are false beyond the one master example. Source: pi tree reviewer; verified by trace."
+disposition = "design-wrong"
+response = "Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design now has a section 'No hoist, and no round trip' with three rows showing the return is an ordinary move, and REQ-014's proposed criterion 2 no longer says moving back restores the arrangement."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design now has a section 'No hoist, and no round trip' with three rows showing the return is an ordinary move, and REQ-014's proposed criterion 2 no longer says moving back restores the arrangement."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "blocker"
+title = "Verification says existing no-place tests stay green; they assert the opposite"
+detail = "t/direction.lisp:241 (flat-row, b :top, :unchanged), :256 (tabs-in-row, b :top, :unchanged) and t/commands.lisp:308 move-with-no-room-leaves-the-tree-alone all reach the new wrap branch. The design lists none of them as changed. Source: both pi reviewers; verified."
+disposition = "fix-now"
+response = "Confirmed. Verification now has a table 'Existing tests that change' naming the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; the false 'stay green untouched' line is replaced by 'every existing row for a move that has a place stays as it is'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. Verification now has a table 'Existing tests that change' naming the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; the false 'stay green untouched' line is replaced by 'every existing row for a move that has a place stays as it is'."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The swap wrap changes more existing tests than the one the design names"
+detail = "t/tree.lisp:292-293 and :300 (eq at an end), :411 tree-swap-does-not-wrap, :419, :426 a-boundary-swap-returns-its-input, and t/commands.lisp:93 swap-stops-at-the-end-of-the-container all pin the no-wrap end. Code impact names only tree-swap-does-not-wrap. Source: both pi reviewers; verified."
+disposition = "fix-now"
+response = "Confirmed. The same table names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. The same table names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "A shipped test relies on swap-next voiding the selection"
+detail = "t/commands.lisp:666 a-window-edit-voids-the-selection raises a level-2 selection, runs swap-next, then cycle-rule, and expects the rule edit to reach the focus's container. Under DEC-158/DEC-159 swap-next moves the outlined container and keeps the selection, so both the tree and the target change. Not listed in Verification or Code impact. Source: pi selection reviewer; verified the test exists."
+disposition = "fix-now"
+response = "Confirmed. The table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids (grow-*)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. The table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids (grow-*)."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "Sibling focus can call take-focus with nil"
+detail = "active-window returns nil when the plan has no entry for the container; evaluate-cell returns the empty plan without an area or after a failed evaluation (src/wm/cell.lisp:100-109). focus-window then stores an occurrence of nil (src/wm/seat.lisp:77-80) and the seat loses its focus. The design gives step 4 no guard. Source: pi selection reviewer; verified."
+disposition = "fix-now"
+response = "Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus no longer reads a plan: it descends by recent-window over the seat's focus history, and stops on nil."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus no longer reads a plan: it descends by recent-window over the seat's focus history, and stops on nil."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "major"
+title = "Sibling focus descends by the primary seat's history, not the invoking seat's"
+detail = "plan-inputs takes seat-focus-history of the primary seat (src/wm/wm.lisp:323-328), so active-window over the fresh plan picks the primary seat's active children for every seat. The design says only 'the focus-history child'. Source: pi selection reviewer; verified."
+disposition = "fix-now"
+response = "Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's seat-focus-history; a second-seat test row is added. chrome's active-window becomes recent-window over plan-history, so there is one descent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's seat-focus-history; a second-seat test row is added. chrome's active-window becomes recent-window over plan-history, so there is one descent."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Code impact omits the export surface"
+detail = "active-window is not exported from orrery.model, so commands.lisp cannot call it as designed. t/layers.lisp:194 *facade-exports* is an exact-set test (facade-exports-public-api, :246) and must list every new command and shape-mode. Source: pi selection reviewer; verified t/layers.lisp."
+disposition = "fix-now"
+response = "Confirmed. active-window is no longer called from commands. Code impact and the changed-tests table now include t/layers.lisp *facade-exports*, and src/model/plan.lisp and chrome.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. active-window is no longer called from commands. Code impact and the changed-tests table now include t/layers.lisp *facade-exports*, and src/model/plan.lisp and chrome.lisp."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "end-position and hoist-root are under-specified"
+detail = "end-position says 'the swap with its neighbour' without saying which; with swap-position now wrapping, the wrong direction silently gives [c a b] for a demote of c. reorder-window's nil branch becomes dead and the exported swap-position contract changes without note. hoist-root's docstring ('that child holds a container') can be read as the child's own children. Source: pi tree reviewer."
+disposition = "fix-now"
+response = "end-position now names the neighbour by direction (:next for :first, :previous for :last) and explains the only-child case; reorder-window's dead nil branch and the exported swap-position contract change are stated. hoist-root no longer exists."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "end-position now names the neighbour by direction (:next for :first, :previous for :last) and explains the only-child case; reorder-window's dead nil branch and the exported swap-position contract change are stated. hoist-root no longer exists."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "Unstated cases and test rows"
+detail = "(1) A deep item in a root that holds one container wraps (share-h [tabbed [a b c]], c down); the design neither states nor tests it. (2) The Verification row 'root outlined, and no focus' covers two exclusive states: an outline needs a focus. (3) shape-mode's bare space, m and e are not reachable while Super is still held from the prefix. Source: both pi reviewers."
+disposition = "fix-now"
+response = "(1) The deep-item row (share-h [tabbed [a b c]], c down) is in the wrap table and wrap-root's docstring says P may be below the root. (2) The row is split into 'root outlined' and 'no focus'. (3) Tolerated as convention: space is bare in split-mode, group-mode and resize-mode too; the design now says the bare keys answer once Super is released."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "(1) The deep-item row (share-h [tabbed [a b c]], c down) is in the wrap table and wrap-root's docstring says P may be below the root. (2) The row is split into 'root outlined' and 'no focus'. (3) Tolerated as convention: space is bare in split-mode, group-mode and resize-mode too; the design now says the bare keys answer once Super is released."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

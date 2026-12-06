@@ -21,8 +21,8 @@ rotate, mirror, equalise, demote or sibling focus.
 | Shaping | `rotate-next`, `rotate-previous`, `mirror`, `equalise` | the selection's container, as `set-rule` does (DEC-073, DEC-161, DEC-166) |
 
 Two edits change for every caller: a sibling swap wraps (DEC-160), and a move
-with no place wraps the whole arrangement across that side (DEC-164), with a
-root hoist that makes the wrap reversible (DEC-167).
+with no place wraps the whole arrangement across that side (DEC-164). The
+root is never replaced by one of its children (DEC-174).
 
 **Boundary.** Everything is a pure edit in `src/model/` plus thin commands
 (ADR-003); edits return a new tree, or the same tree by identity when nothing
@@ -80,8 +80,7 @@ in a new child; nothing between the focused window and the moved container is
 rebuilt. `normalise` cannot collapse the moved container either: it was not
 collapsible before the move and its children are unchanged. What changes is
 the lineage *above* the moved container (it enters a sibling, its old parent
-collapses, the root is wrapped or hoisted), and the level does not count that
-part.
+collapses, the root is wrapped), and the level does not count that part.
 
 ### `src/model/selection.lisp`
 
@@ -177,15 +176,24 @@ repeated swaps cycle the item through every place. Weights travel with their
 children. `tree-swap` has no `:wrap` option; its only callers are the two swap
 commands.
 
+`swap-position` is exported and now never answers nil, so its docstring
+changes, and the "unchanged when it gives nil" branch of `reorder-window`
+goes: nothing reaches it.
+
 ### Promote and demote (DEC-160)
 
 Promote and demote are one rule seen from either end: move to that end, or,
-already there, exchange with the neighbour.
+already there, exchange with the one neighbour. The neighbour is named by
+direction (`:next` for the first child, `:previous` for the last), and
+`swap-position` in that direction never wraps for a container of two or more.
+For an only child it answers the end the child is already at, so the
+container comes back by identity.
 
 ```lisp
 (defun end-position (children child end)
   "Where CHILD goes to reach END (:first or :last) of CHILDREN: END, or, when
-it is already there, the swap with its neighbour."
+it is already there, the swap with the one child beside it: the next for
+:first, the previous for :last."
   ...)
 
 (defun tree-promote (tree item) ...)   ; end-position … :first
@@ -231,10 +239,11 @@ back by identity. The other callers of `fresh-child` place the result in a
 different child list, so sharing the struct is safe; children are immutable.
 
 <!-- doctrine:section sec-04 -->
-## A move with no place, and the root hoist
+## A move with no place
 
-Both changes are in `tree-move` (`src/model/direction.lisp`) and apply to
-whatever item it is given: a window or the outlined container.
+The change is one new branch in `tree-move` (`src/model/direction.lisp`). It
+applies to whatever item `tree-move` is given: a window or the outlined
+container.
 
 ### Control flow
 
@@ -244,19 +253,16 @@ flowchart TD
   B -->|yes| S[take-step]
   B -->|no| C{an ancestor has a place<br/>beside the subtree?}
   C -->|yes| CB[climb-beside]
-  C -->|no| D{side across the root's axis,<br/>and item not the root's only child?}
+  C -->|no| D{side across the root's axis,<br/>and the root has another child<br/>or the item is deeper?}
   D -->|yes| W[wrap-root: DEC-164]
   D -->|no| U[return tree, eq]
   S --> N[normalise]
   CB --> N
   W --> N
-  N --> H{root now transparent with one child,<br/>a container, and it had more before?}
-  H -->|yes| HR[that child becomes the root: DEC-167]
-  H -->|no| R[result]
-  HR --> R
 ```
 
-The first two branches exist. The third branch and the hoist are new.
+The first two branches exist and are unchanged. The third is new. A move that
+has a place today gives the same tree as today.
 
 ### The wrap (DEC-164)
 
@@ -265,8 +271,9 @@ The first two branches exist. The third branch and the hoist are new.
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
 its item placed beside the whole arrangement on SIDE: a new root of SIDE's
 side-rule holding the old root and the item, both at weight 1, the item first
-for :left and :top. Nil when SIDE runs along the root's axis or CHILD is the
-root's only child. Not normalised."
+for :left and :top. P is the root or any container below it. Nil when SIDE
+runs along the root's axis, or when CHILD's item is the root's only child.
+Not normalised."
   ...)
 ```
 
@@ -295,48 +302,43 @@ Rows by root rule. `→` is one press; `ms` is `master-stack`.
 | `tabbed [a b c]` | `c`, down | `share-v [tabbed [a b], c]` | |
 | `tabbed [a b]` | `a`, up | `share-v [a, tabbed [b]]` | `tabbed` is not transparent; it stays |
 | any root `[a]` | `a`, any side | unchanged | the root's only child |
+| `share-h [tabbed [a b c]]` | `c`, down | `share-v [tabbed [a b], c]` | a deep item in a root with one child wraps; the old root collapses |
+
+The item takes weight 1 in the new root, as an item entering a container
+does. Its old weight is not kept.
 
 `master-stack` is the shipped root rule and has no axis, so in the default
 layout every move that did nothing before now restructures the root. `overlay`
 behaves as `tabbed`.
 
-### The hoist (DEC-167)
+### No hoist, and no round trip (DEC-174)
 
-```lisp
-(defun hoist-root (tree)
-  "The only child of TREE when TREE is collapsible (one child, transparent
-rule) and that child holds a container; TREE itself otherwise."
-  ...)
-```
+`tree-move` never replaces the root with one of its children, and `normalise`
+still never collapses the root. Two consequences follow, and both are
+accepted.
 
-`tree-move` applies it after `normalise`, and only when the tree it was given
-had more than one child at the root. So the hoist removes a wrapper that this
-move created and leaves alone a one-container root that was there before.
-That second state is one `group` makes on purpose: `already-grouped-p`
-excludes the root so that grouping all of its children is a real edit.
-`normalise` is unchanged and still never collapses the root.
+**Moving the item back is an ordinary move.** It enters the old arrangement
+through that container's entry handler, at weight 1, so it need not land
+where it started:
 
-One pass is enough: after `normalise` the root's only child cannot itself be
-a collapsible container.
+| Start | Presses | Result |
+|---|---|---|
+| `ms [m s1 s2]` | `m` left, `m` right | `share-h [ms [m s1 s2]]` |
+| `ms [m s1 s2]` | `s1` up, `s1` down | `share-v [ms [m s2 s1]]` |
+| `share-h [a b]` | `b` up, `b` down | `share-v [a b]` |
 
-Round trip, which is the reason for the hoist:
-
-| Step | Tree |
-|---|---|
-| start | `ms [m s1 s2]` |
-| `m` left: wrap | `share-h [m, ms [s1 s2]]` |
-| `m` right: enters the sibling container as its master | `share-h [ms [m s1 s2]]` |
-| hoist | `ms [m s1 s2]`, with the original root's id |
-
-A consequence to know: in `share-h [a, T [b c]]`, moving `a` right into `T`
-now leaves `T` as the root, where before it left `share-h [T [a b c]]`.
+**A one-child wrapper root can remain**, as in the first two rows.
+`cycle-root-rule` then cycles the wrapper. This state already exists today:
+a window that enters the root's only other child leaves it
+(`share-h [a, T [b c]]`, `a` right, gives `share-h [T [a b c]]`, which
+`t/direction.lisp` pins). Removing it belongs with the wider question of
+automatic collapse, IDE-010.
 
 ### With an outlined container
 
-The item the wrap or hoist moves is never rebuilt, so the level rule of the
-previous section holds. A second press on the wrapped item is along the new
-root's axis at an end, so it changes nothing. If a hoist makes the outlined
-container the root, further movement returns the same tree.
+The item the wrap moves is never rebuilt, so the level rule of the previous
+section holds. A second press on the wrapped item is along the new root's
+axis at an end, so it changes nothing.
 
 <!-- doctrine:section sec-05 -->
 ## Sibling focus
@@ -355,6 +357,25 @@ wrapping; nil when ITEM is the root, absent, or an only child."
   ...)
 ```
 
+```lisp
+;; src/model/plan.lisp, beside active-child
+(defun recent-window (item history)
+  "The window HISTORY points at in ITEM: ITEM itself when it is a window;
+otherwise the RECENT-WINDOW of its active child. Nil for an empty container."
+  ...)
+```
+
+The descent uses the history of the seat that pressed the key, not the
+plan's. The plan is evaluated with the primary seat's history
+(`plan-inputs`), so descending through plan entries would send a second seat
+to the primary seat's window. It also needs no plan, so an empty plan (no
+area, or a failed evaluation) cannot yield a nil focus.
+
+`active-window` in `src/model/chrome.lisp` is the same descent read out of a
+plan's entries, whose active children were picked by `active-child` under the
+plan's history. It becomes `recent-window` over `plan-history`, so there is
+one descent.
+
 ### The command
 
 ```lisp
@@ -368,11 +389,11 @@ In order:
 
 1. `selected-item` gives the item to step from.
 2. `tree-sibling` gives the sibling, or nil: stop.
-3. The window to focus is the sibling itself when it is a window; otherwise
-   `active-window` of the sibling in the fresh plan. That is the existing
-   descent through each container's active child (`src/model/chrome.lisp`):
-   the focus-history child, or the first without history. The plan has an
-   entry for every container with children, shown or not.
+3. The window to focus is `recent-window` of the sibling under the invoking
+   seat's focus history in the cell (`seat-focus-history`): the sibling
+   itself when it is a window, otherwise the descent through each
+   container's `active-child`. Nil only for an empty container, which a
+   normalised tree does not hold; with nil, stop.
 4. `take-focus` on that window.
 5. The seat's selection becomes `selection-of` the sibling for that window,
    made *after* the focus change, because focusing replaces the stored history
@@ -406,7 +427,7 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 
 ### `t/tree.lisp`
 
-- swap moves an end item to the other end and keeps the others' order (replaces `tree-swap-does-not-wrap`)
+- swap moves an end item to the other end and keeps the others' order
 - repeated swap-next returns a three-child container to its first order after three presses
 - swap carries weights with the children
 - promote and demote: the three rows of the table in § Ordering edits, each
@@ -421,9 +442,14 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 
 - one test per row of the wrap table in § A move with no place
 - the wrap applies to a container item as to a window
-- wrap then the opposite move restores the original tree shape and the original root's id
-- a root that already held one container is not hoisted by a move inside it
-- a move with a place is unchanged from today (existing tests stay green untouched)
+- the wrapped item has weight 1 whatever its weight was
+- the three rows of the table in § No hoist, and no round trip
+- every existing row for a move that has a place stays as it is, including the rows that leave a one-container root
+
+### `t/plan.lisp`
+
+- `recent-window` of a window is the window; of a container, the most recently focused window inside it at any depth; the first window without history; nil for an empty container
+- chrome's tab labels are unchanged (existing `active-window` tests stay as they are)
 
 ### `t/selection.lisp`
 
@@ -435,9 +461,25 @@ helpers in `t/fixtures/` (STD-003). Tests state behaviour (STD-002).
 ### `t/commands.lisp`
 
 - with a container outlined, `move-right` moves the container and the outline stays on it across two presses
-- root outlined, and no focus: movement and sibling focus leave the tree `eq` and the selection standing; a shaping command reaches the root
+- root outlined: movement and sibling focus leave the tree `eq` and the root still outlined; a shaping command reaches the root
+- no focus: movement and sibling focus change nothing; a shaping command reaches the root
+- from a second seat, sibling focus into a container picks that seat's most recent window there, not the primary seat's
 - sibling focus walks `share-h [a, T [b c], d]` as `a → T → d → a` and back, with `T` outlined on arrival
 - `shape-mode`, entered by a key the test binds, reaches each shaping command
+
+### Existing tests that change
+
+These pin behaviour this slice changes on purpose. Each is rewritten to the
+new behaviour, not deleted.
+
+| Test | Pins today | Becomes |
+|---|---|---|
+| `t/tree.lisp` `tree-swap-does-not-wrap`, `a-boundary-swap-returns-its-input`, and the end-of-container `eq` assertions in the two `tree-swap-reorders-…` tests | a swap at an end changes nothing | the wrap rows of § Ordering edits |
+| `t/commands.lisp` `swap-stops-at-the-end-of-the-container` | the same, through the commands | swap wraps |
+| `t/direction.lisp` `*worked-moves*` rows "across the axis, no ancestor" and "first in the order, the row has no place above" | `:unchanged` | the wrapped trees |
+| `t/commands.lisp` `move-with-no-room-leaves-the-tree-alone` | no room: tree unchanged | only the along-the-axis presses stay unchanged |
+| `t/commands.lisp` `a-window-edit-voids-the-selection` | `swap-next` voids a raised selection | `swap-next` moves the outlined container and keeps the selection; a window edit that still voids (`grow-*`) keeps the old claim |
+| `t/layers.lisp` `*facade-exports*` | the exact set of exported names | gains the new commands and `shape-mode` |
 
 ### Gates
 
@@ -451,7 +493,7 @@ REQ-014 gains six appended criteria through a revision at reconcile; none is
 renumbered and REQ-025 is unchanged:
 
 1. With a container outlined, move, swap, promote and demote act on that container, and the outline stays on it.
-2. A move with no place in any container puts the item beside the whole arrangement on that side; moving it back restores the arrangement.
+2. A move with no place in any container puts the item beside the whole arrangement on that side.
 3. A swap at the end of a container moves the item to the other end.
 4. Demote moves an item to last place; the last item exchanges with the one before it.
 5. Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.
@@ -462,12 +504,14 @@ renumbered and REQ-025 is unchanged:
 
 | Path | Change |
 |---|---|
-| `src/model/tree.lisp` | `swap-position` answers `:first` / `:last` at the ends; `end-position`, `tree-demote`; `tree-promote` over `end-position`; `container-rotated`, `container-mirrored`, `container-equalised`; `tree-sibling`; `fresh-child` returns its argument at weight 1; docstrings that say "window" where an item is meant |
-| `src/model/direction.lisp` | `wrap-root`, `hoist-root`; `tree-move` gains the third branch and the hoist; its docstring |
+| `src/model/tree.lisp` | `swap-position` answers `:first` / `:last` at the ends; `end-position`, `tree-demote`; `tree-promote` over `end-position`; `container-rotated`, `container-mirrored`, `container-equalised`; `tree-sibling`; `fresh-child` returns its argument at weight 1; `reorder-window` loses its nil branch; docstrings that say "window" where an item is meant |
+| `src/model/direction.lisp` | `wrap-root`; `tree-move` gains the third branch; its docstring |
+| `src/model/plan.lisp`, `src/model/chrome.lisp` | `recent-window`; `active-window` over it |
 | `src/model/selection.lisp` | `selected-item`, `move-through-selection`, `selection-of`; header comment names the two level policies |
 | `src/commands/commands.lisp` | `edit-through-seat-selection`, `edit-selected-item`; `edit-selected-container` over the former; `move`, `swap-next`, `swap-previous`, `promote` through `edit-selected-item`; new commands `demote`, `rotate-next`, `rotate-previous`, `mirror`, `equalise`, `focus-next-sibling`, `focus-previous-sibling`; `shape-mode`; root keymap entries |
 | `src/packages.lisp` | exports for the new model functions and commands |
-| `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp` | as § Verification; `tree-swap-does-not-wrap` replaced |
+| `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`, `t/plan.lisp` | as § Verification, including the table of existing tests that change |
+| `t/layers.lisp` | `*facade-exports*` gains the new names |
 | `t/fixtures/` | a helper only if two suites need the same tree or selection set-up |
 | `README.md` | root key table; a `shape-mode` table; the swap and move descriptions |
 | `scripts/perturb-defaults.lisp` | a `shape-mode` row in `*keymaps*` |
@@ -478,11 +522,12 @@ Not touched: the plan, chrome, the protocol appliers, `normalise`,
 **Coupling.** `commands.lisp` gains no knowledge of the selection struct: it
 calls three functions of `selection.lisp` and passes their values on.
 `direction.lisp` gains no dependency: `side-rule` and `side-ordered` are in
-`side.lisp`, `collapsible-p` in `tree.lisp`.
+`side.lisp`. Sibling focus reads no plan.
 
 **Follow-ups at close.** IMP-079 done. IMP-076 narrowed to its
 directional-swap half. A chore for the missing `split-mode` and `group-mode`
-perturbation rows. IDE-010 keeps the wider question of automatic collapse.
+perturbation rows. IDE-010 keeps the wider question of automatic collapse,
+now including the one-child wrapper root (DEC-174).
 
 <!-- doctrine:section sec-06 -->
 ## Commands and keys
@@ -547,6 +592,11 @@ keys are looked up in the mode's keymap only (`seat-active-keymap`), so the
 four selection and sibling keys are bound here as well as at the root; that
 lets the user retarget the selection without leaving. `space` and the
 injected cancel keys leave. Eating means stray typing does nothing.
+
+`space`, `m` and `e` are bound bare, as `space` is in `split-mode`,
+`group-mode` and `resize-mode`: they answer once Super is released. Only the
+arrows repeat under Super, because rotating is what the user does with the
+prefix still held.
 
 The repeated bindings are the same workaround `resize-mode` uses. Keymap
 layers that fall through to the root would remove both; that is outside this

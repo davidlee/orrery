@@ -1,0 +1,1 @@
+Decided in SL-014 design review (inq-14; user reply "B", 2026-12-07) on RV-060 findings F-1 and F-2. Supersedes DEC-167. DEC-164 (the wrap) stands. The wrapper-root state is pre-existing (a window entering the root's only other child already leaves it) and belongs to IDE-010, which revisits automatic collapse as a whole.

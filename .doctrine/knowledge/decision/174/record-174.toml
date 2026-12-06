@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 174
+slug = "no-root-hoist-a-move-leaves-the-root-in-place-dec-167-is-withdrawn"
+title = "No root hoist: a move leaves the root in place; DEC-167 is withdrawn"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-167 added a root hoist to tree-move on two grounds. Review showed both false in general. (1) A wrap and the opposite move are not the identity: the return is an ordinary entering move, placed by the entered rule's entry handler at weight 1 (master-stack [m s1 s2], s1 up then down, gives [m s2 s1]; share-h [a b], b up, never returns to share-h). (2) The hoist cannot tell a wrapper made by the wrap from a root the user built, so it changes entering moves that existing tests pin (t/direction.lisp)."
+choice = "tree-move does not hoist. After any move the root container stays the root; normalise still never collapses it. SL-014 changes tree-move only by adding DEC-164's wrap branch. No round trip is promised for a wrap."
+alternatives = ["Keep the hoist, stated honestly: any move leaving a transparent root with one container child makes that child the root"]
+rationale = "The hoist's main justification is gone; it would change tested behaviour nobody asked to change; and it is a second automatic restructuring rule while the first (collapse) is itself under question (IDE-010)."
+consequences = ["A one-child wrapper root can remain after an item moves back in, and cycle-root-rule then cycles it with little visible effect", "REQ-014's no-place criterion does not say that moving back restores the arrangement", "Entering moves behave as today"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-167"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-014"

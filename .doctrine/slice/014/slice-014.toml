@@ -48,7 +48,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/tree.lisp"
@@ -64,6 +64,18 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
 intent = "design-target"
 
 [[relation]]
