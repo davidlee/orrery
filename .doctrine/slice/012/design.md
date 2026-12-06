@@ -43,7 +43,7 @@ flowchart TB
   subgraph l2["L2 wm"]
     SEAT[seat: drag · pointer-position]
     WMS[wm: locked-p · rendered-cell]
-    MAN[manage: clear :ending → mailbox → … → settle-drags → arrange → send-focus]
+    MAN[manage: clear :ending → mailbox → … → arrange → settle-drags → send-focus]
   end
   subgraph l1["L1 model (pure)"]
     KEYS[button designator]
@@ -268,9 +268,21 @@ review:
 
 **Where liveness is checked.** Before every edit, in the `op_delta` and
 `op_release` work, and in a new manage step, `settle-drags`. That step runs
-after every manage-time tree writer (`reap-closed-windows`,
-`adopt-new-windows`, the reconcile steps) and immediately before `arrange`, so
-no drag that passed it meets a different tree at render. A drag that fails
+immediately after `arrange`, so after every manage-time tree writer
+(`reap-closed-windows`, `adopt-new-windows`, the reconcile steps) and against
+the plan render is about to draw. A drag that passes it meets the same tree
+and plan at render. Ending a drag writes no tree, so running after `arrange`
+leaves the arranged plan valid.
+
+A swap drag has one more premise, its **tiles**. It is live only while the
+current layout gives every window the same placement (rect and visibility) as
+`drag-plan`. `settle-drags` compares against the plan `arrange` just stored,
+and the release compares against `fresh-plan`, evaluated once at the drop. The
+fresh plan matters because mailbox work ahead of the release in the same
+batch, such as a rule redefined at the REPL, has not been arranged yet. The
+input comparisons cannot see a rule's function change (SPEC-002 allows
+redefining a rule live). The tile comparison sees any change to what the user
+is shown, whatever caused it. A drag that fails
 sends `op_end` and its slot becomes `:ending`. The manage step ends a stale
 drag at once, so after a context switch, a new window or a lock, orrery's drag
 and its outlines are gone before the next render. River's grab ends when the
@@ -620,9 +632,17 @@ floating windows arrive (IMP-053).
 After the grab, every use reads `drag-plan`. While the drag is live, every
 input of `drag-plan` except the tree is unchanged, so its tiles are what render
 draws. A swap writes no tree before release, so for a swap even the tree is
-unchanged. The moment any input changes, the drag ends (§ The drag session,
-Liveness), together with its outlines. So the outline and the drop cannot
-disagree, and neither can read a plan the user did not see.
+unchanged. The moment any input changes, or for a swap any tile, the drag
+ends (§ The drag session, Liveness), together with its outlines. So the
+outline and the drop use one plan and one rule, and neither can read tiles the
+user was not shown.
+
+The drop's point is `drag-point` at release, which includes the final
+`op_delta`. River sends that delta immediately before `op_release` in one
+manage sequence, with no render between them. So when the last motion and the
+release share a sequence, the drop follows the pointer's final position, which
+may be newer than the last outline drawn. The outline shows the target for the
+pointer's latest rendered position, and the drop acts on its final position.
 
 <!-- doctrine:section sec-resize -->
 ## Drag resize
@@ -711,6 +731,20 @@ not apply increments to the last result. Replaying the same deltas therefore
 gives the same tree, and the minimum share (DEC-017, `*minimum-share*`)
 clamps against the start, so a drag past the limit and back returns exactly.
 
+**The scale is fixed at the grab.** Each edge's pixel-to-fraction divisor is
+its owner's content extent at the grab. For every built-in rule that extent
+does not move during the drag, so the edge tracks the pointer exactly. A
+configured rule can couple the two edges of a corner drag. One example is a
+reserve sized from the owner's other dimension (SPEC-002), so that moving one
+edge changes the content extent the other edge divides. The second edge then
+tracks the pointer in proportion, not exactly: it still moves in the
+pointer's direction, deterministically, and returns to the start when the
+pointer does. Exact tracking would mean re-solving the scale on every step
+from the plan the step itself produces. That buys nothing for the built-in
+rules and breaks the rule that each step is a pure function of the start tree
+and the total delta. The same holds when a rule is redefined at the REPL
+mid-drag: the resize keeps its grab-time scale until the drag ends.
+
 `drag-step` (L2) checks liveness. It writes the result through `edit-tree`
 only when the result differs from `drag-last-tree`. It then records the
 stored tree with `drag-wrote`. A step that changes nothing writes nothing, so
@@ -759,15 +793,15 @@ separate names.
 
 ### The drop
 
-`drag-finish` on a live swap drag hits `drag-plan` at `drag-point`, the plan
-and point the outlines were drawn from (§ The pointer target). When the hit is a
-window other than the grabbed one and that window is not `closed-p`, it edits
+`drag-finish` on a live swap drag hits `drag-plan` at `drag-point` (the final
+position, § The pointer target), after the tile check against `fresh-plan`
+(§ The drag session, Liveness). When the hit is a window other than the grabbed
+one and that window is not `closed-p`, it edits
 the cell with `tree-swap-windows`. A closed window can still be in the stored
 plan, because `closed` is recorded before the mailbox drains and reap runs
 after it; DEC-127 treats it as absent. A drop on a gap, on no window, on a
 closed window, on the grabbed window or outside the cell changes nothing.
-Focus does not change:
-the focused window keeps focus in its new place.
+Focus does not change: the focused window keeps focus in its new place.
 
 ### The outlines
 
@@ -789,6 +823,12 @@ placeholders (`+swap-outline-width+`, 3 pixels, `+swap-grabbed-colour+`,
 `+swap-target-colour+`) until chrome is styled (DEC-122). The width is not the
 selection width, because a style with no selection outline (width 0, the
 default) must still show drag feedback.
+
+Every visible tile can be hit, however thin, so every hit tile gets an
+outline. `rect-outline` clamps the stroke to `min(width, floor(min(w, h) /
+2))`. When that is 0, because the tile is 1 pixel across, it draws one strip
+filling the whole tile. The selection outline keeps its own rule, drawing
+nothing when the inset rect has no area, by passing a flag.
 
 The grabbed window is always visible in `drag-plan`: the grab hit it, and a
 focus change that could hide it ends the drag.
@@ -893,12 +933,12 @@ holds state, adapters only post, L5 commands are thin.
 |---|---|---|
 | `src/model/keys.lisp` | L1 | `*buttons*`, `button` struct; `parse-key-string`, `parse-key`, `key-string` accept buttons; `designator-with-modifiers` |
 | `src/model/keymap.lisp` | L1 | `keymap-with-cancel-keys` uses `designator-with-modifiers` |
-| `src/model/plan.lisp` | L1 | `plan` gains `area` and `history`, `container-entry` gains `content`; `evaluate` sets them; `plan-current-p`; `hit-tile` |
+| `src/model/plan.lisp` | L1 | `plan-tiles` (window → rect and visibility, for the swap premise); `plan` gains `area` and `history`, `container-entry` gains `content`; `evaluate` sets them; `plan-current-p`; `hit-tile` |
 | `src/model/drag.lisp` (new) | L1 | `drag`, `drag-edge`, `drag-live-p`, `drag-moved`, `drag-wrote`, `resize-edges`, `resize-tree` |
 | `src/model/tree.lisp` | L1 | `tree-swap-windows` |
 | `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drag` |
 | `src/wm/seat.lisp` | L2 | seat slots `pointer-position`, `drag`, `sent-cursor-theme`; `take-focus`, `click-focus` |
-| `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first and runs `settle-drags`, `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
+| `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first, runs `settle-drags` right after `arrange`, and `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
 | `src/wm/drag.lisp` (new) | L2 | `start-drag`, `drag-step`, `drag-finish`, `settle-drags`, `end-drag` (sends `op_end`, slot `:ending`) |
 | `src/wm/bindings.lisp` | L2 | `*press*`; `run-target` binds it; object creation and destruction dispatch on key or button |
 | `src/wm/mode.lisp` | L2 | a committing `leave-mode` forgets the sent focus |
@@ -939,8 +979,15 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
   offers `pointer-move-to (x y)`, `pointer-press (button)`,
   `pointer-release (button)` and a `drag (button from waypoints)` gesture
   (press, absolute moves through each waypoint, release, each followed by a
-  `frame`). The final waypoint's motion and the button release go out in **one
-  frame**, so river delivers them in one manage sequence. The client is generated by the vendored cl-wayland-client from the
+  `frame`). The final waypoint's motion, the button release and the frame are
+  queued together and sent in **one flush**, a single small write. libwayland
+  reads that write and dispatches every complete message in it before its
+  event loop next goes idle, and river's manage runs from an idle source. So
+  both events land in one manage sequence. This is an inference from
+  libwayland's dispatch loop, and the batch assertion below checks it on every
+  run. A plain frame is not a fence: wlroots handles motion and button
+  separately as each request arrives. The client is generated by the vendored
+  cl-wayland-client from the
   pinned `wlr-protocols` XML, which `flake.nix` adds to `WAYLAND_PROTOCOL_DIRS`
   and the jail closure (§ Code impact). A test that loads it from a clean
   shell, with the XDG fallback roots empty, proves the path.
@@ -948,12 +995,17 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
   ((display "Super") &body body)`. River matches a pointer binding only on a
   seat that has a keyboard, even for a bare button (`Seat.zig`,
   `matchPointerBinding`), so every gesture runs inside it. It launches one
-  wtype process asynchronously, `-M logo -k F12 -s <hold> -m logo`. The test
-  binds `Super+F12` to a probe that signals a semaphore. BODY runs once the
-  probe fires, which proves the keyboard is attached and Super is down. After
-  BODY the fixture waits for wtype to exit and fails if BODY outlasted the
-  hold. With no modifiers it holds a keyboard with no modifier down, and the
-  probe is bare `F12`.
+  wtype process asynchronously:
+  `-s 100 -M logo -k F12 -s <hold> -k F11 -m logo`. The leading `-s 100` is
+  the existing guard against a dropped first key (`gesture`). The test binds
+  `Super+F12` to a start probe and `Super+F11` to an end probe, each signalling
+  a semaphore. BODY runs once the start probe fires, which proves the keyboard
+  is attached and Super is down. The end probe is typed while Super is still
+  held, so it marks the end of the hold by the hold itself, not by process
+  exit. The fixture fails if the end probe fired before BODY returned, or if
+  the start probe never fires within a timeout (a dropped probe fails loudly
+  instead of hanging). With no modifiers it holds a keyboard with no modifier
+  down, and the probes are bare `F12` and `F11`.
 - **Drags** (`t/fixtures/drags.lisp`): builds a `drag` value from a named tree,
   a plan fixture and a point, for unit tests of liveness and the edits.
 - **Plans** (`t/fixtures/plans.lisp`, extended): plans with known tile rects,
@@ -978,6 +1030,9 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
 | resize | the same total delta gives the same tree, from any sequence of steps; a drag past the minimum share and back restores the start tree |
 | swap | `tree-swap-windows` across containers and between siblings swaps places and keeps weights in place; absent or identical windows give the same tree |
 | swap | a drop on a window marked `closed-p` but still in the plan changes nothing; after reap the survivors keep their order and weights |
+| swap | a rule redefined mid-drag (same tree, area, history and style) changes the tiles: `settle-drags` ends the drag; queued ahead of the release in the same batch, the release's `fresh-plan` check refuses the drop |
+| resize | a corner drag under a configured reserve that couples the two edges: each step equals the pure function of the start tree and the total delta; the coupled edge moves in the pointer's direction and returns exactly at zero delta |
+| chrome | a swap outline on a 5-pixel and a 1-pixel tile is drawn (clamped stroke, then a filled tile); the selection outline on the same tiles draws nothing, as today |
 | hit | overlapping visible tiles from a configured rule resolve by the plan's own focus, whatever the live focus |
 | session | a drag start is refused while another seat's drag runs |
 | swap | `swap-last` swaps with the previous window and keeps focus on the moved window; without a previous window, nothing |
@@ -1011,7 +1066,11 @@ previous waypoint and fail.
   `bind-creates-binding-object`.
 - **Mode-local button:** a mode binds `MouseMiddle` to a probe. Inside the
   mode a press fires the probe. After leaving the mode the binding object is
-  destroyed and a press no longer fires it.
+  destroyed and a press no longer fires it. The compositor-side witness is a
+  `MouseMiddle` press over an unfocused window after the exit: it must reach
+  `window_interaction` and focus that window. River consumes a click that
+  still matches an enabled binding, so this fails when only the destroy
+  request is omitted.
 - **Click focus:** two foot windows. Clicking the unfocused one focuses it.
 - **Drag resize:** two windows side by side. A drag from the left window's
   right third moves to x1, then, in the release frame, to x2. The divider ends
