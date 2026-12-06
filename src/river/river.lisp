@@ -92,6 +92,13 @@
     (when output
       (setf (output-non-exclusive-area output) (rect x y width height)))))
 
+;;; river_workspace_v1: only activation is offered (IMP-062), so the other
+;;; requests keep the generated no-ops.
+
+(defmethod river-workspace-v1-activate-requested ((proxy river-workspace-v1))
+  (let ((work (activation-work *wm* proxy)))
+    (when work (post (wm-mailbox *wm*) work))))
+
 ;;; river_seat_v1
 
 (defun seat-of (proxy)

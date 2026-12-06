@@ -74,6 +74,14 @@ is the primary seat.")
    (layer-shell :initarg :layer-shell :initform nil :reader wm-layer-shell
                 :documentation "The river_layer_shell_v1 global proxy, or NIL
 when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
+   (workspace-manager :initarg :workspace-manager :initform nil
+                      :reader wm-workspace-manager
+                      :documentation "The river_workspace_manager_v1 global proxy,
+or NIL when river does not offer it. Bound, contexts show as workspaces in bars
+(IMP-062).")
+   (workspace-group :initform nil :accessor wm-workspace-group
+                    :documentation "The published workspace group, or NIL before
+the first one is made. Written only by RECONCILE-WORKSPACES (workspaces.lisp).")
    (default-layer-output :initform nil :accessor wm-default-layer-output
                          :documentation "The layer-shell output set_default
 was last sent for, or NIL. Written only by RECONCILE-LAYER-OUTPUTS.")
@@ -193,6 +201,7 @@ cancel."
        (reconcile-xkb-seats wm)
        (reconcile-layer-seats wm)
        (reconcile-layer-outputs wm)
+       (reconcile-workspaces wm)
        (reap-removed-seats wm)
        (arrange wm)
        (send-focus wm)))))

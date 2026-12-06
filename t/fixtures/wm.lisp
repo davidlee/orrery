@@ -52,7 +52,7 @@ what SWITCH-WINDOW starts."
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
-                       contexts)
+                       workspace-manager contexts)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
@@ -64,7 +64,8 @@ context's cell and :NAME its name. The sequence rules apply, so a further contex
 that is blank, unnamed and not last is collected, and a trailing blank one is
 added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
 stand-ins that the request recorders ignore; LAYER-SHELL the
-river_layer_shell_v1 proxy, by default NIL: not bound. The WM and its cells share
+river_layer_shell_v1 proxy and WORKSPACE-MANAGER the river_workspace_manager_v1
+proxy, each by default NIL: not bound. The WM and its cells share
 one new counting minter. A cell stores its tree stamped, a copy whenever the tree
 has a container without an id: read the tree back with CELL-TREE, and evaluate a
 plan from that, never from the literal."
@@ -85,7 +86,8 @@ plan from that, never from the literal."
                      (name-context wm context name))))))
       (let ((wm (make-instance
                  'wm :minter minter :manager manager :xkb-bindings xkb-bindings
-                     :layer-shell layer-shell :cell (new-cell tree plan))))
+                     :layer-shell layer-shell :workspace-manager workspace-manager
+                     :cell (new-cell tree plan))))
         (setf (wm-seats wm) seats)
         (focus-in-order (first seats) (current-cell wm) focus)
         (dolist (spec contexts)

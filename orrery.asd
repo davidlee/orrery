@@ -8,6 +8,7 @@
                "com.andrewsoutar.cl-wayland-client"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
   :pathname "src/"
   :serial t
@@ -49,6 +50,7 @@
                              (:file "chrome")
                              (:file "seat")
                              (:file "context")
+                             (:file "workspaces")
                              (:file "mode")
                              (:file "bindings")))
                (:module "river"
@@ -71,7 +73,9 @@
 (defsystem "orrery/tests"
   :description "Unit tests: no compositor needed."
   :depends-on ("orrery" "orrery/layers" "fiveam"
-               "com.andrewsoutar.cl-wayland-client.generator")
+               "com.andrewsoutar.cl-wayland-client.generator"
+               ;; a bar's side of workspaces, for t/workspaces-headless.lisp
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1")
   :pathname "t/"
   :serial t
   :components ((:file "package")
@@ -115,6 +119,7 @@
                (:file "switch")
                (:file "seat")
                (:file "layer-shell")
+               (:file "workspaces")
                (:file "cell")
                (:file "context")
                (:file "commands")
@@ -135,6 +140,7 @@
                (:file "bindings" :depends-on ("headless"))
                (:file "shutdown" :depends-on ("headless"))
                (:file "cold-cache" :depends-on ("headless"))
+               (:file "workspaces-headless" :depends-on ("headless"))
                (:file "chrome-headless" :depends-on ("headless"))
                (:file "context-headless" :depends-on ("headless"))
                (:file "modes" :depends-on ("headless"))

@@ -79,6 +79,11 @@ connection."
                                    :layer-shell (bind "river_layer_shell_v1"
                                                       'river-layer-shell-v1
                                                       :if-absent nil)
+                                   ;; Optional: without it bars show no
+                                   ;; contexts (river before 0.6).
+                                   :workspace-manager (bind "river_workspace_manager_v1"
+                                                            'river-workspace-manager-v1
+                                                            :if-absent nil)
                                    :compositor (bind "wl_compositor" 'wl-compositor)
                                    :shm (bind "wl_shm" 'wl-shm))
                (setf connected t))))
@@ -110,6 +115,7 @@ in event handlers are skipped when *SKIP-WM-ERRORS*."
             (progn (destroy-all-chrome wm)
                    (mapc #'release-global (remove nil (list (wm-compositor wm) (wm-shm wm)
                                                             (wm-layer-shell wm)
+                                                            (wm-workspace-manager wm)
                                                             (wm-xkb-bindings wm)
                                                             (wm-manager wm)))))
          (wl-display-disconnect (wm-display wm))

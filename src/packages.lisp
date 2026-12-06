@@ -138,13 +138,14 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:export
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-finished-p #:wm-thread
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
-   #:wm-xkb-bindings #:wm-layer-shell #:wm-compositor #:wm-shm
+   #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree and its latest plan
@@ -193,7 +194,7 @@ mailbox and gate locks."))
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
-   #:reconcile-layer-outputs
+   #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
    #:apply-chrome #:destroy-window-chrome
@@ -212,7 +213,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core
                 #:wayland-proxy #:dispatch-wayland-event)
   (:export #:skip-event)
@@ -227,7 +229,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
-        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1)
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
+        #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn #:main
