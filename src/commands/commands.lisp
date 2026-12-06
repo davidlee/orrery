@@ -434,7 +434,7 @@ DOCSTRING describes the family in terms of SIDE."
      ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
                                         ("UP" :top) ("DOWN" :bottom))
              collect `(defcommand ,(intern (concatenate 'string (symbol-name name) "-" direction)
-                                      (symbol-package name))
+                                           (symbol-package name))
                           ()
                         ,(format nil "~A~%~%SIDE is :~(~A~)." docstring
                                  (symbol-name value))
@@ -442,27 +442,27 @@ DOCSTRING describes the family in terms of SIDE."
                           ,@body)))))
 
 (define-side-commands focus (side)
-                      "Focus the window on SIDE of the focused one."
+    "Focus the window on SIDE of the focused one."
   (focus side))
 
 (define-side-commands move (side)
-                      "Move the selected item towards SIDE; with no place, wrap the root."
+    "Move the selected item towards SIDE; with no place, wrap the root."
   (move side))
 
 (define-side-commands split (side)
-                      "Hint that the next new window goes on SIDE of the focused one."
+    "Hint that the next new window goes on SIDE of the focused one."
   (split side))
 
 (define-side-commands group (side)
-                      "Group the focused window with its neighbour on SIDE."
+    "Group the focused window with its neighbour on SIDE."
   (group side))
 
 (define-side-commands grow (side)
-                      "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
+    "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
   (move-edge side *resize-step*))
 
 (define-side-commands shrink (side)
-                      "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
+    "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
 (defcommand drag-resize ()
@@ -550,7 +550,7 @@ the current one. No window is closed."
     (remove-context *wm* target)))
 
 (defcommand attach-window (&optional (window window (focused-window))
-                                    (context context (current-context)))
+                                     (context context (current-context)))
   "Put WINDOW in the context CONTEXT as well: by default the focused window and
 the current context. Without a focused window it does nothing, silently."
   (when window
@@ -558,15 +558,15 @@ the current context. Without a focused window it does nothing, silently."
       (attach-to-context *wm* (current-seat) window target))))
 
 (defcommand detach-window (&optional (window window (focused-window))
-                                    (context context (current-context)))
+                                     (context context (current-context)))
   "Remove WINDOW from the context CONTEXT; the defaults are ATTACH-WINDOW's."
   (when window
     (with-contexts ((target context))
       (detach-from-context *wm* window target))))
 
 (defcommand move-window (&optional (window window (focused-window))
-                                  (destination context (current-context))
-                                  (source context (current-context)))
+                                   (destination context (current-context))
+                                   (source context (current-context)))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, moved within the current context."
   (when window
@@ -661,7 +661,7 @@ if there is one: back to where the user was."
   "Attach every orphan, a window in no context, to the current context."
   (let ((seat (current-seat))
         (context (current-context)))
-    (dolist (window (orphans *wm*))
+    (dolist (window (orrery.wm:orphans *wm*))
       (attach-to-context *wm* seat window context))))
 
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
@@ -760,7 +760,7 @@ if there is one: back to where the user was."
   ("Super+Ctrl+Next" attach-to-next-context)
   ("Super+Ctrl+Prior" attach-to-previous-context)
   ("Super+grave" last-context)
-  ("Super+Ctrl+d" detach-window)
+  ("Super+d" detach-window)
   ("Super+Ctrl+o" attach-orphans)
   ("Super+Ctrl+Shift+q" close-context)
   ("Super+f" toggle-fullscreen)

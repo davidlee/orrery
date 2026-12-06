@@ -315,6 +315,8 @@ mailbox and gate locks."))
         #:orrery.wm
         #:orrery.river
         #:orrery.session)
+  ;; the ORPHANS query, beside orrery.wm's function of that name
+  (:shadow #:orphans)
   (:export
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session
    ;; shell commands

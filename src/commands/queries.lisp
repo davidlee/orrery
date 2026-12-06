@@ -26,9 +26,12 @@ in its cell."
         for position from 1
         collect (context-item context position)))
 
+;;; A window item: one shape for every query that lists windows, so one picker
+;;; pipeline serves them all.
+
 (defun window-item (window)
-  "WINDOW as a plist for the WINDOWS query: its id, app id and raw title,
-whether the current seat focuses it, and the ids of the contexts holding it, in
+  "WINDOW as a plist for a window query: its id, app id and raw title, whether
+the current seat focuses it, and the ids of the contexts holding it, in
 sequence order."
   (list :id (window-id window)
         :app-id (window-app-id window)
@@ -40,13 +43,25 @@ sequence order."
                                              (member context holding))
                                            (context-sequence *wm*))))))
 
-(defquery windows ()
+(defmacro define-window-query (name doc windows)
+  "Define NAME as a query, documented by DOC, serving a WINDOW-ITEM for each
+window of the list the form WINDOWS returns."
+  `(defquery ,name ()
+     ,doc
+     (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
+              (contexts :ids))
+     (:line title app-id id)             ; the designator last (DEC-178)
+     (mapcar #'window-item ,windows)))
+
+(define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
 has none), whether the current seat focuses it, and the ids of the contexts
 holding it (empty for an orphan)."
-  (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
-           (contexts :ids))
-  (:line title app-id id)                ; the designator last (DEC-178)
-  (mapcar #'window-item
-          (remove-if-not (lambda (window) (attachable-p *wm* window))
-                         (wm-windows *wm*))))
+  (remove-if-not (lambda (window) (attachable-p *wm* window))
+                 (wm-windows *wm*)))
+
+(define-window-query orphans
+  "Every orphan, an adopted, open window in no context, as the WINDOWS query
+serves it: PRD-001's \"show orphaned windows\", whose picker line ATTACH-WINDOW
+takes to bring one back (IMP-057)."
+  (orrery.wm:orphans *wm*))

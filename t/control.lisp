@@ -828,7 +828,8 @@ read as false."
   ;; designator sits (ISS-014)
   (let ((wm (query-world)))
     (loop for (query parser) in '(("contexts" parse-context-designator)
-                                  ("windows" parse-window-designator))
+                                  ("windows" parse-window-designator)
+                                  ("orphans" parse-window-designator))
           do (loop for item in (served-items wm query)
                    for line in (served-items wm query :lines-p t)
                    do (is (equal (list :id (item-field item "id"))
@@ -878,6 +879,45 @@ read as false."
   (let ((lines (served-items (query-world) "windows" :lines-p t)))
     (is (equal (tab-joined "Alpha" "alpha" "@a") (first lines)))
     (is (equal (tab-joined "" "term" "@e") (sixth lines)))))
+
+;;; The orphans query: PRD-001's reachability invariant (IMP-057)
+
+(defun item-ids (items)
+  "The id of each of ITEMS, in order."
+  (mapcar (lambda (item) (item-field item "id")) items))
+
+(test orphans-lists-only-the-adopted-open-windows-in-no-context
+  ;; rejects: serving the windows query (a, x, ...), or the unfiltered
+  ;; wm-windows (n not adopted, z closed)
+  (is (equal '("o") (item-ids (served-items (query-world) "orphans")))))
+
+(test an-orphan-is-the-same-item-the-windows-query-serves
+  ;; rejects: a narrower item, a different id or a different picker line, so
+  ;; one picker pipeline serves both queries
+  (let ((wm (query-world)))
+    (is (equalp (remove "o" (served-items wm "windows")
+                        :key (lambda (item) (item-field item "id"))
+                        :test-not #'string=)
+                (served-items wm "orphans")))
+    (is (equal (last (served-items wm "windows" :lines-p t))
+               (served-items wm "orphans" :lines-p t)))))
+
+(test closing-a-context-lists-its-sole-members-as-orphans-and-not-its-shared-one
+  ;; home holds a, b and x; x is in work too
+  (let ((wm (query-world)))
+    (is (equal '("orrery: a context was removed; 2 windows now in no context.")
+               (command-warnings wm #'close-context (first (context-sequence wm)))))
+    (is (equal '("a" "b" "o") (item-ids (served-items wm "orphans"))))))
+
+(test attach-window-recovers-one-chosen-orphan-into-a-chosen-context
+  ;; rejects: recovering every orphan, or recovering into the current context
+  (let* ((wm (query-world))
+         (target (third (context-sequence wm))))
+    (command-warnings wm #'close-context (first (context-sequence wm)))
+    (run-command wm #'attach-window (orrery.wm::window-by-id wm "a") target)
+    (is (equal '("b" "o") (item-ids (served-items wm "orphans"))))
+    (is (equal (list (orrery.wm::context-id target))
+               (array-list (field-of (served-items wm "windows") "a" "contexts"))))))
 
 (test a-title-with-a-tab-and-a-newline-is-still-one-line
   ;; rejects: passing control characters through, which splits the item

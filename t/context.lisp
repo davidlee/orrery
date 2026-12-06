@@ -702,10 +702,6 @@ would report. Return the proposals and focus requests the manage sent, in order.
 ;;; runs through RUN-COMMAND (it reads *WM*); the mailbox cases post it and
 ;;; manage. Keys are not under test: a test binds none and reads no default.
 
-(defun command-warnings (wm command &rest arguments)
-  "The text of each warning COMMAND, called with ARGUMENTS on WM, signals."
-  (warnings-from (lambda () (apply #'run-command wm command arguments))))
-
 ;;; Switching and naming
 
 (test switch-context-with-an-unknown-name-names-the-trailing-context-and-adds-a-new-one

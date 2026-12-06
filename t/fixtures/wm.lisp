@@ -290,6 +290,10 @@ press."
       (funcall thunk))
     (nreverse texts)))
 
+(defun command-warnings (wm command &rest arguments)
+  "The text of each warning COMMAND, called with ARGUMENTS on WM, signals."
+  (warnings-from (lambda () (apply #'run-command wm command arguments))))
+
 ;;; A WM with something selected, for the selection outline.
 
 (defparameter *outline-form* '(share-h () a (share-v () b c))

@@ -367,7 +367,8 @@ The commands of no arguments, most bound above: `previous-context`,
 window and the current context.
 
 An *orphan* is a window in no context. It stays open but is not shown;
-`attach-orphans` brings them all back into the current context. A context's
+`attach-orphans` brings them all back into the current context, and the
+`orphans` query lists them for a picker that brings back one (below). A context's
 new-window policy is `orrery:context-new-window-policy`, which falls back to
 `orrery:*new-window-policy*` when it is nil.
 
@@ -442,14 +443,17 @@ most 3600. Anything else exits 2 before connecting.
 The installed form is `orrery-cli` (flake package `nix build .#orrery-cli`, or
 put `orrery-cli` from this flake in your profile). It is the same script with
 `jq`, `socat` and `coreutils` wrapped in, since a picker the compositor starts
-does not have the dev shell's `PATH`. Picker pipelines, the last two for
+does not have the dev shell's `PATH`. Picker pipelines, the last three for
 windows:
 
 ```sh
 orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -
 orrery windows  | noctalia dmenu | orrery focus-window -
+orrery orphans  | noctalia dmenu | orrery attach-window -
 ```
+
+`orphans` serves the same items and lines as `windows`, for orphans only.
 
 A picker line is tab-separated with its designator last (`title`, `app-id`,
 `@id`; `name`, `position`, `@id`), and a context or window argument reads only
