@@ -105,10 +105,10 @@ both in one lambda list.)"
   `(call-in-wm (lambda () ,@body)))
 
 ;;; Typing keys: wtype uploads a one-level keymap and injects the events. A
-;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY) or
-;;; (:release MODIFIER), typed in one wtype run: one virtual keyboard, so one
-;;; keyboard group, and no pauses between steps (river holds input while a
-;;; manage sequence is due).
+;;; gesture is a list of steps, each (:hold MODIFIER), (:key KEY), (:sleep
+;;; MILLISECONDS) or (:release MODIFIER), typed in one wtype run: one virtual
+;;; keyboard, so one keyboard group, and no pauses between steps unless a step
+;;; asks for one (river holds input while a manage sequence is due).
 
 (defparameter *wtype-modifier-names*
   '(("Super" . "logo") ("Ctrl" . "ctrl") ("Alt" . "alt") ("Shift" . "shift"))
@@ -121,12 +121,14 @@ both in one lambda list.)"
 
 (defun gesture-arguments (steps)
   "The wtype arguments that type STEPS, after the program name itself. The
-leading -s 100 is GESTURE's guard against a dropped first key."
+leading -s 100 is GESTURE's guard against a dropped first key; a (:sleep
+MILLISECONDS) step waits that long before the next."
   (append (list "-s" "100")
           (loop for (kind name) in steps
                 append (ecase kind
                          (:hold (list "-M" (wtype-modifier-name name)))
                          (:key (list "-k" name))
+                         (:sleep (list "-s" (princ-to-string name)))
                          (:release (list "-m" (wtype-modifier-name name)))))))
 
 (defun key-string-steps (key-string)
@@ -138,15 +140,17 @@ modifier in order, type the key, release the modifiers in reverse."
             (list (list :key (car (last tokens))))
             (loop for modifier in (reverse modifiers) collect (list :release modifier)))))
 
+(defun wtype-command (display steps)
+  "The command line that types the gesture STEPS into DISPLAY."
+  (list* "env" (format nil "WAYLAND_DISPLAY=~A" display) "wtype" (gesture-arguments steps)))
+
 (defun gesture (display steps)
   "Type the gesture STEPS into DISPLAY in one wtype run.
 
 Each wtype run is a new virtual keyboard, and river drops about one first key
 in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
 40 runs."
-  (uiop:run-program (list* "env" (format nil "WAYLAND_DISPLAY=~A" display)
-                           "wtype" (gesture-arguments steps))
-                    :output :string :error-output :string))
+  (uiop:run-program (wtype-command display steps) :output :string :error-output :string))
 
 (defun press (display key-string)
   "Type KEY-STRING, such as \"Super+Shift+q\", into DISPLAY: one GESTURE."
@@ -261,10 +265,11 @@ show it."
 ;;; handler, each size river reports, each manage sequence that finishes, and
 ;;; what river sends a bindings-seat: the modifier bits of each modifiers_update
 ;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
-;;; (OBSERVER-EATEN-COUNT); and whether river sent finished, which ends a
-;;; graceful stop (OBSERVER-FINISHED). The test thread reads the record under its lock,
-;;; which asks river for nothing. The methods stay defined but record only while
-;;; an observer is installed.
+;;; (OBSERVER-EATEN-COUNT); each window_interaction's window proxy
+;;; (OBSERVED-INTERACTIONS, oldest first); and whether river sent finished,
+;;; which ends a graceful stop (OBSERVER-FINISHED). The test thread reads the
+;;; record under its lock, which asks river for nothing. The methods stay
+;;; defined but record only while an observer is installed.
 
 (defstruct (observer (:constructor make-observer ()))
   (lock (sb-thread:make-mutex :name "orrery test observer"))
@@ -272,6 +277,7 @@ show it."
   (manage-count 0)                      ; manage sequences finished
   (modifiers '())                       ; NEW bits of each modifiers_update, newest first
   (eaten-count 0)                       ; ate_unbound_key events
+  (interactions '())                    ; window proxies, newest first
   (finished nil))                       ; true once river sent finished
 
 (defvar *observer* nil
@@ -311,6 +317,12 @@ nothing when OBSERVER is NIL."
     ((proxy xkb-bindings:river-xkb-bindings-seat-v1))
   (call-observing *observer* (lambda (observer) (incf (observer-eaten-count observer)))))
 
+(defmethod rwm:river-seat-v1-window-interaction :after
+    ((proxy rwm:river-seat-v1) window)
+  (declare (ignore proxy))
+  (call-observing *observer*
+                  (lambda (observer) (push window (observer-interactions observer)))))
+
 (defmacro with-observer (&body body)
   "Run BODY with a fresh observer installed; uninstall it afterwards."
   `(progn
@@ -346,6 +358,11 @@ KNOWN; return that proxy, or NIL if none came."
 (defun observed-manage-count ()
   "How many manage sequences have finished since the observer was installed."
   (observed #'observer-manage-count))
+
+(defun observed-interactions ()
+  "The window proxies river reported interacting with since the observer was
+installed, oldest first."
+  (observed (lambda (observer) (reverse (observer-interactions observer)))))
 
 (defparameter *manage-quiet* 0.25
   "Seconds without a finished manage sequence that count as the WM being quiet.")

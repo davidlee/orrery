@@ -1,0 +1,201 @@
+(in-package #:orrery/tests)
+
+;;; A virtual pointer and a held keyboard on a real compositor (SL-012 design
+;;; § New fixtures): wlr's zwlr_virtual_pointer_v1 drives motion and buttons as
+;;; a device river sees, and wtype holds modifiers from one probe key to
+;;; another. Both reuse the session helpers of t/headless.lisp.
+
+;;; The virtual pointer: one client of its own, as CALL-WITH-BAR is.
+
+(defvar *virtual-pointer* nil
+  "The innermost virtual pointer client's pointer, or NIL.")
+
+(defvar *pointer-connection* nil
+  "The display connection of the innermost virtual pointer client.")
+
+(defvar *pointer-extent* nil
+  "The innermost pointer's motion extent: (WIDTH . HEIGHT) of the layout.")
+
+(defconstant +button-left+ #x110 "BTN_LEFT (linux/input-event-codes.h).")
+(defconstant +button-right+ #x111 "BTN_RIGHT (linux/input-event-codes.h).")
+(defconstant +button-middle+ #x112 "BTN_MIDDLE (linux/input-event-codes.h).")
+
+(defun layout-extent ()
+  "The WM's layout size: (WIDTH . HEIGHT), the bounding box of its outputs."
+  (in-wm (reduce (lambda (extent output)
+                   (cons (max (car extent) (+ (output-x output) (output-width output)))
+                         (max (cdr extent) (+ (output-y output) (output-height output)))))
+                 (wm-outputs *wm*) :initial-value (cons 0 0))))
+
+(defun pointer-time ()
+  "Milliseconds from a monotonic clock, truncated to the protocol's uint32."
+  (logand #xffffffff (round (* 1000 (get-internal-real-time))
+                            internal-time-units-per-second)))
+
+(defun pointer-queue (&rest requests)
+  "Send REQUESTS, thunks, then flush the pointer's connection once."
+  (dolist (request requests) (funcall request))
+  (wl:wl-display-flush *pointer-connection*))
+
+(defun pointer-frame ()
+  (vp:zwlr-virtual-pointer-v1-frame *virtual-pointer*))
+
+(defun pointer-motion-to (x y)
+  "Queue absolute motion to global logical (X . Y)."
+  (vp:zwlr-virtual-pointer-v1-motion-absolute
+   *virtual-pointer* (pointer-time) x y (car *pointer-extent*) (cdr *pointer-extent*)))
+
+(defun pointer-move-to (x y)
+  "Move the pointer to (X . Y), sent with one flush."
+  (pointer-queue (lambda () (pointer-motion-to x y)) #'pointer-frame))
+
+(defun pointer-button-request (button state)
+  "Queue a BUTTON event in STATE, :pressed or :released."
+  (vp:zwlr-virtual-pointer-v1-button *virtual-pointer* (pointer-time) button state))
+
+(defun pointer-button (button state)
+  (pointer-queue (lambda () (pointer-button-request button state)) #'pointer-frame))
+
+(defun pointer-press (button)
+  "Press BUTTON, a Linux evdev code, sent with one flush."
+  (pointer-button button :pressed))
+
+(defun pointer-release (button)
+  "Release BUTTON, a Linux evdev code, sent with one flush."
+  (pointer-button button :released))
+
+(defun drag (button from waypoints)
+  "Drag BUTTON from FROM through WAYPOINTS, each (X . Y).
+The last waypoint's motion, the release and the frame go out in one flush, so
+river sees them in one manage sequence (design § New fixtures)."
+  (pointer-move-to (car from) (cdr from))
+  (pointer-press button)
+  (loop for (x . y) in (butlast waypoints) do (pointer-move-to x y))
+  (let ((last (car (last waypoints))))
+    (pointer-queue (lambda () (pointer-motion-to (car last) (cdr last)))
+                   (lambda () (pointer-button-request button :released))
+                   #'pointer-frame)))
+
+(defun call-with-virtual-pointer (display function)
+  "Connect a virtual pointer client to DISPLAY and call FUNCTION with
+*VIRTUAL-POINTER* bound; destroy the pointer and manager afterwards."
+  (let ((connection (wl:wl-display-connect display)))
+    (unwind-protect
+         (let ((registry (wl:wl-display-get-registry
+                          connection (make-instance 'orrery.session::registry))))
+           (wl:wl-display-roundtrip connection)
+           (let* ((manager (orrery.session::bind-global
+                            registry "zwlr_virtual_pointer_manager_v1"
+                            'vp:zwlr-virtual-pointer-manager-v1))
+                  (pointer (vp:zwlr-virtual-pointer-manager-v1-create-virtual-pointer
+                            manager nil (make-instance 'vp:zwlr-virtual-pointer-v1))))
+             (unwind-protect
+                  (progn
+                    ;; One roundtrip, so a protocol error surfaces here.
+                    (wl:wl-display-roundtrip connection)
+                    (let ((*pointer-connection* connection)
+                          (*virtual-pointer* pointer)
+                          (*pointer-extent* (layout-extent)))
+                      (funcall function)))
+               (vp:zwlr-virtual-pointer-v1-destroy pointer)
+               (vp:zwlr-virtual-pointer-manager-v1-destroy manager)
+               (wl:wl-display-flush connection))))
+      (wl:wl-display-disconnect connection))))
+
+(defmacro with-virtual-pointer ((display) &body body)
+  "Run BODY with a virtual pointer on its own connection to DISPLAY. See
+CALL-WITH-VIRTUAL-POINTER."
+  `(call-with-virtual-pointer ,display (lambda () ,@body)))
+
+;;; The held keyboard: one wtype run, from a start probe to a later end probe.
+
+(defvar *hold-milliseconds* 3000
+  "How long the held keyboard keeps its modifiers down between the probes.")
+
+(defparameter *probe-timeout* 10
+  "Seconds a held keyboard's probe has to reach orrery.")
+
+(defstruct (probe (:constructor make-probe (name)))
+  "One held keyboard probe: its name, and the lock, semaphore and flag its
+command and the waiting test share."
+  name
+  (lock (sb-thread:make-mutex :name "orrery held keyboard probe"))
+  (semaphore (sb-thread:make-semaphore))
+  (fired nil))
+
+(defstruct (hold (:constructor make-hold ()))
+  "One WITH-HELD-MODIFIERS run's start and end probes."
+  (start (make-probe "start"))
+  (end (make-probe "end")))
+
+(defvar *hold* nil
+  "The innermost WITH-HELD-MODIFIERS run, or NIL.")
+
+(defun probe-fired-p (probe)
+  (sb-thread:with-mutex ((probe-lock probe)) (probe-fired probe)))
+
+(defun hold-started-p ()
+  "Whether the innermost hold's start probe has fired. Usable from BODY."
+  (and *hold* (probe-fired-p (hold-start *hold*))))
+
+(defun hold-ended-p ()
+  "Whether the innermost hold's end probe has fired. Usable from BODY."
+  (and *hold* (probe-fired-p (hold-end *hold*))))
+
+(defun note-probe (probe)
+  "Note on the WM thread that PROBE fired, and wake its waiter."
+  (sb-thread:with-mutex ((probe-lock probe)) (setf (probe-fired probe) t))
+  (sb-thread:signal-semaphore (probe-semaphore probe)))
+
+(defun probe-key (key modifiers)
+  "KEY with MODIFIERS held, as a key designator."
+  (if modifiers (format nil "~{~A+~}~A" modifiers key) key))
+
+(defun await-probe (probe)
+  "Wait for PROBE; error naming it when it does not fire in time."
+  (unless (sb-thread:wait-on-semaphore (probe-semaphore probe)
+                                       :timeout *probe-timeout*)
+    (error "The held keyboard's ~A probe never fired." (probe-name probe))))
+
+(defun launch-held-keyboard (display modifiers)
+  "Start one wtype client holding MODIFIERS from a F12 press to a later F11."
+  (uiop:launch-program
+   (wtype-command display
+                  (append (loop for modifier in modifiers collect (list :hold modifier))
+                          `((:key "F12") (:sleep ,*hold-milliseconds*) (:key "F11"))
+                          (loop for modifier in (reverse modifiers)
+                                collect (list :release modifier))))
+   :output nil :error-output nil))
+
+(defun call-with-held-modifiers (display modifiers function)
+  "Call FUNCTION while a wtype client holds MODIFIERS down on DISPLAY, from
+its start probe to its end probe."
+  (let* ((hold (make-hold))
+         (*hold* hold)
+         (start (hold-start hold))
+         (end (hold-end hold))
+         (start-key (probe-key "F12" modifiers))
+         (end-key (probe-key "F11" modifiers))
+         (keyboard nil))
+    (unwind-protect
+         (progn
+           (bind-and-wait start-key (lambda () (note-probe start)))
+           (bind-and-wait end-key (lambda () (note-probe end)))
+           (setf keyboard (launch-held-keyboard display modifiers))
+           (await-probe start)
+           (let ((values (multiple-value-list (funcall function))))
+             (when (hold-ended-p)
+               (error "BODY outlived the hold."))
+             (await-probe end)
+             (uiop:wait-process keyboard)
+             (values-list values)))
+      (when (and keyboard (uiop:process-alive-p keyboard))
+        (uiop:terminate-process keyboard))
+      (when keyboard (uiop:wait-process keyboard))
+      (unbind start-key)
+      (unbind end-key))))
+
+(defmacro with-held-modifiers ((display &rest modifiers) &body body)
+  "Run BODY while MODIFIERS, orrery names such as \"Super\", are held on
+DISPLAY. See CALL-WITH-HELD-MODIFIERS."
+  `(call-with-held-modifiers ,display ',modifiers (lambda () ,@body)))

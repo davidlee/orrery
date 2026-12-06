@@ -1016,6 +1016,26 @@ makes requests fail, as for REQUESTS-SENT."
          (rwm:river-seat-v1-unmarshal-modifiers *super*)))
       (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
 
+(test river-seat-pointer-position-only-posts
+  ;; SL-012 design § Events and adapters: the handler changes no state; the
+  ;; posted item records the position on the seat.
+  (let* ((proxy (make-instance 'rwm:river-seat-v1))
+         (stranger (make-instance 'rwm:river-seat-v1))
+         (seat (make-seat proxy))
+         (wm (make-test-wm :seats (list seat))))
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-pointer-position proxy 123 321))
+    (is (null (seat-pointer-position seat)) "the handler changed the seat")
+    (let ((items (take-all (wm-mailbox wm))))
+      (is (= 1 (length items)) "expected one posted item, got ~S" items)
+      (when (and items (functionp (first items)))
+        (funcall (first items))
+        (is (equal '(123 . 321) (seat-pointer-position seat)))))
+    ;; a proxy no seat holds posts nothing
+    (let ((*wm* wm))
+      (rwm:river-seat-v1-pointer-position stranger 5 6))
+    (is (null (take-all (wm-mailbox wm))) "a stranger posted work")))
+
 (test manage-runs-xkb-seats-between-bindings-and-reap
   ;; design § The bindings-seat: reconcile-bindings, then reconcile-xkb-seats, then
   ;; the reap of removed seats. Every request manage sends is recorded.

@@ -14,6 +14,7 @@
   (modifiers 0)                               ; last modifier bits river reported
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
+  (pointer-position nil)                      ; (x . y) global logical, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL

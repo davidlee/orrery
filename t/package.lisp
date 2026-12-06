@@ -12,7 +12,9 @@
                     (#:workspace
                      #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
                     (#:ext
-                     #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1))
+                     #:com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1)
+                    (#:vp
+                     #:com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1))
   (:export #:run-suite))
 (in-package #:orrery/tests)
 

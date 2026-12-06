@@ -214,7 +214,7 @@ mailbox and gate locks."))
    #:add-context
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:paint
-   #:seat-switch #:seat-modifiers #:seat-watched #:seat-known
+   #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work

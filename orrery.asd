@@ -82,7 +82,9 @@
   :depends-on ("orrery" "orrery/layers" "fiveam"
                "com.andrewsoutar.cl-wayland-client.generator"
                ;; a bar's side of workspaces, for t/workspaces-headless.lisp
-               "com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1")
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/ext-workspace/ext-workspace-v1"
+               ;; a virtual pointer, for t/fixtures/pointer.lisp
+               "com.andrewsoutar.cl-wayland-client.protocol/unstable/wlr-virtual-pointer-unstable-v1")
   :pathname "t/"
   :serial t
   :components ((:file "package")
@@ -156,5 +158,7 @@
                (:file "context-headless" :depends-on ("headless"))
                (:file "modes-headless" :depends-on ("headless"))
                (:file "session-script" :depends-on ("headless"))
-               (:file "control-headless" :depends-on ("headless")))
+               (:file "control-headless" :depends-on ("headless"))
+               (:file "fixtures/pointer" :depends-on ("headless"))
+               (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

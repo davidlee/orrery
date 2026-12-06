@@ -112,6 +112,13 @@
     (when seat
       (mark-seat-removed seat))))
 
+(defmethod river-seat-v1-pointer-position ((proxy river-seat-v1) x y)
+  ;; Posts, like the xkb-seat handlers: the seat changes only on the WM thread.
+  ;; A proxy no seat holds posts nothing.
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (post (wm-mailbox *wm*) (lambda () (setf (seat-pointer-position seat) (cons x y)))))))
+
 ;;; wl_buffer: river no longer reads a chrome buffer.
 
 (defmethod wl-buffer-release ((proxy wl-buffer)) (release-buffer *wm* proxy))
