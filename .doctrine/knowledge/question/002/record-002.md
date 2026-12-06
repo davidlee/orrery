@@ -45,3 +45,24 @@ Fields read (`projection.py:132-158`):
 orrery has contexts, not workspaces. Mapping `workspace`, `index`, `name`,
 `output` and the `output:` id prefix onto cells/contexts must be decided.
 Settles OQ-6 and OQ-8 (PRD-001) with this question; unblocks IMP-008.
+
+
+## Premise change (preflight, 2026-12-06)
+
+The bar no longer needs this interface. Verified:
+
+- Noctalia 5.x's umbriel backend takes its workspace list from
+  ext-workspace-v1, not the umbriel socket
+  (`noctalia/src/wayland/wayland_workspaces.cpp:176`). The socket supplies
+  only windows, overview, keyboard layout and focused output.
+- river main's river-workspace-v1 lets the WM publish workspaces that river
+  re-exports as ext-workspace-v1. IMP-062 takes the bar that way.
+- Noctalia sends actions as `{"cmd":"msg","arg":"window-focus:ID"}`, not the
+  `{"cmd":"action","action":…}` surveyed above; "umbriel's protocol" is not
+  one fixed target.
+
+Consequence: serving umbriel's protocol now pays off only for panopticon's
+metrics (IMP-008). Pickers (IMP-056: `orrery … | noctalia dmenu | orrery …`)
+want line-per-item queries and a command entry point, which a small
+orrery-native socket and CLI may serve better. Weigh the leading option
+again on that basis.

@@ -7,7 +7,7 @@ title = "Shell scripting: REPL socket, or an argen-style IPC protocol and CLI?"
 record_kind = "question"
 status = "open"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-06"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
