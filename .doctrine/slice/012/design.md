@@ -136,6 +136,12 @@ repeated here.
 | POL-002 Perturbation run at slice end | The `keymap-root` row covers the new button bindings; `*cursor-theme*` gets a new row. |
 | STD-001, STD-002, STD-003 Tests | Tests bind the buttons they press and set the style they measure; they assert behaviour; new helpers (a virtual pointer, drag fixtures) live in `t/fixtures/`. |
 
+This design refines some of its own decisions. These refinements are
+recorded at reconcile: DEC-120 becomes one drag at a time in the WM; DEC-127
+and DEC-133 add the focus history to the inputs a drag and a plan compare;
+DEC-122's outline width is a placeholder of its own; and DEC-124's swap is
+three `replant`s through a placeholder, not two.
+
 Checked and ruled out: the direction and context-sequence decisions, chrome
 colour styling (outline colours are placeholders, DEC-122), and the control
 socket (SL-011). None of them constrains pointer input.
@@ -184,16 +190,16 @@ The drag itself is an immutable L1 value (`src/model/drag.lisp`, new):
   (cell nil :read-only t)        ; the cell it acts on, compared with EQ only
   (window nil :read-only t)      ; the grabbed window
   (start nil :read-only t)       ; (x . y) where the button went down
-  (plan nil :read-only t)        ; the rendered plan at the grab: tree, style, area
+  (plan nil :read-only t)        ; the rendered plan at the grab, with its inputs
   (edges '() :read-only t)       ; resize only: see § Drag resize
   (last-tree nil :read-only t)   ; the tree the drag last wrote (initially the plan's)
   (point nil :read-only t))      ; start + latest delta, for the swap outlines
 ```
 
 Updates return a new value (`drag-moved drag dx dy`, `drag-wrote drag tree`);
-the seat slot is replaced. The start tree, style and area all come from
-`drag-plan`, so the extents the drag reads and the inputs it checks against
-are the same by construction (DEC-133).
+the seat slot is replaced. The start tree and every other plan input (area,
+focus history, style) come from `drag-plan`, so the geometry the drag reads
+and the inputs it checks against are the same by construction (DEC-133).
 
 ### Lifecycle
 
@@ -223,6 +229,10 @@ start a drag only when every guard holds; otherwise they do nothing:
 2. The WM is not locked (DEC-130).
 3. The seat's drag slot is NIL: no drag is running or ending, and river has
    reported no operation for the seat in this manage sequence (see Ending).
+   No other seat's slot holds a running drag either: one drag at a time in the
+   WM. Two seats' drags in one cell would invalidate each other at the first
+   edit, and their outlines in one colour pair could not say which marker is
+   whose.
 4. The rendered plan is current and the seat has a position (§ The pointer
    target): `plan-current-p` holds and the current cell is the rendered cell.
 5. A visible tile of that plan contains the position. Its window is the
@@ -235,14 +245,16 @@ Both happen in the same manage sequence, because the press closure runs there.
 hold (DEC-127, DEC-130, DEC-131, DEC-133):
 
 ```lisp
-(defun drag-live-p (drag &key cell tree area style locked-p window-closed-p)
+(defun drag-live-p (drag &key cell tree area history style locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, TREE is EQ the tree it
-last wrote, AREA and STYLE equal the plan's, the WM is not LOCKED-P and its
-window is neither WINDOW-CLOSED-P nor absent from TREE.")
+last wrote, AREA, HISTORY and STYLE equal the plan's, the WM is not LOCKED-P
+and its window is neither WINDOW-CLOSED-P nor absent from TREE.")
 ```
 
-The L2 caller passes the current cell, that cell's tree, `wm-area`, `*style*`,
-`wm-locked-p` and the window's `closed-p`. Each fails for a reason found in
+The L2 caller passes the current cell, that cell's tree, the other plan
+inputs exactly as `plan-inputs` chooses them (`wm-area`, the primary seat's
+focus history in the cell, `*style*`), `wm-locked-p` and the window's
+`closed-p`. Each fails for a reason found in
 review:
 
 | Fails when | Because |
@@ -250,6 +262,7 @@ review:
 | the cell is not current | a context switch leaves the old tree untouched |
 | the tree is not `eq` `last-tree` | any other edit replaced it, including another seat's drag |
 | area or style differ from the plan's | the pixel-to-fraction extents are stale |
+| the focus history differs from the plan's (`equal`) | it picks each container's active child, which decides which tab is visible and may decide a rule's rects (SPEC-002), so tiles, the hit tie-break and resize extents could all change with the tree untouched |
 | `locked-p` | no drag may outlive a lock (its `op_end` waits for unlock) |
 | the window is closed or gone | `closed` arrives before the mailbox; reap runs after it |
 
@@ -286,8 +299,8 @@ slot is `:ending` exactly while river may still hold a grab that orrery does
 not own.
 
 **Release.** `op_release` work checks liveness, then a swap makes its drop
-edit (§ Drag swap), against the plan as last rendered and only onto a live
-target; a resize has already written its last step. Either way
+edit (§ Drag swap), against `drag-plan` and only onto a live target; a
+resize has already written its last step. Either way
 orrery sends `op_end` and the slot becomes `:ending`.
 
 ### Events and adapters
@@ -382,6 +395,19 @@ name.
 A key and a button are distinct structure types, so `equalp` never matches one
 to the other (DEC-003 refined: a binding's identity is a key or a button).
 Wheel names can join the table later (IMP-064).
+
+One function replaces the two places that rebuild a key with extra modifiers,
+so code that does this never assumes a key:
+
+```lisp
+(defgeneric designator-with-modifiers (designator bits)
+  (:documentation "DESIGNATOR, a key or a button, with BITS ORed into its
+modifiers."))
+```
+
+`keymap-with-cancel-keys` uses it to add a mode's held modifiers to each cancel
+designator (DEC-054). A button in `*cancel-keys*` is then a valid cancel
+binding, like a key.
 
 ### One binding table, one reconcile step
 
@@ -526,40 +552,48 @@ a recorded exception to DEC-032. The stored plan may be stale: a manage step
 may have changed the tree, the area or the style since render. So the grab
 checks that it is current first.
 
-### A plan records its area
+### A plan records its inputs
 
-`plan` (`src/model/plan.lisp`) gains a read-only `area` slot beside `style`,
-set by `evaluate`. A pure predicate states when a plan still describes the
+`plan` (`src/model/plan.lisp`) gains read-only `area` and `history` slots
+beside `style`, set by `evaluate`, so a plan carries every input it was
+evaluated from. A pure predicate states when a plan still describes the
 layout:
 
 ```lisp
-(defun plan-current-p (plan tree area style)
-  "True when PLAN was evaluated from TREE in AREA with STYLE: PLAN-TREE is EQ
-TREE, PLAN-STYLE is EQ STYLE and PLAN-AREA is EQUALP AREA."
+(defun plan-current-p (plan tree area history style)
+  "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE:
+PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, and PLAN-AREA and PLAN-HISTORY
+are EQUAL to AREA and HISTORY (EQUALP for the area)."
   ...)
 ```
+
+The focus history is an input like the others. It picks each container's
+active child, which decides which tab is visible and, for a configured rule,
+may decide rects (SPEC-002).
 
 The WM records the cell `render` last drew in a new slot, `wm-rendered-cell`,
 which `render` sets. The grab requires both checks:
 
 ```lisp
 (and (eq (current-cell wm) (wm-rendered-cell wm))
-     (plan-current-p (cell-plan cell) (cell-tree cell) (wm-area wm) *style*))
+     (multiple-value-call #'plan-current-p
+       (cell-plan cell) (cell-tree cell) (plan-inputs wm)))
 ```
 
 The first check refuses a cell that became current but has not yet been drawn.
-The second refuses a tree, area or style that changed since the plan. When
+The second refuses a tree, area, focus history or style that changed since
+the plan, such as a focus change queued in the mailbox ahead of the press. When
 either fails the grab does nothing: the user sees one layout and orrery would
 act on another.
 
 ### The hit test
 
 ```lisp
-(defun hit-tile (plan point focused)
+(defun hit-tile (plan point)
   "The window whose visible tile in PLAN holds POINT, (x . y), or NIL. A tile
 is the window's placement rect, the space around a smaller client included.
-Hidden entries never hit. Where tiles overlap, FOCUSED wins, then the earlier
-in plan order."
+Hidden entries never hit. Where tiles overlap, the focused window of PLAN's own
+history wins, then the earlier in plan order."
   ...)
 ```
 
@@ -569,28 +603,26 @@ coordinates, because `wm-area` includes the output's position, so no
 translation is needed.
 
 The overlap rule is a deliberate tie-break, not a model of river's stacking.
-No layout rule produces overlapping visible tiles today. Revisit it when
+It reads the focus from the plan's own inputs, never live focus, so one plan
+and one point always give one window. No built-in rule produces overlapping
+visible tiles, but a configured rule may (SPEC-002). Revisit it when
 floating windows arrive (IMP-053).
 
 ### Where each use reads the plan
 
 | Use | Plan | Point |
 |---|---|---|
-| grab (drag start) | the cell's stored plan, after the currency checks | seat's `pointer-position` |
-| swap outlines (render) | the cell's stored plan | `drag-point` |
-| drop (`op_release`) | the cell's stored plan | `drag-point` |
+| grab (drag start) | the cell's stored plan, after the currency checks; it becomes `drag-plan` | seat's `pointer-position` |
+| swap outlines (render) | `drag-plan` | `drag-point` |
+| drop (`op_release`) | `drag-plan` | `drag-point` |
 | resize extents | `drag-plan`'s container entries | — |
 
-The swap outlines and the drop read the **same** plan with the same focus
-tie-break (the primary seat's focus, which render draws). The stored plan does
-not always match `drag-plan`, even while the drag is live. Which tab of a
-tabbed or overlay container is visible follows the focus history, which is a
-plan input that liveness does not compare. A focus key pressed mid-drag can
-reveal another tab without changing the tree, area or style. Release work runs
-from the mailbox, before this sequence's `arrange`, so the stored plan is the
-one the last render drew: the target the user saw outlined is the target
-dropped on. Container rects do not depend on focus, so resize extents may come
-from `drag-plan`.
+After the grab, every use reads `drag-plan`. While the drag is live, every
+input of `drag-plan` except the tree is unchanged, so its tiles are what render
+draws. A swap writes no tree before release, so for a swap even the tree is
+unchanged. The moment any input changes, the drag ends (§ The drag session,
+Liveness), together with its outlines. So the outline and the drop cannot
+disagree, and neither can read a plan the user did not see.
 
 <!-- doctrine:section sec-resize -->
 ## Drag resize
@@ -633,7 +665,11 @@ axis and a reserve (SPEC-002), and dividing by the outer rect would move the
 divider only content/outer of the drag distance. `container-entry` gains a
 read-only `content` slot, which `evaluate` already computes (`(or content
 rect)`) and now records. Container entries are valid only within the plan that
-made them, so the extent is read here and kept.
+made them, so the extent is read here and kept. It stays valid for the whole
+drag. Moving an edge inside the owner resizes the owner's children, never the
+owner itself. Anything else that could change the owner's rect (area, style,
+another tree edit, or a focus change under a focus-sensitive rule) ends the
+drag first.
 
 ```lisp
 (defstruct (drag-edge (:copier nil))
@@ -723,41 +759,44 @@ separate names.
 
 ### The drop
 
-`drag-finish` on a live swap drag hits the cell's stored plan at `drag-point`,
-the plan the outlines were drawn from (§ The pointer target). When the hit is a
+`drag-finish` on a live swap drag hits `drag-plan` at `drag-point`, the plan
+and point the outlines were drawn from (§ The pointer target). When the hit is a
 window other than the grabbed one and that window is not `closed-p`, it edits
 the cell with `tree-swap-windows`. A closed window can still be in the stored
 plan, because `closed` is recorded before the mailbox drains and reap runs
 after it; DEC-127 treats it as absent. A drop on a gap, on no window, on a
-closed window, on the grabbed window or outside the cell changes nothing. Focus does not change:
+closed window, on the grabbed window or outside the cell changes nothing.
+Focus does not change:
 the focused window keeps focus in its new place.
 
 ### The outlines
 
-The swap outlines are chrome, computed purely from the stored plan and the
-drag:
+The swap outlines are chrome, computed purely from the drag:
 
 ```lisp
-(defun swap-outlines (plan seat drag focused)
+(defun swap-outlines (drag)
   "Chrome items outlining DRAG's window and the window HIT-TILE finds at
 DRAG-POINT, in two colours; NIL for a resize drag. The target outline is
 absent on a gap, on no window and on the grabbed window itself.")
 ```
 
-Both outlines are drawn on tile rects with the style's selection width. They
-reuse the selection outline's strips: `selection-outline`'s body becomes
-`rect-outline (rect width colour key)`, which both callers use. The keys are
-`(:swap seat :grabbed edge)` and `(:swap seat :target edge)`, so chrome
-reconciliation moves a target outline instead of recreating it, and two seats'
-outlines never share a key. The colours are hardcoded
-placeholders (`+swap-grabbed-colour+`, `+swap-target-colour+`) until chrome
-colours are styled (DEC-122).
+Both outlines are drawn on the tile rects of `drag-plan`. They reuse the
+selection outline's strips: `selection-outline`'s body becomes `rect-outline
+(rect width colour key)`, which both callers use. The keys are `(:swap
+:grabbed edge)` and `(:swap :target edge)`, so chrome reconciliation moves the
+target outline instead of recreating it. Width and colours are hardcoded
+placeholders (`+swap-outline-width+`, 3 pixels, `+swap-grabbed-colour+`,
+`+swap-target-colour+`) until chrome is styled (DEC-122). The width is not the
+selection width, because a style with no selection outline (width 0, the
+default) must still show drag feedback.
 
-`desired-chrome` gains a `drags` argument, the swap drags of every live seat,
-and appends each one's `swap-outlines`. Each seat's drag is drawn, not only
-the primary seat's: a drag is a seat's own gesture, and DEC-122 promises its
-outlines whichever seat makes it. Focus rings and the selection stay
-primary-seat only, as today. Each `op_delta` moves `drag-point`, and the next
+The grabbed window is always visible in `drag-plan`: the grab hit it, and a
+focus change that could hide it ends the drag.
+
+`desired-chrome` gains a `drag` argument, the one running swap drag in the WM
+whichever seat holds it (§ The drag session, guard 3), or NIL, and appends its
+`swap-outlines`. Focus rings and the selection stay primary-seat only, as
+today. Each `op_delta` moves `drag-point`, and the next
 render redraws the outlines. When the drag ends, the slot stops holding a
 drag, so the outlines go at the next render.
 
@@ -852,13 +891,14 @@ holds state, adapters only post, L5 commands are thin.
 
 | Path | Layer | Change |
 |---|---|---|
-| `src/model/keys.lisp` | L1 | `*buttons*`, `button` struct; `parse-key-string`, `parse-key`, `key-string` accept buttons |
-| `src/model/plan.lisp` | L1 | `plan` gains `area`, `container-entry` gains `content`; `evaluate` sets both; `plan-current-p`; `hit-tile` |
+| `src/model/keys.lisp` | L1 | `*buttons*`, `button` struct; `parse-key-string`, `parse-key`, `key-string` accept buttons; `designator-with-modifiers` |
+| `src/model/keymap.lisp` | L1 | `keymap-with-cancel-keys` uses `designator-with-modifiers` |
+| `src/model/plan.lisp` | L1 | `plan` gains `area` and `history`, `container-entry` gains `content`; `evaluate` sets them; `plan-current-p`; `hit-tile` |
 | `src/model/drag.lisp` (new) | L1 | `drag`, `drag-edge`, `drag-live-p`, `drag-moved`, `drag-wrote`, `resize-edges`, `resize-tree` |
 | `src/model/tree.lisp` | L1 | `tree-swap-windows` |
-| `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drags` |
+| `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drag` |
 | `src/wm/seat.lisp` | L2 | seat slots `pointer-position`, `drag`, `sent-cursor-theme`; `take-focus`, `click-focus` |
-| `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first and runs `settle-drags`, `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes every live seat's swap drag |
+| `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first and runs `settle-drags`, `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
 | `src/wm/drag.lisp` (new) | L2 | `start-drag`, `drag-step`, `drag-finish`, `settle-drags`, `end-drag` (sends `op_end`, slot `:ending`) |
 | `src/wm/bindings.lisp` | L2 | `*press*`; `run-target` binds it; object creation and destruction dispatch on key or button |
 | `src/wm/mode.lisp` | L2 | a committing `leave-mode` forgets the sent focus |
@@ -899,10 +939,21 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
   offers `pointer-move-to (x y)`, `pointer-press (button)`,
   `pointer-release (button)` and a `drag (button from waypoints)` gesture
   (press, absolute moves through each waypoint, release, each followed by a
-  `frame`). The client is generated by the vendored cl-wayland-client from the
+  `frame`). The final waypoint's motion and the button release go out in **one
+  frame**, so river delivers them in one manage sequence. The client is generated by the vendored cl-wayland-client from the
   pinned `wlr-protocols` XML, which `flake.nix` adds to `WAYLAND_PROTOCOL_DIRS`
   and the jail closure (§ Code impact). A test that loads it from a clean
   shell, with the XDG fallback roots empty, proves the path.
+- **Held keyboard** (`t/fixtures/pointer.lisp`): `with-held-modifiers
+  ((display "Super") &body body)`. River matches a pointer binding only on a
+  seat that has a keyboard, even for a bare button (`Seat.zig`,
+  `matchPointerBinding`), so every gesture runs inside it. It launches one
+  wtype process asynchronously, `-M logo -k F12 -s <hold> -m logo`. The test
+  binds `Super+F12` to a probe that signals a semaphore. BODY runs once the
+  probe fires, which proves the keyboard is attached and Super is down. After
+  BODY the fixture waits for wtype to exit and fails if BODY outlasted the
+  hold. With no modifiers it holds a keyboard with no modifier down, and the
+  probe is bare `F12`.
 - **Drags** (`t/fixtures/drags.lisp`): builds a `drag` value from a named tree,
   a plan fixture and a point, for unit tests of liveness and the edits.
 - **Plans** (`t/fixtures/plans.lisp`, extended): plans with known tile rects,
@@ -922,17 +973,21 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
 | plan | `plan-current-p` fails for each of a new tree, area or style |
 | hit | a point in a tile hits it; a gap or hidden entry hits nothing; on the right or bottom edge the point is outside; overlap goes to focus, then plan order |
 | resize | each grid cell picks its edges; the centre picks the nearest; a screen-edge side falls back to the opposite edge; a lone window yields no edges |
+| liveness | a focus-history change with tree, area and style unchanged ends the drag, both for a swap (a newly revealed tab) and a resize (a focus-sensitive configured rule that resizes the owner) |
 | resize | in an owner with a reserve (a tab bar on its axis), a drag of N pixels moves the divider N pixels: the extent is the content rect |
 | resize | the same total delta gives the same tree, from any sequence of steps; a drag past the minimum share and back restores the start tree |
 | swap | `tree-swap-windows` across containers and between siblings swaps places and keeps weights in place; absent or identical windows give the same tree |
 | swap | a drop on a window marked `closed-p` but still in the plan changes nothing; after reap the survivors keep their order and weights |
-| swap | a focus change mid-drag that reveals another tab: the outline and the drop both name the newly visible tab |
+| hit | overlapping visible tiles from a configured rule resolve by the plan's own focus, whatever the live focus |
+| session | a drag start is refused while another seat's drag runs |
 | swap | `swap-last` swaps with the previous window and keeps focus on the moved window; without a previous window, nothing |
 | liveness | `drag-live-p` fails for each row of its table: other cell, replaced tree, area or style changed, locked, window closed or gone |
 | session | a start is refused while the slot is `:ending`; `op_delta` with a NIL slot sets `:ending`; `:ending` clears at the next sequence |
 | session | the unlock sequence: `session_unlocked`, a stray `op_delta` and a scheduled press leave no start sent |
 | chrome | a swap drag yields grabbed and target outlines; the target is absent on a gap and on the grabbed window; a resize drag yields none |
-| chrome | a secondary seat's swap drag, with the primary seat idle, yields its outlines; two seats' drags yield distinct keys |
+| chrome | a secondary seat's swap drag, with the primary seat idle, yields its outlines |
+| chrome | with selection width 0, a swap drag still yields both outlines |
+| keymap | a button in `*cancel-keys*` gains a mode's held modifiers, as a key does; keyboard cancellation is unchanged |
 | cursor | a changed `*cursor-theme*` is sent once per seat; unchanged, nothing; `spawn`'s env carries the theme only when set |
 
 The session tests drive `manage` with fixture WMs and recorded requests
@@ -940,30 +995,33 @@ The session tests drive `manage` with fixture WMs and recorded requests
 
 ### Headless tests (real river)
 
-The gesture tests bind **bare** buttons (`"MouseRight"` → `drag-resize`,
-`"MouseLeft"` → `drag-swap`), as STD-001 lets a test bind what it presses. The
-pointer gesture then needs no keyboard. wtype runs one keyboard per process
-and cannot hold Super across separate pointer calls. Modifier matching on a
-button is river's own work. orrery's part, a modified button designator
-becoming a binding object, is covered by the binding test below and by the
-live check.
+Gestures run inside `with-held-modifiers`. They use the real bindings,
+`Super+MouseRight` → `drag-resize` and `Super+MouseLeft` → `drag-swap`, which
+each test binds itself (STD-001).
 
-The observer (`*observer*`) records `op_delta` events. Each gesture's last
-waypoint changes the outcome, so a test passes only if the release-time state
-is the one acted on.
+The observer (`*observer*`) records `op_delta`, `op_release` and each
+`manage_start`. Each gesture's final waypoint changes the outcome. That
+waypoint's motion shares a frame with the release, so its delta first
+appears in the same manage sequence as `op_release`. Every test asserts this.
+A test that ignored the release sequence's delta would see the outcome of the
+previous waypoint and fail.
 
 - **Button binding:** binding `Super+MouseLeft` creates a pointer-binding
   object. Rebinding keeps it, and unbinding destroys it. This mirrors
   `bind-creates-binding-object`.
+- **Mode-local button:** a mode binds `MouseMiddle` to a probe. Inside the
+  mode a press fires the probe. After leaving the mode the binding object is
+  destroyed and a press no longer fires it.
 - **Click focus:** two foot windows. Clicking the unfocused one focuses it.
 - **Drag resize:** two windows side by side. A drag from the left window's
-  right third moves to x1, then to x2, then releases. The divider ends at about
-  x2, not x1, and the last recorded `op_delta` is `x2 - x0`. The seat's slot is
-  NIL by the next sequence, and a second drag starts and gets its own
-  `op_delta`s, proving river applied the `op_end`.
-- **Drag swap:** three windows A, B, C. A drag from A passes over B, ends over
-  C, and releases. A and C are swapped and B is unmoved. Mid-drag, at B, the
-  target outline is on B. After release, no swap outline remains.
+  right third moves to x1, then, in the release frame, to x2. The divider ends
+  at about x2, not x1. The delta `x2 - x0` arrives in the `op_release`
+  sequence and in no earlier one. By the next sequence the seat's slot is NIL.
+  A second drag from a different start then gets its own deltas, measured from
+  its own start, which proves river applied the first `op_end`.
+- **Drag swap:** three windows A, B, C. A drag from A passes over B (the
+  target outline is on B) and ends over C in the release frame. A and C are
+  swapped and B is unmoved. Afterwards no swap outline remains.
 - **Position assumption:** the seat's `pointer-position` is set when the
   press's work runs (§ The drag session, Assumption).
 

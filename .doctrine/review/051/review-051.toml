@@ -17,6 +17,13 @@ act = "conclude"
 role = "raiser"
 note = "Reviewed all twelve sections of the materialised SL-012 design at revision 47 against the accepted decisions, existing Orrery source, the pinned River request and event order, and the test toolchain. Replayed target changes across focus and close, resize scaling with a reserved content area, and the virtual pointer XML lookup. Rechecked the :ending and reported-operation guards for the same-manage restart and unlock races. Findings F-1 through F-7 are open for response. These probes verify the design counterexamples and fixture dependency, without a compositor suite or implementation pass."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Replayed all seven answers against the SL-012 design revised on run revision 49 and materialised at revision 50. Checked the accepted decisions, slice verification commitments, current Orrery code, pinned River event and request order, and pinned Nix protocol package. Source-model SBCL probes exercised tab visibility, the overlap tie-break, closed-target swap and reap, seat-key reconciliation, reserved and focus-sensitive resize geometry, and mode cancel injection. Confirmed both River and virtual-pointer XML resolution with XDG fallbacks empty. Verified F-2, F-3, F-4, F-5 and F-7. Contested F-1 and F-6. F-8 through F-13 are new findings and await a response. Evidence is at design and source-model level. The future compositor integration cases and fresh-shell ASDF generation remain unexecuted.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-012"
 
@@ -27,7 +34,7 @@ severity = "blocker"
 title = "Swap release can exchange a hidden tab while the outline marks the visible tab"
 detail = "design.md lines 570–580, 706–712 and 734–738 select the current stored plan for the outline and the grab-time drag-plan for release, claiming that tree, area and style equality makes the tiles agree. PLAN-INPUTS also reads primary-seat history (src/wm/wm.lisp:297–302), and tabbed/overlay visibility follows the active child (src/model/builtin-rules.lisp:64–74). Start from a visible leaf in the left split, point at the right tabbed pane, and use a focus key to reveal a different tab while holding the button. A source-model SBCL replay with actual EVALUATE kept the tree, area and style identical, yet the rendered outline hit NEW-TAB and the release hit OLD-TAB at the same point. This violates DEC-124/128. Use the last rendered plan and the same focus tie-break for both visible target and release, or invalidate both together. Add the focus-change drag case."
 disposition = "fix-now"
-response = "Fixed (design rev 49). The drop now reads the cell's stored plan, the plan the outlines were drawn from, with the same focus tie-break (the primary seat's focus). Release work runs before this sequence's arrange, so the stored plan is the one last rendered. sec-target explains why drag-plan diverges (active child follows focus history, which liveness does not compare); resize extents stay on drag-plan, since container rects do not depend on focus. New unit test: a focus change mid-drag reveals another tab, and the outline and the drop both name it."
+response = "Contest accepted. Root cause shared with F-8 and F-11: the focus history is a plan input the drag did not compare. Design rev 51: plan records area AND history; plan-current-p (plan tree area history style) guards the grab (a mailbox focus change ahead of the press now refuses it); drag-live-p also requires the primary seat's focus history in the cell to be EQUAL to drag-plan's, so any focus change ends the drag. After the grab every use reads drag-plan: outline, drop and resize extents. hit-tile (plan point) takes its focus tie-break from the plan's own history, never live focus, so one plan and one point give one window; a configured rule's overlapping tiles are covered. A REPL focus change queued before the release ends the drag in that release's liveness check, so nothing is dropped on a target the user did not see. Unit tests: focus-history change ends a swap drag (revealed tab); overlapping tiles resolve by the plan's focus whatever the live focus."
 
 [[finding.turn]]
 act = "raise"
@@ -39,9 +46,24 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (design rev 49). The drop now reads the cell's stored plan, the plan the outlines were drawn from, with the same focus tie-break (the primary seat's focus). Release work runs before this sequence's arrange, so the stored plan is the one last rendered. sec-target explains why drag-plan diverges (active child follows focus history, which liveness does not compare); resize extents stay on drag-plan, since container rects do not depend on focus. New unit test: a focus change mid-drag reveals another tab, and the outline and the drop both name it."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The original hidden-tab example now passes. An SBCL replay with src/model/plan.lisp:178–205 and src/model/builtin-rules.lisp:64–74 hit OLD in drag-plan and NEW in the stored plan after the focus change.
+
+The reply's same-focus guarantee still has a counterexample. SL-012 design.md:575–593 specifies the primary seat's focus, but lines 172–176 and 542–547 retain only the rendered cell. src/wm/wm.lisp:335–343 and src/wm/seat.lisp:62–79 read live focus. SPEC-002 (.doctrine/spec/tech/002/spec-002.md:61–81) permits a configured rule to return overlapping visible placements. I evaluated a split with the grabbed window on the left and a valid custom rule placing B and C in the same visible rect on the right. Applying the specified tie-break to a single plan at the same point yielded B with rendered focus B and C with live focus C. Inference from FIFO mailbox order (src/model/mailbox.lisp:10–18), src/session/session.lisp:182–208 and src/wm/wm.lisp:192–212: a REPL focus change queued before release in the same manage batch can switch the winner while the stored plan and all liveness inputs stay identical. Keep the rendered tie-break input with the hit-test snapshot or invalidate both uses together. Exercise the focus change before arrange on a fixed point.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. Root cause shared with F-8 and F-11: the focus history is a plan input the drag did not compare. Design rev 51: plan records area AND history; plan-current-p (plan tree area history style) guards the grab (a mailbox focus change ahead of the press now refuses it); drag-live-p also requires the primary seat's focus history in the cell to be EQUAL to drag-plan's, so any focus change ends the drag. After the grab every use reads drag-plan: outline, drop and resize extents. hit-tile (plan point) takes its focus tie-break from the plan's own history, never live focus, so one plan and one point give one window; a configured rule's overlapping tiles are covered. A REPL focus change queued before the release ends the drag in that release's liveness check, so nothing is dropped on a target the user did not see. Unit tests: focus-history change ends a swap drag (revealed tab); overlapping tiles resolve by the plan's focus whatever the live focus."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A closed drop target can still move the grabbed window before reap"
 detail = "DEC-127 explicitly treats a closed drop target as absent. design.md lines 237–253 check only the grabbed window's closure, and lines 706–712 accept any other hit. River sends window closure events before seat events (WindowManager.zig:335–343). Orrery marks closure in the adapter (src/river/river.lisp:47–48) and drains release work before reap (src/wm/wm.lisp:192–203). If release hits an already closed target still present in the stored plan, the draft swaps it and only then reaps it. The draft's three replacements, replayed with REPLANT and TREE-REMOVE-WINDOWS in SBCL, changed surviving order A,C to C,A when a drag from A targeted closed B in A,C,B. Require a live drop target before either edit and assert the survivors retain their order and weights."
@@ -58,9 +80,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). drag-finish swaps only onto a target that is not closed-p; sec-swap states why a closed window can still be in the stored plan (closed recorded before the mailbox, reap after). New unit test: a drop on a closed but still-planned window changes nothing, and after reap the survivors keep their order and weights."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+SL-012 design.md:726–732 rejects closed-p before calling the swap edit and line 928 tests a still-planned closed window. Pinned river WindowManager.zig:335–343 sends window events before seat events. src/river/river.lisp:47–48 marks closure and src/wm/wm.lisp:192–203 runs release before reap. An SBCL replay with src/model/tree.lisp:98–110,329–343 gave ((C 3) (A 5)) after the old swap and reap from ((A 2) (C 3) (B 5)). Skipping the swap because B was closed left ((A 2) (C 3)) after reap.
+"""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Secondary-seat swap drags have no grabbed or target outlines"
 detail = "design.md lines 146–148 and 213–228 allow a drag for any live seat, but lines 734–737 pass only the primary seat's drag into DESIRED-CHROME. A non-primary seat can start and finish a swap while the primary seat is idle, and its drag contributes neither outline. DEC-122 promises both markers for a swap drag. The pre-existing primary-seat policy feeds focus and selection chrome (src/wm/wm.lisp:335–343); it does not settle ownership of drag feedback. Draw the active drag's markers with a defined multi-seat policy, or make the restriction explicit and reconcile it with the supported drag scope. Exercise the case with the primary seat idle."
@@ -77,9 +106,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). desired-chrome takes the swap drags of every live seat; outline keys carry the seat ((:swap seat :grabbed edge)), so two seats never collide. Focus rings and the selection stay primary-seat only. New unit test: a secondary seat's drag with the primary seat idle yields its outlines."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+SL-012 design.md:737–762,861,935 now passes every live seat's swap drag to desired-chrome and keys its strips by seat. src/wm/seat.lisp:9–26 supplies a distinct seat object, and src/model/chrome.lisp:483–512 matches with EQUAL. An SBCL reconciliation probe with seat identities produced two creates and, when one seat was removed, one destroy. A secondary seat with the primary seat idle now gets both markers. Concurrent on-screen overlap is a separate finding.
+"""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Resize measures a reserved container's outer extent instead of its movable content"
 detail = "design.md lines 614–623 and 635–652 use the owner entry's rect as the divisor. EVALUATE records the rounded outer rectangle in the container entry but passes the reserve function's content rectangle to the layout rule (src/model/plan.lisp:178–195). SPEC-002 lines 83–89 permits a rule to have both an axis and a reserve. A source-model SBCL replay using SHARE-V, the existing TAB-RESERVE and the default vertical move-edge handler gave a 1,000-pixel owner entry with 900 pixels of layout content. A 100-pixel drag moved the divider 90 pixels. Use the effective extent that the owner actually divides, and test the expected pixel movement with a reserved owner."
@@ -96,9 +132,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). container-entry gains a read-only content slot (the rect left after the reserve, which evaluate already computes); drag-edge extent is the owner's content extent. New unit test: in a reserved owner, an N-pixel drag moves the divider N pixels."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+SL-012 design.md:627–641,657–662,925 records and uses the exact layout input (or content rect). src/model/plan.lisp:178–195 passes that rect to the rule. An SBCL replay with the existing SHARE-V, TAB-RESERVE and TREE-MOVE-EDGE (src/model/builtin-rules.lisp:10–32,76–84 and src/model/resize.lisp:28–62,101–120) started the divider at y=550 for a 1,000px owner with 100px reserved. For a 100px drag the old divisor gave y=640 and the 900px content divisor gave y=650. This verifies the reserve correction for the original case.
+"""
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The pinned test environment cannot generate the proposed virtual pointer client"
 detail = "design.md lines 824–848 and 870–878 assume the vendored generator can read wlr-protocols XML, but the code-impact table contains no provision for it. flake.nix lines 82–89 supplies only core Wayland, River and wayland-protocols XML, and lines 98–115 omit wlr-protocols from the jail closure. The generator requires a file in one of its roots (vendor/cl-wayland-client/generator.lisp:178–198,242–245). In the pinned shell with XDG fallback roots empty, the actual generator resolved stable/river-window-management-v1 and returned NIL for both the unstable and flat wlr-virtual-pointer-unstable-v1 names. River does expose the global through wlroots (pinned InputManager.zig:64,213–228); that does not supply client XML. Declare a pinned source and its generator search path in the normal test closure or specify an equivalent in-tree fixture dependency. Recheck from a clean environment."
@@ -115,6 +158,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). Verified: the pinned nixpkgs wlr-protocols (0-unstable-2022-09-05) ships share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml. sec-impact adds flake.nix: WAYLAND_PROTOCOL_DIRS gains that root (last, so existing names keep winning) and dev-tools gains pkgs.wlr-protocols for the jail closure; orrery.asd's test system generates the protocol. sec-verify adds a clean-shell load test with XDG fallbacks empty."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+SL-012 design.md:869–870,897–905 adds both the lookup root and the jail closure package and specifies a clean-shell load check. flake.nix:82–89,98–119 has the corresponding root and closure lists. In an SBCL lookup probe using vendor/cl-wayland-client/generator.lisp:180–191 with XDG roots set to /nonexistent and the proposed root appended, stable/river-window-management-v1 still resolved and unstable/wlr-virtual-pointer-unstable-v1 resolved from /nix/store/10j9q9h6sa3aga3331zyajyn3krjs42x-wlr-protocols-0-unstable-2022-09-05/share/wlr-protocols/unstable/. The probe verifies XML discovery. The design's clean-shell generation test remains implementation evidence.
+"""
+
 [[finding]]
 id = "F-6"
 status = "answered"
@@ -122,7 +172,7 @@ severity = "major"
 title = "The headless gesture witness needs a held-modifier lifecycle and a release-sensitive oracle"
 detail = "design.md lines 872–878 relies on the existing wtype helpers to hold Super during separate pointer calls. GESTURE synchronously runs wtype to completion, with only hold, key and release steps (t/headless.lisp:122–153). That helper provides no interval in which a test can inject pointer motion while the virtual keyboard is alive and Super is confirmed down. Also, lines 916–921 can pass with an earlier delta that already reaches the target; they do not require a distinguishable final delta at release even though slice-012.md lines 135–137 explicitly requires it. Give the fixture a synchronised modifier lifetime across pointer calls. For release, use a final move that changes the expected divider or drop target and observe the corresponding state and op_end on the real compositor."
 disposition = "fix-now"
-response = "Fixed (rev 49). Gesture tests bind bare buttons (STD-001), so no modifier hold is needed; the modified designator becoming a binding object is covered by the Super+MouseLeft binding test and the live check. Each gesture's last waypoint changes the outcome: resize x0→x1→x2 asserts the divider at x2 and the last recorded op_delta = x2-x0, then a second drag gets its own op_deltas (op_end applied); swap A→B→C asserts A↔C swapped and B unmoved."
+response = "Contest accepted on both points. (1) River matches a pointer binding only with a seat keyboard (Seat.zig:1371, verified). New fixture with-held-modifiers: one async wtype (-M logo -k F12 -s <hold> -m logo); the test binds Super+F12 to a probe semaphore, and the gesture runs only after the probe fires (keyboard attached, Super down); the fixture fails if the gesture outlasts the hold. Gestures now use the real Super+MouseLeft/Right bindings. (2) The final waypoint's motion and the button release go out in one virtual-pointer frame; the observer records manage_start, op_delta and op_release, and every gesture test asserts the decisive delta first appears in the op_release sequence, so ignoring that delta fails the witness. Second drag uses a distinct start and checks its deltas are measured from it."
 
 [[finding.turn]]
 act = "raise"
@@ -134,9 +184,24 @@ role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). Gesture tests bind bare buttons (STD-001), so no modifier hold is needed; the modified designator becoming a binding object is covered by the Super+MouseLeft binding test and the live check. Each gesture's last waypoint changes the outcome: resize x0→x1→x2 asserts the divider at x2 and the last recorded op_delta = x2-x0, then a second drag gets its own op_deltas (op_end applied); swap A→B→C asserts A↔C swapped and B unmoved."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Bare buttons remove the need to hold Super. They still require an active keyboard on pinned River. Seat.zig:1371–1379 returns null from matchPointerBinding when getKeyboard() is null, even for modifier mask zero. InputManager.zig:213–228 attaches only a pointer for the virtual-pointer fixture. t/headless.lisp:23–30,84–91 launches a fresh headless session and t/headless.lisp:141–153 creates a temporary keyboard only during wtype. Inference: the keyboard-free fixture in SL-012 design.md:941–949 never delivers the binding press on a fresh seat. Keep a keyed virtual keyboard attached through the gesture and synchronize readiness.
+
+The changed final waypoint is useful but does not distinguish a release-sequence delta. Pinned Cursor.zig:402 queues a lazy manage for motion and Cursor.zig:558–562 queues a manage for release. WindowManager.zig:242–249,287–299 and Seat.zig:898–907 permit a full motion-only manage at x2 before release delivers the same x2 delta again. If the release-sequence delta is suppressed or ignored, the earlier x2 still gives the asserted last delta and divider, and C may already be the drop point. Design.md:899–905,951–966 never requires the decisive waypoint to first appear in the release batch. Control that ordering and observe the delta and release in the same manage sequence. Dropping that delta must fail the witness. Retain the second-drag end check with a distinct start and expected deltas.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted on both points. (1) River matches a pointer binding only with a seat keyboard (Seat.zig:1371, verified). New fixture with-held-modifiers: one async wtype (-M logo -k F12 -s <hold> -m logo); the test binds Super+F12 to a probe semaphore, and the gesture runs only after the probe fires (keyboard attached, Super down); the fixture fails if the gesture outlasts the hold. Gestures now use the real Super+MouseLeft/Right bindings. (2) The final waypoint's motion and the button release go out in one virtual-pointer frame; the observer records manage_start, op_delta and op_release, and every gesture test asserts the decisive delta first appears in the op_release sequence, so ignoring that delta fails the witness. Second drag uses a distinct start and checks its deltas are measured from it."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Lock wording overstates which requests are deferred and when the grab ends"
 detail = "design.md lines 106–108 and 157–159 claim River defers every WM request while locked. The early return in Seat.manageFinish (pinned Seat.zig:1116–1119) defers the buffered pointer operation, while the set_xcursor_theme request this slice adds is handled immediately (Seat.zig:1085–1093). Lines 255–262 also imply the lock leaves no grab, while lines 308–316 correctly record that River can hold it until unlock. Use the narrower pointer-operation statement consistently and distinguish the disappearance of Orrery's drag and outlines from River's later application of op_end. This preserves the DEC-134 acceptance."
@@ -152,6 +217,151 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed (rev 49). sec-overview and sec-drag now say river holds back the seat's pointer-operation request while locked (Seat.manageFinish), while other requests such as set_xcursor_theme apply at once. sec-drag's settle-drags paragraph separates orrery's drag and outlines (gone before the next render) from river's grab (ends when op_end applies: end of sequence, or unlock after a lock)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+SL-012 design.md:107–108,157–161,256–265,314–321 distinguishes the WM's drag and outlines from River's buffered pointer operation. In pinned Seat.zig:1085–1093,1116–1119,1160–1172 the cursor-theme request acts in the request handler and the pointer-operation slot is applied only once unlocked. This matches the DEC-134 acceptance for an active grab.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "major"
+title = "Changing the active tab can leave the grabbed outline on a different window"
+detail = """
+SL-012 design.md:237–254 keeps a drag live when the grabbed window is still in the tree, even if it becomes hidden. Lines 737–762 ask for its outline from the new plan. src/model/builtin-rules.lisp:64–74 assigns identical rects to the visible and hidden tabs, and src/model/plan.lisp:111–121,193–205 keeps the hidden placement's rect.
+
+I evaluated a share-h split with tabbed A/A2 on the left and B on the right, holding the tree, area and style unchanged. Focusing A2 made A hidden and kept A and A2's rects equal. Inference for the gesture: grab A, focus A2 with a key, then move over B. Painting A's stored rect labels A2 as grabbed. Filtering out hidden entries removes the misleading outline, but leaves a live drag with no grabbed marker that can still exchange hidden A and B (design.md:726–733). Define what happens when the grabbed occurrence stops being visible and exercise the built-in tabbed case from the grabbed side. DEC-122 requires feedback identifying the window the operation will move.
+"""
+disposition = "fix-now"
+response = "Fixed by the F-1 root fix (rev 51): a focus change that could hide the grabbed tab changes the focus history, which ends the drag; sec-swap states the grabbed window is always visible in drag-plan. Unit test: focus-history change ends a swap drag."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed by the F-1 root fix (rev 51): a focus change that could hide the grabbed tab changes the focus history, which ends the drag; sec-swap states the grabbed window is always visible in drag-plan. Unit test: focus-history change ends a swap drag."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "Simultaneous swap drags can paint each other's markers in the opposite colour"
+detail = """
+SL-012 design.md:747–760 fixes reconciliation identity with a seat in each key, but gives all seats the same two colours and paints coinciding strips at the same origin. src/model/chrome.lisp:409–434 makes each strip an on-screen fill, and src/wm/chrome.lisp:343–351 raises all screen items in desired order. Pinned River WindowManager.zig:514–524 applies shell node stacking with raiseToTop.
+
+Inference: on a shared cell, seat 1 drags A over B and seat 2 drags B over A. Both drags pass the tree identity check because swap never edits until release (design.md:237–254,691–695). Whichever seat is drawn last covers both corresponding strips, so the other seat sees its source coloured as its target and its target coloured as its source. Distinct keys preserve both surfaces and still allow this failure. Specify how simultaneous conflicting markers remain distinguishable or how the app arbitrates the overlapping gestures. Add a test that inspects the rendered roles in the reciprocal case as well as key identity.
+"""
+disposition = "fix-now"
+response = "Fixed (rev 51): one drag at a time in the WM. Guard 3 refuses a start while any other seat's slot holds a running drag; two drags in one cell would invalidate each other at the first edit and could not be told apart in one colour pair. Outline keys drop the seat again ((:swap :grabbed edge)); desired-chrome takes the one running swap drag, whichever seat holds it, so F-3 still holds. Unit test: a start is refused while another seat's drag runs. Recorded as a DEC-120 refinement for reconcile (sec-governance)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed (rev 51): one drag at a time in the WM. Guard 3 refuses a start while any other seat's slot holds a running drag; two drags in one cell would invalidate each other at the first edit and could not be told apart in one colour pair. Outline keys drop the seat again ((:swap :grabbed edge)); desired-chrome takes the one running swap drag, whichever seat holds it, so F-3 still holds. Unit test: a start is refused while another seat's drag runs. Recorded as a DEC-120 refinement for reconcile (sec-governance)."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "Disabling the selection outline also suppresses swap feedback"
+detail = """
+SL-012 design.md:747–754 couples both required swap markers to the selection width. src/model/style.lisp:116–135 accepts zero and defaults to it. src/model/chrome.lisp:409–425 expressly skips the reused strips at zero width. The standard headless session defaults to (make-style) at t/headless.lisp:56–63,84–101.
+
+Inference: with an otherwise normal style whose selection width is zero, a swap still commits but neither of DEC-122's markers can show. The proposed headless check at design.md:964–966 also sees no marker on B if it uses its usual zero style. Settle whether zero selection width can disable drag feedback. If feedback is required, specify a positive drag outline width and carry it into the headless fixture and a zero-selection-width case.
+"""
+disposition = "fix-now"
+response = "Fixed (rev 51): swap outlines use their own placeholder width, +swap-outline-width+ (3 px), beside the placeholder colours (DEC-122), not the selection width. Unit test: with selection width 0 a swap drag yields both outlines; the headless swap test's default style therefore shows them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed (rev 51): swap outlines use their own placeholder width, +swap-outline-width+ (3 px), beside the placeholder colours (DEC-122), not the selection width. Unit test: with selection width 0 a swap drag yields both outlines; the headless swap test's default style therefore shows them."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "Live focus changes can invalidate a resize's captured content extent"
+detail = """
+SL-012 design.md:584–593 excludes focus from liveness on the premise that container rects do not depend on it, and lines 627–641,651–670 freeze the owner's content extent for the drag. SPEC-002 (.doctrine/spec/tech/002/spec-002.md:61–81) explicitly passes the active child into a configured rule's placement function and permits it to affect geometry. src/wm/wm.lisp:297–302 and src/model/plan.lisp:159–165,178–205 propagate this input to nested container rects.
+
+In an SBCL source-model replay, a valid two-child outer rule assigned 60% of a 1,000px width to the active child and 40% to the other. The first child was the actual SHARE-H owner of A and B, the second was C. Focusing C shrank the owner from 600px to 400px while tree, style and area stayed identical and A stayed visible. Feeding the captured 600px divisor into the actual TREE-MOVE-EDGE with dx=100 moved the current divider from x=200 to x=267. Inference: a mid-drag focus command can silently put the pointer and divider on different scales in a supported custom tiling rule. Specify how resize liveness or support restrictions account for a changed geometry premise and test a focus-sensitive ancestor. The reserve correction itself still holds with a fixed extent.
+"""
+disposition = "fix-now"
+response = "Fixed by the F-1 root fix (rev 51): a focus change ends the drag, so the captured content extent is valid for the drag's life; sec-resize explains why (an edge move inside the owner never resizes the owner; any input that could, ends the drag first). Unit test: a focus-sensitive configured rule that resizes the owner on a focus change ends a resize drag."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed by the F-1 root fix (rev 51): a focus change ends the drag, so the captured content extent is valid for the drag's life; sec-resize explains why (an edge move inside the owner never resizes the owner; any input that could, ends the drag first). Unit test: a focus-sensitive configured rule that resizes the owner on a focus change ends a resize drag."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "major"
+title = "A parsed button in the global cancel setting breaks mode reconciliation"
+detail = """
+SL-012 design.md:344–346,368–373 and DEC-113/114 make a button a valid result of parse-key and say modes handle these designators through the shared keymap path. The exported *cancel-keys* holds parsed designators (src/wm/mode.lisp:8–21, src/packages.lisp:318). Every mode with cancellation enabled calls KEYMAP-WITH-CANCEL-KEYS, which extracts KEY-KEYSYM and KEY-MODIFIERS and always constructs a KEY (src/model/keymap.lisp:100–112). Its caller in src/wm/bindings.lisp:9–15 runs during manage reconciliation.
+
+An SBCL probe using the proposed button struct and the current helper gave mask 64 for an ordinary Escape key in an on-Super-release mode. With a bare MouseMiddle button it signalled TYPE-ERROR, expected KEY. Inference: (setf *cancel-keys* (list (parse-key "MouseMiddle"))) is accepted as a parsed setting and can then repeatedly break manage on entering a mode. Cover held-modifier normalisation and cancel injection for buttons, or define and enforce a keyboard-only boundary at configuration time. Preserve DEC-054's working keyboard cancellation.
+"""
+disposition = "fix-now"
+response = "Fixed (rev 51): one generic designator-with-modifiers (key or button) replaces key reconstruction; keymap-with-cancel-keys uses it, so a button in *cancel-keys* is a valid cancel binding with the mode's held modifiers ORed in (DEC-054 preserved for keys). Unit test covers both. keymap.lisp is back in the code-impact table."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed (rev 51): one generic designator-with-modifiers (key or button) replaces key reconstruction; keymap-with-cancel-keys uses it, so a button in *cancel-keys* is a valid cancel binding with the mode's held modifiers ORed in (DEC-054 preserved for keys). Unit test covers both. keymap.lisp is back in the code-impact table."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "The headless binding case leaves pointer teardown on mode exit untested"
+detail = """
+SL-012 scope (.doctrine/slice/012/slice-012.md:135–137) requires a real River pointer binding to be created and enabled and destroyed when its mode leaves. The replacement in design.md:955–966 checks root binding creation, rebinding and explicit unbind, and exercises root gestures. src/wm/bindings.lisp:9–24 and src/wm/mode.lisp:11–32 show that changing the active keymap is a separate normal entry point to the reconciliation.
+
+Inference: a faulty implementation with working root buttons and a stale enabled button after leaving a mode could pass all these headless cases. Restore the scoped witness with a mode-local button and a real press, then leave the mode and check that the binding is removed and a later press cannot fire its old target. Supply the keyboard lifetime required by pinned River as described in F-6.
+"""
+disposition = "fix-now"
+response = "Fixed (rev 51): headless 'Mode-local button' case: a mode binds MouseMiddle to a probe; inside the mode a press fires it; after leaving, the binding object is destroyed and a press no longer fires it. Runs inside with-held-modifiers (F-6)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed (rev 51): headless 'Mode-local button' case: a mode binds MouseMiddle to a probe; inside the mode a press fires it; after leaving, the binding object is destroyed and a press no longer fires it. Runs inside with-held-modifiers (F-6)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
