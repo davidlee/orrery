@@ -26,6 +26,7 @@
         with ps; [
           alexandria
           cffi
+          com_dot_inuoe_dot_jzon # JSON for the control socket (DEC-118)
           cxml # parses Wayland protocol XML
           fiveam
         ]);
@@ -69,6 +70,8 @@
         (river pkgs) # nested compositor for development; share/river-protocols
         foot # a terminal to spawn inside the nested river
         wtype # types keys into headless river in the integration tests
+        socat # orrery CLI: talks to the control socket (SL-011)
+        jq # orrery CLI: formats replies (SL-011)
       ]);
 
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
