@@ -59,8 +59,9 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    `op_delta` → `tree-move-edge`, pixels divided by the owning container's
    extent, read from the start plan. Rendered live (DEC-122). DEC-017 is
    amended to match.
-5. **Drag swap (DEC-124, DEC-122).** A new `tree-swap-windows`: each window
-   takes the other's place and weight, across containers; `tree-swap` is
+5. **Drag swap (DEC-124, DEC-122).** A new `tree-swap-items`: each item (a
+   window or a container) takes the other's place and weight, across
+   containers; `tree-swap` is
    unchanged (DEC-024). During the drag, outlines in two hardcoded colours
    mark the grabbed window and the drop target. One plan hit test serves the
    marker and the drop: a visible tile of the stored plan as rendered

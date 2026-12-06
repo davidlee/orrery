@@ -220,3 +220,38 @@ Next: /plan.
   lands the flake.nix change and reloads direnv before any worker starts.
 
 Next: /phase-plan PHASE-01, then /execute (or /dispatch).
+
+## Outside amendment: tree-swap-items (2026-12-06)
+
+Source: the user, conveying RFC-002's request (IMP-076, SL-014): author
+DEC-124's place-and-weight swap as `tree-swap-items` over any item (a window
+or a container), so the selection's movement verbs and IMP-076's container
+swap reuse it rather than duplicate it. SL-013 PHASE-06/EX-4 already assumes
+the name. Scope held: no container hit test, no selection-aware command.
+
+- Verified against src/model/tree.lisp: `tree-window` excludes only nil and
+  `:root`; `lineage` matches any item by `eq`; `replant` takes any item. Two
+  traps the construction cannot detect after its first step, so every no-op
+  is decided on the original TREE first: `(lineage tree tree)` is `(tree)`,
+  and `replant` on a nil lineage returns its new item as the whole tree (so an
+  ancestor/descendant pair would collapse the tree to the outer item).
+- Ancestor/descendant: returns TREE unchanged, not an error (docstring, test
+  name).
+- Design run: regressed locked → reviewing (rev 61), design.md adopted
+  (rev 62, rev 63 after review fixes). Sections changed: sec-overview,
+  sec-governance, sec-swap, sec-impact, sec-verify. Adversarial lane: one pi
+  pass over the diff; F1-F3 (ancestor wording, guard ordering, `:root` in the
+  docstring) fixed, F4 (DEC-124) met by the record amendment. Review pass
+  waived by the user.
+- DEC-124: prose amendment appended (`knowledge edit --body-mode append`);
+  title and `choice` still say `tree-swap-windows`, as decisions are amended
+  in prose.
+- plan.toml PHASE-07: objective, EX-1, EX-3, EX-7, VT-1, VT-4, VT-7 re-worded;
+  no ids changed or added. Phase sheet objective, orchestration.md rows,
+  slice-012.md scope item 5 and commitment-ledger.toml (C-68..C-71, C-75,
+  C-90, C-124, C-171, C-196, the refinements row; new C-202 for the guard
+  paragraph; five section fingerprints) follow.
+- Not touched, outside this slice: SL-014's scope still says PHASE-07 lands
+  `tree-swap-windows` (slice-014.md:89); review-052 quotes the old name as
+  history.
+- Reconcile owes: DEC-124 now also carries the rename and the item domain.

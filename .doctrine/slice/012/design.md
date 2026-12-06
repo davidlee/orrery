@@ -49,7 +49,7 @@ flowchart TB
     KEYS[button designator]
     PLAN[plan-current-p · hit-tile]
     DRAG[drag value · drag-live-p<br/>resize-edges · drag edits]
-    TREE[tree-swap-windows]
+    TREE[tree-swap-items]
     CHR[swap outlines in desired-chrome]
   end
   PB --> AD
@@ -86,7 +86,7 @@ sequenceDiagram
   end
   U->>R: release button
   R->>O: op_delta(final), op_release
-  O->>O: hit at drop point is B → tree-swap-windows(A, B)
+  O->>O: hit at drop point is B → tree-swap-items(A, B)
   O->>R: op_end
 ```
 
@@ -127,7 +127,7 @@ repeated here.
 | DEC-011, DEC-030 Default keys | DEC-011 gains three root bindings (DEC-125). `Super+Shift+Tab` follows DEC-030's Shift-moves family. |
 | DEC-017 Pointer resize deferred | Amended: tiled pointer resize is built here. The edge-move definition and the minimum share stand. |
 | DEC-020 Absent window changes nothing | Every drag edit and `swap-last` is a no-op when its window is gone. |
-| DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-windows` is two `replant`s. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
+| DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-items` is three `replant`s through a placeholder. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
 | DEC-028 Edge climb, delta as a fraction | Drag resize calls `tree-move-edge` unchanged; pixels are divided by the extent of the container that owns the edge (DEC-123). |
 | DEC-032 Fresh plans for key commands | Unchanged for keys. Pointer input reads the stored plan as rendered, a recorded exception (DEC-128). |
 | DEC-058 Pending switch | A click during a pending switch discards it first (DEC-132). |
@@ -140,7 +140,9 @@ This design refines some of its own decisions. These refinements are
 recorded at reconcile: DEC-120 becomes one drag at a time in the WM; DEC-127
 and DEC-133 add the focus history to the inputs a drag and a plan compare;
 DEC-122's outline width is a placeholder of its own; and DEC-124's swap is
-three `replant`s through a placeholder, not two.
+three `replant`s through a placeholder, not two, and is `tree-swap-items` over
+any item rather than windows (amended in DEC-124's record, 2026-12-06, from
+RFC-002 / IMP-076).
 
 Checked and ruled out: the direction and context-sequence decisions, chrome
 colour styling (outline colours are placeholders, DEC-122), and the control
@@ -771,25 +773,38 @@ pointer. Releasing over another window exchanges the two (DEC-122, DEC-124).
 ### The edit
 
 ```lisp
-(defun tree-swap-windows (tree a b)
-  "TREE with windows A and B exchanged: each takes the other's place and the
-weight of that place. TREE itself when A is B or either is absent."
+(defun tree-swap-items (tree a b)
+  "TREE with items A and B exchanged, each an item (a window or a container):
+each takes the other's place and the weight of that place. TREE itself when A
+is B, when either is absent, :root or TREE itself (the root is no place), or
+when one holds the other."
   ...)
 ```
 
-Places keep their weights, and windows move between them. This works across
-containers and between siblings alike. It is built from `replant` along each
-window's lineage, so only containers on the two lineages are rebuilt. The
+Places keep their weights, and items move between them. This works across
+containers and between siblings alike, and for containers as for windows: the
+drop and `swap-last` pass windows, and the selection's movement verbs (SL-014,
+IMP-076) will pass containers. It is built from `replant` along each item's
+lineage, so only containers on the two lineages are rebuilt. The
 lineages may share containers (siblings always do). So the first replacement
 puts a placeholder in A's place, the second puts A in B's place, and the third
 puts B where the placeholder is. Each lineage is read from the tree the
 previous step returned.
 
+Every no-op is decided on the original TREE, before the first replacement,
+because the construction cannot detect them afterwards: `lineage` of TREE
+itself is `(TREE)`, not nil, and a nil lineage makes `replant` return its new
+item as the whole tree. An item that holds the other has no separate place to
+trade: the placeholder would detach both, and the later steps would collapse
+the tree to the outer item. That swap is meaningless, so it returns TREE rather
+than signalling; a caller asks for it only by selecting a container and one of
+its own descendants.
+
 `tree-swap` (siblings, by direction) keeps DEC-024's rule that weight travels
 with the window, and is unchanged. The two are separate operations with
 separate names.
 
-| Before (weights) | `tree-swap-windows A C` |
+| Before (weights) | `tree-swap-items A C` |
 |---|---|
 | `(split (A 2) (split (B 1) (C 1)))` | `(split (C 2) (split (B 1) (A 1)))` |
 | `(split (A 2) (B 1))` | `(split (B 2) (A 1))` |
@@ -800,7 +815,7 @@ separate names.
 position, § The pointer target), after the tile check against `fresh-plan`
 (§ The drag session, Liveness). When the hit is a window other than the grabbed
 one and that window is not `closed-p`, it edits
-the cell with `tree-swap-windows`. A closed window can still be in the stored
+the cell with `tree-swap-items`. A closed window can still be in the stored
 plan, because `closed` is recorded before the mailbox drains and reap runs
 after it; DEC-127 treats it as absent. A drop on a gap, on no window, on a
 closed window, on the grabbed window or outside the cell changes nothing.
@@ -851,7 +866,7 @@ drag, so the outlines go at the next render.
 (defun swap-last ()
   "Swap the focused window with the current seat's previous window, as
 FOCUS-LAST reads it. Focus stays on the window that moved."
-  ...)  ; edit-focused-window #'tree-swap-windows (previous-window seat cell)
+  ...)  ; edit-focused-window #'tree-swap-items (previous-window seat cell)
 ```
 
 It does nothing without a focus, without a previous window, or when the
@@ -940,7 +955,7 @@ holds state, adapters only post, L5 commands are thin.
 | `src/model/keymap.lisp` | L1 | `keymap-with-cancel-keys` uses `designator-with-modifiers` |
 | `src/model/plan.lisp` | L1 | `plan-tiles` (window → rect and visibility, for the swap premise); `plan` gains `area` and `history`, `container-entry` gains `content`; `evaluate` sets them; `plan-current-p`; `hit-tile` |
 | `src/model/drag.lisp` (new) | L1 | `drag`, `drag-edge`, `drag-live-p`, `drag-moved`, `drag-wrote`, `resize-edges`, `resize-tree` |
-| `src/model/tree.lisp` | L1 | `tree-swap-windows` |
+| `src/model/tree.lisp` | L1 | `tree-swap-items` |
 | `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drag` |
 | `src/wm/seat.lisp` | L2 | seat slots `pointer-position`, `drag`, `sent-cursor-theme`; `take-focus`, `click-focus` |
 | `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first, runs `settle-drags` right after `arrange`, and `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
@@ -1033,7 +1048,7 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
 | liveness | a focus-history change with tree, area and style unchanged ends the drag, both for a swap (a newly revealed tab) and a resize (a focus-sensitive configured rule that resizes the owner) |
 | resize | in an owner with a reserve (a tab bar on its axis), a drag of N pixels moves the divider N pixels: the extent is the content rect |
 | resize | the same total delta gives the same tree, from any sequence of steps; a drag past the minimum share and back restores the start tree |
-| swap | `tree-swap-windows` across containers and between siblings swaps places and keeps weights in place; absent or identical windows give the same tree |
+| swap | `tree-swap-items` across containers and between siblings swaps places and keeps weights in place, and leaves the containers' other children untouched; a container swaps like a window; identical or absent items, TREE itself, `:root`, and an item with its own ancestor give the same tree (`eq`); swapping the same pair twice restores the tree |
 | swap | a drop on a window marked `closed-p` but still in the plan changes nothing; after reap the survivors keep their order and weights |
 | swap | a rule redefined mid-drag (same tree, area, history and style) changes the tiles: `settle-drags` ends the drag; queued ahead of the release in the same batch, the release's `fresh-plan` check refuses the drop |
 | resize | a corner drag under a configured reserve that couples the two edges: each step equals the pure function of the start tree and the total delta, and zero delta returns the start tree exactly; no tracking is asserted for the coupled edge |

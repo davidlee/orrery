@@ -1,14 +1,15 @@
 schema = "commitment-ledger/1"
 
-# Extracted from design.md (SL-012, design run locked at revision 60).
+# Extracted from design.md (SL-012, design run locked at revision 60; sec-overview, sec-governance,
+# sec-swap, sec-impact and sec-verify re-extracted at revision 63 for the tree-swap-items amendment).
 
 [[extracted]]
 section = "sec-overview"
-fingerprint = "37433b2c1dd4"
+fingerprint = "3e4e6d9b4d63"
 
 [[extracted]]
 section = "sec-governance"
-fingerprint = "ff21168ef59e"
+fingerprint = "1217f8998e5d"
 
 [[extracted]]
 section = "sec-drag"
@@ -32,7 +33,7 @@ fingerprint = "41712eeddb18"
 
 [[extracted]]
 section = "sec-swap"
-fingerprint = "dd6245a172c0"
+fingerprint = "b8bc88eb5092"
 
 [[extracted]]
 section = "sec-cursor"
@@ -44,11 +45,11 @@ fingerprint = "c7a747f63115"
 
 [[extracted]]
 section = "sec-impact"
-fingerprint = "73bc95469828"
+fingerprint = "3851b3913653"
 
 [[extracted]]
 section = "sec-verify"
-fingerprint = "477609c28e9e"
+fingerprint = "eb0a2316f165"
 
 [[commitment]]
 id = "C-01"
@@ -206,7 +207,9 @@ quote = '''This design refines some of its own decisions. These refinements are
 recorded at reconcile: DEC-120 becomes one drag at a time in the WM; DEC-127
 and DEC-133 add the focus history to the inputs a drag and a plan compare;
 DEC-122's outline width is a placeholder of its own; and DEC-124's swap is
-three `replant`s through a placeholder, not two.
+three `replant`s through a placeholder, not two, and is `tree-swap-items` over
+any item rather than windows (amended in DEC-124's record, 2026-12-06, from
+RFC-002 / IMP-076).
 '''
 satisfied_by = ["PHASE-08/EX-7", "PHASE-06/EX-6", "PHASE-07/EX-1"]
 how = "the refinements are recorded for reconcile in the slice notes, and one-drag-at-a-time, the focus history and the three-replant swap are implemented."
@@ -989,13 +992,15 @@ note = ""
 id = "C-68"
 kind = "explicit"
 source = { section = "sec-swap", heading = "The edit" }
-quote = '''(defun tree-swap-windows (tree a b)
-  "TREE with windows A and B exchanged: each takes the other's place and the
-weight of that place. TREE itself when A is B or either is absent."
+quote = '''(defun tree-swap-items (tree a b)
+  "TREE with items A and B exchanged, each an item (a window or a container):
+each takes the other's place and the weight of that place. TREE itself when A
+is B, when either is absent, :root or TREE itself (the root is no place), or
+when one holds the other."
   ...)
 '''
 satisfied_by = ["PHASE-07/EX-1"]
-how = "tree-swap-windows exchanges A and B with each taking the other place's weight and returns TREE for A is B or absent."
+how = "tree-swap-items exchanges items A and B with each taking the other place's weight and returns TREE when A is B, either is absent or the root, or one holds the other."
 verdict = "proportionate"
 note = ""
 
@@ -1003,16 +1008,18 @@ note = ""
 id = "C-69"
 kind = "explicit"
 source = { section = "sec-swap", heading = "The edit" }
-quote = '''Places keep their weights, and windows move between them. This works across
-containers and between siblings alike. It is built from `replant` along each
-window's lineage, so only containers on the two lineages are rebuilt. The
+quote = '''Places keep their weights, and items move between them. This works across
+containers and between siblings alike, and for containers as for windows: the
+drop and `swap-last` pass windows, and the selection's movement verbs (SL-014,
+IMP-076) will pass containers. It is built from `replant` along each item's
+lineage, so only containers on the two lineages are rebuilt. The
 lineages may share containers (siblings always do). So the first replacement
 puts a placeholder in A's place, the second puts A in B's place, and the third
 puts B where the placeholder is. Each lineage is read from the tree the
 previous step returned.
 '''
 satisfied_by = ["PHASE-07/EX-1"]
-how = "the swap is three replants through a placeholder, each lineage read from the tree the previous step returned; the tests cover containers and siblings."
+how = "the swap is three replants through a placeholder, each lineage read from the tree the previous step returned; the tests cover siblings, across containers, and a container as an item."
 verdict = "proportionate"
 note = ""
 
@@ -1024,10 +1031,10 @@ quote = '''`drag-finish` on a live swap drag hits `drag-plan` at `drag-point` (t
 position, § The pointer target), after the tile check against `fresh-plan`
 (§ The drag session, Liveness). When the hit is a window other than the grabbed
 one and that window is not `closed-p`, it edits
-the cell with `tree-swap-windows`. A closed window can still be in the stored
+the cell with `tree-swap-items`. A closed window can still be in the stored
 '''
 satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-3"]
-how = "the drop checks the tile premise against fresh-plan, then hits drag-plan at drag-point and edits the cell with tree-swap-windows."
+how = "the drop checks the tile premise against fresh-plan, then hits drag-plan at drag-point and edits the cell with tree-swap-items."
 gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1036,7 +1043,7 @@ note = ""
 id = "C-71"
 kind = "explicit"
 source = { section = "sec-swap", heading = "The drop" }
-quote = '''the cell with `tree-swap-windows`. A closed window can still be in the stored
+quote = '''the cell with `tree-swap-items`. A closed window can still be in the stored
 plan, because `closed` is recorded before the mailbox drains and reap runs
 after it; DEC-127 treats it as absent. A drop on a gap, on no window, on a
 closed window, on the grabbed window or outside the cell changes nothing.
@@ -1090,11 +1097,11 @@ source = { section = "sec-swap", heading = "swap-last" }
 quote = '''(defun swap-last ()
   "Swap the focused window with the current seat's previous window, as
 FOCUS-LAST reads it. Focus stays on the window that moved."
-  ...)  ; edit-focused-window #'tree-swap-windows (previous-window seat cell)
+  ...)  ; edit-focused-window #'tree-swap-items (previous-window seat cell)
 ```
 '''
 satisfied_by = ["PHASE-07/EX-6"]
-how = "swap-last edits the focused window with tree-swap-windows against previous-window, keeping focus on the moved window."
+how = "swap-last edits the focused window with tree-swap-items against previous-window, keeping focus on the moved window."
 verdict = "proportionate"
 note = ""
 
@@ -1273,10 +1280,10 @@ note = ""
 id = "C-90"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Code impact" }
-quote = '''| `src/model/tree.lisp` | L1 | `tree-swap-windows` |
+quote = '''| `src/model/tree.lisp` | L1 | `tree-swap-items` |
 '''
 satisfied_by = ["PHASE-07/EX-1"]
-how = "tree.lisp gains tree-swap-windows."
+how = "tree.lisp gains tree-swap-items."
 verdict = "proportionate"
 note = ""
 
@@ -1679,10 +1686,10 @@ note = ""
 id = "C-124"
 kind = "explicit"
 source = { section = "sec-verify", heading = "Unit tests (key cases)" }
-quote = '''| swap | `tree-swap-windows` across containers and between siblings swaps places and keeps weights in place; absent or identical windows give the same tree |
+quote = '''| swap | `tree-swap-items` across containers and between siblings swaps places and keeps weights in place, and leaves the containers' other children untouched; a container swaps like a window; identical or absent items, TREE itself, `:root`, and an item with its own ancestor give the same tree (`eq`); swapping the same pair twice restores the tree |
 '''
 satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
-how = "tree-swap-windows keeps each place's weight across containers and siblings, and absent or identical windows return the same tree."
+how = "the PHASE-07/EX-7 unit tests cover siblings, across containers, a container item, every no-op case by eq, and a double swap restoring the tree by value."
 verdict = "proportionate"
 note = ""
 
@@ -2286,7 +2293,7 @@ quote = '''
 | `(split (A 2) (B 1))` | `(split (B 2) (A 1))` |
 '''
 satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
-how = "tree-swap-windows keeps places' weights and the unit tests assert the design's two weight examples."
+how = "tree-swap-items keeps places' weights and the unit tests assert the design's two weight examples."
 verdict = "proportionate"
 note = ""
 
@@ -2615,12 +2622,12 @@ id = "C-196"
 kind = "explicit"
 source = { section = "sec-governance", heading = "Governing rules" }
 quote = '''
-| DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-windows` is two `replant`s. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
+| DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-items` is three `replant`s through a placeholder. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
 '''
 satisfied_by = ["PHASE-07/EX-1"]
-how = "tree-swap-windows is three replants through a placeholder; tree-swap keeps DEC-024's weight-travels rule unchanged."
+how = "tree-swap-items is three replants through a placeholder; tree-swap keeps DEC-024's weight-travels rule unchanged."
 verdict = "proportionate"
-note = "The quote says two replants; the design's own refinement (sec-governance, recorded at reconcile) and sec-swap make it three through a placeholder, which PHASE-07/EX-1 states."
+note = ""
 
 [[commitment]]
 id = "C-197"
@@ -2679,6 +2686,24 @@ satisfied_by = ["PHASE-08/EX-7"]
 how = "the slice notes carry PRD-001 §6 to reconcile, where the reconciliation itself is done."
 verdict = "deferred"
 note = "met at /reconcile: PHASE-08/EX-7 records PRD-001 §6 for reconcile; the reconciliation happens there."
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-swap", heading = "The edit" }
+quote = '''Every no-op is decided on the original TREE, before the first replacement,
+because the construction cannot detect them afterwards: `lineage` of TREE
+itself is `(TREE)`, not nil, and a nil lineage makes `replant` return its new
+item as the whole tree. An item that holds the other has no separate place to
+trade: the placeholder would detach both, and the later steps would collapse
+the tree to the outer item. That swap is meaningless, so it returns TREE rather
+than signalling; a caller asks for it only by selecting a container and one of
+its own descendants.
+'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
+how = "tree-swap-items decides every no-op (identical, absent, :root, TREE itself, ancestor) on the original TREE before the first replant; unit tests assert eq for each, one named for the ancestor case."
+verdict = "proportionate"
+note = "Added with the tree-swap-items amendment (RFC-002 / IMP-076, 2026-12-06)."
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
