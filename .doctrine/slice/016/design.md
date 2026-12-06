@@ -220,13 +220,27 @@ gets the same treatment. `edit-tree` stays the only writer of the tree.
 | `float-window (cell window)` | tree and list: moves the `child` out of the tree, weight reset to 1, to the end of the list | the toggle |
 | `unfloat-window (cell window tree-position)` | list and tree: removes the entry, inserts the window at the position, restores its marks | the toggle |
 | `add-floating (cell child)` | the list: appends the entry | a move from another context that carries a float |
-| `cell-remove-windows` (existing) | also drops floating entries for the windows | detach, reap |
+| `cell-remove-windows` (existing) | each collection, only where it holds one of the windows | detach, reap |
 
 `add-floating` is the one way a float enters a cell without having been a tile
 there. `move-to-context` uses it when the window floats in the source and the
 destination does not hold it: the destination gets a fresh `child` with the
 source's marks, at the end of its list (see § Membership). The box needs no
 carrying, since it is per window.
+
+`cell-remove-windows` must not touch a collection that holds none of the
+windows. `tree-remove-windows` normalises the tree even when it removes
+nothing, and normalising can collapse a nested container with one child. So
+removing a float must leave the tree as it is, the same object. The decision
+is pure:
+
+```lisp
+(without-windows tree floating windows)
+  ;; → (values tree* floating*): each without WINDOWS, the tree normalised
+  ;;   once. A collection that holds none of WINDOWS comes back EQ.
+```
+
+`cell-remove-windows` writes each collection only when it changed.
 
 `float-window` and `unfloat-window` each make two writes. Both run on the WM
 thread within one command (ADR-002), so no reader sees the state between them.
@@ -266,8 +280,12 @@ Pure, on trees and lists written as literals:
 - floating the last window of a nested container leaves a normalised tree
 - marks read and written through `occurrence-marks` are the same whether the
   window is tiled or floating
+- `without-windows` given only a float answers the same tree object, for a
+  tree holding a nested container with one child; given only a tile, the same
+  floating list
 
-Through a cell: `cell-remove-windows` drops a floating window's entry;
+Through a cell: `cell-remove-windows` drops a floating window's entry and
+leaves the tree unedited;
 `add-floating` appends an entry with its marks; and a box set through
 `(setf floating-box)` is read back for the same window in another cell.
 
@@ -415,8 +433,8 @@ A float whose placement has no area (a box of zero size, or insets larger
 than the tile) is hidden by the leaf step, as a tile is. Nothing in this slice
 can make a zero-size box, since the first box comes from a visible tile.
 
-`float-margin` is a new style value, default 32, with a row in
-`scripts/perturb-defaults.lisp` (STD-001).
+`float-margin` is a new style value, default 32. The perturbed style in
+`scripts/perturb-defaults.lisp` sets it to another value (STD-001).
 
 ### A tile river cannot take
 
@@ -436,10 +454,17 @@ tile, and signals an error naming the window when it fails:
 
 `evaluate-cell` handles it as it handles a failing rule (below): a warning,
 then the empty plan. The cell shows nothing until the window is tiled again
-or the area shrinks. Tiling it needs no plan: `focus-other-layer` reaches the
-float and `toggle-floating` returns it to the tree. The numbers involved are
-in the billions of pixels, so one failure path is preferred to a second kind
-of hidden float.
+or the area shrinks. The numbers involved are in the billions of pixels, so
+one failure path is preferred to a second kind of hidden float.
+
+Tiling the window needs no plan, only the focus on it, and then
+`toggle-floating`. Two commands give it the focus without a plan:
+
+- `focus-other-layer`, when the seat has a focus in the cell and it is a
+  tile.
+- `focus-window`, naming the window, in every case. It needs no prior focus,
+  so it also serves a seat whose history in the cell is empty. The window's
+  id comes from the contexts query, which lists floats (§ Membership).
 
 ### show-floating
 
@@ -549,6 +574,9 @@ Pure, with plans and boxes as literals; each supplies its own style
 - `show-floating` signals `unsendable-float` for a box whose tile, in a large
   enough area, exceeds the signed 32-bit range; through a cell that gives a
   warning and the empty plan, and no `:propose` is made
+- through a headless session: from that state, a seat with no focus in the
+  cell runs `focus-window` on the float and then `toggle-floating`, and the
+  cell has a plan again
 - the same box in a smaller area gives a proportionally smaller placement
   (criterion 4 across an output resize)
 
@@ -809,7 +837,8 @@ tiled. The rule stays single (a first box is lifted from a tile with area) at
 the cost of a key that does nothing in a layout with no room for the window.
 
 `float-offset` is a new style value, `(dx dy)` in pixels, default `(16 16)`,
-with a row in `scripts/perturb-defaults.lisp` (STD-001).
+which the perturbed style in `scripts/perturb-defaults.lisp` sets to another
+value (STD-001).
 
 ### Where a window enters the tree
 
@@ -1299,6 +1328,16 @@ plan: a window entry's placement rect, a float's included.
   ;;      PLAN's history, then the earliest in plan order (as today).
 ```
 
+**The boundary is the planned rect.** A hit is decided on the placement rect
+the plan gave, for a float as for a tile, and never on what the client drew.
+River lets a client take a size other than the one proposed. A smaller
+client is centred in its rect, and the space around it still hits. A larger
+one is put at the rect's origin and overflows it; a point on the overflow,
+outside the rect, does not hit the float, and reaches whatever the plan has
+beneath. A float therefore blocks a drag exactly over its planned rect.
+Slice B, which adds drags on floats, inherits this boundary or changes it
+there.
+
 Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
 for every window would have changed which of two overlapping tiles a drag
 grabs.
@@ -1340,6 +1379,8 @@ Pure, on plans written as literals:
 - a point over a float that lies over a tile hits the float
 - of two overlapping floats, the later in plan order is hit
 - a hidden float is never hit
+- a point outside a float's rect hits the tile beneath, whatever size the
+  float's client reports
 - two overlapping tiles: the focused one is hit, else the earlier in plan
   order, with and without a float in the plan
 - `drag-target` is nil for a point over a float, with a tile beneath it or
@@ -1363,4 +1404,134 @@ Through a headless session, each supplying its own keymap and style:
 - a click on a float focuses it
 - a swap drag started on a tile and released over a float swaps nothing
 - a press bound to a drag, over a float, starts no drag
+
+<!-- doctrine:section sec-shadow -->
+## The shadow
+
+A float casts a small shadow down and to the right, so it reads as lying
+above the tiles even when its rings match theirs. Nothing else in this slice
+depends on it (§ Overview, Size).
+
+### What is drawn
+
+The shadow is made of *layers*. A layer has an offset `d` in pixels and a
+colour. It shows where the float's border box, moved `d` right and `d` down,
+is not covered by the border box itself: a strip down the right side and a
+strip along the bottom.
+
+```
+        border box (bw × bh at bx, by)
+   ┌──────────────────┐
+   │                  ├─┐  ← right strip: d wide, bh tall,
+   │                  │ │    from by + d; owns the corner
+   │                  │ │
+   └─┬────────────────┘ │
+     └──────────────────┘  ← bottom strip: bw − d wide, d tall,
+                              from bx + d
+```
+
+| Strip | x | y | width | height |
+|---|---|---|---|---|
+| right | `bx + bw` | `by + d` | `d` | `bh` |
+| bottom | `bx + d` | `by + bh` | `bw − d` | `d` |
+
+The border box is `border-box` of the float's placement rect: the rect grown
+by the reserved ring width. Each strip is one fill of the layer's colour.
+
+The default is two layers, 3 px and 6 px, each black at 8 % alpha
+(`#00000014`). Where they overlap, in the first 3 px, the shadow is darker;
+that step is the whole of its softness.
+
+Only the uncovered part is drawn, as strips, where DEC-184 spoke of two
+fills the size of the border box. An opaque window looks the same either
+way. The strips differ in two respects: a translucent client is not darkened
+from behind, and a buffer is a few pixels wide, not the size of the window.
+
+### Which windows
+
+A window entry of the shown plan casts a shadow when all of these hold:
+
+- it is a float (`plan-layer`)
+- its placement is visible and has area
+- the plan shows no zoom on it (DEC-186)
+
+Under any zoom every other entry is hidden, so a plan that shows a zoom has
+no shadow at all.
+
+### As chrome
+
+A shadow strip is a chrome item, made, moved, redrawn and destroyed by the
+reconcile that serves ring strips.
+
+```lisp
+(shadow-key window layer edge)   ; → (:shadow window layer edge); LAYER counts from 0, EDGE is :right or :bottom
+(shadow-strips plan size-of)     ; → chrome items, per float in plan order, per layer
+```
+
+`desired-chrome` appends `shadow-strips` after the ring strips. A strip
+without area (a border box narrower than `d`) gives no item.
+
+An item's origin is relative to the window's client, as a ring strip's is:
+the strip's planned position less the position `align` gives the client. So
+a shadow follows a client smaller than its placement, with its rings.
+
+```lisp
+(:window-below window dx dy)   ; new origin kind, beside (:window window dx dy)
+```
+
+It differs from `:window` in one place. `give-chrome-role` asks river for
+`get_decoration_below`, which river draws beneath the window's content, where
+`:window` asks for `get_decoration_above`. `place-chrome` sets the offset the
+same way for both.
+
+Below the window is the right place for three reasons. The shadow can never
+cover the window's own content, even where a client overflows its rect. A
+ring that is not reserved lies outside the border box, above the window, and
+so is drawn over the shadow. And the decoration moves in the stack with its
+window, so a float's shadow falls on the tiles and on lower floats, and
+higher floats cover it (§ Stacking). River leaves the order among one
+window's decorations below undefined; the layers share a colour, so their
+order does not show.
+
+Two readers of chrome keys learn the new kind:
+
+- `window-chrome-p` (`src/wm/chrome.lisp`), which finds the chrome to destroy
+  when river closes a window, accepts a shadow key of the window as well as a
+  ring key. `chrome-key-window` answers for both.
+- `raise-operations` (§ Stacking) ignores it: a shadow has a window origin
+  and is never raised.
+
+### Style
+
+One new style value holds the layers, checked as rings are:
+
+```lisp
+:float-shadow '((3 "#00000014") (6 "#00000014"))   ; ((offset colour) ...); nil for no shadow
+```
+
+An offset is a positive integer and a colour is a colour designator. The
+perturbed style in `scripts/perturb-defaults.lisp` sets other layers
+(STD-001).
+
+### Tests this section owes
+
+Pure, on plans written as literals, each with its own style:
+
+- a visible float gives, per layer, a right and a bottom strip with the
+  rects of the table above, measured from its border box
+- a tile gives none; a hidden float gives none; a float without area gives
+  none
+- a plan showing a zoom gives none, whether the zoom window is that float,
+  another float or a tile
+- a border box narrower than a layer's offset gives the right strip only
+- with `:float-shadow` nil there are no shadow items
+- the origin follows the client's reported size, as a ring strip's does
+- an invalid layer (a negative offset, a bad colour) is refused by
+  `make-style`
+
+Through a headless session:
+
+- floating a window creates its shadow decorations below it, and tiling it
+  again destroys them
+- closing a float destroys its shadow with its rings
 

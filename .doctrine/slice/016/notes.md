@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 44)
+fresh-as-of: 2026-12-07 · design/drafting (run revision 46)
 
 ### Produced
 
@@ -14,7 +14,7 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 44)
 - IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
 - design.md sections: Overview, State, The plan, Focus and commands, The
   toggle and placement, Stacking and render, Zoom, Membership, context
-  moves and the pointer
+  moves and the pointer, The shadow
 
 ### Learned
 
@@ -22,8 +22,7 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 44)
 
 ### Open
 
-- Sections still to draft: the shadow; verification; code impact and
-  governance. Every accepted finding of the early review is now written.
+- Sections still to draft: verification; code impact and governance. Every accepted finding of the early review is now written.
   Then the forward gate: design-target selectors, `drafting-ready`.
 - IMP-090 needs a note at harvest: `focus-other-layer` joins the focus
   commands it lists.
@@ -217,3 +216,33 @@ Choices made in drafting § Membership, context moves and the pointer:
   float hit. `same-tiles-p` and `plan-current-p` carry liveness with no new
   code.
 - Early finding 4 is discharged: both move cases plus destination-holds.
+
+## 2026-12-07: Codex's fifth pass; The shadow drafted
+
+Run at revision 46. Codex's fifth pass (on revision 44) raised three points,
+each checked against the code and accepted:
+
+1. **Hit boundary.** `hit-tile` reads the placement rect, and `align`
+   (`src/model/geometry.lisp:61`) puts an oversized client at the rect's
+   origin. § The pointer now says the boundary is the planned rect, for
+   floats as for tiles; slice B inherits it.
+2. **Float-only removal.** `tree-remove-windows` (`src/model/tree.lisp:447`)
+   normalises even when it removes nothing. § State gained a pure
+   `without-windows` that returns an untouched collection `eq`;
+   `cell-remove-windows` writes only what changed.
+3. **Recovery from an unsendable float.** `focus-other-layer` needs a focus.
+   § The plan names `focus-window` as the path that always works, with a
+   session test.
+
+Also corrected: style values have no "row" in `scripts/perturb-defaults.lisp`;
+the one perturbed style form sets them (§ The plan, § The toggle).
+
+Choices made in drafting § The shadow:
+
+- Strips, not DEC-184's two fills the size of the border box: per layer a
+  right and a bottom strip. Same look on an opaque window; no darkening
+  behind a translucent client; small buffers.
+- One style value, `:float-shadow`, a list of `(offset colour)` layers, where
+  DEC-184 named separate offsets and a colour.
+- Key `(:shadow window layer edge)`; origin kind `:window-below`;
+  `window-chrome-p` accepts shadow keys.
