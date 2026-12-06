@@ -487,3 +487,7 @@ Record "VH-1 passed/failed, date, what was seen, Super+Shift+Tab verdict" under 
 VA-2 (Sonnet, reason: close reading against criteria; 2026-12-07): PASS — every EX-7 item listed and accurate against design § Governing rules and § Code impact; root binding count independently 52. Ledger: variance rows C-78, C-93, C-79, C-77 (phase PHASE-08) by the same spawn.
 
 PHASE-08 flipped `completed` with **VH-1 pending (the human's)**, as SL-010 PHASE-07 and SL-011 PHASE-08 did.
+
+### PHASE-08 VH-1 — passed (user, 2026-12-07)
+
+Recorded by the SL-013 seat (the default workspace was busy with another orchestration). Live, after `just promote main` (SL-012 + SL-013): click focuses its window; Super+right-drag resizes live; Super+left-drag shows both outlines and swaps on release; Super+Shift+Tab swaps with the last window. User's words: "all VH pass". Super+Shift+Tab verdict: **keep** — the user passed it and asked for no move (EX-3's provisional binding stands). Also: Super+drag on a fullscreen or maximised window does nothing; QUE-009 answered with that.

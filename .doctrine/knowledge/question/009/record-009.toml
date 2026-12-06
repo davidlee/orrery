@@ -13,7 +13,7 @@ tags = []
 [facet]                         # every field typed; seeded empty (captured later)
 question    = ""
 why_matters = ""
-answer = "No drag starts while the rendered plan shows a zoom: drag-start-site refuses a plan whose plan-zoom is set (src/wm/drag.lisp), for resize and swap alike; the press does nothing, as under a lock. A zoom that appears mid-drag is left to the existing liveness: a zoom mark edits the tree, so the drag ends; a client-requested zoom changes the swap tiles, so a swap ends, and a resize keeps editing the rule tree it started from. User's choice at SL-012 audit (RV-064 F-11), 2026-12-07; reconcile records it in design.md."
+answer = "No drag starts while the rendered plan shows a zoom: drag-start-site refuses a plan whose plan-zoom is set (src/wm/drag.lisp), for resize and swap alike; the press does nothing, as under a lock. A zoom that appears mid-drag is left to the existing liveness: a zoom mark edits the tree, so the drag ends; a client-requested zoom changes the swap tiles, so a swap ends, and a resize keeps editing the rule tree it started from. User's choice at SL-012 audit (RV-064 F-11), 2026-12-07; pinned by t/drag-session.lisp a-press-while-the-plan-shows-a-zoom-starts-nothing. Live check 2026-12-07 (user, after promoting SL-012 + SL-013): Super+left-drag and Super+right-drag on a fullscreen or maximised window have no effect; the user calls this 'roughly the ideal case'. SL-013 reconcile records it in design.md."
 answered_by = "user"
 answered_on = "2026-12-06"
 

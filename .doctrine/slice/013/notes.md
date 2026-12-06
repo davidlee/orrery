@@ -174,3 +174,7 @@ Preflight:
 ### PHASE-06 EX-4 after the merge rebase (seat, 2026-12-07)
 
 User asked to merge SL-013 on top of SL-012's finished line. Rebased onto b4d1893c (SL-012 halted before audit; brings PHASE-06..09 incl. `tree-swap-items`). Conflicts from PHASE-02 on, resolved by Opus as unions (exports, `same-tiles-p` + shown-plan sections, `gap-point` + zoom fixtures, swap-outline + zoom-chrome tests, `cursor-theme` + `client-maximize` perturbation rows, `drag-headless` + `zoom-headless` asd components); `desired-chrome`'s 5-argument calls still hold (SL-012 made `drag` `&optional`). PHASE-06's EX-4 branch is now "landed" (VA-2): design.md § "What each edit does to the marks" (DEC-144) — marks describe the occurrence, weight the place — so marks travel with the window. The two marks-survive swap rows went red (3 fail) against SL-012's `replant`-based swap; fixed in b779f7d0 (`replant-child`; moved child via `child-with`). CHR-020 resolved (done). Gate on the tip: test 5413 / 0, lint 0, integration 874 / 0, style-independence pass, perturb 16 / 16.
+
+### PHASE-05 VH-1 — passed (user, 2026-12-07)
+
+Live, after `just promote main` (SL-012 + SL-013): Super+f fullscreens above the bar and restores the tile; Super+m maximises inside the bar and gaps and restores; a browser video's fullscreen button enters and leaves fullscreen. User's words: "all VH pass". Also checked live: Super+drag (swap and resize) on a zoomed window does nothing — QUE-009 answered with that (user: "roughly the ideal case"); no test pins it yet.
