@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 120
+slug = "a-drag-is-a-per-seat-slot-started-by-drag-resize-or-drag-swap-and-recomputed-from-its-start-tree-on"
+title = "A drag is a per-seat slot started by drag-resize or drag-swap and recomputed from its start tree on each op_delta"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river's op_start_pointer grabs the pointer; op_delta carries cumulative motion since the start, op_release fires when all buttons are up, and the op lasts until op_end is sent in a manage sequence. Pointer events post to the mailbox and run in the next manage sequence (ADR-002, DEC-009); session logic is pure L1 (ADR-003)."
+choice = "Each seat has a drag slot holding kind, cell, window, start tree, start plan, start point, edges and the last-written tree, plus a pointer-position slot fed by pointer_position. Bindable commands drag-resize and drag-swap run in manage (the mailbox drains first, wm.lisp:203): they hit-test a fresh plan (DEC-032) at the seat's pointer position, fill the slot and send op_start_pointer. No window under the pointer, or a drag already running: nothing. op_delta: if the cell's tree is still eq to the last-written tree, the edit is f(start tree, dx, dy) and its result becomes the last-written tree; otherwise send op_end and drop the drag (grab identity). op_release: finish (swap hit-tests the drop point), send op_end, clear the slot. Removing a seat discards its drag slot with it; no op_end is sent."
+alternatives = ["B: a keymap mode exiting on button release (modes dispatch bindings, hold no start state; a second dispatch path)", "C: incremental deltas applied to the current tree (rounding drift; cannot tell its own writes from others', so no grab identity)"]
+rationale = "Recomputing from the start tree keeps each step a pure function with no drift, and eq on the last-written tree detects any foreign edit without a version counter."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

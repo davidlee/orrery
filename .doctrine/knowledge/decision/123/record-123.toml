@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 123
+slug = "drag-resize-picks-edges-from-a-3x3-grid-of-the-window-falls-back-to-the-opposite-edge-and-converts"
+title = "Drag resize picks edges from a 3x3 grid of the window, falls back to the opposite edge, and converts pixels by the owning container's extent at drag start"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "tree-move-edge (src/model/resize.lisp) moves one edge by delta, a fraction of the extent of the nearest ancestor that has the edge (DEC-028); positive grows the window. DEC-120 recomputes from the start tree on each op_delta. QUE-006 (symmetric two-edge resize) stays open: one edge per axis."
+choice = "The start point's cell in a grid of the window's thirds picks the edges: a corner cell picks its two edges, a side cell its one edge, the centre the nearest edge. When no container has a picked edge, the opposite edge on that axis is used. Each picked edge follows the pointer (e.g. +dx grows through the right edge, shrinks through the left). At drag start a zero-delta climb-answer :move-edge on the start tree finds each edge's owning container, and the start plan's container entry gives its rect (entries are valid within one plan only); each op_delta's fraction is pixels / that container's extent on the axis."
+alternatives = ["Quadrants: always two edges (user: one edge most of the time)", "Fixed pixel corner bands (small targets on large windows, overlap on small ones)", "Centre does nothing", "No opposite-edge fallback", "Always bottom-right"]
+rationale = "One edge is the common intent; corners give two. Thirds scale with the window; the nearest-edge centre keeps the whole window a handle; the fallback keeps edge windows resizable from any side."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 125
+slug = "the-root-keymap-ships-supermouseleft-drag-swap-supermouseright-drag-resize-and-superalttab-swap-last"
+title = "The root keymap ships Super+MouseLeft drag-swap, Super+MouseRight drag-resize and Super+Shift+Tab swap-last"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Root keymap: Super+Tab is switch-window (MRU switcher); focus-last has no key; no root binding uses Alt. Super+Shift+Tab means the switcher backwards (bound in *switcher-keymap* as switch-previous). DEC-011 records the shipped defaults; POL-002's perturbation run empties each shipped keymap per row."
+choice = "Root keymap gains Super+MouseLeft -> drag-swap, Super+MouseRight -> drag-resize, Super+Shift+Tab -> swap-last (provisional: the user will try it live and may move it; Super+Alt+Tab and Super+Shift+grave were also considered). DEC-011 is amended by these three, its count taken from the code when it lands. No new perturbation row for bindings: the keymap-root row covers buttons (DEC-114: one keymap); *cursor-theme* (DEC-116) gets its own row."
+alternatives = ["Reverse buttons (left resizes)", "Super+Alt+Tab (free; Super+Shift+Tab reads as Super+Tab backwards)", "Super+Shift+grave (grave is last-context)", "No key for swap-last"]
+rationale = "Left-drag moves and right-drag resizes, as Super+drag conventionally does. Super+Shift+Tab follows DEC-030's Shift-moves pattern on the MRU key; it costs a root reverse-switcher start, and the switcher keymap's own Super+Shift+Tab is reached only after Super+Tab. Easy to rebind after live use."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

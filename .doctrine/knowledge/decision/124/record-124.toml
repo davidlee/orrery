@@ -1,0 +1,38 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 124
+slug = "drag-swap-uses-a-new-tree-swap-windows-where-each-window-takes-the-others-place-and-weight-one-plan"
+title = "Drag swap uses a new tree-swap-windows where each window takes the other's place and weight; one plan hit test serves marker and drop; swap-last is the key twin"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-024: within a container the weight travels with the window (tree-swap, tree-promote); a swap where each window takes the other's place and that place's size belongs to IMP-028, not tree-swap. DEC-023: cross-container edits on values. CON-001: swap needs a key command. DEC-122 marks the drop target on each op_delta."
+choice = "tree-swap-windows (tree a b): A and B exchange places, each taking the weight of the place it lands in, by two replant replacements; it applies to siblings too. tree-swap is unchanged. One pure hit test (plan, point) -> the visible window whose rect holds the point serves DEC-122's marker and the drop on op_release. Drop on no window, a gap, the grabbed window, or outside the drag's cell: nothing. Key twin swap-last swaps the focused window with the seat's previous-window (as focus-last reads it); focus stays on the moved window. Its key is settled in inq-8. The marked-window variant waits for IDE-002."
+alternatives = ["Weights travel with the windows (changes both containers' proportions)", "Re-express tree-swap on the new edit (contradicts DEC-024)", "Drops across cells (an edit across two trees)", "No key twin (CON-001 unmet)"]
+rationale = "Place-and-weight swap moves a window between panes without resizing either, as IMP-028 asks. One hit test keeps marker and drop in agreement. previous-window needs nothing new."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-028"
+
+[[relation]]
+label = "shapes"
+target = "SL-012"
