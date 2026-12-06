@@ -87,7 +87,7 @@ caller-owned memory, and shared memory."))
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-area #:plan-history #:plan-current-p #:plan-tiles
-   #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom
+   #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-content
    #:container-entry-visible-p
@@ -203,12 +203,17 @@ mailbox and gate locks."))
    #:*style* #:default-style
    #:*cursor-theme*
    #:*new-window-policy*
-   ;; setting the cell's insertion hint, and a plan evaluated without storing it
+   ;; the cell's insertion hint, a plan evaluated without storing it, and the
+   ;; inputs a plan's zoom is resolved from
    #:set-hint #:fresh-plan
+   #:zoom-inputs #:make-zoom-inputs #:zoom-inputs-requested-p
+   #:zoom-inputs-output-rect #:wm-zoom-inputs
    ;; windows
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
    #:window-width #:window-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
+   #:window-fullscreen-requested-p #:window-maximize-requested-p
+   #:window-informed-zoom #:window-zoom-requested-p
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:seat-focus #:seat-focus-history #:focus-window #:take-focus

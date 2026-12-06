@@ -115,12 +115,27 @@ when evaluation fails. Stores nothing."
           (make-plan)))
       (make-plan)))
 
-(defun replan (cell area history style)
+(defstruct (zoom-inputs (:constructor make-zoom-inputs (requested-p output-rect))
+                        (:copier nil))
+  "What a plan's zoom is resolved from: REQUESTED-P answers whether a window's
+client requests a zoom, and OUTPUT-RECT is the whole laid-out output, which a
+fullscreen window covers. The constructor takes both and neither changes."
+  (requested-p nil :read-only t)
+  (output-rect nil :read-only t))
+
+(defun replan (cell area history style &key zoom)
   "Store and return the plan of CELL's tree in AREA, as EVALUATE-CELL computes
-it. The stored plan is emptied first, so a condition that escapes evaluation
-leaves it empty."
+it, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its
+active window's marks and client requests resolve to); the rule plan otherwise. The stored plan is emptied
+first, so a condition that escapes evaluation leaves it empty."
   (setf (cell-%plan cell) (make-plan))
-  (setf (cell-%plan cell) (evaluate-cell cell area history style)))
+  (setf (cell-%plan cell)
+        (let ((plan (evaluate-cell cell area history style)))
+          (if zoom
+              (show-zoom plan
+                         (zoom-inputs-requested-p zoom)
+                         (zoom-inputs-output-rect zoom))
+              plan))))
 
 (defun cell-remove-windows (cell windows)
   "Drop the stale plan of CELL, clear its hint when the hint's target is among

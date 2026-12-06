@@ -1567,3 +1567,65 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
                          '(:hide b) '(:hide c) '(:top a))
                    (render-operations shown '(a b c) (reported-sizes shown)
                                       'a))))
+
+;;; zoom operations (SL-013 PHASE-03)
+;;;
+;;; ZOOM-OPERATIONS is a pure diff between what each window of a plan was
+;;; informed and what the plan shows. The plan is ZOOMED-PLAN: windows A and B,
+;;; A active; the output is the opaque symbol OUT.
+
+(def-suite* zoom-transitions :in :unit)
+
+(defparameter *zoom-transitions*
+  '((nil nil ())
+    (nil :maximized ((:inform-maximized a)))
+    (nil :fullscreen ((:inform-fullscreen a) (:fullscreen a out)))
+    (:maximized nil ((:inform-unmaximized a)))
+    (:maximized :maximized ())
+    (:maximized :fullscreen ((:inform-unmaximized a) (:inform-fullscreen a)
+                             (:fullscreen a out)))
+    (:fullscreen nil ((:inform-not-fullscreen a) (:exit-fullscreen a)))
+    (:fullscreen :maximized ((:inform-not-fullscreen a) (:exit-fullscreen a)
+                             (:inform-maximized a)))
+    (:fullscreen :fullscreen ())
+    (:fullscreen-lost nil ((:inform-not-fullscreen a)))
+    (:fullscreen-lost :maximized ((:inform-not-fullscreen a) (:inform-maximized a)))
+    (:fullscreen-lost :fullscreen ((:inform-not-fullscreen a) (:inform-fullscreen a)
+                                   (:fullscreen a out))))
+  "(INFORMED DESIRED OPERATIONS): what a window of the plan A is informed, the
+zoom the plan shows it in, and the operations for A in order.")
+
+(test each-transition-ends-the-informed-zoom-then-starts-the-desired-one
+  (loop for (informed desired operations) in *zoom-transitions*
+        do (is (equal operations
+                      (zoom-operations (zoomed-plan desired)
+                                       (informing (cons 'a informed)) 'out))
+               "informed ~S, shown ~S" informed desired)))
+
+(test the-fullscreen-operation-names-the-output-it-is-given
+  (is (equal '((:inform-fullscreen a) (:fullscreen a :the-output))
+              (zoom-operations (zoomed-plan :fullscreen) (informing) :the-output)))
+  (is (equal '((:inform-fullscreen a) (:fullscreen a "another"))
+              (zoom-operations (zoomed-plan :fullscreen) (informing) "another"))))
+
+(test a-window-informed-what-the-plan-shows-gets-no-operation
+  (is (null (zoom-operations (zoomed-plan nil) (informing) 'out)))
+  (is (null (zoom-operations (zoomed-plan :fullscreen)
+                             (informing '(a . :fullscreen)) 'out))))
+
+(test every-window-of-the-plan-is-brought-to-its-own-zoom
+  ;; B was informed fullscreen and the plan now zooms A: B ends, A starts.
+  (let ((operations (zoom-operations (zoomed-plan :maximized)
+                                     (informing '(b . :fullscreen)) 'out)))
+    (is (equal '((:inform-maximized a))
+               (remove 'b operations :key #'second)))
+    (is (equal '((:inform-not-fullscreen b) (:exit-fullscreen b))
+               (remove 'a operations :key #'second)))
+    (is (= 3 (length operations)))))
+
+(test a-window-the-plan-does-not-hold-gets-no-operation
+  (is (null (zoom-operations (zoomed-plan nil)
+                             (informing '(elsewhere . :fullscreen)
+                                        '(elsewhere-too . :maximized)
+                                        '(lost . :fullscreen-lost))
+                             'out))))

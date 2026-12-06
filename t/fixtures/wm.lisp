@@ -119,6 +119,14 @@ them; every window is registered once. Each window is an adopted one."
       (apply #'register-windows wm (remove-duplicates (apply #'append groups)
                                                      :from-end t)))))
 
+(defun wm-with-output (wm proxy &optional (width 100) (height 50))
+  "WM with one laid-out output at the origin, WIDTH by HEIGHT, whose proxy is
+PROXY; return WM."
+  (let ((output (sized-output width height)))
+    (setf (output-proxy output) proxy)
+    (push output (wm-outputs wm))
+    wm))
+
 (defun wm-with-minter (minter)
   "A WM that MINTER serves, with the default context and cell: none is passed."
   (make-instance 'wm :minter minter))

@@ -14,14 +14,21 @@
   (new-p t)
   (closed-p nil)
   (title nil)                      ; the last title river sent: a string or nil
-  (app-id nil))                    ; the last app id river sent: a string or nil
+  (app-id nil)                     ; the last app id river sent: a string or nil
+  (fullscreen-requested-p nil)     ; the client asked to be fullscreen
+  (maximize-requested-p nil)       ; the client asked to be maximised
+  (informed-zoom nil))             ; what orrery last told the client
 
 (setf (documentation 'window-id 'function)
       "The id WINDOW was given when river announced it: a name ORRERY minted,
 not one the client chose."
       (documentation 'window-app-id 'function)
       "The app id river last sent for WINDOW: a name the client chose, not one
-ORRERY minted.")
+ORRERY minted."
+      (documentation 'window-informed-zoom 'function)
+      "What orrery last told WINDOW's client about its zoom: NIL, :MAXIMIZED,
+:FULLSCREEN or :FULLSCREEN-LOST. It records no output, so a second output
+\(IMP-004) must make the output part of what was informed.")
 
 (defun window-label (window)
   "What to call WINDOW: its title; without one, its app id; without either, \"\"."
@@ -128,14 +135,18 @@ call-in-wm."
   "The output windows are laid out on: the first one river has sized, or NIL."
   (find-if #'plusp (wm-outputs wm) :key #'output-width))
 
+(defun output-rect (output)
+  "The whole rect of OUTPUT, the area a fullscreen window covers: panels' zones
+included."
+  (rect (output-x output) (output-y output)
+        (output-width output) (output-height output)))
+
 (defun wm-area (wm)
   "The area to lay windows out in: the laid-out output's non-exclusive area, or
 the whole output until river sends one."
   (let ((output (laid-out-output wm)))
     (when output
-      (or (output-non-exclusive-area output)
-          (rect (output-x output) (output-y output)
-                (output-width output) (output-height output))))))
+      (or (output-non-exclusive-area output) (output-rect output)))))
 
 ;;; The layer-shell output: one river_layer_shell_output_v1 per output while
 ;;; the layer-shell global is bound. It reports the area panels leave free
@@ -331,6 +342,20 @@ being *STYLE*'s current value. The only place they are chosen."
           (seat-focus-history (primary-seat wm) (current-cell wm))
           *style*))
 
+(defun window-zoom-requested-p (window zoom)
+  "Whether WINDOW's client asked to enter ZOOM: :FULLSCREEN or :MAXIMIZED."
+  (ecase zoom
+    (:fullscreen (window-fullscreen-requested-p window))
+    (:maximized (window-maximize-requested-p window))))
+
+(defun wm-zoom-inputs (wm)
+  "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of
+WINDOW-ZOOM-REQUESTED-P and the laid-out output's whole rect, or NIL while no
+output is laid out."
+  (let ((output (laid-out-output wm)))
+    (when output
+      (make-zoom-inputs #'window-zoom-requested-p (output-rect output)))))
+
 (defun fresh-plan (&optional (wm *wm*))
   "The plan of the current cell's tree as it is now, evaluated without storing.
 On the WM thread only: CURRENT-CELL's guard runs before PLAN-INPUTS reads any
@@ -339,10 +364,20 @@ WM state."
     (multiple-value-call #'evaluate-cell cell (plan-inputs wm))))
 
 (defun arrange (wm)
-  "Replan the current cell in WM's area and propose each window's size."
-  (mapc #'send-operation
-        (arrange-operations
-         (multiple-value-call #'replan (current-cell wm) (plan-inputs wm)))))
+  "Replan the current cell in WM's area, showing the zoom its active window's
+marks and client requests resolve to; propose each window's size; then tell
+each client of the plan the zoom it is now in, when that changed, and record
+it once sent."
+  (let* ((plan (multiple-value-call #'replan
+                 (current-cell wm) (plan-inputs wm)
+                 :zoom (wm-zoom-inputs wm)))
+         (output (laid-out-output wm)))
+    (mapc #'send-operation (arrange-operations plan))
+    (mapc #'send-operation
+          (zoom-operations plan #'window-informed-zoom
+                           (and output (output-proxy output))))
+    (loop for (window) in (plan-windows plan)
+          do (setf (window-informed-zoom window) (plan-zoom-of plan window)))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
@@ -354,7 +389,13 @@ WM state."
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))
-      (:top (river-node-v1-place-top (window-node window))))))
+      (:top (river-node-v1-place-top (window-node window)))
+      (:inform-maximized (river-window-v1-inform-maximized (window-proxy window)))
+      (:inform-unmaximized (river-window-v1-inform-unmaximized (window-proxy window)))
+      (:inform-fullscreen (river-window-v1-inform-fullscreen (window-proxy window)))
+      (:inform-not-fullscreen (river-window-v1-inform-not-fullscreen (window-proxy window)))
+      (:exit-fullscreen (river-window-v1-exit-fullscreen (window-proxy window)))
+      (:fullscreen (apply #'river-window-v1-fullscreen (window-proxy window) arguments)))))
 
 ;;; Render sequence: rendering state.
 

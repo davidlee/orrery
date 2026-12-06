@@ -58,6 +58,37 @@ The one place, with PLAN, that names the plan's slots for a copy."
   (let ((zoom (plan-zoom plan)))
     (and zoom (eq window (car zoom)) (cdr zoom))))
 
+(defun zoom-ending-operations (window zoom)
+  "The operations that end ZOOM, the zoom WINDOW's client was informed it is in:
+None when it was informed of no zoom."
+  (ecase zoom
+    ((nil) '())
+    (:maximized (list (list :inform-unmaximized window)))
+    (:fullscreen (list (list :inform-not-fullscreen window)
+                       (list :exit-fullscreen window)))
+    (:fullscreen-lost (list (list :inform-not-fullscreen window)))))
+
+(defun zoom-starting-operations (window zoom output)
+  "The operations that start ZOOM in WINDOW: none for no zoom. OUTPUT is the
+output a :fullscreen operation names."
+  (ecase zoom
+    ((nil) '())
+    (:maximized (list (list :inform-maximized window)))
+    (:fullscreen (list (list :inform-fullscreen window)
+                       (list :fullscreen window output)))))
+
+(defun zoom-operations (plan informed output)
+  "The operations that bring each window of PLAN from the zoom INFORMED maps
+it to, to the zoom PLAN shows it in: none for a window already there. OUTPUT,
+opaque here, is the output a :fullscreen operation names."
+  (loop for entry in (plan-windows plan)
+        for window = (car entry)
+        for desired = (plan-zoom-of plan window)
+        for was = (funcall informed window)
+        unless (eq desired was)
+          append (append (zoom-ending-operations window was)
+                         (zoom-starting-operations window desired output))))
+
 (defstruct (container-entry (:copier nil))
   "A container as evaluated: CONTAINER, good for reading this plan's tree and
 for nothing across plans; its RECT, rounded edge by edge like a tile; its

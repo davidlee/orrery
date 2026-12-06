@@ -4,14 +4,25 @@
 
 ;;; Request recording
 
+(defparameter *zoom-requests*
+  '((:inform-maximized . rwm:river-window-v1-inform-maximized)
+    (:inform-unmaximized . rwm:river-window-v1-inform-unmaximized)
+    (:inform-fullscreen . rwm:river-window-v1-inform-fullscreen)
+    (:inform-not-fullscreen . rwm:river-window-v1-inform-not-fullscreen)
+    (:exit-fullscreen . rwm:river-window-v1-exit-fullscreen)
+    (:fullscreen . rwm:river-window-v1-fullscreen))
+  "The six river requests that tell a client its zoom and make river draw the
+window fullscreen, by the keyword REQUESTS-SENT records them under.")
+
 (defparameter *render-requests*
-  '((:propose-dimensions . rwm:river-window-v1-propose-dimensions)
-    (:show . rwm:river-window-v1-show)
-    (:hide . rwm:river-window-v1-hide)
-    (:set-position . rwm:river-node-v1-set-position)
-    (:place-top . rwm:river-node-v1-place-top))
-  "The five river requests that arrange and render send, by the keyword
-REQUESTS-SENT records them under.")
+  (append '((:propose-dimensions . rwm:river-window-v1-propose-dimensions)
+            (:show . rwm:river-window-v1-show)
+            (:hide . rwm:river-window-v1-hide)
+            (:set-position . rwm:river-node-v1-set-position)
+            (:place-top . rwm:river-node-v1-place-top))
+          *zoom-requests*)
+  "The river requests that arrange and render send, by the keyword REQUESTS-SENT
+records them under: the five of a plan's windows and the six of a zoom.")
 
 (defparameter *xkb-requests*
   '((:get-seat . xkb-bindings:river-xkb-bindings-v1-get-seat)
@@ -123,6 +134,15 @@ fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
 kind and the key it failed on."
   (let ((text (second (first (calls-named :warning calls)))))
     (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
+
+(defun zoom-calls (calls)
+  "The calls of CALLS that tell a client its zoom or make river draw a window
+fullscreen, in order."
+  (remove-if-not (lambda (call) (assoc (first call) *zoom-requests*)) calls))
+
+(defun arranged (wm)
+  "The requests one ARRANGE of WM sends, oldest first."
+  (requests-sent *render-requests* (lambda () (arrange wm))))
 
 (defun manage-after-posting (wm &rest thunks)
   "Post each of THUNKS to WM's mailbox, in order, as commands from other threads

@@ -105,6 +105,18 @@ fullscreen rect cannot be mistaken for a layout area.")
   "PLAN with its active window's zoom applied in *OUTPUT-RECT*."
   (show-zoom plan requested-p *output-rect*))
 
+(defun zoomed-plan (zoom)
+  "A shown plan of the windows A and B in which A, the active window, shows
+ZOOM (nil: the rule plan itself), on *OUTPUT-RECT*."
+  (show-in-output (marked-plan '(share-h () a b)
+                               (and zoom (list (list 'a zoom :on)))
+                               :history '(a) :area *wide-area*)))
+
+(defun informing (&rest informed)
+  "An informed-zoom function: the zoom of each (window . zoom) of INFORMED,
+nil for any other window."
+  (lambda (window) (cdr (assoc window informed))))
+
 (defun differing-slots (a b)
   "The slots, as keywords, whose values are not EQUALP in the structures A and
 B, which are of one type."

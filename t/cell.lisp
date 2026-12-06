@@ -620,28 +620,33 @@ the cell."
 ;;; arrange: the focus a rule sees
 
 (defun active-item-seen (&rest focused)
-  "The item of the active child a rule is given when arranging (rule () a b) in
-a WM whose primary seat focuses each of FOCUSED in order (no seat if none)."
+  "The name of the window a rule is given as the active child's item when
+arranging (rule () a b) in a WM whose primary seat focuses, in order, the
+window each of FOCUSED names (no seat if none). Real windows, where the rest
+of this file uses symbols: arranging records each window's informed zoom."
   (with-rules ((root))
-    (let ((wm (make-test-wm :tree (list root nil 'a 'b)
-                            :seats (and focused (list (make-seat :seat)))
-                            :focus focused
-                            :area '(0 0 800 600)))
-          (seen :unset))
+    (let* ((windows (adopted-windows :a :b))
+           (wm (make-test-wm :tree (list* root nil windows)
+                             :seats (and focused (list (make-seat :seat)))
+                             :focus (mapcar (lambda (name)
+                                              (find name windows :key #'window-proxy))
+                                            focused)
+                             :area '(0 0 800 600)))
+           (seen :unset))
       (with-rule-functions ((root (lambda (children params rect active)
                                     (declare (ignore params rect))
                                     (setf seen (child-item active))
                                     (loop repeat (length children)
                                           collect (placement (rect 0 0 0 0))))))
         (run-command wm #'arrange wm))
-      seen)))
+      (window-proxy seen))))
 
 (test arrange-activates-the-child-the-primary-seat-focused-last
-  (is (eq 'b (active-item-seen 'a 'b)))
-  (is (eq 'a (active-item-seen 'b 'a))))
+  (is (eq :b (active-item-seen :a :b)))
+  (is (eq :a (active-item-seen :b :a))))
 
 (test arrange-without-a-seat-activates-the-first-child
-  (is (eq 'a (active-item-seen))))
+  (is (eq :a (active-item-seen))))
 
 ;;; adopt-new-windows
 

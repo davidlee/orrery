@@ -139,6 +139,7 @@
                (:file "workspaces")
                (:file "cell")
                (:file "context")
+               (:file "zoom")
                (:file "commands")
                (:file "control")
                (:file "reconcile")
