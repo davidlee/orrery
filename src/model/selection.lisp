@@ -5,6 +5,13 @@
 ;;;; new one, and only this file reads the struct's slots (DEC-064). Its level
 ;;;; is how many levels above the seat's focus it stands for, 0 being the
 ;;;; window itself. See design § Representation and resolver.
+;;;;
+;;;; Two kinds of edit keep a selection, each in the way its edit allows
+;;;; (design § The selected item and the kept selection). A container edit acts
+;;;; on the container the selection stands for and lowers its level by the
+;;;; levels the edit removed from the focus's lineage (EDIT-THROUGH-SELECTION);
+;;;; an item edit acts on the item and finds it again in the new tree
+;;;; (SELECTION-OF, DEC-176).
 
 (in-package #:orrery.model)
 
@@ -128,3 +135,31 @@ or above; nil at level 0, when void, or without a FOCUS in TREE."
          (plusp (selection-level selection tree focus history))
          (container-p container)
          container)))
+
+;;; The selected item and the selection of an item
+
+(defun selected-item (selection tree focus history)
+  "The item SELECTION stands for in TREE: the outlined container, else FOCUS
+(nil without one)."
+  (or (outlined-container selection tree focus history) focus))
+
+(defun selection-of (item tree window history)
+  "The selection that stands for ITEM, WINDOW or a container holding it, in
+TREE under HISTORY: WINDOW at ITEM's place on its lineage. Nil when ITEM is
+not on WINDOW's lineage."
+  (let ((level (position item (lineage tree window) :test #'eq)))
+    (and level (make-seat-selection window level tree history))))
+
+;;; The sibling step
+
+(defun sibling-step (selection tree focus history windows direction)
+  "The DIRECTION sibling of the item SELECTION stands for in TREE, and the
+window to focus in it: (values sibling window). SELECTION applies under FOCUS
+and HISTORY, the seat's stored history; WINDOWS, the windows the seat has
+focused in the cell, most recent first, pick the window. Nil when there is no
+selected item, it is the root or an only child, or the sibling holds no
+window."
+  (let* ((item (selected-item selection tree focus history))
+         (sibling (and item (tree-sibling tree item direction)))
+         (window (and sibling (recent-window sibling windows))))
+    (and window (values sibling window))))

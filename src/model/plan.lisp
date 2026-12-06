@@ -198,6 +198,16 @@ CHILDREN is empty."
   "The child of CONTAINER the focus history points at (see RECENT-CHILD)."
   (recent-child (container-children container) history))
 
+(defun recent-window (item history)
+  "The window HISTORY points at in ITEM: ITEM itself when it is a window;
+otherwise the most recent window of HISTORY inside ITEM, else ITEM's first
+window. Nil for an empty container."
+  (if (container-p item)
+      (let ((windows (tree-windows item)))
+        (or (find-if (lambda (window) (member window windows)) history)
+            (first windows)))
+      item))
+
 (defun active-leaf (container plan)
   "The child, at any depth, that holds the window reached from CONTAINER by
 following each container's active child through PLAN's container entries; nil

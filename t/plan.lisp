@@ -484,6 +484,44 @@ for the duration as the rule function of RESULT-FN."
   (is (null (active-of '(share-h ()) '(a))))
   (is (null (active-of '(share-h ()) '()))))
 
+;;; Recent window
+
+(defun recent-window-of (form history)
+  "The recent window of the root container of the tree literal FORM."
+  (recent-window (tree-of form) history))
+
+(test recent-window-of-a-window-is-the-window
+  (is (eq 'a (recent-window 'a '(b a))))
+  (is (eq 'a (recent-window 'a '())))
+  (is (eq 'a (recent-window 'a '(b)))))
+
+(test recent-window-of-a-container-is-the-most-recent-window-inside-it
+  (is (eq 'c (recent-window-of '(share-h () a b c) '(c))))
+  (is (eq 'b (recent-window-of '(share-h () a b c) '(b a))))
+  ;; x is not inside, so the next of the history decides
+  (is (eq 'd (recent-window-of '(share-h () a b d) '(x d a)))))
+
+(test recent-window-finds-a-window-nested-at-any-depth
+  (let ((form '(share-h () a (share-v () b (share-h () c d)))))
+    (is (eq 'd (recent-window-of form '(d a))))
+    (is (eq 'c (recent-window-of form '(x c d))))))
+
+(test recent-window-without-history-is-the-first-window
+  (let ((form '(share-h () (share-v () a b) c)))
+    (is (eq 'a (recent-window-of form '())))
+    (is (eq 'a (recent-window-of form '(x y))))))
+
+(test recent-window-takes-the-first-window-not-the-first-child
+  ;; the first child holds no window; the answer is b, as walking the windows
+  ;; in order gives, not nil from stopping at the empty first child
+  (is (eq 'b (recent-window-of '(tabbed () (overlay () (overlay ()) b) c)
+                               '()))))
+
+(test recent-window-of-an-empty-container-is-nil
+  (is (null (recent-window-of '(share-h ()) '(a))))
+  (is (null (recent-window-of '(share-h ()) '())))
+  (is (null (recent-window-of '(share-h () (share-v ())) '(a)))))
+
 ;;; Rule redefinition
 
 (test evaluation-follows-a-rule-redefined-through-its-symbol

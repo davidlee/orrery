@@ -73,6 +73,7 @@ caller-owned memory, and shared memory."))
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
+   #:selected-item #:selection-of #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:master-and-stack
@@ -140,7 +141,7 @@ caller-owned memory, and shared memory."))
    #:group-children
    #:*minimum-share* #:master-stack-move-edge
    #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
-   #:invalid-placements #:invalid-placements-rule #:active-child
+   #:invalid-placements #:invalid-placements-rule #:active-child #:recent-window
    #:leaf-placement #:make-chrome-item #:chrome-item-p
    #:placed-bars #:bar-tab-steps #:placed-bar-entry #:placed-bar-box
    #:outer-band

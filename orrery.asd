@@ -97,6 +97,7 @@
                 :components ((:file "globals")
                              (:file "sides")
                              (:file "ids")
+                             (:file "selections")
                              (:file "wm")
                              (:file "styles")
                              (:file "plans")

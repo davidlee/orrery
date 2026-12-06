@@ -374,3 +374,220 @@ hands back when it copies the path to a container the edit made."
             do (is (eq (nth level full)
                        (outlined-container (selection-at 'w level tree history)
                                            tree 'w history)))))))
+
+;;; The selected item
+
+(test selected-item-is-the-outlined-container-at-level-one-or-more
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (raised (raise-selection nil tree 'w history))
+           (twice (raise-selection raised tree 'w history)))
+      (is (eq (second (lineage tree 'w))
+              (selected-item raised tree 'w history)))
+      (is (eq (third (lineage tree 'w))
+              (selected-item twice tree 'w history))))))
+
+(test selected-item-is-the-focus-at-level-zero-and-when-void
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (raised (raise-selection nil tree 'w history)))
+      (is (eq 'w (selected-item nil tree 'w history)))
+      (is (eq 'w (selected-item (lower-selection raised tree 'w history)
+                                tree 'w history)))
+      ;; void: made under another history
+      (is (eq 'w (selected-item raised tree 'w (copy-list history)))))))
+
+(test selected-item-is-nil-without-a-focus
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (raised (raise-selection nil tree 'w history)))
+      (is (null (selected-item nil tree nil history)))
+      (is (null (selected-item raised tree nil history))))))
+
+;;; The selection of an item
+
+(test selection-of-a-container-outlines-that-container
+  (with-deep-tree (tree)
+    (let ((history (mru-raise nil 'w)))
+      (loop for level from 1
+            for container in (rest (lineage tree 'w))
+            for selection = (selection-of container tree 'w history)
+            do (is (eq container (outlined-container selection tree 'w history)))
+               (is (= level (level-of selection tree 'w history)))))))
+
+(test selection-of-the-window-is-level-zero
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (selection (selection-of 'w tree 'w history)))
+      (is (null (outlined-container selection tree 'w history)))
+      (is (eq 'w (selected-item selection tree 'w history)))
+      (is (= 0 (level-of selection tree 'w history))))))
+
+(test selection-of-an-item-off-the-lineage-is-nil
+  (with-deep-tree (tree)
+    (let ((history (mru-raise nil 'w)))
+      (is (null (selection-of 'y tree 'w history)))
+      (is (null (selection-of 'absent tree 'w history)))
+      (is (null (selection-of 'w tree 'absent history))))))
+
+(test selection-of-finds-the-container-by-identity-not-by-value-or-id
+  ;; The copy is equal to the real container by value and by id, and is not in
+  ;; the tree; a search by value or id would find the real one for it.
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (stamped (stamp-ids tree (counting-minter)))
+           (real (second (lineage stamped 'w)))
+           (copy (container (container-rule real)
+                            :id (container-id real)
+                            :params (container-params real)
+                            :children (container-children real))))
+      (is (not (eq real copy)))
+      (is (tree-equal-p real copy) "fixture: the copy differs by value")
+      (is (equal (container-id real) (container-id copy))
+          "fixture: the copy differs by id")
+      (is (null (selection-of copy stamped 'w history)))
+      (is (eq real (outlined-container (selection-of real stamped 'w history)
+                                       stamped 'w history))))))
+
+;;; Keeping the selection through moves
+
+(defun outlined-ids (steps window history)
+  "The container-id of the container each of STEPS, (tree . selection) pairs,
+outlines; nil for a step that outlines nothing."
+  (mapcar (lambda (step)
+            (let ((container (outlined-container (cdr step) (car step)
+                                                 window history)))
+              (and container (container-id container))))
+          steps))
+
+(defun is-outline-kept-through-moves (form path window sides)
+  "Check that the container at PATH in the stamped tree of FORM stays outlined,
+by id, across moves towards SIDES, each of which changes the tree."
+  (let* ((tree (stamp-ids (tree-of form) (counting-minter)))
+         (item (apply #'nested-item tree path))
+         (id (container-id item))
+         (history (mru-raise nil window))
+         (steps (selections-through-edits tree item window history
+                                          #'tree-move sides)))
+    (is (integerp id) "fixture: the item has an id")
+    (is (equal (make-list (length sides) :initial-element id)
+               (outlined-ids steps window history)))
+    (loop for previous = tree then (car step)
+          for step in steps
+          do (is (not (tree-equal-p previous (car step)))
+                 "fixture: a move changed nothing"))))
+
+(test an-outlined-container-keeps-its-id-through-two-moves-that-collapse-its-old-parent
+  ;; moving T out of share-v [T, d] leaves d alone, and the parent collapses
+  (is-outline-kept-through-moves
+   '(share-h () a (share-v () (tabbed () b c) d))
+   '(1 0) 'b '(:right :left)))
+
+(test an-outlined-container-keeps-its-id-through-two-moves-into-a-sibling-container
+  (is-outline-kept-through-moves
+   '(share-h () (tabbed () b c) (share-v () d e))
+   '(0) 'b '(:right :left)))
+
+(test an-outlined-container-keeps-its-id-through-two-moves-across-the-root
+  ;; :bottom has no place in a row: the root wraps, then :top steps inside it
+  (is-outline-kept-through-moves
+   '(share-h () a (tabbed () b c))
+   '(1) 'b '(:bottom :top)))
+
+(test a-selection-that-no-longer-applies-stays-void-through-a-move
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (selection (selection-of (second (lineage tree 'w)) tree 'w history))
+           (edited (marked-around tree 'y)))
+      (is (eq 'w (selected-item selection edited 'w history)) "fixture: applies")
+      (multiple-value-bind (moved kept)
+          (edit-keeping-selection edited selection 'w history #'tree-move :right)
+        (is (null (outlined-container kept moved 'w history)))
+        (is (eq 'w (selected-item kept moved 'w history)))))))
+
+;;; The sibling step
+
+(defmacro with-siblings ((tree) &body body)
+  "Bind TREE to (outer () a (inner () b c) d): inner between two windows."
+  `(with-rules ((outer) (inner))
+     (let ((,tree (tree-of `(,outer () a (,inner () b c) d))))
+       ,@body)))
+
+(test sibling-step-gives-a-window-sibling-and-that-window
+  (with-siblings (tree)
+    (let ((history (mru-raise nil 'd)))
+      (multiple-value-bind (sibling window)
+          (sibling-step nil tree 'd history '(d) :next)
+        (is (eq 'a sibling))
+        (is (eq 'a window)))
+      (multiple-value-bind (sibling window)
+          (sibling-step nil tree 'a history '(a) :previous)
+        (is (eq 'd sibling))
+        (is (eq 'd window))))))
+
+(test sibling-step-gives-a-container-sibling-and-its-recent-window-under-windows
+  (with-siblings (tree)
+    (let ((history (mru-raise nil 'a))
+          (inner (nested-item tree 1)))
+      (dolist (windows '((c b a) (b c a)))
+        (multiple-value-bind (sibling window)
+            (sibling-step nil tree 'a history windows :next)
+          (is (eq inner sibling))
+          (is (eq (first windows) window)))))))
+
+(test sibling-step-steps-from-a-raised-selection-between-containers
+  (with-rules ((outer) (left) (right))
+    (let* ((tree (tree-of `(,outer () (,left () a b) (,right () c d))))
+           (history (mru-raise nil 'a))
+           (selection (selection-of (nested-item tree 0) tree 'a history)))
+      (multiple-value-bind (sibling window)
+          (sibling-step selection tree 'a history '(d c a) :next)
+        (is (eq (nested-item tree 1) sibling))
+        (is (eq 'd window))))))
+
+(test sibling-step-steps-from-a-selected-container-only-under-its-stored-history
+  (with-siblings (tree)
+    (let* ((history (mru-raise nil 'b))
+           (selection (selection-of (nested-item tree 1) tree 'b history))
+           ;; a list that is not HISTORY, with the same contents
+           (windows (copy-list history)))
+      ;; from inner, :next is d
+      (multiple-value-bind (sibling window)
+          (sibling-step selection tree 'b history windows :next)
+        (is (eq 'd sibling))
+        (is (eq 'd window)))
+      ;; WINDOWS is not the stored history: the selection is void and the step
+      ;; is from b, whose next is c
+      (multiple-value-bind (sibling window)
+          (sibling-step selection tree 'b windows history :next)
+        (is (eq 'c sibling))
+        (is (eq 'c window)))
+      ;; and a fresh equal history is not the stored one either
+      (multiple-value-bind (sibling window)
+          (sibling-step selection tree 'b (copy-list history) windows :next)
+        (is (eq 'c sibling))
+        (is (eq 'c window))))))
+
+(test sibling-step-is-nil-at-the-root
+  (with-siblings (tree)
+    (let* ((history (mru-raise nil 'b))
+           (selection (selection-of tree tree 'b history)))
+      (is (null (sibling-step selection tree 'b history '(b) :next)))
+      (is (null (sibling-step selection tree 'b history '(b) :previous))))))
+
+(test sibling-step-is-nil-for-an-only-child
+  (with-rules ((outer) (inner))
+    (let* ((tree (tree-of `(,outer () (,inner () a))))
+           (history (mru-raise nil 'a))
+           (selection (selection-of (nested-item tree 0) tree 'a history)))
+      ;; a is alone in inner, and inner alone in outer
+      (is (null (sibling-step nil tree 'a history '(a) :next)))
+      (is (null (sibling-step selection tree 'a history '(a) :previous))))))
+
+(test sibling-step-is-nil-without-a-focus-and-when-the-sibling-holds-no-window
+  (with-siblings (tree)
+    (is (null (sibling-step nil tree nil '() '() :next))))
+  (with-rules ((outer) (inner))
+    (let ((tree (tree-of `(,outer () a (,inner ()))))
+          (history (mru-raise nil 'a)))
+      (is (null (sibling-step nil tree 'a history '(a) :next))))))
