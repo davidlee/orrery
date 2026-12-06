@@ -37,12 +37,19 @@ act = "conclude"
 role = "raiser"
 note = "Repair verification against materialized SL-011 revision 41 and DEC-121. Local Unix-socket probes confirmed bind-only startup and reproduced close-before-identity-check inode reuse on stop, with a retained-descriptor control. Replayed the closed timeout grammar and bounded transport with a full queue and delayed reply. F-3 verified; F-1 contested on stop ordering only."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final repair verification against materialized SL-011 revision 43. Checked bind-only startup, stop, failed-start rollback and DEC-121's accepted residual. Disposable Linux socket probes preserved a replacement while the original descriptor remained open in the bound-only, listening and shutdown-wake cases, and ordinary cleanup removed the unreplaced endpoint. F-1 verified at design level; all eight findings are terminal.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-011"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The sidecar lock allows startup to unlink a live socket"
 detail = "Design § The socket server, lines 410–425, and DEC-121 treat acquisition of PATH.lock plus a socket file type as proof that PATH is stale. ORRERY_SOCKET accepts any path in an owned 0700 directory. A live service which never opened this sidecar, including one from an older implementation, leaves the lock free. In a disposable Unix-socket probe I acquired PATH.lock and independently connected to the live listener at PATH. The prescribed unlink would remove that live endpoint. Keep the lock to serialize cooperating starters and require separate positive evidence that an existing socket is safe to reclaim. Preserve a live endpoint and any endpoint whose status is uncertain. Test with a listening socket that has no sidecar lock and assert that the original listener still accepts after Orrery's attempted start."
@@ -102,6 +109,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: closing the listener first frees the inode, so a replacement bound before the check can reuse the recorded device and inode and pass it. Stop now closes the served connection (if unsettled), then checks and unlinks, then closes the listener; a failed start's rollback does the same (unlink if still ours, then close). Waking the accept thread does not close the listener. Control added: with the listener still open, the path is removed and a new listener bound there before stop, and before a failed start's rollback; the replacement is left, still accepts, and has a different inode from the record. The user's choice (never remove a file found at the path) and the accepted check-to-unlink residual are unchanged. DEC-121's choice text already says 'still the file this server bound' and is not edited. § The socket server, Stop; § Verification, Headless."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Revision 43 lines 521–554 keep the original bound listener open through the ownership check and any unlink on both stop paths and on failed-start rollback. Waking the accept thread does not close it. I replayed the replacement with the original descriptor retained in disposable Linux sockets, both before listen and after listen, and repeated it with shutdown used to wake the listener. In every case the replacement had a different device/inode identity and continued to accept after cleanup closed the original. The unchanged-path control was removed normally. Lines 772–784 retain the bind-only startup controls and require both replacement cleanup cases. DEC-121 still preserves the user's choice to leave pre-existing paths alone and the expressly accepted check-to-unlink interval on cleanup. Verified at design level.
+"""
 
 [[finding]]
 id = "F-2"
