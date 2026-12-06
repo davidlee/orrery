@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2495a38fe78b0a46b226ad369beb0"
+memory_key = "mem.fact.tests.fresh-sbcl-random-state"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Fresh SBCLs share one default random state"
+summary = "Every fresh SBCL starts from the same *random-state*; never name shared resources with plain (random n) in tests"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = ["t/", "scripts/"]
+globs = []
+commands = []
+tags = []
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "570727c32f1c875f19db9977e005312ee4f3f66d"
+ref_name = ""
+checkout_state_id = "e46687d1f23f36bb8b1c9b8b953a1329d984f4e7c7e6c3634a1dd60c97f6e9b1"
+base_commit = "2c4fea04b9337633f1498cc3504840d9db516de9"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "high"
+weight = 0
+
