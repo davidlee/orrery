@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 136
+slug = "a-mark-means-the-same-in-every-layout-and-is-applied-at-one-pure-seam-after-rule-evaluation"
+title = "A mark means the same in every layout and is applied at one pure seam after rule evaluation"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Rules (share-h/v, master-stack, overlay, tabbed) place children; a mark could be interpreted by each rule or uniformly."
+choice = "Maximised = the cell's usable area; fullscreen = the whole output, in every layout. Marks are applied in one pure step after the rules run; rules know nothing of marks. The step is shaped so that a later rule-level override (e.g. a scrolling strip showing a full-width column, REQ-013) hooks in with the uniform behaviour as default."
+alternatives = ["B: each rule interprets marks via rule-traits (extends the rule contract for every rule)"]
+rationale = "One mechanism, no rule-contract change now; the user requires rule interpretation to stay cheap to add later."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

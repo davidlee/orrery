@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 135
+slug = "a-mark-shows-while-its-window-is-its-cells-active-window-not-only-while-it-holds-seat-focus"
+title = "A mark shows while its window is its cell's active window, not only while it holds seat focus"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-013 marks are remembered; display follows focus. A fullscreen window on one output must survive the user working on another."
+choice = "A marked occurrence is shown in its mode while its window is its cell's active window: the most recently focused window in that cell's history (DEC-095). It reverts only when focus moves to another window in the same cell. The plan decides this purely from the cell's history."
+alternatives = ["A: show only while the window holds seat focus (every focus change re-arranges every output)"]
+rationale = "Fullscreen on a second monitor should survive work on the first; the cell's history is already a plan input."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

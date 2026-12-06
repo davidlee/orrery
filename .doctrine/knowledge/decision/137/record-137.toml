@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 137
+slug = "directional-focus-navigates-the-rule-plan-render-uses-the-shown-plan"
+title = "Directional focus navigates the rule plan; render uses the shown plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A shown mark hides its siblings, so a plan of shown entries gives the marked window no neighbours (DEC-018, DEC-027 use visible entries)."
+choice = "Directional focus finds neighbours in the rule plan (rules only, marks not applied). Render and chrome use the shown plan. From a shown mark, focus moves to its rule-plan neighbour, which becomes the cell's active window, so the mark stops showing; moving back shows it again. This amends DEC-027's reading of REQ-014's 'visible' to visible in the rule plan."
+alternatives = ["B: the marked window is the whole cell; directional focus crosses outputs or does nothing"]
+rationale = "Gives the user's round trip (focus out reverts, focus in restores) with no extra rules."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

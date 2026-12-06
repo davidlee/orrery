@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 140
+slug = "maximised-covers-its-containers-tab-bar"
+title = "Maximised covers its container's tab bar"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A window in a tabbed container sits below the container's tab-bar reserve (DEC-036, DEC-039). Maximised means the cell's usable area (S-2)."
+choice = "A maximised window covers its container's tab bar: maximised is the cell's usable area whatever container holds the window. Near-full-screen with chrome is IDE-005's smart gaps and borders style option, a sibling item."
+alternatives = ["re-take the container's reserve inside the maximised rect"]
+rationale = "Keeps maximised uniform (S-2); the chrome-keeping variant is a style concern."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
