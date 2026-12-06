@@ -172,7 +172,8 @@ mailbox and gate locks."))
    ;; the cell: one tree and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    ;; contexts: the WM's most recently used list, its sequence, and its names
-   #:context #:context-policy #:context-new-window-policy #:context-blank-p
+   #:context #:context-id #:context-name #:context-cell #:context-policy
+   #:context-new-window-policy #:context-blank-p
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id
    #:window-contexts #:attachable-p #:orphans #:attach-to-context

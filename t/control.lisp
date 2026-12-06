@@ -615,7 +615,7 @@
 
 (defun commands-table ()
   "The control-table fixture with the shipped COMMANDS query added."
-  (table-add-entry (control-table) (shipped-commands-entry)))
+  (table-add-entry (control-table) (shipped-entry "commands")))
 
 (defun commands-reply (table &key lines-p)
   "The decoded reply to the COMMANDS query served from TABLE."
@@ -632,7 +632,7 @@
 
 (test commands-lists-exactly-the-table-it-is-served-from
   (let ((table (commands-table))
-        (smaller (table-add-entry (make-table) (shipped-commands-entry))))
+        (smaller (table-add-entry (make-table) (shipped-entry "commands"))))
     (with-fresh-command-table
       (is (equal '("commands" "ctl-listing" "ctl-probe")
                  (mapcar (lambda (item) (gethash "name" item))
@@ -691,6 +691,183 @@
                  (perform-call (make-call :entry (find-entry table "ctl-echo")
                                           :arguments '("a b"))
                                table))))))
+
+;;; The contexts and windows queries (SL-011 PHASE-05)
+;;;
+;;; The world: contexts home (a b x), "work" (c d x), an unnamed one (e) and the
+;;; trailing blank one. The primary seat focuses b at home and d in work. The WM
+;;; also knows o (in no context), n (not adopted) and z (closed). The test
+;;; switches to "work", so recency order is work, home, unnamed, blank while
+;;; sequence order is home, work, unnamed, blank.
+
+(defun query-window (id &key app-id title adopted-p closed-p)
+  "An identified window with the given fields; adopted unless ADOPTED-P is :NO."
+  (let ((window (identified-window id :adopted-p (not (eq adopted-p :no)))))
+    (setf (orrery.wm::window-app-id window) app-id
+          (orrery.wm::window-title window) title
+          (orrery.wm::window-closed-p window) closed-p)
+    window))
+
+(defparameter *tabbed-title* (format nil "one~Ctwo~Cthree" #\Tab #\Newline))
+
+(defun query-world ()
+  "A string-id WM, on \"work\", as in the comment above."
+  (let* ((windows (list (query-window "a" :app-id "alpha" :title "Alpha")
+                        (query-window "b" :app-id "beta" :title "Beta")
+                        (query-window "x" :app-id "ex" :title "Ex")
+                        (query-window "c" :app-id "foot" :title *tabbed-title*)
+                        (query-window "d" :app-id "delta" :title "Delta")
+                        (query-window "e" :app-id "term")
+                        (query-window "o" :app-id "orphan" :title "Orphan")
+                        (query-window "n" :adopted-p :no)
+                        (query-window "z" :closed-p t)))
+         (by-id (lambda (&rest ids)
+                  (mapcar (lambda (id) (find id windows :key #'orrery.wm::window-id
+                                                        :test #'string=))
+                          ids)))
+         (wm (make-test-wm
+              :minter (string-minter)
+              :tree (list* 'share-h nil (funcall by-id "a" "b" "x"))
+              :focus (funcall by-id "a" "b")
+              :contexts (list (list :name "work"
+                                    :tree (list* 'share-h nil (funcall by-id "c" "d" "x"))
+                                    :focus (funcall by-id "c" "d"))
+                              (list :tree (list* 'share-h nil (funcall by-id "e")))))))
+    (apply #'register-windows wm windows)
+    (run-command wm #'switch-context "work")
+    wm))
+
+(defun served-items (wm wire-name &key lines-p)
+  "The decoded items of the shipped query WIRE-NAME, served from a table holding
+only it, over WM with *WM* bound as on the WM thread."
+  (let* ((table (table-add-entry (make-table) (shipped-entry wire-name)))
+         (call (make-call :entry (find-entry table wire-name)
+                          :arguments '() :lines-p lines-p))
+         (*wm* wm))
+    (reply-items
+     (com.inuoe.jzon:parse (reply-json call (perform-call call table))))))
+
+(defun item-field (item key)
+  "ITEM's field KEY; an error when the key is missing, so a missing field is not
+read as false."
+  (multiple-value-bind (value present) (gethash key item)
+    (unless present (error "item has no ~S field" key))
+    value))
+
+(defun field-of (items id key)
+  "Field KEY of the item with id ID among ITEMS."
+  (item-field (find id items :key (lambda (item) (item-field item "id"))
+                             :test #'string=)
+              key))
+
+(defun array-list (array)
+  (coerce array 'list))
+
+(defun tab-joined (&rest fields)
+  (format nil "~{~A~^~C~}" (loop for (field . more) on fields
+                                 collect field when more collect #\Tab)))
+
+(test contexts-are-listed-in-sequence-order-not-recency-order
+  ;; rejects: iterating wm-contexts (the current one would come first)
+  (let* ((wm (query-world))
+         (items (served-items wm "contexts")))
+    (is (not (equal (context-ids wm)
+                    (mapcar #'orrery.wm::context-id (orrery.wm::wm-contexts wm)))))
+    (is (equal (context-ids wm)
+               (mapcar (lambda (item) (item-field item "id")) items)))))
+
+(test contexts-carry-their-one-based-position
+  ;; rejects: 0-based positions, or positions in recency order
+  (let ((items (served-items (query-world) "contexts")))
+    (is (equal '(1 2 3 4) (mapcar (lambda (item) (item-field item "position")) items)))))
+
+(test only-the-current-context-is-marked-current
+  ;; rejects: marking the first item (home), or every item, current
+  (let* ((wm (query-world))
+         (items (served-items wm "contexts")))
+    (is (equal (list nil t nil nil)
+               (mapcar (lambda (item) (item-field item "current")) items)))
+    (is (eq (second (context-sequence wm)) (current-context wm)))))
+
+(test an-unnamed-context-has-a-null-name
+  ;; rejects: "" or the string "NIL" for an unnamed context
+  (let ((items (served-items (query-world) "contexts")))
+    (is (equal '("work")
+               (remove 'null (mapcar (lambda (item) (item-field item "name")) items))))
+    (is (eq 'null (item-field (first items) "name")))))
+
+(test a-context-lists-the-windows-of-its-cell
+  ;; rejects: listing every window, or only the focused one; empty must be []
+  (let* ((wm (query-world))
+         (items (served-items wm "contexts"))
+         (ids (context-ids wm)))
+    (flet ((windows-of (id)
+             (sort (array-list (field-of items id "windows")) #'string<)))
+      (is (equal '("a" "b" "x") (windows-of (first ids))))
+      (is (equal '("c" "d" "x") (windows-of (second ids))))
+      (is (equal '("e") (windows-of (third ids))))
+      (is (equal '() (windows-of (fourth ids)))))
+    (is (vectorp (field-of items (fourth ids) "windows")))))
+
+(test a-contexts-line-is-id-position-and-name
+  ;; rejects: omitting the empty name column, or a 0-based position
+  (let* ((wm (query-world))
+         (ids (context-ids wm)))
+    (is (equal (list (tab-joined (format nil "@~A" (first ids)) "1" "")
+                     (tab-joined (format nil "@~A" (second ids)) "2" "work")
+                     (tab-joined (format nil "@~A" (third ids)) "3" "")
+                     (tab-joined (format nil "@~A" (fourth ids)) "4" ""))
+               (served-items wm "contexts" :lines-p t)))))
+
+(test windows-lists-only-adopted-open-windows
+  ;; rejects: listing wm-windows unfiltered (n not adopted, z closed), or only
+  ;; windows that sit in a context (o is an orphan)
+  (let ((items (served-items (query-world) "windows")))
+    (is (equal '("a" "b" "x" "c" "d" "e" "o")
+               (mapcar (lambda (item) (item-field item "id")) items)))))
+
+(test a-window-reports-its-app-id-and-title
+  ;; rejects: camelCase or hyphen keys, the window-label fallback for a missing
+  ;; title (e has an app id and no title)
+  (let ((items (served-items (query-world) "windows")))
+    (is (string= "alpha" (field-of items "a" "app_id")))
+    (is (string= "Alpha" (field-of items "a" "title")))
+    (is (string= "term" (field-of items "e" "app_id")))
+    (is (eq 'null (field-of items "e" "title")))))
+
+(test only-the-window-the-primary-seat-focuses-in-the-current-cell-is-focused
+  ;; rejects: focus from another cell (b at home), the first window of the
+  ;; current cell (c), or every window of the current cell
+  (let ((items (served-items (query-world) "windows")))
+    (is (equal '("d")
+               (loop for item in items
+                     when (item-field item "focused")
+                       collect (item-field item "id"))))))
+
+(test a-window-lists-every-context-holding-it-in-sequence-order
+  ;; rejects: recency order (work before home), only the first context, NIL
+  ;; instead of [] for an orphan
+  (let* ((wm (query-world))
+         (items (served-items wm "windows"))
+         (ids (context-ids wm)))
+    (is (equal (list (first ids) (second ids))
+               (array-list (field-of items "x" "contexts"))))
+    (is (equal (list (first ids)) (array-list (field-of items "a" "contexts"))))
+    (is (equal (list (third ids)) (array-list (field-of items "e" "contexts"))))
+    (let ((orphan (field-of items "o" "contexts")))
+      (is (and (vectorp orphan) (zerop (length orphan)))))))
+
+(test a-windows-line-is-id-app-id-and-title
+  ;; rejects: a missing empty title column, or the label fallback in the line
+  (let ((lines (served-items (query-world) "windows" :lines-p t)))
+    (is (equal (tab-joined "@a" "alpha" "Alpha") (first lines)))
+    (is (equal (tab-joined "@e" "term" "") (sixth lines)))))
+
+(test a-title-with-a-tab-and-a-newline-is-still-one-line
+  ;; rejects: passing control characters through, which splits the item
+  (let ((lines (served-items (query-world) "windows" :lines-p t)))
+    (is (= 7 (length lines)))
+    (is (equal (tab-joined "@c" "foot" "one two three") (fourth lines)))))
 
 ;;; id-resolver: the :resolve of the context and window types
 

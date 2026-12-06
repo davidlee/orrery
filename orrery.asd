@@ -65,7 +65,8 @@
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"
-                :components ((:file "commands"))))
+                :components ((:file "commands")
+                             (:file "queries"))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"

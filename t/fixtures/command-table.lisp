@@ -5,10 +5,10 @@
 
 ;;; The tests' own table
 
-(defun shipped-commands-entry ()
-  "The entry the session ships for the COMMANDS query, to put into a table the
-test builds. Call it outside WITH-FRESH-COMMAND-TABLE."
-  (find-entry *command-table* "commands"))
+(defun shipped-entry (wire-name)
+  "The entry the session ships under WIRE-NAME (\"commands\", \"contexts\", …),
+to put into a table the test builds. Call it outside WITH-FRESH-COMMAND-TABLE."
+  (find-entry *command-table* wire-name))
 
 (defun shipped-string-type ()
   "The STRING parameter type the session ships, to put into a table the test
