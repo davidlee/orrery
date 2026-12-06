@@ -146,7 +146,9 @@ if the WM has stopped dispatching."
     (error 'not-running)))
 
 (defun refresh ()
-  "Lay windows out again, for example after redefining the layout."
+  "Ask for one more manage sequence: every tree is evaluated into a plan and
+rendered again, so a rule, its params or the style changed at the REPL takes
+effect."
   (request-manage (running-wm)))
 
 (defun stop (&key (timeout 5))
