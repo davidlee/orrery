@@ -3,10 +3,10 @@ version = 1
 
 id = 21
 slug = "just-lint-shells-out-to-nix-build-jailed-workers-have-no-nix-daemon"
-title = "just lint shells out to nix build; jailed workers have no nix daemon"
+title = "Gate and suites need nix; jailed workers and orchestrators have none"
 kind = "chore"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []
