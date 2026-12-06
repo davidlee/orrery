@@ -168,3 +168,5 @@ spawn logs its reason.
 ## Run progress
 
 (seat appends one entry per charter)
+
+- **C1 · PHASE-01 · completed** (2026-12-06). Code 98c88348, doctrine 24cb36b5. Gate 4168 / 0 warnings / 517 / pass. Controls A–H red (1–2 checks each). Spawns: Sonnet ×2 (sheet + ledger; contract tests). pi ≈ $0.10. Lesson: the negative-control harness must load the scratch copy's system, not the repo's (first batch ran green against the real code; friction recorded). Runtime API names fixed in `.doctrine/state/slice/011/phase-01-api.md` (gitignored); the code is now their source. Open for audit: EX-9 wording (t/layers.lisp) drifts; bad-arguments text is `expected window`, not the design's "e.g." `expected @id`.
