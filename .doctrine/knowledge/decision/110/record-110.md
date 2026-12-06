@@ -10,3 +10,14 @@
 Point 5 added. exit-session only set a flag in its closure; the version check
 and its warning ran later in send-exit-session (src/wm/wm.lisp), outside the
 collector, so an unsupported river would have replied ok and stayed up.
+
+
+## Amended 2026-12-06 (review RV-047 F-4, F-7; user agreed)
+
+- An entry holds the function object, published with its schema in one setf.
+  A request reads the table once; the commands query lists that generation.
+  A definition checks, then defuns, then publishes, so a rejected definition
+  changes nothing.
+- What refused promises: a refusal while resolving an argument guarantees the
+  command was not called. A command's own refusal carries no rollback promise;
+  authors check, then change.
