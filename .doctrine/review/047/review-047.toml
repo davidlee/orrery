@@ -1,0 +1,176 @@
+id    = 47
+slug  = "design-review-of-sl-011"
+title = "design review of SL-011"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed materialized SL-011 revision 29 across wire, outcomes, command table, queries, server, client and verification. Cross-checked the accepted decisions and current code. Disposable Unix-socket probes covered endpoint ownership and socat EOF and path handling. An SBCL probe used the current call-in-wm forms to check non-local exit behavior. Eight findings raised for responder disposition."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-011"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "The sidecar lock allows startup to unlink a live socket"
+detail = "Design § The socket server, lines 410–425, and DEC-121 treat acquisition of PATH.lock plus a socket file type as proof that PATH is stale. ORRERY_SOCKET accepts any path in an owned 0700 directory. A live service which never opened this sidecar, including one from an older implementation, leaves the lock free. In a disposable Unix-socket probe I acquired PATH.lock and independently connected to the live listener at PATH. The prescribed unlink would remove that live endpoint. Keep the lock to serialize cooperating starters and require separate positive evidence that an existing socket is safe to reclaim. Preserve a live endpoint and any endpoint whose status is uncertain. Test with a listening socket that has no sidecar lock and assert that the original listener still accepts after Orrery's attempted start."
+disposition = "fix-now"
+response = "Accepted. Design § The socket server step 4 now needs both: the lock (serialises cooperating starters) and a probe. A socket file is unlinked only when connect is refused; a successful connect or any other error leaves it untouched and the start fails. Test added: a listener holding no lock still accepts after orrery's failed start. DEC-121 amendment pending the user's assent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Design § The socket server step 4 now needs both: the lock (serialises cooperating starters) and a probe. A socket file is unlinked only when connect is refused; a successful connect or any other error leaves it untouched and the start fails. Test added: a listener holding no lock still accepts after orrery's failed start. DEC-121 amendment pending the user's assent."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "A non-local exit strands the sole request thread while the WM carries on"
+detail = "Design lines 324–338 and 445–448 rely on call-in-wm to complete every started request once the WM can continue. In src/session/session.lisp:199–215 the semaphore is signalled only after normal return or a caught serious condition. src/river/river.lisp:10 provides a skip-event restart outside that handler. A user command or rule can invoke that restart, skip the semaphore signal and let dispatch continue. An SBCL probe with the current await and call-in-wm forms and an outer skip-event restart observed the WM continue while the caller stayed blocked beyond the start timeout. SPEC-001 already notes this at lines 241–245. Specify completion on unwind with a distinguishable failed outcome or an equivalent guarantee. Verify that a request escaping through skip-event fails and a second client is served while the WM is still alive."
+disposition = "fix-now"
+response = "Accepted; verified at src/session/session.lisp:199-215 and src/river/river.lisp:10. call-in-wm settles in the cleanup of an unwind-protect; a function that neither returned nor signalled gives the caller a new error, call-unwound, mapped to failed on the wire. Fix is to call-in-wm for every caller. Tests added: pure (outer restart) and headless (skip-event, second client served). § Refusals, warnings and outcomes; REQ-028/SPEC-001 named for reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted; verified at src/session/session.lisp:199-215 and src/river/river.lisp:10. call-in-wm settles in the cleanup of an unwind-protect; a function that neither returned nor signalled gives the caller a new error, call-unwound, mapped to failed on the wire. Fix is to call-in-wm for every caller. Tests added: pure (outer restart) and headless (skip-event, second client served). § Refusals, warnings and outcomes; REQ-028/SPEC-001 named for reconcile."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The shell transport can discard a valid delayed reply"
+detail = "Design lines 445–448 permit 5 s before a call starts and an unbounded wait once it starts. The client in lines 469–488 sets no transport behavior for stdin EOF after sending its one request. With plain socat - UNIX-CONNECT on a disposable socket, a 100 ms reply arrived, a 1 s reply produced empty stdout and status 0 after about 0.50 s, and an explicit longer EOF grace delivered the 1 s reply. The client would report no reply even though the command may still execute. Define the transport's half-close and reply-wait behavior against the WM contract, and test a reply after the default EOF grace plus a server no-answer. Also align the accepted path grammar with the transport. A quoted argv containing a comma in the path was still parsed as a socat option and failed before connecting. Either encode the literal address or document and enforce a common path restriction."
+disposition = "fix-now"
+response = "Accepted on the raiser's probe (not re-run). The client sets socat -t from ORRERY_TIMEOUT, default 10 s, above the server's 1+5+1 s; on no reply it exits 2 and says the request may still run. Path grammar restricted at both ends to letters, digits and / . _ - + @; server refuses to start and client refuses to connect otherwise. Tests added. § The client."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on the raiser's probe (not re-run). The client sets socat -t from ORRERY_TIMEOUT, default 10 s, above the server's 1+5+1 s; on no reply it exits 2 and says the request may still run. Path grammar restricted at both ends to letters, digits and / . _ - + @; server refuses to start and client refuses to connect otherwise. Tests added. § The client."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The socket and commands query can disagree after registration"
+detail = "Design lines 213–224 support init-file definitions and REPL redefinition by publishing a new table value. Lines 387–388 give commands the global table, while the server receives a table value at line 401 and governance calls it read-only after load at line 594. With a captured table, add a command from the REPL and commands can advertise it from the new global while dispatch still returns unknown-command. A server given a fixture table can show the wrong catalog even without redefinition. With live reads, a request can validate against one schema and invoke another function if registration mutates a symbol before publishing its entry. Choose the publication and lookup contract, including startup relative to load-init-file. Use one coherent table generation for introspection, argument types and callable. Check that an injected table and a live redefinition expose exactly what dispatch accepts, and that a rejected definition leaves the previous callable and registration intact."
+disposition = "fix-now"
+response = "Accepted. § The command table, Generations: an entry holds the function object, published with its schema in one setf; the server is given a function returning the current table and answer calls it once per request; perform-call binds *serving-table* so the commands query lists the generation that dispatched it. Definition order is check, defun, publish, so a rejected definition changes nothing. Socket starts before the init file; safe under these rules. Tests added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. § The command table, Generations: an entry holds the function object, published with its schema in one setf; the server is given a function returning the current table and answer calls it once per request; perform-call binds *serving-table* so the commands query lists the generation that dispatched it. Definition order is check, defun, publish, so a rejected definition changes nothing. Socket starts before the init file; safe under these rules. Tests added."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "Partial start and timed-out stop can release or strand endpoint ownership"
+detail = "Design lines 410–425 give a success sequence but leave unwind behavior and the timed-join failure unspecified. After bind, a chmod, listen or thread creation failure returns control to main without a server handle. Unless start unwinds its resources, the partially owned socket and held lock can survive and block retry. During a manual stop, an active request can outlast the bounded join under the started-call rule at lines 445–448. Closing the listener does not settle that accepted connection. Define rollback from each acquisition boundary, the admission cutoff and what stop reports and owns if the worker has not settled. Test a post-bind failure followed by same-process restart. Exercise shutdown during an in-flight call and during a blocked reply. For the write-deadline test at line 571, force backpressure and show that omitting the deadline would prevent the next client from being served. A small reply can fit in the send buffer even when its client never reads."
+disposition = "fix-now"
+response = "Accepted. § The socket server: each acquisition registers its release and a later failure runs them in reverse; unlink only after this server's own bind. Stop sequence defined with an admission cutoff, a 2 s join, and the unsettled case (listener and served connection closed, path unlinked, lock kept by the thread until it ends, stop returns NIL with a report). Tests added, including a write-deadline test that first shows the reply exceeds the send buffer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. § The socket server: each acquisition registers its release and a later failure runs them in reverse; unlink only after this server's own bind. Stop sequence defined with an admission cutoff, a 2 s join, and the unsettled case (listener and served connection closed, path unlinked, lock kept by the thread until it ends, stop returns NIL with a report). Tests added, including a write-deadline test that first shows the reply exceeds the send buffer."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "The shipped CLI lacks its promised runtime dependencies"
+detail = "DEC-119 says jq and socat are runtime dependencies wrapped by the flake. Design lines 490–502 ship the picker pipeline by adding the repository bin directory to PATH and put the two dependencies only in the dev shell. flake.nix:89–124 has no client package today. A compositor-launched picker process given bin/ but no developer PATH can find orrery and fail before making a request. Name the runtime installation or wrapper and the path clients should invoke, or explicitly revise DEC-119. Run the packaged entry point from a session-like PATH without ambient jq or socat."
+disposition = "fix-now"
+response = "Accepted. The flake gains package orrery-cli (writeShellApplication over bin/orrery, runtimeInputs jq and socat), which is the entry point clients invoke and also runs shellcheck at build. Check added: the packaged program runs with PATH lacking jq and socat. § The client, Installed form."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The flake gains package orrery-cli (writeShellApplication over bin/orrery, runtimeInputs jq and socat), which is the entry point clients invoke and also runs shellcheck at build. Check added: the packaged program runs with PATH lacking jq and socat. § The client, Installed form."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "A refusal is documented as a rollback guarantee"
+detail = "The wire table at design line 125 says a refused command did nothing. Lines 223–224 expose user commands and lines 324–334 collect refusals while the command runs. A valid custom command can make a change and then call refuse, or call another command which refuses, and the collector returns refused with the earlier change still applied. Specify the author contract and the wire promise. For example, resolution refusals can guarantee no invocation, and a command that signals refusal must do its precondition checks before mutation. If the interface cannot promise this for extension commands, describe refused as an outcome without promising rollback."
+disposition = "fix-now"
+response = "Accepted. § The wire, What refused promises: a resolution refusal guarantees the command was not called; a command's own refusal carries no rollback promise. Author contract (check, then change) stated for defcommand; orrery's own commands are tested for unchanged state."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. § The wire, What refused promises: a resolution refusal guarantees the command was not called; a command's own refusal carries no rollback promise. Author contract (check, then change) stated for defcommand; orrery's own commands are tested for unchanged state."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "The old-River exit refusal has no test that would catch its omission"
+detail = "Design lines 131–148 correctly moves the capability check into the command and retains the send-time guard. Lines 63–65 say no command behavior test changes, and verification at lines 542–573 has no case for the new early check. Removing it would let the old send-time guard keep the session up while the socket still returns ok. Require a version-controlled test that checks the socket outcome is refused and no exit request is queued for an unsupported manager. The supported-version control should show that the command still queues the request."
+disposition = "fix-now"
+response = "Accepted. § Verification: exit-session with *exit-session-since* bound above and at the manager's version: unsupported gives refused and no exit requested; supported requests the exit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. § Verification: exit-session with *exit-session-since* bound above and at the manager's version: unsupported gives refused and no exit requested; supported requests the exit."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

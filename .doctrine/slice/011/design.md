@@ -122,8 +122,8 @@ One JSON object on one line; then the server closes the connection.
 | `malformed` | socket thread | not JSON, or not a request |
 | `unknown-command` | socket thread | no entry has that name |
 | `bad-arguments` | socket thread | wrong count, or an argument its type cannot parse; the message names the parameter |
-| `refused` | WM thread | the command or a designator's resolution refused; nothing was done |
-| `failed` | WM thread | the command signalled an error |
+| `refused` | WM thread | a designator's resolution refused (the command was not called), or the command refused |
+| `failed` | WM thread | the command signalled an error, or left by a non-local exit |
 | `no-answer` | socket thread | the WM thread did not start the call within 5 s |
 | `not-running` | socket thread | no WM is running |
 | `internal` | socket thread | a fault in the server itself |
@@ -146,6 +146,20 @@ version check runs later in `send-exit-session`. It gains the check itself:
 ```
 
 `send-exit-session` keeps its check as a guard, through the same predicate.
+
+### What `refused` promises
+
+Two cases, with different strength (RV-047 F-7):
+
+- A refusal while resolving an argument: the command was not called. This the
+  server guarantees.
+- A refusal from the command: the command says it did not do what was asked.
+  The server cannot undo what a command changed before it refused. The author
+  contract, stated in `defcommand`'s docstring and the README: check, then
+  change; call `refuse` only before the first change. orrery's own commands
+  keep it, and their tests assert state is unchanged after a refusal. A user's
+  command that breaks it is that command's bug; the wire makes no rollback
+  promise.
 
 <!-- doctrine:section sec-table -->
 ## The command table
@@ -213,6 +227,31 @@ find-entry      table "switch-context" → entry or NIL
 The functions are pure and return a new table; `*command-table*` in the
 session is the only place one is stored, and the three defining macros are its
 only writers.
+
+### Generations (RV-047 F-4)
+
+A table value is never changed; a definition publishes a new one with a single
+`setf`. Three rules keep what the socket lists, checks and calls the same:
+
+- **An entry holds the function object**, not the symbol. Schema and callable
+  are published together. A key binding still calls through the symbol, so a
+  plain `defun` over a command's name changes what keys call and not what the
+  socket calls; use `defcommand` to redefine a command.
+- **A request reads the table once.** The server is given a function that
+  returns the current table (by default, one that reads `*command-table*`; a
+  test passes one that returns its fixture). `answer` calls it once, and that
+  value serves lookup, validation and the call.
+- **`perform-call` binds `*serving-table*`** to that value around the call.
+  The `commands` query reads it, so it lists exactly the generation that
+  dispatched it, for a fixture table as for the live one.
+
+A definition expands in this order: check that the new entry may be added
+(signals on a clash, before anything changes); `defun`; publish. A rejected
+definition leaves the previous function and the previous entry.
+
+`main` starts the socket before it loads the init file. That is safe under
+these rules: a command the init file defines is reachable from the next
+request.
 
 The wire name is the symbol's name in lower case. Adding an entry whose wire
 name belongs to a different symbol, or to an entry of the other kind, is an
@@ -337,12 +376,28 @@ An error is not caught here: `call-in-wm` already carries it to the socket
 thread, where it becomes `failed`. `no-answer` and `not-running` are mapped
 there too.
 
+### A call that leaves without returning (RV-047 F-2)
+
+`call-in-wm` signals its caller only when the function returns or signals a
+serious condition. A non-local exit past it, such as the `skip-event` restart
+chosen in the debugger or invoked by a handler, skips the signal: the WM
+carries on and the caller waits for ever. Today that strands a REPL caller;
+with one socket thread it would stop the socket. SPEC-001 already notes the
+gap.
+
+`call-in-wm` changes: the posted closure settles its outcome in the cleanup of
+an `unwind-protect`. If the function neither returned nor signalled, the
+outcome is a new error, `call-unwound`, signalled in the caller like any
+other. The socket maps it to `failed`. This is a fix to `call-in-wm` for every
+caller, not a socket feature.
+
 `outcome-reply` (L1) turns an outcome into reply data. For a command the value
 is always null. Several refusals join into one message, one per line.
 
 Tests required by the pre-pass: a detach that orphans a window replies `ok`
-with one warning and the window is detached; a refused command replies
-`refused` and state is unchanged.
+with one warning and the window is detached; each of orrery's own refusing
+commands replies `refused` with state unchanged (the author contract in § The
+wire; the server does not enforce it).
 
 <!-- doctrine:section sec-queries -->
 ## Queries
@@ -412,18 +467,56 @@ Start, in order; any failure is reported and the session runs without a socket:
 ```
 1 path     $ORRERY_SOCKET, else $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock
            (default-socket-path is a pure function of the three values)
-           longer than 107 bytes → fail
+           longer than 107 bytes, or a character outside the path grammar (§ The client) → fail
 2 parent   owned by the user, mode 0700 → else fail
-3 lock     open PATH.lock, exclusive non-blocking flock, held until exit → else fail
+3 lock     open PATH.lock, exclusive non-blocking flock → else fail
            ("another orrery owns PATH")
-4 stale    PATH exists: a socket → unlink; anything else → fail, untouched
+4 stale    PATH exists:
+             not a socket                      → fail, untouched
+             a socket, connect succeeds        → fail, untouched (something is listening)
+             a socket, connect refused         → unlink (stale)
+             a socket, any other connect error → fail, untouched (uncertain)
 5 bind, chmod 0600, listen
 6 start the accept thread
 ```
 
-Stop: mark the server stopping, wake the accept thread, join it with a bound,
-close the listener, unlink PATH if this server bound it, release the lock.
-The lock file stays; it holds nothing.
+The lock and the probe do different jobs (RV-047 F-1). The lock serialises
+orrery instances that start at once, so two of them cannot both judge the same
+file stale. The probe is the evidence that the file is stale: a listener that
+never took the lock (another program, or an older orrery) still answers
+`connect`, and is left alone. Only a refused connection to a socket file is
+reclaimed.
+
+Each step that acquires something registers its release, and a failure at any
+later step runs the releases in reverse before the report (RV-047 F-5):
+
+| acquired | released by |
+|---|---|
+| the lock (step 3) | closing its descriptor |
+| the bound file (step 5) | unlink, only after this server's own `bind` succeeded |
+| the listener (step 5) | close |
+| the thread (step 6) | stop, below |
+
+So a start that fails after `bind` leaves no file and no lock, and a second
+start in the same process can succeed.
+
+Stop, in order:
+
+```
+1 mark the server stopping        admission ends: no connection is accepted after this
+2 wake the accept thread
+3 join it, at most 2 s
+4 settled:      close the listener, unlink PATH, release the lock      → T
+  not settled:  close the listener and the connection being served,
+                unlink PATH; the thread keeps the lock until it ends   → NIL, and a report
+```
+
+The thread can outlast the join only inside a call the WM thread has started.
+Closing its connection makes its reply fail, so it ends as soon as the call
+does; with `call-unwound` (§ Refusals, warnings and outcomes) a started call
+always ends once the WM thread moves on or ends. The endpoint is gone either
+way, so no client can connect to a server that is stopping. The lock file
+itself stays; it holds nothing.
 
 ### Serving
 
@@ -481,11 +574,39 @@ orrery NAME [ARG…] -       the final "-" is replaced by one line read from std
 | 0 | `ok` | each warning, one per line |
 | 1 | `err` | `NAME: message` |
 | 1 | `-` given and stdin is at end of input (picker cancelled) | nothing; no request is sent |
-| 2 | no socket, or no reply | what failed |
+| 2 | no socket, or no reply within the wait | what failed; for a missing reply, that the request may still run |
 
 Without `--json` the client sends `"lines":true` and prints each string of
 `ok`. Arguments go as JSON strings, exactly as typed; the server's parameter
 types do all interpretation.
+
+### Transport (RV-047 F-3)
+
+`socat` by default gives up 0.5 s after its input ends, which is sooner than a
+valid reply can take: the server allows 1 s to read, 5 s for the WM thread to
+start the call, and 1 s to write. The client therefore sets the wait
+explicitly, `socat -t "$wait"`, with `wait` from `$ORRERY_TIMEOUT`, default 10
+s. The server closes the connection after its reply, so a normal call returns
+at once; the wait is only reached when no reply comes. In that case the client
+exits 2 and says the request may still run, since a call the WM thread has
+started is not cancelled.
+
+`socat` reads `,` and `!!` in an address as syntax. Rather than quote per
+transport, the path grammar is restricted at both ends: a socket path may
+contain only letters, digits, and `/ . _ - + @`. The server refuses to start
+on any other path (step 1 of start), and the client refuses to connect to one.
+The default path always qualifies.
+
+### Installed form (RV-047 F-6)
+
+DEC-119 promises `jq` and `socat` as wrapped runtime dependencies; a picker
+started by the compositor does not have the dev shell's PATH. The flake gains
+a package, `orrery-cli`, built with `writeShellApplication` from `bin/orrery`
+with `runtimeInputs = [ jq socat ]`. That is the entry point clients invoke.
+`writeShellApplication` also runs `shellcheck` at build, so the script is
+linted where it is packaged; `just lint` builds it. Tests in the dev shell run
+`bin/orrery` directly, and one check runs the packaged program with PATH
+emptied of `jq` and `socat`.
 
 REQ-020's acceptance, as shipped:
 
@@ -494,30 +615,30 @@ orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -
 ```
 
-The script is checked by `shellcheck` in `just lint`. `socat`, `jq` and
-`shellcheck` join the flake's dev shell.
+`socat` and `jq` also join the flake's dev shell, for the tests.
 
 Outside the repo: `~/.config/river/init` exports `ORRERY_SOCKET` to the
-systemd user environment, and `bin/` goes on PATH. Both are noted in the
-README and done by hand for the live check.
+systemd user environment, and `orrery-cli` is installed into the user's
+profile. Both are noted in the README and done by hand for the live check.
 
 <!-- doctrine:section sec-code-impact -->
 ## Code impact
 
 | path | change |
 |---|---|
-| `src/model/control.lisp` (new) | `refusal`, `refuse`; table, entry, parameter, type; parsers; `parse-request`, `validate-request`, `perform-call`, `outcome-reply`, item and line encoding; `request-error` |
+| `src/model/control.lisp` (new) | `refusal`, `refuse`; table, entry, parameter, type; `*serving-table*`; parsers; `parse-request`, `validate-request`, `perform-call`, `outcome-reply`, item and line encoding; `request-error` |
 | `src/session/command-table.lisp` (new) | `*command-table*`, `defcommand`, `defquery`, `define-parameter-type`, the `string` type, the `commands` query |
 | `src/session/control.lisp` (new) | `default-socket-path`, `start-control-socket`, `stop-control-socket`, the accept loop, `answer` |
 | `src/session/main.lisp` | start and stop the socket |
+| `src/session/session.lisp` | `call-in-wm` settles on unwind; `call-unwound` |
 | `src/commands/commands.lisp` | commands become `defcommand`; `context` and `window` types; `unresolved-context` refuses; `exit-session` refuses |
 | `src/commands/queries.lisp` (new) | `contexts`, `windows` |
 | `src/wm/context.lisp` | refusing sites call `refuse`; `context-by-id` |
 | `src/wm/wm.lisp` | `window-by-id`; `exit-session-supported-p` |
 | `src/packages.lisp` | exports at each layer; the facade exports `defcommand`, `defquery`, `refuse`, `start-control-socket`, `stop-control-socket` |
-| `orrery.asd`, `flake.nix` | `com.inuoe.jzon`; `socat`, `jq`, `shellcheck` |
+| `orrery.asd`, `flake.nix` | `com.inuoe.jzon`; `socat`, `jq` in the dev shell; the `orrery-cli` package |
 | `bin/orrery` (new) | the client |
-| `justfile` | `shellcheck bin/orrery` in lint |
+| `justfile` | lint builds `orrery-cli` (which runs `shellcheck`) |
 | `scripts/perturb-defaults.lisp` | rows for the deadlines and the line limit |
 | `t/control.lisp` (new) | pure tests |
 | `t/control-headless.lisp` (new), `t/fixtures/` | socket round trips; `with-control-socket` |
@@ -547,7 +668,15 @@ Decisions are tested as pure functions; the socket gets a few round trips
   type's accepted and rejected forms; a designator reads only the first tab
   field and `string` reads all of it; omitted optionals.
 - Table: a clash between two symbols, and between a command and a query, is an
-  error; redefinition replaces.
+  error, and leaves the previous function and entry; redefinition replaces.
+- Generations (F-4): with a fixture table, `commands` lists exactly the names
+  dispatch accepts; after a live redefinition the next request lists, checks
+  and calls the new definition.
+- `call-in-wm` (F-2): a function that leaves through an outer restart gives
+  its caller `call-unwound`, and a later call is served.
+- `exit-session` (F-8), with `*exit-session-since*` bound by the test above
+  and at the manager's version: unsupported → refused, and no exit is
+  requested on the WM; supported → the exit is requested.
 - `perform-call`: done; done with a warning; refused (function not called when
   resolution refuses); an error passes through.
 - `outcome-reply` and encoding: each field type, NIL as null, snake_case keys;
@@ -566,15 +695,31 @@ Decisions are tested as pure functions; the socket gets a few round trips
 - A malformed line gets `malformed`, and the next request is served.
 - The socket's mode is 0600; a non-socket file at the path is left alone and
   the start fails; a second server on the same path fails on the lock.
+- A listener at the path that holds no lock (F-1): the start fails, and the
+  original listener still accepts afterwards. A socket file nobody listens on
+  is reclaimed.
+- A start forced to fail after `bind` leaves no file and no lock, and a start
+  in the same process then succeeds (F-5).
 - Stop while idle and with a silent client: the thread ends, the file is gone
-  (ASM-003).
-- A client that never reads does not block the next client past the deadline.
+  (ASM-003). Stop during a call the WM thread has started: the file is gone at
+  once, stop reports the thread unsettled, and the thread ends when the call
+  does.
+- Write deadline, under real back-pressure (F-5): a reply larger than the
+  socket's send buffer, to a client that never reads, is abandoned at the
+  deadline and the next client is served. The test first shows the reply does
+  not fit the buffer.
+- A request that leaves through `skip-event` replies `failed`, and a second
+  client is served while the WM is still alive (F-2).
 - `bin/orrery`: lines, `--json`, `-` from stdin, exit 1 on `err`, exit 2 with
-  no socket.
+  no socket; a reply delayed past `socat`'s default 0.5 s is still printed; no
+  reply within `ORRERY_TIMEOUT` exits 2 (F-3); a path outside the grammar is
+  refused by server and client.
+- The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
+  (F-6).
 
 ### Gates
 
-`just test`, `just lint` (zero warnings, POL-001; `shellcheck`), `just
+`just test`, `just lint` (zero warnings, POL-001; builds `orrery-cli`), `just
 integration`, the perturbation run (POL-002) with its new rows.
 
 ### By hand (VH)
@@ -591,7 +736,8 @@ Named here, written at reconcile through revisions:
 | target | change |
 |---|---|
 | REQ-020 | acceptance criteria name the queries and the pipeline with `-`; status off `pending` |
-| REQ-027 AC3 | "mailbox and gate are the only shared state": the socket thread shares the command table, which is read-only after load; state the exception or the wording |
+| REQ-027 AC3 | "mailbox and gate are the only shared state": the socket thread also reads the command table. Each table value is immutable, the global is replaced by one `setf`, and a request reads it once; state the exception or the wording |
+| REQ-028, SPEC-001 | `call-in-wm` gains a fourth outcome, `call-unwound`; SPEC-001's note on the gap closes |
 | PRD-002 | add request, reply, query, command table, designator, refusal; note that `cmd` is the wire key for both kinds |
 | PRD-001 | OQ-6 closes; § External control names the mechanism |
 | SPEC-001 | a control-interface section |
@@ -615,6 +761,14 @@ Chosen in drafting, within those decisions:
 - The server is a value held by its starter, not a global.
 - Unknown request keys are `malformed`.
 - A cancelled picker exits 1 without sending.
+
+Changed by review RV-047 (2026-12-06): the stale-socket rule needs a refused
+connect as well as the lock (F-1, amends DEC-121); `call-in-wm` settles on
+unwind (F-2); the client sets its wait and the path grammar is restricted
+(F-3, amends DEC-119 and DEC-121); table generations (F-4); rollback on a
+failed start and the stop sequence (F-5, amends DEC-121); the `orrery-cli`
+package (F-6); what `refused` promises (F-7, amends DEC-110); the
+`exit-session` test (F-8).
 
 Open, to settle in implementation: ASM-003 and the SBCL calls for `flock`,
 deadlines and directory mode (§ The socket server); jzon's exact mapping for
