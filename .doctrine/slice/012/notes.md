@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · audited (RV-064), pre-reconcile
+fresh-as-of: 2026-12-07 · audited (RV-064), slice at reconcile · e58b34c8
 
 ### Produced
 - Design + plan: DEC-113..116, DEC-120, DEC-122..134 (DEC-124 amended to `tree-swap-items`); research/research.md; plan.toml 9 phases; commitment-ledger.toml.
