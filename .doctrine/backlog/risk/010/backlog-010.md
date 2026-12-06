@@ -15,3 +15,11 @@ A fix must not pin the shipped table (IMP-036): e.g. a load-time check in
 `defkeymap`, or a test that walks every keymap the commands file defines and
 asserts each target is a command or keymap, without naming keys. Source: pi
 review of PHASE-03, finding F-2.
+
+## Closed 2026-12-06 — duplicate of IMP-045
+
+IMP-045 carries the same defect: warn when `bind` or `defkeymap` gets a target
+that names nothing. Its placement (one function both callers share) also
+satisfies the constraint here — no check walks the shipped table, so IMP-036
+stays respected. The risk is the diagnostic half of the same work, not a
+separate hazard; it closes when IMP-045 lands.
