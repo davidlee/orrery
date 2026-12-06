@@ -102,7 +102,7 @@ from jail results. Do not begin audit, reconciliation, promotion or closure.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design lock and plan hardening · planning commit pending
+fresh-as-of: 2026-12-07 · design lock, plan hardening and execution charter
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
