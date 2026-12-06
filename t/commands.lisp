@@ -882,6 +882,110 @@ level 1 from b.")
         "fixture: a move changed nothing")
     (is (not (equal (car (first steps)) (car (second steps)))))))
 
+;;; Sibling focus (SL-014): focus-next-sibling and focus-previous-sibling step
+;;; from the selected item to its next or previous sibling, wrapping, focus a
+;;; window in it and select it (DEC-162, DEC-165). Each test names the command
+;;; it presses; none binds a key.
+
+(defparameter *sibling-form* '(share-h () a (share-v () b c) d)
+  "A root of three children: the window a, the container T [b c], the window d.")
+
+(defun sibling-steps (wm command count)
+  "Run COMMAND on WM COUNT times: after each press, the focus consed with the
+literal of the container the seat has outlined, NIL for a window."
+  (loop repeat count
+        do (run-command wm command)
+        collect (let ((container (selected-container wm)))
+                  (cons (primary-focus wm) (and container (tree-form container))))))
+
+(test sibling-focus-walks-the-ring-of-the-root-and-outlines-a-container-on-arrival
+  (let ((t-form '(share-v () b c)))
+    (is (equal `((b . ,t-form) (d) (a) (b . ,t-form))
+               (sibling-steps (history-wm *sibling-form* 'a) 'focus-next-sibling 4)))
+    (is (equal `((d) (b . ,t-form) (a))
+               (sibling-steps (history-wm *sibling-form* 'a) 'focus-previous-sibling 3)))))
+
+(test sibling-focus-inside-a-container-rings-its-children
+  (let ((wm (history-wm *sibling-form* 'b)))
+    (is (equal '((c) (b)) (sibling-steps wm 'focus-next-sibling 2)))
+    (is (equal '((c) (b)) (sibling-steps wm 'focus-previous-sibling 2)))))
+
+(test sibling-focus-picks-the-stepping-seats-recent-window-in-a-container
+  (let* ((one (make-focused-seat :one 'c))
+         (two (make-focused-seat :two 'a 'b))
+         (wm (focus-seats-in-cell (make-test-wm :tree *sibling-form* :seats (list one two))))
+         (cell (current-cell wm)))
+    (run-command-as wm two 'focus-next-sibling)
+    (is (eq 'b (seat-focus two cell)) "the second seat followed the primary seat's window")
+    (is (equal '(share-v () b c) (tree-form (selected-container wm two))))
+    (is (eq 'c (seat-focus one cell)) "the primary seat's focus moved")))
+
+(test sibling-focus-on-an-only-child-changes-nothing
+  (dolist (command '(focus-next-sibling focus-previous-sibling))
+    (let* ((wm (history-wm '(share-h () a) 'a))
+           (seat (wm-seat wm))
+           (cell (current-cell wm))
+           (tree (cell-tree cell))
+           (history (seat-focus-history seat cell))
+           (selection (seat-selection seat)))
+      (run-command wm command)
+      (is (eq tree (cell-tree cell)) "~S edited the tree" command)
+      (is (eq 'a (primary-focus wm)))
+      (is (equal history (seat-focus-history seat cell)) "~S changed the history" command)
+      (is (eq selection (seat-selection seat)) "~S changed the selection" command))))
+
+(test sibling-focus-with-the-root-outlined-changes-nothing
+  (dolist (command '(focus-next-sibling focus-previous-sibling))
+    (let* ((wm (outlined-wm '(share-h () a (share-v () b c)) 'b 2))
+           (seat (wm-seat wm))
+           (cell (current-cell wm))
+           (root (cell-tree cell))
+           (history (seat-focus-history seat cell)))
+      (is (eq root (selected-container wm)) "fixture: the root is outlined")
+      (run-command wm command)
+      (is (eq root (cell-tree cell)) "~S edited the tree" command)
+      (is (equal history (seat-focus-history seat cell)) "~S changed the history" command)
+      (is (eq 'b (primary-focus wm)))
+      (is (eq root (selected-container wm)) "~S lost the root outline" command))))
+
+(test sibling-focus-without-a-focus-or-a-seat-changes-nothing
+  (dolist (focus '(nil :no-seat))
+    (dolist (command '(focus-next-sibling focus-previous-sibling))
+      (let* ((wm (command-wm *sibling-form* focus))
+             (seat (wm-seat wm))
+             (tree (cell-tree (current-cell wm))))
+        (run-command wm command)
+        (is (eq tree (cell-tree (current-cell wm))) "~S edited the tree" command)
+        (when seat
+          (is (null (primary-focus wm)) "~S gave a focus" command)
+          (is (null (seat-selection seat)) "~S selected something" command))))))
+
+(test a-sibling-step-leaves-a-sticky-keymap-with-no-switch-pending
+  (let* ((wm (history-wm *sibling-form* 'a))
+         (seat (wm-seat wm)))
+    (enter-mode seat '*test-sticky-keymap*)
+    (is (null (seat-switch seat)) "fixture: a switch is pending")
+    (run-command wm 'focus-next-sibling)
+    (is (eq 'b (primary-focus wm)) "the step did not happen")
+    (is (eq '*test-sticky-keymap* (seat-keymap seat)))))
+
+(test a-sibling-step-through-the-control-socket-discards-a-pending-switch
+  ;; stored focus a, candidate d: committing would step from d to a, discarding
+  ;; steps from a to T's window b
+  (let* ((wm (history-wm *sibling-form* 'a 'd))
+         (seat (wm-seat wm))
+         (cell (current-cell wm)))
+    (enter-mode seat '*test-release-keymap*
+                (start-switch (history-in (seat-history seat) cell)))
+    (is (seat-switch seat) "fixture: no switch is pending")
+    (is (eq 'd (seat-focus seat cell)) "fixture: the candidate is not in focus")
+    (perform-command wm (lambda () (funcall 'focus-next-sibling)))
+    (is (null (seat-switch seat)) "the switch was kept or committed")
+    (is (eq '*root-keymap* (seat-keymap seat)) "the seat stayed in the switcher")
+    (is (eq 'b (seat-focus seat cell)))
+    (is (equal '(share-v () b c) (tree-form (selected-container wm)))
+        "the sibling is not selected")))
+
 ;;; The session's own command: river ends the session, and every client with it.
 
 (defparameter *exit-session-requests*

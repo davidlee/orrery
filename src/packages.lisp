@@ -332,6 +332,7 @@ mailbox and gate locks."))
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
+   #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
@@ -420,6 +421,7 @@ mailbox and gate locks."))
    #:toggle-fullscreen #:toggle-maximized
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
+   #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down

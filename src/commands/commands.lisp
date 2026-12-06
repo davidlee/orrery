@@ -209,6 +209,37 @@ at the root."
 focused window."
   (change-selection #'lower-selection))
 
+(defun focus-sibling (direction)
+  "Focus the DIRECTION sibling of the current seat's selected item and select
+it. Nothing without a focus, at the root, or for an only child. A pending
+switch is discarded first, uncommitted, as CLICK-FOCUS discards one.
+SIBLING-STEP holds every decision."
+  (let ((seat (current-seat)))
+    (when seat
+      (let* ((cell (current-cell))
+             (tree (cell-tree cell)))
+        (when (seat-switch seat) (leave-mode seat))   ; no commit (DEC-132)
+        (multiple-value-bind (sibling window)
+            (sibling-step (seat-selection seat) tree (seat-focus seat cell)
+                          (seat-stored-history seat) (seat-focus-history seat cell)
+                          direction)
+          (when sibling
+            (take-focus seat cell window)
+            ;; TAKE-FOCUS replaced the stored history, so read it here.
+            (setf (seat-selection seat)
+                  (selection-of sibling tree window
+                                (seat-stored-history seat)))))))))
+
+(defcommand focus-next-sibling ()
+  "Focus the next sibling of the selected item, wrapping, and select it: a
+container sibling is outlined, with the focus on its most recent window."
+  (focus-sibling :next))
+
+(defcommand focus-previous-sibling ()
+  "Focus the previous sibling of the selected item, wrapping, and select it: a
+container sibling is outlined, with the focus on its most recent window."
+  (focus-sibling :previous))
+
 (defun edit-through-seat-selection (edit)
   "Edit the current cell's tree by EDIT, a function of the current seat's
 selection, the tree, the seat's focus and its stored history that returns
