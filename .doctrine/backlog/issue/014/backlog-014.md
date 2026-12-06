@@ -43,3 +43,14 @@ Options:
   last (`title · app-id<TAB>@id`); designator = text after the last tab.
   Tab-free typed text designates as now. Supersedes DEC-112; touches both
   queries, both parsers, README, tests; conflicts with DEC-171's "unchanged".
+
+## Resolution (2026-12-07)
+
+Option A tried first (noctalia `compact = false`): works, but the id is the
+large text. Option B taken, as DEC-178 (supersedes DEC-112): picker lines end
+with the designator; the context and window parsers read the last tab field.
+No flag: the parser cannot tell which order produced a line. Tests: parser
+cases flipped, line-order tests updated, and
+`every-picker-line-designates-its-own-item` pins line format and parser
+together. Unit 5744/5744, integration 874/874, lint 0 warnings. noctalia keeps
+`compact = false`, so the id shows small beneath the title.

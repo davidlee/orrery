@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 178
+slug = "picker-lines-put-the-designator-last-designator-parsers-read-the-last-tab-separated-field"
+title = "Picker lines put the designator last; designator parsers read the last tab-separated field"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-112 put the designator first in a picker line and had the parsers read the first tab-separated field. noctalia's dmenu shows the text before the first tab as the row's title and the rest as a subtitle, which its compact mode hides, so the windows picker showed only ids (ISS-014). Pickers that show the whole line (rofi, fuzzel) can choose their own display columns; noctalia cannot."
+choice = "Every query's picker line ends with the designator: windows is title, app-id, @id; contexts is name, position, @id. The context and window parsers read only the last tab-separated field, so a whole picker line is still a valid argument, and text with no tab designates as before (@ID, digits, a name). One order, no flag. Everything else in DEC-112 stands: per-type parsers on the socket thread, @ID never creates, digits are a 1-based position, a string argument is taken whole."
+alternatives = ["A flag choosing designator-first or designator-last: the parser cannot tell which order produced a line, so either both ends of the pipe carry the flag or the parser guesses (a window titled @foo would then designate id foo)", "Keep designator-first and turn off noctalia's compact mode: the subtitle shows, but the row's large text is the id"]
+rationale = "The readable text leads in every picker; noctalia shows the id small beneath it; one rule keeps the line format and the parser in step, and a test pins that every line designates its own item."
+consequences = ["queries must print the designator as the last tab-separated field", "a line whose readable text is empty (an unnamed context, an untitled window) starts with a tab", "a picker that wants the id first rearranges its display columns itself"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-112"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "ISS-014"

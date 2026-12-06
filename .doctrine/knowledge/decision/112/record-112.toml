@@ -5,7 +5,7 @@ id = 112
 slug = "socket-arguments-are-text-parsed-by-the-parameters-declared-type-id-digits-and-names-designate-only"
 title = "Socket arguments are text parsed by the parameter's declared type; @id, digits and names designate; only the first tab-separated field is read"
 record_kind = "decision"
-status = "accepted"
+status = "superseded"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []
@@ -26,7 +26,7 @@ notes       = []
 
 [relationships]                 # verb-written edges (set by doctrine supersede)
 supersedes    = []   # record ids this one replaces (set by doctrine supersede)
-superseded_by = []   # set on superseded predecessor (verb-written)
+superseded_by = ["DEC-178"]   # set on superseded predecessor (verb-written)
 
 [[relation]]
 label = "shapes"
