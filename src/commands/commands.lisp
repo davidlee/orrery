@@ -49,14 +49,39 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
         (when target
           (focus-window (current-seat) (current-cell) target))))))
 
-(defun spawn-terminal ()
-  "Start a terminal, foot. Safe to call from any thread."
-  (spawn "foot"))
+(defmacro define-shell-commands (&body commands)
+  "Define each of COMMANDS, (NAME COMMAND-LINE DOCSTRING), as a command of no
+arguments that runs the shell COMMAND-LINE through SPAWN. Each is safe to call
+from any thread."
+  `(progn
+     ,@(loop for (name command-line docstring) in commands
+             collect `(defun ,name ()
+                        ,docstring
+                        (spawn ,command-line)))))
 
-(defun toggle-bar ()
-  "Hide noctalia's bar, or show it again. Hidden, it gives up its reserved
-space, and windows take it. Safe to call from any thread."
-  (spawn "noctalia msg bar-toggle"))
+;;; The default shell commands drive noctalia, the shell the default keymap is
+;;; written for, and a few Wayland tools (IMP-070).
+(define-shell-commands
+  (spawn-terminal "foot" "Start a terminal, foot.")
+  (toggle-bar "noctalia msg bar-toggle"
+              "Hide noctalia's bar, or show it again. Hidden, it gives up its
+reserved space, and windows take it.")
+  (raise-volume "noctalia msg volume-up" "Raise the output volume.")
+  (lower-volume "noctalia msg volume-down" "Lower the output volume.")
+  (toggle-mute "noctalia msg volume-mute" "Mute the output, or unmute it.")
+  (toggle-mic-mute "noctalia msg mic-mute" "Mute the microphone, or unmute it.")
+  (toggle-playback "noctalia msg media toggle" "Play or pause the active player.")
+  (previous-track "noctalia msg media previous" "Skip to the previous track.")
+  (next-track "noctalia msg media next" "Skip to the next track.")
+  (raise-brightness "noctalia msg brightness-up 5" "Raise the display brightness.")
+  (lower-brightness "noctalia msg brightness-down 5" "Lower the display brightness.")
+  (lock-session "noctalia msg session lock" "Lock the session.")
+  (toggle-display-power "wlopm --toggle '*'"
+                        "Turn every output off, or on again. No other input
+wakes them (IDE-018).")
+  (screenshot-area "grim -g \"$(slurp)\""
+                   "Capture a region chosen with the pointer, with grim.")
+  (screenshot "grim" "Capture every output, with grim."))
 
 (defun exit-session ()
   "End the Wayland session: river exits, and every client with it. The protocol
@@ -549,4 +574,19 @@ if there is one: back to where the user was."
   ("Super+Shift+p" swap-previous)
   ("Super+Shift+q" close-window)
   ("Super+Shift+Return" promote)
-  ("Super+Escape" *passthrough-keymap*))
+  ("Super+Escape" *passthrough-keymap*)
+
+  ("XF86AudioRaiseVolume" raise-volume)
+  ("XF86AudioLowerVolume" lower-volume)
+  ("XF86AudioMute" toggle-mute)
+  ("XF86AudioMicMute" toggle-mic-mute)
+  ("XF86AudioPlay" toggle-playback)
+  ("XF86AudioPause" toggle-playback)
+  ("XF86AudioPrev" previous-track)
+  ("XF86AudioNext" next-track)
+  ("XF86MonBrightnessUp" raise-brightness)
+  ("XF86MonBrightnessDown" lower-brightness)
+  ("Super+Alt+l" lock-session)
+  ("Super+Ctrl+p" toggle-display-power)
+  ("Print" screenshot-area)
+  ("Ctrl+Print" screenshot))

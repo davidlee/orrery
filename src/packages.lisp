@@ -273,6 +273,11 @@ mailbox and gate locks."))
         #:orrery.session)
   (:export
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session
+   ;; shell commands
+   #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
+   #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track
+   #:raise-brightness #:lower-brightness #:lock-session #:toggle-display-power
+   #:screenshot-area #:screenshot
    ;; focus
    #:focus-last #:focus-next #:focus-previous
    ;; the switcher and passthrough
@@ -353,7 +358,13 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans
    ;; default commands
-   #:spawn-terminal #:toggle-bar #:close-window #:exit-session #:focus-last #:focus-next #:focus-previous
+   #:spawn-terminal #:toggle-bar #:close-window #:exit-session
+   ;; shell commands
+   #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
+   #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track
+   #:raise-brightness #:lower-brightness #:lock-session #:toggle-display-power
+   #:screenshot-area #:screenshot
+   #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down

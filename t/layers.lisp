@@ -197,6 +197,9 @@ reference in a higher layer's file, and files directly under src/, are not."
     bind unbind defkeymap *root-keymap* parse-key invalid-key
     enter-keymap leave-keymap *cancel-keys* entered-keymap
     spawn-terminal toggle-bar close-window exit-session focus-last focus-next focus-previous
+    define-shell-commands raise-volume lower-volume toggle-mute toggle-mic-mute
+    toggle-playback previous-track next-track raise-brightness lower-brightness
+    lock-session toggle-display-power screenshot-area screenshot
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
     select-parent select-child

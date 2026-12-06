@@ -772,3 +772,16 @@ sequence, so nothing orrery sends follows the exit (ISS-005)."
       (is (null (calls-named :exit-session sent)))
       (is (warning-names-p sent "exit_session" "version 3")
           "the warning does not say what river offers: ~S" sent))))
+
+;;; Shell commands
+
+(define-shell-commands
+  (test-shell-command "echo orrery" "A shell command for tests."))
+
+(test a-shell-command-spawns-its-command-line
+  (is (equal '((:spawn "echo orrery"))
+             (requests-sent '((:spawn . spawn)) #'test-shell-command))))
+
+(test a-shell-command-carries-its-docstring
+  (is (equal "A shell command for tests."
+             (documentation 'test-shell-command 'function))))
