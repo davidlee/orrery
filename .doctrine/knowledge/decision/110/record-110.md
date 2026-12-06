@@ -3,3 +3,10 @@
 <!-- Knowledge record body — context, detail, links. The structured, queried
      fields live in the sister `record-NNN.toml`; this prose is free-form and is
      never structurally parsed (the storage rule). -->
+
+
+## Amended 2026-12-06 (Codex pre-pass, user agreed)
+
+Point 5 added. exit-session only set a flag in its closure; the version check
+and its warning ran later in send-exit-session (src/wm/wm.lisp), outside the
+collector, so an unsupported river would have replied ok and stayed up.

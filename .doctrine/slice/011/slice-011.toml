@@ -24,15 +24,15 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "orrery.asd"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "flake.nix"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "scripts/**"
@@ -45,6 +45,70 @@ intent = "scope-relevant"
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/command-table.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "bin/orrery"
+intent = "design-target"
+
+[[selector]]
+selector = "justfile"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/**"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
