@@ -22,7 +22,8 @@ fresh-as-of: 2026-12-06 · design (reviewing, run revision 41) · 09d433bb
 - From RV-047, recorded in `design.md` only: a defun inside a lock form needs a top-level ftype declaim (F-4); socat's -t does not bound connect and 0/inf/1e309 mean no limit (F-3); sb-posix ctime is whole seconds (F-1); a closed listener frees its inode for reuse, so stop and rollback keep it open through the ownership check and unlink (F-1).
 
 ### Open
-- RV-047 F-1 (probe) and F-2..F-6 (control) stay answered; /plan reads each finding's response for its criterion and host-phase constraint, and the raiser verifies after `slice phases`.
+- RV-047 F-1 (probe) and F-2..F-6 (control) are transcribed onto phase exits (plan.md § Sequencing); the raiser (Codex) verifies each transcription now that `slice phases` has run.
+- PHASE-01/EN-2: the orchestrator lands the flake change and reloads direnv before the first worker.
 - ASM-003 untested until the first server phase.
 - Governance revisions for reconcile: `design.md` § Governance changes for reconcile.
 - Unanswered offer to the user: have `scripts/session` remove a stale socket (declined by default; see DEC-121 fourth-round amendment).
@@ -39,3 +40,6 @@ were run anyway, it would probe the stop sequence's interaction with the accept
 thread's own listener use, and the argument resolver's refusals against live
 context changes.
 
+## Plan (2026-12-06)
+
+Nine phases (array order 01 02 03 04 05 09 06 07 08); commitment ledger 303 rows. Plan reviews RV-048 (commitments, 11 findings) and RV-049 (sequencing, 10) concluded, all verified (RV-049 F-10 tolerated). RV-048 F-1 changed the design: stop unlinks right after admission ends (user's choice; relocked, RV-050 waived).

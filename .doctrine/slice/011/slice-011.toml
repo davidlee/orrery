@@ -1,7 +1,7 @@
 id = 11
 slug = "control-socket"
 title = "Control socket and orrery CLI: commands and picker queries over JSON lines"
-status = "plan"
+status = "ready"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []
