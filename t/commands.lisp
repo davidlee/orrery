@@ -673,8 +673,20 @@ once; return the tree's literal. The seat's focus history is HISTORY."
              (form-after-voiding #'focus-last '(c a)))))
 
 (test a-window-edit-voids-the-selection
-  (is (equal '(share-h () a (share-v () b (master-stack () d c)))
-             (form-after-voiding #'swap-next))))
+  ;; swap-next now moves the outlined container, and keeps the selection: the
+  ;; share-v container swaps to the front and cycle-rule still acts on it
+  (is (equal '(share-h () (overlay () b (tabbed () c d)) a)
+             (form-after-voiding #'swap-next)))
+  ;; a window edit that still voids: group-left on c groups it with a
+  (let* ((seat (make-focused-seat :seat-proxy 'c))
+         (wm (select-up (focus-seats-in-cell
+                         (make-test-wm :tree *three-level-form* :seats (list seat)
+                                       :area *plan-area*))
+                        2)))
+    (is (selected-container wm) "fixture: the selection applies before the edit")
+    (run-command wm #'group-left)
+    (is (not (equal *three-level-form* (cell-form wm))) "fixture: group-left edited")
+    (is (null (selected-container wm)) "a group-left kept the selection")))
 
 (test an-explicit-target-voids-the-selection
   (is (equal '(overlay () a (share-v () b (master-stack () c d)))
@@ -734,6 +746,141 @@ the two seats."
       ;; c's container
       (is (equal '(share-v () a (share-v () b (master-stack () c d)))
                  (form-after-cycles wm 1 one))))))
+
+;;; The selected item (SL-014): movement, swap, promote, demote and resize act
+;;; on the outlined container when one is outlined, else on the focused window,
+;;; and keep the selection on it; shaping acts on the selection's container.
+
+(defun outlined-wm (form focus levels)
+  "A WM holding FORM whose one seat has FOCUS in focus and has selected the
+container LEVELS above it."
+  (select-up (history-wm form focus) levels))
+
+(defun outline-id (wm)
+  "The id of the container WM's seat has outlined in the stored tree, or nil."
+  (let ((container (selected-container wm)))
+    (and container (container-id container))))
+
+(defun presses (wm commands)
+  "Run each of COMMANDS on WM in turn: after each, the literal for the cell's
+tree consed with the id of the container the seat has outlined."
+  (mapcar (lambda (command)
+            (run-command wm command)
+            (cons (cell-form wm) (outline-id wm)))
+          commands))
+
+(test move-right-moves-the-outlined-container-and-keeps-it-outlined
+  (let* ((wm (outlined-wm '(share-h () a (share-v () b c) d e) 'b 1))
+         (id (outline-id wm)))
+    (is (integerp id) "fixture: a container is outlined")
+    (is (equal `(((share-h () a d (share-v () b c) e) . ,id)
+                 ((share-h () a d e (share-v () b c)) . ,id))
+               (presses wm '(move-right move-right))))))
+
+(test move-down-wraps-the-root-and-keeps-the-outlined-container-outlined
+  ;; The wrap stamps a new root, so the cell stores a copy of the tree the kept
+  ;; selection was made in: it applies only when re-stamped against the stored
+  ;; tree (RSK-011).
+  (let* ((wm (outlined-wm '(share-h () a (tabbed () b c)) 'b 1))
+         (old-root (cell-tree (current-cell wm)))
+         (id (outline-id wm)))
+    (run-command wm 'move-down)
+    (let ((new-root (cell-tree (current-cell wm))))
+      (is (not (eq old-root new-root)) "fixture: the root did not wrap")
+      (is (eq 'share-v (container-rule new-root)))
+      (is (integerp (container-id new-root)) "the new root has no id")
+      (is (not (eql (container-id old-root) (container-id new-root))))
+      (is (equal id (outline-id wm)) "the outline left the container")
+      (is (equal '(tabbed () b c) (tree-form (selected-container wm)))))))
+
+(test grow-right-moves-the-outlined-containers-edge-and-keeps-it-outlined
+  (let* ((*resize-step* 1/10)
+         (form '(share-h () x (share-v () a (share-h () b c)) y))
+         (tree (tree-of form))
+         (expected (tree-form (tree-move-edge tree (second (lineage tree 'b))
+                                              :right *resize-step*)))
+         (focus-edge (tree-form (tree-move-edge tree 'b :right *resize-step*)))
+         (wm (outlined-wm form 'b 1))
+         (id (outline-id wm)))
+    (is (not (equal form expected)) "fixture: the container's edge move changes nothing")
+    (is (not (equal focus-edge expected)) "fixture: the two edges move alike")
+    (is (equal `((,expected . ,id)) (presses wm '(grow-right))))))
+
+(test movement-with-the-root-outlined-leaves-the-tree-and-the-outline
+  (let ((*resize-step* 1/10))
+    (dolist (command '(move-left move-right move-up move-down swap-next
+                       swap-previous promote grow-right shrink-left demote))
+      (let* ((wm (outlined-wm '(share-h () a (share-v () b c)) 'b 2))
+             (root (cell-tree (current-cell wm))))
+        (run-command wm command)
+        (is (eq root (cell-tree (current-cell wm))) "~S edited the tree" command)
+        (is (eq root (selected-container wm)) "~S lost the root outline" command)))))
+
+(test shaping-with-the-root-outlined-reaches-the-root
+  (let ((wm (outlined-wm '(share-h () a (share-v () b c)) 'b 2)))
+    (run-command wm 'rotate-next)
+    (is (equal '(share-h () (share-v () b c) a) (cell-form wm)))))
+
+(test shaping-without-a-focus-or-a-seat-reaches-the-root
+  (dolist (focus '(nil :no-seat))
+    (is (equal '(share-h () c a b)
+               (form-after '(share-h () a b c) focus 'rotate-next))))
+  ;; movement without a focus is covered by
+  ;; commands-without-a-focused-window-leave-the-tree-alone
+  (dolist (focus '(nil :no-seat))
+    (is-command-noop '(share-h () a b c) focus 'demote)))
+
+(test demote-moves-the-focused-window-to-last-place
+  (is (equal '(share-h () (share-v () b c) d a)
+             (form-after '(share-h () a (share-v () b c) d) 'a 'demote))))
+
+(test demote-moves-the-outlined-container-to-last-place-and-keeps-it-outlined
+  (let* ((wm (outlined-wm '(share-h () a (share-v () b c) d) 'b 1))
+         (id (outline-id wm)))
+    (is (equal `(((share-h () a d (share-v () b c)) . ,id))
+               (presses wm '(demote))))))
+
+(defparameter *rotatable* '(share-h () a (share-v () b (c 2) d) e)
+  "A container of three children, weight 2 on the middle one, outlined at
+level 1 from b.")
+
+(test rotate-next-rotates-the-outlined-containers-children-and-keeps-the-outline
+  (let* ((wm (outlined-wm *rotatable* 'b 1))
+         (id (outline-id wm)))
+    (is (equal `(((share-h () a (share-v () d b (c 2)) e) . ,id))
+               (presses wm '(rotate-next))))
+    (is (eq 'b (primary-focus wm)) "rotation moved the focus")))
+
+(defun form-after-outlined (command)
+  "The literal for *ROTATABLE* after COMMAND with the share-v container outlined."
+  (let ((wm (outlined-wm *rotatable* 'b 1)))
+    (run-command wm command)
+    (cell-form wm)))
+
+(test rotate-previous-rotates-the-outlined-containers-children-back
+  (is (equal '(share-h () a (share-v () (c 2) d b) e)
+             (form-after-outlined 'rotate-previous))))
+
+(test mirror-reverses-the-outlined-containers-children
+  (is (equal '(share-h () a (share-v () d (c 2) b) e)
+             (form-after-outlined 'mirror))))
+
+(test equalise-gives-the-outlined-containers-children-one-weight
+  (is (equal '(share-h () a (share-v () b c d) e)
+             (form-after-outlined 'equalise))))
+
+(test the-outline-survives-two-moves-that-collapse-its-old-parent
+  ;; T leaves share-v [T d], which collapses to d: the focus's lineage shortens
+  ;; by a level, but the outline must follow T, not the stored level.
+  (let* ((wm (outlined-wm '(share-h () a (share-v () (tabbed () b c) d)) 'b 1))
+         (id (outline-id wm))
+         (steps (presses wm '(move-right move-left))))
+    (is (integerp id) "fixture: a container is outlined")
+    (is (equal (list id id) (mapcar #'cdr steps)))
+    (is (notany (lambda (step) (equal (car step) '(share-h () a (share-v () (tabbed () b c) d))))
+                steps)
+        "fixture: a move changed nothing")
+    (is (not (equal (car (first steps)) (car (second steps)))))))
 
 ;;; The session's own command: river ends the session, and every client with it.
 

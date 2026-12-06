@@ -1,7 +1,8 @@
 (in-package #:orrery.commands)
 
-;;; Commands: functions of no arguments that act on the current seat's focused
-;;; window in the current cell, and the default root keymap that binds them.
+;;; Commands: functions of no arguments that act on the current seat's selected
+;;; item in the current cell (its focused window, or the container its selection
+;;; outlines), and the default root keymap that binds them.
 ;;; The directional functions (focus, move, split, group) take a side; each
 ;;; has four commands, one per side, for keys. Placement is decided in the
 ;;; model (ADR-003): these only gather the inputs and apply the result.
@@ -11,9 +12,9 @@
 ;;; call-in-wm, as in (call-in-wm #'focus-next).
 
 (defvar *resize-step* 1/20
-  "The share of the extent of the container whose edge moves (the focused
-window's container, or the ancestor the edge climbs to) that a grow-* or
-shrink-* command moves one edge of the focused window by.")
+  "The share of the extent of the container whose edge moves (the selected
+item's container, or the ancestor the edge climbs to) that a grow-* or
+shrink-* command moves one edge of the selected item by.")
 
 (defvar *entry-policy* :after-recent
   "Where a window that MOVE carries into a container across its axis lands
@@ -165,20 +166,6 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
     (when window
       (request-close window))))
 
-(defcommand swap-next ()
-  "Exchange the focused window with its next sibling; at the end of the
-container the window goes to the other end."
-  (edit-focused-window #'tree-swap :next))
-
-(defcommand swap-previous ()
-  "Exchange the focused window with its previous sibling; at the start of the
-container the window goes to the other end."
-  (edit-focused-window #'tree-swap :previous))
-
-(defcommand promote ()
-  "Move the focused window to first place among its siblings."
-  (edit-focused-window #'tree-to-end :first))
-
 (defun toggle-zoom (zoom)
   "Show the focused window's ZOOM (:fullscreen or :maximized), or end it: one
 edit of the occurrence's marks, over what the window shows now."
@@ -222,26 +209,45 @@ at the root."
 focused window."
   (change-selection #'lower-selection))
 
-(defun edit-selected-container (fn)
-  "Apply FN, container to container, to the container the current seat's
-selection stands for in the current cell, and keep the selection (DEC-073):
-the new tree goes to the cell, the new selection to the seat. The kept
-selection is made against the tree the cell stores: an edit that made a
-container leaves the cell a stamped copy of the tree the selection was made
-in, and it would never apply (RSK-011). Without a seat, edits the root."
+(defun edit-through-seat-selection (edit)
+  "Edit the current cell's tree by EDIT, a function of the current seat's
+selection, the tree, the seat's focus and its stored history that returns
+(values new-tree kept-selection). The new tree goes to the cell; the kept
+selection, standing against the tree the cell stored (RSK-011), to the seat."
   (let ((seat (current-seat))
         (cell (current-cell))
         (kept nil))
     (let ((tree (edit-tree cell
                            (lambda (tree)
                              (multiple-value-bind (new-tree selection)
-                                 (edit-through-selection (seat-selection seat) tree
-                                                         (seat-focus seat cell)
-                                                         (seat-stored-history seat) fn)
+                                 (funcall edit (seat-selection seat) tree
+                                          (seat-focus seat cell)
+                                          (seat-stored-history seat))
                                (setf kept selection)
                                new-tree)))))
       (when seat
         (setf (seat-selection seat) (selection-in-tree kept tree))))))
+
+(defun edit-selected-container (fn)
+  "Apply FN, container to container, to the container the current seat's
+selection stands for in the current cell, and keep the selection (DEC-073):
+the new tree goes to the cell, the new selection to the seat. Without a seat,
+edits the root."
+  (edit-through-seat-selection
+   (lambda (selection tree focus history)
+     (edit-through-selection selection tree focus history fn))))
+
+(defun edit-selected-item (function &rest arguments)
+  "Edit the tree to (FUNCTION tree item . ARGUMENTS), ITEM being the current
+seat's selected item, and keep the selection on ITEM (DEC-158, DEC-176).
+Nothing without a selected item."
+  (edit-through-seat-selection
+   (lambda (selection tree focus history)
+     (let ((item (selected-item selection tree focus history)))
+       (if item
+           (let ((new-tree (apply function tree item arguments)))
+             (values new-tree (selection-of item new-tree focus history)))
+           (values tree selection))))))
 
 (defun edit-command-container (fn target target-p)
   "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
@@ -273,11 +279,53 @@ not in the tree."
                                                   (container-rule container))))
                           target target-p))
 
+(defcommand rotate-next ()
+  "Rotate the children of the container the current seat's selection stands
+for, as for SET-RULE, one place on: the last child becomes the first."
+  (edit-selected-container (lambda (container)
+                             (container-rotated container :next))))
+
+(defcommand rotate-previous ()
+  "Rotate the children of the container the current seat's selection stands
+for, as for SET-RULE, one place back: the first child becomes the last."
+  (edit-selected-container (lambda (container)
+                             (container-rotated container :previous))))
+
+(defcommand mirror ()
+  "Put the children of the container the current seat's selection stands for,
+as for SET-RULE, in reverse order."
+  (edit-selected-container #'container-mirrored))
+
+(defcommand equalise ()
+  "Give every child of the container the current seat's selection stands for,
+as for SET-RULE, weight 1."
+  (edit-selected-container #'container-equalised))
+
 (defun move-edge (edge delta)
-  "Move EDGE (:left, :right, :top or :bottom) of the focused window by DELTA, a
+  "Move EDGE (:left, :right, :top or :bottom) of the selected item by DELTA, a
 share of the extent of the container whose edge moves; positive grows the
-window."
-  (edit-focused-window #'tree-move-edge edge delta))
+item."
+  (edit-selected-item #'tree-move-edge edge delta))
+
+(defcommand swap-next ()
+  "Exchange the selected item with its next sibling; at the end of its
+container the item goes to the other end."
+  (edit-selected-item #'tree-swap :next))
+
+(defcommand swap-previous ()
+  "Exchange the selected item with its previous sibling; at the start of its
+container the item goes to the other end."
+  (edit-selected-item #'tree-swap :previous))
+
+(defcommand promote ()
+  "Move the selected item to first place among its siblings, or, already
+there, exchange it with the one beside it."
+  (edit-selected-item #'tree-to-end :first))
+
+(defcommand demote ()
+  "Move the selected item to last place among its siblings, or, already
+there, exchange it with the one beside it."
+  (edit-selected-item #'tree-to-end :last))
 
 (defcommand cycle-root-rule ()
   "Set the root container's rule to the one after it in *RULES*. Reaches the
@@ -318,12 +366,14 @@ plan, if there is one."
       (take-focus (current-seat) (current-cell) target))))
 
 (defun move (side)
-  "Move the focused window towards SIDE in the tree. A window carried into a
-container across its axis lands where *ENTRY-POLICY* says, judged by the
-invoking seat's focus history."
-  (edit-focused-window #'tree-move side
-                       :history (seat-focus-history (current-seat) (current-cell))
-                       :entry-policy *entry-policy*))
+  "Move the selected item towards SIDE in the tree: it steps among its
+siblings, or climbs to the nearest ancestor with a place beside the subtree it
+left, or, with no place, wraps the root. An item carried into a container
+across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
+focus history."
+  (edit-selected-item #'tree-move side
+                      :history (seat-focus-history (current-seat) (current-cell))
+                      :entry-policy *entry-policy*))
 
 (defun split (side)
   "Hint that the current cell's next new window goes on SIDE of the focused
@@ -366,7 +416,7 @@ DOCSTRING describes the family in terms of SIDE."
   (focus side))
 
 (define-side-commands move (side)
-                      "Move the focused window towards SIDE."
+                      "Move the selected item towards SIDE; with no place, wrap the root."
   (move side))
 
 (define-side-commands split (side)
@@ -378,11 +428,11 @@ DOCSTRING describes the family in terms of SIDE."
   (group side))
 
 (define-side-commands grow (side)
-                      "Grow the focused window by moving its SIDE edge out by *RESIZE-STEP*."
+                      "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
   (move-edge side *resize-step*))
 
 (define-side-commands shrink (side)
-                      "Shrink the focused window by moving its SIDE edge in by *RESIZE-STEP*."
+                      "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
 (defcommand drag-resize ()

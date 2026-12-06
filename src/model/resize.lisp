@@ -108,13 +108,13 @@ Nil when no container has the edge, or the one that has it cannot move it."
          (not (eq answer (second tail)))
          (normalise (replant (rest tail) answer)))))
 
-(defun tree-move-edge (tree window edge delta)
-  "TREE with EDGE (:left, :right, :top or :bottom) of WINDOW's tile moved by
-DELTA, a fraction of the container's extent: positive grows the window. The
+(defun tree-move-edge (tree item edge delta)
+  "TREE with EDGE (:left, :right, :top or :bottom) of ITEM's tile moved by
+DELTA, a fraction of the container's extent: positive grows the item. The
 nearest ancestor whose rule has that edge moves it, by its edge-move handler;
-the child that grows is the subtree holding WINDOW. Unchanged when WINDOW is
+the child that grows is the subtree holding ITEM. Unchanged when ITEM is
 absent, no ancestor has the edge, or the move does nothing; a type error when
-WINDOW is nil or :root."
-  (check-type window tree-window)
-  (or (climb-move-edge (lineage tree window) edge (rational delta))
+ITEM is nil or :root."
+  (check-type item tree-window)
+  (or (climb-move-edge (lineage tree item) edge (rational delta))
       tree))

@@ -330,8 +330,9 @@ mailbox and gate locks."))
    ;; the toggles
    #:toggle-fullscreen #:toggle-maximized
    ;; tree edits
-   #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
+   #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
+   #:rotate-next #:rotate-previous #:mirror #:equalise
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
@@ -417,8 +418,9 @@ mailbox and gate locks."))
    #:screenshot-area #:screenshot
    #:focus-last #:focus-next #:focus-previous
    #:toggle-fullscreen #:toggle-maximized
-   #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
+   #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
+   #:rotate-next #:rotate-previous #:mirror #:equalise
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down

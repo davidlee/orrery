@@ -116,9 +116,9 @@ NEW-SELECTION is nil without a FOCUS."
   "SELECTION standing against TREE, the tree the cell stored after the edit the
 selection was made by: an edit's result is stamped, and stamping a tree that
 gained a container hands the cell a copy, so a selection made against the
-result would never apply (RSK-011). SELECTION's level is already the edit's
-\(EDIT-THROUGH-SELECTION adjusts it by what the edit did to the focus's
-lineage), so only its tree is stale. NIL when SELECTION is."
+result would never apply (RSK-011). SELECTION's level is already the edit's,
+and stamping keeps the tree's shape, so only its tree is stale. NIL when
+SELECTION is."
   (and selection
        (make-seat-selection (seat-selection-window selection)
                             (seat-selection-levels selection)

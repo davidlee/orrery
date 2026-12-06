@@ -204,7 +204,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     toggle-playback previous-track next-track raise-brightness lower-brightness
     lock-session toggle-display-power screenshot-area screenshot
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
-    swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
+    swap-next swap-previous promote demote
+    rotate-next rotate-previous mirror equalise cycle-rule set-rule cycle-root-rule
     select-parent select-child
     focus focus-left focus-right focus-up focus-down
     *entry-policy* move move-left move-right move-up move-down
