@@ -16,5 +16,5 @@ tags = []
 acceptance_criteria = [
   "Attaching a window from another context to the current one (attach-window with that window) makes it visible there, and focused for the primary seat, while it stays in its original context. Choosing that window by key waits on a picker (QUE-002).",
   "Detaching removes it from the current context only.",
-  "A window attached to no context remains reachable (see invariants).",
+  "A window attached to no context remains reachable (see invariants): the `orphans` query lists every adopted, open window in no context, as the `windows` query lists it, and `attach-window` with one of them brings it back into a chosen context while the other orphans stay.",
 ]
