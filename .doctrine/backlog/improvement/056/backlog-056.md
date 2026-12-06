@@ -62,3 +62,12 @@ The form is settled; see QUE-002's answer. Two points above change:
   action / subscribe), not a compatibility target.
 
 Emacs is a first-class client (an `orrery.el` after `umbriel-ipc.el`).
+
+## Delivered by SL-011 (2026-12-06)
+
+SL-011 built the command table (`defcommand`, `defquery`,
+`define-parameter-type`), the queries `contexts`, `windows` and `commands`
+(picker lines by default, JSON with `--json`), the socket on by default at
+mode 0600, typed refusals as error names, and the generic `orrery` client
+(SPEC-001 § Control interface). `--watch` belongs to the feed (IMP-008).
+Relative value syntax was not built; it moves to IMP-081. Resolved done.

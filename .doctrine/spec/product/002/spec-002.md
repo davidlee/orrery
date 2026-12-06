@@ -193,6 +193,17 @@ They follow that design and are reconciled when SL-005 closes.
 | operation | One change to external state, as data. A pure decision produces it, and an applier carries it out (ADR-003). Examples: a river request for a window, a binding to create or destroy, a chrome item to update. |
 | applier | The thin code, in L2, that turns operations into protocol requests (ADR-003). |
 
+**External control**
+
+| term | meaning |
+|---|---|
+| command table | The registry of every command and query an external program can call: each entry's name, kind, typed parameters and docstring. `defcommand` and `defquery` add to it. |
+| query | An entry in the command table that returns items about WM state and changes nothing, such as `contexts`. |
+| request | One JSON line a client sends to the control socket. Its `cmd` key names a command or a query: the wire does not distinguish the two kinds. |
+| reply | One JSON line the control socket returns: `ok` with a value, or `err` with an error name and a message. |
+| designator | An argument that names a context or a window: `@id`, a position or a name. It is parsed on the socket thread and resolved on the WM thread. |
+| refusal | A command's statement that it did not do what was asked, made with `refuse` before it changes anything. The client gets `refused`. |
+
 **The WM process**
 
 | term | meaning |

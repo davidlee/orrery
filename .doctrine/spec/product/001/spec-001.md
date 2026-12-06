@@ -206,7 +206,9 @@ restart resumes the WM. Failure modes that would leave river without a WM
 make river report it rather than hang.
 
 **External control.** A script lists contexts and windows and invokes
-commands; a picker built on that can switch context by fuzzy name. A program
+commands through the control socket and the `orrery` client (SPEC-001 §
+Control interface); a picker built on that can switch context by fuzzy name
+(`orrery contexts | <picker> | orrery switch-context -`). A program
 that subscribes to the state-change feed is told of each change as it
 happens; a subscriber that stops reading is dropped or skipped, never
 waited for.
@@ -257,6 +259,8 @@ waited for.
   a fifth row, a stack, or hidden behind a reachable indicator?
 - **OQ-6: External control form.** QUE-002 (eval socket vs command protocol
   and CLI) settles the form of the external-control requirement (REQ-020).
+  **Resolved 2026-12-06 (author):** QUE-002 answered: an orrery-native socket
+  and CLI. SL-011 built it.
 - **OQ-7: Attaching to the session WM.** QUE-001 (embedded REPL server,
   crash survival) settles how the session-WM requirement (REQ-003) is met.
 - **OQ-8: State-change feed vocabulary.** Which events, with which fields,

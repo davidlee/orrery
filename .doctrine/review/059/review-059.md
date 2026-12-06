@@ -147,3 +147,58 @@ Patched tree (b4c8677c + ad9e0e0d, workspace `audit-sl011`): `just test`
 4390/0 · `just lint` 0 warnings · `just integration` 782/0 · `just perturb`
 all 14 rows pass (POL-002). /run/user/1000 held only the live
 `orrery-wayland-1.sock` after the run.
+
+## Reconciliation Outcome
+
+Audit fix landed on the trunk line 2026-12-06 with the user's agreement ("Land
+it"): ad9e0e0d rebased as f898cbbc (change wokyvzsr), under the shared working
+copy; workspace `audit-sl011` forgotten and removed.
+
+### Direct edits applied
+
+- F-2: selectors (design-target) added for `t/shutdown.lisp`,
+  `t/cold-cache.lisp`, `t/commands.lisp`, `t/context.lisp`,
+  `t/session-script.lisp`; design.md § Code impact gains their rows.
+  Conformance: 0 undeclared, 28 conformant, 1 undelivered —
+  `t/session-script.lisp`, which only the audit fix touches. That fix has no
+  slot in the delta registry: `record-delta` keys rows by plan phase, and
+  PHASE-08 cannot take it without losing its own range or sweeping in SL-012's
+  commits. Residual accepted here; filed as doctrine friction observation
+  01a24b18-20d6-79e3-9987-dbab90b2d80e.
+- F-3: design.md § The socket server — Stop step 4 and § Serving name the
+  derived join (larger of 2 s and the two deadlines together, `join-bound`).
+- F-4: Stop step 5 shuts the connection down and the serving thread closes
+  it, with the reason; the residual paragraph names the bind-to-lstat gap
+  beside the check-to-unlink gap.
+- F-5: design.md § The three queries — `commands` carries `doc` (whole
+  docstring) and `summary` (first line); line is name, kind, summary. The user
+  confirmed the new `summary` wire key ("Keep summary").
+- F-6: design.md § The client — exit 1 stderr is `ERR: MESSAGE`.
+- F-1: design.md § Verification, Headless — the session-script tests keep the
+  socket at a path of their own (ISS-015, to close at /close).
+
+All per-slice edits confirmed by the user ("yes") before writing.
+
+### REVs completed
+
+- REV-012 (`reconcile-sl-011`): done. STD-001 § Verification names `just
+  perturb` (F-9); REQ-020 criteria rewritten and status → active; REQ-027 AC3;
+  REQ-028 `call-unwound` criterion; SPEC-001 § Control interface (with F-5's
+  `summary` and F-3's join), sources, responsibilities, gap note closed,
+  QUE-002 answered, verification rows; PRD-001 § External control and OQ-6
+  resolved; PRD-002 External-control terms. User reply: "Approve as drafted".
+  Rationale in revision-012.md.
+
+### Outside the REV (knowledge / backlog)
+
+- DEC-090, DEC-103: dated notes (ids an external promise; pull attach, typed
+  refusals).
+- DEC-121: dated note amending point (10) to the derived join (RV-059 F-3) —
+  beyond the brief, added with the user's agreement.
+- IMP-060 resolved done. IMP-056 resolved done; relative value syntax split to
+  IMP-081.
+- Left for /close: ISS-015 (fixed by f898cbbc); ISS-014 stays in backlog;
+  IMP-065 stays deferred; the DEC-121 `scripts/session` stale-socket offer is
+  still unanswered.
+
+Reconcile pass complete — handoff to /close.

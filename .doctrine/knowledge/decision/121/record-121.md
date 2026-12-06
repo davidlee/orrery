@@ -79,3 +79,5 @@ of the choice and the lock, probe and ownership-record amendments above.
 
 Rejected: B, keep reclaiming on an ownership record and tolerate the race and
 second-granularity ctime the review demonstrated.
+
+Note 2026-12-06 (SL-011 reconcile, RV-059 F-3; user agreed to this note): point (10) is amended. Stop joins the accepting thread for the larger of 2 s and the read and write deadlines together (`join-bound`), so a client that costs only its deadlines is not reported in flight. With the shipped 1 s deadlines the bound is still 2 s.

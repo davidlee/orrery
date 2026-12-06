@@ -114,6 +114,31 @@ intent = "design-target"
 selector = "src/session/session.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+note = "RV-059 F-2: test files the implementation touched (call-in-wm, cold compile, refusal tests, session-script socket path)"
+
+[[selector]]
+selector = "t/cold-cache.lisp"
+intent = "design-target"
+note = "RV-059 F-2: test files the implementation touched (call-in-wm, cold compile, refusal tests, session-script socket path)"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "RV-059 F-2: test files the implementation touched (call-in-wm, cold compile, refusal tests, session-script socket path)"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+note = "RV-059 F-2: test files the implementation touched (call-in-wm, cold compile, refusal tests, session-script socket path)"
+
+[[selector]]
+selector = "t/session-script.lisp"
+intent = "design-target"
+note = "RV-059 F-2: test files the implementation touched (call-in-wm, cold compile, refusal tests, session-script socket path)"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

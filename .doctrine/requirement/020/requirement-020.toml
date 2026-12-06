@@ -4,7 +4,7 @@ version = 1
 id = 20
 slug = "external-control"
 title = "Control and query from external programs"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders
@@ -14,6 +14,7 @@ kind = "functional"
 description = "External programs (shell scripts, pickers such as rofi) can list contexts and windows and invoke commands, so a fuzzy context switcher can be built outside orrery."
 tags = []
 acceptance_criteria = [
-  "A script can print the context names and switch to one chosen by the user.",
-  "The form of this interface is settled by QUE-002 before implementation; it shares that form with the state-change feed.",
+  "A script can print the context names and switch to one chosen by the user: orrery contexts | <picker> | orrery switch-context -.",
+  "orrery windows and orrery commands list windows and the command table the same way, one line per item, or as JSON with --json.",
+  "The interface has the form QUE-002 settled: JSON lines on a Unix socket that serves only the command table (DEC-109, DEC-119, DEC-121).",
 ]

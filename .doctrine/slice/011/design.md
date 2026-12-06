@@ -461,7 +461,7 @@ inside a value becomes a space, so one item is always one physical line.
 |---|---|---|
 | `contexts`, in sequence order | `id`, `position`, `name`, `current`, `windows` (ids) | `@id`, position, name |
 | `windows`, adopted and open | `id`, `app_id`, `title`, `focused`, `contexts` (ids; empty for an orphan) | `@id`, app id, title |
-| `commands`, the table by name | `name`, `kind`, `parameters` (objects: `name`, `type`, `optional`), `doc` | name, kind, first line of doc |
+| `commands`, the table by name | `name`, `kind`, `parameters` (objects: `name`, `type`, `optional`), `doc` (the whole docstring), `summary` (its first line) | name, kind, summary |
 
 `contexts` and `windows` live in `src/commands/queries.lisp`; each is a thin
 gather over existing readers (`context-sequence`, `window-contexts`,
@@ -536,10 +536,14 @@ Stop, in order:
                                   a request already handed to call-in-wm is not cancelled
 2 unlink PATH if it is still ours  the listener is still open
 3 wake the accept thread
-4 join it, at most 2 s
-5 not settled:  close the connection being served
+4 join it, at most the larger of 2 s and the read and write deadlines together
+5 not settled:  shut down the connection being served; the serving thread closes it
 6 close the listener                → T if settled; NIL and a report if not
 ```
+
+Step 5 shuts the connection down instead of closing it: the descriptor belongs
+to the serving thread, and a close from here could hit a number the kernel has
+already reused.
 
 "Still ours" means the path's device and inode equal those recorded at `bind`.
 If something has replaced the file since, it is left alone. The unlink comes
@@ -551,7 +555,10 @@ when something removes the path, so a replacement bound there cannot carry the
 recorded identity. Closed first, the inode can be freed and reused by the
 replacement, which would then pass the check and be unlinked. This check and the
 unlink are two steps, so a program that deletes orrery's live socket and binds
-the path between them would lose its file. That is the one accepted residual:
+the path between them would lose its file. Start has the same gap between `bind`
+and the `lstat` that records the new file's identity: a program that replaces
+the path there has its file recorded, and unlinked at stop. These two gaps are
+the accepted residual:
 never unlinking at stop would leave a file after every clean exit, and the
 other party has to remove a live endpoint first.
 
@@ -592,6 +599,9 @@ Three bounds, named separately: `*read-deadline*` (1 s), `*write-deadline*`
 (1 s), and `call-in-wm`'s timeout (5 s for the WM thread to *start* the call).
 A call that has started is waited for without limit, as `call-in-wm` does for
 every caller; a command that hangs the WM thread has hung the session already.
+Stop waits for the thread for the larger of 2 s and the two deadlines together
+(`join-bound`), so a client that costs only its deadlines is not reported in
+flight.
 
 ### Assumptions to settle in the first server phase
 
@@ -627,7 +637,7 @@ orrery NAME [ARG…] -       the final "-" is replaced by one line read from std
 | exit | when | stderr |
 |---|---|---|
 | 0 | `ok` | each warning, one per line |
-| 1 | `err` | `NAME: message` |
+| 1 | `err` | `ERR: MESSAGE`, the reply's `err` name and its `message` |
 | 1 | `-` given and stdin is at end of input (picker cancelled) | nothing; no request is sent |
 | 2 | no socket, or no reply within the wait | what failed; for a missing reply, that the request may still run |
 
@@ -715,6 +725,10 @@ profile. Both are noted in the README and done by hand for the live check.
 | `t/control.lisp` (new) | pure tests |
 | `t/control-headless.lisp` (new), `t/fixtures/` | socket round trips; `with-control-socket` |
 | `t/layers.lisp` | the facade's export list |
+| `t/shutdown.lisp` | `call-in-wm` settles when the call unwinds; `call-unwound` |
+| `t/cold-cache.lisp` | a file of `define-parameter-type`, `defcommand` and `defquery` compiles on a cold cache without warnings |
+| `t/commands.lisp`, `t/context.lisp` | commands and context operations refuse with typed refusals |
+| `t/session-script.lisp` | the session's socket at a path of its own (ISS-015) |
 | `README.md` | the socket, the client, the river init line |
 
 No change: `src/wm/bindings.lisp`, the keymaps, `scripts/layers.lisp` (no new
@@ -805,6 +819,9 @@ Decisions are tested as pure functions; the socket gets a few round trips
   refused by server and client.
 - The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
   (F-6).
+- The session-script tests (`t/session-script.lisp`) set `ORRERY_SOCKET` to a
+  path in their own directory, so no test binds in the user's runtime
+  directory (ISS-015).
 
 ### Gates
 

@@ -18,4 +18,5 @@ acceptance_criteria = [
   "A call not started within its timeout signals no-answer, and the function never runs afterwards.",
   "A pending call fails promptly with not-running when the WM stops.",
   "Called on the WM thread, call-in-wm runs the function directly.",
+  "A function that leaves without returning or signalling (a non-local exit, such as the skip-event restart) signals call-unwound in the caller.",
 ]

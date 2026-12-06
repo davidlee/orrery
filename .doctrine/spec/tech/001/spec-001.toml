@@ -17,6 +17,7 @@ responsibilities = [
   "Separate pure decisions from protocol appliers through six source layers and a REPL facade.",
   "Attempt the finishing request on sequence exit, contain message and evaluation errors, and offer the skip-event restart.",
   "Coordinate the two-sequence stop and close the gate before releasing the connection.",
+  "Serve the control socket: run commands and queries from the command table for external programs.",
 ]
 
 # Code this spec governs. Component specs (arrangement engine, input) anchor
@@ -61,6 +62,25 @@ module = "orrery.river"
 language = "lisp"
 identifier = "src/session/session.lisp"
 module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/control.lisp"
+module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/command-table.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "lisp"
+identifier = "src/session/control.lisp"
+module = "orrery.session"
+
+[[source]]
+language = "shell"
+identifier = "bin/orrery"
 
 [[source]]
 language = "lisp"

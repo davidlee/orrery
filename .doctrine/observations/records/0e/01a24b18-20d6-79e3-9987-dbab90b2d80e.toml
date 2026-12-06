@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24b18-20d6-79e3-9987-dbab90b2d80e"
+recorded_at = "2026-12-06T11:23:22.198242351Z"
+kind = "friction"
+summary = "An audit-fix commit has no slot in the slice delta registry, so a file only it touches reads 'undelivered' in slice conformance"
+detail = "SL-011 reconcile: RV-059's audit fix (f898cbbc) touched t/session-script.lisp, and RV-059 F-2 asked for a design-target selector for it. `slice record-delta` upserts rows keyed by plan phase (PHASE-NN). Recording the fix under PHASE-08 would either replace PHASE-08's own range (--commit) or, with --start/--end, sweep in another slice's commits that landed in between. So conformance keeps one undelivered row even though the file was delivered. Expected: a non-phase delta row (for example an 'audit' row) or a record-delta mode that appends a commit to the slice without replacing a phase."
+
+[facets.execution]
+schema_version = 1
+interface = "mcp"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation_record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

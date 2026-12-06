@@ -33,7 +33,8 @@ the whole run.
 
 ## Verification
 
-`sbcl --script scripts/perturb-defaults.lisp` changes each shipped default to
+`just perturb` (it runs `scripts/perturb-defaults.lisp` with `ORRERY_CLI`
+set, which the integration suite needs) changes each shipped default to
 another legal value, one row at a time in a fresh image, and runs both suites;
 every row must stay green (POL-002). `just style-independence` runs the style
 row in the everyday gate. Review checks that a new default has its row.
@@ -41,5 +42,5 @@ row in the everyday gate. Review checks that a new default has its row.
 ## References
 
 - IMP-036; SL-007 design § Test independence; RV-035
-- `scripts/perturb-defaults.lisp`, `justfile` (`style-independence`)
+- `scripts/perturb-defaults.lisp`, `justfile` (`perturb`, `style-independence`)
 - POL-002 (the run is a slice-end gate); STD-002

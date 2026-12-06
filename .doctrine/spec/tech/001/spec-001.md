@@ -39,7 +39,9 @@ already inside and excludes later senders.
   If the caller claims it first on timeout, it abandons the function and
   receives `no-answer`. A pending call that sees the gate close
   receives `not-running`. Once the WM thread claims the message, the caller
-  waits for its outcome (REQ-028).
+  waits for its outcome (REQ-028). A function that leaves without returning
+  or signalling, for example through `skip-event`, settles the call as
+  `call-unwound` in the caller.
 - A `call-in-wm` made on the WM thread calls the function directly. Code that
   needs a manage sequence must already be in one on this path.
 
@@ -203,13 +205,52 @@ to a separate join timeout. A stop called on the WM thread returns without
 joining. On the join-timeout path, `stop` can clear `*wm*` while the old WM
 thread is still active (RSK-009).
 
+## Control interface
+
+External programs reach the WM through a Unix socket (QUE-002, DEC-109,
+DEC-119, DEC-121). It serves only the command table: no eval, and no text
+run as code or passed to a shell.
+
+- **Command table.** `defcommand` and `defquery` define a function and
+  register it, with its typed parameters and its docstring. The table value
+  and its functions are pure (L1); `*command-table*` in the session holds the
+  current value. Each value is immutable: a definition replaces the global
+  with one `setf`, and a request reads it once. `define-parameter-type` gives
+  a type a pure parser (socket thread) and a resolver (WM thread, may refuse).
+- **Wire.** A request is one JSON line of at most 64 kB: `cmd` (a command or
+  query name), `args` (strings or integers), `lines` (picker lines for a
+  query). The reply is one JSON line: `ok` (null for a command; items, or
+  lines, for a query) with optional `warnings`, or `err` and `message`. Error
+  names: `malformed`, `too-long`, `unknown-command`, `bad-arguments`,
+  `refused`, `failed`, `no-answer`, `not-running`, `internal`. `ok` means the
+  function ran on the WM thread and did not refuse; it does not acknowledge
+  what river does later.
+- **Queries.** `contexts` (`id`, `position`, `name`, `current`, `windows`),
+  `windows` (`id`, `app_id`, `title`, `focused`, `contexts`), `commands`
+  (`name`, `kind`, `parameters`, `doc`, the whole docstring, and `summary`,
+  its first line). Lines carry ids as `@id`; a designator argument accepts
+  the same form.
+- **Server.** `main` starts it after `start` and stops it after the WM thread
+  ends; a start that fails is reported and the session runs without a
+  socket. Path `$ORRERY_SOCKET`, else
+  `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`; parent owned by the user,
+  mode 0700; socket mode 0600. orrery never removes a file it finds at the
+  path. One thread serves one connection at a time: read (1 s deadline),
+  parse and validate, `call-in-wm`, write (1 s deadline), close. Stop ends
+  admission, unlinks the path if it is still the file this server bound, and
+  joins the thread for the larger of 2 s and the two deadlines together.
+- **Client.** `bin/orrery`, a generic shell client over `jq` and `socat`
+  (DEC-119): exit 0 ok, 1 err, 2 no socket or no reply.
+
 ## Verification
 
 | Contract | Where to check |
 |---|---|
 | Mailbox order, error containment and gate synchronization | `t/mailbox.lisp`, `t/gate.lisp` |
 | Thread guards, plan publication and the plan before proxy destruction | `t/cell.lisp` |
-| Call abandonment, calls pending at shutdown and `refresh` racing `stop` | `t/shutdown.lisp` |
+| Call abandonment, calls pending at shutdown, `refresh` racing `stop`, and a call that leaves without returning (`call-unwound`) | `t/shutdown.lisp` |
+| Command table, request parsing, outcomes and replies | `t/control.lisp` |
+| Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
 | Size proposals at clients and recovery when the harness chooses `skip-event` | `t/arrangement.lisp` |
 | Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes-headless.lisp` |
 | Chrome request order, cleanup and faults against a real headless river | `t/chrome-headless.lisp` |
@@ -241,8 +282,8 @@ change the order if it preserves the requirements.
 - **Synchronous calls (REQ-028).** The manage-sequence guarantee describes
   off-thread calls. The same-thread criterion permits an immediate call in
   the current protocol context. The timeout covers waiting to start. The
-  started caller waits for a reply, which may never arrive if a non-local
-  exit escapes the reply handler.
+  started caller waits for a reply. A non-local exit settles the call as
+  `call-unwound` (SL-011).
 - **Sequence completion (REQ-029).** Cleanup attempts the finishing request
   when control unwinds. Progress after a failure also depends on resuming
   dispatch and retaining a working connection. PRD-001 REQ-021 still needs
@@ -258,5 +299,4 @@ change the order if it preserves the requirements.
   runs as the session WM, and how does the session recover if dispatch
   pauses or the process exits?
 - **QUE-002 (PRD-001 OQ-6).** Which external control interface should orrery
-  expose? The answer determines how an external client reaches the WM
-  thread and how the session starts and stops the interface.
+  expose? Answered 2026-12-06; see [Control interface](#control-interface).
