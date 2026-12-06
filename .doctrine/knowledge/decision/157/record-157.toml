@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 157
+slug = "user-marks-have-two-dimensions-fullscreen-and-maximised-each-combined-with-the-clients-flag-for"
+title = "User marks have two dimensions, fullscreen and maximised, each combined with the client's flag for that dimension"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-055 F-1: DEC-142 clears every user mark on any client request, so a browser the user maximised, whose video goes fullscreen and back, returns tiled; with *client-maximize* nil (DEC-150) the client cannot restore it. Keeping a :maximized mark under DEC-142's precedence (a set mark overrides the request) would stop the video's fullscreen request from showing."
+choice = "An occurrence's marks have two dimensions, named by the zooms :fullscreen and :maximized; each is unset, :on or :off. Each dimension resolves to its mark when set (:on true, :off false), else to the window's request flag for that dimension (DEC-150). The shown zoom is the requested-zoom of the two resolved flags: fullscreen over maximised. A client fullscreen request (enter or exit) clears only the fullscreen marks of every occurrence of the window; a maximise request, under *client-maximize*, clears only the maximise marks. The toggles keep their visible results, except that leaving fullscreen returns to a maximise that is still marked: toggle-fullscreen sets fullscreen :off when the occurrence shows fullscreen, else :on; toggle-maximized sets maximise :off when it shows maximised, fullscreen :off and maximise :on when it shows fullscreen, and maximise :on when it shows nothing. Amends DEC-142 (latest act wins, per dimension), DEC-143 (the mark slot's type), DEC-148 (:off is per dimension) and DEC-150 (each request clears its own dimension's marks)."
+alternatives = ["accept the loss under DEC-142 and state it", "keep a :maximized mark through a fullscreen request and let a fullscreen request beat a maximised mark (toggle-maximized from a requested fullscreen then has no value that shows maximised)"]
+rationale = "It mirrors the client's two flags, so user and client state have one shape and one combining function (requested-zoom). Latest act still wins, now per dimension, and the user's maximise is not erased by an act about fullscreen."
+consequences = ["the child's mark slot holds up to two dimension marks", "requested-zoom is reused to combine the resolved flags", "a window maximised and made fullscreen by the user returns to maximised when fullscreen is toggled off"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

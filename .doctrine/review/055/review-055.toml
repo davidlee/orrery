@@ -1,0 +1,596 @@
+id    = 55
+slug  = "fresh-eyes-adversarial-design-review-of-sl-013"
+title = "Fresh-eyes adversarial design review of SL-013"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "claude"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Fresh-eyes adversarial pass on SL-013's design: two pi threads (scope/simplicity/layering; lifecycle/multi-cell) after Codex ran out of credits; findings verified by Claude against src/, t/, the protocol XML and river's source; two pi recheck rounds and a final check confirmed every fix through design revision 62."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-013"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A client fullscreen request erases a user's maximise; the window returns tiled when the client leaves fullscreen"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+Design sec-02 (design.md:102-104) and sec-04 client-requests (design.md:341-344): an honoured request sets the mark of every occurrence to nil. Scenario: the user maximises a browser (mark :maximized); a video in it goes fullscreen (request on, marks cleared, fullscreen shown: correct); the video leaves fullscreen (request off, marks nil) and the browser shows tiled. With *client-maximize* nil (the shipped default, design.md:114-119) the client cannot restore it either. design.md:121-123 promises the analogous return to maximised only on the request-flag path. Suggested fix, for the user to decide: an enter-fullscreen request clears only :fullscreen and :off marks, so a :maximized mark shows again when the request ends; or state the loss as accepted under DEC-142."""
+disposition = "fix-now"
+route = "review"
+response = "User chose to keep a user maximise through a client fullscreen; the coherent form is two-dimension marks, recorded as DEC-157 (inq-25), amending DEC-142, DEC-143, DEC-148 and DEC-150. Design sec-02 (marked-p, occurrence-zoom, browser example), sec-04 (client-requests clears only its zoom's marks), sec-05 (marks plist, with-mark, tree-set-marks), sec-06 (toggle table and toggled-marks), sec-08 (tests), sec-09 (code impact, decisions)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "User chose to keep a user maximise through a client fullscreen; the coherent form is two-dimension marks, recorded as DEC-157 (inq-25), amending DEC-142, DEC-143, DEC-148 and DEC-150. Design sec-02 (marked-p, occurrence-zoom, browser example), sec-04 (client-requests clears only its zoom's marks), sec-05 (marks plist, with-mark, tree-set-marks), sec-06 (toggle table and toggled-marks), sec-08 (tests), sec-09 (code impact, decisions)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The output-removed handler marks every fullscreen window lost, also when the removed output is not the laid-out one"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+design.md:369-373: each window informed :fullscreen becomes :fullscreen-lost. River ends fullscreen only for windows fullscreen on the removed output (protocol, fullscreen request). Every fullscreen window is on the laid-out output (design.md:381-383), and the laid-out output is the first river has sized (src/wm/wm.lisp:120-122), so with two outputs connected, removing the other one sends a spurious inform_not_fullscreen plus fullscreen to a window that never left fullscreen. Fix: the handler acts only when the removed output is the laid-out output."""
+disposition = "fix-now"
+response = "sec-04 Boundaries: the handler acts only when the removed output is the laid-out output; removal of any other output changes no informed zoom. sec-08 WM test covers both cases; sec-09 code impact row updated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04 Boundaries: the handler acts only when the removed output is the laid-out output; removal of any other output changes no informed zoom. sec-08 WM test covers both cases; sec-09 code impact row updated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Where the :fullscreen operation's output comes from is unspecified; send-operation has no WM"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+The transition table yields (:fullscreen window) (design.md:279) and design.md:322 says the operation names the laid-out output, but send-operation takes only the operation and reads proxies from the window (src/wm/wm.lisp:334-342). Fix: arrange, which knows the laid-out output, puts it in the operation, as :position carries its arguments, so send-operation stays a translation."""
+disposition = "fix-now"
+response = "sec-04: zoom-operations takes OUTPUT (opaque in the model) and emits (:fullscreen window output); arrange passes the laid-out output's proxy and the window's informed-zoom; send-operation stays a translation. sec-08 zoom-operations row asserts the output."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04: zoom-operations takes OUTPUT (opaque in the model) and emits (:fullscreen window output); arrange passes the laid-out output's proxy and the window's informed-zoom; send-operation stays a translation. sec-08 zoom-operations row asserts the output."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "replan's new inputs break test callers the code impact does not list"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+design.md:229-230 and the code-impact row for src/wm/cell.lisp (design.md:603) add two inputs to replan (src/wm/cell.lisp:111). Callers outside src/wm/wm.lisp: t/cell.lisp:436,445,466,492; t/chrome-applier.lisp:897-898; t/fixtures/wm.lisp:233. Fix: make the zoom inputs keyword arguments whose defaults show no zoom, and say so; or list the callers."""
+disposition = "fix-now"
+response = "sec-03 Storing it: replan gains keyword arguments :requested-p and :output-rect; the default requests nothing, so the rule plan is stored and the listed t/ callers are unchanged. sec-09 row updated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 Storing it: replan gains keyword arguments :requested-p and :output-rect; the default requests nothing, so the rule plan is stored and the listed t/ callers are unchanged. sec-09 row updated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "show-zoom rebuilds every container entry field by field, the hazard DEC-143 removes for child"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+show-zoom makes each container entry hidden with its rect and reserve kept (design.md:181). container-entry is (:copier nil) with five slots (src/model/plan.lisp:33-42), so show-zoom rebuilds it slot by slot, and a slot added later is dropped from every shown plan. Fix: one helper that returns an entry (and a placement) hidden, copying every slot; name it in the design and the code impact."""
+disposition = "fix-now"
+response = "sec-03: show-zoom hides entries and placements through hidden-entry and hidden-placement, each the one place that lists its struct's slots for a copy. sec-08 test: every slot but visible-p equals the original's. sec-09 lists both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: show-zoom hides entries and placements through hidden-entry and hidden-placement, each the one place that lists its struct's slots for a copy. sec-08 test: every slot but visible-p equals the original's. sec-09 lists both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Three behaviour claims have no listed test"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+sec-08 lists no test for: (1) the switcher preview drives the shown zoom (design.md:134-138, DEC-155): it holds only because plan inputs read seat-history, which raises the candidate (src/wm/seat.lisp:33-37); (2) the client is told only when the shown zoom changes (design.md:29-30): the pure zoom-operations row cannot catch arrange failing to record informed-zoom, which would resend on every manage sequence; (3) the output-removed handler (design.md:369-373). Fix: a WM test each: a pending switch onto and away from a marked window; two arranges with no change send no zoom operation; output removal sets :fullscreen-lost (and, per the finding above, only for the laid-out output)."""
+disposition = "fix-now"
+response = "sec-08 WM and command tests gain: the switcher preview onto and away from a marked window, and cancel; a second arrange with nothing changed sends no zoom operation; output removal for the laid-out output and for another output."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-08 WM and command tests gain: the switcher preview onto and away from a marked window, and cancel; a second arrange with nothing changed sends no zoom operation; output removal for the laid-out output and for another output."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "shown-zoom and show-zoom differ by one letter in one package"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+design.md:91 shown-zoom (mark x request -> zoom) and design.md:161 show-zoom (rule plan -> shown plan), both in src/model/plan.lisp. Easy to call the wrong one; a type error at best. Suggest a name that says what shown-zoom combines, e.g. occurrence-zoom or chosen-zoom."""
+disposition = "fix-now"
+response = "shown-zoom is renamed occurrence-zoom and now takes the child and the requested-p lookup (sec-02); show-zoom keeps its name."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "shown-zoom is renamed occurrence-zoom and now takes the child and the requested-p lookup (sec-02); show-zoom keeps its name."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The exit_fullscreen sequencing is argued two ways; cite the protocol rule that reconciles them"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+design.md:289-290 says ending fullscreen needs a size and position in the same sequence; design.md:331-333 relies on the following render's position. Both hold because rendering state is applied at the next render_finish whichever sequence set it (protocol river-window-management-v1.xml:64-67). Two independent reviewers read the passages as contradictory. Fix: cite that rule at design.md:331 instead of river internals alone."""
+disposition = "fix-now"
+response = "sec-04 In the manage sequence now cites the protocol rule (river-window-management-v1.xml:64-67: rendering state is applied with the next render_finish whichever sequence set it); the DEC-152 reason no longer says same sequence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04 In the manage sequence now cites the protocol rule (river-window-management-v1.xml:64-67: rendering state is applied with the next render_finish whichever sequence set it); the DEC-152 reason no longer says same sequence."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Slice S-4's consequence still reads as true for client requests"
+detail = """
+Raised by a fresh pi review thread (Codex was out of credits; the ledger's raiser label is nominal). Verified by Claude against the cited lines.
+slice-013.md:73-74: a window fullscreened in one context stays tiled in its other contexts. Under S-7/DEC-141 and design.md:102-104 a client request shows the zoom in every context. The slice records S-7 superseding S-5's client half but leaves S-4's sentence unqualified. Fix: qualify it (user marks only) so reconcile does not read the design as drift."""
+disposition = "fix-now"
+response = "slice-013.md S-4 now says a window the user fullscreens stays tiled in its other contexts, and that a client request is window state (S-7) shown in every context whose marks do not override it. Decision table gains DEC-157."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "slice-013.md S-4 now says a window the user fullscreens stays tiled in its other contexts, and that a client request is window state (S-7) shown in every context whose marks do not override it. Decision table gains DEC-157."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recheck by the warm pi sessions (A: c2d562b5, B: 24686bd7) against design revision 59: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "The marks plist is untyped; a misspelt zoom or mark silently reads as off"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Both threads. design.md rev 59 sec-05: (marks '() :type list), with-mark unchecked, marked-p a case with no otherwise; DEC-143 promised a typed slot."
+disposition = "fix-now"
+response = "sec-05: zoom-mark and marks types (satisfies marks-p), the slot typed marks, with-mark checks zoom and mark; sec-02 marked-p uses ecase. sec-08 test: with-mark rejects an out-of-type zoom or mark. sec-09 lists the types."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-05: zoom-mark and marks types (satisfies marks-p), the slot typed marks, with-mark checks zoom and mark; sec-02 marked-p uses ecase. sec-08 test: with-mark rejects an out-of-type zoom or mark. sec-09 lists the types."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "with-mark may reorder the plist, so tree-set-marks can report an unchanged edit as a change"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread A. sec-05 bases unchanged on equal; a with-mark that rebuilds the plist can reorder keys."
+disposition = "fix-now"
+response = "sec-05: with-mark returns MARKS itself when ZOOM already has that mark; sec-08 test covers either key order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-05: with-mark returns MARKS itself when ZOOM already has that mark; sec-08 test covers either key order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "replan's two zoom keywords are meaningless apart"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Both threads. sec-03: :requested-p without :output-rect gives a fullscreen zoom with a nil rect; :output-rect alone is inert."
+disposition = "fix-now"
+response = "sec-03: replan takes one keyword :zoom, a zoom-inputs value with read-only slots requested-p and output-rect; nil, the default, stores the rule plan. zoom-inputs returns that value (nil while no output is laid out). sec-09 rows updated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: replan takes one keyword :zoom, a zoom-inputs value with read-only slots requested-p and output-rect; nil, the default, stores the rule plan. zoom-inputs returns that value (nil while no output is laid out). sec-09 rows updated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Tests do not prove show-zoom uses the hidden copies, nor that a toggle touches only the focused occurrence"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread A. sec-08 tests hidden-entry/hidden-placement alone (an inlined rebuild in show-zoom passes); no test that a toggle leaves the window's other occurrences' marks alone while a client request clears them all."
+disposition = "fix-now"
+response = "sec-08: the hidden-* row adds that every hidden entry and placement of a shown plan equals the hidden copy of the rule plan's; the toggle test adds that a toggle changes only the focused occurrence's marks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-08: the hidden-* row adds that every hidden entry and placement of a shown plan equals the hidden copy of the rule plan's; the toggle test adds that a toggle changes only the focused occurrence's marks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "Turning *client-maximize* off at the REPL strands a maximise flag"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread A. Events are dropped while the variable is nil, so a flag set earlier cannot be cleared by the client until it is on again. Reachable under ADR-001 (live REPL)."
+disposition = "fix-now"
+response = "sec-04 Boundaries states the consequence: the variable is read when a maximise event arrives; a live flip off leaves a set flag until the client unmaximises with it on; the user's maximise :off still hides it; it is meant for the init file. Gating the flag's use instead would reverse DEC-150's stated consequence, so not taken without the user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04 Boundaries states the consequence: the variable is read when a maximise event arrives; a live flip off leaves a set flag until the client unmaximises with it on; the user's maximise :off still hides it; it is meant for the init file. Gating the flag's use instead would reverse DEC-150's stated consequence, so not taken without the user."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "minor"
+title = "No reader gives a command its window's child"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread B. The toggles call occurrence-zoom on a child, but a command has a window; find-child takes a container's children (src/model/tree.lisp:40) and no tree-level reader exists."
+disposition = "fix-now"
+response = "sec-05: tree-child (tree window), the reader the toggles use on the current cell's tree; sec-09 lists it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-05: tree-child (tree window), the reader the toggles use on the current cell's tree; sec-09 lists it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = ":off is a per-dimension refusal that lasts until the next request; the design reads as a durable veto"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread B. With fullscreen :off and maximise on the occurrence shows maximised; the next client request for that zoom clears :off. sec-02 did not say either."
+disposition = "fix-now"
+response = "sec-02: :off refuses one dimension, not every zoom (fullscreen :off with maximise on shows maximised), and lasts until the client's next request for that zoom."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-02: :off refuses one dimension, not every zoom (fullscreen :off with maximise on shows maximised), and lasts until the client's next request for that zoom."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "minor"
+title = "The output-removed check must read the laid-out output before the output is dropped"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread B. src/river/river.lisp:83 removes the proxy from wm-outputs first; laid-out-output then names a survivor and the F-2 check never matches."
+disposition = "fix-now"
+response = "sec-04 Boundaries and sec-09: the handler compares with the output laid out before the removal, before dropping it from wm-outputs (src/river/river.lisp:83)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04 Boundaries and sec-09: the handler compares with the output laid out before the removal, before dropping it from wm-outputs (src/river/river.lisp:83)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "nit"
+title = "zoom-operations' informed is a lookup but the prose passes one window's value"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread B. sec-04 docstring says INFORMED maps windows; prose said the window's informed-zoom."
+disposition = "fix-now"
+response = "sec-04: arrange passes a lookup from a window to its informed-zoom as informed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04: arrange passes a lookup from a window to its informed-zoom as informed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "nit"
+title = "The state table omits move-to-context as a writer of marks"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread B. sec-02 table vs sec-05 move-to-context rows."
+disposition = "fix-now"
+response = "sec-02 state table lists move-to-context as a writer of marks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-02 state table lists move-to-context as a writer of marks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "nit"
+title = "toggled-marks sits in plan.lisp away from the other mark functions; marked-p's docstring is loose"
+detail = "Raised in the pi recheck of revision 59 (thread A c2d562b5 / thread B 24686bd7); verified by Claude. Thread A. toggled-marks needs no plan; marked-p says MARK when set but returns a boolean."
+disposition = "fix-now"
+response = "toggled-marks moves to src/model/tree.lisp beside the other mark functions (sec-06, sec-09); marked-p's docstring says true for :on, false for :off, else REQUESTED-P."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "toggled-marks moves to src/model/tree.lisp beside the other mark functions (sec-06, sec-09); marked-p's docstring says true for :on, false for :off, else REQUESTED-P."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Second recheck by both warm pi sessions against revision 60: FIXED, with design.md line evidence. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-21"
+status = "verified"
+severity = "minor"
+title = "zoom-inputs names both a struct and a function"
+detail = "Raised in the second pi recheck of revision 60 (A c2d562b5 / B 24686bd7); verified by Claude. Thread A. A cell.lisp struct and a wm.lisp function share the name; arrange would read (replan ... :zoom (zoom-inputs wm)), the name class F-7 fixed."
+disposition = "fix-now"
+response = "The wm.lisp function is renamed wm-zoom-inputs, after wm-area (sec-03, sec-09); the struct keeps zoom-inputs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The wm.lisp function is renamed wm-zoom-inputs, after wm-area (sec-03, sec-09); the struct keeps zoom-inputs."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Final pi check (A c2d562b5) against revision 61: FIXED; its one nit (window unbound in show-zoom step 2) fixed in revision 62. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-22"
+status = "verified"
+severity = "minor"
+title = "tree-child is removable: occurrence-zoom needs only the window and the marks"
+detail = "Raised in the second pi recheck of revision 60 (A c2d562b5 / B 24686bd7); verified by Claude. Thread A. With occurrence-zoom taking (window marks requested-p), a toggle is one tree-set-marks call; no read-then-edit, no new reader."
+disposition = "fix-now"
+response = "sec-02: occurrence-zoom takes (window marks requested-p); sec-03 show-zoom passes the child's marks; sec-06: a toggle is one tree-set-marks call whose function computes occurrence-zoom and returns toggled-marks. tree-child and child-mark are removed (sec-05, sec-09)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-02: occurrence-zoom takes (window marks requested-p); sec-03 show-zoom passes the child's marks; sec-06: a toggle is one tree-set-marks call whose function computes occurrence-zoom and returns toggled-marks. tree-child and child-mark are removed (sec-05, sec-09)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Final pi check (A c2d562b5) against revision 61: FIXED; its one nit (window unbound in show-zoom step 2) fixed in revision 62. Recorded by Claude as the raiser's act on pi's verdict."
+
+[[finding]]
+id = "F-23"
+status = "verified"
+severity = "nit"
+title = "Stale type comment; marks-p unnamed; output invariant and plan-zoom-of call unstated"
+detail = "Raised in the second pi recheck of revision 60 (A c2d562b5 / B 24686bd7); verified by Claude. Threads A and B. The tree.lisp comment said the zoom type lives there alone; marks-p was neither described nor in the code impact; arrange's output is non-nil only because a shown plan needs a laid-out output; plan-zoom-of was named without its arguments."
+disposition = "fix-now"
+response = "sec-02 comment updated; sec-05 describes marks-p and sec-09 lists it; sec-04 states that a zoom is shown only with a laid-out output, so :fullscreen always has one, and writes (plan-zoom-of plan window)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-02 comment updated; sec-05 describes marks-p and sec-09 lists it; sec-04 states that a zoom is shown only with a laid-out output, so :fullscreen always has one, and writes (plan-zoom-of plan window)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Final pi check (A c2d562b5) against revision 61: FIXED; its one nit (window unbound in show-zoom step 2) fixed in revision 62. Recorded by Claude as the raiser's act on pi's verdict."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

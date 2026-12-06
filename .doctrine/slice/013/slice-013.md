@@ -70,8 +70,9 @@ Nothing for either mode exists in `src/` today. The river protocol
   RFC-001 grounds): the mark belongs to the window's membership in one cell
   (the `child` in that cell's tree, `src/model/tree.lisp`), not to the
   window. This follows RFC-001 recommendation 1: per-occurrence state lives on
-  the `child`. A window fullscreened in one context stays tiled in its other
-  contexts. Consequence: client requests and `inform_*` are per window, so the
+  the `child`. A window the user fullscreens in one context stays tiled in its
+  other contexts. A client's request is window state (S-7) and shows in every
+  context whose marks do not override it. Consequence: client requests and `inform_*` are per window, so the
   design must route a request to occurrence(s) and derive the per-window
   client state from what is shown.
 
@@ -110,7 +111,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 |---|---|
 | DEC-135..DEC-138, DEC-140 | S-1..S-4, S-6 |
 | DEC-141 (supersedes DEC-139) | S-7: client request on the window, user mark on the occurrence |
-| DEC-142 | request and mark combine by latest act; marks are unset, a mode or off |
+| DEC-142 | request and mark combine by latest act; marks are unset, a mode or off (per dimension since DEC-157) |
 | DEC-143 | typed mark slot; one copying constructor (IMP-069's prerequisite) |
 | DEC-144 | a mark stays with its occurrence through moves and move-to-context |
 | DEC-145, DEC-147 | rule plan → `show-zoom` → shown plan (`plan-zoom`); client state sent on transitions |
@@ -124,6 +125,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 | DEC-154 | code names say zoom, not mode: `show-zoom`, `plan-zoom`, `informed-zoom` |
 | DEC-155 | the shown zoom follows the switcher's preview |
 | DEC-156 | adoption sends the capabilities orrery honours |
+| DEC-157 | user marks have two dimensions, fullscreen and maximised, each overriding the client's flag for its dimension; a client request clears only its own dimension's marks (RV-055 F-1) |
 
 ## Affected surface
 
