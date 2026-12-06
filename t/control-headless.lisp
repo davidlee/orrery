@@ -1041,13 +1041,14 @@ connection would block. Return the sockets; the caller closes them."
           (is (plusp (length err)))
           (is-false (pending-connection-p listener) "the client connected"))))))
 
-;;; The installed form (EX-3, RV-047 F-6)
+;;; The installed form (EX-3, RV-047 F-6): the package runs bin/orrery under
+;;; orrery-run, which carries the client's tools (CHR-021).
 
 (test the-packaged-client-runs-with-neither-jq-nor-socat-on-the-path
-  (let ((cli (uiop:getenv "ORRERY_CLI")))
-    (is (plusp (length cli))
-        "ORRERY_CLI is unset or empty; `just integration` sets it to the built orrery-cli")
-    (when (plusp (length cli))
+  (let ((runner (uiop:getenv "ORRERY_RUN")))
+    (is (plusp (length runner))
+        "ORRERY_RUN is unset or empty; `just integration` sets it to orrery-run")
+    (when (plusp (length runner))
       (let ((bare (fresh-temporary-directory "bare")))
         (unwind-protect
              (let ((bare-path (string-right-trim "/" (uiop:native-namestring bare))))
@@ -1057,7 +1058,8 @@ connection would block. Return the sockets; the caller closes them."
                (is (null (probe-file (format nil "~A/socat" bare-path))))
                (with-client-server (path)
                  (multiple-value-bind (exit out err)
-                     (run-bounded cli '("items") :clean t :bound 20
+                     (run-bounded runner (list (client-program) "items")
+                                  :clean t :bound 20
                                   :environment `(("PATH" . ,bare-path)
                                                  ("ORRERY_SOCKET" . ,path)
                                                  ("ORRERY_TIMEOUT" . "5")))

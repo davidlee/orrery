@@ -4,8 +4,9 @@
 ;;;;
 ;;;;   just perturb [NAME]
 ;;;;
-;;;; The recipe sets ORRERY_CLI, which the integration suite needs; a bare
-;;;; `sbcl --script scripts/perturb-defaults.lisp [NAME]` must set it itself.
+;;;; The recipe sets the justfile's suite-env, which the integration suite
+;;;; needs; a bare `sbcl --script scripts/perturb-defaults.lisp [NAME]` must
+;;;; set it itself.
 ;;;;
 ;;;; Each perturbation runs in a fresh child sbcl, all at once: each child's
 ;;;; integration suite starts its own headless river on its own socket. One

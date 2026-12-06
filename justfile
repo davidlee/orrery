@@ -6,11 +6,12 @@ export CL_SOURCE_REGISTRY := justfile_directory() + "/:" + justfile_directory() 
 
 sbcl := "sbcl --noinform --non-interactive --eval '(require :asdf)'"
 
-# Build the packaged client (flake package orrery-cli), then run what follows
-# with ORRERY_CLI naming it: the integration suite runs it with no jq or socat
-# on PATH (SL-011 PHASE-07/EX-3), and fails when ORRERY_CLI is unset. A failed
-# build stops the recipe.
-with-cli := "cli=$(nix build .#orrery-cli --no-link --print-out-paths) && ORRERY_CLI=$cli/bin/orrery"
+# The environment the integration suite states, then what follows (CHR-021):
+# ORRERY_RUN is orrery-run, the packaged client's runtime, under which the suite
+# runs bin/orrery with no jq or socat on PATH (SL-011 PHASE-07/EX-3); SHELL is
+# what a bare `foot` runs, not the caller's login shell, which a jail's
+# /etc/passwd may make nologin. No nix: the suites run in jails without one.
+suite-env := "ORRERY_RUN=$(command -v orrery-run) SHELL=$(command -v sh)"
 
 # Unit tests: no compositor needed.
 test:
@@ -18,14 +19,14 @@ test:
 
 # Drive orrery against a headless river with real foot windows.
 integration:
-    {{with-cli}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
+    {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 
 # Evidence that no test depends on shipped config (STD-001, POL-002): run
 # scripts/perturb-defaults.lisp, every shipped default perturbed in turn (IMP-063:
 # in parallel, about a minute), or only the one NAME. Use this recipe, not a bare
-# `sbcl --script`: the integration suite needs ORRERY_CLI (SL-011 PHASE-07/EX-3).
+# `sbcl --script`: the integration suite needs suite-env.
 perturb name="":
-    {{with-cli}} sbcl --script scripts/perturb-defaults.lisp {{name}}
+    {{suite-env}} sbcl --script scripts/perturb-defaults.lisp {{name}}
 
 # Prove no test depends on the default style (DEC-048: editing the default
 # style must break no test): the perturbation driver's style run redefines

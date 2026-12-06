@@ -64,7 +64,7 @@
     # Every tool the project's gate needs. No agents, and no Doctrine: jails and
     # shells use the host's install (DEC-128).
     tools = pkgs:
-      [(sbcl pkgs)]
+      [(sbcl pkgs) (orreryRun pkgs)]
       ++ (with pkgs; [
         just
         (river pkgs) # nested compositor for development; share/river-protocols
@@ -90,20 +90,34 @@
         "${pkgs.wlr-protocols}/share/wlr-protocols"
       ];
     };
+
+    # The client's runtime (CHR-021): `orrery-run SCRIPT ARGS…` sources SCRIPT
+    # (bin/orrery) as writeShellApplication runs its text, with the tools the
+    # client needs on PATH. orrery-cli is bin/orrery under it; the integration
+    # suite runs the worktree's bin/orrery under it, with no nix build.
+    orreryRun = pkgs:
+      pkgs.writeShellApplication {
+        name = "orrery-run";
+        runtimeInputs = with pkgs; [jq socat coreutils];
+        text = ''
+          script=''${1:?usage: orrery-run SCRIPT [ARGUMENTS]}
+          shift
+          # shellcheck source=/dev/null
+          . "$script"
+        '';
+      };
   in {
     packages = forAll (pkgs: {
       # The river orrery is built against; the host's river session runs it
       # (flakes: features/compositor.nix), so the two cannot drift.
       river = river pkgs;
 
-      # The orrery client clients invoke (SL-011, RV-047 F-6): bin/orrery with
-      # its tools wrapped in, since a picker the compositor starts lacks the
-      # dev shell's PATH. writeShellApplication runs shellcheck at build.
-      orrery-cli = pkgs.writeShellApplication {
-        name = "orrery";
-        runtimeInputs = with pkgs; [jq socat coreutils];
-        text = builtins.readFile ./bin/orrery;
-      };
+      # The orrery client clients invoke (SL-011, RV-047 F-6): bin/orrery under
+      # orrery-run, which carries its tools, since a picker the compositor
+      # starts lacks the dev shell's PATH. `just lint` shellchecks bin/orrery.
+      orrery-cli = pkgs.writeShellScriptBin "orrery" ''
+        exec ${orreryRun pkgs}/bin/orrery-run ${./bin/orrery} "$@"
+      '';
 
       # What dev-envs builds its jails, forms and shell from.
       dev-tools = pkgs.buildEnv {
