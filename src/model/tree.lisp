@@ -360,8 +360,8 @@ target is FOCUSED: (:beside TARGET SIDE). A hint on any other window lapses."
         (:after-focused (if focused (list :after focused) :last)))))
 
 (defun fresh-child (child)
-  "A new child holding CHILD's item and marks at weight 1: CHILD re-entering
-elsewhere."
+  "CHILD's item and marks at weight 1: CHILD itself when its weight is already
+1, else a new child. For CHILD re-entering elsewhere, or reset in place."
   (child-with child :weight 1))
 
 (defun tree-child (tree window)

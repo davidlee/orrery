@@ -882,6 +882,17 @@ level 1 from b.")
         "fixture: a move changed nothing")
     (is (not (equal (car (first steps)) (car (second steps)))))))
 
+(test the-outline-drops-when-the-move-collapses-the-outlined-container
+  ;; The cell holds share-v [tabbed [b c]] un-normalised. Moving it normalises
+  ;; the tree, the one-child share-v collapses, and the moved item is gone: the
+  ;; outline drops rather than land on another container at the stored level.
+  (let ((wm (outlined-wm '(share-h () a (share-v () (tabbed () b c))) 'b 2)))
+    (is (equal '(share-v () (tabbed () b c)) (tree-form (selected-container wm)))
+        "fixture: the one-child share-v is outlined")
+    (run-command wm 'move-left)
+    (is (equal '(share-h () (tabbed () b c) a) (cell-form wm)))
+    (is (null (selected-container wm)))))
+
 ;;; Sibling focus (SL-014): focus-next-sibling and focus-previous-sibling step
 ;;; from the selected item to its next or previous sibling, wrapping, focus a
 ;;; window in it and select it (DEC-162, DEC-165). Each test names the command
