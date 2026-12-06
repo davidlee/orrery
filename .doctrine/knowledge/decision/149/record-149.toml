@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 149
+slug = "sl-013s-governance-follow-through-is-done-at-reconcile-revs-for-adr-004-section-1-and-req-019"
+title = "SL-013's governance follow-through is done at reconcile: REVs for ADR-004 section 1 and REQ-019, amendment links for DEC-027 and DEC-041/043"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Research T-1, T-3, T-4, T-6: SL-013 extends or narrows accepted records."
+choice = "Done at reconcile, after the code exists: a REV amends ADR-004 section 1 to add per-occurrence mode marks to what the tree holds; a REV amends REQ-019 to except a shown fullscreen window from 'no tiled window overlaps the bar'; DEC-137 is linked as amending DEC-027 and DEC-146 as amending DEC-041/DEC-043; REQ-015's floating half stays open for IMP-053."
+alternatives = []
+rationale = "Governance records what was built; the slice's decisions already carry the intent."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
