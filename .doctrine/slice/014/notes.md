@@ -6,10 +6,10 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design reviewing (RV-060 concluded by the raiser; F-12, F-21..F-25 answered) · round 4
+fresh-as-of: 2026-12-07 · design locked (run rev 57) · next /plan
 
 ### Produced
-- `design.md` (eight sections), design run in `reviewing`.
+- `design.md` (eight sections), design run locked at revision 57 (user: sections reviewed, RV-060 conducted, design accepted).
 - DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177. Superseded: DEC-167 by DEC-174, DEC-164 by DEC-175, DEC-159 by DEC-176.
 - RV-060: F-1..F-20 answered. Round 3 (two pi judgement sessions) verified the F-13..F-20 repairs and found one regression in the F-17 repair (single history in `sibling-step`), fixed and re-verified.
 - RV-060 round 4 (external adversarial pass, concluded): F-21..F-25 raised, F-12 contested; all answered. A pi pass verified the repairs and found four gaps (shape-mode guard on step 0, `holder-edit-p`, shaping command test, scope test list), fixed.
@@ -25,7 +25,7 @@ fresh-as-of: 2026-12-07 · design reviewing (RV-060 concluded by the raiser; F-1
 - The perturbation run shows tests do not depend on defaults; it cannot show a shipped key calls the right command (RV-060 F-24).
 
 ### Open
-- Section reviews, review disposition and design acceptance (run gates).
+- `/plan`: phases authored from design § Verification and § Code impact. The audit owes a VA check of the shipped keymaps (design § Verification, t/commands.lisp note). The RV-060 ledger shows F-12 and F-21..F-25 answered and awaiting raiser verification; the pass is concluded.
 - At close: chore for missing `split-mode` / `group-mode` perturbation rows; IDE-010 gains the wrapper-root case; backlog items for an arrow-block keymap helper (RV-060 F-20 item 5) and for focus commands called through the control socket during a pending switch (RV-060 F-12).
 
 ### Further review passes (written after round 4)

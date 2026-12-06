@@ -17,17 +17,25 @@ act = "conclude"
 role = "raiser"
 note = "Independent adversarial review of the materialised SL-014 design at run revision 51, covering all eight sections, DEC-158 through DEC-168 as revised by DEC-174 through DEC-177, scope, proposed REQ-014 criteria, draft SPEC-002, and the relevant model, cell, command, socket, keymap and test sources. Scratch SBCL replays covered no-hoist entry, wrap guards and reverse press, stored versus effective focus, tab label fallback, normalization of an admitted noncanonical pane, and removal of the old promote function from the property-test path. These are model and source probes against the proposal. The implementation and River suites have not been exercised for SL-014. F-12 is contested. F-21 through F-25 are new. The other 19 answered findings are verified at the design level, including the three previous blockers. F-4's verification note miscounts the boundary assertions: there are seven assertion sites across the named model cases, with one test running its two assertions twice, plus the command test. All those cases are accounted for in the design inventory."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-conclusion after reopening F-1..F-7 and F-11 solely to add routes. The pass is unchanged: rounds 1-2 (pi), the Opus pass (F-13..F-20, verified by pi in round 3) and the external adversarial pass (F-21..F-25, concluded at commit 0a013c25, repairs verified by pi in round 4)."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-014"
 
 [[finding]]
 id = "F-1"
-status = "verified"
+status = "answered"
 severity = "blocker"
 title = "The hoist fires on ordinary entering moves, not only after a wrap"
 detail = "share-h [a, share-h [b c]], a right: take-step enters the inner container, the root is left with one container child, and the designed hoist replaces the root. The guard (root had more than one child) cannot tell a wrapper made by wrap-root from a pre-existing root emptied by an enter, so the stated rationale ('removes a wrapper this move created') is false. Existing rows assert the opposite: t/direction.lisp:299-304 expect (share-h () (master-stack () a m s1)); :328 likewise. With a same-axis inner container the move can no longer be undone by moving back. Source: pi tree reviewer; verified against t/direction.lisp and direction.lisp."
 disposition = "design-wrong"
-response = "Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today."
+response = """
+Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today. Route review: the question was whether to accept the hoist commitment; the user's ruling settled it.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -44,14 +52,31 @@ act = "verify"
 role = "raiser"
 note = "Revision 51 design.md:271–272,327–345 and DEC-174 remove the hoist. SBCL replay of the existing entering move share-h [a, master-stack [m s1]], a right, retains the share-h wrapper."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today. Route review: the question was whether to accept the hoist commitment; the user's ruling settled it.
+"""
+
 [[finding]]
 id = "F-2"
-status = "verified"
+status = "answered"
 severity = "blocker"
 title = "A wrap followed by the opposite move does not restore the arrangement in general"
 detail = "The reverse press is an enter, governed by the entered rule's entry handler and fresh-child. ms [m s1 s2], s1 up, s1 down gives ms [m s2 s1] (master-stack-entry :bottom is :last). share-h [a b c d], d down, d up gives share-h [a d b c] under :after-recent. share-h [a b], b up gives share-v [b a], and b down then swaps inside share-v: the root rule never returns. Weights reset to 1. So DEC-167's 'a wrap and its undo are the identity', the design's round-trip test and proposed REQ-014 criterion 2 are false beyond the one master example. Source: pi tree reviewer; verified by trace."
 disposition = "design-wrong"
-response = "Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design now has a section 'No hoist, and no round trip' with three rows showing the return is an ordinary move, and REQ-014's proposed criterion 2 no longer says moving back restores the arrangement."
+response = """
+Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design's section 'No hoist, and no round trip' shows the return is an ordinary move, and REQ-014's proposed criterion 2 does not say moving back restores the arrangement. Route review: a commitment the design withdrew.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -68,14 +93,31 @@ act = "verify"
 role = "raiser"
 note = "Section 04 now explicitly disclaims a round trip and criterion 2 no longer promises one. SBCL replay over the proposed wrap guard and current step logic: b up then down from share-h [a b] ends at share-v [a b]."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design's section 'No hoist, and no round trip' shows the return is an ordinary move, and REQ-014's proposed criterion 2 does not say moving back restores the arrangement. Route review: a commitment the design withdrew.
+"""
+
 [[finding]]
 id = "F-3"
-status = "verified"
+status = "answered"
 severity = "blocker"
 title = "Verification says existing no-place tests stay green; they assert the opposite"
 detail = "t/direction.lisp:241 (flat-row, b :top, :unchanged), :256 (tabs-in-row, b :top, :unchanged) and t/commands.lisp:308 move-with-no-room-leaves-the-tree-alone all reach the new wrap branch. The design lists none of them as changed. Source: both pi reviewers; verified."
 disposition = "fix-now"
-response = "Confirmed. Verification now has a table 'Existing tests that change' naming the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; the false 'stay green untouched' line is replaced by 'every existing row for a move that has a place stays as it is'."
+response = """
+Confirmed. The design was the lagging record; the tests are right. Verification's table 'Existing tests that change' names the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; 'every existing row for a move that has a place stays as it is' replaces the false claim. Swept: the rows still change under DEC-175 (round 3 check, flat-row and tabs-in-row roots are share-h).
+"""
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -92,14 +134,31 @@ act = "verify"
 role = "raiser"
 note = "Section 07 explicitly migrates both no-destination worked rows (t/direction.lisp:241–257) and move-with-no-room-leaves-the-tree-alone (t/commands.lisp:308–313). Section 04 defines the unchanged along-root-axis cases. The repair is present in the design and the existing tests identify the migration points."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Confirmed. The design was the lagging record; the tests are right. Verification's table 'Existing tests that change' names the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; 'every existing row for a move that has a place stays as it is' replaces the false claim. Swept: the rows still change under DEC-175 (round 3 check, flat-row and tabs-in-row roots are share-h).
+"""
+
 [[finding]]
 id = "F-4"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "The swap wrap changes more existing tests than the one the design names"
 detail = "t/tree.lisp:292-293 and :300 (eq at an end), :411 tree-swap-does-not-wrap, :419, :426 a-boundary-swap-returns-its-input, and t/commands.lisp:93 swap-stops-at-the-end-of-the-container all pin the no-wrap end. Code impact names only tree-swap-does-not-wrap. Source: both pi reviewers; verified."
 disposition = "fix-now"
-response = "Confirmed. The same table names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container."
+response = """
+Confirmed. The changed-tests table (the lagging record) names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container; F-11 added the last missing assertion after a sweep of t/.
+"""
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -116,14 +175,31 @@ act = "verify"
 role = "raiser"
 note = "The rewrite inventory names the six boundary assertions from the two nested reorder tests, tree-swap-does-not-wrap and a-boundary-swap-returns-its-input, plus the command end-stop test. Current t/tree.lisp and t/commands.lisp still pin those old expectations, as expected at design stage."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Confirmed. The changed-tests table (the lagging record) names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container; F-11 added the last missing assertion after a sweep of t/.
+"""
+
 [[finding]]
 id = "F-5"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "A shipped test relies on swap-next voiding the selection"
 detail = "t/commands.lisp:666 a-window-edit-voids-the-selection raises a level-2 selection, runs swap-next, then cycle-rule, and expects the rule edit to reach the focus's container. Under DEC-158/DEC-159 swap-next moves the outlined container and keeps the selection, so both the tree and the target change. Not listed in Verification or Code impact. Source: pi selection reviewer; verified the test exists."
 disposition = "fix-now"
-response = "Confirmed. The table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids (grow-*)."
+response = """
+Confirmed. The changed-tests table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids, group-* (grow-* moved to the selected item by DEC-177; round 3 pi confirmed the row).
+"""
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -140,14 +216,31 @@ act = "verify"
 role = "raiser"
 note = "Design.md:537 now preserves swap-next's kept-outline check and names group-* for the separate void-on-window-edit behavior. Group still calls edit-focused-window (src/commands/commands.lisp:312 onward)."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Confirmed. The changed-tests table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids, group-* (grow-* moved to the selected item by DEC-177; round 3 pi confirmed the row).
+"""
+
 [[finding]]
 id = "F-6"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "Sibling focus can call take-focus with nil"
 detail = "active-window returns nil when the plan has no entry for the container; evaluate-cell returns the empty plan without an area or after a failed evaluation (src/wm/cell.lisp:100-109). focus-window then stores an occurrence of nil (src/wm/seat.lisp:77-80) and the seat loses its focus. The design gives step 4 no guard. Source: pi selection reviewer; verified."
 disposition = "fix-now"
-response = "Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus no longer reads a plan: it descends by recent-window over the seat's focus history, and stops on nil."
+response = """
+Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus reads no plan: sibling-step descends by recent-window over the seat's windows in the cell and answers nil when the sibling holds no window, and the command stops on nil.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -164,14 +257,31 @@ act = "verify"
 role = "raiser"
 note = "Sections 05 steps 1–3 resolve from the tree without a plan and stop if the target window is nil. The empty-plan case at src/wm/cell.lisp:100 onward no longer feeds take-focus. Pending-switch effectiveness is separately contested on F-12."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus reads no plan: sibling-step descends by recent-window over the seat's windows in the cell and answers nil when the sibling holds no window, and the command stops on nil.
+"""
+
 [[finding]]
 id = "F-7"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "Sibling focus descends by the primary seat's history, not the invoking seat's"
 detail = "plan-inputs takes seat-focus-history of the primary seat (src/wm/wm.lisp:323-328), so active-window over the fresh plan picks the primary seat's active children for every seat. The design says only 'the focus-history child'. Source: pi selection reviewer; verified."
 disposition = "fix-now"
-response = "Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's seat-focus-history; a second-seat test row is added. chrome's active-window becomes recent-window over plan-history, so there is one descent."
+response = """
+Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's windows (seat-focus-history), passed to sibling-step beside the stored history the selection applies under; a second-seat test row covers it. The earlier plan to rewrite chrome's active-window over recent-window is withdrawn (RV-060 F-12): active-window answers what a tab shows and stays.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -187,6 +297,20 @@ response = "Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat'
 act = "verify"
 role = "raiser"
 note = "Design.md:388–410 uses the invoking seat's focus-history windows for descent and held history object only for selection identity. A second-seat command test is specified at line 514, distinct from primary-seat plan history."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's windows (seat-focus-history), passed to sibling-step beside the stored history the selection applies under; a second-seat test row covers it. The earlier plan to rewrite chrome's active-window over recent-window is withdrawn (RV-060 F-12): active-window answers what a tab shows and stays.
+"""
 
 [[finding]]
 id = "F-8"
@@ -262,12 +386,15 @@ note = "Section 04 adds the deep tabbed-under-share-h row. Section 07 splits no-
 
 [[finding]]
 id = "F-11"
-status = "verified"
+status = "answered"
 severity = "major"
 title = "Changed-tests table still missed one end-of-container swap assertion"
 detail = "t/tree.lisp tree-swap-acts-within-the-nested-container-holding-the-window asserts with is-tree that c :next at the end changes nothing. Source: both pi reviewers, round 2; verified."
 disposition = "fix-now"
-response = "Added by name to the 'Existing tests that change' table. The tree reviewer's sweep of t/ found no other pin."
+response = """
+The changed-tests table was the lagging record; the end-of-container assertion in tree-swap-acts-within-the-nested-container-holding-the-window is added by name. The tree reviewer's sweep of t/ found no other pin.
+"""
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -283,6 +410,20 @@ response = "Added by name to the 'Existing tests that change' table. The tree re
 act = "verify"
 role = "raiser"
 note = "Section 07 now names tree-swap-acts-within-the-nested-container-holding-the-window. t/tree.lisp:491–495 confirms its old wrapped-end expectation is one of the rows explicitly scheduled for migration."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only so the responder can add the route the lock gate requires for a severe finding; the finding was raised before routing applied. No new defect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+The changed-tests table was the lagging record; the end-of-container assertion in tree-swap-acts-within-the-nested-container-holding-the-window is added by name. The tree reviewer's sweep of t/ found no other pin.
+"""
 
 [[finding]]
 id = "F-12"
