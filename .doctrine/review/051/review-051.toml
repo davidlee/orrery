@@ -478,7 +478,7 @@ SL-012 design.md:652–656 allows two picked edges and lines 659–672 claim eac
 SBCL replay with actual TREE-MOVE-EDGE and EVALUATE (src/model/resize.lisp:56–62,101–120, src/model/plan.lisp:170–209). Use a 1,000x600 horizontal split with a vertical owner holding A over B on the left and C on the right. Give the vertical owner a valid top reserve of one fifth of its width. A's bottom-right drag owns the right edge in the outer split and the bottom edge in the inner split. At rest the latter has 500px of content and the divider is y=350. Moving right 100px increases the left owner's width to 600px, leaves 480px of vertical content and by itself moves the divider to y=360. Applying both dx=100 and dy=100 with the specified start divisors puts the divider at y=456, while following the pointer from y=350 would put it at y=450. Tree and focus changes from outside the drag are unnecessary. Inference: a valid configured rule can break pointer tracking through the drag's own edits. Settle the contract for coupled edges and give a worked case that discriminates it from independent fixed extents. Preserve DEC-120's recomputation from the start tree.
 """
 disposition = "tolerated"
-response = "Accepted as a stated contract, not changed (rev 53, sec-resize 'The scale is fixed at the grab'). Each edge divides by its owner's content extent at the grab. For every built-in rule that extent is constant for the drag, so tracking is exact. A configured rule that couples two edges (a reserve sized from the owner's cross dimension) tracks the coupled edge proportionally: same direction, deterministic, exact return at zero delta. Exact tracking would need re-solving the scale from each step's own plan, breaking DEC-120's step = pure f(start tree, total delta) for no built-in benefit. The same applies to a rule redefined mid-resize. Unit test pins the coupled-reserve behaviour."
+response = "Tolerated, contract corrected (rev 55, sec-resize 'The scale is fixed at the grab'). Each edge divides by its owner's content extent at the grab; for every built-in rule that extent is constant for the drag, so tracking is exact. Under a configured rule that couples two edges (e.g. a reserve sized from the owner's cross dimension) the coupled edge is NOT guaranteed to track and may move against the pointer; every step stays a deterministic pure function of the start tree and total delta and returns the start tree exactly at zero delta (DEC-120). Exact tracking would need re-solving the scale from each step's own plan. Unit test asserts determinism and zero-delta return only."
 
 [[finding.turn]]
 act = "raise"
@@ -489,6 +489,13 @@ act = "dispose"
 role = "responder"
 disposition = "tolerated"
 response = "Accepted as a stated contract, not changed (rev 53, sec-resize 'The scale is fixed at the grab'). Each edge divides by its owner's content extent at the grab. For every built-in rule that extent is constant for the drag, so tracking is exact. A configured rule that couples two edges (a reserve sized from the owner's cross dimension) tracks the coupled edge proportionally: same direction, deterministic, exact return at zero delta. Exact tracking would need re-solving the scale from each step's own plan, breaking DEC-120's step = pure f(start tree, total delta) for no built-in benefit. The same applies to a rule redefined mid-resize. Unit test pins the coupled-reserve behaviour."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The raiser's interrupted round 4 noted that a coupled rule can move the divider against the pointer; confirmed by reasoning, so the earlier 'same direction' claim was false."
+disposition = "tolerated"
+response = "Tolerated, contract corrected (rev 55, sec-resize 'The scale is fixed at the grab'). Each edge divides by its owner's content extent at the grab; for every built-in rule that extent is constant for the drag, so tracking is exact. Under a configured rule that couples two edges (e.g. a reserve sized from the owner's cross dimension) the coupled edge is NOT guaranteed to track and may move against the pointer; every step stays a deterministic pure function of the start tree and total delta and returns the start tree exactly at zero delta (DEC-120). Exact tracking would need re-solving the scale from each step's own plan. Unit test asserts determinism and zero-delta return only."
 
 [[finding]]
 id = "F-16"

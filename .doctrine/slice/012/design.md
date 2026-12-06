@@ -737,9 +737,12 @@ does not move during the drag, so the edge tracks the pointer exactly. A
 configured rule can couple the two edges of a corner drag. One example is a
 reserve sized from the owner's other dimension (SPEC-002), so that moving one
 edge changes the content extent the other edge divides. The second edge then
-tracks the pointer in proportion, not exactly: it still moves in the
-pointer's direction, deterministically, and returns to the start when the
-pointer does. Exact tracking would mean re-solving the scale on every step
+is not guaranteed to track the pointer. Its divider can even move against the
+pointer while the other edge's change dominates. One example: widening the
+owner shrinks a width-sized reserve's content height faster than a small
+downward move adds to it. What does hold is that every step is deterministic
+and returns exactly to the start tree when the pointer returns to the grab
+point. Exact tracking would mean re-solving the scale on every step
 from the plan the step itself produces. That buys nothing for the built-in
 rules and breaks the rule that each step is a pure function of the start tree
 and the total delta. The same holds when a rule is redefined at the REPL
@@ -826,8 +829,10 @@ default) must still show drag feedback.
 
 Every visible tile can be hit, however thin, so every hit tile gets an
 outline. `rect-outline` clamps the stroke to `min(width, floor(min(w, h) /
-2))`. When that is 0, because the tile is 1 pixel across, it draws one strip
-filling the whole tile. The selection outline keeps its own rule, drawing
+2))` and cuts the four strips from the tile rect itself, so they are drawn even
+when they meet and leave no inner area (a 2-pixel or 4-pixel tile is filled by
+its side strips). When the stroke is 0, because the tile is 1 pixel across, it
+draws one strip filling the whole tile. The selection outline keeps its own rule, drawing
 nothing when the inset rect has no area, by passing a flag.
 
 The grabbed window is always visible in `drag-plan`: the grab hit it, and a
@@ -1031,7 +1036,7 @@ helpers go in `t/fixtures/`, one helper per idea (STD-003).
 | swap | `tree-swap-windows` across containers and between siblings swaps places and keeps weights in place; absent or identical windows give the same tree |
 | swap | a drop on a window marked `closed-p` but still in the plan changes nothing; after reap the survivors keep their order and weights |
 | swap | a rule redefined mid-drag (same tree, area, history and style) changes the tiles: `settle-drags` ends the drag; queued ahead of the release in the same batch, the release's `fresh-plan` check refuses the drop |
-| resize | a corner drag under a configured reserve that couples the two edges: each step equals the pure function of the start tree and the total delta; the coupled edge moves in the pointer's direction and returns exactly at zero delta |
+| resize | a corner drag under a configured reserve that couples the two edges: each step equals the pure function of the start tree and the total delta, and zero delta returns the start tree exactly; no tracking is asserted for the coupled edge |
 | chrome | a swap outline on a 5-pixel and a 1-pixel tile is drawn (clamped stroke, then a filled tile); the selection outline on the same tiles draws nothing, as today |
 | hit | overlapping visible tiles from a configured rule resolve by the plan's own focus, whatever the live focus |
 | session | a drag start is refused while another seat's drag runs |
