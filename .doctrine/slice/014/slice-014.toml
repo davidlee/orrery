@@ -1,7 +1,7 @@
 id = 14
 slug = "tree-shaping-commands"
 title = "Tree shaping commands: move and swap the selection, cycle siblings, rotate, mirror and equalise containers"
-status = "started"
+status = "reconcile"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []

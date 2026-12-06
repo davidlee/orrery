@@ -27,7 +27,7 @@ ref   = "SL-014"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The hoist fires on ordinary entering moves, not only after a wrap"
 detail = "share-h [a, share-h [b c]], a right: take-step enters the inner container, the root is left with one container child, and the designed hoist replaces the root. The guard (root had more than one child) cannot tell a wrapper made by wrap-root from a pre-existing root emptied by an enter, so the stated rationale ('removes a wrapper this move created') is false. Existing rows assert the opposite: t/direction.lisp:299-304 expect (share-h () (master-stack () a m s1)); :328 likewise. With a same-axis inner container the move can no longer be undone by moving back. Source: pi tree reviewer; verified against t/direction.lisp and direction.lisp."
@@ -66,9 +66,14 @@ response = """
 Confirmed against t/direction.lisp:299-330. The hoist is removed: DEC-174 (user, 2026-12-07) supersedes DEC-167. tree-move gains only the wrap branch; entering moves are as today. Route review: the question was whether to accept the hoist commitment; the user's ruling settled it.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified after routing, at /audit SL-014 (RV-068 F-1): the PHASE-01 diff (8bc89d3a) adds only wrap-root as tree-move's third branch; no hoist; entering moves unchanged (existing t/direction.lisp entering rows pass)."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "A wrap followed by the opposite move does not restore the arrangement in general"
 detail = "The reverse press is an enter, governed by the entered rule's entry handler and fresh-child. ms [m s1 s2], s1 up, s1 down gives ms [m s2 s1] (master-stack-entry :bottom is :last). share-h [a b c d], d down, d up gives share-h [a d b c] under :after-recent. share-h [a b], b up gives share-v [b a], and b down then swaps inside share-v: the root rule never returns. Weights reset to 1. So DEC-167's 'a wrap and its undo are the identity', the design's round-trip test and proposed REQ-014 criterion 2 are false beyond the one master example. Source: pi tree reviewer; verified by trace."
@@ -107,9 +112,14 @@ response = """
 Confirmed by trace. The round-trip claim is withdrawn with the hoist (DEC-174). The design's section 'No hoist, and no round trip' shows the return is an ordinary move, and REQ-014's proposed criterion 2 does not say moving back restores the arrangement. Route review: a commitment the design withdrew.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified at /audit SL-014 (RV-068 F-1): no round-trip promise in design, scope, or code; the No-round-trip row is a t/direction.lisp test and passes."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Verification says existing no-place tests stay green; they assert the opposite"
 detail = "t/direction.lisp:241 (flat-row, b :top, :unchanged), :256 (tabs-in-row, b :top, :unchanged) and t/commands.lisp:308 move-with-no-room-leaves-the-tree-alone all reach the new wrap branch. The design lists none of them as changed. Source: both pi reviewers; verified."
@@ -148,9 +158,14 @@ response = """
 Confirmed. The design was the lagging record; the tests are right. Verification's table 'Existing tests that change' names the two *worked-moves* rows and move-with-no-room-leaves-the-tree-alone; 'every existing row for a move that has a place stays as it is' replaces the false claim. Swept: the rows still change under DEC-175 (round 3 check, flat-row and tabs-in-row roots are share-h).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified at /audit SL-014 (RV-068 F-1): PHASE-01 rewrote both *worked-moves* no-destination rows and split move-with-no-room-leaves-the-tree-alone into the along-axis and across-axis tests (notes § PHASE-01); PHASE-01 VT-1..4 pass."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The swap wrap changes more existing tests than the one the design names"
 detail = "t/tree.lisp:292-293 and :300 (eq at an end), :411 tree-swap-does-not-wrap, :419, :426 a-boundary-swap-returns-its-input, and t/commands.lisp:93 swap-stops-at-the-end-of-the-container all pin the no-wrap end. Code impact names only tree-swap-does-not-wrap. Source: both pi reviewers; verified."
@@ -189,9 +204,14 @@ response = """
 Confirmed. The changed-tests table (the lagging record) names tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container eq assertions in the two tree-swap-reorders tests, and swap-stops-at-the-end-of-the-container; F-11 added the last missing assertion after a sweep of t/.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A shipped test relies on swap-next voiding the selection"
 detail = "t/commands.lisp:666 a-window-edit-voids-the-selection raises a level-2 selection, runs swap-next, then cycle-rule, and expects the rule edit to reach the focus's container. Under DEC-158/DEC-159 swap-next moves the outlined container and keeps the selection, so both the tree and the target change. Not listed in Verification or Code impact. Source: pi selection reviewer; verified the test exists."
@@ -230,9 +250,14 @@ response = """
 Confirmed. The changed-tests table names a-window-edit-voids-the-selection: swap-next now keeps the selection; the voiding claim moves to a window edit that still voids, group-* (grow-* moved to the selected item by DEC-177; round 3 pi confirmed the row).
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Sibling focus can call take-focus with nil"
 detail = "active-window returns nil when the plan has no entry for the container; evaluate-cell returns the empty plan without an area or after a failed evaluation (src/wm/cell.lisp:100-109). focus-window then stores an occurrence of nil (src/wm/seat.lisp:77-80) and the seat loses its focus. The design gives step 4 no guard. Source: pi selection reviewer; verified."
@@ -271,9 +296,14 @@ response = """
 Confirmed (cell.lisp evaluate-cell, seat.lisp focus-window). Sibling focus reads no plan: sibling-step descends by recent-window over the seat's windows in the cell and answers nil when the sibling holds no window, and the command stops on nil.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Sibling focus descends by the primary seat's history, not the invoking seat's"
 detail = "plan-inputs takes seat-focus-history of the primary seat (src/wm/wm.lisp:323-328), so active-window over the fresh plan picks the primary seat's active children for every seat. The design says only 'the focus-history child'. Source: pi selection reviewer; verified."
@@ -311,6 +341,11 @@ route = "review"
 response = """
 Confirmed (wm.lisp plan-inputs). The descent uses the invoking seat's windows (seat-focus-history), passed to sibling-step beside the stored history the selection applies under; a second-seat test row covers it. The earlier plan to rewrite chrome's active-window over recent-window is withdrawn (RV-060 F-12): active-window answers what a tab shows and stays.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
 
 [[finding]]
 id = "F-8"
@@ -386,7 +421,7 @@ note = "Section 04 adds the deep tabbed-under-share-h row. Section 07 splits no-
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Changed-tests table still missed one end-of-container swap assertion"
 detail = "t/tree.lisp tree-swap-acts-within-the-nested-container-holding-the-window asserts with is-tree that c :next at the end changes nothing. Source: both pi reviewers, round 2; verified."
@@ -425,9 +460,14 @@ response = """
 The changed-tests table was the lagging record; the end-of-container assertion in tree-swap-acts-within-the-nested-container-holding-the-window is added by name. The tree reviewer's sweep of t/ found no other pin.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Round 2: wording and test-row gaps after the revision"
 detail = "(1) Code impact said 'not touched: the plan, chrome' while listing plan.lisp and chrome.lisp. (2) Verification cited existing active-window tests; there are none, and recent-window answers a window where active-window answered nil for a container outside the plan. (3) A second seat focusing into a tab holds a window the plan does not show. (4) With a switch pending, take-focus does not move the focus. (5) No command row for demote, sibling focus on an only child, or shape-mode's own keys. Source: pi selection reviewer, round 2."
@@ -467,6 +507,11 @@ disposition = "fix-now"
 response = """
 Contest accepted on both seams, verified in code. (1) src/session/control.lisp calls any command without a keymap, and take-focus writes the stored history while a pending switch keeps the candidate as effective focus (src/wm/seat.lisp:36-40, 83-87). Design sec-05: the command's first step, when a switch is pending (seat-switch), discards it without committing (leave-mode), as click-focus does (DEC-132); with none pending nothing is left, so a step inside shape-mode stays in the mode. A t/commands.lisp row calls sibling focus through the control socket with a switch pending. The same gap in other focus commands is a backlog follow-up (sec-08). (2) Cell trees need not be normalised (make-cell, edit-tree stamp only), and there active-window (what a tab shows) and recent-window (a seat's most recent window) differ. The deletion of active-window (RV-060 F-20 item 3) is withdrawn: chrome.lisp is untouched and tab-label keeps reading the plan; chrome.lisp selector moved to scope-relevant. Round 4 (pi): confirmed after the guard was stated.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
 
 [[finding]]
 id = "F-13"
@@ -721,7 +766,7 @@ note = "Revision 51 describes swap-position as internal, uses tree-to-end for bo
 
 [[finding]]
 id = "F-21"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The proposed REQ-014 criteria contradict the wrap guard and omit selected-item resize"
 detail = "The proposed criterion 2 in .doctrine/slice/014/design.md:549–557 requires every move with no place to put the item beside the arrangement. The section 04 table expressly keeps master-stack [m s1 s2] unchanged for s1 up, share-h [a] unchanged for a down, and share-h [a b c d] unchanged for a left. All three violate the literal proposed criterion, although they implement DEC-175. Criterion 1 omits grow-* and shrink-* even though DEC-177 intentionally changes their target and keeps the outline. Carry the wrap predicate and its negative cases into the criterion, and account explicitly for the selected-item resize criterion. The same landing inventory should call out draft SPEC-002 § Tree edits and § Directional movement (lines 146 and 180–188), which still describe non-wrapping swap and no-destination move as unconditional no-ops."
@@ -744,9 +789,14 @@ response = """
 Verified: proposed criterion 2 required a wrap for every move with no place, which DEC-175 contradicts, and no criterion covered DEC-177. DEC-175 and DEC-177 are right; the record that lagged was the design's proposed criteria list. Edited (design sec-07, Requirement): criterion 2 now carries the wrap predicate (axis root, across the axis, another window remains) and says every other no-place move leaves the tree unchanged; criterion 7 added for growing and shrinking an outlined container. Swept the records citing the behaviour: SPEC-002 (draft) § Tree edits (swap stops at the ends; tree-promote) and § Directional movement (no destination returns the original tree) are now named in the same landing revision; slice-014.md closure text already lists the REV.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14). The design-text repair holds (design.md § Governance, C-167..C-175); the REQ-014/SPEC-002 revision itself is reconcile's, tracked as RV-068 F-6."
+
 [[finding]]
 id = "F-22"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Replacing tree-promote leaves the property-test dispatcher calling an undefined function"
 detail = "Design section 07 (design.md:531–539) only migrates t/tree.lisp callers of tree-promote. Section 08 prescribes replacing the function. t/properties.lisp:246–261 still dispatches generated :promote edits to TREE-PROMOTE, including during stamped edit sequences (1519–1532). SBCL replay: apply-edit on (:promote a) succeeds with the current function and signals UNDEFINED-FUNCTION after fmakunbound of orrery.model:tree-promote. Include the property-test dispatcher migration or retain a deliberate compatibility entry point."
@@ -779,9 +829,14 @@ response = """
 Verified: t/properties.lisp dispatches :promote to tree-promote in apply-edit (line 257), draws it in the edit generator (147-153) and names it in holder-edit-p (1594-1597), outside the t/tree.lisp callers the design migrated. Design repair: changed-tests table and code impact name all three sites; the generated edit becomes (:to-end item end) over tree-to-end, the generator draws both ends, and holder-edit-p names :to-end in place of :promote (so the holder-id property still checks reorder edits). t/properties.lisp is a design-target selector; scope affected-surface updated. Round 4 (pi): confirmed apart from holder-edit-p, then added.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-23"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The ordering verification admits reversed rotations and a no-op mirror"
 detail = "The design specifies distinct single-step results for [a b c] at design.md:225–233. The verification section (475–483) asks for inverse and three-repeat rotation checks and a double-mirror check. Swapping the definitions of next and previous satisfies both rotation checks. A mirror that returns the input also passes double mirror, keeps each weight attached and passes the one-child identity check. Require the actual single-press orders [c a b], [b c a] and [c b a], with asymmetric weights attached to the same items. Carry the single-step next check already named in slice-014.md:148–151 into the design's verification matrix."
@@ -802,9 +857,14 @@ response = """
 Correct: inverse and repetition checks admit swapped rotation directions and a no-op mirror. Design sec-07 t/tree.lisp now requires one press on [a b c] with weights 1, 2, 3: rotate-next gives [c a b], rotate-previous [b c a], mirror [c b a], each child keeping its weight; the identity checks stay as properties. Scope closure text says the same.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-24"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Default perturbation cannot verify the shipped binding targets"
 detail = "Design.md:518–524 and slice-014.md:154–156 claim the default-perturbation run covers the shipped keys. scripts/perturb-defaults.lisp:39–51 and 74–86 remove the bindings, check that the value changed and run both suites. A shipped Super+Right bound to rotate-previous instead of rotate-next is invisible to that check. If the shape-mode test uses the actual shipped bindings it instead fails the empty-keymap perturbation. State how the mode test supplies its keymap independently, and record separately how the intended shipped keys and targets are checked, for example by inspecting the completed map against DEC-163/166/168 without pinning the defaults in the test suites."
@@ -834,9 +894,14 @@ response = """
 Correct: scripts/perturb-defaults.lisp empties each shipped keymap and runs the suites, which shows only that no test depends on the defaults, not that a key calls the right command. Design sec-07: the shape-mode keymap test row is removed (keymap machinery belongs to t/mode.lisp and t/modes-headless.lisp; a test cannot read the shipped keymap under STD-001); the shipped targets are a VA check at audit, reading the root keymap and shape-mode against the Commands and keys tables (DEC-163, DEC-166, DEC-168) and the README. A command row keeps the shaping wiring tested: rotate-next through the command rotates the outlined container and keeps the outline. Scope text corrected likewise.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
+
 [[finding]]
 id = "F-25"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The scope overstates movement's identity and weight guarantees"
 detail = "Slice scope (slice-014.md:47–54,133–139,148–151) says moving never rebuilds the selected item and preserves every weight. Section 02 of design.md:79–86 and DEC-176 explicitly allow normalization to remove or rebuild the item and drop the outline safely. Scratch SBCL replay with a cell accepting share-h [share-v [b], a] takes the outlined unary pane right and yields share-h [a b], where the pane no longer exists. Even on canonical trees the wrapped item's outer weight resets to 1 (design.md:274–295,314–315), and moving into a sibling also resets that weight. Match the scope language to the same-item guarantee for surviving containers, the documented normalization fallback, and the distinction between internal weights and the moved item's weight in its new parent."
@@ -856,6 +921,11 @@ disposition = "fix-now"
 response = """
 Correct: the scope said a move never rebuilds the item and every weight survives, stronger than DEC-176 and the design. slice-014.md now says: in a normalised tree the item is found by identity; where normalise removes or rebuilds it (an un-normalised cell tree, e.g. a one-child share-v) the outline drops; weights inside the moved container survive, while its own weight is 1 wherever it enters a container or is wrapped.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at /audit SL-014 (RV-068 F-1): the promised fix is present in the implemented slice; all 22 VT pass (doctrine slice verify-vt 14)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

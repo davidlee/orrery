@@ -6,12 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · PHASE-01..06 completed, every VT PASS, run halted before audit · next `/audit SL-014` (re-runs PHASE-06/VA-1)
+fresh-as-of: 2026-12-07 · audit RV-068 done (6 findings, all verified; VA-1 re-run: match) · next `/reconcile SL-014` from RV-068 § Reconciliation Brief
 
 ### Produced
 - `design.md`, design run locked at revision 57 (RV-060 conducted). DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177.
 - `plan.toml` / `plan.md`: PHASE-01..PHASE-06. `commitment-ledger.toml`: C-01..C-223, 29 proofs, one variance (C-163: shape-mode not a facade export, user decision 2026-12-07).
-- RV-062 (plan, commitments) F-1..F-7 and RV-063 (plan, sequencing) F-1..F-8 answered; RV-063 F-4 (split PHASE-02) tolerated.
+- RV-062 (plan, commitments) F-1..F-7 and RV-063 (plan, sequencing) F-1..F-8; RV-063 F-4 (split PHASE-02) tolerated. RV-060, RV-062, RV-063 verified and done at audit (RV-068 F-1).
+- RV-068 (audit): F-2 fresh-child docstring, F-4 outline-drop test (closes PHASE-04's B′ control gap) fixed; F-3, F-5, F-6 to reconcile.
 
 ### Learned
 - A mode's keys are looked up in the mode keymap only (`seat-active-keymap`) (DEC-168).
@@ -20,14 +21,13 @@ fresh-as-of: 2026-12-07 · PHASE-01..06 completed, every VT PASS, run halted bef
 - Cell trees need not be normalised; the cell stamps every edit, so a selection made against an edit's result must be re-stamped (`selection-in-tree`) against the stored tree (RV-063 F-1).
 - The control socket calls any nullary command without a keymap (RV-060 F-12).
 - The perturbation run cannot show a shipped key calls the right command (RV-060 F-24); PHASE-06/VA-1 and /audit do.
+- A ledger finding left `answered` is not resolved: an answered blocker still holds the close-gate. Verify design/plan ledgers once the phases discharge them (RV-068 F-1).
+- A negative control that cannot go red marks a missing test, not a weak control (RV-068 F-4).
 - VT keywords already present in a test file make the gate vacuous; prescribe a new name (RV-063 F-3, F-5).
 
 ### Open
-- Next: `/audit SL-014`. It re-runs PHASE-06/VA-1 and adjudicates the audit items in § Autonomy log (deferred: the fresh-child docstring, the edit-focused-window caller table / swap-last, PHASE-04's B′ control).
-- RV-060 F-12, F-21..F-25; RV-062; RV-063 await raiser verification.
-- /audit re-runs PHASE-06/VA-1 (shipped keymaps vs design § Commands and keys).
-- /reconcile: one revision for REQ-014's seven criteria and SPEC-002.
-- /close: IMP-079 done; IMP-076 narrowed; chore for split-mode / group-mode perturbation rows; IDE-010 wrapper-root case; backlog items for an arrow-block keymap helper and for focus commands through the control socket during a pending switch.
+- Next: `/reconcile SL-014` from RV-068 § Reconciliation Brief: F-3 (design caller table), F-5 (`slice selector add` ×3 + design mirror), F-6 (one REV: REQ-014's seven criteria, SPEC-002).
+- /close: IMP-079 done; IMP-076 narrowed; chore for split-mode / group-mode perturbation rows; IDE-010 wrapper-root case; backlog items for an arrow-block keymap helper and for focus commands through the control socket during a pending switch (C-193..C-197). Optional idea: should swap-last act on a selected container (RV-068 F-3)?
 
 ## Design triage (2026-12-06, exploring)
 
