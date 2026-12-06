@@ -185,9 +185,8 @@ Each Claude spawn logs its reason.
    `orrery.asd`, `t/layers.lisp` and `flake.nix` (PHASE-07, `orrery-cli`).
    All of those are SL-012's files too, and both runs' gates start headless
    river and share the fasl cache. Do not start C1 until SL-011's seat has
-   written its morning report. A separate jj workspace would allow overlap,
-   but this sketch does not use one (super-orchestrator default: main
-   worktree; the user's call).
+   written its morning report (user, 2026-12-06: wait; no separate jj
+   workspace).
 2. Re-probe the quotient forms after the flake change. The write form must
    run `just test` and `just lint` green and must find wlr-protocols.
    `just integration` and `just style-independence` are host-only. Check
@@ -201,8 +200,9 @@ Each Claude spawn logs its reason.
    sketch time: `.doctrine/` backlog, memory, observation and review files,
    `AGENTS.md`, `t/control.lisp`, `t/fixtures/command-table.lisp`; the last
    two are presumably SL-011's in-flight work).
-5. Charters: **7, as sketched**, unless the user rules otherwise. Opus
-   reviews PHASE-06 and PHASE-07's swap edit only.
+5. Charters: **7, as sketched (user, 2026-12-06)**; the seat may fold
+   PHASE-08 into C6 if context allows. Opus reviews PHASE-06 and PHASE-07's
+   swap edit and drop only (user, 2026-12-06).
 
 ## Run progress
 
