@@ -70,10 +70,24 @@ Tests: `t/workspaces.lisp` (8, requests folded into what a bar shows);
 sees names, coordinates and state, and its activate switches). Unit 4010/0,
 lint 0, integration 517/0 from a cold bindings cache; perturbation 11/11.
 
-## Remaining
+## Live check (VH, 2026-12-06, user: "click and mousewheel work on the bar")
 
-- Live check (VH): needs the session river on the CHR-017 pin, then
-  noctalia's bar shows the pills and a click switches.
-- Inference, unchecked: noctalia's per-workspace app icons need window →
-  workspace data the ext backend lacks.
+Session river 0.6.0-dev (CHR-017 pin), orrery from `.worktrees/stable`
+at 7431764. Noctalia 5.6.0 (backend=ext-workspace) shows pills 1 2 3
+(two contexts in use plus the trailing blank one), 1 active. Clicking a
+pill and scrolling the wheel over the bar both switch context.
+
+Observed: the pills carry no app icons (the inference above holds as an
+observation; cause unchecked).
+
+Found on the way, not this item's defect: layer surfaces created before
+orrery binds `river_layer_shell_v1` are closed by river (the protocol says
+the compositor should close them while no WM binds it). River's init
+starts noctalia before orrery's tools build, so the bar and wallpaper
+vanished until noctalia was restarted. The fix is session ordering, in
+the NixOS flake (flakes:IMP-077's supervised units).
+
+## Left open
+
+- Per-workspace app icons: none with the ext backend.
 - Multiple outputs (IMP-004) may want one group per output.
