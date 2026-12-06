@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24bb967ec7f30ad1c5b6abb9befec"
+memory_key = "mem.fact.orrery.perturb-is-the-pol-002-gate"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "just perturb, not style-independence, is the POL-002 gate"
+summary = "style-independence runs one perturbation row; POL-002 needs every row: run just perturb before calling a phase done"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = ["just perturb", "just style-independence"]
+tags = ["testing", "gate"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b14e0dc7852f9fc9dfbf52dcd6cd54e0b4a7c8d1"
+ref_name = ""
+checkout_state_id = "f25cfde3de3bbd5156026529afe7e2e99c346626195e4dbf0250ee7e97733adc"
+base_commit = "5f4f1e9041deff66a948e70c62459fcce8ea6946"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-012"
+

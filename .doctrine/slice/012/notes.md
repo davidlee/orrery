@@ -6,28 +6,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design/drafting rev 39
+fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09; VH-1 passed), pre-audit · 5f4f1e90
 
 ### Produced
-
-DEC-113, DEC-114, DEC-115, DEC-116, DEC-120, DEC-122, DEC-123, DEC-124,
-DEC-125..DEC-134 (inq-1..19; inq-16 adopted DEC-128);
-IMP-064, IMP-066, IMP-067, IMP-068, ISS-012; research/research.md; slice-012.md
-scope updated to the decisions.
+- Design + plan: DEC-113..116, DEC-120, DEC-122..134 (DEC-124 amended to `tree-swap-items`); research/research.md; plan.toml 9 phases; commitment-ledger.toml.
+- PHASE-01 virtual pointer, held keyboard, `pointer-position` (ed376c41); PHASE-02 buttons in keymaps (6e8a4700); PHASE-03 click focus, `take-focus` (632b9672); PHASE-04 plan inputs, hit test (c668dad4); PHASE-05 pure drag + resize edits (8d83f3c6); PHASE-06 drag session, `drag-resize` (370221c1); PHASE-09 headless resize gesture, F-6 mutations (bb7ab50c); PHASE-07 swap drop, outlines, `swap-last` (c6ebf11b); PHASE-08 cursor theme, default bindings (d9b013df). Doctrine committed separately per phase. Run log: orchestration.md § Run progress.
+- ISS-016 fixed (5a96bc77); ISS-007 fixed by PHASE-03.
+- Minted: RSK-012 — quick-click stuck grab, accepted for this slice (user, 2026-12-07); IMP-064, IMP-066, IMP-067, IMP-068, ISS-012 at design.
+- Gate at d9b013df: test 4826/0, lint 0, integration 864/0, perturb 15/15. verify-vt: all PASS but four keyword variances (§ PHASE-08 run).
+- For audit: variance rows and Autonomy log (§ Autonomy log); reconcile list (§ PHASE-08 run → For reconcile).
 
 ### Learned
-
-River's WM protocol has no axis bindings (IMP-064 body cites river source).
-DEC-024 keeps tree-swap's weight-travels semantics; the place-and-weight swap
-is a separate edit. river sends op_release only when a button release
-leaves none held. The pointer reads the stored plan, an exception to DEC-032. During a pointer op river hands the WM the cursor
-(IMP-066).
+- mem.fact.orrery.pi-sandbox-dev-env — updated: jail `just lint` fails on `nix build`; lint's Lisp half instead.
+- mem.fact.orrery.test-helper-names-share-one-package — helper name clashes show only under perturb/style-independence.
+- mem.fact.orrery.perturb-is-the-pol-002-gate — run every perturbation row per phase.
+- River: op_release only for a release in op mode; one-flush press+release still yields op_release (RSK-012 body, measured).
 
 ### Open
-
-Drafting: sec-overview, sec-governance, sec-drag declared (rev 39, not yet
-materialised). Remaining sections, code-impact selectors, materialise,
-drafting-ready. See § Drafting state.
+- RSK-012 — WM-slow window unmeasured; revisit if seen live.
+- QUE-009 — Super+drag on a zoomed window.
+- C-17 / C-98 — socket call to a drag command does nothing; refuse instead? (audit).
+- DEC-124 — Opus N2 (one walk vs three replants) noted for its owner.
+- IMP-054 — DEC-017 re-price; reconcile owes the amendment.
 
 ## Design triage (2026-12-06, exploring)
 

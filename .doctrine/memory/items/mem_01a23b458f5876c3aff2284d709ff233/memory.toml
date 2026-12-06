@@ -6,7 +6,7 @@ status = "active"
 title = "pi workers' sandbox runs just test; lint there is advisory (cold cache, ISS-008); integration cannot run there"
 summary = "Since 2026-12-05 the dev-tools closure carries every env path, so the quotient forms run unit tests and lint; integration still hangs"
 created = "2026-12-03"
-updated = "2026-12-05"
+updated = "2026-12-06"
 
 [scope]
 paths = []

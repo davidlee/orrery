@@ -26,3 +26,6 @@ undefined `DESTROY-PROXY`), once a "compilation unit aborted" abort.
 Reproduced on the host with an empty `XDG_CACHE_HOME`; warm runs give 0.
 Until ISS-008 is fixed, treat jail lint as advisory and run host `just lint`
 as the authority. `just test` still runs green in the jail.
+
+
+Update 2026-12-06 (SL-012 preflight): `just lint` in the jail now fails outright (exit 127): since SL-011 PHASE-07 its first line is `nix build .#orrery-cli`, and the jail has no nix. Workers run the Lisp half directly: `CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//" sbcl --noinform --non-interactive --eval '(require :asdf)' --load scripts/lint.lisp` (ISS-008 cold-cache warnings on the first run still apply). The nix-build half (shellcheck of bin/orrery) is host-only. `just perturb` / `style-independence` are host-only too. Policy max is 60 requests per pi run.

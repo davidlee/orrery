@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24bb967c97712933abc160b55185e"
+memory_key = "mem.fact.orrery.test-helper-names-share-one-package"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Test helper names share one package across all suites"
+summary = "Test files share one package: a helper defined in two t/ files silently redefines the other; it shows only when both suites load (style-independence / perturb)"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = ["t/**/*.lisp"]
+commands = []
+tags = ["testing", "fixtures"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b14e0dc7852f9fc9dfbf52dcd6cd54e0b4a7c8d1"
+ref_name = ""
+checkout_state_id = "a6202bc5d47218b3acabc57e0c917f59ccb3a0f0cd2e3cc2dd9911ebc407e864"
+base_commit = "5f4f1e9041deff66a948e70c62459fcce8ea6946"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-012"
+
