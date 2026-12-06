@@ -47,11 +47,6 @@ label = "fulfils"
 target = "IMP-053"
 
 [[relation]]
-label = "fulfils"
-degree = "partial"
-target = "IMP-052"
-
-[[relation]]
 label = "governed_by"
 target = "ADR-004"
 
@@ -81,6 +76,11 @@ label = "references"
 role = "concerns"
 descriptor = "one entry per window must cover floating entries"
 target = "REQ-038"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-052"
 
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL

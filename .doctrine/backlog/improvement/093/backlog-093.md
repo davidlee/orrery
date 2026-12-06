@@ -1,0 +1,27 @@
+# IMP-093: Floating containers: a floating entry holds a container, laid out in its box
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Raised by the user in SL-016 design inquiry (inq-13), 2026-12-07: nothing
+should stop a floating window containing containers. Not needed early. SL-016
+keeps it affordable (DEC-189): a floating entry is a tree `child`, and
+`show-floating` places an entry's item through the step `evaluate` uses, so a
+container item is the same recursion in the box's rect.
+
+What the feature needs:
+
+- The float toggle acts on the selected item, so a selected container floats
+  as a subtree; unfloating a container re-enters the tree as a subtree
+  (DEC-183's placement policy).
+- A box for a container. One box per window (QUE-004) has no meaning for a
+  container, so its box lives on the entry, through `floating-box` (DEC-180).
+- Tree-edit commands act within the tree that holds the focus, the tiled tree
+  or one float's tree (DEC-188 has them do nothing on a float until then).
+  Grouping inside a float, and directional focus within a float's tree.
+- Where a new window lands while a floating container has the focus: beside
+  the focus in that float's tree, or in the tiled tree (DEC-183's anchor).
+- Tab bars and the selection outline for a floating container; their stacking
+  among floats (DEC-182).
+- The hit test and drags inside a floating container (with slice B, IMP-091).

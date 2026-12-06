@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 192
+slug = "sl-016-keeps-the-float-clamp-and-drops-the-placement-classes-the-classes-are-left-to-scrolling-req"
+title = "SL-016 keeps the float clamp and drops the placement classes; the classes are left to scrolling (REQ-013)"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-185 has two parts: a clamp that keeps a minimum margin of every float inside the area at each placement, and placement classes (:on-screen, :clipped, :off-screen) derived from rect and area, with plan-neighbour dropping :off-screen entries. Under the clamp no float is ever :off-screen and tiles lie inside the area, so the filter cannot run; render shows a clipped entry at its true position whatever its class, so nothing reads :clipped. The user wanted the classes as a warm-up for scrolling (2026-12-07)."
+choice = "SL-016 builds DEC-185's overhang and clamp unchanged: clamp-box (rect area margin) at placement, the stored box not rewritten, the margin a style value with a perturbation row. It does not build placement-class, and plan-neighbour keeps its visible-p filter. This refines DEC-185; its class and filter part is withdrawn from SL-016."
+alternatives = ["Keep the classes as DEC-185 designed: scrolling finds the vocabulary in place, at the cost of code with no live reader and a definition made before the camera that will use it"]
+rationale = "The clamp alone gives the runtime warm-up: an overhanging float is sent to river at a position past the area's edge. The classes would be reachable only from pure tests. The scrolling design is better placed to define them, and SL-016 is already large."
+consequences = ["DEC-018's wording is not amended in SL-016", "IMP-052 stays whole for REQ-013; SL-016 no longer fulfils part of it", "src/model/neighbour.lisp needs no filter change", "One function, one filter change and their tests leave the slice"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

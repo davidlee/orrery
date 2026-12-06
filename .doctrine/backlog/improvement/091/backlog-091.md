@@ -17,6 +17,12 @@ left of PRD-001 REQ-016:
   same slice as the pointer drag. Include `window-center` (the user's umbriel
   `Mod+Shift+C`, floating windows only).
 - Whether a drag stores the clamped box (DEC-185).
+- Whether a window shown floating is told it is not tiled (DEC-191 keeps
+  every window tiled in SL-016). A dialog sized from `dimensions_hint` is the
+  first case that wants a client-chosen size. Needs: a per-window state derived
+  from the shown occurrence, a diffed operation pair like the zoom states, and
+  a rule for rings and shadow when the client's size differs from the box.
+- Move and grow keys on a float may edit its box (DEC-188 leaves them free).
 
 Trigger: SL-016 closed.
 

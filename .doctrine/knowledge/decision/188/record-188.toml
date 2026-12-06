@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 188
+slug = "layers-bind-directional-focus-and-cycling-only-history-commands-cross-layers-tree-edit-commands-do"
+title = "Layers bind directional focus and cycling only; history commands cross layers; tree-edit commands do nothing on a float"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-181 keeps plan-neighbour and focus-in-tree-order within the focused window's layer. focus-last, switch-window and swap-last read the unfiltered per-cell history (src/commands/commands.lisp:96-138). Tree-edit commands reach the tree through the seat's selection or the focused window; selected-lineage answers nil and tree-swap-items answers the tree unchanged for a window outside the tree (src/model/selection.lisp:44, src/model/tree.lisp:523). DEC-187's cell-windows lists floats bottom to top, which is recency order (DEC-182), so cycling in that order would make focus-previous oscillate between the top two floats."
+choice = "focus-last and switch-window cross layers: they read the cell's whole history, as today. focus-next and focus-previous among floats follow the cell's floating list, the order in which the windows were floated, not stacking order. Every tree-edit command (move, grow, shrink, swap-next, swap-previous, promote, demote, group, split hint, rotate, mirror, equalise, cycle-rule, select-parent, select-child, the sibling focus commands) does nothing, silently, while a float has the focus; cycle-root-rule still reaches the root. swap-last does nothing unless both windows are tiles."
+alternatives = ["Strict layers, history commands filtered by layer too: focus-other-layer becomes the only way across and focus-last no longer returns after crossing", "Tree edits on a float act on the most recent tile: layout keys act on a window that is not focused", "swap-last across layers, a float and a tile exchanging roles and boxes: the user's preference, deferred to IMP-092 to control scope", "swap-last within the layer, two floats exchanging boxes: deferred with IMP-092"]
+rationale = "Most recent has one meaning across the cell, and focus-other-layer stays useful as most recent in the other layer. No-ops add no state and match what the tree functions already answer for a window outside the tree. The move and grow keys stay free for slice B to give them a meaning on floats (CON-001)."
+consequences = ["Tests state the no-op for each family of tree-edit command with a float focused", "cell-windows' order (bottom to top) is not the cycling order; the floating list's stored order is", "IMP-092 holds swap-last for floats", "Slice B (IMP-091) may bind move and grow to box edits on a float"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

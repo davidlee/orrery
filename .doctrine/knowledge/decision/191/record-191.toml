@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 191
+slug = "a-floating-window-stays-tiled-to-its-client-in-sl-016-so-it-fills-its-box-clearing-the-state-is"
+title = "A floating window stays tiled to its client in SL-016, so it fills its box; clearing the state is deferred to slice B"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Adoption sets every window tiled on all four edges, once, so the client fills the proposed size rather than snapping to its own increments, and asks for no client-side decorations (src/wm/wm.lisp:341-345). The tiled state is per window; floating is per occurrence (DEC-180), so a window may float in one cell and be tiled in another. orrery draws rings and the float shadow itself (DEC-184)."
+choice = "SL-016 does not change the tiled state: a floating window is still told it is tiled and fills its box exactly. The box is the one source of a float's geometry."
+alternatives = ["Clear the tiled state while a window is shown floating: needs a per-window state derived from the shown occurrence, a diffed operation pair as for the zoom states, and a rule for rings and shadow when the client's size differs from the box"]
+rationale = "Nothing in SL-016 needs a client-chosen size. The alternative is incremental later at no greater cost (inference from the design, not built): the plan records its floating input (DEC-181), so 'shown floating' is derivable per window, and zoom-operations is the precedent for a diffed inform pair. The user accepted on that condition."
+consequences = ["Slice B (IMP-091) decides the tiled state for floats when dialogs sized from dimensions_hint arrive", "No new operation or window state in SL-016"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

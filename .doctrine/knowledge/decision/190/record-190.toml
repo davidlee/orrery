@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 190
+slug = "adopt-attach-and-unfloat-all-anchor-placement-on-the-cells-most-recently-focused-tiled-window"
+title = "Adopt, attach and unfloat all anchor placement on the cell's most recently focused tiled window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "place-in-context passes the seat's focus in the cell to policy-position (src/wm/context.lisp:236). With a float focused that window is not in the tree: :after-focused then inserts at :last, and a split hint, which applies only when its target is the focused window (src/model/tree.lisp:356), lapses. DEC-183 gives unfloat the anchor 'the cell's most recently focused tiled window' and factors the position-and-insert part out for adopt, attach and unfloat to share."
+choice = "The shared tree-placement function takes the anchor as an argument, and all three callers pass the cell's most recently focused tiled window (DEC-095's per-cell history filtered to tree leaves). With a tile focused that is the focused window, so adoption and attach behave as today. With a float focused, a new or attached window lands by the context policy and the hint relative to the most recent tile, and enters the tree; the new window takes the focus as today, which moves the active layer to the tiles."
+alternatives = ["Leave adopt and attach on the seat's focus: a new window lands last while a float has the focus and a split hint lapses", "A new window opened from a float also floats: overlaps slice B's default floating for dialogs (IMP-091)"]
+rationale = "One anchor rule for three callers and no second code path in the shared function. The anchor being an explicit argument keeps IMP-093's later choice, beside the focus in a float's own tree, a change in one place."
+consequences = ["DEC-183's anchor rule extends from unfloat to adopt and attach", "A split hint names a tile only, since split does nothing on a float (DEC-188), and it applies when that tile is the anchor", "Tests: a window adopted while a float has the focus lands beside the most recent tile"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"

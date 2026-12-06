@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 189
+slug = "a-floating-entry-is-a-tree-child-whose-item-is-a-window-for-now-the-merge-step-places-items-so"
+title = "A floating entry is a tree child whose item is a window for now; the merge step places items, so floating containers stay affordable"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user wants nothing in SL-016 to design out a float that contains containers, without needing the feature early (2026-12-07). A tree membership is a child (item weight marks) whose item is a window or a container (src/model/tree.lisp:55). evaluate's visit lays out one item in one rect: a container recurses, a window takes the leaf step (src/model/plan.lisp:306-317). DEC-180 made the floating entry (window, marks); DEC-186 moves marks between the tree child and the entry on a float toggle."
+choice = "SL-016 floats windows only. A cell's floating entry is a child struct: its item is a window, its marks are the occurrence's marks, its weight is unused. Floating moves the window's child out of the tree into the floating list; unfloating places the item through DEC-183's policy as a fresh child that keeps the marks. show-floating places each entry's item in its box's rect through the item-placement step factored out of evaluate's visit, which for a window is the leaf step. cell-windows appends the windows of each floating item. No code path for a container item is built or tested in SL-016; the feature is IMP-093."
+alternatives = ["Build floating containers in SL-016: adds toggle on the selected item, tree edits within a float, tab bars for floats, a container's box and unfloating a subtree to a slice already estimated at 6-8 phases", "Keep (window, marks) and a window-only merge step: both are reworked when containers arrive"]
+rationale = "Both seams reuse existing code rather than add abstraction: child replaces a new entry struct, and DEC-186's mark moves become moving the child. The cost now is close to nil and the later feature needs no change to the entry's shape or to the merge step."
+consequences = ["DEC-180 wording refined: the entry is a child, not (window, marks)", "DEC-186 wording refined: occurrence-marks reads child-marks in either home; a float toggle moves the child's marks with it", "DEC-181 wording refined: show-floating places items", "evaluate's visit gains a named item-placement function that show-floating shares", "A container's box cannot be per window (QUE-004); IMP-093 puts it on the entry behind floating-box", "DEC-188's no-ops later become: tree edits act within the tree that holds the focus"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-016"
