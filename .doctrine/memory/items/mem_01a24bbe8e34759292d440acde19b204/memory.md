@@ -11,3 +11,8 @@ Added at SL-013's audit (2026-12-07):
 
 - **Id allocation is per tree.** `review new`, `backlog new` and `knowledge` allocate the next free number in *this* workspace's `.doctrine/`. They cannot see ids the default workspace minted but has not landed. Before minting, compare with `ls /home/david/dev/orrery/.doctrine/<kind dir> | sort | tail`. To skip a taken number, create the empty directory (e.g. `.doctrine/review/064`), run the verb, then `rmdir` it. RV-065 was allocated this way.
 - **Re-recording deltas after a rebase.** `record-delta` keeps one row per phase. `--start/--end` rejects `--force`, and its range takes in any doctrine commits between two code commits. When a phase's code commits are interleaved with doctrine commits, record the src commit with `--commit <sha> --force`. Then check that the other commit touches only declared paths.
+
+Added at SL-013 close (2026-12-07):
+
+- **`doctrine check gate` needs direnv in a workspace.** Bare, it runs `just test` without the workspace environment and dies with "Unable to locate protocol definition for unstable/wlr-virtual-pointer-unstable-v1". Run `direnv exec . doctrine check gate -p .`.
+- **A workspace line that forked behind `main` can collide on ids `main` already holds** (REV-013 here). Rebasing the line onto `main` before minting removes the collision for every kind at once; it rewrites only the line's commits, never `main`. Conflicts to expect: records both lines answered (QUE-009 here); merge the answers.
