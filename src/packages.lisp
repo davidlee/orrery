@@ -203,11 +203,8 @@ mailbox and gate locks."))
    #:*style* #:default-style
    #:*cursor-theme*
    #:*new-window-policy*
-   ;; the cell's insertion hint, a plan evaluated without storing it, and the
-   ;; inputs a plan's zoom is resolved from
+   ;; the cell's insertion hint and a plan evaluated without storing it
    #:set-hint #:fresh-plan
-   #:zoom-inputs #:make-zoom-inputs #:zoom-inputs-requested-p
-   #:zoom-inputs-output-rect #:wm-zoom-inputs
    ;; windows
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
    #:window-width #:window-height
