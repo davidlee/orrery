@@ -1,0 +1,3033 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "74f9c5882ecd"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "0ae3c202e8d4"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "df112498d0b7"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "d85a4b44e52f"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "2299f92cecb6"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "ccce13ace845"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "8d67caede03d"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "f2ef287af393"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+This slice gives the seat selection its structural verbs and adds the missing
+ordering edits. A user can select a pane and move it, walk between sibling
+panes, and reorder or even out one container's children.'''
+satisfied_by = []
+how = "summary of the slice; delivered by the commands of PHASE-02..05"
+needs = []
+verdict = "deferred"
+note = "context, no obligation"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+| Movement | `move-*`, `swap-next`, `swap-previous`, `promote`, `demote`, `grow-*`, `shrink-*` | the selected item: the outlined container, else the focused window (DEC-158, DEC-177) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "movement verbs go through edit-selected-item (selected item)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+| Sibling focus | `focus-next-sibling`, `focus-previous-sibling` | steps from the selected item to its sibling and selects it (DEC-162, DEC-165) |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focus-next/previous-sibling over sibling-step; select the sibling"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+| Shaping | `rotate-next`, `rotate-previous`, `mirror`, `equalise` | the selection's container, as `set-rule` does (DEC-073, DEC-161, DEC-166) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "shaping commands go through edit-selected-container"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+a sibling swap wraps (DEC-160)'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "swap-position wraps at the ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+a move
+with no place in a `share-h` or `share-v` root wraps the whole arrangement
+across that side (DEC-175)'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "tree-move's third branch is wrap-root"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The root is never replaced by one of its children
+(DEC-174).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "tree-move never replaces the root with a child (PHASE-01/EX-2); rows assert result trees"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+Everything is a pure edit in `src/model/` plus thin commands
+(ADR-003); edits return a new tree, or the same tree by identity when nothing
+changes (ADR-004).'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-6"]
+how = "commands hold no decision of their own; layer check in the gate"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "implicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The tree edits already accept a container as the item they
+move (`tree-window` excludes only nil and `:root`), so container movement
+needs no new tree edit: the work is in choosing the item and keeping the
+selection.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-04/EX-4"]
+how = "tests move a container with swap/promote/demote and through the commands, with no new tree edit"
+needs = []
+verdict = "weak"
+note = "'needs no new tree edit' is negative; shown only by the tests passing"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+No protocol or chrome code changes; the plan code gains only
+`recent-window`.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "recent-window is the only addition to plan.lisp; chrome untouched"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The selection struct
+stays private to `src/model/selection.lisp` (DEC-064).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "selection struct stays private to selection.lisp"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "Overview" }
+quote = '''
+The *selected item* is the outlined container when
+there is one, else the focused window.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "selected-item is outlined-container, else focus"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+| Target at level 0 | the container holding the focused window | the focused window |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-4"]
+how = "selected-item gives focus at level 0; command tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+| Target at level n ≥ 1 | the container at level n | the same container |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-4"]
+how = "selected-item gives the outlined container at level n; container tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+| Edit function | container → container | (tree, item) → tree |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-selected-item takes (function tree item . arguments)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+| Selection afterwards | the stored level, lowered by the levels the edit removed from the focus's lineage | `selection-of` the item in the new tree: the selection that stands for the same item (DEC-176) |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "item edits keep selection-of the item; test shows outline stays"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+`normalise` returns a container it does not change by identity
+(`replace-children`), so the moved item is in the new tree as the same
+object, and `selection-of` finds it on the focus's lineage.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "selection-of the moved container re-found after collapse, entry and wrap, across two moves"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+Should a move ever
+hand `normalise` a tree in which it rebuilds the moved item, `selection-of`
+answers nil: the outline drops rather than landing on another container.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "selection-of answers nil when ITEM is not on the lineage"
+needs = []
+verdict = "weak"
+note = "no move rebuilds the item, so the nil path has no input that reaches it"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "Two ways to keep a selection" }
+quote = '''
+`selected-item` resolves the stored
+selection first (`selection-level`); one that no longer applies resolves to
+level 0, so the item is the focused window, and `selection-of` the focused
+window is a level-0 selection, which draws no outline.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "test: a selection that no longer applies stays void through a move"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/model/selection.lisp`" }
+quote = '''
+(defun selected-item (selection tree focus history)
+  "The item SELECTION stands for in TREE: the outlined container, else FOCUS
+(nil without one)."
+  (or (outlined-container selection tree focus history) focus))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "selected-item defined as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/model/selection.lisp`" }
+quote = '''
+(defun selection-of (item tree window history)
+  "The selection that stands for ITEM, WINDOW or a container holding it, in
+TREE under HISTORY: WINDOW at ITEM's place on its lineage. Nil when ITEM is
+not on WINDOW's lineage."
+  ...)'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "selection-of defined as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/model/selection.lisp`" }
+quote = '''
+The header comment names the two ways a selection is kept.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "header comment names the two ways"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+(defun edit-through-seat-selection (edit)
+  "Edit the current cell's tree by EDIT, a function of the current seat's
+selection, the tree, the seat's focus and its stored history that returns
+(values new-tree kept-selection). The new tree goes to the cell; the kept
+selection, standing against the tree the cell stored (RSK-011), to the seat."
+  ...)'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-through-seat-selection as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+(defun edit-selected-container (fn) ...)          ; unchanged contract, now over the above'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-selected-container keeps its contract over it"
+needs = ["C-23"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+(defun edit-selected-item (function &rest arguments)
+  "Edit the tree to (FUNCTION tree item . ARGUMENTS), ITEM being the current
+seat's selected item, and keep the selection on ITEM (DEC-158, DEC-176).
+Nothing without a selected item."
+  ...)'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-selected-item as stated"
+needs = ["C-20", "C-21", "C-23"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+`edit-through-seat-selection` is today's `edit-selected-container` body with
+the call to `edit-through-selection` lifted out as the `edit` argument. It is
+the only place that pairs `edit-tree` with `selection-in-tree`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "lifted body, sole pairing of edit-tree with selection-in-tree"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+`edit-selected-item`'s `edit` is `selected-item`, the tree edit, then
+`selection-of` that item in the new tree; it holds no decision of its own.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-selected-item is selected-item, tree edit, selection-of; no decision"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+| `edit-selected-item` | `move-*`, `swap-next`, `swap-previous`, `promote`, `demote`, `grow-*`, `shrink-*` (DEC-177) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "caller list moves to edit-selected-item"
+needs = ["C-25"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+| `edit-selected-container` | `set-rule`, `cycle-rule`, `rotate-next`, `rotate-previous`, `mirror`, `equalise` |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "caller list moves to edit-selected-container"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-02", heading = "`src/commands/commands.lisp`" }
+quote = '''
+| `edit-focused-window` (unchanged) | `group-*` |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "group-* stay on edit-focused-window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+| No selection, or level 0 | acts on the focused window, as today | acts on the window's container |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-6"]
+how = "selected-item gives the focus at level 0; existing tests stay green under the gate"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+| Container outlined | acts on that container; outline stays on it | acts on that container |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "container-outlined tests for move, grow, rotate"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+| Root outlined | same tree (`eq`); selection still stands | acts on the root |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "root-outlined test: tree eq, root still outlined, shaping reaches root"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+| No focus | nothing | acts on the root |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "no-focus test: movement nothing, shaping reaches root"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+| No seat | nothing | acts on the root |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "edit-selected-item does nothing without a selected item"
+needs = []
+verdict = "weak"
+note = "no-seat path keeps edit-selected-container's existing contract via PHASE-04/EX-1; no new test"
+
+[[commitment]]
+id = "C-36"
+kind = "implicit"
+source = { section = "sec-02", heading = "Boundary cases" }
+quote = '''
+The root cases need no code: `tree-move`, `tree-swap`, `tree-to-end` and
+`tree-move-edge` already return the input tree for an item with no holder.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "root-outlined test covers the eq return"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "Ordering edits" }
+quote = '''
+Each returns its input by identity
+when it changes nothing; `replace-children` already gives that for a child
+list with the same members in the same order.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one-child and equal-container eq tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+`swap-position` answers a place at the ends instead of nil:'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "swap-position answers a place at the ends"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+| `[a b c]` | `b` | `:next` | `(:swap c)` | `[a c b]` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "row of the swap-position table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+| `[a b c]` | `c` | `:next` | `:first` | `[c a b]` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "row of the swap-position table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+| `[a b c]` | `a` | `:previous` | `:last` | `[b c a]` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "row of the swap-position table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+| `[a]` | `a` | either | `:first` / `:last` | `[a]`, same container |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "row of the swap-position table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+At an end the item moves to the other end and the others keep their order, so
+repeated swaps cycle the item through every place.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "tests: end item to other end, three swap-next presses restore order"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+Weights travel with their
+children.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "swap carries weights test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+`tree-swap` has no `:wrap` option; its only callers are the two swap
+commands.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "tree-swap has no :wrap option"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sibling swap wraps (DEC-160)" }
+quote = '''
+`swap-position` (internal to the model) now never answers nil, so its
+docstring changes, and the "unchanged when it gives nil" branch of `reorder-window`
+goes: nothing reaches it.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "docstring says never nil; reorder-window loses its nil branch"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+Promote and demote are one rule seen from either end: move to that end, or,
+already there, exchange with the one neighbour.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "end-position/tree-to-end move to the end or exchange with the neighbour"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+`swap-position` in that direction never wraps for a container of two or more.
+For an only child it answers the end the child is already at, so the
+container comes back by identity.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+how = "neighbour exchange; one-child eq test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+(defun end-position (children child end)
+  "Where CHILD goes to reach END (:first or :last) of CHILDREN: END, or, when
+it is already there, the swap with the one child beside it: the next for
+:first, the previous for :last."
+  ...)'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "end-position per its docstring"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+(defun tree-to-end (tree item end)
+  "TREE with ITEM moved to END (:first or :last) of its container, or, already
+there, exchanged with the one child beside it (END-POSITION)."
+  ...)'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tree-to-end per its docstring"
+needs = ["C-49"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+`tree-to-end` replaces `tree-promote`: `promote` passes `:first` and `demote`
+`:last`, so there is one edit, not two mirrored ones.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-6", "PHASE-02/EX-7"]
+how = "tree-promote removed; promote calls tree-to-end :first; tests and generator renamed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+| `[a b c]` | `b` | `[b a c]` | `[a c b]` |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+how = "rows of the promote/demote table, tested for each of the three rows"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+| `[a b c]` | `a` | `[b a c]` (toggle) | `[b c a]` |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+how = "rows of the promote/demote table, tested for each of the three rows"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-03", heading = "Promote and demote (DEC-160)" }
+quote = '''
+| `[a b c]` | `c` | `[c a b]` | `[a c b]` (toggle) |'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
+how = "rows of the promote/demote table, tested for each of the three rows"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+Three container-to-container functions, named like `container-with-rule` and
+applied through `edit-selected-container`:'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-2"]
+how = "container-to-container functions applied through edit-selected-container"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+(defun container-rotated (container direction) ...)  ; :next or :previous
+(defun container-mirrored (container) ...)
+(defun container-equalised (container) ...)'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "container-rotated (container direction)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+| `container-rotated … :next` | `[c a b]`: each child takes its next place | travel with children |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "rotate :next gives [c a b], weights travel"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+| `container-rotated … :previous` | `[b c a]` | travel with children |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "rotate :previous gives [b c a]"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+| `container-mirrored` | `[c b a]` | travel with children |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "mirrored gives [c b a]"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+| `container-equalised` | `[a b c]`, every child at weight 1 | reset; no descent into child containers |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "equalised sets weight 1, no descent; extents test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+`:next` here matches `swap-next`: the last child's wrap under `swap-next`
+gives the same order as one `rotate-next`.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "test: swap-next on the last child gives the same order as one rotate-next"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+None of them moves focus. A tabbed or overlay container therefore keeps
+showing the same child, and in `master-stack` a rotation or mirror changes
+which child is the master.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-04/EX-4"]
+how = "None touches focus; rotate command test asserts the focused window unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+Mirror reverses the visual order of `share-h` and
+`share-v`; it does not put a master on the right (that is IMP-080).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "mirror reverses order; test [c b a]"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+In `master-stack`, `equalise`
+evens out the stack; the master's width is the rule's `:ratio`, which ignores
+the master's weight, so it does not change.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "master-stack equalise evens the stack and leaves the master width (:ratio) unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+`fresh-child` ("CHILD's item at weight 1") returns
+CHILD itself when its weight is already 1. `container-equalised` is then
+`replace-children` over `fresh-child`, and an already-equal container comes
+back by identity.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "fresh-child returns CHILD at weight 1; equalised comes back eq"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "implicit"
+source = { section = "sec-03", heading = "Rotate, mirror, equalise (DEC-161, DEC-166)" }
+quote = '''
+The other callers of `fresh-child` place the result in a
+different child list, so sharing the struct is safe; children are immutable.'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "safety of sharing is held by the gate (tests, lint)"
+needs = []
+verdict = "weak"
+note = "implicit; no dedicated test"
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-04", heading = "A move with no place" }
+quote = '''
+The change is one new branch in `tree-move` (`src/model/direction.lisp`). It
+applies to whatever item `tree-move` is given: a window or the outlined
+container.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "one new branch in tree-move; applies to any item"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-04", heading = "Control flow" }
+quote = '''
+The first two branches exist and are unchanged. The third is new. A move that
+has a place today gives the same tree as today.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "order of branches; existing rows unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+(defun wrap-root (lineage child side)
+  "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
+its item placed beside the whole arrangement on SIDE: a new root of SIDE's
+side-rule holding the old root and the item, both at weight 1, the item first
+for :left and :top. P is the root or any container below it. Nil when the
+root's rule has no axis, when SIDE runs along it, or when the old root without
+the item holds no window. Not normalised."
+  ...)
+```'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "wrap-root as its docstring states"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+It reuses `vacate` (the old root without the item), `side-rule` and
+`side-ordered`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "wrap-root reuses vacate, side-rule, side-ordered"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+"Across the root's axis" is a non-nil `(rule-axis root-rule)`
+for which `(axis-step axis side)` is nil; a rule with no axis (`master-stack`,
+`tabbed`, `overlay`) never wraps.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "axis and side conditions as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+"Another window remains" is `tree-windows`
+of the vacated root being non-empty: it excludes only a press whose wrap would
+change the tree but not what is on screen, as in `share-h [overlay [b]]`,
+where the wrap would destroy the overlay and replace the root rule.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3"]
+how = "tree-windows of vacated root; overlay [b] row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+The
+new root has no id until the cell stamps it; the old root keeps its id as a
+child, and loses it only if `normalise` collapses it (DEC-087).'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-4"]
+how = "old root keeps its id unless normalise collapses it; new root has none until stamped; stored-tree id test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a b c d]` | `b`, down | `share-v [share-h [a c d], b]` | the decided example |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = ["C-69"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a b c d]` | `a`, left | unchanged | along the root's axis, at the end |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a b]` | `b`, up | `share-v [b, a]` | the old root collapses |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a, share-v [b c]]` | `c`, down | `share-v [share-h [a b], c]` | deep item; inner container collapses |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [tabbed [a b c]]` | `c`, down | `share-v [tabbed [a b], c]` | a deep item in a root with one child wraps; the old root collapses |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a b c]` | `b` down, then `c` down | `share-v [share-h [a c], b]`, then `share-v [a c b]` | two presses: the first wrap makes the `share-v` the second climbs into; the old root collapses |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [overlay [b]]` | `b`, down | unchanged | no other window remains |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `share-h [a]` | `a`, any side | unchanged | the only window |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `ms [m s1 s2]` | `m` left, `s1` up, `s2` right | unchanged | no axis: never wraps |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `ms [m s1 s2]` | `m`, right | as today: `m` exchanges with a stack child | the step handler answers |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `tabbed [a b c]` | `b`, left or up | `tabbed [b a c]` | a rule with no axis steps by order |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+| `tabbed [a b c]` | `a`, left | unchanged | first tab has no step; no axis, no wrap |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "wrap-table row executed as its own test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+The item takes weight 1 in the new root, as an item entering a container
+does. Its old weight is not kept.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "wrapped item has weight 1 test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+`master-stack` is the shipped root rule and has no axis, so in the default
+layout a move with no place still does nothing.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "ms rows: no axis, never wraps; the shipped default itself is not pinned (STD-001)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-04", heading = "The wrap (DEC-175)" }
+quote = '''
+`overlay` behaves as
+`tabbed`.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "overlay [a b c], b left gives overlay [b a c]; a left unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-04", heading = "No hoist, and no round trip (DEC-174)" }
+quote = '''
+`tree-move` never replaces the root with one of its children, and `normalise`
+still never collapses the root.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "PHASE-01/EX-2 states no hoist and normalise never collapses the root; rows assert wrapped trees"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-04", heading = "No hoist, and no round trip (DEC-174)" }
+quote = '''
+**Moving the item back is an ordinary move.** It enters the old arrangement
+through that container's entry handler, at weight 1, so it need not land
+where it started:'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "no-round-trip row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-04", heading = "No hoist, and no round trip (DEC-174)" }
+quote = '''
+| `share-h [a b]` | `b` up, `b` down | `share-v [a b]`: the root's rule is now `share-v` |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "share-h [a b], b up then down gives share-v [a b]"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-04", heading = "No hoist, and no round trip (DEC-174)" }
+quote = '''
+**A one-child wrapper root can remain** when the item moved back enters the
+old root, which is then the root's only child; `cycle-root-rule` then cycles
+the wrapper.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "existing rows that leave a one-container root stay"
+needs = []
+verdict = "weak"
+note = "pre-existing state; IDE-010 owns it; not changed by this slice"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-04", heading = "With an outlined container" }
+quote = '''
+The item the wrap moves is never rebuilt, so `selection-of` finds it in the
+new tree and the outline stays on it (§ The selected item).'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-03/EX-5"]
+how = "T-outlined wrap test; selection-of after the root wrap"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-04", heading = "With an outlined container" }
+quote = '''
+A second press on the wrapped item is along the new root's
+axis at an end, so it changes nothing.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "second press on the wrapped item returns the tree eq"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-05", heading = "Sibling focus" }
+quote = '''
+`focus-next-sibling` and `focus-previous-sibling` step from the selected item
+to its next or previous sibling, wrapping, focus a window in that sibling, and
+select the sibling (DEC-162, DEC-165).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focus-sibling steps, focuses a window, selects the sibling"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+(defun tree-sibling (tree item direction)
+  "The item DIRECTION (:next or :previous) of ITEM among its siblings in TREE,
+wrapping; nil when ITEM is the root, absent, or an only child."'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "tree-sibling as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+`neighbour` with `:wrap` answers the item itself for a one-element list, so
+`tree-sibling` tests for an only child before asking it.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "only child tested before asking neighbour"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+(defun recent-window (item history)
+  "The window HISTORY points at in ITEM: ITEM itself when it is a window;
+otherwise the most recent window of HISTORY inside ITEM, else ITEM's first
+window. Nil for an empty container."
+  ...)'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "recent-window as stated"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+This is the window reached by following `active-child` down from ITEM, stated
+directly: at each level `active-child` picks the child holding the most recent
+window of HISTORY among ITEM's windows, else the first child.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "recent-window tests at any depth"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+(defun sibling-step (selection tree focus history windows direction)
+  "The DIRECTION sibling of the item SELECTION stands for in TREE, and the
+window to focus in it: (values sibling window). SELECTION applies under FOCUS
+and HISTORY, the seat's stored history; WINDOWS, the windows the seat has
+focused in the cell, most recent first, pick the window. Nil when there is no
+selected item, it is the root or an only child, or the sibling holds no
+window."
+  ...)'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "sibling-step as stated"
+needs = ["C-20", "C-96", "C-98"]
+gated_by = ["PHASE-03/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+`sibling-step` is `selected-item`, then `tree-sibling`, then `recent-window`.
+It holds every decision of the command; the command only acts on its answer.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "selected-item, tree-sibling, recent-window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+It takes two histories because they answer different questions: a selection
+applies only under the stored history it was made with, compared by identity
+(`seat-stored-history`, DEC-083), while `recent-window` needs the seat's
+windows in this cell (`seat-focus-history`), a list built afresh on each
+read.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "stored history by identity; windows pick; test of stored-history condition"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+The descent uses the history of the seat that pressed the key, not the
+plan's.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-05/EX-2"]
+how = "history of the pressing seat; second-seat test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+It also needs no plan, so an empty plan (no
+area, or a failed evaluation) cannot yield a nil focus.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "sibling-step reads no plan"
+needs = []
+verdict = "weak"
+note = "PHASE-03/EX-3 states sibling-step reads no plan; no test of an empty plan"
+
+[[commitment]]
+id = "C-105"
+kind = "implicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+`active-window` in `src/model/chrome.lisp` stays as it is. It answers a
+different question: the window a tab shows, read from the plan's entries.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "active-window unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "implicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+**Limits that exist today and stay.** A tabbed or overlay container shows
+the primary seat's active child, so a second seat that focuses another tab,
+by this command or by `focus-next`, holds a window that is not shown.'''
+satisfied_by = []
+how = "existing limits that stay; nothing to build"
+needs = []
+verdict = "deferred"
+note = "context, no obligation"
+
+[[commitment]]
+id = "C-107"
+kind = "implicit"
+source = { section = "sec-05", heading = "The pure step" }
+quote = '''
+Only
+the primary seat's outline is drawn (`wm-desired-chrome`), so on a second seat
+a sibling step changes what `move-*` moves with nothing on screen to show it.'''
+satisfied_by = []
+how = "existing limits that stay; nothing to build"
+needs = []
+verdict = "deferred"
+note = "context, no obligation"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+(defun focus-sibling (direction)
+  "Focus the DIRECTION sibling of the current seat's selected item and select
+it. Nothing without a focus, at the root, or for an only child."
+  ...)'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focus-sibling as stated"
+needs = ["C-100", "C-25"]
+gated_by = ["PHASE-05/EN-1", "PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+0. When a switch is pending (`seat-switch`), it is discarded without
+   committing it (`leave-mode`), as `click-focus` does (DEC-132): a sibling
+   step is a focus choice of its own. With no switch pending nothing is left,
+   so a step made inside `shape-mode` stays in the mode.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "step 0 in order; control-socket pending-switch test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "implicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+the control socket calls any
+   command without a keymap (`src/session/control.lisp`), so the command
+   cannot assume no switch is pending.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "control-socket test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+1. `sibling-step` with the seat's selection, the cell's tree, the seat's
+   focus, its stored history (`seat-stored-history`) and its windows in the
+   cell (`seat-focus-history`) gives the sibling and the window; nil: stop.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "step 1"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+2. `take-focus` on that window.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "step 2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+3. The seat's selection becomes `selection-of` the sibling for that window
+   under the seat's stored history, read *after* the focus change, because
+   focusing replaces the stored history a selection is tied to.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "step 3, read after the focus change"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+A container sibling is outlined whatever the step started from. A window
+sibling gives a level-0 selection, which draws no outline.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-03/EX-5"]
+how = "walk test with T outlined on arrival; selection-of tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+| `share-h [a, T [b c], d]` | `a`, no selection | `T` outlined (focus on `T`'s recent window) → `d` → `a` → `T` outlined |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "walk a -> T -> d -> a"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+| same | `b`, no selection | `c` → `b` (the ring is `T`'s children) |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "from b rings T's children"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+| same | `T` outlined | `d` → `a` → `T` outlined |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "walk test passes T outlined -> d -> a"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+| `share-h [a]` | `a` | nothing |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "only-child test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+| any | root outlined | nothing |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "root-outlined test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+a plain sibling step can raise an outline,
+and `move-*` then moves that container.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "walk test: T outlined on arrival"
+needs = []
+verdict = "weak"
+note = "the follow-on 'move-* moves the container' is covered in PHASE-04, not here"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-05", heading = "The command" }
+quote = '''
+This is tree order only.'''
+satisfied_by = []
+how = "scope note"
+needs = []
+verdict = "deferred"
+note = "context, no obligation"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-07", heading = "Verification" }
+quote = '''
+No test reads a shipped default (STD-001): a test
+that presses a key binds that key itself, and trees are built by the fixture
+helpers in `t/fixtures/` (STD-003).'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-04/EX-4", "PHASE-05/EX-2"]
+how = "each command test binds the keys it presses; fixtures from t/fixtures"
+needs = []
+verdict = "weak"
+note = "STD-003 binds every test; audit checks"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- swap moves an end item to the other end and keeps the others' order'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- repeated swap-next returns a three-child container to its first order after three presses'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- swap carries weights with the children'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- `tree-to-end` to `:first` and to `:last`: the three rows of the promote and demote table in § Ordering edits, each'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- one press on `[a b c]` with weights 1, 2, 3: `rotate-next` gives `[c a b]`, `rotate-previous` `[b c a]`, `mirror` `[c b a]`, each child keeping its own weight'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- rotate next then previous is the identity; three rotations of three children is the identity; mirror twice is the identity'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- equalise makes the plan's extents equal in a `share-h`; it does not change a child container's own children'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- each of swap, promote, demote, rotate, mirror on a one-child container, and equalise on an equal container, returns the same tree (`eq`)'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- swap, promote and demote given a container move that container among its siblings and leave every leaf and weight inside it intact'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/tree.lisp`" }
+quote = '''
+- `tree-sibling` wraps both ways; nil for the root, an absent item and an only child'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "named in PHASE-02/EX-5's test list"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/direction.lisp`" }
+quote = '''
+- one test per row of the wrap table in § A move with no place'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "one test per row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/direction.lisp`" }
+quote = '''
+- the wrap applies to a container item as to a window'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "container item test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/direction.lisp`" }
+quote = '''
+- the wrapped item has weight 1 whatever its weight was'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "weight test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/direction.lisp`" }
+quote = '''
+- the row of the table in § No hoist, and no round trip'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "round-trip row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/direction.lisp`" }
+quote = '''
+- every existing row for a move that has a place stays as it is, including the rows that leave a one-container root'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "existing rows stay"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/plan.lisp`" }
+quote = '''
+- `recent-window` of a window is the window; of a container, the most recently focused window inside it at any depth; the first window without history; nil for an empty container'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "recent-window tests"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/selection.lisp`" }
+quote = '''
+- `selected-item` is the outlined container at level ≥ 1, the focus at level 0, nil without a focus'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "named in PHASE-03/EX-5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/selection.lisp`" }
+quote = '''
+- `selection-of` a container gives a selection whose outlined container is that container; of the window, level 0'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "named in PHASE-03/EX-5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/selection.lisp`" }
+quote = '''
+- `selection-of` the moved container, after a move that collapses its old parent, one that enters a sibling container, and the root wrap, outlines that container (same id) across two consecutive moves'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "named in PHASE-03/EX-5"
+needs = ["C-69"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/selection.lisp`" }
+quote = '''
+- a selection that no longer applies stays void through a move: the item is the focused window and the kept selection draws no outline'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "named in PHASE-03/EX-5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/selection.lisp`" }
+quote = '''
+- `sibling-step` gives the sibling and its recent window under the windows it is given, for a window sibling and a container sibling; a raised selection steps from its container only under the stored history it was made with; nil at the root and for an only child'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "named in PHASE-03/EX-5"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- with a container outlined, `move-right` moves the container and the outline stays on it across two presses'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "named in PHASE-04/EX-4"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- with `T` outlined in `share-h [a, T [b c]]`, `move-down` wraps the root and the cell's stored tree outlines `T` by its id: the new root gets an id from stamping, and the selection still applies (RSK-011)'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "named in PHASE-04/EX-4"
+needs = ["C-25", "C-69"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- with a container outlined, `grow-right` moves that container's right edge, not the focused window's, and the outline stays on it'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "named in PHASE-04/EX-4"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- root outlined: movement and sibling focus leave the tree `eq` and the root still outlined; a shaping command reaches the root'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-2"]
+how = "movement/shaping in PHASE-04/EX-4; sibling focus in PHASE-05/EX-2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- no focus: movement and sibling focus change nothing; a shaping command reaches the root'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-2"]
+how = "movement/shaping in PHASE-04/EX-4; sibling focus in PHASE-05/EX-2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- from a second seat, sibling focus into a container picks that seat's most recent window there, not the primary seat's'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "named in PHASE-05/EX-2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- sibling focus walks `share-h [a, T [b c], d]` as `a → T → d → a` and back, with `T` outlined on arrival'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "walk test"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- `demote`, through the command, moves the selected item'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "named in PHASE-04/EX-4"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- `rotate-next`, through the command, rotates the outlined container's children and keeps the outline on it'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "named in PHASE-04/EX-4"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- sibling focus on an only child changes neither the focus, the seat's focus history, nor the selection'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "named in PHASE-05/EX-2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-07", heading = "`t/commands.lisp`" }
+quote = '''
+- sibling focus called through the control socket while a switch is pending discards the switch, focuses the sibling's window and leaves it selected'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "named in PHASE-05/EX-2"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-07", heading = "Verification" }
+quote = '''
+Not tested here: the keymaps.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "no keymap test is added; the perturbation run shows only that no test depends on the defaults"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-07", heading = "Verification" }
+quote = '''
+The shipped targets are checked at audit by an agent (VA): the
+completed root keymap and `shape-mode` are read against the tables of
+§ Commands and keys (DEC-163, DEC-166, DEC-168) and the README's key tables.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "PHASE-06/VA-1 reads keymaps against the tables; audit re-runs it"
+needs = []
+verdict = "proportionate"
+note = "audit re-runs the VA on the final tree"
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/tree.lisp` `tree-swap-does-not-wrap`, `a-boundary-swap-returns-its-input`, the end-of-container assertion in `tree-swap-acts-within-the-nested-container-holding-the-window`, and the end-of-container `eq` assertions in the two `tree-swap-reorders-…` tests | a swap at an end changes nothing | the wrap rows of § Ordering edits |'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "rewritten to the wrap rows"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/commands.lisp` `swap-stops-at-the-end-of-the-container` | the same, through the commands | swap wraps |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "rewritten to show the wrap"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/direction.lisp` `*worked-moves*` rows "across the axis, no ancestor" and "first in the order, the row has no place above" | `:unchanged` | the wrapped trees |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "worked-moves rows assert wrapped trees"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/commands.lisp` `move-with-no-room-leaves-the-tree-alone` | no room: tree unchanged | only the along-the-axis presses stay unchanged |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "rewritten; only along-axis presses unchanged"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/commands.lisp` `a-window-edit-voids-the-selection` | `swap-next` voids a raised selection | `swap-next` moves the outlined container and keeps the selection; a window edit that still voids (`group-*`) keeps the old claim |'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "rewritten"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/tree.lisp` tests that call `tree-promote` | promote by that name | call `tree-to-end` with `:first`; the trees they assert do not change |'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "tree-promote callers call tree-to-end :first"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/layers.lisp` `*facade-exports*` | the exact set of exported names | gains the new commands and `shape-mode` |'''
+satisfied_by = ["PHASE-02/EX-9", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-3"]
+how = "the new commands are exported and added to t/layers.lisp per phase; shape-mode is not (see variance)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-07", heading = "Existing tests that change" }
+quote = '''
+| `t/properties.lisp`: the edit generator, `apply-edit` and `holder-edit-p` | generated `(:promote item)` edits call `tree-promote`, also in stamped edit sequences, and count as reorder edits for the holder-id property | a `(:to-end item end)` edit calling `tree-to-end`; the generator draws both ends; `holder-edit-p` names `:to-end` in place of `:promote` |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "generator, apply-edit and holder-edit-p renamed"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-07", heading = "Gates" }
+quote = '''
+`just lint` with zero warnings (POL-001)'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-9", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-3", "PHASE-06/EX-5"]
+how = "lint zero warnings in every phase's gate"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-07", heading = "Gates" }
+quote = '''
+`just test`, `just integration`,
+`just style-independence`, and the default-perturbation run green with the new
+`shape-mode` row (POL-002).'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "just test, integration, style-independence, perturb with the shape-mode row"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+REQ-014 gains seven appended criteria through a revision at reconcile; none
+is renumbered and REQ-025 is unchanged:'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+1. With a container outlined, move, swap, promote and demote act on that container, and the outline stays on it.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+2. A move with no place in any container, in a root whose rule has an axis (`share-h`, `share-v`), across that axis, puts the item beside the whole arrangement on that side when another window remains outside it; in every other case such a move leaves the tree unchanged.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+3. A swap at the end of a container moves the item to the other end.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+4. Demote moves an item to last place; the last item exchanges with the one before it.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+5. Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+6. A container's children can be rotated either way, reversed, and given equal weights.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+7. With a container outlined, growing and shrinking move that container's edges, and the outline stays on it.'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-07", heading = "Requirement" }
+quote = '''
+The same revision updates SPEC-002 (Arrangement engine, draft), whose
+§ Tree edits says a swap stops at the ends and names `tree-promote`, and whose
+§ Directional movement says a move with no destination returns the original
+tree. Both become this design's behaviour (DEC-160, DEC-175).'''
+satisfied_by = []
+how = "appended to REQ-014 / SPEC-002 by a revision at reconcile"
+needs = []
+verdict = "deferred"
+note = "deferred to /reconcile"
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/model/tree.lisp` | `swap-position` answers `:first` / `:last` at the ends; `end-position`; `tree-to-end` replaces `tree-promote`; `container-rotated`, `container-mirrored`, `container-equalised`; `tree-sibling`; `fresh-child` returns its argument at weight 1; `reorder-window` loses its nil branch; docstrings that say "window" where an item is meant |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "tree.lisp edits, including the item-not-window docstrings in PHASE-02/EX-1"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/model/direction.lisp` | `wrap-root`; `tree-move` gains the third branch; its docstring |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "wrap-root and tree-move branch and docstring"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/model/resize.lisp` | `tree-move-edge`'s docstring and parameter name say item, not window; no change in behaviour |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "tree-move-edge docstring and parameter name"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/model/plan.lisp` | `recent-window` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "recent-window"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/model/selection.lisp` | `selected-item`, `selection-of`, `sibling-step`; header comment names the two ways a selection is kept |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "selection.lisp functions and header comment"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | `edit-through-seat-selection`, `edit-selected-item`; `edit-selected-container` over the former; `move`, `swap-next`, `swap-previous`, `promote`, `move-edge` through `edit-selected-item`; new commands `demote`, `rotate-next`, `rotate-previous`, `mirror`, `equalise`, `focus-next-sibling`, `focus-previous-sibling`; `shape-mode`; root keymap entries; `*resize-step*`'s docstring names the selected item, not the focused window |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-05/EX-1", "PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "commands.lisp changes; shape-mode and keymap entries"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | exports for the new model functions and commands |'''
+satisfied_by = ["PHASE-02/EX-9", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-3"]
+how = "exports per phase"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`, `t/plan.lisp` | as § Verification, including the table of existing tests that change |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-5", "PHASE-03/EX-4", "PHASE-03/EX-5", "PHASE-04/EX-4", "PHASE-05/EX-2"]
+how = "test files per phase"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `t/layers.lisp` | `*facade-exports*` gains the new names |'''
+satisfied_by = ["PHASE-02/EX-9", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-3"]
+how = "t/layers.lisp agrees"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `t/properties.lisp` | the generated promote edit becomes a to-end edit over `tree-to-end`, in the generator, `apply-edit` and `holder-edit-p` |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "properties edit"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `t/fixtures/` | a helper only if two suites need the same tree or selection set-up |'''
+satisfied_by = []
+how = "conditional: a helper only if two suites need it"
+needs = []
+verdict = "deferred"
+note = "context, no obligation"
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `README.md` | root key table; a `shape-mode` table; the swap and move descriptions |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "README tables and descriptions"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+| `scripts/perturb-defaults.lisp` | a `shape-mode` row in `*keymaps*` |'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "shape-mode row in *keymaps*"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "implicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+Not touched: the plan struct and its evaluator, `src/model/chrome.lisp`, the
+protocol appliers, `normalise`, `edit-through-selection`, `group`.'''
+satisfied_by = []
+how = "negative claim; checked at audit by diff review"
+needs = []
+verdict = "deferred"
+note = "audit: confirm the diff touches none of these"
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+`commands.lisp` gains no knowledge of the selection struct: it
+calls functions of `selection.lisp` and passes their values on.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "commands.lisp reads no selection struct slot; PHASE-04/VA-1"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+`direction.lisp` gains no dependency: `side-rule` and `side-ordered` are in
+`side.lisp`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "reuses side-rule and side-ordered; VT-1 keywords"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+Sibling focus reads no plan.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focus-sibling reads no plan"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+IMP-079 done. IMP-076 narrowed to its
+directional-swap half.'''
+satisfied_by = []
+how = "follow-up recorded at close"
+needs = []
+verdict = "deferred"
+note = "deferred to /close"
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+A chore for the missing `split-mode` and `group-mode`
+perturbation rows.'''
+satisfied_by = []
+how = "follow-up recorded at close"
+needs = []
+verdict = "deferred"
+note = "deferred to /close"
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+IDE-010 keeps the wider question of automatic collapse,
+now including the one-child wrapper root (DEC-174).'''
+satisfied_by = []
+how = "follow-up recorded at close"
+needs = []
+verdict = "deferred"
+note = "deferred to /close"
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+A backlog item for a
+keymap helper that binds an arrow block with and without Super, which
+`resize-mode`, `shape-mode` and other keymaps repeat.'''
+satisfied_by = []
+how = "follow-up recorded at close"
+needs = []
+verdict = "deferred"
+note = "deferred to /close"
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-08", heading = "Code impact" }
+quote = '''
+A backlog item for the
+other focus commands (`focus-next` and the like), which the control socket can
+also call while a switch is pending; sibling focus settles it for itself
+(§ Sibling focus).'''
+satisfied_by = []
+how = "follow-up recorded at close"
+needs = []
+verdict = "deferred"
+note = "deferred to /close"
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+All are nullary `defcommand`s in `src/commands/commands.lisp`, so a key can
+bind them (REQ-004).'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "all nullary defcommands"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `move-left` … `move-down` | `edit-selected-item #'tree-move side …` | changed subject |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "move-* via edit-selected-item"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `grow-*`, `shrink-*` | `move-edge`, whose body becomes `edit-selected-item #'tree-move-edge edge delta` | changed subject (DEC-177) |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "move-edge via edit-selected-item (grow/shrink)"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `swap-next`, `swap-previous` | `edit-selected-item #'tree-swap direction` | changed subject; now wraps |'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "swap via edit-selected-item; docstring drops 'without wrapping'"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `promote` | `edit-selected-item #'tree-to-end :first` | changed subject |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "promote via tree-to-end :first"
+needs = ["C-50"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `demote` | `edit-selected-item #'tree-to-end :last` | new |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "demote new, tree-to-end :last"
+needs = ["C-50"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `rotate-next`, `rotate-previous` | `edit-selected-container` over `container-rotated` | new |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "rotate-next/previous over container-rotated"
+needs = ["C-57"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `mirror` | `edit-selected-container #'container-mirrored` | new |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "mirror"
+needs = ["C-59"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `equalise` | `edit-selected-container #'container-equalised` | new |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "equalise"
+needs = ["C-60"]
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+| `focus-next-sibling`, `focus-previous-sibling` | `focus-sibling direction` | new |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "focus-sibling direction"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+The docstrings of the changed commands say "the selected item" and describe
+the wrap; `swap-next` no longer says "without wrapping".'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "docstrings say the selected item and describe the wrap"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-06", heading = "Root keymap (DEC-163)" }
+quote = '''
+| `Super+period` | `focus-next-sibling` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "root bindings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-06", heading = "Root keymap (DEC-163)" }
+quote = '''
+| `Super+comma` | `focus-previous-sibling` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "root bindings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-06", heading = "Root keymap (DEC-163)" }
+quote = '''
+| `Super+Ctrl+Return` | `demote` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "root bindings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-06", heading = "Root keymap (DEC-163)" }
+quote = '''
+| `Super+o` | `shape-mode` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "root bindings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-06", heading = "Root keymap (DEC-163)" }
+quote = '''
+All four are free in the shipped keymap, and clear of SL-012's pointer
+bindings and `Super+Shift+Tab`, and of SL-013's planned `Super+f` and
+`Super+m`.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "root bindings"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+(defkeymap (shape-mode :exit :sticky)
+  ("space" leave-keymap)'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+  ("Right" rotate-next)
+  ("Down" rotate-next)
+  ("Left" rotate-previous)
+  ("Up" rotate-previous)'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+  ("Super+Right" rotate-next)
+  ("Super+Down" rotate-next)
+  ("Super+Left" rotate-previous)
+  ("Super+Up" rotate-previous)'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+  ("m" mirror)
+  ("e" equalise)'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+  ("Super+i" select-parent)
+  ("Super+Shift+i" select-child)
+  ("Super+period" focus-next-sibling)
+  ("Super+comma" focus-previous-sibling))'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+The mode is sticky and eats unbound keys, the `defkeymap` default.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+`space` and the
+injected cancel keys leave.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+so the
+four selection and sibling keys are bound here as well as at the root; that
+lets the user retarget the selection without leaving.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "shape-mode keymap table"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+The shaping keys act on the selection's container, as `set-rule` does. While
+the user walks siblings here, that target moves: at a container sibling it is
+the outlined sibling; at a window sibling (level 0, no outline) it is the
+container whose children are being walked.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "shaping commands act through edit-selected-container"
+needs = []
+verdict = "weak"
+note = "emergent from rotate acting through edit-selected-container plus sibling step; no test"
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-06", heading = "`shape-mode` (DEC-163, DEC-166, DEC-168)" }
+quote = '''
+`space`, `m` and `e` are bound bare, as `space` is in `split-mode`,
+`group-mode` and `resize-mode`: they answer once Super is released. Only the
+arrows repeat under Super, because rotating is what the user does with the
+prefix still held.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "m, e, space bare; arrows with and without Super"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[variance]]
+commitment = "C-163"
+class = "realisation"
+change = "shape-mode is not added to *facade-exports* or exported: no shipped mode (resize-mode, split-mode, group-mode) is a facade export; the new commands are"
+basis = "user decision in the SL-014 /plan session, 2026-12-07: 'leave unexported'"
+phase = "plan"
+retires = false
+successor = ""

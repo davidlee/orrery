@@ -1,0 +1,171 @@
+# Implementation plan for SL-014 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-014"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Phase order is the array order. Ids are immutable; edits append.
+# Design sections are cited by heading (design.md, locked at run revision 57).
+
+[[phase]]
+id        = "PHASE-01"
+name      = "A move with no place wraps the root"
+objective = "tree-move's third branch (design § A move with no place; DEC-175, DEC-174): wrap-root in src/model/direction.lisp, reached only when neither the step nor the climb gives a place. Every row of the wrap table is executed as its own test first, because the rows were traced by reading and never run; a row that disagrees with its trace is a design defect, not a test to adjust. Pure model work plus the one command test that pins the old no-op."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-014 design locked (run revision 57); just test and just lint green on the starting revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/direction.lisp defines wrap-root (lineage child side) as the design's docstring states: the root of LINEAGE with CHILD's item taken out (vacate) and placed beside the whole arrangement on SIDE, in a new root of (side-rule SIDE) holding the old root and the item, both at weight 1, ordered by side-ordered (the item first for :left and :top). It answers nil when (rule-axis root-rule) is nil, when (axis-step axis side) is non-nil (SIDE runs along the axis), or when tree-windows of the vacated root is empty. It does not normalise." },
+  { id = "EX-2", text = "tree-move tries, in order, the parent's step handler (take-step), the climb (climb-beside), then wrap-root, normalising whichever answers; with none it returns TREE itself (eq). It never replaces the root with one of its children (DEC-174), and normalise still never collapses the root. Its docstring describes the third branch. A move that has a place today gives the same tree as today." },
+  { id = "EX-3", text = "t/direction.lisp has one test per row of the wrap table in design § A move with no place → The wrap (twelve rows, share-h [a b c d] b down through tabbed [a b c] a left), each asserting the row's result tree, or the input tree eq for 'unchanged'. If an executed row disagrees with the table, the phase stops and /consult runs (the table is the design's, not the test's)." },
+  { id = "EX-4", text = "t/direction.lisp also shows: the wrap applies to a container item as to a window; the wrapped item has weight 1 whatever its weight was; the no-round-trip row (share-h [a b], b up then b down, gives share-v [a b]); the *worked-moves* rows 'across the axis, no ancestor' and 'first in the order, the row has no place above' assert the wrapped trees in place of :unchanged; every other existing row stays as it is, including the rows that leave a one-container root. Also: overlay [a b c], b left, gives overlay [b a c] and a left is unchanged (overlay behaves as tabbed); a second press on the wrapped item, along the new root's axis at its end, returns the tree eq; after a wrap the old root, now the new root's child, keeps its container id unless normalise collapses it (DEC-087), and the new root has none until stamped." },
+  { id = "EX-5", text = "t/commands.lisp move-with-no-room-leaves-the-tree-alone is rewritten so that only the along-the-axis presses stay unchanged and a press across a share-h or share-v root's axis wraps; it binds the keys it presses (STD-001)." },
+  { id = "EX-6", text = "just test and just lint (zero warnings, POL-001) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "wrap-root exists and reuses the side helpers", test_file = "src/model/direction.lisp", keywords = ["(defun wrap-root", "vacate", "side-rule", "side-ordered", "rule-axis", "axis-step"], waived = false },
+  { id = "VT-2", expects = "wrap table, container item, weight and round-trip tests", test_file = "t/direction.lisp", keywords = ["tree-move", "share-v", "tabbed", "overlay", "master-stack", "across the axis, no ancestor"], waived = false },
+  { id = "VT-3", expects = "the command-level no-room test", test_file = "t/commands.lisp", keywords = ["move-with-no-room"], waived = false },
+  { id = "VA-1", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-6)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Ordering edits"
+objective = "The one-container ordering edits in src/model/tree.lisp (design § Ordering edits; § Sibling focus → The pure step; DEC-160, DEC-161, DEC-166): the wrapping sibling swap, end-position and tree-to-end replacing tree-promote, container-rotated, container-mirrored, container-equalised, fresh-child returning its argument at weight 1, and tree-sibling. Pure model work; the promote command and the property tests follow the rename; the swap commands' existing test flips to the wrap."
+entrance_criteria = [
+  { id = "EN-1", text = "just test and just lint green on the starting revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "swap-position answers a place at the ends instead of nil, per the table in design § Ordering edits → Sibling swap wraps: [a b c] b :next → (:swap c); c :next → :first; a :previous → :last; [a] either way → :first / :last, giving the same container. Its docstring says it never answers nil; reorder-window loses its nil branch. tree-swap has no :wrap option. Docstrings in src/model/tree.lisp that say 'window' where an item is meant say item." },
+  { id = "EX-2", text = "end-position (children child end) and tree-to-end (tree item end) per their design docstrings; tree-promote is removed and no longer exported. promote, demote rows of the design table hold: [a b c] b → promote [b a c], demote [a c b]; a → promote [b a c], demote [b c a]; c → promote [c a b], demote [a c b]. The promote command calls tree-to-end with :first (its subject changes in PHASE-04)." },
+  { id = "EX-3", text = "container-rotated (container direction), container-mirrored (container) and container-equalised (container) are container-to-container functions: on [a b c], :next gives [c a b], :previous gives [b c a], mirrored gives [c b a], weights travelling with children; equalised sets every child to weight 1 without descending into child containers. None touches focus. fresh-child returns CHILD itself when its weight is already 1, so container-equalised is replace-children over fresh-child and an already-equal container comes back eq." },
+  { id = "EX-4", text = "tree-sibling (tree item direction) answers the :next or :previous sibling of ITEM, wrapping; nil when ITEM is the root, absent, or an only child (tested for before asking neighbour)." },
+  { id = "EX-5", text = "Tests in t/tree.lisp, per design § Verification → t/tree.lisp: swap moves an end item to the other end keeping the others' order; three swap-next presses return a three-child container to its first order; swap carries weights; tree-to-end to :first and :last for each of the three table rows; one press on [a b c] weighted 1, 2, 3 gives rotate-next [c a b], rotate-previous [b c a], mirror [c b a], each child keeping its weight; rotate next then previous, three rotations of three children, and mirror twice are each the identity; equalise makes the plan's extents equal in a share-h and leaves a child container's children alone; swap, promote, demote, rotate and mirror on a one-child container, and equalise on an equal container, return the tree eq; swap, promote and demote given a container move it among its siblings with every leaf and weight inside intact; tree-sibling wraps both ways and is nil for the root, an absent item and an only child; swap-next on the last child gives the same order as one rotate-next; in master-stack, equalise evens the stack and leaves the master's width (the rule's :ratio) unchanged." },
+  { id = "EX-6", text = "The existing t/tree.lisp tests that pin a non-wrapping swap (tree-swap-does-not-wrap, a-boundary-swap-returns-its-input, the end-of-container assertion in tree-swap-acts-within-the-nested-container-holding-the-window, the end-of-container eq assertions in the two tree-swap-reorders-… tests) are rewritten to the wrap rows; the tests calling tree-promote call tree-to-end with :first, their asserted trees unchanged. None is deleted." },
+  { id = "EX-7", text = "t/properties.lisp: the generated (:promote item) edit becomes (:to-end item end) calling tree-to-end, the generator drawing both ends, in plain and stamped edit sequences; holder-edit-p names :to-end in place of :promote." },
+  { id = "EX-8", text = "t/commands.lisp swap-stops-at-the-end-of-the-container is rewritten to show that a swap at the end wraps, through the commands." },
+  { id = "EX-9", text = "src/packages.lisp exports the new model functions the commands will call (tree-to-end, container-rotated, container-mirrored, container-equalised, tree-sibling) and no longer exports tree-promote; t/layers.lisp agrees. just test and just lint (zero warnings, POL-001; layer check) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the ordering edits exist in the model", test_file = "src/model/tree.lisp", keywords = ["(defun end-position", "(defun tree-to-end", "(defun container-rotated", "(defun container-mirrored", "(defun container-equalised", "(defun tree-sibling"], waived = false },
+  { id = "VT-2", expects = "behaviour tests of the ordering edits", test_file = "t/tree.lisp", keywords = ["tree-to-end", "container-rotated", "container-mirrored", "container-equalised", "tree-sibling", "tree-swap"], waived = false },
+  { id = "VT-3", expects = "the property generator's to-end edit", test_file = "t/properties.lisp", keywords = [":to-end", "tree-to-end", "holder-edit-p"], waived = false },
+  { id = "VT-4", expects = "the swap-wraps command test", test_file = "t/commands.lisp", keywords = ["swap-next", "swap-previous"], waived = false },
+  { id = "VA-1", text = "Agent greps src/ and t/ for tree-promote and :promote edits and confirms none remain outside the promote command's name (EX-2, EX-7)." },
+  { id = "VA-2", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-9)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The selected item, kept selection and sibling step"
+objective = "The pure selection decisions (design § The selected item and the kept selection; § Sibling focus → The pure step; DEC-176, DEC-162, DEC-165): selected-item, selection-of and sibling-step in src/model/selection.lisp, and recent-window in src/model/plan.lisp. No command change; the commands adopt them in PHASE-04 and PHASE-05."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 completed: tree-move wraps (PHASE-01/EX-2), which the selection-of test after a root wrap needs." },
+  { id = "EN-2", text = "PHASE-02 completed: tree-sibling and tree-to-end exist (PHASE-02/EX-2, EX-4)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "selected-item (selection tree focus history) is (or (outlined-container selection tree focus history) focus). selection-of (item tree window history) answers the selection standing for ITEM — WINDOW at ITEM's place on its lineage — or nil when ITEM is not on WINDOW's lineage. The header comment of src/model/selection.lisp names the two ways a selection is kept (container edits lower the level; item edits re-find the item). The selection struct stays private to the file (DEC-064)." },
+  { id = "EX-2", text = "recent-window (item history) in src/model/plan.lisp, beside active-child: ITEM when it is a window; else the most recent window of HISTORY inside ITEM, else ITEM's first window; nil for an empty container. active-window in src/model/chrome.lisp is unchanged." },
+  { id = "EX-3", text = "sibling-step (selection tree focus history windows direction) answers (values sibling window): selected-item, then tree-sibling, then recent-window of the sibling under WINDOWS. SELECTION applies under HISTORY, the stored history, by identity; WINDOWS picks the window. Nil when there is no selected item, it is the root or an only child, or the sibling holds no window. It reads no plan." },
+  { id = "EX-4", text = "Tests in t/plan.lisp: recent-window of a window is the window; of a container, the most recently focused window inside it at any depth; the first window without history; nil for an empty container." },
+  { id = "EX-5", text = "Tests in t/selection.lisp: selected-item is the outlined container at level ≥ 1, the focus at level 0, nil without a focus; selection-of a container gives a selection whose outlined container is that container, and of the window, level 0; selection-of the moved container after a move that collapses its old parent, one that enters a sibling container, and the root wrap, outlines that container (same id) across two consecutive moves; a selection that no longer applies stays void through a move (the item is the focused window and the kept selection draws no outline); sibling-step gives the sibling and its recent window under the windows it is given, for a window sibling and a container sibling, steps from a raised selection's container only under the stored history it was made with, and is nil at the root and for an only child." },
+  { id = "EX-6", text = "src/packages.lisp exports selected-item, selection-of, sibling-step and recent-window as the commands need them; t/layers.lisp agrees. just test and just lint (zero warnings, POL-001; layer check) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the selection decisions exist", test_file = "src/model/selection.lisp", keywords = ["(defun selected-item", "(defun selection-of", "(defun sibling-step", "tree-sibling", "recent-window"], waived = false },
+  { id = "VT-2", expects = "recent-window exists beside active-child", test_file = "src/model/plan.lisp", keywords = ["(defun recent-window", "active-child"], waived = false },
+  { id = "VT-3", expects = "selection decision tests incl. two consecutive moves", test_file = "t/selection.lisp", keywords = ["selected-item", "selection-of", "sibling-step", "tree-move", "container-id"], waived = false },
+  { id = "VT-4", expects = "recent-window tests", test_file = "t/plan.lisp", keywords = ["recent-window"], waived = false },
+  { id = "VA-1", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-6)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The selection takes the movement verbs; shaping commands"
+objective = "Commands adopt the selected item (design § The selected item and the kept selection; § Commands and keys → Commands; DEC-158, DEC-176, DEC-177, DEC-161): edit-through-seat-selection lifted from edit-selected-container, edit-selected-item, move-*, swap-*, promote and grow/shrink through it, the new demote, rotate-next, rotate-previous, mirror and equalise commands. Keys are PHASE-06."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 completed: selected-item and selection-of exist (PHASE-03/EX-1)." },
+  { id = "EN-2", text = "PHASE-01 and PHASE-02 completed: tree-move wraps (PHASE-01/EX-2); tree-to-end and the container functions exist (PHASE-02/EX-2, EX-3)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/commands/commands.lisp: edit-through-seat-selection (edit) is today's edit-selected-container body with the call to edit-through-selection lifted out as EDIT, a function of (selection tree focus history) returning (values new-tree kept-selection); it stores the tree in the cell and the kept selection, re-stamped against the stored tree (selection-in-tree, RSK-011), on the seat, and is the only place pairing edit-tree with selection-in-tree. edit-selected-container keeps its contract over it. edit-selected-item (function &rest arguments) is selected-item, the tree edit, then selection-of that item in the new tree, holding no decision of its own; nothing without a selected item." },
+  { id = "EX-2", text = "Callers: move-left/right/up/down, swap-next, swap-previous, promote (tree-to-end :first), the new demote (tree-to-end :last) and move-edge (hence grow-* and shrink-*) go through edit-selected-item; set-rule, cycle-rule and the new rotate-next, rotate-previous (container-rotated :next / :previous), mirror (container-mirrored) and equalise (container-equalised) through edit-selected-container; group-* stay on edit-focused-window. All are nullary defcommands. commands.lisp reads no selection struct slot." },
+  { id = "EX-3", text = "Docstrings: the changed commands say 'the selected item' and describe the wrap; swap-next no longer says 'without wrapping'; *resize-step* names the selected item; tree-move-edge in src/model/resize.lisp says item, not window, in docstring and parameter name, behaviour unchanged." },
+  { id = "EX-4", text = "Tests in t/commands.lisp, each binding the keys it presses: with a container outlined, move-right moves it and the outline stays on it across two presses; with T outlined in share-h [a, T [b c]], move-down wraps the root and the cell's stored tree outlines T by its id, the new root having an id from stamping and the selection still applying (RSK-011); with a container outlined, grow-right moves that container's right edge, not the focused window's, and the outline stays; root outlined: movement leaves the tree eq and the root still outlined, a shaping command reaches the root; no focus: movement changes nothing, a shaping command reaches the root; demote through the command moves the selected item; rotate-next through the command rotates the outlined container's children, keeps the outline on it, and leaves the focused window unchanged." },
+  { id = "EX-5", text = "t/commands.lisp a-window-edit-voids-the-selection is rewritten: swap-next moves the outlined container and keeps the selection; a window edit that still voids (group-*) keeps the old claim." },
+  { id = "EX-6", text = "src/packages.lisp exports demote, rotate-next, rotate-previous, mirror and equalise; t/layers.lisp *facade-exports* gains them. just test and just lint (zero warnings, POL-001; layer check) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the two edit entry points and the new commands", test_file = "src/commands/commands.lisp", keywords = ["(defun edit-through-seat-selection", "(defun edit-selected-item", "(defcommand demote", "(defcommand rotate-next", "(defcommand rotate-previous", "(defcommand mirror", "(defcommand equalise", "tree-to-end"], waived = false },
+  { id = "VT-2", expects = "command tests of the selection verbs", test_file = "t/commands.lisp", keywords = ["demote", "rotate-next", "grow-right", "a-window-edit-voids-the-selection", "move-down"], waived = false },
+  { id = "VT-3", expects = "facade exports gain the shaping and demote commands", test_file = "t/layers.lisp", keywords = ["demote", "rotate-next", "rotate-previous", "mirror", "equalise"], waived = false },
+  { id = "VA-1", text = "Agent reads src/commands/commands.lisp and confirms edit-tree is paired with selection-in-tree in exactly one function, and no command reads a selection struct slot (EX-1, EX-2); and that the docstrings named in EX-3 say the selected item and describe the wrap (EX-3)." },
+  { id = "VA-2", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-6)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Sibling focus"
+objective = "focus-next-sibling and focus-previous-sibling over sibling-step (design § Sibling focus → The command; DEC-162, DEC-165, DEC-132): discard a pending switch, step, take focus, select the sibling under the history read after the focus change."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 completed: sibling-step exists (PHASE-03/EX-3)." },
+  { id = "EN-2", text = "PHASE-04 completed: commands.lisp and t/layers.lisp carry PHASE-04's changes, which this phase edits next to." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "focus-sibling (direction) in src/commands/commands.lisp, in order: (0) when seat-switch is pending it is discarded without commit (leave-mode), as click-focus does; with none pending nothing is left, so a step inside shape-mode stays in the mode; (1) sibling-step with the seat's selection, the cell's tree, the seat's focus, seat-stored-history and seat-focus-history, stopping on nil; (2) take-focus on the window; (3) the seat's selection becomes selection-of the sibling for that window under seat-stored-history read after the focus change. focus-next-sibling and focus-previous-sibling are nullary defcommands over it. It reads no plan and holds no decision sibling-step holds." },
+  { id = "EX-2", text = "Tests in t/commands.lisp, each binding the keys it presses: sibling focus walks share-h [a, T [b c], d] as a → T → d → a and back, with T outlined on arrival; from b it rings T's children; from a second seat, sibling focus into a container picks that seat's most recent window there, not the primary seat's; on an only child it changes neither the focus, the seat's focus history, nor the selection; root outlined and no focus: it changes nothing and keeps the selection; called through the control socket while a switch is pending, it discards the switch, focuses the sibling's window and leaves it selected." },
+  { id = "EX-3", text = "src/packages.lisp exports focus-next-sibling and focus-previous-sibling; t/layers.lisp *facade-exports* gains them. just test and just lint (zero warnings, POL-001; layer check) pass." },
+]
+verification = [
+  { id = "VT-1", expects = "the sibling focus command", test_file = "src/commands/commands.lisp", keywords = ["(defun focus-sibling", "(defcommand focus-next-sibling", "(defcommand focus-previous-sibling", "sibling-step", "seat-stored-history", "seat-focus-history", "leave-mode"], waived = false },
+  { id = "VT-2", expects = "sibling focus command tests incl. second seat and pending switch", test_file = "t/commands.lisp", keywords = ["focus-next-sibling", "focus-previous-sibling", "seat-switch"], waived = false },
+  { id = "VT-3", expects = "facade exports gain the sibling focus commands", test_file = "t/layers.lisp", keywords = ["focus-next-sibling", "focus-previous-sibling"], waived = false },
+  { id = "VA-1", text = "Agent records the output of just test and just lint (zero warnings) at the phase end in the phase notes (EX-3)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Keys, docs and gates"
+objective = "The shipped defaults and their documentation (design § Commands and keys → Root keymap, shape-mode; § Verification → Gates; DEC-163, DEC-166, DEC-168): four root bindings, the sticky shape-mode, README tables, the perturbation row, and every slice gate green."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 and PHASE-05 completed: every command the keys bind exists (PHASE-04/EX-2, PHASE-05/EX-1)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "*root-keymap* binds Super+period focus-next-sibling, Super+comma focus-previous-sibling, Super+Ctrl+Return demote and Super+o shape-mode; no existing binding changes, and SL-012's pointer bindings and Super+Shift+Tab are untouched." },
+  { id = "EX-2", text = "(defkeymap (shape-mode :exit :sticky) …) binds exactly the design's table: space leave-keymap; Right, Down, Super+Right, Super+Down rotate-next; Left, Up, Super+Left, Super+Up rotate-previous; m mirror; e equalise; Super+i select-parent; Super+Shift+i select-child; Super+period focus-next-sibling; Super+comma focus-previous-sibling. It eats unbound keys (the defkeymap default; no :eat nil)." },
+  { id = "EX-3", text = "README.md: the root key table gains the four keys; a shape-mode table lists its keys; the swap and move descriptions say the selected item, the swap wrap and the no-place wrap." },
+  { id = "EX-4", text = "scripts/perturb-defaults.lisp *keymaps* gains a shape-mode row, as resize-mode has." },
+  { id = "EX-5", text = "Gates green: just lint with zero warnings (POL-001), just test, just integration, just style-independence, and just perturb (the default-perturbation run, POL-002) including the new shape-mode row." },
+]
+verification = [
+  { id = "VT-1", expects = "shipped root bindings and shape-mode", test_file = "src/commands/commands.lisp", keywords = ["(defkeymap (shape-mode", "\"Super+o\"", "\"Super+period\"", "\"Super+comma\"", "\"Super+Ctrl+Return\""], waived = false },
+  { id = "VT-2", expects = "perturbation row for shape-mode", test_file = "scripts/perturb-defaults.lisp", keywords = ["shape-mode"], waived = false },
+  { id = "VT-3", expects = "README documents the new keys", test_file = "README.md", keywords = ["shape-mode", "Super+period", "Super+comma", "demote", "rotate", "mirror", "equalise"], waived = false },
+  { id = "VA-1", text = "Agent reads the shipped *root-keymap* and shape-mode against the tables of design § Commands and keys (DEC-163, DEC-166, DEC-168) and README's key tables, and records each key → command pair as matching or not. No test pins these (STD-001, REQ-004); /audit re-runs this check on the final tree." },
+  { id = "VA-2", text = "Agent records the output of each gate in EX-5 in the phase notes." },
+]
+specs        = []
+requirements = []
