@@ -178,18 +178,19 @@ manager, so no key works. The loop starts a new orrery, which takes over the
 open windows; their layout is lost. So `(orrery:stop)` from the REPL restarts
 orrery in a fresh image, which is what a struct layout change needs.
 
+To attach Emacs, set `ORRERY_SLYNK_PORT` in river's environment, say to
+4008. orrery then starts slynk on localhost at that port before anything
+else, so you can attach even when what follows hangs. It loads slynk from
+SLY's own copy, `$XDG_DATA_HOME/sly/slynk/slynk.asd`, so the versions match:
+link that path to SLY's package directory. Then run `M-x sly-connect` to
+`localhost`, port 4008. If slynk fails to start, orrery reports it in river's
+log and runs on without it.
+
 After it starts, orrery loads `~/.config/orrery/init.lisp` (under
-`$XDG_CONFIG_HOME`), if it exists. Set the style and keymaps there. To attach
-Emacs, start slynk from SLY's own copy, so the versions match:
-
-```lisp
-(asdf:load-asd "/path/to/sly/slynk/slynk.asd")   ; in SLY's package directory
-(asdf:load-system "slynk")
-(slynk:create-server :port 4008 :dont-close t)
-```
-
-Then run `M-x sly-connect` to `localhost`, port 4008. If the init file fails,
-orrery reports the error in river's log and runs on without the rest of it.
+`$XDG_CONFIG_HOME`), if it exists. Set the style and keymaps there. orrery
+is already loaded: don't load it again there, since reloading it in a
+running session can stall river. If the init file fails, orrery reports the
+error in river's log and runs on without the rest of it.
 
 The WM thread never waits in the debugger: river would stall until it
 returned, and so would the Emacs you would debug from. An error in a bound

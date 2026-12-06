@@ -120,6 +120,7 @@
                (:file "session")
                (:file "skipping")
                (:file "init-file")
+               (:file "slynk")
                (:file "generator"))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :unit)))
 

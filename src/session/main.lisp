@@ -1,8 +1,38 @@
 (in-package #:orrery.session)
 
 ;;; orrery as the session's window manager: river's init command runs
-;;; scripts/session.lisp, which calls MAIN. The init file is where a user sets
-;;; the style and keymaps and, to attach Emacs, starts slynk (QUE-001).
+;;; scripts/session.lisp, which calls MAIN. MAIN starts slynk first when river
+;;; configures a port, so Emacs can attach even if what follows hangs
+;;; (QUE-001); the init file is where a user sets the style and keymaps.
+
+(defun call-reporting-failure (what function)
+  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*
+as WHAT failing, not signalled: the session goes on without it."
+  (handler-case (funcall function)
+    (serious-condition (condition)
+      (format *error-output* "~&orrery: ~A failed: ~A~%" what condition))))
+
+(defun slynk-port (value)
+  "The port VALUE, ORRERY_SLYNK_PORT's value, configures for slynk, or NIL when
+VALUE is unset or empty. Signal an error if VALUE is not a TCP port number."
+  (unless (or (null value) (string= value ""))
+    (let ((port (parse-integer value)))
+      (check-type port (integer 1 65535))
+      port)))
+
+(defun start-slynk (&key (port-value (uiop:getenv "ORRERY_SLYNK_PORT"))
+                         (asd (uiop:xdg-data-home "sly/slynk/slynk.asd")))
+  "Start slynk on localhost at the port PORT-VALUE configures, if any, loading
+it from ASD, the user's SLY install, so its version matches the Emacs side. A
+failure is reported, not signalled."
+  (call-reporting-failure
+   "starting slynk"
+   (lambda ()
+     (let ((port (slynk-port port-value)))
+       (when port
+         (asdf:load-asd asd)
+         (asdf:load-system "slynk")
+         (uiop:symbol-call '#:slynk '#:create-server :port port :dont-close t))))))
 
 (defun init-file ()
   (uiop:xdg-config-home "orrery/init.lisp"))
@@ -12,17 +42,17 @@
 *ERROR-OUTPUT*, not signalled: the forms before it have run, and the session
 goes on without the rest."
   (when (probe-file path)
-    (handler-case (let ((*package* (find-package '#:cl-user)))
-                    (load path))
-      (serious-condition (condition)
-        (format *error-output* "~&orrery: ~A failed: ~A~%"
-                (uiop:native-namestring path) condition)))))
+    (call-reporting-failure (uiop:native-namestring path)
+                            (lambda ()
+                              (let ((*package* (find-package '#:cl-user)))
+                                (load path))))))
 
 (defun main ()
-  "Manage the river session on $WAYLAND_DISPLAY until river finishes with
-orrery, skipping errors in event handlers, then exit. The exit tells river no
-window manager is running."
+  "Start slynk if ORRERY_SLYNK_PORT is set, then manage the river session on
+$WAYLAND_DISPLAY until river finishes with orrery, skipping errors in event
+handlers, then exit. The exit tells river no window manager is running."
   (setf *skip-wm-errors* t)
+  (start-slynk)
   (let ((wm (start)))
     (format *error-output* "~&orrery: managing ~A~%" (wm-display-name wm))
     (load-init-file)
