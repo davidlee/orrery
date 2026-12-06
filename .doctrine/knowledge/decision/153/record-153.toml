@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 153
+slug = "when-move-to-context-finds-the-window-already-in-the-destination-the-destination-occurrence-keeps"
+title = "When move-to-context finds the window already in the destination, the destination occurrence keeps its own mark"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-144 says a mark travels with its occurrence on move-to-context. When the destination already holds the window, move-to-context only detaches it from the source (src/wm/context.lisp), so there are two occurrences and two marks."
+choice = "The destination occurrence is unchanged and keeps its own mark; the source occurrence is removed and its mark with it. The source's mark travels only when the move creates the destination occurrence."
+alternatives = ["the source's mark replaces the destination's (the move changes an occurrence it did not create)", "merge by precedence (a rule with no use)"]
+rationale = "Follows DEC-144: an existing occurrence owns its mark; the move relocates only when there is nowhere to relocate to."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

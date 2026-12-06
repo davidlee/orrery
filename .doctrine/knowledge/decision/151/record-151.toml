@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 151
+slug = "a-window-is-informed-of-one-mode-at-a-time-a-transition-leaves-the-old-mode-then-enters-the-new"
+title = "A window is informed of one mode at a time; a transition leaves the old mode, then enters the new"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-147 gives the window informed-mode and says 'the transition requests' without defining a move between maximised and fullscreen. The protocol has separate pairs: inform_maximized / inform_unmaximized and inform_fullscreen / inform_not_fullscreen with fullscreen / exit_fullscreen."
+choice = "informed-mode is one of nil, :maximized, :fullscreen. For a window whose informed mode differs from its desired mode, mode-operations emits the requests that leave the informed mode, then those that enter the desired mode. Leave :maximized: inform_unmaximized. Leave :fullscreen: inform_not_fullscreen and exit_fullscreen, with size and position in the same manage sequence. Enter :maximized: inform_maximized. Enter :fullscreen: inform_fullscreen and fullscreen(output). There is no per-pair table."
+alternatives = ["two informed flags, set independently (the shown mode is one value, so the second flag adds state and no behaviour)"]
+rationale = "Leave and enter compose to cover every pair with four small cases; the client is never told it is in two modes."
+consequences = ["informed-mode records no output; with one laid-out output today that is safe, and multi-output must revisit it"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

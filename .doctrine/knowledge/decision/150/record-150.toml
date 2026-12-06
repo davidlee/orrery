@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 150
+slug = "client-fullscreen-requests-are-honoured-client-maximise-requests-are-ignored-unless-a-config"
+title = "Client fullscreen requests are honoured; client maximise requests are ignored unless a config variable enables them"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-142 shows the window's request whenever the user's mark is unset, and a new window is its cell's active window when its context is current (place-in-context, src/wm/context.lisp). Clients that restore a saved maximised state request maximise when they map; each would open covering its cell and hiding its siblings. REQ-015 requires only fullscreen at the client's request, and the protocol calls maximize_requested advisory (river-window-management-v1.xml:822-846). The protocol reports maximise and fullscreen as independent states."
+choice = "The window records the client's request as two independent flags, as the protocol reports them: fullscreen and maximize. fullscreen_requested / exit_fullscreen_requested always set and clear the first, and clear the user's marks on every occurrence (DEC-142). maximize_requested / unmaximize_requested do the same for the second only while the config variable *client-maximize* is true (default nil); otherwise the handler drops them: no flag changes and no mark is cleared. The window's requested mode is derived: :fullscreen when that flag is set, else :maximized when its flag is set, else nil. This amends DEC-141, DEC-142 and DEC-145 (requested-mode is derived from two flags) and DEC-147 (the maximise events act only under the variable)."
+alternatives = ["honour both always (apps that restore a maximised state open covering the cell on every launch)", "never honour maximise, no variable (no opt-in for users who want it)", "one requested-mode value (a maximised client that leaves fullscreen lands on no mode)"]
+rationale = "By default maximised is purely the user's mark, which suits a tiling layout; fullscreen keeps REQ-015. Two flags are what river reports about the client (DEC-100), so leaving fullscreen returns to a requested maximise."
+consequences = ["the variable gets a row in scripts/perturb-defaults.lisp (POL-002) and tests bind it (STD-001)", "a maximise request received while the variable is nil is not remembered if the variable is later set"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

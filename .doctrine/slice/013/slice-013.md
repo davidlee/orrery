@@ -30,7 +30,8 @@ Nothing for either mode exists in `src/` today. The river protocol
   the mode returns.
 - The plan derives the shown geometry from the marks (pure, tested as
   decisions).
-- Client requests honoured both ways, and the client informed of its state.
+- Client fullscreen requests honoured both ways (maximise requests only
+  under a config variable, DEC-150), and the client informed of its state.
 - User commands to toggle each mode, with default bindings.
 
 ## Non-Goals
@@ -116,6 +117,10 @@ The design run (`doctrine design tree SL-013`) settled every question:
 | DEC-146 | OQ-4: river covers a top-layer bar; container chrome hidden; fullscreen rings dropped |
 | DEC-148 | `toggle-fullscreen` (Super+f), `toggle-maximized` (Super+m); code follows protocol spelling |
 | DEC-149 | governance follow-through at reconcile |
+| DEC-150 | client fullscreen honoured; client maximise ignored unless `*client-maximize*`; the request is two flags |
+| DEC-151 | one informed mode; a transition leaves the old mode, then enters the new |
+| DEC-152 | a window in no shown plan keeps its informed mode |
+| DEC-153 | move-to-context onto an existing occurrence keeps the destination's mark |
 
 ## Affected surface
 
@@ -131,9 +136,10 @@ The design run (`doctrine design tree SL-013`) settled every question:
 
 ## Verification intent
 
-- Pure tests: the plan for a marked window, focused and unfocused, in each
-  layout kind OQ-2 settles on.
-- Protocol behaviour: client requests set and clear marks; `inform_*` sent.
+- Pure tests: the shown plan for a marked window, active and not, for each
+  mode; marks are layout-independent (S-2), so one layout suffices.
+- Protocol behaviour: client requests set the window's request and clear the
+  user's marks; client state sent on transitions only.
 - REQ-015's criterion for the tiled case: enter and exit restore the tiled
   placement.
 - Default-perturbation run green (POL-002); zero warnings (POL-001).

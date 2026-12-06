@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 152
+slug = "a-window-in-no-shown-plan-keeps-its-informed-mode"
+title = "A window in no shown plan keeps its informed mode"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-147 tells a window in a hidden context that it is in no mode, and requires exit_fullscreen to carry size and position in the same manage sequence. A window outside the shown plan gets only :hide (render-operations, src/model/plan.lisp), so there is no rect to propose and the protocol leaves its geometry undefined. Leaving and re-entering the context would also reconfigure the client twice. River renders a window fullscreen only while it is fullscreen and not hidden (river WindowManager.zig:561, renderedFullscreen), so a hidden fullscreen window is not drawn."
+choice = "mode-operations considers only windows that have an entry in a shown plan: such a window's desired mode is its mode if it is that plan's mode window, else nil. A live window in no shown plan gets no transition and keeps its informed mode; render hides it as today. This amends DEC-147's consequence that a window in a hidden context is told it is in no mode."
+alternatives = ["exit the mode when the context is hidden (no rect to propose; the client is reconfigured twice per round trip)"]
+rationale = "Every transition has a plan entry to take size and position from, and a context switch sends the client nothing."
+consequences = ["a hidden window may hold an informed mode that its next showing does not have; the first manage sequence that shows it corrects it from the plan"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

@@ -12,7 +12,7 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "A window attaches to many cells (ADR-005). DEC-100 puts state that can differ between contexts on the occurrence's record; RFC-001 recommendation 1 makes the child the occurrence record."
-choice = "The mark belongs to the window's membership in one cell: the child in that cell's tree. A window fullscreened in one context stays tiled in its others. Client requests and inform_* are per window, so requests are routed to occurrences (S-5) and the client's state is derived from what is shown."
+choice = "The mark belongs to the window's membership in one cell: the child in that cell's tree. A window fullscreened in one context stays tiled in its others. The mark is the user's; a client's request is window state (DEC-141), and the client's state is derived from what is shown (DEC-147)."
 alternatives = ["A: the mark belongs to the window (matches the per-window protocol but breaks DEC-100)"]
 rationale = "DEC-100 / RFC-001: per-occurrence state never goes on the window."
 consequences = []
