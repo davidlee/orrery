@@ -224,6 +224,11 @@ from what arrange computes."
   "The leaf LEAVES gives NAME."
   (cdr (assoc name leaves)))
 
+(defun named-windows (names)
+  "The current tree's windows in tree order, as LEAVES: (name . window) for
+each of NAMES."
+  (mapcar #'cons names (tree-windows (current-tree))))
+
 (defun literal-tree (form leaves)
   "The tree the literal FORM builds, each symbol LEAVES names replaced by its
 leaf."

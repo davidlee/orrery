@@ -177,6 +177,28 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   "Move the focused window to first place among its siblings."
   (edit-focused-window #'tree-promote))
 
+(defun toggle-zoom (zoom)
+  "Show the focused window's ZOOM (:fullscreen or :maximized), or end it: one
+edit of the occurrence's marks, over what the window shows now."
+  (edit-focused-window
+   (lambda (tree window)
+     (flet ((toggle (marks)
+              (toggled-marks marks
+                             (occurrence-zoom window marks
+                                              #'window-zoom-requested-p)
+                             zoom)))
+       (tree-set-marks tree window #'toggle)))))
+
+(defcommand toggle-fullscreen ()
+  "Show the focused window fullscreen, above everything else, or return it to
+its tile."
+  (toggle-zoom :fullscreen))
+
+(defcommand toggle-maximized ()
+  "Maximise the focused window within the bar and the gaps, or return it to
+its tile."
+  (toggle-zoom :maximized))
+
 (defun change-selection (function)
   "Store in the current seat the selection FUNCTION returns from the seat's
 selection, the current cell's tree, the seat's focus and its stored history.
@@ -608,6 +630,8 @@ if there is one: back to where the user was."
   ("Super+Ctrl+d" detach-window)
   ("Super+Ctrl+o" attach-orphans)
   ("Super+Ctrl+Shift+q" close-context)
+  ("Super+f" toggle-fullscreen)
+  ("Super+m" toggle-maximized)
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)

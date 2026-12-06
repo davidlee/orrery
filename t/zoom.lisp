@@ -431,3 +431,202 @@ the WM, A, the laid-out output and the other."
       (is (null (removal-sends-beyond-the-output wm other)))
       (is (eq :fullscreen (window-informed-zoom a)))
       (is (null (zoom-calls (arranged wm)))))))
+
+;;; The user's toggles and what they touch (SL-013 PHASE-05). The tests bind no
+;;; keys: they call the commands, with the WM's primary seat as the invoker.
+
+(def-suite* zoom-commands :in :unit)
+
+(defun focused-pair-wm ()
+  "A zoom WM whose home cell holds A, then B, side by side, A focused: (values wm
+a b)."
+  (let* ((a (adopted-window :a :a-node))
+         (b (adopted-window :b :b-node)))
+    (values (zoom-wm (list a b)) a b)))
+
+(defun current-marks (wm window)
+  "The marks of WINDOW in WM's current cell, as (FULLSCREEN MAXIMIZED)."
+  (let ((marks (window-marks (cell-tree (current-cell wm)) window)))
+    (list (getf marks :fullscreen) (getf marks :maximized))))
+
+(defun shown-zoom (wm window)
+  "The zoom WM's next arrange shows WINDOW in: nil, :maximized or :fullscreen."
+  (arranged wm)
+  (plan-zoom-of (shown-plan wm) window))
+
+(defun set-current-marks (wm window fullscreen maximized)
+  "Give WINDOW's occurrence in WM's current cell the marks FULLSCREEN and
+MAXIMIZED, each a zoom-mark or NIL."
+  (mark-in-cell (current-cell wm) window :fullscreen fullscreen)
+  (mark-in-cell (current-cell wm) window :maximized maximized))
+
+;;; The toggle table (design § Commands and focus → The toggles): each row is
+;;; a command, the marks the focused occurrence starts with, the marks it ends
+;;; with and what it then shows, both marks as (FULLSCREEN MAXIMIZED).
+
+(defparameter *toggle-rows*
+  '((toggle-fullscreen (nil nil) (:on nil)  :fullscreen)
+    (toggle-fullscreen (nil :on) (:on :on)  :fullscreen)
+    (toggle-fullscreen (:on nil) (:off nil) nil)
+    (toggle-fullscreen (:on :on) (:off :on) :maximized)
+    (toggle-maximized  (nil nil) (nil :on)  :maximized)
+    (toggle-maximized  (nil :on) (nil :off) nil)
+    (toggle-maximized  (:on nil) (:off :on) :maximized))
+  "The rows of the toggle table, with the cases around them: leaving fullscreen
+returns to a maximise still marked.")
+
+(test each-toggle-row-sets-the-focused-occurrences-marks-and-shows-the-result
+  (with-zero-style
+    (loop for (command start end shown) in *toggle-rows*
+          do (multiple-value-bind (wm a) (focused-pair-wm)
+               (apply #'set-current-marks wm a start)
+               (run-command wm command)
+               (is (equal end (current-marks wm a))
+                   "~(~A~) from ~S left the marks ~S" command start (current-marks wm a))
+               (is (eq shown (shown-zoom wm a))
+                   "~(~A~) from ~S showed ~S" command start (shown-zoom wm a))))))
+
+(test fullscreen-off-over-a-client-request-stops-showing-it
+  (with-zero-style
+    (multiple-value-bind (wm a) (focused-pair-wm)
+      (setf (window-fullscreen-requested-p a) t)
+      (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))))
+      (run-command wm #'toggle-fullscreen)
+      (is (equal '(:off nil) (current-marks wm a)))
+      (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
+      (is (null (plan-zoom (shown-plan wm))))
+      (is-true (window-fullscreen-requested-p a) "the client's request stays"))))
+
+(test a-toggle-changes-only-the-focused-occurrences-marks
+  (with-zero-style
+    (let* ((a (adopted-window :a :a-node))
+           (wm (zoom-wm (list a (adopted-window :b :b-node))
+                        (list :windows (list a (adopted-window :c :c-node))))))
+      (mark-in-every-cell wm a :maximized :on)
+      (run-command wm #'toggle-fullscreen)
+      (is (equal '(:on nil) (marks-in-cells wm a :fullscreen)))
+      (run-command wm #'toggle-fullscreen)
+      (is (equal '(:off nil) (marks-in-cells wm a :fullscreen)))
+      (run-command wm #'toggle-maximized)
+      (is (equal '(:off :on) (marks-in-cells wm a :maximized))))))
+
+(test the-toggles-do-nothing-without-a-focused-window
+  (dolist (command '(toggle-fullscreen toggle-maximized))
+    (let ((a (adopted-window :a :a-node)))
+      (dolist (seats (list (list (make-seat :seat)) '()))
+        (let* ((wm (make-test-wm :tree (list 'share-h nil a) :seats seats))
+               (before (cell-tree (current-cell wm))))
+          (run-command wm command)
+          (is (eq before (cell-tree (current-cell wm)))
+              "~(~A~) changed the tree with ~D seat~:P" command (length seats)))))))
+
+;;; Directional focus and moves while a zoom is shown (DEC-137)
+
+(test focus-from-a-zoom-goes-to-its-tiled-neighbour-and-back-shows-the-zoom-again
+  (with-zero-style
+    (multiple-value-bind (wm a b) (focused-pair-wm)
+      (run-command wm #'toggle-fullscreen)
+      (is (eq :fullscreen (shown-zoom wm a)))
+      (run-command wm #'focus-right)
+      (is (eq b (primary-focus wm)))
+      (is (null (shown-zoom wm a)))
+      (run-command wm #'focus-left)
+      (is (eq a (primary-focus wm)))
+      (is (eq :fullscreen (shown-zoom wm a))))))
+
+(test a-directional-move-of-a-window-showing-a-zoom-keeps-it-focused-and-shown
+  (with-zero-style
+    (multiple-value-bind (wm a b) (focused-pair-wm)
+      (run-command wm #'toggle-fullscreen)
+      (run-command wm #'move-right)
+      (is (equal (list b a) (tree-windows (cell-tree (current-cell wm)))) "the move happened")
+      (is (eq a (primary-focus wm)))
+      (is (eq :fullscreen (shown-zoom wm a)))
+      (is (equal '(:on nil) (current-marks wm a))))))
+
+;;; The switcher's preview counts as focus (DEC-155)
+
+(test a-pending-switch-onto-a-marked-window-shows-its-zoom-and-stepping-away-ends-it
+  (with-test-switcher ()
+    (with-zero-style
+      (multiple-value-bind (wm a b) (focused-pair-wm)
+        (let ((seat (first (wm-seats wm))))
+          (mark-in-every-cell wm b :fullscreen :on)
+          (is (null (shown-zoom wm b)) "B is not active")
+          (run-command-as wm seat #'switch-window)
+          (is (equal (fullscreen-start b :out) (zoom-calls (arranged wm))))
+          (is (eq :fullscreen (plan-zoom-of (shown-plan wm) b)))
+          (step-switch seat :next)
+          (is (equal (fullscreen-end b) (zoom-calls (arranged wm))))
+          (is (null (plan-zoom (shown-plan wm))))
+          (is (eq a (seat-focus seat (current-cell wm)))))))))
+
+(test cancelling-a-switch-restores-the-zoom-the-preview-ended
+  (with-test-switcher ()
+    (with-zero-style
+      (multiple-value-bind (wm a) (focused-pair-wm)
+        (let ((seat (first (wm-seats wm))))
+          (mark-in-every-cell wm a :fullscreen :on)
+          (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))))
+          (run-command-as wm seat #'switch-window)
+          (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
+          (run-command-as wm seat #'leave-keymap)
+          (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm))))
+          (is (eq :fullscreen (plan-zoom-of (shown-plan wm) a))))))))
+
+;;; REQ-015, tiled case
+
+(test leaving-fullscreen-restores-the-placement-the-window-had
+  (with-zero-style
+    (multiple-value-bind (wm a b) (focused-pair-wm)
+      (arranged wm)
+      (let ((tiled (plan-placement (shown-plan wm) a))
+            (neighbour (plan-placement (shown-plan wm) b)))
+        (run-command wm #'toggle-fullscreen)
+        (arranged wm)
+        (is (not (equalp tiled (plan-placement (shown-plan wm) a))) "fullscreen moved A")
+        (run-command wm #'toggle-fullscreen)
+        (arranged wm)
+        (is (equalp tiled (plan-placement (shown-plan wm) a)))
+        (is (equalp neighbour (plan-placement (shown-plan wm) b)))))))
+
+;;; A new window ends the shown zoom
+
+(test a-new-window-ends-the-shown-zoom-and-focusing-the-marked-window-shows-it-again
+  (with-zero-style
+    (multiple-value-bind (wm a) (focused-pair-wm)
+      (run-command wm #'toggle-fullscreen)
+      (is (eq :fullscreen (shown-zoom wm a)))
+      (let ((new (announce-through-river wm (make-instance 'rwm:river-window-v1))))
+        (requests-sent *adoption-requests* (lambda () (orrery.wm::adopt-new-windows wm)))
+        (is (eq new (primary-focus wm)) "the new window took the focus")
+        (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
+        (is (null (plan-zoom (shown-plan wm)))))
+      (focus-window (first (wm-seats wm)) (current-cell wm) a)
+      (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm)))))))
+
+;;; Marks through move-to-context (DEC-153)
+
+(defun move-a-to-the-second-context (wm window)
+  "Move WINDOW from WM's current context to its second, as the command does."
+  (move-to-context wm (current-seat wm) window (find-context wm 2) (current-context wm)))
+
+(test move-to-context-carries-the-marks-to-a-new-occurrence
+  (let* ((a (adopted-window :a :a-node))
+         (wm (contexts-wm (list a (adopted-window :b :b-node))
+                          (list :windows (list (adopted-window :c :c-node))))))
+    (mark-in-every-cell wm a :fullscreen :on)
+    (mark-in-every-cell wm a :maximized :off)
+    (move-a-to-the-second-context wm a)
+    (is (equal '(:on) (marks-in-cells wm a :fullscreen)))
+    (is (equal '(:off) (marks-in-cells wm a :maximized)))))
+
+(test move-to-context-leaves-an-existing-destination-occurrence-its-own-marks
+  (let* ((a (adopted-window :a :a-node))
+         (wm (contexts-wm (list a (adopted-window :b :b-node))
+                          (list :windows (list a (adopted-window :c :c-node))))))
+    (mark-in-cell (current-cell wm) a :fullscreen :on)
+    (mark-in-cell (second (context-cells wm)) a :maximized :on)
+    (move-a-to-the-second-context wm a)
+    (is (equal '(nil) (marks-in-cells wm a :fullscreen)))
+    (is (equal '(:on) (marks-in-cells wm a :maximized)))))

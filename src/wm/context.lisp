@@ -272,12 +272,13 @@ cell does not hold changes nothing."
 
 (defun move-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION: attach it to DESTINATION, then
-detach it from SOURCE; when DESTINATION already holds it, only detach. Every
-check runs before either cell changes: the same context twice, an unattachable
-window and one SOURCE does not hold all change nothing, the last two with a
-refusal. The move decides from the checks, not from what the attach returns, and
-a policy that signals on the way in leaves WINDOW in SOURCE alone: no detach
-follows a failed attach."
+detach it from SOURCE; when DESTINATION already holds it, only detach. The
+marks of WINDOW's occurrence in SOURCE travel to the new occurrence; one
+DESTINATION already holds keeps its own. Every check runs before either cell
+changes: the same context twice, an unattachable window and one SOURCE does not
+hold all change nothing, the last two with a refusal. The move decides from the
+checks, not from what the attach returns, and a policy that signals on the way
+in leaves WINDOW in SOURCE alone: no detach follows a failed attach."
   (check-context-member wm destination)
   (check-context-member wm source)
   ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
@@ -289,8 +290,15 @@ follows a failed attach."
         ((cell-holds-p (context-cell destination) window)
          (detach-from-context wm window source))
         (t
-         (attach-to-context wm seat window destination)
-         (detach-from-context wm window source))))
+         ;; DEC-153: the new occurrence carries the source's marks; the
+         ;; attach leaves it unmarked.
+         (let ((marks (child-marks (tree-child (cell-tree (context-cell source))
+                                               window))))
+           (attach-to-context wm seat window destination)
+           (edit-tree (context-cell destination)
+                      (lambda (tree)
+                        (tree-set-marks tree window (constantly marks))))
+           (detach-from-context wm window source)))))
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's list, orphan the windows only it held and warn with

@@ -59,7 +59,7 @@ caller-owned memory, and shared memory."))
    ;; tree
    #:container #:container-id #:container-rule #:container-params
    #:container-children
-   #:child #:child-item #:child-weight #:child-marks
+   #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:tree-container-of #:find-container #:stamp-ids
    #:policy-position
@@ -328,6 +328,8 @@ mailbox and gate locks."))
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
+   ;; the toggles
+   #:toggle-fullscreen #:toggle-maximized
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
@@ -415,6 +417,7 @@ mailbox and gate locks."))
    #:raise-brightness #:lower-brightness #:lock-session #:toggle-display-power
    #:screenshot-area #:screenshot
    #:focus-last #:focus-next #:focus-previous
+   #:toggle-fullscreen #:toggle-maximized
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down

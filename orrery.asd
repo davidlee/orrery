@@ -167,5 +167,6 @@
                (:file "fixtures/pointer" :depends-on ("headless"))
                (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
-               (:file "drag-headless" :depends-on ("headless" "fixtures/pointer")))
+               (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
+               (:file "zoom-headless" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

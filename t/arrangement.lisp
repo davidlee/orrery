@@ -143,11 +143,6 @@ that changes them (RV-007 F-4)."
 ;;; only the observer, so no manage sequence of its own can stand in for the
 ;;; path under test.
 
-(defun named-windows (names)
-  "The current tree's windows in tree order, as LEAVES: (name . window) for
-each of NAMES."
-  (mapcar #'cons names (tree-windows (current-tree))))
-
 (test split-down-puts-the-next-window-below-the-focused-one
   "With b focused in the row (a b), split-down hints that the next window goes
 below b: the spawned window c shares b's column. Without the hint it would go
