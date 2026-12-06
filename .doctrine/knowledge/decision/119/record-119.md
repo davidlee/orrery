@@ -23,3 +23,9 @@
 socat's -t does not bound connect. The client runs timeout WAIT socat -t WAIT,
 one bound for connect, send and reply; coreutils joins the package's runtime
 inputs.
+
+
+## Refined 2026-12-06, third round (review RV-047 F-3)
+
+ORRERY_TIMEOUT must be a number greater than zero; the client rejects anything
+else before connecting. There is no unbounded mode.

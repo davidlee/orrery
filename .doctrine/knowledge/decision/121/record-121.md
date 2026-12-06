@@ -51,3 +51,11 @@ Supersedes the stale-socket bullet of the amendment above.
 - Stop does not cancel a request already handed to call-in-wm. A pending call
   starts within the 5 s start timeout and runs, or is abandoned by it; stop
   reports a request in flight.
+
+
+## Refined 2026-12-06, third round (review RV-047 F-1)
+
+The ownership record is the file's device, inode and change time (ctime), read
+after chmod. Device and inode alone can be reused by a replacement file after
+the stale one is removed by hand. Same rule as agreed, with a stronger
+identity.

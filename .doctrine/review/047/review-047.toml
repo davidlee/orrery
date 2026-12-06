@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Repair verification against materialized SL-011 revision 33. Replayed the original findings against the current design and source. Disposable Unix sockets covered the bound-before-listen endpoint, delayed replies and a full listen queue. Isolated SBCL probes covered unwind completion and a pending mailbox call surviving the stop join. Verified F-2 and F-6 through F-8 at design level. Contested F-1 and F-3 through F-5 with remaining counterexamples."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified revision 35 repairs against the materialized design, amended decisions and focused local probes. Disposable sockets covered inode reuse after a crash record, positive and zero CLI waits and a delayed valid reply. Fresh SBCL compilations checked the definition-lock shape and a stub WM replay checked both pending-call outcomes. F-5 verified; F-1, F-3 and F-4 contested."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-011"
 
@@ -32,7 +37,7 @@ severity = "blocker"
 title = "The sidecar lock allows startup to unlink a live socket"
 detail = "Design § The socket server, lines 410–425, and DEC-121 treat acquisition of PATH.lock plus a socket file type as proof that PATH is stale. ORRERY_SOCKET accepts any path in an owned 0700 directory. A live service which never opened this sidecar, including one from an older implementation, leaves the lock free. In a disposable Unix-socket probe I acquired PATH.lock and independently connected to the live listener at PATH. The prescribed unlink would remove that live endpoint. Keep the lock to serialize cooperating starters and require separate positive evidence that an existing socket is safe to reclaim. Preserve a live endpoint and any endpoint whose status is uncertain. Test with a listening socket that has no sidecar lock and assert that the original listener still accepts after Orrery's attempted start."
 disposition = "fix-now"
-response = "Contest accepted: a refused connect is not proof of staleness (bound-before-listen). The probe is removed. Reclaiming now needs an ownership record: whoever binds PATH writes the file's device and inode into PATH.lock under the lock and clears it at stop. A starter holding the lock unlinks PATH only when its identity equals the record; any other existing path is left for explicit cleanup and the start fails naming it. Tests: established listener with no record, bound-before-listen with no record, recorded stale file reclaimed, unrecorded stale file left. § The socket server step 4. DEC-121 amendment put to the user with this round."
+response = "Contest accepted: device and inode do not identify the object once it is removed and the number reused. The record now also holds the file's change time (ctime, nanoseconds where the platform call gives them), read after chmod. A replacement file has a later ctime, which nothing can set; a later chmod, chown or rename of our own stale file also changes it, and the file is then left alone. Residual, accepted and stated: a clock stepped back onto the recorded instant. Control added: a replacement with the recorded device and inode but a later ctime is untouched and still accepts. § The socket server; DEC-121 amended to match."
 
 [[finding.turn]]
 act = "raise"
@@ -54,6 +59,17 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: a refused connect is not proof of staleness (bound-before-listen). The probe is removed. Reclaiming now needs an ownership record: whoever binds PATH writes the file's device and inode into PATH.lock under the lock and clears it at stop. A starter holding the lock unlinks PATH only when its identity equals the record; any other existing path is left for explicit cleanup and the start fails naming it. Tests: established listener with no record, bound-before-listen with no record, recorded stale file reclaimed, unrecorded stale file left. § The socket server step 4. DEC-121 amendment put to the user with this round."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 35 lines 488–505 protect an unrecorded bound-but-not-listening socket, but a saved device/inode pair does not establish provenance once the original file has been removed. I replayed a crash leaving PATH.lock, removed only the stale socket as a user or cleanup script could, then bound and listened on the same path from a foreign socket with no lock. Its first bind reused the original device/inode on the workspace host's temporary filesystem. I acquired the sidecar lock, observed an exact record match, and connected to the foreign listener. The prescribed unlink would remove this live endpoint. Keep ownership evidence tied to the original filesystem object for the entire lifetime of the record, or leave an ambiguous path untouched and require explicit cleanup. Add a matching-number replacement control. DEC-121 repeats the same device/inode rule and needs the same correction."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: device and inode do not identify the object once it is removed and the number reused. The record now also holds the file's change time (ctime, nanoseconds where the platform call gives them), read after chmod. A replacement file has a later ctime, which nothing can set; a later chmod, chown or rename of our own stale file also changes it, and the file is then left alone. Residual, accepted and stated: a clock stepped back onto the recorded instant. Control added: a replacement with the recorded device and inode but a later ctime is untouched and still accepts. § The socket server; DEC-121 amended to match."
 
 [[finding]]
 id = "F-2"
@@ -86,7 +102,7 @@ severity = "major"
 title = "The shell transport can discard a valid delayed reply"
 detail = "Design lines 445–448 permit 5 s before a call starts and an unbounded wait once it starts. The client in lines 469–488 sets no transport behavior for stdin EOF after sending its one request. With plain socat - UNIX-CONNECT on a disposable socket, a 100 ms reply arrived, a 1 s reply produced empty stdout and status 0 after about 0.50 s, and an explicit longer EOF grace delivered the 1 s reply. The client would report no reply even though the command may still execute. Define the transport's half-close and reply-wait behavior against the WM contract, and test a reply after the default EOF grace plus a server no-answer. Also align the accepted path grammar with the transport. A quoted argv containing a comma in the path was still parsed as a socat option and failed before connecting. Either encode the literal address or document and enforce a common path restriction."
 disposition = "fix-now"
-response = "Contest accepted: -t does not bound connect. The client runs timeout WAIT socat -t WAIT, so connect, send and reply share one bound; coreutils joins the package's runtime inputs. Test added: full listen queue, client exits 2 within its wait. The default-path claim is qualified: it is built from XDG_RUNTIME_DIR and WAYLAND_DISPLAY, and a value outside the grammar makes the server report and run without a socket. § The client, Transport."
+response = "Contest accepted: timeout treats 0 as no limit. The client requires ORRERY_TIMEOUT to be a number greater than zero and exits 2 before connecting otherwise; there is no unbounded mode. Zero, negative and non-number cases added to the bounded-client test. § The client, Transport."
 
 [[finding.turn]]
 act = "raise"
@@ -109,6 +125,17 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: -t does not bound connect. The client runs timeout WAIT socat -t WAIT, so connect, send and reply share one bound; coreutils joins the package's runtime inputs. Test added: full listen queue, client exits 2 within its wait. The default-path claim is qualified: it is built from XDG_RUNTIME_DIR and WAYLAND_DISPLAY, and a value outside the grammar makes the server report and run without a socket. § The client, Transport."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 35 lines 613–638 resolve the original failure for a positive wait: under a full listen queue, timeout 0.2 socat -t 0.2 returned status 124 at 0.20 s, and a separate delayed reply at 0.7 s arrived with a 1.5 s wait. The draft passes ORRERY_TIMEOUT through verbatim and promises a bound for the whole exchange. GNU timeout treats 0 as disabling its timer. With a full listen queue and wait=0, the prescribed invocation was still blocked when my outer harness stopped it at 0.9 s. State and enforce a strictly positive finite timeout, or explicitly specify an unbounded opt-out and its user-facing semantics. Add the zero case to the bounded-client test."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: timeout treats 0 as no limit. The client requires ORRERY_TIMEOUT to be a number greater than zero and exits 2 before connecting otherwise; there is no unbounded mode. Zero, negative and non-number cases added to the bounded-client test. § The client, Transport."
+
 [[finding]]
 id = "F-4"
 status = "answered"
@@ -116,7 +143,7 @@ severity = "major"
 title = "The socket and commands query can disagree after registration"
 detail = "Design lines 213–224 support init-file definitions and REPL redefinition by publishing a new table value. Lines 387–388 give commands the global table, while the server receives a table value at line 401 and governance calls it read-only after load at line 594. With a captured table, add a command from the REPL and commands can advertise it from the new global while dispatch still returns unknown-command. A server given a fixture table can show the wrong catalog even without redefinition. With live reads, a request can validate against one schema and invoke another function if registration mutates a symbol before publishing its entry. Choose the publication and lookup contract, including startup relative to load-init-file. Use one coherent table generation for introspection, argument types and callable. Check that an injected table and a live redefinition expose exactly what dispatch accepts, and that a rejected definition leaves the previous callable and registration intact."
 disposition = "fix-now"
-response = "Contest accepted: writers were unserialised and slynk can overlap the init file. All three defining macros run check, defun and publish inside one session-level definition lock; readers take none. Test added: two overlapping definitions both land; two clashing ones leave one and the loser's symbol unchanged. start-control-socket's :table now defaults to the provider function #'current-command-table, matching the Generations text. Noted for implementation: the defun is no longer top level; POL-001 checks SBCL still notes it. § The command table."
+response = "Contest accepted on the raiser's cold compile. The expansion puts (declaim (ftype function NAME)) at top level before the locked check/defun/publish, the raiser's warning-free control. The gate is a cold compile of a file that defines a command and calls it directly, zero warnings; added to verification. § The command table."
 
 [[finding.turn]]
 act = "raise"
@@ -139,9 +166,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: writers were unserialised and slynk can overlap the init file. All three defining macros run check, defun and publish inside one session-level definition lock; readers take none. Test added: two overlapping definitions both land; two clashing ones leave one and the loser's symbol unchanged. start-control-socket's :table now defaults to the provider function #'current-command-table, matching the Generations text. Noted for implementation: the defun is no longer top level; POL-001 checks SBCL still notes it. § The command table."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 35 lines 252–258 serialize check, define and publish and line 469 supplies the table provider. However lines 260–263 rely on SBCL recording a nested defun as defined during a cold compile. I compiled a fresh file with a defcommand-shaped expansion that defines the function inside sb-thread:with-mutex and a later direct caller. The current SBCL emitted an undefined-function style warning, which POL-001 counts. A plain nested let also warned. A top-level defun and an explicit top-level ftype proclamation for the locked definition were warning-free controls. Keep the writer transaction and specify a compile-time declaration or another verified expansion. The first-converted-command gate should compile from a cold image and include a direct caller."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted on the raiser's cold compile. The expansion puts (declaim (ftype function NAME)) at top level before the locked check/defun/publish, the raiser's warning-free control. The gate is a cold compile of a file that defines a command and calls it directly, zero warnings; added to verification. § The command table."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Partial start and timed-out stop can release or strand endpoint ownership"
 detail = "Design lines 410–425 give a success sequence but leave unwind behavior and the timed-join failure unspecified. After bind, a chmod, listen or thread creation failure returns control to main without a server handle. Unless start unwinds its resources, the partially owned socket and held lock can survive and block retry. During a manual stop, an active request can outlast the bounded join under the started-call rule at lines 445–448. Closing the listener does not settle that accepted connection. Define rollback from each acquisition boundary, the admission cutoff and what stop reports and owns if the worker has not settled. Test a post-bind failure followed by same-process restart. Exercise shutdown during an in-flight call and during a blocked reply. For the write-deadline test at line 571, force backpressure and show that omitting the deadline would prevent the next client from being served. A small reply can fit in the send buffer even when its client never reads."
@@ -168,6 +206,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: the worker can also outlast the join with a call pending, not only started. Specified: stop does not cancel a request already handed to call-in-wm. A pending call starts within the 5 s start timeout and runs, or is abandoned by it; stop's report says a request was in flight; the client gets no reply and says the request may still run. Test added for both branches of the pending case; started-call and real back-pressure tests kept. § The socket server, Stop."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 35 lines 520–545 explicitly preserve calls already handed to call-in-wm, report the unsettled stop, and keep the lock until the retiring worker finishes. The current call-in-wm replay under a stub WM gave both advertised outcomes after a scaled stop join: release before the start timeout ran the request, and release after timeout left it abandoned even when the WM later drained the closure. Lines 748–759 retain the partial-start, pending, started and back-pressure controls. Verified at design level."
 
 [[finding]]
 id = "F-6"

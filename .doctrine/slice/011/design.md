@@ -257,10 +257,24 @@ from the same old value and one would overwrite the other, or a clash check
 could pass against a table that is replaced before the publish. Readers take
 no lock: a request reads the global once.
 
-The `defun` therefore sits inside a `with-…` form, not at top level. SBCL
-still notes the function as defined for the rest of the compilation unit (the
-`(let (…) (defun …))` idiom); POL-001's zero-warning gate checks this at the
-first converted command.
+The `defun` therefore sits inside a `with-…` form, not at top level, and SBCL
+then warns of an undefined function at a later caller in the same file (the
+reviewer compiled this cold; a plain `(let () (defun …))` warns too). So the
+expansion declares the function at top level first:
+
+```lisp
+(progn
+  (declaim (ftype function move-window))
+  (with-definition-lock
+    (check-entry …)
+    (defun move-window (…) "…" …)
+    (publish-entry …)))
+```
+
+The reviewer's control with a top-level `ftype` proclamation compiled without
+warnings. The gate for the first converted command is a cold compile (empty
+fasl cache) of a file that defines a command and calls it directly, with zero
+warnings (POL-001).
 
 `main` starts the socket before it loads the init file. That is safe under
 these rules: a command the init file defines is reachable from the next
@@ -486,18 +500,28 @@ Start, in order; any failure is reported and the session runs without a socket:
 3 lock     open PATH.lock, exclusive non-blocking flock → else fail
            ("another orrery owns PATH")
 4 stale    PATH exists:
-             its device and inode equal the record in PATH.lock → unlink (ours, and stale)
+             its identity equals the record in PATH.lock → unlink (ours, and stale)
              anything else → fail, untouched ("remove PATH by hand")
-5 bind, chmod 0600, write PATH's device and inode into PATH.lock, listen
+5 bind, chmod 0600, write PATH's identity into PATH.lock, listen
 6 start the accept thread
 ```
 
 Reclaiming needs proof of ownership, not a guess about liveness (RV-047 F-1).
 A probe cannot give it: a socket file that refuses `connect` may belong to a
 live process that has bound and not yet listened. So the lock file carries an
-ownership record. Whoever binds PATH writes the new file's device and inode
-into `PATH.lock` while holding the lock, and clears the record when it unlinks
-PATH at stop. A starter that holds the lock and finds PATH with exactly the
+ownership record. Whoever binds PATH writes the new file's identity into
+`PATH.lock` while holding the lock, and clears the record when it unlinks PATH
+at stop. The identity is the file's device, inode and change time (ctime, to
+the nanosecond where the platform call gives it), read after the `chmod`.
+
+Device and inode alone are not enough: if the stale file is removed by hand
+and another program binds the same path, the filesystem may hand the new file
+the old inode number. The change time tells the two apart, because the new
+file's is the moment it was made, later than the one recorded. Nothing can
+set a file's ctime, and any later `chmod`, `chown` or rename of our own stale
+file changes it, which errs on the safe side: the file is then left alone.
+The residual case is a system clock stepped back onto the recorded instant;
+that is accepted. A starter that holds the lock and finds PATH with exactly the
 recorded identity knows two things: a participant in this protocol made that
 file, and that participant no longer holds the lock, so it is dead. Any other
 existing PATH (no record, a different identity, not a socket) is left for the
@@ -614,7 +638,9 @@ types do all interpretation.
 valid reply can take: the server allows 1 s to read, 5 s for the WM thread to
 start the call, and 1 s to write. The client therefore sets the wait
 explicitly, with `wait` from `$ORRERY_TIMEOUT`, default 10 s, and applies it
-to both phases:
+to both phases. `wait` must be a number greater than zero: `timeout` reads 0
+as "no limit", so the client rejects zero, a negative or a non-number with
+exit 2 before connecting. There is no unbounded mode.
 
 ```
 timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket"
@@ -727,6 +753,8 @@ Decisions are tested as pure functions; the socket gets a few round trips
   a line with a tab and a newline in a title is one line; `:id` gets `@`.
 - `defcommand` / `defquery` expansion: the function is callable as before; the
   entry has the declared parameters; an undefined type fails at compile time.
+  A file that defines a command and calls it directly compiles from a cold
+  fasl cache with zero warnings.
 - `default-socket-path` for each combination of the three values.
 
 ### Headless (`t/control-headless.lisp`), each on its own path (STD-001)
@@ -744,7 +772,9 @@ Decisions are tested as pure functions; the socket gets a few round trips
   bound but not yet listening, with no record → the start fails and the file
   is untouched; a socket file whose identity matches the record (a server
   that died without stopping) → reclaimed; a stale socket file with no record
-  → the start fails and names the file.
+  → the start fails and names the file; a replacement socket at the path with
+  the recorded device and inode but a later change time (the record is forged
+  in the test to match the numbers) → untouched, and it still accepts.
 - A start forced to fail after `bind` leaves no file and no lock, and a start
   in the same process then succeeds (F-5).
 - Stop while idle and with a silent client: the thread ends, the file is gone
@@ -762,7 +792,8 @@ Decisions are tested as pure functions; the socket gets a few round trips
 - `bin/orrery`: lines, `--json`, `-` from stdin, exit 1 on `err`, exit 2 with
   no socket; a reply delayed past `socat`'s default 0.5 s is still printed; no
   reply within `ORRERY_TIMEOUT` exits 2 (F-3); with the listen queue full,
-  the client still exits 2 within its wait; a path outside the grammar is
+  the client still exits 2 within its wait; `ORRERY_TIMEOUT` of 0, negative or
+  not a number exits 2 without connecting; a path outside the grammar is
   refused by server and client.
 - The packaged `orrery-cli` runs with a PATH that has neither `jq` nor `socat`
   (F-6).

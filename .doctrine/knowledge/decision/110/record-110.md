@@ -28,3 +28,10 @@ collector, so an unsupported river would have replied ok and stayed up.
 The three defining macros run check, defun and publish under one session-level
 definition lock, because slynk and the init file can define at once. Readers
 take no lock.
+
+
+## Refined 2026-12-06, third round (review RV-047 F-4)
+
+Each definition declares its function's ftype at top level before the locked
+form, since a defun inside the lock is not noted by SBCL's compiler for later
+callers in the file.
