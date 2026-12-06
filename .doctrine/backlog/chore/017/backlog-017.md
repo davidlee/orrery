@@ -34,3 +34,18 @@ independence (POL-002 binds slices).
 - river-workspace-v1 is not installed upstream: not yet a published API;
   expect churn until a tag. Re-pin deliberately.
 - The user's session river (outside this repo) must match for live use.
+
+## Done (2026-12-06, sketch agreed in session)
+
+`flake.nix`: a `river` binding overrides nixpkgs' river with main at
+f2be3c4 (`0.6.0-dev`), and copies `river-workspace-v1.xml` into
+`share/river-protocols/stable/`. Both the tools list and
+`WAYLAND_PROTOCOL_DIRS` use it. Differs from the sketch: no `zigDeps`
+override, since main's Zig dependency hash equals 0.5.2's (verified by
+build).
+
+Verified in the refreshed dev env: `river -version` → `0.6.0-dev +xwayland`;
+gate 3999/0, lint 0; integration 514/0.
+
+Still outside this repo: the user's session river (NixOS config) must move
+to the same pin before IMP-062 can be seen live.
