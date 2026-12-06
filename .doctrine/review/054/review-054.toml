@@ -52,5 +52,217 @@ role = "responder"
 disposition = "fix-now"
 response = "sec-06, sec-08 and sec-09 now say one row, for *client-maximize*; the root keymap is already perturbed whole. DEC-148's choice text corrected to match."
 
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "The switcher's preview drives the shown zoom"
+detail = "Both pi threads. plan-inputs reads seat-focus-history, which raises a pending switch's candidate (src/wm/seat.lisp:34-38), and arrange replans after each key press. So each switcher step makes the candidate the plan's active window: a zoomed candidate is shown zoomed and its client reconfigured before the user commits, and a zoomed origin leaves its zoom when the first step is taken. sec-02's consequences do not mention it. The reviewers propose resolving the zoom from the stored history; note that this would keep a fullscreen origin covering the preview."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "River ends fullscreen when the output is removed; informed-zoom stays :fullscreen"
+detail = "pi state thread. Protocol: removing the output a window is fullscreen on acts as exit_fullscreen (xml, fullscreen request). The output-removed handler only drops the output. With the only output removed the plan is empty, so zoom-operations walks no window; when an output returns, desired equals informed and no fullscreen request is sent. sec-04 says one laid-out output is safe; this is the one-output case."
+disposition = "fix-now"
+response = "Verified: the handler at src/river/river.lisp:79 only drops the output. sec-04 Boundaries now has the output-removed handler set informed-zoom to nil and queue inform_not_fullscreen for the following manage sequence. The reviewer's fix (clear informed-zoom only) would leave the client told fullscreen when the window is next shown without a zoom, so the inform is sent too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the handler at src/river/river.lisp:79 only drops the output. sec-04 Boundaries now has the output-removed handler set informed-zoom to nil and queue inform_not_fullscreen for the following manage sequence. The reviewer's fix (clear informed-zoom only) would leave the client told fullscreen when the window is next shown without a zoom, so the inform is sent too."
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "With client maximise ignored, river still tells clients the WM supports maximise"
+detail = "pi state thread. sec-04 sends no set_capabilities. Protocol (xml 780-799): a WM that ignores maximise requests should not advertise the maximize capability; never sending the request advertises all. DEC-147 decided no set_capabilities before DEC-150 made ignoring the default."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "The fresh-plan test readers must not move to cell-plan"
+detail = "pi code thread. sec-03 says the visibility assertions at t/seat.lisp and t/fixtures/wm.lisp read cell-plan instead. fresh-visible-p (t/fixtures/wm.lisp:207) asks what the next arrange would store; those tests run no manage sequence and the test WM's stored plan is empty, so the change would make them read an empty or stale plan."
+disposition = "fix-now"
+response = "Verified at t/fixtures/wm.lisp:207: fresh-visible-p reads fresh-plan and those tests run no manage sequence. sec-03 now leaves them unchanged (without a zoom the rule plan is the shown plan) and says zoom tests call show-zoom or arrange. The claim came from research R-2, which was unverified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at t/fixtures/wm.lisp:207: fresh-visible-p reads fresh-plan and those tests run no manage sequence. sec-03 now leaves them unchanged (without a zoom the rule plan is the shown plan) and says zoom tests call show-zoom or arrange. The claim came from research R-2, which was unverified."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "A maximised window is not where a sole tiled window would be when the root has a reserve"
+detail = "Both pi threads. show-zoom uses the root entry's rect; evaluate lays children out in the content rect left after a reserve (src/model/plan.lisp:192), and a tabbed root has one. The rect covers the root's tab bar, which DEC-140 intends, but sec-03's sentence and sec-08's test row say it equals a sole tiled window's rect."
+disposition = "fix-now"
+response = "Verified at src/model/plan.lisp:170-209. The behaviour stands (DEC-140: maximised covers a tab bar, the root's included). sec-03's sentence and sec-08's test row now state the no-reserve case and the tabbed-root case separately."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at src/model/plan.lisp:170-209. The behaviour stands (DEC-140: maximised covers a tab bar, the root's included). sec-03's sentence and sec-08's test row now state the no-reserve case and the tabbed-root case separately."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "A toggle on a seat other than the primary seat changes a mark the plan does not show"
+detail = "pi state thread. plan-inputs uses the primary seat's history; focused-window uses the current seat. On a second seat the toggle sets a mark on a window that is not the plan's active window, so nothing changes on screen."
+disposition = "follow-up"
+response = "Verified: plan-inputs uses the primary seat, focused-window the current seat. This is how every plan input works today, tab activity included; it is not specific to zooms. Filed as IMP-075 and stated in sec-06."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Verified: plan-inputs uses the primary seat, focused-window the current seat. This is how every plan input works today, tab activity included; it is not specific to zooms. Filed as IMP-075 and stated in sec-06."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "The exit's size is proposed before exit_fullscreen in the same sequence"
+detail = "pi state thread, marked suspected. arrange sends arrange-operations and then zoom-operations; the protocol says a proposal does not affect a fullscreen window."
+disposition = "aligned"
+response = "Checked in river's source: a manage sequence's requests set fields of the window's requested state, and Window.zig:831 reads the final state (fullscreen, else the proposed dimensions). Order within the sequence does not matter. sec-04 now says so. set_position in the following render sequence is how every window is positioned today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Checked in river's source: a manage sequence's requests set fields of the window's requested state, and Window.zig:831 reads the final state (fullscreen, else the proposed dimensions). Order within the sequence does not matter. sec-04 now says so. set_position in the following render sequence is how every window is positioned today."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "Clearing marks walks every cell"
+detail = "pi state thread. sec-04 clears marks through context-cells, which is every cell; window-contexts (src/wm/context.lisp:98) gives the contexts that hold the window."
+disposition = "fix-now"
+response = "sec-04 now walks window-contexts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04 now walks window-contexts."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "The zoom type is defined after its first use"
+detail = "pi code thread. sec-09 puts the zoom type in plan.lisp; the child slot in tree.lisp names it, and tree.lisp compiles first (orrery.asd). The reviewer compiled the shape and got an undefined-type style warning, which POL-001 forbids."
+disposition = "fix-now"
+response = "The zoom type is defined in tree.lisp (sec-02 code comment, sec-09 rows)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The zoom type is defined in tree.lisp (sec-02 code comment, sec-09 rows)."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "The marks-survive table names split, which edits no tree"
+detail = "pi code thread. split only sets a hint (src/commands/commands.lisp:295); the edit is the next tree-insert beside a target, through group-children. Swap and promote are also missing from the table."
+disposition = "fix-now"
+response = "sec-08's table now names directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse and rule change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-08's table now names directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse and rule change."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "Code impact omits the facade export list and the plan slot table in the tests"
+detail = "pi code thread. t/layers.lisp asserts the exact set of facade exports; t/plan.lisp has a table of plan slots."
+disposition = "fix-now"
+response = "sec-09's t/ row names both. Verified t/layers.lisp:200 holds the export list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-09's t/ row names both. Verified t/layers.lisp:200 holds the export list."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "No test covers render for a shown zoom"
+detail = "pi code thread. sec-08's headless test covers the manage sequence. Nothing checks that render shows and positions the zoomed window at its rect and hides the others, so the claim that render needs no special case has no guard."
+disposition = "fix-now"
+response = "sec-08 gains a pure render-operations row: the zoomed window shown and positioned at its rect, every other window hidden."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-08 gains a pure render-operations row: the zoomed window shown and positioned at its rect, every other window hidden."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

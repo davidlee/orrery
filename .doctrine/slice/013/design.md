@@ -80,6 +80,7 @@ British (DEC-148).
 Two pure functions in `src/model/` decide what an occurrence shows.
 
 ```lisp
+;; in src/model/tree.lisp, which compiles first and names the type in `child`
 (deftype zoom () '(member :maximized :fullscreen))
 
 (defun requested-zoom (fullscreen-p maximize-p)
@@ -181,9 +182,12 @@ The zoom's rect:
 | `:maximized` | `(leaf-placement root-rect t style)`, where `root-rect` is the root container entry's rect |
 | `:fullscreen` | `output-rect`, unchanged |
 
-The root entry's rect is the cell's area inset by the style's padding, so a
-maximised window sits exactly where a sole tiled window would: inside the
-padding, with its gap share and its rings. No area argument is needed.
+The root entry's rect is the cell's area inset by the style's padding. When
+the root has no reserve, a maximised window therefore sits exactly where a
+sole tiled window would: inside the padding, with its gap share and its
+rings. When the root is tabbed, the entry's rect includes the root's tab-bar
+reserve, and the maximised window covers that bar as it covers any other
+(DEC-140). No area argument is needed.
 `leaf-placement` is the same step every tiled window goes through (DEC-037),
 so the rounding rule is shared.
 
@@ -227,10 +231,13 @@ The cell holds one plan, as now. The rule plan is an unpublished query value,
 as `fresh-plan` already is, so ADR-004's "the plan is the only published
 geometry" holds for the shown plan.
 
-Two readers of `fresh-plan` ask what is on screen and must read `cell-plan`
-instead: the visibility assertions at `t/seat.lisp` and `t/fixtures/wm.lisp`
-(research R-2). Pointer hit-testing (SL-012) asks the same question and reads
-`cell-plan`; see § Code impact for the ordering.
+Existing tests that read `fresh-plan` (through `fresh-visible-p` in
+`t/fixtures/wm.lisp`) ask what the next arrange would lay out. They run no
+manage sequence, and without a zoom the rule plan is the shown plan, so they
+stay as they are. A test that asserts what a zoom puts on screen calls
+`show-zoom` directly or runs `arrange` and reads `cell-plan`. Pointer
+hit-testing (SL-012) asks what is on screen and reads `cell-plan`; see § Code
+impact for the ordering.
 
 <!-- doctrine:section sec-04 -->
 ## Client state
@@ -305,7 +312,9 @@ sequenceDiagram
 `arrange` sends `arrange-operations` and then `zoom-operations` of the plan
 it just stored, and then sets each plan window's `informed-zoom` to
 `plan-zoom-of`. `send-operation` gains the six cases; `:fullscreen`
-names the laid-out output.
+names the laid-out output. River applies a manage sequence's window state as
+a whole (`Window.zig:831` reads the final state), so the order of the two
+lists within the sequence does not matter.
 
 Arrange and render need **no special case for a fullscreen window**. They go
 on proposing its plan rect (the output rect) and positioning it. River
@@ -327,8 +336,9 @@ the user's marks on every occurrence of WINDOW.")
 ```
 
 The two maximise handlers call it only while `*client-maximize*` is true.
-Clearing the marks walks the cells that hold the window (`context-cells`) and
-edits each tree with `tree-set-mark window nil`.
+Clearing the marks walks the contexts that hold the window
+(`window-contexts`) and edits each cell's tree with `tree-set-mark window
+nil`.
 
 The handlers request no manage sequence: river follows each of these events
 with `manage_start` (protocol text of all four events), as it does for title
@@ -341,9 +351,18 @@ both zooms, which this slice makes true.
 
 - A window that closes drops out of the plan and of `live-windows`; nothing is
   sent for it.
-- `informed-zoom` records no output. With one laid-out output this is safe. A
-  second output (IMP-004) must make the output part of what was informed, and
-  handle river ending fullscreen when an output is removed.
+- **An output is removed.** River then ends fullscreen itself for each
+  window that was fullscreen on it, as if `exit_fullscreen` had been sent
+  (protocol, `fullscreen`). Orrery must end its side too, or `informed-zoom`
+  stays `:fullscreen` and no `fullscreen` request is sent when an output
+  returns. So the output-removed handler, for each window informed
+  `:fullscreen`, sets `informed-zoom` to nil and queues `inform_not_fullscreen`
+  for the manage sequence river starts after the event (the mailbox runs at
+  the start of a manage sequence). The next plan that shows the zoom sends
+  the full start again.
+- `informed-zoom` records no output. With one laid-out output every
+  fullscreen window is on it. A second output (IMP-004) must make the output
+  part of what was informed.
 - A client that asks for fullscreen before it is adopted has its flag set by
   the event; the first plan that holds it shows the zoom.
 
@@ -439,7 +458,9 @@ what the occurrence shows, `(shown-zoom mark requested)`, and sets the mark:
 | fullscreen | `:off` | `:maximized` |
 
 One helper takes the zoom; the two commands are its two calls. With no
-focused window they do nothing. Both keys are free in the default keymap.
+focused window they do nothing. The plan is evaluated from the primary seat's
+history, as tab activity is today, so a toggle from a second seat sets a mark
+the plan does not show (IMP-075). Both keys are free in the default keymap.
 Both commands are facade exports. The perturbation script already empties
 the root keymap as a whole, so the two bindings need no new row;
 `*client-maximize*` adds one (STD-001).
@@ -500,11 +521,12 @@ nothing else can (the requests river receives).
 | `shown-zoom` | unset mark shows the request; a zoom mark overrides the request; `:off` shows nothing over a fullscreen request |
 | `requested-zoom` | fullscreen over maximised; neither gives nil |
 | `show-zoom`: no zoom | returns the rule plan itself (`eq`) |
-| `show-zoom`: maximised | the active window's rect equals the rect of a sole tiled window in the same area and style; every other window and every container entry is hidden and keeps its rect |
+| `show-zoom`: maximised | the active window's rect equals the rect of a sole tiled window in the same area and style when the root has no reserve, and also covers the reserve of a tabbed root; every other window and every container entry is hidden and keeps its rect |
 | `show-zoom`: fullscreen | the active window's rect is the output rect; `plan-zoom` names it |
 | `show-zoom`: not active | a marked window that is not the active window gives the rule plan |
+| `render-operations` on a shown plan | the zoomed window is shown and positioned at its rect; every other window is hidden |
 | `show-zoom`: nested | the active window inside a tabbed container inside a split is found and covers the root |
-| marks survive edits | for each tree edit in a table (resize, move, regroup, split, collapse, rule change), every surviving window's mark is unchanged |
+| marks survive edits | for each tree edit in a table (resize, directional move, regroup within and across containers, insert beside a marked window, swap, promote, collapse, rule change), every surviving window's mark is unchanged |
 | `tree-set-mark` | sets, clears, and returns the tree itself when nothing changes |
 | `zoom-operations` | each of the six transitions between nil, maximised and fullscreen; no operation when informed equals desired; a window not in the plan gets none |
 | chrome | no tab bar, no outline and no rings for the fullscreen window; a maximised window keeps its rings |
@@ -553,19 +575,19 @@ Zero warnings (POL-001); the default-perturbation run green with the
 
 | path | change |
 |---|---|
-| `src/model/tree.lisp` | `child` gains `mark`; `child-with`; `tree-set-mark`; `reitem`, `fresh-child`, `group-children`, `tree-set-weight`, `tree-group` and collapse use `child-with` |
+| `src/model/tree.lisp` | the `zoom` type; `child` gains `mark`; `child-with`; `tree-set-mark`; `reitem`, `fresh-child`, `group-children`, `tree-set-weight`, `tree-group` and collapse use `child-with` |
 | `src/model/resize.lisp` | `child-plus-weight` uses `child-with` |
-| `src/model/plan.lisp` | `plan` gains `zoom`; the `zoom` type, `requested-zoom`, `shown-zoom`, `show-zoom`, `plan-zoom-of`, `zoom-operations`; the active-child walk moves here |
+| `src/model/plan.lisp` | `plan` gains `zoom`; `requested-zoom`, `shown-zoom`, `show-zoom`, `plan-zoom-of`, `zoom-operations`; the active-child walk moves here |
 | `src/model/chrome.lisp` | `ring-strips` skips the fullscreen window; `active-window` uses the moved walk |
 | `src/wm/wm.lisp` | window gains `fullscreen-requested-p`, `maximize-requested-p`, `informed-zoom`; `zoom-inputs`; `arrange` sends zoom operations and records informed zooms; `send-operation` gains six cases; `*client-maximize*`; `client-requests` |
 | `src/wm/cell.lisp` | `replan` applies `show-zoom` |
 | `src/wm/context.lisp` | `move-to-context` carries the mark |
-| `src/river/river.lisp` | handlers for the four client events |
+| `src/river/river.lisp` | handlers for the four client events; the output-removed handler ends fullscreen on orrery's side |
 | `src/commands/commands.lisp` | `toggle-fullscreen`, `toggle-maximized`; default bindings |
 | `src/packages.lisp` | exports |
 | `scripts/perturb-defaults.lisp` | one row: `*client-maximize*` |
 | `t/fixtures/requests.lisp` | the six requests |
-| `t/` | the tests of § Verification; the two visibility assertions read `cell-plan` |
+| `t/` | the tests of § Verification; `t/layers.lisp` facade export list gains the two commands; `t/plan.lisp` plan slot table gains `zoom` |
 
 Layering (ADR-003): every decision above is a pure function in
 `src/model/`. `src/wm/` chooses inputs, stores the plan and sends requests.
