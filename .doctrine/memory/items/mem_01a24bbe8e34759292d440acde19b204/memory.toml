@@ -1,0 +1,42 @@
+memory_uid = "mem_01a24bbe8e34759292d440acde19b204"
+memory_key = "mem.pattern.jj.slice-in-own-workspace"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A whole slice can run in its own jj workspace beside another slice's run"
+summary = "SL-013 ran PHASE-01..06 in .worktrees/sl-013 while SL-011/012 ran in default; rebase between charters, doctrine -p ., unions at seams"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["jj", "orchestration", "workspace"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f4185d028045856b9dc64e46c8596bd9433749f3"
+ref_name = ""
+checkout_state_id = "f5e609f9e6275756798f093707f173f8b136d5d8222adfef1709502ad024cacb"
+base_commit = "ccf2213939932731ab8f567af6921353cb3eee06"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
