@@ -1,0 +1,356 @@
+id    = 69
+slug  = "sl-015-reconciliation-audit"
+title = "SL-015 reconciliation audit"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reconciliation audit of SL-015 against design.md (accepted content 56,
+materialised run 61), plan.toml PHASE-01..03, commitment ledger C-01..C-17,
+REQ-020, SPEC-001 § Control interface and DEC-169..173. Examined both suites,
+the perturb rows, doctrine slice conformance (12 conformant, 0 undeclared,
+0 undelivered), the PHASE-01..03 phase sheets and their VT evidence, and
+mechanically re-read the new assertions at the slice base and by annotation.
+Six findings, all verified: one major (three inert assertions, fixed in-slice),
+two minor fix-now/tolerated, one minor tolerated (perturb load flake), two nit
+aligned. Reconciliation brief written in review-069.md.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-015"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Three new SL-015 assertions are FiveAM no-ops and cannot fail"
+detail = """
+Expected: every assertion added by SL-015 can fail when the behaviour it claims
+to check is wrong.
+
+Observed: three assertions added by SL-015 are inert.
+- t/control.lisp:1297 (change uyyssots, PHASE-01 / a3937fe0)
+- t/commands.lisp:1235 (change nrvnvlwv, PHASE-02 / 617779ee)
+- t/commands.lisp:1237 (same)
+
+All are `(is (not (nth-value 1 (gethash "err" reply))))` (or "warnings").
+FIVEAM:IS rewrites `(is (not X))` by binding the primary value of X as the
+actual, so for X = `(nth-value 1 (gethash "k" h))` it evaluates
+`(nth-value 1 <the key's value>)`, which is NIL for every value these replies
+hold, hence `(not NIL)` = T always. The assertion passes whether the key is
+present or absent.
+
+Evidence of authorship: `jj file show -r 12ba9adf <file> | grep 'not
+(nth-value'` returns nothing at the slice base; `jj file annotate` names
+PHASE-01 and PHASE-02 changes. `t/commands.lisp`'s own PHASE-03 socket tests use
+the correct `(is (null (nth-value 1 ...)))`. ISS-018 records the defect but
+claims it is pre-existing.
+
+Impact: the "ordinary done with no err/warnings" assertions (C-05/C-09/C-10
+evidence) are weaker than recorded; the surrounding assertions still carry most
+of the load, but the ledger's `satisfied_by` claims rest partly on forms that
+cannot fail.
+
+Fix: rewrite as a single-form predicate, `(is (null (nth-value 1 ...)))`, then
+rerun just gate (and the gates whose suite loads these files).
+"""
+disposition = "fix-now"
+response = """
+Fixed in-slice. All three rewritten to `(is (null (nth-value 1 ...)))`:
+t/control.lisp:1297, t/commands.lisp:1235/1237. `grep -rn "not (nth-value" t/`
+returns nothing. Re-ran the full gates on the corrected tree: just gate
+5,858/5,858, lint 0; integration 901/901; perturb rows 16/16 green (11 in the
+concurrent run, the 5 load-exposed rows each serial). The fix is committed
+separately from the phase commits.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in-slice. All three rewritten to `(is (null (nth-value 1 ...)))`:
+t/control.lisp:1297, t/commands.lisp:1235/1237. `grep -rn "not (nth-value" t/`
+returns nothing. Re-ran the full gates on the corrected tree: just gate
+5,858/5,858, lint 0; integration 901/901; perturb rows 16/16 green (11 in the
+concurrent run, the 5 load-exposed rows each serial). The fix is committed
+separately from the phase commits.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "ISS-018 misattributes SL-015-introduced no-ops as pre-existing"
+detail = """
+Expected: a backlog item filed during a slice attributes the defect accurately,
+so the slice cannot close while pretending the defect lives elsewhere.
+
+Observed: ISS-018 § Fix says "the three occurrences above predate the slice and
+are untouched". `jj file annotate` and the base-revision check show all three
+were introduced by SL-015 (PHASE-01 at t/control.lisp:1297; PHASE-02 at
+t/commands.lisp:1235/1237); at base 12ba9adf there are zero occurrences.
+
+Impact: the item's provenance is wrong and its scope is understated. It should
+record the defect as slice-introduced (and either be fixed in-slice or remain a
+correctly-scoped follow-up).
+
+Fix: correct the provenance and disposition of ISS-018 once the assertions are
+repaired or explicitly deferred.
+"""
+disposition = "fix-now"
+response = """
+ISS-018 corrected and closed. Its body now records that all three assertions
+were introduced by SL-015 (PHASE-01 at t/control.lisp:1297, PHASE-02 at
+t/commands.lisp:1235/1237), absent at base 12ba9adf, and that the repair landed
+in-slice. Transitioned resolved · fixed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+ISS-018 corrected and closed. Its body now records that all three assertions
+were introduced by SL-015 (PHASE-01 at t/control.lisp:1297, PHASE-02 at
+t/commands.lisp:1235/1237), absent at base 12ba9adf, and that the repair landed
+in-slice. Transitioned resolved · fixed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Integration and perturbation ran via the flake no-nix client route, not nix build"
+detail = """
+Expected (design/plan wording): the packaged client is built by
+`nix build .#orrery-cli`, and EX-4 runs `just integration` and `just perturb`.
+
+Observed: nix is absent from the jailed workspace. The operator assented
+("yep", 2026-12-07) to the route `flake.nix` itself documents: `orrery-cli` is
+`exec orrery-run bin/orrery "$@"`, so integration/perturb were run as the
+recipes' underlying commands with `ORRERY_CLI` pointing at a wrapper exec'ing
+`orre ry-run <worktree>/bin/orrery "$@"`; `just gate` ran unmodified. The suite,
+assertions, client script and `justfile`/`bin/orrery` were not changed.
+
+Evidence: notes.md PHASE-03 substitute-route record; integration 901/901;
+perturb 16/16 rows.
+
+Impact: the check is equivalent by construction, but it is not the literal
+`nix build` path the design names; a future run with nix should re-confirm.
+
+Disposition proposal: tolerated under explicit operator assent, recorded in the
+synthesis and notes, not a design change.
+"""
+disposition = "tolerated"
+response = """
+Accepted under explicit operator assent (recorded "yep", 2026-12-07). flake.nix
+defines orrery-cli as `exec orrery-run <bin/orrery> "$@"` and says the
+integration suite runs the worktree's bin/orrery under orrery-run with no nix
+build; the executed commands are the recipes' own bodies with ORRERY_CLI on
+that wrapper. Same suite, same assertions, same client script; justfile and
+bin/orrery untouched. Recorded in notes.md PHASE-03 and in the synthesis; to be
+re-confirmed whenever nix is present.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Accepted under explicit operator assent (recorded "yep", 2026-12-07). flake.nix
+defines orrery-cli as `exec orrery-run <bin/orrery> "$@"` and says the
+integration suite runs the worktree's bin/orrery under orrery-run with no nix
+build; the executed commands are the recipes' own bodies with ORRERY_CLI on
+that wrapper. Same suite, same assertions, same client script; justfile and
+bin/orrery untouched. Recorded in notes.md PHASE-03 and in the synthesis; to be
+re-confirmed whenever nix is present.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "PHASE-03 shipped-path tests were never red against missing production"
+detail = """
+Expected (plan TDD posture): new tests go red for the right reason before the
+behaviour exists.
+
+Observed: PHASE-01/02 had already landed the behaviour, so the five PHASE-03
+integration tests were green from their first run. Their discriminating power
+rests on the mutation sweep (M1 removes the `attributes` type and kills 11
+checks including the positive-first ordering; M9 removes merge sort and kills
+8; etc.), not on a red state.
+
+Impact: process honesty, not a behaviour gap. The mutation controls are the
+stronger evidence here and are recorded per candidate with forced recompiles.
+
+Disposition proposal: aligned in substance (mutants kill), with the limitation
+stated in the synthesis rather than hidden.
+"""
+disposition = "aligned"
+response = """
+Accepted as substantially aligned. The five tests were green from first run
+because PHASE-01/02 had landed the behaviour; their discriminating power is the
+mutation sweep: M1 (drop the attributes type) kills 11 including the
+positive-first ordering, M9 (drop merge sort) kills 8, M5 (store before the
+bound) kills 3 with the :refused assertions still passing. The limitation is
+stated in the synthesis, not hidden.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Accepted as substantially aligned. The five tests were green from first run
+because PHASE-01/02 had landed the behaviour; their discriminating power is the
+mutation sweep: M1 (drop the attributes type) kills 11 including the
+positive-first ordering, M9 (drop merge sort) kills 8, M5 (store before the
+bound) kills 3 with the :refused assertions still passing. The limitation is
+stated in the synthesis, not hidden.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Whole-set perturbation driver flakes under 16-way load on a pre-existing timing test"
+detail = """
+Expected: `just perturb` (every row) is green.
+
+Observed: the serial per-row run is 16/16 green (each 5,858 unit + 901
+integration). Four concurrent whole-set runs went red only on
+`SWITCH-TIMING-IS-UNDER-THE-BOUND`, never on an attribute test, at 16-way load.
+
+Impact: a pre-existing harness timing sensitivity, not an SL-015 behaviour
+defect and not a changed test row. It was baselined during PHASE-03 and is
+recorded rather than hidden.
+
+Disposition proposal: tolerated with the load rationale, flagged as a standing
+risk; a future chore could tune the perturb driver or isolate timing rows.
+"""
+disposition = "tolerated"
+response = """
+Pre-existing harness timing sensitivity, not SL-015 behaviour. Under 16-way
+concurrency only SWITCH-TIMING-IS-UNDER-THE-BOUND (t/context-headless.lisp, not
+in the slice's 12 changed paths) goes red; each of the five affected rows
+passes serially and the other eleven pass concurrently, so all 16 rows are
+green on evidence. No perturb row and no attribute test changed. Flagged as a
+standing risk in the synthesis.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Pre-existing harness timing sensitivity, not SL-015 behaviour. Under 16-way
+concurrency only SWITCH-TIMING-IS-UNDER-THE-BOUND (t/context-headless.lisp, not
+in the slice's 12 changed paths) goes red; each of the five affected rows
+passes serially and the other eleven pass concurrently, so all 16 rows are
+green on evidence. No perturb row and no attribute test changed. Flagged as a
+standing risk in the synthesis.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "PHASE-01 corrected the plan's VT-3 mandate keyword after planning"
+detail = """
+Expected: plan criteria are immutable-append; keyword edits are recorded.
+
+Observed: PHASE-01 changed VT-3's mandate keyword from `:attributes` to
+`attributes` in plan.toml, because the literal that appears in
+t/control.lisp is the fixture field type `attributes`; the criterion id and
+`expects` prose are unchanged.
+
+Impact: truthful correction, no criterion id renumbering, recorded in notes and
+the PHASE-01 handback.
+
+Disposition proposal: aligned/tolerated; the plan is not a reconcile direct-edit
+surface, so this belongs in the synthesis, not the reconciliation brief.
+"""
+disposition = "aligned"
+response = """
+Truthful correction, no renumbering. PHASE-01 changed VT-3's mandate keyword
+`:attributes` -> `attributes` because the literal in t/control.lisp is the
+fixture field type; the criterion id and expects prose are unchanged and the
+correction is recorded in notes and the PHASE-01 handback. plan.toml is not a
+reconcile direct-edit surface, so this stays in the synthesis.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Truthful correction, no renumbering. PHASE-01 changed VT-3's mandate keyword
+`:attributes` -> `attributes` because the literal in t/control.lisp is the
+fixture field type; the criterion id and expects prose are unchanged and the
+correction is recorded in notes and the PHASE-01 handback. plan.toml is not a
+reconcile direct-edit surface, so this stays in the synthesis.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -104,3 +104,12 @@ again on that basis.
    ever launches on a client's behalf, that is its own decision. The socket
    is not a privilege boundary (a client already runs as the user); this
    rule stops a confused deputy, e.g. untrusted text piped from a picker.
+
+
+## SL-015 write path
+
+The scripting question is now answered for writes as well as reads:
+`set-window-attributes` carries a JSON object as one positional string argument
+(DEC-170), merges it into the window's record (DEC-169), and `windows` exposes
+the record (DEC-171). The state feed that would publish the change remains
+IMP-008's.

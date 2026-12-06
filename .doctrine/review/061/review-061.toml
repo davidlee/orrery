@@ -101,7 +101,7 @@ note = "Administrative route completion: current accepted design56 retains the i
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "orrery.asd is absent from the code impact, so the new files are never compiled or run"
 detail = "orrery.asd lists every source and test file explicitly, with :serial t (model module at :24-44, test tree and fixtures below). A new src/model/attributes.lisp, t/attributes.lisp and t/fixtures/attributes.lisp is loaded only if it is listed, and in the right position: the model module ends with control, which is what encodes the field. src/packages.lisp is missing from the table for the same reason one level up — nothing exports parse-attributes, merge-attributes, write-window-attributes or set-window-attributes, so the slices of the design that other packages call do not exist as symbols. scripts/layers.lisp:92 also flags upward qualified references, so orrery.model::parse-attributes is not an escape."
@@ -137,6 +137,19 @@ role = "responder"
 disposition = "fix-now"
 route = "demonstrate"
 response = "The disputed connection is the serial ASDF manifest and cross-package exports. The earliest host phase that introduces the pure model files must load attribute-payload before control, register both new test files, and run their real suites in a fresh image without warnings; the first host phase introducing WM and command consumers must compile and run those consumers using the documented public exports. A compile-only check cannot settle test reachability: execute the merge and wire tests and then the command tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Settled against implementation. PHASE-01 (a3937fe0) is the earliest host phase:
+orrery.asd lists attributes before control in the model module and registers
+t/attributes.lisp and t/fixtures/attributes.lisp; its fresh-image run is
+5,776 checks with lint 0, and the merge/wire suites execute, not compile only.
+PHASE-02 (617779ee) compiles and runs the WM/command consumers through the
+public exports named in src/packages.lisp; the same tree is 5,858/0. PHASE-03
+runs the shipped socket and packaged client on top (901 integration).
+"""
 
 [[finding]]
 id = "F-3"
@@ -272,7 +285,7 @@ note = "Administrative route completion: current accepted design56 retains the i
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The verification cannot catch the two things the design argues hardest about"
 detail = "No key in any tier contains a '-' or '/', so swapping encode-attributes for encode-object — the exact corruption the encoder paragraph warns about — passes the whole suite; there is no org.acme/Project round trip. And nothing tests that the record survives a tree edit or a context move, which is the slice scope's own 'cheapest honest proof that the record is the window's' and what DEC-100's locus rests on."
@@ -308,6 +321,18 @@ role = "responder"
 disposition = "fix-now"
 route = "control"
 response = "Reject a candidate that replaces the verbatim attribute encoder with encode-object and thus renames org.acme/Project. The earliest wire-encoding host phase must decode the round-trip reply and assert the exact caller key; observe that this candidate fails the check. Separately the first phase introducing window storage must prove that a written record and the same window/id survive a real tree edit and context move; this is a locus obligation, not a new encoder mechanism."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Settled against implementation. (a) The wire tier round-trips the caller key
+`org.acme/Project` unchanged (PHASE-01), and the encode-object candidate was run
+in PHASE-03: it kills 6 assertions including the verbatim-key, dotted/slashed
+and list-as-array cases. (b) The locus test exists and passes: a written record
+survives a real tree edit and a context move with the window and its id the same
+objects (PHASE-02 EX-5, VA-1).
+"""
 
 [[finding]]
 id = "F-7"
@@ -428,7 +453,7 @@ note = "Administrative route completion: current accepted design56 retains the i
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The funnel body would store a refused write, and four smaller gaps follow it"
 detail = "/tmp/f11.txt"
@@ -469,6 +494,21 @@ role = "responder"
 disposition = "fix-now"
 route = "probe"
 response = "The funnel must hold against an individually valid payload added to a full record and against a valid multibyte payload whose merged result exceeds the byte bound; it need not protect arbitrary direct slot mutation by Lisp callers or publish feed events. The first phase introducing the WM funnel must call through perform-command, capture refused, and independently compare the pre/post attribute maps. Because refuse warns and returns normally, storing after a refusal is the hostile candidate the unchanged-state assertion must expose. The accepted design also keeps the funnel argument list at window,payload, unwraps the map once, and shares private parser predicates rather than adding a second opinion."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Settled against implementation. PHASE-02 EX-4 goes through perform-command,
+captures :refused, and compares the pre/post attribute maps for both a 33rd key
+and a byte-only overflow: the two individually legal 16-key multibyte writes
+merge to 8,481 bytes, the second is refused and the first map is intact
+(F-17). The store-after-refusal candidate was run: it is killed by the separate
+attribute-map assertions (3 fails) while the :refused assertions still pass,
+which is exactly the hostile candidate the obligation required. The funnel keeps
+(window, payload), unwraps the payload map once, and shares the private parser
+predicates; PHASE-03 re-exercises it.
+"""
 
 [[finding]]
 id = "F-12"
@@ -521,7 +561,7 @@ note = "Administrative route completion: current accepted design56 retains the i
 
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The delete rule is written against a token the JSON reader never produces"
 detail = '''
@@ -576,9 +616,21 @@ disposition = "fix-now"
 route = "control"
 response = "Reject the candidate that leaves jzon NULL unnormalized in the payload while accepting the parse, and the candidate that deletes on false. The earliest parser host phase must assert that parsing an object with k:null yields exactly a payload map containing the pair with NIL cdr, while false and an empty array fail. The first real-socket host phase must set k, delete it with null, query its absence and prove the last deletion leaves an empty object. These observations must fail the named candidates, not merely assert parse success."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = '''
+Settled against implementation. PHASE-01 asserts
+(attribute-payload-map (parse-attributes "{\"k\":null}")) equals (("k")) and
+that {"k":false} and {"k":[]} return NIL, so normalization is distinguished
+from parse success. PHASE-03's shipped-socket test sets k, deletes it with
+null, queries its absence, and proves the last deletion leaves {}; the
+leaked-NULL and false-delete candidates were run and kill the named assertions.
+'''
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Three test-tier mechanics could not work as described"
 detail = """
@@ -632,6 +684,20 @@ role = "responder"
 disposition = "fix-now"
 route = "demonstrate"
 response = "Demonstrate the dedicated attributes wire table without modifying control-table or its exact listing. The earliest pure-wire host phase must register its own attributes type and probe entry and execute both a successful two-string request and malformed-payload requests, so missing type registration cannot explain all results. The first command host phase must construct arguments with parse-attributes, call through perform-command, and inspect the attribute slot separately on refusal; is-refused-unchanged observes contexts only. Execute these tests, rather than just compiling the fixtures."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Settled against implementation. t/fixtures/attributes.lisp builds a dedicated
+table with the attributes type and probe entry, and control-table's exact
+listing is untouched (t/control.lisp:637 still green). The pure-wire phase
+executes a successful two-string request and malformed payloads through it, so a
+missing type cannot explain results. The command tier builds its argument with
+(parse-attributes "…"), calls through perform-command, and inspects
+window-attributes on a separate assertion; is-refused-unchanged is not asked to
+see the slot. All execute, not merely compile, in PHASE-01/02/03.
+"""
 
 [[finding]]
 id = "F-15"
@@ -725,7 +791,7 @@ note = "Independent reviewer 455cb281 PASS: helper placement after encode-reply 
 
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Encoded-map size uses contradictory units: kB versus characters"
 detail = "At revision 50, § The write's docstring/table/refusal text specify 8 kB, but the measurement paragraph specifies characters of the encoded document. Value strings are not restricted to ASCII, so these admit different records. DEC-172 says serialised map at most 8 kB and does not resolve the character substitution. Need an explicit size unit and serialization measurement basis, consistent across parser, funnel, docstring, refusal and boundary tests. Recommend UTF-8 bytes, with an exact threshold stated, and a multibyte test. This is a caller-visible decision, not a silent editorial fix; awaiting user clarification."
@@ -770,6 +836,19 @@ role = "responder"
 disposition = "fix-now"
 route = "control"
 response = "Reject payload sizing after null normalization: the legal-shape 32-key object with 30 ASCII values of length 256, one of length 222, and one null is 8193 UTF-8 bytes, not the wrong 8191 bytes, and must answer bad-arguments. The earliest parser host phase independently measures that object and asserts rejection, alongside exact 8192 acceptance and 8193 rejection. Reject a record character-count check or missing byte check: the first WM-funnel host phase splits 32 three-character keys with 128 é characters each into two 16-key writes, each 4241 bytes; the merged result has 32 keys, 4385 characters and 8481 bytes. The first write succeeds; the second is refused and leaves the first map unchanged. All non-byte shape bounds remain legal. Byte counts include compact JSON punctuation and escaping, not request quoting or newline."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Settled against implementation. The parser rejects the 8193-byte legal-shape
+payload with a null (the wrong normalized encoding would measure 8191 and
+accept), and accepts exactly 8192; PHASE-01 measures the serialized object
+independently of the production predicate. The funnel refuses the merged
+32-key / 4385-character / 8481-byte record built from two 4241-byte 16-key
+writes, leaving the first map unchanged (PHASE-02 F-17). All non-byte shape
+bounds remain legal and are tested.
+"""
 
 [[finding]]
 id = "F-18"

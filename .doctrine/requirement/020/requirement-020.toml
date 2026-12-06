@@ -17,4 +17,5 @@ acceptance_criteria = [
   "A script can print the context names and switch to one chosen by the user: orrery contexts | <picker> | orrery switch-context -.",
   "orrery windows and orrery commands list windows and the command table the same way, one line per item, or as JSON with --json.",
   "The interface has the form QUE-002 settled: JSON lines on a Unix socket that serves only the command table (DEC-109, DEC-119, DEC-121).",
+  "A script sets project=acme on a window by id, orrery --json windows reports it, and the record survives a tree edit and a context move.",
 ]

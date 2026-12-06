@@ -226,10 +226,23 @@ run as code or passed to a shell.
   function ran on the WM thread and did not refuse; it does not acknowledge
   what river does later.
 - **Queries.** `contexts` (`id`, `position`, `name`, `current`, `windows`),
-  `windows` (`id`, `app_id`, `title`, `focused`, `contexts`), `commands`
-  (`name`, `kind`, `parameters`, `doc`, the whole docstring, and `summary`,
-  its first line). Lines carry ids as `@id`; a designator argument accepts
-  the same form.
+  `windows` (`id`, `app_id`, `title`, `focused`, `contexts`, `attributes`),
+  `commands` (`name`, `kind`, `parameters`, `doc`, the whole docstring, and
+  `summary`, its first line). `attributes` is an object of caller-chosen keys to
+  a string or an array of strings; a window with none carries `{}`, never
+  `null`. Lines carry ids as `@id`; a designator argument accepts the same
+  form.
+- **Attribute writes.** `set-window-attributes` takes a window designator and
+  one `attributes` argument: JSON text holding an object of key to a string or
+  an array of strings. A key is 1–64 characters from `A-Za-z0-9._-/`; a value
+  is a string of 1–256 characters or an array of 1–16 of them; `null` deletes
+  the named key. A write merges — named keys keep their value, null-named keys
+  are removed — and the record is kept sorted by key. One payload and one
+  window's record each hold at most 32 keys and 8,192 UTF-8 bytes of compact
+  JSON. A payload violation answers `bad-arguments` on the socket thread; a
+  merge that would exceed the record's bound answers `refused` on the WM
+  thread and changes nothing. An id naming no window is `refused`. No command
+  clears a whole record.
 - **Server.** `main` starts it after `start` and stops it after the WM thread
   ends; a start that fails is reported and the session runs without a
   socket. Path `$ORRERY_SOCKET`, else

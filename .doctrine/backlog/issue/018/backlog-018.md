@@ -34,21 +34,24 @@ present key and a `(vector)` value passes
 `(is (not (nth-value 1 (gethash "k" h))))`, and the macroexpansion shows the
 binding described above.
 
-## Fix
+## Fix (applied)
 
 Write the absent-key assertion as a single-form predicate, which `IS` passes
 through unchanged, e.g. `(is (null (nth-value 1 (gethash "k" h))))`, or bind
-the multiple values first (`multiple-value-bind ... (is (not present))`). The
-SL-015 PHASE-03 socket test was corrected this way; the three occurrences above
-predate the slice and are untouched.
+the multiple values first (`multiple-value-bind ... (is (not present))`).
 
-Also worth a grep for the same shape anywhere else, and for other nested
-predicates that `IS` would rewrite (`(is (not (zerop …)))` and similar are
-fine because the inner form is a single argument, but the `nth-value` case is
-not).
+The three occurrences above were all introduced by SL-015 (PHASE-01 at
+`t/control.lisp:1297`; PHASE-02 at `t/commands.lisp:1235/1237`) — they are
+absent at the slice base `12ba9adf`. This item's first version wrongly called
+them pre-existing; corrected during the SL-015 audit (RV-069 F-1/F-2).
+
+All three are now rewritten as `(is (null (nth-value 1 ...)))`, and the full
+gate (5,858 checks), integration (901 checks) and every perturb row are green.
+A grep for `not (nth-value` in `t/` now returns nothing.
 
 ## Provenance
 
 Found by the PHASE-03 mutation sweep (the merge-keeps-the-NIL-cdr candidate
-killed only one of the two intended assertions); out of that phase's file
-ownership, so recorded here rather than fixed in place.
+killed only one of the two intended assertions). The three assertions are
+SL-015's own, so the repair landed in-slice during the audit rather than as a
+deferred follow-up.

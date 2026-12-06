@@ -628,7 +628,7 @@ fresh-as-of: 2026-12-07 · PHASE-03 complete (3/3) · code 6f927af3; gate 5,858 
 - SL-015 — PHASE-03 control sweep: nine candidates covering the dropped `attributes` type, a leaked delete marker, `false`-as-delete, a character-counted bound, store-after-refusal, snake-cased keys, `null` for `{}`, the picker line shape and merge canonicalisation; 48 assertion kills, all restored byte-for-byte.
 - SL-015 — PHASE-03 gates: gate 5,858/0, integration 901/0, every one of the 16 perturbation rows green (5,858 + 901 each), four red whole-set attempts recorded against F2; VT-1/VT-2 pass.
 - SL-015 — PHASE-03 isolation: `t/control-headless.lisp` loads and runs 284/284 in a fresh image on the support-only bootstrap, 0 warnings of its own, helpers unique.
-- ISS-018 — FiveAM `(is (not (nth-value 1 …)))` no-ops in three pre-existing assertions, triaged out of this slice.
+- ISS-018 — FiveAM `(is (not (nth-value 1 …)))` no-ops. The first entry called them pre-existing; they are SL-015's own (PHASE-01/02), corrected and closed during the audit (RV-069 F-1/F-2).
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
@@ -641,9 +641,29 @@ fresh-as-of: 2026-12-07 · PHASE-03 complete (3/3) · code 6f927af3; gate 5,858 
 - The whole-set perturbation driver starts all children at once; in this jail that 16-way load makes a pre-existing 1 s single-render timing test miss at 30–40% of rows, while the same 16 rows at ≤4 concurrent are reliably green.
 
 ### Open
-- SL-015 — all three phases complete; `/audit → /reconcile → /close` remain, not started.
+- SL-015 — all three phases complete; audit RV-069 done (6 findings, all verified); `/reconcile → /close` remain.
 - DEC-172 — reconcile the size unit, two-place error routing, storage order and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
 - SPEC-001 · REQ-020 · QUE-002 — the field/grammar/bounds/error text, the write/read criterion and write resolution are reconciliation work, not edited here.
 - IMP-008 · IMP-033 — the feed and the internal consumer stay follow-ups; IMP-085/IMP-086 stay outside this slice.
 - F2 — the timing flake under the 16-way perturbation driver is an environment artefact of this jail, unresolved and not this slice's.
+
+### Audit (RV-069)
+
+- RV-069, facet reconciliation, target SL-015: 6 findings, all terminal.
+  F-1 major fix-now (three inert assertions), F-2 minor fix-now (ISS-018
+  misattribution), F-3 minor tolerated (no-nix client route), F-4 nit aligned
+  (PHASE-03 tests green-first; mutation carries discrimination), F-5 minor
+  tolerated (perturb load flake), F-6 nit aligned (VT-3 keyword correction).
+- F-1 repair: `t/control.lisp:1297`, `t/commands.lisp:1235/1237` rewritten from
+  `(is (not (nth-value 1 …)))` to `(is (null (nth-value 1 …)))`; grep for the
+  inert shape in `t/` is now empty.
+- Post-repair gates: gate 5,858/5,858, lint 0; integration 901/901; perturb
+  11/16 rows green concurrently and the 5 load-exposed rows green serially, so
+  all 16 rows green on evidence. No attribute test failed at any point.
+- Conformance: 0 undeclared, 0 undelivered, 12 conformant.
+- ISS-018 corrected (provenance: SL-015-introduced, absent at base 12ba9adf)
+  and transitioned resolved · fixed.
+- Reconciliation brief is in `review-069.md` § Reconciliation Brief; governance
+  items: DEC-169..173 accepted (DEC-172 amended per design § Governance),
+  DEC-100 refined, SPEC-001 § Control interface, REQ-020 revised, QUE-002 noted.
