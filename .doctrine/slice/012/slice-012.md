@@ -46,7 +46,10 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    current, whose tree was replaced, whose window closed, or whose WM area
    changed (DEC-127), whose style changed (DEC-131), or while the session is
    locked; no drag starts while locked (DEC-130). It runs in a manage step and
-   before each edit.
+   before each edit. The grab requires the rendered plan to be current: a plan
+   records its tree, style and area (`plan-current-p`), and the drag takes its
+   start style and area from it (DEC-133). A grab active when the session
+   locks lasts until unlock, a river limitation (DEC-134, ISS-012).
 4. **Drag resize (DEC-123).** The start point's cell in a grid of the
    window's thirds picks the edges: a corner picks two, a side one, the centre
    the nearest. A picked edge no container has falls back to the opposite edge.
@@ -83,6 +86,8 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
   xkb-config): IDE-006, a separate and mostly mechanical slice.
 - A cursor shape during drags (`wp_cursor_shape`): IMP-066.
 - Swapping with a marked window (IDE-002); drops across cells or outputs.
+- Ending a pointer grab during a session lock: river defers WM requests while
+  locked (ISS-012, upstream).
 - Client-redraw lockstep during resize (IMP-054's second wrinkle), unless live
   testing shows tearing that matters; then it becomes a follow-up.
 

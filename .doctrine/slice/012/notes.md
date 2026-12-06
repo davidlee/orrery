@@ -6,13 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design/drafting rev 34
+fresh-as-of: 2026-12-06 · design/drafting rev 37
 
 ### Produced
 
 DEC-113, DEC-114, DEC-115, DEC-116, DEC-120, DEC-122, DEC-123, DEC-124,
-DEC-125..DEC-132 (inq-1..17; inq-16 adopted DEC-128);
-IMP-064, IMP-066, IMP-067, IMP-068; research/research.md; slice-012.md
+DEC-125..DEC-134 (inq-1..19; inq-16 adopted DEC-128);
+IMP-064, IMP-066, IMP-067, IMP-068, ISS-012; research/research.md; slice-012.md
 scope updated to the decisions.
 
 ### Learned
@@ -83,7 +83,8 @@ All questions settled with the user; see the harvest ids. inq-9 (drag
 rendering) was raised by the user; inq-10..13 came from a source review the
 user pasted (drag origin, invalidation, pointer target, focus parity).
 A second source review gave inq-14..17 (session lock, style change,
-hit tie-break, click during a switch). ISS-007 is now in scope (DEC-129). Tab-bar click and wheel: IMP-067,
+hit tie-break, click during a switch); a third gave inq-18..19 (stale plan
+at grab, grab during lock). ISS-007 is now in scope (DEC-129). Tab-bar click and wheel: IMP-067,
 IMP-068 (user, at sufficiency). Sufficiency accepted at rev 28. Notes for drafting:
 
 - DEC-125's swap-last key (Super+Shift+Tab) is provisional: the user will try

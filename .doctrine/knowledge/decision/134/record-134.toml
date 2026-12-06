@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 134
+slug = "a-grab-active-when-the-session-locks-is-accepted-as-a-river-limitation-the-queued-op-end-ends-it-at"
+title = "A grab active when the session locks is accepted as a river limitation: the queued op_end ends it at unlock"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river defers every WM request while locked (Seat.zig manageFinish), op_end included, and nothing in its lock path ends a pointer op; in op mode no client gets pointer input. op_delta and op_release still arrive (manageStart). Keyboard reaches the lock screen."
+choice = "No orrery mechanism: no WM request can act while locked. DEC-130 stands; its op_end is queued and ends the grab at unlock. The limitation is documented in the design and tracked as ISS-012, to be raised upstream (river should end pointer ops on lock)."
+alternatives = ["B: patch river locally to end ops on lock (a fork to maintain for a rare case)", "C: block SL-012 until river changes"]
+rationale = "Exposure is a manual lock while a button is held; keyboard unlock works; the fix belongs in river."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

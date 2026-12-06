@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 133
+slug = "a-plan-records-its-area-beside-its-style-the-grab-requires-plan-current-p-and-the-drag-takes-its"
+title = "A plan records its area beside its style; the grab requires plan-current-p, and the drag takes its start style and area from the plan"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A plan records its style (plan.lisp) but not its area. A set-style or area change in the same mailbox batch before the press leaves the stored plan built from old inputs; the drag captured the live style but read extents from the old plan, so DEC-128's and DEC-131's guards both passed (reviewer probe: 100 px moved the divider 80 px)."
+choice = "plan gains a read-only area slot. A pure plan-current-p (plan tree area style) holds when plan-tree is eq tree, plan-style is eq style and plan-area equals area. DEC-128's grab guard becomes plan-current-p against the current cell's tree, wm-area and *style*, plus the current cell being the cell last rendered; failing, the grab does nothing. The drag captures style and area from the plan, so they match the extents it reads; DEC-127 and DEC-131 compare against those. Amends DEC-128 and DEC-131."
+alternatives = ["B: hit test from the stored plan, extent from a fresh plan (two reads of possibly different layouts)"]
+rationale = "The plan then records every geometry input; one predicate replaces separate guards, and the drag's start state has one source."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"
