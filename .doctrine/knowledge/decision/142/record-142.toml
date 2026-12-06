@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 142
+slug = "client-request-and-user-mark-combine-by-latest-act-a-client-request-clears-the-users-marks-a-user"
+title = "Client request and user mark combine by latest act: a client request clears the user's marks; a user mark overrides the request"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-141 splits mode state: the client's request on the window, the user's mark on the occurrence. They can disagree, e.g. the user tiles a video the browser made fullscreen, and the browser later requests fullscreen for a new video."
+choice = "Latest act wins. A user command sets the focused occurrence's mark to a mode or to off. A client request (enter or exit) sets the window's request and clears the user marks on every occurrence of that window. An occurrence's shown mode is its mark when set (off shows no mode), else the window's request, and only while the window is its cell's active window (DEC-135)."
+alternatives = ["A: the user mark always wins until the user changes it (a stale off silently blocks later client requests)", "C: OR of mark and request, no off (the user cannot refuse a client's fullscreen in one context)"]
+rationale = "Each party's newest intent governs; no stale overrides; matches 'when the window says it is done, everywhere'. No request fight: client state is sent only on shown-state transitions."
+consequences = ["user marks are three-valued: unset, a mode, off", "a client request touches every occurrence's mark (walk of the cells' trees, DEC-096)"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
