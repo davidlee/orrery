@@ -482,6 +482,8 @@ No agent can pass it. Steps, in a nested or the real session running this commit
 7. Watch for a stuck grab after a quick Super+click (RSK-012).
 Record "VH-1 passed/failed, date, what was seen, Super+Shift+Tab verdict" under this section.
 
+- **VH-1 passed** (2026-12-07; recorded by the seat on the user's report, verbatim "pass." in reply to steps 1–7). Super+Shift+Tab verdict: keep (no move requested); DEC-011's count of 52 and DEC-125's binding stand, no longer provisional. No stuck grab reported (RSK-012 stays open, accepted for this slice).
+
 
 VA-2 (Sonnet, reason: close reading against criteria; 2026-12-07): PASS — every EX-7 item listed and accurate against design § Governing rules and § Code impact; root binding count independently 52. Ledger: variance rows C-78, C-93, C-79, C-77 (phase PHASE-08) by the same spawn.
 
