@@ -50,6 +50,8 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    `doctrine coverage` for the evidence), then set its status with
    `doctrine spec req status`. REQ-014 and REQ-024 span SL-003 and SL-004,
    so settle them when SL-004 closes.
+   **Superseded in part, 2026-12-06**: the recording mechanics assumed here do
+   not work as written — read § REQ reconciliation (2026-12-06) below first.
 7. **Validate SPEC-001's requirements** (follow-up, 2026-12-04). REQ-027
    to REQ-033 state runtime contracts the code already ships. They are
    `pending` because nothing has checked them yet. Check each acceptance
@@ -59,6 +61,9 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    set the status with `doctrine spec req status`. Criteria with no test
    (likely: REQ-029 after a failed render step, REQ-031 closing windows in
    any order) become test work or stay pending.
+   **Superseded in part, 2026-12-06**: per-criterion evidence cannot be
+   recorded and a verified cell still rolls up `stale` — see § REQ
+   reconciliation (2026-12-06).
 8. **Validate SPEC-002's requirements** (follow-up, 2026-12-04). REQ-034
    to REQ-038 state arrangement contracts the code already ships. They are
    `pending` for the same reason as item 7. Check each acceptance criterion
@@ -72,6 +77,8 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    redefinition and REQ-038's "same inputs give the same entries"; they
    may have no test yet. Wait for SL-005 to reconcile first if it changes
    `evaluate` (REQ-038).
+   **Superseded in part, 2026-12-06**: as item 7 — see § REQ reconciliation
+   (2026-12-06).
 
 All three specs descend from PRD-001. None of them needs a new PRD.
 
@@ -183,7 +190,104 @@ large to read. That is an open question, not a gap.
   requirements they delivered (REQ-004, 008, 010, 011) are still `pending`,
   and REQ-009 is `in-progress`. That is the requirement-verification axis
   (`doctrine coverage`, `/reconcile`), not spec coverage. It is noted here
-  because it looks like drift.
+  because it looks like drift. **No longer out of scope**: it is item 6 and
+  the 2026-12-06 section below.
 - Whether each decision record is still accurate against code.
 - Test-to-requirement traceability.
 - `docs/` (e.g. `docs/GLIVER-VS-ARGEN.md`) and `README.md`.
+
+## REQ reconciliation (2026-12-06) — preflight and spike, for handover
+
+The program above was written when nobody had run `doctrine coverage`. This
+section records what a preflight plus a hands-on spike found, and supersedes
+the recording mechanics in items 6–8. No requirement was changed and no
+coverage cell was kept; the working tree is as the program left it.
+
+### Inventory
+
+- 38 requirements: PRD-001 26 (REQ-001..026), SPEC-001 7 (REQ-027..033),
+  SPEC-002 5 (REQ-034..038). All `pending` except REQ-009 `in-progress`.
+- **109 acceptance criteria** — 6 REQs have 1, 6 have 2, 16 have 3, 7 have
+  4, 3 have 5. Criteria are a plain string array in
+  `.doctrine/requirement/NNN/requirement-NNN.toml`: they have no ids and no
+  address of their own.
+- **Zero coverage cells exist**, across all 12 slices. `coverage show` on
+  any spec is `pending / none / Coherent`, which reads as "nothing to see"
+  rather than "unverified".
+- The requirement status vocabulary has no "done": `pending`,
+  `in-progress`, `active`, `deprecated`, `retired`, `superseded`. A verified
+  requirement becomes `active`; verification itself lives in the cell.
+- PRD-001's 26 requirements are **not** covered by any item above. Items 6–8
+  only reach REQ-004..011 and REQ-027..038.
+
+### What a coverage cell can and cannot express
+
+Established by experiment, not by reading:
+
+- The key is the 4-tuple (slice, requirement, contributing_change, mode).
+  Recording a second cell with the same 4-tuple **overwrites** the first, so
+  per-criterion evidence is not representable. One cell per requirement per
+  contributing slice per mode is the maximum.
+- VT: `record` lands `planned`; `coverage verify <slice>` or `--all` runs
+  the check and flips it `verified`. This works.
+- VA: `record` stores `status = verified` with `attested_date` and
+  `git_anchor`; `verify` never re-derives it.
+- **A requirement's `observed` column never left `stale`** in six probes:
+  VT and VA, a done slice (SL-001, SL-007) and a started one (SL-010),
+  authored status `pending` and `active`, before and after committing the
+  cell, and after promoting so that `git_anchor` = git HEAD = `main`. The
+  entry's `touched_paths` field, which the schema carries, is never populated
+  by `coverage record` in any variant tried (`stdout` matcher,
+  `file:<glob>` matcher). Nothing in the shipped corpus documents the
+  derivation: `lib:reference/glossary.md`, `using-doctrine.md`,
+  `governance.md` and `doctrine.toml.example` mention the verb and never its
+  semantics.
+- The mechanism question is raised as **ISS-011**; this card is sequenced
+  `after` it. Repro is in that card.
+
+### Proposed encoding, if ISS-011 lands
+
+One **composite VT per requirement**: a `scripts/verify-requirement.lisp`
+that takes the criteria's fiveam test names and exits non-zero if any fails,
+one `[verification.aliases]` entry per requirement in
+`.doctrine/doctrine.toml`, and the criteria→test table in the requirement's
+`.md`. Per-criterion discrimination then lives in the check rather than the
+record. VA only where the criterion is a judgement call — REQ-021 and
+REQ-032 while RSK-004 and RSK-008 are open, REQ-034 and REQ-035's
+unobservable clauses, REQ-023 (whose evidence path is IMP-050).
+
+### Status of each requirement, first pass (titles and greps, not proof)
+
+- **Evidence exists now (~26)**: REQ-001..008, REQ-009 (shipped, still
+  `in-progress`), REQ-014, REQ-018, REQ-019, REQ-022, REQ-024, REQ-025,
+  REQ-027..031, REQ-033..038.
+- **Owned by in-flight slices (~3)**: REQ-016 pointer drag and floating
+  (SL-012, in design); REQ-020 external control and REQ-026 the state feed
+  (SL-011, in design).
+- **Not implemented (~4)**: REQ-015 fullscreen, REQ-017 scratchpads,
+  REQ-013 scrolling layout; and REQ-010..012's *named* layouts (monocle,
+  columns, grid 2×2) have no counterpart — `src/model/builtin-rules.lisp`
+  ships `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed`, and a
+  grid is a composition. That is a requirement-versus-product vocabulary
+  question, not a test gap: it needs a REV, not a cell.
+- **No evidence possible yet (~2)**: REQ-023 latency (IMP-050); REQ-021 and
+  REQ-032 are compromised by open RSK-004 and RSK-008.
+
+### Shape of the work
+
+1. Settle ISS-011, then one requirement end to end (REQ-033 is the cheapest
+   real check: a layer violation fails `just lint`) to prove the rollup can
+   read verified before any bulk recording.
+2. Evidence hunt, three read-only subagents in parallel — PRD-001 basics /
+   PRD-001 layouts and focus / runtime and engine — each returning
+   `REQ → criterion → test name and file:line → verdict` plus the
+   implementing slice for `contributing_change` (SL-001..SL-010).
+3. Records, status flips, REVs for the ~5 misdescribing requirements, and
+   backlog items for the genuine gaps. Decide whether `coverage verify`
+   joins `just gate`; today `doctrine check gate` runs `just gate`, which
+   knows nothing about coverage.
+
+Open decision carried into the next context: whether the maintenance cost of
+one alias per requirement is worth it, given that a test rename silently
+breaks the alias (CHR-013 renamed a test file, and the last session renamed
+a function).

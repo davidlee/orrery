@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a249b5-e152-7a20-866c-59307f7017e3"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a249b5-e152-7a20-866c-5942c326fdec"
+seq = 0
+a = "ISS-011"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 2.5
+rater = "agent"
+by = "pi"
+note = "settle the derivation (ask the doctrine author, or fix record/verify); 1 session of questioning, 2.5 if either defect needs a fix in doctrine"
+date = "2026-12-06"

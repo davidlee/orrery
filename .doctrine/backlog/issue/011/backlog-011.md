@@ -1,0 +1,66 @@
+# ISS-011: Coverage evidence verifies green yet the requirement reads stale, and acceptance criteria are not addressable
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Found 2026-12-06 while preparing IMP-034's requirement-verification items.
+Two defects in `doctrine coverage` (0.48.3), one blocking the other's use.
+
+## 1. `observed` never leaves `stale`
+
+A VT cell whose check runs green still leaves the requirement's rollup at
+`observed = stale`. Repro, from a clean tree with `main` promoted:
+
+```
+doctrine coverage record --slice 007 --requirement REQ-033 --change SL-007 \
+  --mode VT --command echo --command OK \
+  --matcher-source stdout --matcher-pattern OK
+doctrine coverage verify 007        # SL-007/REQ-033/SL-007/VT: planned→verified
+doctrine coverage show REQ-033      # REQ-033 │ pending │ stale │ Indeterminate
+```
+
+Ruled out by probe, each reverting after reading:
+
+| variable | tried | result |
+|---|---|---|
+| mode | VT (verified), VA (`status = verified`) | stale both |
+| slice state | done (SL-001, SL-007), started (SL-010) | stale both |
+| authored status | `pending`, `active` | stale both |
+| unpromoted trunk | before promoting; `git_anchor` then a commit behind `main` | stale |
+| anchor at HEAD | after promoting, `git_anchor` = git HEAD = `main` = `7be31be0` | stale |
+| re-derivation | `coverage verify --all` re-confirms green | stale |
+| committing the cell | record → commit → show | stale |
+
+The stored entry is exactly `slice, requirement, contributing_change, mode,
+status = "verified", git_anchor`, plus the check. The schema also carries
+**`touched_paths`, which `coverage record` never populates** in any variant
+tried (`stdout` matcher, `file:<glob>` matcher, VA, literal command). If
+freshness is derived from touched paths, `record` cannot supply them; if it
+is derived from something else, that something is not visible in the corpus.
+
+No shipped reference documents the derivation — `lib:reference/glossary.md`,
+`using-doctrine.md`, `governance.md` and `doctrine.toml.example` mention
+`coverage` and none of them its semantics. Raised to the user, who maintains
+doctrine; the answer is not yet recorded here, so a fresh context must ask
+rather than re-derive.
+
+## 2. Acceptance criteria are not addressable
+
+Criteria are a plain string array in the requirement's TOML — no ids, no
+per-criterion cell. And the cell key is a 4-tuple (slice, requirement,
+contributing_change, mode): recording a second cell with the same 4-tuple
+**overwrites** the first (verified by recording two VTs for REQ-024; only the
+last survived). So per-criterion evidence cannot be expressed at all, and
+"one cell per requirement per contributing slice per mode" is the ceiling.
+
+If criteria are meant to be the unit of evidence, `record` needs a criterion
+selector and a wider key. If not, the composite-check encoding in IMP-034 is
+the honest alternative and the verb's documentation should say so.
+
+## Impact
+
+IMP-034's items 6–8 all direct the reader to "record the evidence with
+`doctrine coverage`" and then set status. Following that produces a corpus
+of cells that all read `stale`, i.e. evidence that cannot be told apart from
+no evidence. Do not bulk-record until this is settled.

@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a249b5-f1d5-7592-8008-93063b880703"
+date = "2026-12-06"
+
+[[judgement]]
+uid = "01a249b5-f1d5-7592-8008-931ce1c54f48"
+seq = 0
+a = "IMP-034"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 20.0
+rater = "agent"
+by = "pi"
+note = "items 6-8 narrowed to ~32 composite VT checks + ~6 VA; item 3 (input spec) still owed; ~5 requirement REVs; wide because ISS-011 may change the recording shape"
+date = "2026-12-06"
