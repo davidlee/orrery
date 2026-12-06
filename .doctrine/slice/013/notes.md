@@ -133,6 +133,16 @@ Preflight:
 - **VH-1 pending** — the user's live check (Super+f, Super+m, a browser video's fullscreen button), from the workspace build.
 - pi runs: implement 38 requests $0.035. pi misses: none in code; it exported `tree-child` from orrery.model beyond the brief (accepted: the existing lookup, no duplicate); boot.md noise again.
 
+### PHASE-06 (C5) — SL-012 seams
+
+- **EN-2, SL-012's state** (on this line since the pre-C5 rebase onto 4488696f): SL-012 PHASE-04 **landed** (c668dad4: `area`/`history` on `plan`, `content` on `container-entry`, `plan-current-p`, `hit-tile`); SL-012 PHASE-07 (`tree-swap-items`) **not landed**; no drag commands in src/ yet.
+- Code 8ada4138 (`test(SL-013): the shown plan under the pointer …`), tests only: the seam code (`plan-with` copies area/history, `hidden-entry` copies `content`) came with the pre-C5 rebase (Opus resolution, § Run progress). Host gate after: `just test` 5217 / 0; `just lint` 0 warnings.
+- **VA-1 — branch EX-1** (SL-012 PHASE-04 landed). Tests in t/plan.lisp `shown-plans` (Sonnet): `hidden-entry-keeps-every-slot-but-visible-p` now sets `:content`; `a-zoomed-window-is-hit-anywhere-in-its-zoom-rect` (both zooms; centre, corner pixels and a point c held in the rule plan); `a-hidden-window-is-never-hit-under-a-zoom` (grid over the output); `a-point-outside-the-zoom-rect-hits-nothing`; `a-shown-plan-is-current-for-the-inputs-its-rule-plan-was-evaluated-from` (and false for another history or area). Mutations (scratch copy): `hidden-entry` drops content → 1 fail; hidden placements stay visible → 12 fail incl. the grid test; `plan-with` drops history → 2 fail; drops area → 2 fail. A `hit-tile`-only mutation (ignore visible-p) fails 2 existing SL-012 pointer-target tests but none of the new ones: on a real shown plan the zoomed window is the history head and wins every overlap, so `hit-tile`'s own visibility check is guarded by SL-012's tests, not these.
+- **EX-1 consult — pointer drag under a zoom**: SL-012's design (§ The pointer target) reads `cell-plan` and does not mention a zoom; its drag code has not landed. No behaviour invented, no code written. Raised as **QUE-009** (`doctrine show QUE-009`; references SL-012 and SL-013): swap drop on a zoomed window, resize against a zoom rect, and whether "no command is disabled or ends the zoom" extends to drags. For the user / SL-012's owner.
+- **VA-2 — branch EX-4 hand-off** (`tree-swap-items` not landed): **CHR-020** (`doctrine show CHR-020`; references SL-013 originates_from, SL-012 concerns): `tree-swap-items` rebuilds children only through `child-with`; t/tree.lisp's marks-survive table gains the two rows (two windows swapped across containers; a container swapped with a sibling). Load-bearing: SL-012's own tests will not catch a dropped mark.
+- Id allocation caveat: CHR-020 and QUE-009 were allocated in this workspace; if the default workspace allocates the same ids before SL-013 lands, the landing must renumber (friction recorded).
+- Spawns: Sonnet ×1 (EX-1 tests and mutations). pi: none this phase. C5 moved the new tests after `*shown-form*`'s definition and added a docstring.
+
 ## Autonomy log
 
 - PHASE-01 · Sonnet wrote the phase sheet and the red tests in one spawn (orchestration row 01 lists them as two S tasks) · saves a spawn; same inputs · decided
@@ -157,3 +167,6 @@ Preflight:
 - PHASE-05 · VT-6 keyword loosened to `(:file "zoom-headless"` and the asd entry given `:depends-on ("headless")` · the integration system is not serial; the keyword demanded a dependency-less entry · decided
 - PHASE-05 · headless zoom test installs its own `(share-h () a b)` tree; `named-windows` moved to t/headless.lisp · the perturbed `rules` row showed it read the default rule (STD-001) · decided
 - PHASE-05 · accepted pi's export of `tree-child` from orrery.model · the existing child lookup, used by move-to-context; no duplicate · decided
+- PHASE-06 · no pi run: the seam code arrived with the pre-C5 rebase, so only tests were needed (Sonnet) · nothing to implement · decided
+- PHASE-06 · pointer drag under a zoom recorded as QUE-009, no code · SL-012's design does not settle it and its drag code has not landed (EX-1 consult point) · deferred
+- PHASE-06 · EX-2/EX-4 hand-off as backlog CHR-020 linked to SL-012 and SL-013 · SL-012 PHASE-07 not landed; SL-012's plan belongs to its seat · deferred

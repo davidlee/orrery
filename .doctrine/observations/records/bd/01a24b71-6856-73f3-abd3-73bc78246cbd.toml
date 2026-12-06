@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24b71-6856-73f3-abd3-73bc78246cbd"
+recorded_at = "2026-12-06T13:00:53.206974227Z"
+kind = "friction"
+summary = "Backlog/knowledge ids allocated in a jj workspace can collide with the default workspace"
+detail = "SL-013 C5 created CHR-020 and QUE-009 in .worktrees/sl-013; the default workspace's highest were CHR-019/QUE-008. If SL-012's seat allocates the same ids before SL-013 lands, the landing must renumber."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 9
+slug = "drag-under-zoom"
+title = "What does a Super+drag (resize or swap) do on a window showing a zoom?"
+record_kind = "question"
+status = "open"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+question    = ""
+why_matters = ""
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "pointer drag under a shown zoom"
+target = "SL-012"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "raised by PHASE-06 EX-1"
+target = "SL-013"
