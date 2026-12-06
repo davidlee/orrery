@@ -94,6 +94,15 @@
       # (flakes: features/compositor.nix), so the two cannot drift.
       river = river pkgs;
 
+      # The orrery client clients invoke (SL-011, RV-047 F-6): bin/orrery with
+      # its tools wrapped in, since a picker the compositor starts lacks the
+      # dev shell's PATH. writeShellApplication runs shellcheck at build.
+      orrery-cli = pkgs.writeShellApplication {
+        name = "orrery";
+        runtimeInputs = with pkgs; [jq socat coreutils];
+        text = builtins.readFile ./bin/orrery;
+      };
+
       # What dev-envs builds its jails, forms and shell from.
       dev-tools = pkgs.buildEnv {
         name = "orrery-dev-tools";

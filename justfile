@@ -6,13 +6,19 @@ export CL_SOURCE_REGISTRY := justfile_directory() + "/:" + justfile_directory() 
 
 sbcl := "sbcl --noinform --non-interactive --eval '(require :asdf)'"
 
+# Build the packaged client (flake package orrery-cli), then run what follows
+# with ORRERY_CLI naming it: the integration suite runs it with no jq or socat
+# on PATH (SL-011 PHASE-07/EX-3), and fails when ORRERY_CLI is unset. A failed
+# build stops the recipe.
+with-cli := "cli=$(nix build .#orrery-cli --no-link --print-out-paths) && ORRERY_CLI=$cli/bin/orrery"
+
 # Unit tests: no compositor needed.
 test:
     {{sbcl}} --eval '(asdf:test-system "orrery")'
 
 # Drive orrery against a headless river with real foot windows.
 integration:
-    {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
+    {{with-cli}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 
 # Prove no test depends on the default style (DEC-048: editing the default
 # style must break no test): the perturbation driver's style run redefines
@@ -23,10 +29,12 @@ integration:
 # with no name perturbs every shipped default at once (SL-007 PHASE-03/EX-7;
 # IMP-063: in parallel, about a minute).
 style-independence:
-    sbcl --script scripts/perturb-defaults.lisp style
+    {{with-cli}} sbcl --script scripts/perturb-defaults.lisp style
 
-# Compile from scratch; any warning, style warning included, fails.
+# Compile from scratch; any warning, style warning included, fails. Build the
+# packaged client too: its build runs shellcheck over bin/orrery.
 lint:
+    nix build .#orrery-cli --no-link
     {{sbcl}} --load scripts/lint.lisp
 
 # The end-of-phase gate (`doctrine check gate` runs it): unit tests and a

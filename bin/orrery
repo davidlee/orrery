@@ -1,0 +1,39 @@
+#!/bin/sh
+# orrery: send one request to orrery's control socket and print the reply.
+# Deliberately generic: a feature needing more than this replaces it (DEC-119).
+json=false
+if [ "${1-}" = --json ]; then json=true; shift; fi
+[ $# -ge 1 ] || { echo "usage: orrery [--json] NAME [ARG...] [-]" >&2; exit 2; }
+wait=${ORRERY_TIMEOUT:-10}
+socket=${ORRERY_SOCKET:-}
+if [ -z "$socket" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  socket=$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock
+fi
+if ! jq -ne --arg w "$wait" --arg p "$socket" >/dev/null '
+  def bad(m): "orrery: \(m)\n" | halt_error(2);
+  if ($w | test("^[0-9]{1,4}(\\.[0-9]{1,3})?$") | not) then bad("ORRERY_TIMEOUT is not a number: \($w)")
+  elif (($w | tonumber) <= 0 or ($w | tonumber) > 3600) then bad("ORRERY_TIMEOUT out of range: \($w)")
+  elif $p == "" then bad("no control socket: set ORRERY_SOCKET")
+  elif ($p | test("^/[A-Za-z0-9/._+@-]*$") | not) then bad("not a usable socket path: \($p)")
+  else true end'; then
+  exit 2
+fi
+for last; do :; done
+if [ "$last" = - ]; then IFS= read -r line || exit 1; fi
+request=$(jq -nc --argjson json "$json" --arg line "${line-}" '
+  $ARGS.positional as $p
+  | {cmd: $p[0], args: (if $p[-1] == "-" then $p[1:-1] + [$line] else $p[1:] end), lines: ($json | not)}' --args "$@")
+status=0
+reply=$(printf '%s\n' "$request" | timeout "$wait" socat -t "$wait" - "UNIX-CONNECT:$socket") || status=$?
+if [ "$status" -eq 124 ]; then
+  echo "orrery: no reply within ${wait}s; the command may still run" >&2; exit 2
+elif [ "$status" -ne 0 ]; then
+  echo "orrery: cannot reach the control socket at $socket" >&2; exit 2
+elif [ -z "$reply" ]; then
+  echo "orrery: socket closed without a reply; the command may still run" >&2; exit 2
+fi
+err=$(printf '%s\n' "$reply" | jq -r 'if has("err") then "\(.err): \(.message)" else empty end')
+if [ -n "$err" ]; then printf '%s\n' "$err" >&2; exit 1; fi
+printf '%s\n' "$reply" | jq -r '.warnings[]?' >&2
+if [ "$json" = true ]; then printf '%s\n' "$reply" | jq -c '.ok'
+else printf '%s\n' "$reply" | jq -r '.ok[]?'; fi

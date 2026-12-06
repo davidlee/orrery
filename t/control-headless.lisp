@@ -731,3 +731,321 @@ whether the command ran once the hold was released."
              (is-true (stop-control-socket server) "the second stop was not settled")
              (is-true (connectable-p path) "the second stop touched the replacement"))
         (sb-bsd-sockets:socket-close replacement)))))
+
+;;; The client, bin/orrery (SL-011 PHASE-07). Each run states every variable the
+;;; client reads (STD-001), on a socket of its own, under a kill bound that a
+;;; correct client never reaches.
+
+(defun client-program ()
+  "The path of bin/orrery."
+  (uiop:native-namestring (asdf:system-relative-pathname "orrery" "bin/orrery")))
+
+(defun run-client (arguments &key socket (timeout "5") xdg-runtime-dir wayland-display
+                               input (bound 20))
+  "RUN-BOUNDED's values for bin/orrery on ARGUMENTS. SOCKET, TIMEOUT,
+XDG-RUNTIME-DIR and WAYLAND-DISPLAY give the four variables the client reads; a
+NIL one is unset."
+  (run-bounded (client-program) arguments
+               :input input :bound bound
+               :environment `(("ORRERY_SOCKET" . ,socket)
+                              ("ORRERY_TIMEOUT" . ,timeout)
+                              ("XDG_RUNTIME_DIR" . ,xdg-runtime-dir)
+                              ("WAYLAND_DISPLAY" . ,wayland-display))))
+
+(defun text-query (name function)
+  "A query entry NAME that lists the strings FUNCTION returns, one per item."
+  (make-entry :name name :kind :query
+              :function (lambda ()
+                          (mapcar (lambda (text) (list :text text)) (funcall function)))
+              :fields '((text :string)) :line '(text)))
+
+(defun client-table (&rest entries)
+  "A table of the entries the client tests ask for: the query ITEMS (alpha, beta),
+the command FINE, and ENTRIES, over a RAW type that takes an argument as it is."
+  (table-add-type
+   (apply #'table-of
+          (text-query 'items (constantly '("alpha" "beta")))
+          (command-entry 'fine (constantly nil))
+          entries)
+   (make-parameter-type 'raw #'identity)))
+
+(defun recording-entry (name recorder &optional (count 3))
+  "A command entry NAME taking up to COUNT optional arguments, as they came on
+the wire, and calling RECORDER on the list of them."
+  (apply #'command-entry name (lambda (&rest arguments) (funcall recorder arguments))
+         (loop for index from 1 to count
+               collect (make-parameter (intern (format nil "ARG~D" index)) 'raw t))))
+
+(defmacro with-client-server ((path &rest entries) &body body)
+  "Run BODY, in a session, with PATH bound to the socket of a real server over
+CLIENT-TABLE of ENTRIES."
+  (let ((server (gensym "SERVER")))
+    `(with-session ()
+       (with-control-socket (,server :table (client-table ,@entries))
+         (let ((,path (control-server-path ,server)))
+           ,@body)))))
+
+;;; Sockets of the test's own, to show what the client does when a server
+;;; does not answer, and that it did not connect
+
+(defun accept-within (listener seconds)
+  "The connection LISTENER accepts within SECONDS, or NIL."
+  (setf (sb-bsd-sockets:non-blocking-mode listener) t)
+  (let ((deadline (+ (get-internal-real-time) (* seconds internal-time-units-per-second))))
+    (loop for socket = (sb-bsd-sockets:socket-accept listener)
+          do (cond (socket (return socket))
+                   ((> (get-internal-real-time) deadline) (return nil))
+                   (t (sleep 0.02))))))
+
+(defun pending-connection-p (listener)
+  "True when a connection waits to be accepted by LISTENER."
+  (let ((socket (accept-within listener 0)))
+    (when socket (sb-bsd-sockets:socket-close socket) t)))
+
+(defun call-with-listener (path function &key (backlog 5))
+  "Call FUNCTION with a socket the test listens on at PATH, which never accepts
+unless the test says; close it afterwards."
+  (let ((listener (make-bound-socket path)))
+    (unwind-protect (progn (sb-bsd-sockets:socket-listen listener backlog)
+                           (funcall function listener))
+      (sb-bsd-sockets:socket-close listener))))
+
+(defmacro with-listener ((listener path &key (backlog 5)) &body body)
+  "Run BODY with LISTENER, a socket of the test's own listening at PATH."
+  `(call-with-listener ,path (lambda (,listener) ,@body) :backlog ,backlog))
+
+(defun handle-one-connection (listener handler)
+  "A thread that accepts one connection from LISTENER, calls HANDLER on a stream
+to it, and closes it. Its value is :HANDLED, or NIL when none came in 20 s."
+  (sb-thread:make-thread
+   (lambda ()
+     ;; A failing test may close LISTENER while this still waits for a client.
+     (ignore-errors
+      (let ((socket (accept-within listener 20)))
+        (when socket
+          (unwind-protect
+               (progn (funcall handler
+                               (sb-bsd-sockets:socket-make-stream
+                                socket :input t :output t :element-type 'character
+                                       :external-format :utf-8 :buffering :full))
+                      :handled)
+            (ignore-errors (sb-bsd-sockets:socket-close socket)))))))
+   :name "raw listener"))
+
+(defun handled-p (thread)
+  "True when THREAD, from HANDLE-ONE-CONNECTION, handled a connection."
+  (eq :handled (sb-thread:join-thread thread :timeout 10 :default nil)))
+
+(defun try-connect-without-blocking (path)
+  "A socket connected to PATH, or NIL when the connection would block."
+  (let ((socket (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
+    (setf (sb-bsd-sockets:non-blocking-mode socket) t)
+    (handler-case (progn (sb-bsd-sockets:socket-connect socket path) socket)
+      (error () (sb-bsd-sockets:socket-close socket) nil))))
+
+(defun fill-listen-queue (path)
+  "Connect to the listener at PATH, which never accepts, until a further
+connection would block. Return the sockets; the caller closes them."
+  (loop for socket = (try-connect-without-blocking path)
+        for count from 0
+        while socket
+        collect socket
+        when (> count 100) do (error "The listen queue at ~A never filled." path)))
+
+(defun directory-of (path)
+  "The directory of the file at PATH, as text without its final slash."
+  (string-right-trim "/" (directory-namestring path)))
+
+;;; Output, exit codes, arguments (EX-1)
+
+(test the-client-prints-one-line-per-string-of-a-query-and-nothing-to-stderr
+  (with-client-server (path)
+    (multiple-value-bind (exit out err) (run-client '("items") :socket path)
+      (is (eql 0 exit))
+      (is (equal (format nil "alpha~%beta~%") out))
+      (is (equal "" err)))))
+
+(test the-client-prints-the-value-of-ok-as-json
+  (with-client-server (path)
+    (multiple-value-bind (exit out) (run-client '("--json" "items") :socket path)
+      (is (eql 0 exit))
+      (let ((value (ignore-errors (com.inuoe.jzon:parse out))))
+        (is (and (vectorp value) (= 2 (length value))) "the output was ~S" out)
+        (when (and (vectorp value) (= 2 (length value)))
+          (is (equal '("alpha" "beta")
+                     (map 'list (lambda (item) (gethash "text" item)) value))))))))
+
+(test a-command-prints-nothing-and-exits-0
+  (with-client-server (path)
+    (multiple-value-bind (exit out err) (run-client '("fine") :socket path)
+      (is (eql 0 exit))
+      (is (equal "" out))
+      (is (equal "" err)))))
+
+(test warnings-go-to-stderr-one-per-line-and-the-exit-is-0
+  (with-client-server (path (command-entry 'warns (lambda () (warn "careful") (warn "again"))))
+    (multiple-value-bind (exit out err) (run-client '("warns") :socket path)
+      (is (eql 0 exit))
+      (is (equal "" out))
+      (is (equal (format nil "careful~%again~%") err)))))
+
+(test an-error-reply-exits-1-with-its-name-and-message-on-stderr
+  (with-client-server (path (command-entry 'refuses (lambda () (refuse "nothing like ~A" "that"))))
+    (multiple-value-bind (exit out err) (run-client '("refuses") :socket path)
+      (is (eql 1 exit))
+      (is (equal "" out))
+      (is (equal "refused: nothing like that" (string-right-trim '(#\Newline) err))))))
+
+(test arguments-arrive-as-strings-exactly-as-typed
+  (let ((received :nothing))
+    (with-client-server (path (recording-entry 'record (lambda (arguments)
+                                                         (setf received arguments))))
+      (multiple-value-bind (exit) (run-client (list "record" "1" "a b" "say \"hi\"")
+                                              :socket path)
+        (is (eql 0 exit))
+        (is (equal (list "1" "a b" "say \"hi\"") received))))))
+
+(test a-final-dash-is-replaced-by-the-first-line-of-stdin-only
+  (let ((received :nothing))
+    (with-client-server (path (recording-entry 'record (lambda (arguments)
+                                                         (setf received arguments))))
+      (multiple-value-bind (exit) (run-client '("record" "first" "-") :socket path
+                                              :input (format nil "picked line~%not this~%"))
+        (is (eql 0 exit))
+        (is (equal '("first" "picked line") received))))))
+
+(test a-final-dash-at-end-of-input-exits-1-and-sends-nothing
+  (with-socket-path (path)
+    (with-listener (listener path)
+      (multiple-value-bind (exit out err) (run-client '("fine" "-") :socket path :input "")
+        (is (eql 1 exit))
+        (is (equal "" out))
+        (is (equal "" err))
+        (is-false (pending-connection-p listener) "the client connected")))))
+
+(test no-socket-at-the-path-exits-2-with-a-message
+  (with-socket-path (path)
+    (multiple-value-bind (exit out err) (run-client '("fine") :socket path)
+      (is (eql 2 exit))
+      (is (equal "" out))
+      (is (plusp (length err))))))
+
+(test a-server-that-closes-without-a-reply-exits-2-saying-the-request-may-still-run
+  (with-socket-path (path)
+    (with-listener (listener path)
+      (let ((handler (handle-one-connection listener #'read-reply-line)))
+        (multiple-value-bind (exit out err) (run-client '("fine") :socket path)
+          (is (eql 2 exit))
+          (is (equal "" out))
+          (is (search "may still run" err) "stderr was ~S" err)
+          (is-true (handled-p handler)))))))
+
+(test the-default-path-is-built-from-the-runtime-directory-and-display
+  (with-socket-path (unused)
+    (let ((default (format nil "~A/orrery-wl-test.sock" (directory-of unused))))
+      (with-session ()
+        (let ((server (start-bounded-socket default :table (client-table))))
+          (is-true server)
+          (when server
+            (unwind-protect
+                 (multiple-value-bind (exit out)
+                     (run-client '("items") :xdg-runtime-dir (directory-of unused)
+                                            :wayland-display "wl-test")
+                   (is (eql 0 exit))
+                   (is (equal (format nil "alpha~%beta~%") out)))
+              (stop-control-socket server))))))))
+
+;;; The wait and the path grammar (EX-2, RV-047 F-3)
+
+(test a-reply-delayed-past-half-a-second-is-printed
+  (with-client-server (path (text-query 'slow (lambda () (sleep 1) '("late"))))
+    (multiple-value-bind (exit out) (run-client '("slow") :socket path :timeout "5")
+      (is (eql 0 exit))
+      (is (equal (format nil "late~%") out)))))
+
+(test no-reply-within-the-wait-exits-2-saying-the-request-may-still-run
+  (with-socket-path (path)
+    (with-listener (listener path)
+      (let* ((release (sb-thread:make-semaphore))
+             (handler (handle-one-connection
+                       listener (lambda (stream)
+                                  (read-reply-line stream)
+                                  (sb-thread:wait-on-semaphore release :timeout 20)))))
+        (multiple-value-bind (exit out err elapsed)
+            (run-client '("fine") :socket path :timeout "1")
+          (sb-thread:signal-semaphore release)
+          (is (eql 2 exit) "the client ended with ~S" exit)
+          (is (equal "" out))
+          (is (search "may still run" err) "stderr was ~S" err)
+          (is (< elapsed 5) "the client took ~S s" elapsed)
+          (is-true (handled-p handler)))))))
+
+(test with-the-listen-queue-full-the-client-exits-2-within-its-wait
+  (with-socket-path (path)
+    (with-listener (listener path :backlog 1)
+      (declare (ignorable listener))
+      (let ((held (fill-listen-queue path)))
+        (unwind-protect
+             (progn
+               (is (plusp (length held)))
+               (is (null (try-connect-without-blocking path))
+                   "a further connection would not block, so the test shows nothing")
+               (multiple-value-bind (exit out err elapsed)
+                   (run-client '("fine") :socket path :timeout "1")
+                 (is (eql 2 exit) "the client ended with ~S" exit)
+                 (is (equal "" out))
+                 (is (plusp (length err)))
+                 (is (< elapsed 4) "the client took ~S s" elapsed)))
+          (mapc #'sb-bsd-sockets:socket-close held))))))
+
+(test a-wait-outside-the-grammar-exits-2-and-makes-no-connection
+  (with-socket-path (path)
+    (with-listener (listener path)
+      (dolist (timeout '("0" "-1" "inf" "1e309" "3601" "abc" "0.0" ".5"))
+        (multiple-value-bind (exit out err) (run-client '("fine") :socket path :timeout timeout)
+          (is (eql 2 exit) "ORRERY_TIMEOUT ~S: the client ended with ~S" timeout exit)
+          (is (equal "" out))
+          (is (plusp (length err)) "ORRERY_TIMEOUT ~S: no message" timeout)
+          (is-false (pending-connection-p listener)
+                    "ORRERY_TIMEOUT ~S: the client connected" timeout))))))
+
+(test waits-of-10-and-2.5-complete-a-request
+  (with-client-server (path)
+    (dolist (timeout '("10" "2.5"))
+      (multiple-value-bind (exit out) (run-client '("items") :socket path :timeout timeout)
+        (is (eql 0 exit) "ORRERY_TIMEOUT ~S: the client ended with ~S" timeout exit)
+        (is (equal (format nil "alpha~%beta~%") out))))))
+
+(test a-socket-path-outside-the-grammar-exits-2-and-makes-no-connection
+  (with-socket-path (unused)
+    (let ((path (format nil "~A/s,.sock" (directory-of unused))))
+      (with-listener (listener path)
+        (multiple-value-bind (exit out err) (run-client '("fine") :socket path)
+          (is (eql 2 exit))
+          (is (equal "" out))
+          (is (plusp (length err)))
+          (is-false (pending-connection-p listener) "the client connected"))))))
+
+;;; The installed form (EX-3, RV-047 F-6)
+
+(test the-packaged-client-runs-with-neither-jq-nor-socat-on-the-path
+  (let ((cli (uiop:getenv "ORRERY_CLI")))
+    (is (plusp (length cli))
+        "ORRERY_CLI is unset or empty; `just integration` sets it to the built orrery-cli")
+    (when (plusp (length cli))
+      (let ((bare (fresh-temporary-directory "bare")))
+        (unwind-protect
+             (let ((bare-path (string-right-trim "/" (uiop:native-namestring bare))))
+               (is (null (directory (merge-pathnames "*.*" bare)))
+                   "the PATH given is not empty")
+               (is (null (probe-file (format nil "~A/jq" bare-path))))
+               (is (null (probe-file (format nil "~A/socat" bare-path))))
+               (with-client-server (path)
+                 (multiple-value-bind (exit out err)
+                     (run-bounded cli '("items") :clean t :bound 20
+                                  :environment `(("PATH" . ,bare-path)
+                                                 ("ORRERY_SOCKET" . ,path)
+                                                 ("ORRERY_TIMEOUT" . "5")))
+                   (is (eql 0 exit) "the client ended with ~S; stderr ~S" exit err)
+                   (is (equal (format nil "alpha~%beta~%") out)))))
+          (uiop:delete-directory-tree bare :validate t :if-does-not-exist :ignore))))))
