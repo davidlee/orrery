@@ -14,6 +14,10 @@
 
 (defun baz () :baz)
 
+(defun failing-command ()
+  "A command for tests that signals: a binding that breaks when pressed."
+  (error "orrery test: this command always fails"))
+
 (defun lookup (keymap string)
   "The target KEYMAP gives the key spelled STRING, or NIL."
   (keymap-lookup keymap (parse-key string)))

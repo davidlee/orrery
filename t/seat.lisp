@@ -251,6 +251,20 @@ FORM, once the seat has focused each of FOCUSED in order."
       (xkb-bindings:river-xkb-binding-v1-pressed stranger))
     (is (null (take-all (wm-mailbox wm))) "an unbound proxy posted work")))
 
+(test a-failing-command-warns-with-its-key-and-target
+  "IMP-012: one broken binding reports itself and stops there. The warning
+names the key and the target, and the press does not escape its thunk."
+  (let* ((*root-keymap* (test-keymap "Super+x" 'failing-command))
+         (proxy (fresh-binding-proxy))
+         (seat (seat-holding "Super+x" proxy))
+         (wm (make-test-wm :seats (list seat)))
+         (texts (warnings-from (lambda () (run-press wm proxy)))))
+    (is (= 1 (length texts)) "expected one warning, got ~S" texts)
+    (is (search "Super+x" (first texts)) "the warning does not name the key: ~S" texts)
+    (is (search "FAILING-COMMAND" (first texts))
+        "the warning does not name the target: ~S" texts)
+    (is (eq '*root-keymap* (seat-keymap seat)) "the failing press left a mode")))
+
 ;;; Modes on seats. Every test binds *CANCEL-KEYS* to non-default keys and reads
 ;;; no shipped keymap; its root is a test keymap let-bound to *ROOT-KEYMAP*. The
 ;;; mode targets are *TEST-KEYMAP* and *TEST-SUBMAP* (one-shot), *TEST-STICKY-KEYMAP*

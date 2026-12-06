@@ -72,7 +72,7 @@
       (wait-for-seat)
       (bind-and-wait "Super+x" 'record-seat)
       (let ((remembered (seat-binding "Super+x")))
-        (bind "Super+x" 'other-command)
+        (bind "Super+x" 'record-context)
         (is (eq remembered (seat-binding "Super+x"))
             "rebinding replaced the binding object: ~S then ~S"
             remembered (seat-binding "Super+x")))
