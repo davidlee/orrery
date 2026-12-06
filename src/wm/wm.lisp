@@ -153,6 +153,23 @@ send is not repeated."
 
 ;;; Manage sequence: window management state.
 
+;;; Ending the session, not just window management: river's own exit.
+
+(defparameter *exit-session-since* 4
+  "The version of river_window_manager_v1 that offers exit_session.")
+
+(defun send-exit-session (wm)
+  "Send river's exit_session: end the Wayland session, and every client with it.
+A manager bound below the version that offers the request would send an opcode
+river does not know, so warn and send nothing instead."
+  (let ((manager (wm-manager wm))
+        (since *exit-session-since*))
+    (if (<= since (version manager))
+        (river-window-manager-v1-exit-session manager)
+        (warn "~&orrery: river_window_manager_v1 is version ~D here, and ~
+               exit_session is since ~D: the session stays up."
+              (version manager) since))))
+
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
 ;;; buffered in the same sequence. So the first sequence leaves every mode and

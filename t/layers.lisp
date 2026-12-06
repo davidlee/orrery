@@ -196,7 +196,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     recent-errors skipped-error-condition skipped-error-backtrace skipped-error-time
     bind unbind defkeymap *root-keymap* parse-key invalid-key
     enter-keymap leave-keymap *cancel-keys* entered-keymap
-    spawn-terminal toggle-bar close-window focus-last focus-next focus-previous
+    spawn-terminal toggle-bar close-window exit-session focus-last focus-next focus-previous
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     swap-next swap-previous promote cycle-rule set-rule cycle-root-rule
     select-parent select-child

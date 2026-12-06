@@ -215,3 +215,9 @@ NIL when the selection stands for no container."
         (cell (current-cell wm)))
     (outlined-container (seat-selection seat) (cell-tree cell)
                         (seat-focus seat cell) (seat-stored-history seat))))
+
+(defclass versioned-proxy ()
+  ((version :initarg :version
+            :reader com.andrewsoutar.cl-wayland-client/core:version))
+  (:documentation "A global proxy stand-in that answers VERSION, for the steps
+that ask what the compositor's protocol offers before sending a request."))

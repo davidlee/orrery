@@ -140,6 +140,7 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
+  (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-finished-p #:wm-thread
@@ -185,7 +186,7 @@ mailbox and gate locks."))
    ;; the manage and render steps
    #:manage #:render
    ;; ending the session, from a manage sequence
-   #:end-session
+   #:end-session #:send-exit-session
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:add-context
@@ -252,7 +253,7 @@ mailbox and gate locks."))
         #:orrery.river
         #:orrery.session)
   (:export
-   #:spawn-terminal #:toggle-bar #:close-window
+   #:spawn-terminal #:toggle-bar #:close-window #:exit-session
    ;; focus
    #:focus-last #:focus-next #:focus-previous
    ;; the switcher and passthrough
@@ -333,7 +334,7 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans
    ;; default commands
-   #:spawn-terminal #:toggle-bar #:close-window #:focus-last #:focus-next #:focus-previous
+   #:spawn-terminal #:toggle-bar #:close-window #:exit-session #:focus-last #:focus-next #:focus-previous
    #:swap-next #:swap-previous #:promote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down

@@ -58,6 +58,12 @@ current cell's tree order, wrapping. Does nothing without a focus in the tree."
 space, and windows take it. Safe to call from any thread."
   (spawn "noctalia msg bar-toggle"))
 
+(defun exit-session ()
+  "End the Wayland session: river exits, and every client with it. The protocol
+asks a window manager to send this only when the user explicitly asks, so no
+default keymap binds it: bind it yourself, ideally behind a confirming chord."
+  (send-exit-session *wm*))
+
 (defun focus-last ()
   "Focus the current seat's previously focused window, if it has one."
   (let ((seat (current-seat))

@@ -11,3 +11,11 @@ the bound version: `bind-global` caps at the XML's version, and the
 request needs v4.
 
 Related: IMP-005 (orrery as the session WM).
+
+Done 2026-12-06, unbound: `exit-session` (src/commands) sends
+`river_window_manager_v1.exit_session` through `send-exit-session` (src/wm),
+which warns instead of sending when the bound manager is older than v4, since a
+lower version would marshal an opcode river does not know. No default keymap
+binds it: the protocol asks that a window manager send it only when the user
+explicitly asks, and SL-006's prefix keymaps are the place for a confirming
+chord, not a bare key.

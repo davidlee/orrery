@@ -725,3 +725,31 @@ the two seats."
       ;; c's container
       (is (equal '(share-v () a (share-v () b (master-stack () c d)))
                  (form-after-cycles wm 1 one))))))
+
+;;; The session's own command: river ends the session, and every client with it.
+
+(defparameter *exit-session-requests*
+  (list (cons :exit-session 'rwm:river-window-manager-v1-exit-session))
+  "The one request EXIT-SESSION sends, by the keyword REQUESTS-SENT records it
+under.")
+
+(defun exit-session-sent (river-version)
+  "What the EXIT-SESSION command sends against a river whose window manager
+global is of RIVER-VERSION, oldest request first, warnings included."
+  (let ((wm (make-test-wm :manager (make-instance 'versioned-proxy
+                                                  :version river-version))))
+    (values (requests-sent *exit-session-requests*
+                           (lambda () (run-command wm #'exit-session)))
+            wm)))
+
+(test exit-session-ends-the-wayland-session
+  (multiple-value-bind (sent wm) (exit-session-sent 4)
+    (is (equal '(:exit-session) (kinds sent)))
+    (is (eq (wm-manager wm) (second (first sent)))
+        "the request went to another manager")))
+
+(test exit-session-sends-nothing-to-a-river-without-the-request
+  (let ((sent (exit-session-sent 3)))
+    (is (null (calls-named :exit-session sent)))
+    (is (warning-names-p sent "exit_session" "version 3")
+        "the warning does not say what river offers: ~S" sent)))
