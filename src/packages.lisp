@@ -217,7 +217,7 @@ mailbox and gate locks."))
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-history #:seat-focus #:seat-focus-history #:focus-window #:take-focus
+   #:seat-history #:seat-focus #:seat-focus-history #:take-focus #:user-focus
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
@@ -343,7 +343,7 @@ mailbox and gate locks."))
    #:drag-resize #:drag-swap #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context
-   #:attach-window #:detach-window #:move-window
+   #:attach-window #:detach-window #:move-window #:focus-window
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
@@ -405,7 +405,7 @@ mailbox and gate locks."))
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy
    #:switch-context #:rename-context #:close-context
-   #:attach-window #:detach-window #:move-window
+   #:attach-window #:detach-window #:move-window #:focus-window
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context

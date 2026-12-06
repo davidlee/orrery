@@ -12,15 +12,15 @@
     (is (null (seat-focus seat cell)))
     (is (null (previous-window seat cell)))
     ;; the first focused window is the focus; there is no previous yet
-    (focus-window seat cell 'w1)
+    (setf (seat-focus seat cell) 'w1)
     (is (eq 'w1 (seat-focus seat cell)))
     (is (null (previous-window seat cell)))
     ;; the second focused window becomes the focus; the first is previous
-    (focus-window seat cell 'w2)
+    (setf (seat-focus seat cell) 'w2)
     (is (eq 'w2 (seat-focus seat cell)))
     (is (eq 'w1 (previous-window seat cell)))
     ;; focus is MRU, not arrival order: raising w1 swaps the two
-    (focus-window seat cell 'w1)
+    (setf (seat-focus seat cell) 'w1)
     (is (eq 'w1 (seat-focus seat cell)))
     (is (eq 'w2 (previous-window seat cell)))))
 

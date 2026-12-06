@@ -574,6 +574,18 @@ the focused window, moved within the current context."
     (with-contexts ((to destination) (from source))
       (move-to-context *wm* (current-seat) window to from))))
 
+(defcommand focus-window ((window window))
+  "Focus WINDOW: in the current context when it holds WINDOW, else in the most
+recently used context that does, which becomes current (DEC-179). A window in
+no context is refused. Discards a pending switch, as a click does."
+  (let ((context (first (window-contexts *wm* window)))
+        (seat (current-seat)))
+    (cond ((null context)
+           (refuse "orrery: window ~A is in no context." (window-id window)))
+          (seat
+           (switch-to-context *wm* context)
+           (user-focus seat (context-cell context) window)))))
+
 (defun adjacent-context (direction)
   "The context DIRECTION (:next or :previous) of the current one in the
 sequence, or NIL at either end."

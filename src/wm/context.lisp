@@ -182,7 +182,7 @@ each seat on the incoming cell. The one way a context becomes current."
       (setf (seat-switch seat) nil)
       (let ((window (seat-focus seat cell)))
         (when window
-          (focus-window seat cell window))))))
+          (setf (seat-focus seat cell) window))))))
 
 (defun switch-to-context (wm context)
   "Make CONTEXT current unless it already is, then tidy. Sends no request and
@@ -239,7 +239,7 @@ adoption, which places a window no cell holds; true when it placed the window."
         (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
         (when seat
           (if (eq context (current-context wm))
-              (focus-window seat cell window)
+              (setf (seat-focus seat cell) window)
               (remember-window seat cell window)))
         (tidy-contexts wm)
         t))))

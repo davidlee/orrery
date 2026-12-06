@@ -325,7 +325,8 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
           (flet ((text (name) (typed-text (leaf name files))))
             (in-wm-settled
               (install-tree (named-form :column-in-row) leaves)
-              (focus-window (current-seat) (current-cell) (leaf 'b leaves)))
+              (setf (seat-focus (current-seat) (current-cell))
+                    (leaf 'b leaves)))
             ;; Type only once the press's manage sequence has sent the focus.
             (let ((count (observed-manage-count)))
               (press display "Super+Right")

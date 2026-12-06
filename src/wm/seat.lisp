@@ -75,25 +75,33 @@ NIL. What the plan and the commands read."
   "The window SEAT had in focus in CELL before its focus, or NIL."
   (second (seat-focus-history seat cell)))
 
-(defun focus-window (seat cell window)
-  "Give SEAT the focus on WINDOW in CELL. Returns WINDOW."
+(defun (setf seat-focus) (window seat cell)
+  "Give SEAT the focus on WINDOW in CELL: raise the occurrence in the stored
+history. While a switch is pending, SEAT-FOCUS still reads its candidate.
+Returns WINDOW."
   (setf (seat-%focus-history seat)
         (mru-raise (seat-%focus-history seat) (occurrence cell window)))
   window)
 
 (defun take-focus (seat cell window)
-  "Focus WINDOW for SEAT in CELL as the user asked: FOCUS-WINDOW, then
+  "Focus WINDOW for SEAT in CELL as the user asked: (SETF SEAT-FOCUS), then
 FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged."
-  (focus-window seat cell window)
+  (setf (seat-focus seat cell) window)
   (forget-sent-focus seat))
 
+(defun user-focus (seat cell window)
+  "Focus WINDOW for SEAT in CELL as the user chose it directly: discard SEAT's
+pending switch first, if it has one, without committing it (DEC-132), then
+TAKE-FOCUS."
+  (when (seat-switch seat) (leave-mode seat))
+  (take-focus seat cell window))
+
 (defun click-focus (seat window)
-  "Focus WINDOW for SEAT when it is in the current cell's tree: discard SEAT's
-pending switch first, if it has one. Otherwise nothing (DEC-020)."
+  "Focus WINDOW for SEAT when it is in the current cell's tree, by USER-FOCUS.
+Otherwise nothing (DEC-020)."
   (let ((cell (current-cell)))
     (when (and (not (seat-removed-p seat)) (cell-holds-p cell window))
-      (when (seat-switch seat) (leave-mode seat))   ; no commit (DEC-132)
-      (take-focus seat cell window))))
+      (user-focus seat cell window))))
 
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,

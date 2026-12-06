@@ -71,7 +71,7 @@ for REQUESTS-SENT."
     (switch-to-context wm away)
     (is (equal '(share-v () c d) (cell-form wm)))
     (is (eq 'c (primary-focus wm)))
-    (focus-window (first (wm-seats wm)) (current-cell wm) 'd)
+    (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) 'd)
     (switch-to-context wm home)
     (is (equal '(share-h () a b) (cell-form wm)))
     (is (eq 'a (primary-focus wm)))
@@ -584,7 +584,7 @@ against the stored tree, so the copy does not void it."
                                :contexts (list (list :tree (list 'share-h nil b)))))
              (cell (current-cell wm)))
         (register-windows wm a b)
-        (focus-window other-seat cell a)
+        (setf (seat-focus other-seat cell) a)
         (is (attach-to-context wm other-seat b (current-context wm)))
         (is (eq b (seat-focus other-seat cell)))
         (is (eq a (primary-focus wm)))
@@ -1032,6 +1032,55 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (is (null (command-warnings wm command))))
     (is (equal before (membership-state wm)))
     (is (equal sequence (context-sequence wm)))))
+
+;;; focus-window: the current context when it holds the window, else the most
+;;; recently used one that does; an orphan is refused (DEC-179).
+
+(test focus-window-in-the-current-context-focuses-it-there
+  (destructuring-bind (a b w) (adopted-windows :a :b :w)
+    (let* ((wm (contexts-wm (list a b) (list :windows (list w b) :name "b")))
+           (home (current-context wm)))
+      (is (null (command-warnings wm #'focus-window b)))
+      (is (eq home (current-context wm)) "it held the window, so it stays")
+      (is (eq b (primary-focus wm))))))
+
+(test focus-window-elsewhere-switches-to-the-most-recent-context-holding-it
+  (destructuring-bind (a w x y) (adopted-windows :a :w :x :y)
+    (let* ((wm (contexts-wm (list a)
+                            (list :windows (list x w) :name "b")
+                            (list :windows (list y w) :name "c")))
+           (b (find-context wm "b"))
+           (c (find-context wm "c"))
+           (home (current-context wm)))
+      (is (null (command-warnings wm #'focus-window w)))
+      (is (eq b (current-context wm)))
+      (is (eq w (primary-focus wm)))
+      (switch-to-context wm c)
+      (switch-to-context wm home)
+      (is (null (command-warnings wm #'focus-window w)))
+      (is (eq c (current-context wm)) "recency, not the sequence, chooses")
+      (is (eq w (primary-focus wm))))))
+
+(test focus-window-of-an-orphan-warns-and-changes-nothing
+  (destructuring-bind (a orphan) (adopted-windows :a :orphan)
+    (let* ((wm (contexts-wm (list a) (list :windows (list a) :name "b")))
+           (before (membership-state wm))
+           (home (current-context wm)))
+      (register-windows wm orphan)
+      (is (= 1 (length (command-warnings wm #'focus-window orphan))))
+      (is (eq home (current-context wm)))
+      (is (equal before (membership-state wm))))))
+
+(test focus-window-discards-a-pending-switch-without-committing-it
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a b)))
+           (seat (current-seat wm)))
+      (run-command wm #'switch-window)
+      (is (not (null (seat-switch seat))))
+      (is (null (command-warnings wm #'focus-window a)))
+      (is (null (seat-switch seat)))
+      (is (eq '*root-keymap* (seat-keymap seat)))
+      (is (equal (list a b) (seat-focus-history seat (current-cell wm)))))))
 
 ;;; Lookups by id (design § Arguments → Lookups). Production ids are strings,
 ;;; so the WM mints strings and each lookup gets a fresh copy: EQUAL, not EQ.

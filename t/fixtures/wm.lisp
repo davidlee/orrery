@@ -39,7 +39,7 @@
   "Focus each of WINDOWS on SEAT in CELL in turn, the first of them first, so
 that the last ends as the most recent; return SEAT."
   (dolist (window windows seat)
-    (focus-window seat cell window)))
+    (setf (seat-focus seat cell) window)))
 
 (defun window-occurrences (windows &optional (cell *bare-cell*))
   "One occurrence of each of WINDOWS in CELL, most recent first."

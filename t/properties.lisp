@@ -320,7 +320,7 @@ Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
     (case (first edit)
       (:focus (let ((window (nth-window (cell-tree cell) (third edit))))
                 (when window
-                  (focus-window (current-seat wm) cell window))))
+                  (setf (seat-focus (current-seat wm) cell) window))))
       (:split (run-command wm #'split (second edit)))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((*new-window-policy* policy))

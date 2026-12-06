@@ -201,7 +201,7 @@ compiler does not warn about the missing argument at this call."
          (cell (current-cell wm)))
     (dolist (seat seats)
       (focus-in-order seat cell (list staying closed))
-      (focus-window seat :another-cell closed))
+      (setf (seat-focus seat :another-cell) closed))
     (setf (window-closed-p closed) t
           (wm-windows wm) (list closed staying))
     (let ((named-at-destroy :unset))
@@ -364,17 +364,17 @@ policy this function binds; return the literal for the cell's tree."
 (test an-unused-hint-lapses-at-the-next-adopt
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (focus-window seat (current-cell wm) 'b)
+    (setf (seat-focus seat (current-cell wm)) 'b)
     (is (equal '(share-h () a b x c) (form-after-placing wm 'x)))
-    (focus-window seat (current-cell wm) 'a)
+    (setf (seat-focus seat (current-cell wm)) 'a)
     ;; the hint persisting would give (share-h () (share-v () a y) b x c)
     (is (equal '(share-h () a y b x c) (form-after-placing wm 'y)))))
 
 (test a-focus-change-leaves-the-hint-in-place
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (focus-window seat (current-cell wm) 'b)
-    (focus-window seat (current-cell wm) 'a)
+    (setf (seat-focus seat (current-cell wm)) 'b)
+    (setf (seat-focus seat (current-cell wm)) 'a)
     (is (equal '(share-h () (share-v () a x) b c) (form-after-placing wm 'x)))))
 
 (test a-second-split-replaces-the-hint
@@ -414,7 +414,7 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-up))
          (seat (first (wm-seats wm))))
     (is (equal '(share-h () (share-v () x a) b c) (form-after-placing wm 'x)))
-    (focus-window seat (current-cell wm) 'a)
+    (setf (seat-focus seat (current-cell wm)) 'a)
     ;; taking the hint again would give (share-v () x y a)
     (is (equal '(share-h () (share-v () x a y) b c) (form-after-placing wm 'y)))))
 
@@ -573,7 +573,7 @@ the cell."
   (let ((wm (make-test-wm :seats (list (make-seat :one) (make-seat :two))
                           :focus '(a b)
                           :area '(0 0 800 600))))
-    (focus-window (second (wm-seats wm)) (current-cell wm) 'c)
+    (setf (seat-focus (second (wm-seats wm)) (current-cell wm)) 'c)
     (multiple-value-bind (area history) (plan-inputs wm)
       (is (equalp (rect 0 0 800 600) area))
       (is (equal '(b a) history)))
@@ -723,7 +723,7 @@ of this file uses symbols: arranging records each window's informed zoom."
                            (:hide :w2) (:hide :w3)
                            (:place-top :w1-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
-      (focus-window (first (wm-seats wm)) (current-cell wm) w2)
+      (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) w2)
       (is (equal (append proposals
                          '((:hide :w1)
                            (:show :w2) (:set-position :w2-node 300 200)

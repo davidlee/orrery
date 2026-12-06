@@ -60,13 +60,13 @@
          (wm (make-test-wm :seats (list a b)))
          (cell (current-cell wm)))
     ;; seat A's history reads (w1 w2 w3): focus w3, then w2, then w1
-    (focus-window a cell 'w3)
-    (focus-window a cell 'w2)
-    (focus-window a cell 'w1)
+    (setf (seat-focus a cell) 'w3)
+    (setf (seat-focus a cell) 'w2)
+    (setf (seat-focus a cell) 'w1)
     (is (equal '(w1 w2 w3) (seat-focus-history a cell)))
     ;; seat B's history reads (w1 w3): focus w3, then w1
-    (focus-window b cell 'w3)
-    (focus-window b cell 'w1)
+    (setf (seat-focus b cell) 'w3)
+    (setf (seat-focus b cell) 'w1)
     (is (equal '(w1 w3) (seat-focus-history b cell)))
     ;; a closed window leaves every seat's history
     (forget-windows wm '(w1))
@@ -91,7 +91,7 @@
   (let* ((seat (make-seat :seat-a))
          (wm (make-test-wm :seats (list seat)))
          (cell (current-cell wm)))
-    (focus-window seat cell 'w1)
+    (setf (seat-focus seat cell) 'w1)
     (let ((*seat* seat))
       (is (null (run-command wm #'focus-last))))
     (is (equal '(w1) (seat-focus-history seat cell)))))
@@ -441,7 +441,7 @@ work, NIL when the key had none."
       (is (eq 'b (seat-focus seat *bare-cell*))
           "the preview did not follow the candidate")
       ;; a window adopted during the switch is in the stored history
-      (focus-window seat *bare-cell* 'd)
+      (setf (seat-focus seat *bare-cell*) 'd)
       ;; Super goes down: the mode stays
       (modifiers-changed seat *super*)
       (is (eq '*test-release-keymap* (seat-keymap seat)))
@@ -1416,7 +1416,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 (test passive-focus-on-the-focused-window-sends-nothing
   (let* ((wm (click-wm))
          (seat (first (wm-seats wm))))
-    (focus-window seat (current-cell wm) (window-in wm 'c))
+    (setf (seat-focus seat (current-cell wm)) (window-in wm 'c))
     (is (null (focus-sent wm)))))
 
 (test a-click-in-the-current-cell-focuses-and-sends

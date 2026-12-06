@@ -357,6 +357,7 @@ binding:
 | `(orrery:attach-window [window context])` | put a window in a context as well; defaults the focused window and the current context |
 | `(orrery:detach-window [window context])` | take it out of a context; same defaults |
 | `(orrery:move-window [window destination source])` | move it from one context to another; the window defaults to the focused one and the two contexts to the current one |
+| `(orrery:focus-window window)` | focus it: in the current context if it is there, else in the most recently used context that holds it, which becomes current; a window in no context is refused |
 
 The commands of no arguments, most bound above: `previous-context`,
 `next-context`, `move-to-previous-context`, `move-to-next-context`,
@@ -440,12 +441,13 @@ most 3600. Anything else exits 2 before connecting.
 The installed form is `orrery-cli` (flake package `nix build .#orrery-cli`, or
 put `orrery-cli` from this flake in your profile). It is the same script with
 `jq`, `socat` and `coreutils` wrapped in, since a picker the compositor starts
-does not have the dev shell's `PATH`. A picker pipeline, the second for
+does not have the dev shell's `PATH`. Picker pipelines, the last two for
 windows:
 
 ```sh
 orrery contexts | noctalia dmenu | orrery switch-context -
 orrery windows  | noctalia dmenu | orrery attach-window -
+orrery windows  | noctalia dmenu | orrery focus-window -
 ```
 
 A picker line is tab-separated with its designator last (`title`, `app-id`,

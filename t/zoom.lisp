@@ -71,7 +71,7 @@
       (setf (window-fullscreen-requested-p b) t)
       (is (null (zoom-calls (arranged wm))))
       (is (null (window-informed-zoom b)))
-      (focus-window (first (wm-seats wm)) (current-cell wm) b)
+      (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) b)
       (is (equal '((:inform-fullscreen :b) (:fullscreen :b :out))
                  (zoom-calls (arranged wm)))))))
 
@@ -315,7 +315,7 @@
       (ask-fullscreen wm b)
       (is-true (window-fullscreen-requested-p b))
       (is (null (zoom-calls (arranged wm))))
-      (focus-window (first (wm-seats wm)) (current-cell wm) b)
+      (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) b)
       (is (equal (fullscreen-start b :out) (zoom-calls (arranged wm)))))))
 
 (test a-fullscreen-request-before-adoption-is-shown-by-the-first-plan-that-holds-the-window
@@ -602,7 +602,7 @@ returns to a maximise still marked.")
         (is (eq new (primary-focus wm)) "the new window took the focus")
         (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
         (is (null (plan-zoom (shown-plan wm)))))
-      (focus-window (first (wm-seats wm)) (current-cell wm) a)
+      (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) a)
       (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm)))))))
 
 ;;; Marks through move-to-context (DEC-153)

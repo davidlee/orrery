@@ -55,7 +55,7 @@ one: the window then sits at the size it had before."
                (proxy (in-wm (window-proxy window)))
                (area (in-wm-settled
                        (install-tree '(share-h () a b) leaves)
-                       (focus-window (current-seat) (current-cell) window)
+                       (setf (seat-focus (current-seat) (current-cell)) window)
                        (wm-area *wm*)))
                (tiled (rest (assoc proxy (literal-sizes '(share-h () a b)
                                                         (leaf-proxies leaves) area))))
