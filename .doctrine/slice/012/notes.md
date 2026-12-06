@@ -420,3 +420,4 @@ RSK-012 measurement (seat request; host; throwaway test in a scratch copy, not c
 Workers: Sonnet ×1 (reason: ledger quote transcription and a contract test from EX-1; sheet + 10 quotes + test, compiled first time, 18 / 18). pi `implement` ×1 (observer extension, 18 requests, ≈ $0.01). pi miss: none. Sonnet miss: none.
 
 Carry to PHASE-07: the swap gesture (EX-8) reuses `resize-gesture`'s shape — generalise it over the button and its awaited delta (it lives in t/drag-headless.lisp) rather than copy it; `release-run` / `check-release-delta` already serve "the decisive delta first appears in the op_release sequence"; the observer records no seat proxy (one seat headless).
+- Seat · RSK-012 · user ruling (2026-12-07): accept the risk for SL-012; DEC-010 unchanged; RSK-012 stays open with C5's measurement; revisit if a stuck grab is seen at PHASE-08 VH-1 · escalated → ruled
