@@ -6,30 +6,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design locked (run rev 57) · next /plan
+fresh-as-of: 2026-12-07 · plan committed, six phases materialised, slice ready · next /phase-plan PHASE-01
 
 ### Produced
-- `design.md` (eight sections), design run locked at revision 57 (user: sections reviewed, RV-060 conducted, design accepted).
-- DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177. Superseded: DEC-167 by DEC-174, DEC-164 by DEC-175, DEC-159 by DEC-176.
-- RV-060: F-1..F-20 answered. Round 3 (two pi judgement sessions) verified the F-13..F-20 repairs and found one regression in the F-17 repair (single history in `sibling-step`), fixed and re-verified.
-- RV-060 round 4 (external adversarial pass, concluded): F-21..F-25 raised, F-12 contested; all answered. A pi pass verified the repairs and found four gaps (shape-mode guard on step 0, `holder-edit-p`, shaping command test, scope test list), fixed.
+- `design.md`, design run locked at revision 57 (RV-060 conducted). DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177.
+- `plan.toml` / `plan.md`: PHASE-01..PHASE-06. `commitment-ledger.toml`: C-01..C-223, 29 proofs, one variance (C-163: shape-mode not a facade export, user decision 2026-12-07).
+- RV-062 (plan, commitments) F-1..F-7 and RV-063 (plan, sequencing) F-1..F-8 answered; RV-063 F-4 (split PHASE-02) tolerated.
 
 ### Learned
-- A mode's keys are looked up in the mode keymap only (`seat-active-keymap`); a non-eating mode passes unbound keys to the client, not the root keymap (DEC-168).
+- A mode's keys are looked up in the mode keymap only (`seat-active-keymap`) (DEC-168).
 - The plan is evaluated with the primary seat's history (`plan-inputs`); per-seat choices must not read plan entries (RV-060 F-7).
-- A wrap's return press is an ordinary entering move; nothing structural tells a wrapper root from a built one (RV-060 F-1, F-2; DEC-174).
-- Two seat histories, not interchangeable: `seat-stored-history` is the identity tag a selection applies under (compare with `eq`, DEC-083); `seat-focus-history` is a fresh window list for choosing windows (RV-060 F-17, round 3).
-- A wrap creates the ancestor the next climb uses, so successive no-place moves compound (RV-060 F-14; DEC-175 limits the wrap to axis roots).
-- Cell trees need not be normalised (`make-cell`, `edit-tree` stamp only); a claim that holds only for a normalised tree must say so (RV-060 F-12, F-25).
-- The control socket calls any nullary command without a keymap, so "no key reaches it" never excludes a state (RV-060 F-12).
-- The perturbation run shows tests do not depend on defaults; it cannot show a shipped key calls the right command (RV-060 F-24).
+- `seat-stored-history` is the identity tag a selection applies under; `seat-focus-history` is a fresh window list (RV-060 F-17).
+- Cell trees need not be normalised; the cell stamps every edit, so a selection made against an edit's result must be re-stamped (`selection-in-tree`) against the stored tree (RV-063 F-1).
+- The control socket calls any nullary command without a keymap (RV-060 F-12).
+- The perturbation run cannot show a shipped key calls the right command (RV-060 F-24); PHASE-06/VA-1 and /audit do.
+- VT keywords already present in a test file make the gate vacuous; prescribe a new name (RV-063 F-3, F-5).
 
 ### Open
-- `/plan`: phases authored from design § Verification and § Code impact. The audit owes a VA check of the shipped keymaps (design § Verification, t/commands.lisp note). The RV-060 ledger shows F-12 and F-21..F-25 answered and awaiting raiser verification; the pass is concluded.
-- At close: chore for missing `split-mode` / `group-mode` perturbation rows; IDE-010 gains the wrapper-root case; backlog items for an arrow-block keymap helper (RV-060 F-20 item 5) and for focus commands called through the control socket during a pending switch (RV-060 F-12).
-
-### Further review passes (written after round 4)
-A further pass would probe: (1) the DEC-175 wrap rows, traced by reading, not executed; the one-test-per-row in `t/direction.lisp` settles them in the first phase; (2) the pending-switch step of sibling focus, which no review executed; the control-socket command test covers it. The external pass concluded RV-060 after verifying the earlier repairs, and every round-4 repair was checked by a pi reviewer and the gaps it found fixed. No further design-review pass is needed before locking; the user may still ask for one.
+- Next: `/phase-plan` PHASE-01 (wrap table executed row by row; a row disagreeing with its trace → /consult).
+- RV-060 F-12, F-21..F-25; RV-062; RV-063 await raiser verification.
+- /audit re-runs PHASE-06/VA-1 (shipped keymaps vs design § Commands and keys).
+- /reconcile: one revision for REQ-014's seven criteria and SPEC-002.
+- /close: IMP-079 done; IMP-076 narrowed; chore for split-mode / group-mode perturbation rows; IDE-010 wrapper-root case; backlog items for an arrow-block keymap helper and for focus commands through the control socket during a pending switch.
 
 ## Design triage (2026-12-06, exploring)
 
