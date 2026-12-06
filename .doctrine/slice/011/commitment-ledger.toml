@@ -3744,3 +3744,21 @@ basis = "PHASE-03 sub-orchestrator decision (notes § Autonomy log)"
 phase = "PHASE-03"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-11"
+class = "realisation"
+change = "68 definitions convert, not about 60: 29 hand-written commands, 15 that define-shell-commands generates (key-bindable, so they convert) and 24 that define-side-commands generates"
+basis = "PHASE-04 sub-orchestrator decision (notes § Autonomy log)"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-33"
+class = "realisation"
+change = "the refusal text lives in exit-session-unsupported-text (src/wm/wm.lisp), shared by exit-session's refuse and send-exit-session's warn guard, since version is not visible in orrery.commands; the text is send-exit-session's existing warning, unchanged"
+basis = "PHASE-04 sub-orchestrator decision (notes § Autonomy log)"
+phase = "PHASE-04"
+retires = false
+successor = ""

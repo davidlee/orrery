@@ -81,6 +81,17 @@ Preflight:
 - PHASE-03 · review findings accepted without change: overlapping-definitions leaves threads alive only after a timeout, i.e. on an already failing run · decided
 - PHASE-03 · strengthened two Sonnet tests found weak by negative controls: malformed-definition gains `(&rest (more string))` (the `&rest` candidate stayed green: `(&rest more)` still errored on the bare symbol); the cold-compile test counted only compile-file's warnings-p, which ignores style warnings, so the no-declaim candidate stayed green — it now counts every warning in the child · a control that cannot fail is no control · decided
 
+- PHASE-04 · ledger staleness check: not stale (12/12 fingerprints; same 10 non-verbatim retired/RV rows); 36 governing rows quoted in the sheet · Sonnet drafted the sheet · decided
+- PHASE-04 · shell commands (15) convert: "everything a key can bind" covers them; 68 commands in all (29 hand-written + 15 shell + 24 side), not ~55/~60 · variance on C-11 · decided
+- PHASE-04 · the existing define-shell-commands test registers test-shell-command in the live table at load; left unchanged · EX-1 forbids changing existing command tests; no test reads the shipped table · decided
+- PHASE-04 · one `id-resolver (lookup noun)` builds both types' :resolve; exported from orrery.commands as a test hook, facade unchanged · DRY · decided
+- PHASE-04 · `exit-session-unsupported-text` in wm.lisp holds the one refusal text (`version` is not visible in orrery.commands); send-exit-session's guard warns with it · design shows the text inline; variance candidate · decided
+- PHASE-04 · window-by-id placed after announce-window: the design's anchor `window-of` is in src/river/river.lisp · known plan variance · decided
+- PHASE-04 · check-attachable now refuses for detach and move too (one site serves all three) · EX-3's attach site is that function · decided
+- PHASE-04 · lookup/resolver tests use a string-yielding test minter and look up by copy-seq'd ids, so an eq lookup fails (control A red) · production ids are nanoid strings · decided
+- PHASE-04 · F-7/F-8 tests run real command functions through perform-call over a test-built table with an untyped (identity) parameter; the shipped context/window types are not unit-tested (would read the shipped table, STD-001) · their wiring rests on VT-1/VA-1 and PHASE-09 · decided
+- PHASE-04 · pi review nits: stale "warn" wording in four docstrings/comments fixed by the orchestrator; cycle-rule stays defun though Super+w binds it (EX-1's explicit list wins; it is not on the socket) · decided
+
 ## PHASE-01 run (C1)
 
 - Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
@@ -119,3 +130,17 @@ Preflight:
 - pi implement (deepseek-flash): command-table.lisp, 19 requests, $0.044, green first time.
 - pi judgement: expansion order, eval-when coverage, check-before-defun, lock release, overlap determinism all confirmed; 2 should + 5 nits, 15 requests, $0.042. Adjudicated above.
 
+
+## PHASE-04 run (C3)
+
+- Code commit 98f5befe (src/commands/commands.lisp, src/packages.lisp, src/wm/context.lisp, src/wm/wm.lisp, t/commands.lisp, t/context.lisp, t/control.lisp, t/fixtures/command-table.lisp, t/fixtures/ids.lisp, t/fixtures/wm.lisp). record-delta `--commit 98f5befe --force`. verify-vt PHASE-04: VT-1..4 PASS. EN-2: commands.lisp and context.lisp clean at start.
+- Red before code: 13 new tests failed (undefined lookups/resolver; F-7 and F-8 gave `(:done …)` not `:refused`); the equal-version F-8 test was green by design (guards over-refusal).
+- VA-2 host gate: `just test` 4308 / 0; `just lint` 0 warnings; `just integration` 524 / 0; `just style-independence` pass.
+- VA-1 greps: no keymap, bindings.lisp or scripts/layers.lisp change; `warn` in context.lisp only at the two orphaning notes (detach-from-context, remove-context); stays-defun set = helpers + focus, move, split, group, set-rule, cycle-rule, move-edge, set-style, enter-keymap (29 hand-written defcommands, 22 helpers/stays + id-resolver as defun). The existing exit-session version-3 test is unchanged and green.
+- Negative controls (scratch copy per candidate, rsync + touch, CL_SOURCE_REGISTRY inside direnv exec, own cache; baseline 4308 / 0): A context-by-id with eq → 3 failed; B window-by-id without attachable-p → 2; C resolver returns NIL without refusing → 2; D exit-session requests the exit unconditionally → 1; E remove-context's last-context refusal back to warn → 1; F resolver passes (:id …) through → 6; G name-context's taken-name refusal back to warn → 1.
+
+### Review passes
+- Sonnet (capsule-worker, continued): sheet + contract `.doctrine/state/slice/011/phase-04-api.md` + inventory + ledger quotes, then tests and fixtures. Reason: verbatim quotes, defun inventory, contract tests from EX-2/4/5/7. Tests strong at first try (all seven controls red).
+- pi implement lane 1 (types, lookups, refuse sites, exit-session): 34 requests, $0.063, green first time.
+- pi implement lane 2 (22 nullary + 2 macros): green first time; cost ≈ $0.03.
+- pi judgement over the conversion diff: hit its 20-request ceiling before answering; a 1-request continuation answered: no blockers/shoulds, 4 nits (adjudicated in the Autonomy log). ≈ $0.04.
