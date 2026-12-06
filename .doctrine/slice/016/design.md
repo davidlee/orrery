@@ -1414,10 +1414,10 @@ depends on it (§ Overview, Size).
 
 ### What is drawn
 
-The shadow is made of *layers*. A layer has an offset `d` in pixels and a
-colour. It shows where the float's border box, moved `d` right and `d` down,
-is not covered by the border box itself: a strip down the right side and a
-strip along the bottom.
+The shadow is made of *layers*, all of one colour. A layer has an offset `d`
+in pixels. It shows where the float's border box, moved `d` right and `d`
+down, is not covered by the border box itself: a strip down the right side
+and a strip along the bottom.
 
 ```
         border box (bw × bh at bx, by)
@@ -1432,11 +1432,24 @@ strip along the bottom.
 
 | Strip | x | y | width | height |
 |---|---|---|---|---|
-| right | `bx + bw` | `by + d` | `d` | `bh` |
-| bottom | `bx + d` | `by + bh` | `bw − d` | `d` |
+| right | `bx + max(bw, d)` | `by + d` | `min(bw, d)` | `bh` |
+| bottom | `bx + d` | `by + max(bh, d)` | `bw − d` | `min(bh, d)` |
+
+The right strip is the part of the moved box right of the border box; the
+bottom strip is the rest of it below the border box. The `max` and `min`
+cover a box smaller than the offset, where the picture above does not apply:
+
+| Border box, with `d` = 6 | Right strip | Bottom strip |
+|---|---|---|
+| 100 × 50, the usual case | 6 × 50 at `(bx+100, by+6)` | 94 × 6 at `(bx+6, by+50)` |
+| 4 × 10, narrower than `d` | 4 × 10 at `(bx+6, by+6)`: the whole moved box | none: its width is not positive |
+| 10 × 4, shorter than `d` | 6 × 4 at `(bx+10, by+6)` | 4 × 4 at `(bx+6, by+6)` |
+
+In each row the two strips together are exactly the moved box less the
+border box.
 
 The border box is `border-box` of the float's placement rect: the rect grown
-by the reserved ring width. Each strip is one fill of the layer's colour.
+by the reserved ring width. Each strip is one fill of the shadow's colour.
 
 The default is two layers, 3 px and 6 px, each black at 8 % alpha
 (`#00000014`). Where they overlap, in the first 3 px, the shadow is darker;
@@ -1464,12 +1477,16 @@ A shadow strip is a chrome item, made, moved, redrawn and destroyed by the
 reconcile that serves ring strips.
 
 ```lisp
+(shadow-strip-rects border-box d)   ; pure → the right and bottom rects of the table above, those with area
+```
+
+```lisp
 (shadow-key window layer edge)   ; → (:shadow window layer edge); LAYER counts from 0, EDGE is :right or :bottom
 (shadow-strips plan size-of)     ; → chrome items, per float in plan order, per layer
 ```
 
 `desired-chrome` appends `shadow-strips` after the ring strips. A strip
-without area (a border box narrower than `d`) gives no item.
+without area gives no item.
 
 An item's origin is relative to the window's client, as a ring strip's is:
 the strip's planned position less the position `align` gives the client. So
@@ -1479,19 +1496,33 @@ a shadow follows a client smaller than its placement, with its rings.
 (:window-below window dx dy)   ; new origin kind, beside (:window window dx dy)
 ```
 
-It differs from `:window` in one place. `give-chrome-role` asks river for
-`get_decoration_below`, which river draws beneath the window's content, where
-`:window` asks for `get_decoration_above`. `place-chrome` sets the offset the
-same way for both.
+It differs from `:window` in two places, both in `give-chrome-role`;
+`place-chrome` sets the offset the same way for both.
+
+- It asks river for `get_decoration_below`, which river draws beneath the
+  window's content, where `:window` asks for `get_decoration_above`.
+- It gives the surface an empty input region, with `clear-input-region`, as a
+  screen item gets. River counts a decoration's input region as part of its
+  window's area, so a shadow that kept its region would make the float answer
+  a click on a tile the shadow falls on. A ring keeps its region: a ring is
+  part of its window. The region is set when the role is given, before the
+  surface's first commit.
+
+A shadow is therefore outside the float for the pointer on both sides: river
+sends its pixels to whatever lies beneath, and orrery's own hit test reads
+the planned rect (§ The pointer).
 
 Below the window is the right place for three reasons. The shadow can never
 cover the window's own content, even where a client overflows its rect. A
 ring that is not reserved lies outside the border box, above the window, and
 so is drawn over the shadow. And the decoration moves in the stack with its
 window, so a float's shadow falls on the tiles and on lower floats, and
-higher floats cover it (§ Stacking). River leaves the order among one
-window's decorations below undefined; the layers share a colour, so their
-order does not show.
+higher floats cover it (§ Stacking).
+
+River leaves the order among one window's decorations below undefined, and
+the layers overlap. Two translucent fills of one colour give the same pixels
+in either order; two colours would not. That is why the shadow has one
+colour and not one per layer.
 
 Two readers of chrome keys learn the new kind:
 
@@ -1503,15 +1534,15 @@ Two readers of chrome keys learn the new kind:
 
 ### Style
 
-One new style value holds the layers, checked as rings are:
+One new style value holds the shadow, checked as rings are:
 
 ```lisp
-:float-shadow '((3 "#00000014") (6 "#00000014"))   ; ((offset colour) ...); nil for no shadow
+:float-shadow '((3 6) "#00000014")   ; (offsets colour); nil for no shadow
 ```
 
-An offset is a positive integer and a colour is a colour designator. The
-perturbed style in `scripts/perturb-defaults.lisp` sets other layers
-(STD-001).
+Each offset is a positive integer and makes one layer; the colour is a
+colour designator. The perturbed style in `scripts/perturb-defaults.lisp`
+sets other offsets and another colour (STD-001).
 
 ### Tests this section owes
 
@@ -1523,15 +1554,202 @@ Pure, on plans written as literals, each with its own style:
   none
 - a plan showing a zoom gives none, whether the zoom window is that float,
   another float or a tile
-- a border box narrower than a layer's offset gives the right strip only
+- `shadow-strip-rects` for the three rows of the small-box table: the usual
+  case, a box narrower than the offset and a box shorter than it; in each the
+  strips cover the moved box less the border box, pixel for pixel
 - with `:float-shadow` nil there are no shadow items
 - the origin follows the client's reported size, as a ring strip's does
-- an invalid layer (a negative offset, a bad colour) is refused by
-  `make-style`
+- an invalid shadow (an offset that is not a positive integer, a bad colour)
+  is refused by `make-style`
 
 Through a headless session:
 
 - floating a window creates its shadow decorations below it, and tiling it
   again destroys them
+- a click on a pixel that only a float's shadow covers focuses the tile
+  beneath it
 - closing a float destroys its shadow with its rings
+
+<!-- doctrine:section sec-impact -->
+## Code impact and governance
+
+### Code impact
+
+Paths and the changes each takes. Functions are named in the sections above;
+this table is the index.
+
+| Path | Change |
+|---|---|
+| `src/model/geometry.lisp` | new `scale-rect`, `rect-fraction`, `clamp-offset` |
+| `src/model/style.lisp` | new style values `float-offset`, `float-margin`, `float-shadow`, with their checks |
+| `src/model/tree.lisp` | new `floated`, `unfloated`, `floating-windows`, `floating-entry`, `occurrence-marks`, `with-occurrence-marks`, `without-windows`, `recent-tile` |
+| `src/model/plan.lisp` | plan slots `tree` and `floating`; `plan-with`, `plan-current-p`; new `padded-area`, `item-entries`, `leaf-insets`, `leaf-outset`, `floating-tile`, `show-floating`, `unsendable-float`, `plan-layer`, `active-occurrence`, `lifted-box`; `show-zoom`, `zoom-placement` and `hit-tile` changed; `render-operations` loses `:top` |
+| `src/model/neighbour.lisp` | `plan-neighbour` keeps to the starting window's layer |
+| `src/model/drag.lisp` | `drag-live-p` passes the floating input; `drag-target` answers nil on a float |
+| `src/model/chrome.lisp` | new `shadow-key`, `shadow-strip-rects`, `shadow-strips`, `raise-operations`; `desired-chrome` and `chrome-key-window` extended |
+| `src/wm/wm.lisp` | window slot `floating-box`; `render` sends the raise list; `client-requests` uses `edit-marks` |
+| `src/wm/cell.lisp` | cell slot `floating`; new `edit-floating`, `float-window`, `unfloat-window`, `add-floating`, `floating-box`, `floating-input`, `cell-windows`, `edit-marks`; `cell-remove-windows` and `evaluate-cell` changed; the default style gains the three values |
+| `src/wm/context.lisp` | membership readers use `cell-windows`; new `entry-position`, `window-arrived`, `toggle-floating`; `place-in-context` and `move-to-context` changed |
+| `src/wm/chrome.lisp` | `:window-below` role with an empty input region; `raise-chrome` replaces `raise-screen-chrome`; `window-chrome-p` accepts shadow keys |
+| `src/wm/drag.lisp` | `start-drag` refuses a float; `drag-start-site` and `drag-live-in-p` pass the floating input |
+| `src/commands/commands.lisp` | new commands `toggle-floating`, `focus-other-layer`; new `float-focused-p` in the five helpers; `focus-in-layer-order`; `toggle-zoom` and `swap-last` changed; two default bindings |
+| `src/commands/queries.lisp` | the contexts query lists `cell-windows` |
+| `src/packages.lisp` | exports for the new names |
+| `scripts/perturb-defaults.lisp` | the perturbed style sets the three new values |
+| `README.md` | the default keys list gains `Super+v` and `Super+Shift+v` |
+| `t/` | new and changed tests per § Verification; helpers under `t/fixtures/` |
+
+Layering (ADR-003): every new decision is in `src/model/` and pure. The
+`src/wm/` and `src/commands/` changes read state, call those functions and
+write the result. No model function names a cell, a seat or a river object.
+
+Nothing in `src/river/`, `src/foreign/` or `src/session/` changes. River's
+requests are generated from the protocol description, so
+`get_decoration_below` needs no binding written: `src/packages.lisp` imports
+its name beside `get_decoration_above`'s. `place_top`, `set_position` and
+`set_offset` are in use already.
+
+### How the binding rules are met
+
+| Rule | How this design meets it |
+|---|---|
+| ADR-001: Common Lisp client of river | no new process or protocol; three requests river already offers |
+| ADR-002: the WM thread owns all state | the floating list and the box are written only by the writers of § State, on the WM thread, inside one command |
+| ADR-003: pure decisions below, thin appliers above | see Layering above; the stack order in particular moves from an applier into `raise-operations` |
+| ADR-004: stored tree, derived geometry, published plan | a float's rect is derived each plan from its box and is read only from the plan; § 7 is amended (below) |
+| ADR-005: one layout per cell, a window in many cells | whether a window floats is per cell; amended (below) to say a cell holds a tree and a floating list |
+| POL-001, POL-002 | § Verification, Evidence for closure |
+| STD-001, STD-002, STD-003 | § Verification, Shared support |
+| SPEC-002: the rule contract | untouched: `evaluate` calls rules as before, and floats never reach a rule |
+
+### Records to change at reconcile
+
+Through a revision (REV), since these are accepted governance:
+
+| Record | Change |
+|---|---|
+| ADR-004 § 7 and its diagram | they put floating boxes on the cell; the cell holds the floating list and the window holds the box |
+| ADR-005 | a cell holds a tree and a floating list; a window's occurrence in a cell is in one of them |
+| CPT-001 (the cell concept) | the same |
+| REQ-038 | its wording, where this slice settles it |
+| SPEC-002 | the "future work" line that names floating |
+
+Wording of earlier decisions that this design widens:
+
+| Record | Change |
+|---|---|
+| DEC-095 | every history entry's window is a member of its cell, tiled or floating |
+| DEC-096 | a membership is a tree leaf or a floating entry |
+| DEC-100 | the window struct may hold state orrery owns for the window as a whole (SL-015 refines it too; the second to land fits the first) |
+| DEC-128 | the pointer hits floats first, topmost first, then a tile by the existing rule |
+| DEC-137, DEC-145 | the rule plan includes the floats; the shown plan is the rule plan through `show-zoom` |
+
+This slice's own decisions, where drafting and review refined them. The
+design states the refined form; reconcile decides whether to amend each
+record or leave the design as the statement:
+
+| Decision | Refined to |
+|---|---|
+| DEC-180, DEC-181, DEC-186 | a floating entry is a `child`; the pure layer is given `((child . box) ...)` as data (DEC-189) |
+| DEC-182 | the whole stack is one pure list, not a split of the chrome raise; the order among tiles is river's |
+| DEC-183 | one anchor for adopt, attach and unfloat (DEC-190) |
+| DEC-184 | shadow strips, one colour, one style value; the first box is not clamped when stored |
+| DEC-185 | the margin is measured on the placement rect; placement classes are withdrawn (DEC-192) |
+| DEC-186 | a third rule for the active occurrence; `padded-area` for the maximised rect |
+| DEC-187 | `cell-windows` lists floats in stored order; the hit test keeps the tile tie-break |
+| DEC-188 | the guard is "a float has the focus", so root edits without a focus stand |
+
+Backlog: IMP-053 is resolved by this slice. IMP-090 gains a note that
+`focus-other-layer` joins the commands it lists. IMP-091 (slice B), IMP-092,
+IMP-093 and IMP-094 stand as written. IMP-052 is untouched.
+
+### What stays open
+
+No question blocks the plan. Three things are carried knowingly:
+
+- **A request never sent before.** `get_decoration_below` is in the protocol
+  text and bound, but orrery has not exercised it. The integration list has
+  the test, and the shadow is the part to cut if river surprises (§ Overview,
+  Size).
+- **Overhang past the output.** What river draws of a float beyond the one
+  laid-out output is not decided here (§ Stacking).
+- **Overlapping tiles with a float focused.** The hit test and river's stack
+  can disagree there, as they can today without floats (§ The pointer).
+
+<!-- doctrine:section sec-verification -->
+## Verification
+
+Each section above lists the tests it owes. This section says where they
+run, what support they share, which existing tests change, and what
+evidence closes the slice.
+
+### Three tiers
+
+| Tier | Runs | What it covers here |
+|---|---|---|
+| Pure | `just test`, no WM | every function marked *pure* above: geometry, the tree and list edits, the plan steps, the hit test, chrome items, the raise list |
+| WM | `just test`, on `make-test-wm` with recorded requests | commands, cell writers, context moves, drags, operations sent, focus and history |
+| Integration | `just integration`, a headless river with real clients | only what needs river's own behaviour: the list below |
+
+Where a section says "through a headless session", it means the WM tier
+unless the test is in the integration list. Decisions are tested as pure
+functions wherever they are pure; the integration tier stays small.
+
+### The integration list
+
+Each of these depends on something only river can answer:
+
+| Test | What only river shows |
+|---|---|
+| Toggle a window to floating and back in one context; it stays shown and focused (criterion 1) | the whole path against a real client |
+| A float keeps its box across a toggle and an output resize (criterion 4) | real dimensions acknowledged by a client |
+| A float with shadows renders with no protocol error | `get_decoration_below`, which orrery has never sent |
+| A float hanging over the left edge is shown | `set_position` with a negative coordinate |
+| A click where a float lies over a tile focuses the float | river's stack after `place_top` |
+| A click on a pixel only a shadow covers focuses the tile beneath | the empty input region on a decoration |
+| A float made fullscreen and back returns to its box | fullscreen enter and exit on a window orrery positions itself |
+
+### Shared support
+
+New helpers go in `t/fixtures/`, one per idea (STD-003). Each extends a
+helper that exists where one fits.
+
+| File | Helper | Idea |
+|---|---|---|
+| `plans.lisp` | `evaluated-plan` gains `:floating ((window box marks) ...)` | a rule plan with floats, from literals |
+| `plans.lisp` | `shown-plan` | that plan through `show-zoom`, with literal zoom inputs |
+| `wm.lisp` | `make-test-wm` gains `:floating` | a test WM whose current cell has floats with boxes |
+| `wm.lisp` | `floating-form` | a cell's floating list as `((window . marks) ...)`, beside `cell-tree-form` |
+| `styles.lisp` | a float style | a style with explicit `float-offset`, `float-margin` and `float-shadow` |
+
+No test reads a shipped default. Each supplies its style and its keymap,
+and the two new default bindings are covered by binding the commands to
+other keys (STD-001). Test names and assertions state behaviour: what the
+user sees or what river is sent, not the shape of a struct (STD-002).
+
+### Existing tests that change
+
+| What changes | Tests affected | How |
+|---|---|---|
+| `render-operations` answers no `:top` | plan and arrangement tests that expect the final `(:top focused)` | the expectation moves to `raise-operations` |
+| `raise-screen-chrome` is replaced | chrome applier tests | they drive the raise list through the applier |
+| `plan-current-p` takes the floating input | plan, cell and drag tests that call it | pass the empty list |
+| `plan-tree` is a slot | a test that expects nil for a plan of an empty tree | expects the empty tree |
+| `cell-remove-windows` edits only what changed | none expected to fail | a new test pins it |
+
+No other existing test should need a new expectation. Two regressions guard
+the refactors with no behaviour change: every existing plan fixture gives
+the same entries after `evaluate` is rebuilt on `item-entries`, and with no
+floats the raise list is today's order.
+
+### Evidence for closure
+
+| Claim | Evidence |
+|---|---|
+| REQ-016 criterion 1: a toggle keeps the window in its context | the toggle's WM tests and the first integration test |
+| REQ-016 criterion 4: a float keeps a remembered box | the round-trip and resize tests (§ The toggle, § The plan) and the second integration test |
+| No compiler warning (POL-001) | `just lint` |
+| No test depends on a shipped default (POL-002, STD-001) | `just perturb`, every perturbation green, with the perturbed style setting the three new style values |
+| Unit gate | `just gate` at the end of every phase |
+| Both suites | `just test` and `just integration`, run in a fresh `nix develop` |
 

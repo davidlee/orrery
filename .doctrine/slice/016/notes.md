@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 46)
+fresh-as-of: 2026-12-07 · design/drafting (run revision 51)
 
 ### Produced
 
@@ -14,7 +14,8 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 46)
 - IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
 - design.md sections: Overview, State, The plan, Focus and commands, The
   toggle and placement, Stacking and render, Zoom, Membership, context
-  moves and the pointer, The shadow
+  moves and the pointer, The shadow, Verification, Code impact and
+  governance (all eleven)
 
 ### Learned
 
@@ -22,8 +23,10 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 46)
 
 ### Open
 
-- Sections still to draft: verification; code impact and governance. Every accepted finding of the early review is now written.
-  Then the forward gate: design-target selectors, `drafting-ready`.
+- All sections are drafted. Codex has not yet reviewed § Verification and
+  § Code impact and governance, nor the sixth-pass shadow fixes. Every accepted finding of the early review is now written.
+  The forward gate is ready (18 design-target selectors, `drafting-ready`
+  recorded); the stage has not been advanced to reviewing.
 - IMP-090 needs a note at harvest: `focus-other-layer` joins the focus
   commands it lists.
 - The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
@@ -246,3 +249,36 @@ Choices made in drafting § The shadow:
   DEC-184 named separate offsets and a colour.
 - Key `(:shadow window layer edge)`; origin kind `:window-below`;
   `window-chrome-p` accepts shadow keys.
+
+## 2026-12-07: Codex's sixth pass; last two sections; forward gate ready
+
+Run at revision 51, still stage drafting; `drafting→reviewing` reports ready.
+
+Codex's sixth pass (on revision 46, § The shadow) raised three points, each
+checked and accepted:
+
+1. **Input.** River counts a decoration's input region as its window's area
+   (protocol, `pointer_enter`), and `give-chrome-role` clears the region for
+   screen items only. `:window-below` surfaces get an empty region.
+2. **Small boxes.** The strip formula was wrong when the offset reaches a
+   dimension. It now uses `max`/`min`, with a worked table and a pure
+   `shadow-strip-rects`.
+3. **One colour.** River leaves the order of a window's below-decorations
+   undefined, so `:float-shadow` is `(offsets colour)`: one colour, many
+   offsets.
+
+The user confirmed the intent of the shadow: two mostly overlapping fills 2-3
+px apart, to feather the edge. The default `((3 6) "#00000014")` gives that.
+
+Choices made in drafting the last two sections:
+
+- § Verification names three tiers. "Through a headless session" in the
+  other sections means the WM tier on `make-test-wm` unless the test is in
+  the integration list (seven tests).
+- The default bindings live in `src/commands/commands.lisp`, not
+  `src/session/`; `README.md` lists the default keys and is a design target.
+- River requests are generated from the protocol XML, so
+  `get_decoration_below` needs only its name imported in `src/packages.lisp`.
+
+Seen while committing: `src/commands/commands.lisp` and `flake.nix` are
+modified in the working copy by another session; not touched here.
