@@ -33,3 +33,19 @@ the behaviour is decided by accident.
 Also relevant: §5.4's per-context focused output is already in ADR-005, and
 river supplies `river_output_v1.position` and `non_exclusive_area`, so neither
 the output's position nor panel-reserved space needs to be tracked by hand.
+
+Floating (SL-016), for the graft and restore design, as RFC-001's outcome asks
+(noted 2026-12-07):
+
+- Membership of a cell is a tree leaf or a floating entry (DEC-187), and a
+  window occurs at most once per cell. Whether it floats is per occurrence
+  (DEC-180), so one window can be tiled in one cell and floating in another.
+- A floating entry is a tree `child` (DEC-189), so it can travel as tiled
+  children do.
+- The box is per window (DEC-180, QUE-004), in fractions of each cell's padded
+  area. Two cells holding the same floating window therefore never hold
+  conflicting boxes, but the same fractions give different pixel sizes on
+  outputs of different size.
+- Stacking and the active layer are derived from the seat's occurrence history
+  (DEC-181, DEC-182), so a graft that merges cells must say what happens to
+  the history entries of the vanished cell.

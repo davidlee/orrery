@@ -25,3 +25,9 @@ What the feature needs:
 - Tab bars and the selection outline for a floating container; their stacking
   among floats (DEC-182).
 - The hit test and drags inside a floating container (with slice B, IMP-091).
+
+Governance to revisit: ADR-005 gives a cell "one layout tree". With floating
+containers a cell holds its tiled tree plus one tree per floating container: a
+forest, not a DAG, since a window still occurs at most once per cell. RFC-001
+(§ What to resist) warns against a tree that references another cell's tree;
+this does not do that, but ADR-004's and ADR-005's wording needs a REV.
