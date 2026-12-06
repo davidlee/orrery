@@ -8,3 +8,13 @@ claude / codex: `quotient help leash` - use Pi for menial work, research, direct
 The point of Lisp is to build a compact, expressive DSL. Write less code! Write it better. Refactor! And do NOT tolerate duplication or ill-fitting abstractions.
 
 small tasks = backlog + sketch -> agree -> implement
+
+Don't forget to mark backlog items status (triaged, started, etc) as appropriate.
+
+During reconcile:
+- if there is no obviously correct spec for important components of the slice, that's a cue to run /spec-coverage-assessment (ask the User).
+
+At the end of *every* turn, print a short line with the ID of the relevant Doctrine artifact(s) (if any) and a very concise summary of the current activity's focus:
+
+`[SL-014: confirm sufficiency for drafting]`
+()
