@@ -1442,6 +1442,9 @@ marks the toggle sets; the other dimension keeps its mark.")
     ("move: out of a container, leaving one window to collapse"
      (share-h () a (share-v () b c) d)
      ,(lambda (tree) (tree-move tree 'b :right)))
+    ("move: no place, wrapping the root"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-move tree 'b :bottom)))
     ("regroup within a container"
      (share-h () a b c)
      ,(lambda (tree) (tree-group tree 'b '(a b) 'share-v)))

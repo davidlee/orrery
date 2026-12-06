@@ -140,13 +140,32 @@ ancestor whose beside handler has a place towards SIDE. Nil when none has."
                    (replace-children ancestor
                                      (with-item placed holder-child vacated))))))))
 
+(defun wrap-root (lineage child side)
+  "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
+its item placed beside the whole arrangement on SIDE: a new root of SIDE's
+side-rule holding the old root and the item, both at weight 1, the item first
+for :left and :top. P is the root or any container below it. Nil when the
+root's rule has no axis, when SIDE runs along it, or when the old root without
+the item holds no window. Not normalised."
+  (let* ((root (car (last lineage)))
+         (axis (rule-axis (container-rule root))))
+    (when (and axis (null (axis-step axis side)))
+      (let ((old-root (vacate lineage child)))
+        (when (tree-windows old-root)
+          (container (side-rule side)
+                     :children (side-ordered side (fresh-child child)
+                                             (child old-root))))))))
+
 (defun tree-move (tree window side &rest inputs &key &allow-other-keys)
   "TREE with WINDOW moved one step towards SIDE (:left, :right, :top or
 :bottom), normalised once. Its container's step handler moves it among its
 siblings, or into a sibling container; with no step, it climbs to the nearest
-ancestor with a place beside the subtree it left. INPUTS (:history,
-:entry-policy) go to the handlers unread. TREE itself when WINDOW is absent
-or nothing has a place for it; a type error when WINDOW is nil or :root."
+ancestor with a place beside the subtree it left; with neither, it wraps the
+root, a new root of SIDE's rule beside the whole arrangement, when the root's
+rule has an axis that SIDE runs across and another window remains. INPUTS
+(:history, :entry-policy) go to the handlers unread. TREE itself when WINDOW
+is absent or nothing has a place for it; a type error when WINDOW is nil or
+:root."
   (check-type window tree-window)
   (let ((lineage (rest (lineage tree window))))
     (or (and lineage
@@ -157,6 +176,7 @@ or nothing has a place for it; a type error when WINDOW is nil or :root."
                     (moved (if answer
                                (replant lineage
                                         (take-step parent child answer side inputs))
-                               (climb-beside lineage child side inputs))))
+                               (or (climb-beside lineage child side inputs)
+                                   (wrap-root lineage child side)))))
                (and moved (normalise moved))))
         tree)))

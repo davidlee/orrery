@@ -305,12 +305,17 @@ different tree.")
   (is (equal '(share-h () a ((share-v () c (b 2)) 3) d)
              (form-after (named-form :column-in-row) 'b 'move-down))))
 
-(test move-with-no-room-leaves-the-tree-alone
+(test move-with-no-room-along-the-axis-leaves-the-tree-alone
   (is-command-noop (named-form :flat-row) 'a 'move-left)
-  (is-command-noop (named-form :flat-row) 'c 'move-right)
-  (is-command-noop (named-form :flat-row) 'b 'move-up)
-  (is-command-noop (named-form :flat-row) 'b 'move-down)
-  (is-command-noop (named-form :column-in-row) 'b 'move-up))
+  (is-command-noop (named-form :flat-row) 'c 'move-right))
+
+(test move-with-no-room-across-the-axis-wraps-the-root
+  (is (equal '(share-v () b (share-h () a c))
+             (form-after (named-form :flat-row) 'b 'move-up)))
+  (is (equal '(share-v () (share-h () a c) b)
+             (form-after (named-form :flat-row) 'b 'move-down)))
+  (is (equal '(share-v () b (share-h () a (c 3) d))
+             (form-after (named-form :column-in-row) 'b 'move-up))))
 
 ;;; move: the invoking seat's history and *entry-policy*
 

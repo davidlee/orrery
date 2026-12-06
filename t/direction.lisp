@@ -239,7 +239,7 @@ itself, else the literal of the result."
     ("step nil, no ancestor"
      ,(named-form :flat-row) c :right () :unchanged)
     ("across the axis, no ancestor"
-     ,(named-form :flat-row) b :top () :unchanged)
+     ,(named-form :flat-row) b :top () (share-v () b (share-h () a c)))
     ("enter the column, after its active child b"
      (share-h () a (share-v () b c) d) a :right (:history (b c))
      (share-h () (share-v () b a c) d))
@@ -254,7 +254,8 @@ itself, else the literal of the result."
      (share-h () a (overlay () b) c d) c :left ()
      (share-h () a (overlay () b c) d))
     ("first in the order, the row has no place above"
-     ,(named-form :tabs-in-row) b :top () :unchanged)
+     ,(named-form :tabs-in-row) b :top ()
+     (share-v () b (share-h () a (overlay () c) d)))
     ("climb one level, beside the inner row in the column"
      ,(named-form :three-deep) c :top () (share-h () a (share-v () b c d)))
     ("master-stack swap with the most recent stack window s2"
@@ -353,3 +354,97 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
     (is-true (overlay-kept-p '(share-h () a b (overlay () e f)) 'a :right))
     (is-true (overlay-kept-p '(share-h () a (share-h () b c) (overlay () e f))
                              'b :left))))
+
+;;; A move with no place wraps the root (DEC-175). See design § A move with no
+;;; place.
+
+(defun move-chain (form presses)
+  "The outcomes, as MOVE-OUTCOME gives them, of PRESSES, each (WINDOW SIDE
+...), made in turn on the tree of FORM: a press acts on the tree the one before
+it gave."
+  (let ((tree (tree-of form)))
+    (loop for (window side) in presses
+          for moved = (tree-move tree window side)
+          collect (if (eq tree moved) :unchanged (tree-form moved))
+          do (setf tree moved))))
+
+(defparameter *no-place-moves*
+  '(("the decided example"
+     (share-h () a b c d)
+     (((b :bottom (share-v () (share-h () a c d) b)))))
+    ("along the root's axis, at the end"
+     (share-h () a b c d)
+     (((a :left :unchanged))))
+    ("the old root collapses"
+     (share-h () a b)
+     (((b :top (share-v () b a)))))
+    ("deep item; inner container collapses"
+     (share-h () a (share-v () b c))
+     (((c :bottom (share-v () (share-h () a b) c)))))
+    ("a deep item in a root with one child wraps; the old root collapses"
+     (share-h () (tabbed () a b c))
+     (((c :bottom (share-v () (tabbed () a b) c)))))
+    ("two presses: the first wrap makes the share-v the second climbs into; the old root collapses"
+     (share-h () a b c)
+     (((b :bottom (share-v () (share-h () a c) b))
+       (c :bottom (share-v () a c b)))))
+    ("no other window remains"
+     (share-h () (overlay () b))
+     (((b :bottom :unchanged))))
+    ("the only window"
+     (share-h () a)
+     (((a :left :unchanged)) ((a :right :unchanged))
+      ((a :top :unchanged)) ((a :bottom :unchanged))))
+    ("no axis: never wraps"
+     (master-stack () m s1 s2)
+     (((m :left :unchanged)) ((s1 :top :unchanged)) ((s2 :right :unchanged))))
+    ("as today: the step handler answers, the master exchanges with a stack child"
+     (master-stack () m s1 s2)
+     (((m :right (master-stack () s1 m s2)))))
+    ("a rule with no axis steps by order"
+     (tabbed () a b c)
+     (((b :left (tabbed () b a c))) ((b :top (tabbed () b a c)))))
+    ("first tab has no step; no axis, no wrap"
+     (tabbed () a b c)
+     (((a :left :unchanged)))))
+  "The rows of design § A move with no place → The wrap: (NAME FORM SEQUENCES).
+Each sequence is a list of presses (WINDOW SIDE EXPECTED) made in turn on FORM,
+EXPECTED a literal or :UNCHANGED, the tree before the press.")
+
+(test a-move-with-no-place-gives-the-table-of-wraps
+  (loop for (name form sequences) in *no-place-moves*
+        do (dolist (presses sequences)
+             (is (equal (mapcar #'third presses) (move-chain form presses))
+                 "~A: ~S, pressing ~S" name form
+                 (mapcar (lambda (press) (subseq press 0 2)) presses)))))
+
+(test a-wrap-applies-to-a-container-item-as-to-a-window
+  (let* ((tree (tree-of '(share-h () a (share-v () b c) d)))
+         (moved (tree-move tree (nth-item tree 1) :bottom)))
+    (is-tree '(share-v () (share-h () a d) (share-v () b c)) moved)))
+
+(test a-wrapped-item-has-weight-1-whatever-its-weight-was
+  (let ((window-tree (tree-of '(share-h () (a 3) b)))
+        (container-tree (tree-of '(share-h () ((share-v () a b) 3) c))))
+    (is-tree '(share-v () a b) (tree-move window-tree 'a :top))
+    (is-tree '(share-v () (share-v () a b) c)
+             (tree-move container-tree (nth-item container-tree 0) :top))))
+
+(test moving-the-wrapped-item-back-is-an-ordinary-move
+  (is (equal '((share-v () b a) (share-v () a b))
+             (move-chain '(share-h () a b) '((b :top) (b :bottom))))))
+
+(test overlay-moves-by-order-as-tabbed-does
+  (is (equal '(:unchanged) (move-chain '(overlay () a b c) '((a :left)))))
+  (is (equal '((overlay () b a c)) (move-chain '(overlay () a b c) '((b :left))))))
+
+(test a-second-press-along-the-new-roots-axis-at-its-end-changes-nothing
+  (is (equal '((share-v () (share-h () a c d) b) :unchanged)
+             (move-chain '(share-h () a b c d) '((b :bottom) (b :bottom))))))
+
+(test a-wrap-keeps-the-old-roots-id-and-gives-the-new-root-none
+  (let ((tree (stamped '(share-h () a b c))))
+    (is-ids '(nil (1 a c) b) (tree-move tree 'b :bottom)))
+  ;; the old root's child container collapses, the old root itself does not
+  (let ((tree (stamped '(share-h () a (share-v () b c)))))
+    (is-ids '(nil (1 a b) c) (tree-move tree 'c :bottom))))
