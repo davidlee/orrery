@@ -54,14 +54,22 @@ response = "sec-06, sec-08 and sec-09 now say one row, for *client-maximize*; th
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The switcher's preview drives the shown zoom"
 detail = "Both pi threads. plan-inputs reads seat-focus-history, which raises a pending switch's candidate (src/wm/seat.lisp:34-38), and arrange replans after each key press. So each switcher step makes the candidate the plan's active window: a zoomed candidate is shown zoomed and its client reconfigured before the user commits, and a zoomed origin leaves its zoom when the first step is taken. sec-02's consequences do not mention it. The reviewers propose resolving the zoom from the stored history; note that this would keep a fullscreen origin covering the preview."
+disposition = "aligned"
+response = "The user chose that the shown zoom follows the preview (DEC-155): the preview shows what committing gives. sec-02 states the consequence. The reviewers' fix, the committed history, would keep a fullscreen origin over the preview."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The user chose that the shown zoom follows the preview (DEC-155): the preview shows what committing gives. sec-02 states the consequence. The reviewers' fix, the committed history, would keep a fullscreen origin over the preview."
 
 [[finding]]
 id = "F-4"

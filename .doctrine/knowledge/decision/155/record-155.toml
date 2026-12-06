@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 155
+slug = "the-shown-zoom-follows-the-switchers-preview"
+title = "The shown zoom follows the switcher's preview"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "While a switch is pending, seat-history raises the candidate (DEC-058) and the plan is evaluated from that history, so each switcher step changes the cell's active window (RV-054 F-3). DEC-135 shows a zoom while its window is the cell's active window."
+choice = "No special case: the plan's active window during a pending switch is the candidate, and show-zoom applies to it as to any active window. Stepping away from a zoomed window ends its zoom on screen, cancelling restores it, and stepping onto a zoomed candidate shows it zoomed and tells its client."
+alternatives = ["show no zoom while a switch is pending (the preview no longer matches the result; a condition on show-zoom's inputs)", "resolve the zoom from the committed history (a fullscreen origin stays on screen and covers the preview)"]
+rationale = "The preview shows exactly what committing gives, with no code. The cost is client reconfigures while cycling, only when the origin or a candidate is zoomed."
+consequences = ["if the reconfigures prove annoying, 'no zoom while a switch is pending' is the fallback"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"

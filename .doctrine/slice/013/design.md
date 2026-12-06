@@ -130,6 +130,11 @@ returns to maximised.
 - **A client fullscreen request for a window that is not active is stored,
   not shown.** The client is told it is fullscreen when the window becomes
   active.
+- **The switcher's preview counts as focus.** While a switch is pending, the
+  plan's active window is the candidate. Stepping away from a zoomed window
+  ends its zoom on screen and cancelling restores it; stepping onto a zoomed
+  candidate shows it zoomed and tells its client. The preview shows what
+  committing gives (DEC-155).
 - **Focus on a layer surface** (a launcher, the bar) does not change a cell's
   history, so the shown zoom stays.
 
@@ -619,7 +624,7 @@ SL-012 lands first, SL-013's plan includes the change.
 
 ### Decisions this design rests on
 
-DEC-135 to DEC-138, DEC-140 to DEC-154; DEC-139 is superseded by DEC-141.
+DEC-135 to DEC-138, DEC-140 to DEC-155; DEC-139 is superseded by DEC-141.
 Where a later decision amends an earlier one, this design states the current
 meaning: DEC-150 (request flags, maximise policy) over DEC-141/142/145/147;
 DEC-151 and DEC-152 (transitions, off-screen windows) over DEC-147; DEC-153
