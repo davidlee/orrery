@@ -177,8 +177,9 @@ current one and focuses it; it stays in its original context. Detaching
 removes it from the current context. A window detached from its last context
 remains reachable (invariant) and is reported to the user.
 
-**Closing a context.** Client windows are never closed by this. What happens
-to windows that belong only to the closed context is an open question (§8).
+**Closing a context.** Client windows are never closed by this. Windows that
+were only in it become orphans: hidden, still running, and brought back by
+`attach-orphans`. orrery logs how many it orphaned (DEC-098).
 
 **Scratchpad toggle.** If the named scratchpad's window is visible, it hides;
 if hidden, it shows over the current context; if absent, its command is
@@ -233,7 +234,8 @@ waited for.
   tests.
 - **Invariants by property-style tests.** Random sequences of events and commands
   (open, close, attach, detach, switch, close context, output removal)
-  against headless river check that no window becomes unreachable, none is
+  on a stepped test WM that drives the real entry points with requests
+  recorded (DEC-104) check that no window becomes unreachable, none is
   closed without a close command, exactly one context is current, and every
   window appears exactly once in each arrangement it belongs to.
 - **State-change feed by integration test.** A test subscriber records the
@@ -253,9 +255,9 @@ waited for.
   Is there a need to view several contexts together (tag-style unions), or
   does attaching cover it? Decide after daily use; affects whether contexts
   need a "peek" or a full tag model.
-- **OQ-2: Closing a context with windows only in it.** Move them to the
-  previous context, to an "unsorted" context, or refuse to close? Blocks
-  the contexts slice (IMP-003).
+- **OQ-2: Closing a context with windows only in it.** Answered (DEC-098):
+  they become orphans, hidden and brought back by `attach-orphans`. Was: move
+  them to the previous context, to an "unsorted" context, or refuse to close?
 - **OQ-3: Context persistence.** Should context names (and window
   membership by app id) survive a restart, as umbriel's named workspaces do?
   Affects startup behaviour and the init file interface.

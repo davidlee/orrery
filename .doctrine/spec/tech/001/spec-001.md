@@ -59,10 +59,10 @@ stop path.
 
 1. Run the mailbox batch. REPL changes and key-bound commands can affect
    later steps in this sequence.
-2. Reap closed windows, then adopt new ones. Clear their chrome, the stale
-   plan and their tree entries before destroying the window and node proxies.
+2. Reap closed windows, then adopt new ones. Clear their chrome, every cell's
+   stale plan and their tree entries before destroying the window and node proxies.
    Drop the closed windows from each seat's focus history. Insert new
-   windows into the tree and give each the primary seat's focus as it
+   windows into the current context's tree and give each the primary seat's focus as it
    arrives. Mark each tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
@@ -78,7 +78,8 @@ schedules a manage sequence after the press (DEC-009). REPL callers can use
 
 ### The cell and its plans
 
-Today the WM has one cell. It holds the layout tree, the stored plan, the
+Each context has one cell (one output until IMP-004; DEC-093), and
+`current-cell` reads the current context's. A cell holds the layout tree, the stored plan, the
 insertion hint for the next new window and its minter. `edit-tree` is the
 single path for replacing the tree. `make-cell` and `edit-tree`, the only
 writers of the tree, stamp ids on containers that lack one (SPEC-002).

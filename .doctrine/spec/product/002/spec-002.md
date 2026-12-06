@@ -133,7 +133,7 @@ They follow that design and are reconciled when SL-005 closes.
 | term | meaning |
 |---|---|
 | seat | One keyboard and pointer set (DEC-008). |
-| focus history | One per seat: the windows ordered from most recently focused to least. |
+| focus history | One per seat: the seat's occurrences (a cell and a window), most recently focused first. Read for one cell, it gives that cell's windows in focus order (DEC-095). |
 | focused window | The head of a seat's effective history. There is one per seat. Never "current window" or "current focus". *Current* qualifies only a context, its cells and a seat. |
 | pending switch | A seat's window switch in progress: a snapshot of its focus history, which fixes the order of candidates, and a position in it. The window at the position is the *candidate*. Ending the mode by release commits it; any other exit discards it. |
 | effective history | A seat's focus history as everything reads it: while a switch is pending, the live stored history with the candidate raised; otherwise the stored history. |

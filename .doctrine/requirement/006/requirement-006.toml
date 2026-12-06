@@ -4,18 +4,18 @@ version = 1
 id = 6
 slug = "contexts"
 title = "Named contexts"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "Windows are grouped into named contexts. The user can create, switch to (by name), switch back to the previous, rename, and close contexts. Exactly one context is current; it spans all outputs."
+description = "Windows are grouped into named contexts. The user can switch to a context by position or name (a new name starts one), switch back to the previous, rename, and close contexts. Exactly one context is current; it spans all outputs."
 tags = []
 acceptance_criteria = [
-  "Creating a context with a name and switching to it shows only that context's windows on every output.",
-  "Switch-to-previous returns to the context current before the last switch.",
+  "Switching to a new name starts a context and shows only its windows on every output.",
+  "Switch-to-previous returns to the context current before the last switch, if it still exists and was visited.",
   "Renaming changes the name used for switching; windows are unaffected.",
   "Closing a context never closes a client window (see invariants).",
 ]

@@ -11,10 +11,10 @@ kind = "quality"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "At every exit from a manage sequence, the stored plan names only windows whose proxies are live, because the render sequence sends a request for every window it names."
+description = "At every exit from a manage sequence, every cell's stored plan names only windows whose proxies are live, because the render sequence sends a request for every window it names."
 tags = []
 acceptance_criteria = [
-  "Reaping empties the stored plan before it destroys the first window proxy.",
+  "Reaping empties every cell's stored plan before it destroys the first window proxy.",
   "replan empties the stored plan before evaluating, so a condition escaping evaluation leaves it empty.",
   "Closing windows in any order never yields a request to a destroyed proxy.",
 ]

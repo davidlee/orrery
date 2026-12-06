@@ -1,8 +1,7 @@
 # CPT-001: Cell: one context on one output
 
-A *cell* is one context on one output (ADR-005). With one output and one
-context the whole matrix is a single cell, so code is written against the
-cell from the start.
+A *cell* is one context on one output (ADR-005). With one output, each
+context has a single cell (DEC-093), and code is written against the cell.
 
 A cell owns:
 

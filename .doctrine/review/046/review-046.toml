@@ -19,6 +19,13 @@ note = """
 Conformance audit of SL-010 against design.md (run rev 55), plan.toml and its commitment ledger, on the primary working copy at 2026-12-07. Examined: the host gate (test, lint, integration, style-independence, check gate), slice conformance (36/0/0) and verify-vt; three pi judgement sweeps of design §§ 3-8 against the current code, spot-checked; the 13 realisation variances and 3 deferred ledger rows; the handover's audit flags; and the governance revisions the design scheduled for reconcile. 7 findings, all terminal. The Reconciliation Brief carries F-2, F-3 and F-4.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Re-concluded after reopening F-3 at reconcile: REQ-008 moves to in-progress, not active (its per-output criterion waits on IMP-004). The brief is corrected to match. The rest of the pass basis is unchanged: the conformance audit of SL-010 against design.md, the plan and its ledger, the gate, conformance, verify-vt and three design-vs-code sweeps.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-010"
 
@@ -110,7 +117,7 @@ Also: REQ-006, REQ-007 and REQ-008 are still `pending` (`doctrine coverage show 
 """
 disposition = "design-wrong"
 response = """
-Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus REQ-006/007/008 statuses moving to active. Each is in the Reconciliation Brief under Governance/spec (REV). REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest).
+Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus requirement statuses: REQ-006 and REQ-007 → active; REQ-008 → in-progress, because its per-output criterion waits on IMP-004 (several outputs) and SL-010 delivers only the switch-and-restore criterion. REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest). Each item is in the Reconciliation Brief under Governance/spec (REV).
 """
 
 [[finding.turn]]
@@ -123,6 +130,25 @@ role = "responder"
 disposition = "design-wrong"
 response = """
 Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus REQ-006/007/008 statuses moving to active. Each is in the Reconciliation Brief under Governance/spec (REV). REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = """
+At reconcile, reading REQ-008 in full: its first acceptance criterion ("changing a container's layout on one output leaves other outputs unchanged") needs several outputs, which is IMP-004's work. SL-010 satisfies only "switching away and back restores the arrangement". The brief's "REQ-008 → active" is therefore wrong; REQ-008 should go to in-progress.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus requirement statuses: REQ-006 and REQ-007 → active; REQ-008 → in-progress, because its per-output criterion waits on IMP-004 (several outputs) and SL-010 delivers only the switch-and-restore criterion. REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest). Each item is in the Reconciliation Brief under Governance/spec (REV).
 """
 
 [[finding.turn]]

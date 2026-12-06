@@ -212,9 +212,9 @@ a blank one:
 SL-009 gives the WM an `initialize-instance :after` method that makes a
 default cell. This slice replaces its body. The `:cell` initarg stays, for
 the test fixture: when given, the method wraps that cell in the first
-context. Then it calls `tidy-contexts`, which adds the trailing context, or
-the only one when no cell was given. The first context of the list is current
-from the start, so it is marked visited. A WM therefore satisfies both rules
+context. It calls `initialize-contexts`, which makes the first context with
+`add-context` (wrapping that cell, or a new one from the WM's minter), marks it
+visited, and calls `tidy-contexts` to add the trailing context (C-45). A WM therefore satisfies both rules
 from its first moment, and `current-context` is never nil.
 
 ### Operations on contexts
@@ -851,8 +851,9 @@ start-up, with one context in use and the blank trailing one behind it,
 `last-context` does nothing.
 
 `focus-next`, `focus-previous`, `swap-next` and `swap-previous` lose their
-default keys to the context commands and stay as commands. The user chooses
-new keys for them later.
+default keys to the context commands and stay as commands. After the run, the
+user bound them to Super+n / Super+p and Super+Shift+n / Super+Shift+p
+(932aa28a).
 
 ### Existing commands
 
@@ -994,7 +995,9 @@ attach, detach, move, switch (by position, by name, next, previous, last),
 rename, remove a context, attach-orphans. Each step runs through the real
 entry point, then one manage sequence and one render, with requests recorded.
 Steps name windows and contexts by index, drawn when the step is taken, as
-the existing steps do.
+the existing steps do. The context steps run in `take-world-step`/`run-world`,
+beside `step-wm`: they need real windows announced and closed through river's
+handlers (C-263).
 
 After every step:
 
@@ -1114,8 +1117,9 @@ an overlapping or gapped frame. The result is recorded as evidence at audit.
 | `README.md` | the context commands and their keys |
 
 `src/wm/context.lisp` loads after `seat.lisp` because it uses seats.
-`current-cell` in `wm.lisp` refers forward to it, as `wm.lisp` already refers
-forward to the seat functions.
+`current-cell`, `current-context`, `context-sequence` and `find-context` are
+defined in `context.lisp`. `wm.lisp` calls them forward, as it calls the seat
+functions, and reads no context slot (POL-001; C-302, C-310).
 
 ### Coupling
 

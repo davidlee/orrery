@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · audit done (RV-046 concluded: 7 findings, all verified; next /reconcile SL-010)
+fresh-as-of: 2026-12-07 · reconciled (RV-046 outcome recorded, REV-017 done; next /close SL-010)
 
 ### Produced
 
@@ -60,7 +60,10 @@ fresh-as-of: 2026-12-07 · audit done (RV-046 concluded: 7 findings, all verifie
   reconcile via its Reconciliation Brief; F-1, F-6, F-7 tolerated; F-5 records
   PRD-001 reachability coverage (C-169). `verify-vt 10` keeps 4 keyword FAILs
   by design (F-1).
-- Next: `/reconcile SL-010` from RV-046's brief.
+- Reconciled 2026-12-07: design.md (F-2), REV-017 done (F-3: ADR-004, ADR-003,
+  PRD-001, REQ-006/007/031, SPEC-001, PRD-002; REQ-006/007 active, REQ-008
+  in-progress), CPT-001, DEC-008/DEC-011 notes, CHR-018 resolved (F-4).
+- Next: `/close SL-010`.
 - Reconcile-time revisions: the design's "Revisions at reconcile" list.
 
 ## Design triage (2026-12-05, exploring)

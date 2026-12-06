@@ -4,7 +4,7 @@ version = 1
 id = 8
 slug = "per-output-layout"
 title = "Per-output arrangement within a context"
-status = "pending"
+status = "in-progress"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

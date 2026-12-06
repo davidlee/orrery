@@ -99,7 +99,8 @@ stale rather than padded.
   visited" (DEC-099, DEC-104, DEC-105). REQ-007: "from another context"
   (DEC-103, DEC-104), and "visible and focused" holds for the primary seat.
   §7: "against headless river" (DEC-104). [F-3]
-- REQ-006, REQ-007, REQ-008: status pending → active. [F-3]
+- REQ-006, REQ-007: status pending → active. REQ-008: pending → in-progress
+  (its per-output criterion waits on IMP-004). [F-3]
 - REQ-031: "the stored plan" becomes every cell's stored plan. [F-3]
 - DEC-008's note and SPEC-002's glossary entry "focus history: one per seat"
   → one occurrence history per seat; narrower histories are filters
@@ -111,3 +112,30 @@ stale rather than padded.
 - DEC-011: the recorded default keymap. Super+Prior/Next go to
   previous/next-context (DEC-103); focus-next/previous move to Super+n/p and
   swap-next/previous to Super+Shift+n/p. This discharges CHR-018. [F-4]
+
+## Reconciliation Outcome
+
+Basis: user reply "agreed" (2026-12-07) to the proposed edits.
+
+### Direct edits applied
+- design.md § Construction: `initialize-contexts` → `add-context`, then tidy (C-45). [F-2]
+- design.md § Verification, Tier 3: context steps in `take-world-step`/`run-world` (C-263). [F-2]
+- design.md § Code impact: the context readers are defined in `context.lisp`; wm.lisp reads no context slot (C-302, C-310). [F-2]
+- design.md § Commands: focus/swap next/previous bound to Super+n/p and Super+Shift+n/p (932aa28a). [F-2]
+
+### REVs completed
+- REV-017 (`reconcile-sl-010`): done. Modified ADR-004 §6, ADR-003 § Negative, PRD-001 (§6, §7, OQ-2), REQ-006, REQ-007, REQ-031, SPEC-001 and PRD-002's glossary. REQ-006 and REQ-007 → active; REQ-008 → in-progress (F-3 amended at reconcile: its per-output criterion waits on IMP-004). Rationale in revision-017.md. [F-3]
+
+### Knowledge records (direct edit)
+- CPT-001: one cell per context on one output (DEC-093). [F-3]
+- DEC-008: dated note, the history holds occurrences (DEC-095). [F-3]
+- DEC-011: dated note, SL-010's rebindings. CHR-018 resolved (fixed); the README already matched. [F-4]
+
+### No change needed
+- RFC-001 recommendation 1 already uses DEC-100's wording (0dec98ba).
+- SPEC-002 has no "one cell" wording. The design's "SPEC-002 glossary" meant PRD-002.
+
+### Tolerated / aligned
+- F-1, F-6, F-7 tolerated, and F-5 aligned. The rationale is in each disposition.
+
+Reconcile pass complete. Handoff to /close.

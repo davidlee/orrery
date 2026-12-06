@@ -23,3 +23,7 @@ Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): amended (DE
 
 
 Note 2026-12-07 (SL-012 reconcile, RV-064 F-9; user reply "agreed"): the default root keymap has 54 bindings (src/commands/commands.lisp at b7f8b24e). SL-012 added Super+MouseLeft drag-swap, Super+MouseRight drag-resize and Super+Shift+Tab swap-last (DEC-125, kept at VH-1). The other bindings added since DEC-080 came from other slices (e.g. SL-013: Super+f toggle-fullscreen, Super+m toggle-maximized); the keymap source is authoritative for the full list.
+
+
+
+Note 2026-12-07 (SL-010 reconcile, RV-046 F-4; user reply "agreed"; discharges CHR-018): SL-010 (DEC-103) gave Super+Prior / Super+Next to previous-context / next-context, Super+Shift+Prior / Super+Shift+Next to move-to-previous-context / move-to-next-context, and Super+Ctrl+Prior / Super+Ctrl+Next to attach-to-previous-context / attach-to-next-context. focus-next / focus-previous moved to Super+n / Super+p, and swap-next / swap-previous to Super+Shift+n / Super+Shift+p (932aa28a). The keymap source is authoritative for the full list.

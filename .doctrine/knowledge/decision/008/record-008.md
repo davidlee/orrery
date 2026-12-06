@@ -26,3 +26,7 @@ Amended (SL-003 reconcile, 2026-12-04): the layout reads the primary seat. Each 
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the seat selection is per seat, as focus is; commands use the current seat's. Render draws the primary seat's selection outline only (DEC-081).
+
+
+
+Note 2026-12-07 (SL-010 reconcile, RV-046 F-3; user reply "agreed"): the seat's MRU history holds occurrences (a cell and a window) rather than windows (DEC-095). A seat's focus in a cell is the head of its history read for that cell.
