@@ -10,13 +10,21 @@ raiser    = "code-reviewer"
 responder = "auditor"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Examined the SL-015 code delta 12ba9adf..fa3dfea8 on four threads (correctness, DRY, cohesion and coupling, test quality) against SL-015 design § The record on the window, § The merge, § Verification, ADR-003 and STD-003. Four findings raised, all fixed in 23be7ba5 and re-checked: no literal bound remains in model or wm code, the removed predicates and helpers have no remaining references, unit suite 5859/5859, lint 0 warnings.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-015"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The attribute bounds are restated at every site, not held once"
 detail = """
@@ -45,14 +53,30 @@ length, value count, key count, byte count), one within-attribute-bound-p taking
 a count and an object, and a refusal message built with format from the
 constants. No behaviour change.
 """
+disposition = "fix-now"
+response = """
+Verified: 64/256/16/32/8192 were literals in attribute-key-p, attribute-value-p, attribute-object-within-size-p, payload-within-bounds-p and within-record-bounds-p; the refusal message and command docstring repeated them. Fixed in 23be7ba5: five defconstants in src/model/attributes.lisp (+max-attribute-key-length+, -value-length+, -array-length+, -keys+, -bytes+), exported from orrery.model. One predicate, within-attribute-bounds-p (key-count object), replaces payload-within-bounds-p and attribute-object-within-size-p; parse-attributes calls it with hash-table-count, within-record-bounds-p with (length map). The refusal formats both figures from the constants. The command docstring stays a literal (it is what COMMANDS publishes); F-4's fix pins its figures to the constants. Behaviour-neutral: unit suite 5859/5859, lint 0 warnings.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: 64/256/16/32/8192 were literals in attribute-key-p, attribute-value-p, attribute-object-within-size-p, payload-within-bounds-p and within-record-bounds-p; the refusal message and command docstring repeated them. Fixed in 23be7ba5: five defconstants in src/model/attributes.lisp (+max-attribute-key-length+, -value-length+, -array-length+, -keys+, -bytes+), exported from orrery.model. One predicate, within-attribute-bounds-p (key-count object), replaces payload-within-bounds-p and attribute-object-within-size-p; parse-attributes calls it with hash-table-count, within-record-bounds-p with (length map). The refusal formats both figures from the constants. The command docstring stays a literal (it is what COMMANDS publishes); F-4's fix pins its figures to the constants. Behaviour-neutral: unit suite 5859/5859, lint 0 warnings.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "MERGE-ATTRIBUTES' docstring describes a parameter it does not take"
 detail = '''
@@ -76,14 +100,30 @@ Suggestion: name the parameter MAP and write "MAP, the write's map"; the body
 already treats it as an alist, so this is a docstring and parameter-name change
 only.
 '''
+disposition = "fix-now"
+response = """
+Verified: merge-attributes' second argument is the alist (wm.lisp passes attribute-payload-map), while its docstring said "PAYLOAD's map". Fixed in 23be7ba5: the parameter is MAP and the docstring reads "MAP, the write's map". No body change beyond the rename. write-window-attributes keeps "PAYLOAD's map", which is correct there.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: merge-attributes' second argument is the alist (wm.lisp passes attribute-payload-map), while its docstring said "PAYLOAD's map". Fixed in 23be7ba5: the parameter is MAP and the docstring reads "MAP, the write's map". No body change beyond the rename. write-window-attributes keeps "PAYLOAD's map", which is correct there.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Size-measurement helpers exist twice under different names, one per test file"
 detail = """
@@ -104,14 +144,30 @@ which is which.
 Suggestion: one pair in t/fixtures/attributes.lisp, named for what they measure
 (e.g. compact-json-octets / text-octets), and delete the per-file copies.
 """
+disposition = "fix-now"
+response = """
+Verified, and wider than raised: besides the two octets/characters pairs, t/commands.lisp had its own payload builder (attribute-compact-json, format-based) beside t/control.lisp's attribute-payload-text (jzon). Fixed in 23be7ba5: t/fixtures/attributes.lisp holds one builder (attribute-payload-text) and one measuring pair (compact-json-octets, compact-json-characters: parse, reserialise compactly, count). The per-file copies are deleted. Every figure the size tests assert is unchanged (8192, 8193, 8191, 4241, 4385, 8481), so the jzon builder gives the same texts' sizes as the format one did. The measures still run independently of the predicate under test.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified, and wider than raised: besides the two octets/characters pairs, t/commands.lisp had its own payload builder (attribute-compact-json, format-based) beside t/control.lisp's attribute-payload-text (jzon). Fixed in 23be7ba5: t/fixtures/attributes.lisp holds one builder (attribute-payload-text) and one measuring pair (compact-json-octets, compact-json-characters: parse, reserialise compactly, count). The per-file copies are deleted. Every figure the size tests assert is unchanged (8192, 8193, 8191, 4241, 4385, 8481), so the jzon builder gives the same texts' sizes as the format one did. The measures still run independently of the predicate under test.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Two tests pin docstring prose, not behaviour"
 detail = """
@@ -130,9 +186,25 @@ pass, because nothing ties the prose figures to the constants (F-1).
 Suggestion: assert that the doc exists and names the parameter or field, and pin
 the figures against the constants from F-1 rather than against prose.
 """
+disposition = "fix-now"
+response = """
+Partly verified. set-window-attributes-publishes-its-grammar could not catch doc/bound drift: its figures were prose literals. Fixed in 23be7ba5: set-window-attributes-doc-anchors builds the five figure anchors from the F-1 constants, so a changed bound with an unchanged doc fails the test (red seen first: unbound +max-attribute-key-length+). The prose anchors stay: the design requires the grammar published in the docstring, and COMMANDS is a caller's only source for it. The windows-query test already has the suggested form (the doc exists and names the attributes field), so it is unchanged.
+"""
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Partly verified. set-window-attributes-publishes-its-grammar could not catch doc/bound drift: its figures were prose literals. Fixed in 23be7ba5: set-window-attributes-doc-anchors builds the five figure anchors from the F-1 constants, so a changed bound with an unchanged doc fails the test (red seen first: unbound +max-attribute-key-length+). The prose anchors stay: the design requires the grammar published in the docstring, and COMMANDS is a caller's only source for it. The windows-query test already has the suggested form (the doc exists and names the attributes field), so it is unchanged.
+"""
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
