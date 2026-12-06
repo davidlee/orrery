@@ -306,6 +306,12 @@ Preflight:
 - PHASE-06 | `start-drag` kinds through `ecase` (only :resize now); `drag-start-site` returns values | Opus review F6, F9 | decided
 - PHASE-06 | quick click: river may never send op_release if the button is released before the press sequence's manage_finish → stuck grab (Opus review F1, river source) | fix would contradict DEC-010; RSK-012 | escalated
 - PHASE-06 | no `wm-stopping` start guard (river ends the op at stop: handleDestroy → opEndPointer); a failed op_start_pointer send leaves the slot set until liveness breaks (state-before-request, as send-focus) | Opus review F7, F8 accepted | decided
+- PHASE-09 | `release-drag-at` split out of the `drag` fixture (t/fixtures/pointer.lisp): the one-flush last motion + release + frame lives once, `drag` calls it; the gesture awaits the waypoint's delta before the final batch | fixture, DRY; EX-3 of PHASE-01 kept | decided
+- PHASE-09 | grab 10 px inside the left tile's right edge; "divider ends at about x2" checked as first divider + (x2 − x0) within 12 px (equals x2 + 10) | design wording, edge follows the pointer | decided
+- PHASE-09 | test binds `*hold-milliseconds*` 8000 for two drags in one hold | test binding (C1 carry) | decided
+- PHASE-09 | F-6 mutations run in scratch copies (rsync, sources touched, `asdf:system-source-directory` printed = the copy) | SL-011 lesson | decided
+- PHASE-09 | verify-vt VT-1 FAIL: keyword `pointer-position` absent from t/drag-headless.lisp; the position assumption is witnessed by the drag's `drag-start` equalling the press point, not by naming the slot | keyword variance for audit (never add a keyword) | decided
+- PHASE-09 | RSK-012 measured (throwaway, not committed): one-flush press + release → op_release arrives, slot NIL, next drag starts; stuck grab not reproduced; facts appended to RSK-012 | seat request, evidence only | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -392,3 +398,25 @@ Opus review (user ruling; reason: manage-sequence request order and the `:ending
 Workers: Sonnet ×1 (sheet + ledger quotes + 22 contract tests), Opus ×1 (review). pi `implement` ×1 (61 requests, ceiling after the code landed; ≈ $0.09). pi miss: none in code; spent its last request rewriting drag.lisp through its private /tmp (no effect). Orchestrator simplified `drag-resize` (`current-seat` guard dropped: guard 1 fails first).
 
 Carry to PHASE-09: RSK-012 suggests a press-and-release-in-one-flush headless case; the gesture relies on `op_delta`'s total being written through `drag-step` per sequence. Carry to PHASE-07: `start-drag`'s `ecase` gains `:swap` (no edges: the start condition is the hit window); `drag-finish` gains the liveness check and drop before `end-drag`; `drag-step` already moves the point for every kind.
+
+## PHASE-09 run (C5, 2026-12-07)
+
+Commit: code bb7ab50c (`test(SL-012): headless resize gesture with the release-batch witness (PHASE-09)`). Spec pinned by the sub-orchestrator (`.doctrine/state/slice/012/phase-09-spec.md`); sheet, ledger staleness (not stale; C-35, C-54, C-55, C-105, C-107, C-140, C-141, C-144, C-187, C-R6 quoted) and the test by Sonnet; observer extension by pi.
+
+Fixture read (EN): `drag`'s last motion, release and frame still go out in one `pointer-queue` (one `wl-display-flush`), now in `release-drag-at`, which `drag` calls.
+
+Gesture (EX-1) against the real code: `drag-headless` 18 / 18 pass. Observed: the release sequence holds `(op_delta x2−x0 0)` and `op_release`; no earlier sequence holds that delta; slot NIL after; divider 640 → 490; second drag from divider + 10 to + 100 gives `(op_delta 100 0)` in its release sequence and the divider follows.
+
+VA-1 (RV-051 F-6), each in its own scratch copy, loaded path printed and equal to the copy; each diff read: it is the named candidate.
+1. WM acts on the previous delta (the `river-seat-v1-op-delta` adapter steps by the delta before the current one, so the release sequence's delta is never applied): 19 checks, 8 fail. First failures: "the divider is at 790, not near 490" and "the divider stopped at the waypoint's, 790" (x1's position); the rest cascade (second drag never started; hold outlived).
+2. Second drag measured from the first drag's origin (`drag-step-live` adds this drag's start x − the first drag's start x): 19 checks, 2 fail: "the divider is at 460, not near 590" (off by x0* − x0 = −130) and "BODY outlived the hold" (the failing `is-eventually` waited past the hold; C1 noted this secondary). First drag unaffected.
+3. Gesture body outlives the hold (test body ends with `(wait-for #'hold-ended-p)`): 19 checks, 1 fail: "BODY outlived the hold."
+Restored (the real tree, which the copies never changed): `drag-headless` 18 / 18, and the full integration run below.
+
+VA-2, host gate: `just test` 4715 / 0; `just lint` 0 warnings (first run); `just integration` 848 / 0 (830 + 18); `just perturb` 14 / 14 rows pass. `verify-vt 12`: PHASE-09 VT-1 FAIL, keyword variance (see Autonomy log). record-delta `--commit bb7ab50c --force`.
+
+RSK-012 measurement (seat request; host; throwaway test in a scratch copy, not committed): pointer 10 px inside the left tile's right edge, pointer-position awaited, then press + release + frame in ONE flush with Super held and `Super+MouseRight` → `drag-resize`. Three runs, the same: one sequence carried `(op_delta 0 0)` and `op_release` (river had started the op; the release was handled in `.op` mode); the slot was NIL once quiet and after one more sequence; divider unchanged (640); a following drag started from its own start, got `op_delta −100 0` + `op_release`, moved the divider 640 → 540 and cleared the slot. Stuck grab not reproduced by one client flush; the risk's window (manage_finish after river processed the release: orrery slow) is not forced by this and was not measured. Appended to RSK-012.
+
+Workers: Sonnet ×1 (reason: ledger quote transcription and a contract test from EX-1; sheet + 10 quotes + test, compiled first time, 18 / 18). pi `implement` ×1 (observer extension, 18 requests, ≈ $0.01). pi miss: none. Sonnet miss: none.
+
+Carry to PHASE-07: the swap gesture (EX-8) reuses `resize-gesture`'s shape — generalise it over the button and its awaited delta (it lives in t/drag-headless.lisp) rather than copy it; `release-run` / `check-release-delta` already serve "the decisive delta first appears in the op_release sequence"; the observer records no seat proxy (one seat headless).

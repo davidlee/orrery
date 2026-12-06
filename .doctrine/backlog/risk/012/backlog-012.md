@@ -28,3 +28,26 @@ contradicts DEC-010 ("a drag ends on op_release, never on a binding's
 released"), so it needs the user's ruling and a DEC-010 amendment. PHASE-09's
 headless gesture test could add a press-and-release-in-one-flush case to
 measure it.
+
+## Measurement (SL-012 PHASE-09, C5, 2026-12-07; host, headless river 0.6.0-dev)
+
+Throwaway test in a scratch copy (not committed): two windows side by side,
+`Super+MouseRight` bound to `drag-resize`, Super held, pointer moved to 10 px
+inside the left tile's right edge and the seat's pointer-position awaited;
+then the virtual pointer sent the press, the release and a frame in ONE
+flush. Three runs, identical results:
+
+- `op_release` arrived: one manage sequence carried `(op_delta 0 0)` then
+  `op_release`. River had started the op, so the release was handled in
+  `.op` mode, not `.ignore`.
+- The seat's drag slot was NIL once the WM went quiet and after one more
+  sequence. The divider did not move (640).
+- A subsequent press 5 px left started a drag from its own start; its moves
+  gave `op_delta -100 0` and an `op_release` in the release sequence; the
+  divider moved 640 → 540; the slot cleared.
+
+So a press and release in one client flush do not reproduce the stuck grab
+on this host. This does not refute the risk: the window in the source
+reading is the WM's manage sequence finishing after river processed the
+release (orrery slow: GC, busy mailbox), which one client flush does not
+force. Not measured: a delayed manage_finish (would need a WM-side stall).
