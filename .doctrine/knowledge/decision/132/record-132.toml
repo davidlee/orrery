@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 132
+slug = "a-click-during-a-pending-switch-discards-the-switch-then-focuses-the-clicked-window"
+title = "A click during a pending switch discards the switch, then focuses the clicked window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "While a switch is pending, seat-history raises its candidate over the stored history (DEC-058), so a click's take-focus (DEC-129) is hidden by the previewed window. leave-mode without :commit drops the switch and returns the seat to root (mode.lisp)."
+choice = "When the clicked seat has a pending switch, the click handler first calls leave-mode without commit (dropping the preview and leaving the switcher), then take-focus on the clicked window. Without a pending switch the seat's mode is untouched: a click does not leave other modes. Refines DEC-115 and DEC-129."
+alternatives = ["B: commit the switch, then focus the clicked window (the glanced-at preview becomes second in MRU history)", "C: ignore clicks while a switch is pending (a click that visibly does nothing)"]
+rationale = "The clicked window is what the user chose; the preview leaves no trace; other modes are not disturbed."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

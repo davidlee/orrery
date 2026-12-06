@@ -27,7 +27,8 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    recorded; a click always sends focus, and a window outside the current
    cell changes nothing (DEC-115). Click and focus keys share `take-focus`,
    so a focus key also takes the keyboard back from a layer surface
-   (DEC-129, resolving ISS-007).
+   (DEC-129, resolving ISS-007). A click during a pending switch discards it
+   first (DEC-132).
 2. **Pointer bindings in keymaps.** A keymap key may be a button with
    modifiers. Binding reconciliation creates, enables and destroys
    `river_pointer_binding_v1` objects next to xkb bindings, from one decision
@@ -43,7 +44,9 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    `op_end`. Seat removal discards the drag. Only a button binding's press
    starts a drag (DEC-126). `drag-live-p` ends a drag whose cell is no longer
    current, whose tree was replaced, whose window closed, or whose WM area
-   changed; it runs in a manage step and before each edit (DEC-127).
+   changed (DEC-127), whose style changed (DEC-131), or while the session is
+   locked; no drag starts while locked (DEC-130). It runs in a manage step and
+   before each edit.
 4. **Drag resize (DEC-123).** The start point's cell in a grid of the
    window's thirds picks the edges: a corner picks two, a side one, the centre
    the nearest. A picked edge no container has falls back to the opposite edge.
@@ -55,7 +58,7 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    unchanged (DEC-024). During the drag, outlines in two hardcoded colours
    mark the grabbed window and the drop target. One plan hit test serves the
    marker and the drop: a visible tile of the stored plan as rendered
-   (DEC-128). Dropping on no window, a gap, the grabbed window or
+   (DEC-128; plan order breaks ties). Dropping on no window, a gap, the grabbed window or
    another cell does nothing. The key twin `swap-last` swaps the focused
    window with the seat's previous window (IMP-028).
 6. **Cursor theme.** Send `river_seat_v1.set_xcursor_theme` per seat from a

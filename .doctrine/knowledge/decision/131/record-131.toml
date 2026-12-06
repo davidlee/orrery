@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 131
+slug = "a-style-change-mid-drag-ends-the-drag-drag-live-p-fails-when-style-is-not-eq-the-style-at-drag-start"
+title = "A style change mid-drag ends the drag: drag-live-p fails when *style* is not eq the style at drag start"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "set-style (or a setf of *style*) applies at the next manage sequence; padding and gaps change container extents while the tree and wm-area stay, so DEC-123's captured pixel extent goes stale (a reviewer probe: 100 px of drag moved the divider 80 px)."
+choice = "The drag captures *style* at start. drag-live-p (DEC-127) also fails when *style* is not eq that style; set-style always installs a new object, so eq sees every change. With DEC-127's wm-area check this covers every geometry input of plan-inputs (focus history does not move geometry). Amends DEC-127."
+alternatives = ["B: rebase each op_delta on a fresh plan's container extent (two plans per step; loses DEC-120's computed-from-start property)"]
+rationale = "One eq comparison, the same treatment as wm-area; a style change during a drag is rare."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"

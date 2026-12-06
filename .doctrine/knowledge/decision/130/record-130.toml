@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 130
+slug = "while-the-session-is-locked-no-drag-starts-and-a-lock-ends-every-drag-op-end-replaces-a-deferred"
+title = "While the session is locked no drag starts, and a lock ends every drag; op_end replaces a deferred start"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "river's Seat.manageFinish returns early while locked (Seat.zig:1119), so a requested op_start_pointer waits and is applied on unlock (Seat.zig:1160) even with no button held: a stuck grab. wm_requested.op is one slot, so a later op_end replaces a pending start. river sends session_locked and session_unlocked; orrery ignores both."
+choice = "A WM slot locked-p is set by session_locked and cleared by session_unlocked (adapters post to the mailbox). drag-resize and drag-swap do nothing while locked-p. drag-live-p (DEC-127) also fails while locked-p, so the manage step sends op_end and clears each drag when a lock arrives; that op_end replaces any deferred start. Amends DEC-126 and DEC-127."
+alternatives = ["B: only end drags on lock (a press during the lock could still queue a start that unlock applies)", "C: only refuse starts while locked (a drag running at lock time keeps its grab)"]
+rationale = "Both halves are needed to rule out a grab without a release; the existing drag-live-p and manage step carry it."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-012"
