@@ -523,8 +523,7 @@ later step runs the releases in reverse before the report (RV-047 F-5):
 
 | acquired | released by |
 |---|---|
-| the bound file (step 3) | unlink, only after this server's own `bind` succeeded |
-| the listener (step 3) | close |
+| the listener and its file (step 3) | unlink PATH if it is still ours, then close the listener |
 | the thread (step 5) | stop, below |
 
 So a start that fails after `bind` leaves no file, and a second start in the
@@ -537,13 +536,18 @@ Stop, in order:
                                   a request already handed to call-in-wm is not cancelled
 2 wake the accept thread
 3 join it, at most 2 s
-4 settled:      close the listener, unlink PATH if it is still ours    → T
-  not settled:  close the listener and the connection being served,
-                unlink PATH if it is still ours                        → NIL, and a report
+4 not settled:  close the connection being served
+5 unlink PATH if it is still ours
+6 close the listener                → T if settled; NIL and a report if not
 ```
 
 "Still ours" means the path's device and inode equal those recorded at `bind`.
-If something has replaced the file since, it is left alone. This check and the
+If something has replaced the file since, it is left alone. The listener stays
+open until after the check and the unlink, in stop and in a failed start's
+rollback alike (RV-047 F-1). While it is open, its file keeps its inode even
+when something removes the path, so a replacement bound there cannot carry the
+recorded identity. Closed first, the inode can be freed and reused by the
+replacement, which would then pass the check and be unlinked. This check and the
 unlink are two steps, so a program that deletes orrery's live socket and binds
 the path between them would lose its file. That is the one accepted residual:
 never unlinking at stop would leave a file after every clean exit, and the
@@ -600,6 +604,7 @@ every caller; a command that hangs the WM thread has hung the session already.
 
 RSK-007: a request that arrives while the session is locked runs. No code
 here; the risk records it.
+
 
 <!-- doctrine:section sec-cli -->
 ## The client
@@ -772,7 +777,11 @@ Decisions are tested as pure functions; the socket gets a few round trips
 - A start forced to fail after `bind` leaves no file, and a start in the same
   process then succeeds (F-5).
 - Stop unlinks the path; when the file was replaced after `bind` (a different
-  inode), stop leaves the replacement, and it still accepts.
+  inode), stop leaves the replacement, and it still accepts. Replaced while
+  the server's listener is still open (path removed, a new listener bound
+  there before stop): stop leaves it, and it still accepts; so does a
+  failed start's rollback after the same replacement (F-1). The test records
+  that the replacement's inode differs from the one recorded at `bind`.
 - Stop while idle and with a silent client: the thread ends, the file is gone
   (ASM-003). Stop during a call the WM thread has started: the file is gone at
   once, stop reports the thread unsettled, and the thread ends when the call
@@ -804,6 +813,7 @@ integration`, the perturbation run (POL-002) with its new rows.
 In the live session: `orrery contexts | noctalia dmenu | orrery
 switch-context -`, a cancelled picker, and the time of one `orrery contexts`
 call (DEC-119's latency figures are unmeasured for `socat`).
+
 
 <!-- doctrine:section sec-governance -->
 ## Governance changes for reconcile
