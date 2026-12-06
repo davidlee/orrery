@@ -105,6 +105,19 @@ NEW-SELECTION is nil without a FOCUS."
               (values new-tree nil)))
         (values tree selection))))
 
+(defun selection-in-tree (selection tree)
+  "SELECTION standing against TREE, the tree the cell stored after the edit the
+selection was made by: an edit's result is stamped, and stamping a tree that
+gained a container hands the cell a copy, so a selection made against the
+result would never apply (RSK-011). SELECTION's level is already the edit's
+\(EDIT-THROUGH-SELECTION shortens it by what the edit removed), so only its tree
+is stale. NIL when SELECTION is."
+  (and selection
+       (make-seat-selection (seat-selection-window selection)
+                            (seat-selection-levels selection)
+                            tree
+                            (seat-selection-history selection))))
+
 ;;; The outline's input
 
 (defun outlined-container (selection tree focus history)

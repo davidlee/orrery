@@ -306,6 +306,45 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
                        (first (selected-lineage new-selection new-tree 'w
                                                 history)))))))))
 
+;;; Keeping a selection across the tree the edit stored
+
+(defun marked-keeping-id (tree window)
+  "TREE with the container holding WINDOW marked, keeping its id: what stamping
+hands back when it copies the path to a container the edit made."
+  (let* ((holder (rest (lineage tree window)))
+         (container (first holder)))
+    (replant holder (container (container-rule container)
+                               :id (container-id container)
+                               :params '(:marker t)
+                               :children (container-children container)))))
+
+(test a-selection-stored-against-a-copied-tree-still-applies
+  (with-deep-tree (tree)
+    (let* ((counter (let ((n 0)) (lambda () (incf n))))
+           (stamped (stamp-ids tree counter))
+           (selection (selection-at 'w 2 stamped '()))
+           (copy (marked-keeping-id stamped 'w))
+           (stored (selection-in-tree selection copy)))
+      (is (not (eq stamped copy)) "fixture: the copy is the tree itself")
+      (is (= 2 (level-of stored copy 'w '())) "the copy moved the selection")
+      (is (eq (nth 2 (lineage copy 'w)) (outlined-container stored copy 'w '()))
+          "the copy lost the selection"))))
+
+(test a-selection-stored-against-a-new-tree-keeps-its-window-and-history
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise (mru-raise nil 'y) 'w))
+           (other (mru-raise nil 'w))
+           (copy (marked-keeping-id tree 'w))
+           (stored (selection-in-tree (selection-at 'w 2 tree history) copy)))
+      (is (eq (nth 2 (lineage copy 'w)) (outlined-container stored copy 'w history))
+          "the stored selection does not apply under its own history")
+      (is (null (outlined-container stored copy 'w other))
+          "the stored selection applies under another history"))))
+
+(test a-nil-selection-has-no-tree
+  (with-deep-tree (tree)
+    (is (null (selection-in-tree nil tree)))))
+
 ;;; The outline's input
 
 (test outlined-container-is-nil-at-level-zero-when-void-and-without-a-focus

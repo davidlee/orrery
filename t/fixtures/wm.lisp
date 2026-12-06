@@ -207,3 +207,11 @@ MAKE-TEST-WM."
         for key = (chrome-item-key item)
         when (eq :selection (chrome-key-kind key))
           collect (second key)))
+
+(defun selected-container (wm)
+  "The container the first seat's selection stands for in WM's current cell, or
+NIL when the selection stands for no container."
+  (let ((seat (first (wm-seats wm)))
+        (cell (current-cell wm)))
+    (outlined-container (seat-selection seat) (cell-tree cell)
+                        (seat-focus seat cell) (seat-stored-history seat))))

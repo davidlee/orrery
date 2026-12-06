@@ -338,6 +338,27 @@ for REQUESTS-SENT."
     (is (not (names-window-p wm x)))
     (is (null (outline-edges wm)) "the selection survived a write to the seat's history")))
 
+(test an-edit-that-makes-a-container-keeps-the-selection
+  "RSK-011: EDIT-TREE stamps what the edit returns, and stamping a tree that
+gained a container hands the cell a copy. The kept selection (DEC-073) is made
+against the stored tree, so the copy does not void it."
+  (let* ((wm (outline-wm))
+         (seat (first (wm-seats wm)))
+         (root (function (lambda (selected)
+                           ;; a function that makes a container returns a new one,
+                           ;; as a group or a wrap does, so the cell stamps a copy
+                           (container (container-rule selected)
+                                      :params '(:marker t)
+                                      :children (container-children selected))))))
+    (run-command-as wm seat #'select-parent)
+    (run-command-as wm seat #'select-parent)
+    (is-true (selected-container wm) "fixture: nothing is selected")
+    (run-command-as wm seat #'orrery.commands::edit-selected-container root)
+    (let ((after (selected-container wm)))
+      (is-true after "the selection was lost when the edit made a container")
+      (is (eq (car (last (lineage (cell-tree (current-cell wm)) 'c))) after)
+          "the selection moved off the root"))))
+
 ;;; Memberships
 
 (defun adopted-windows (&rest names)

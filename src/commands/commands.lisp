@@ -157,21 +157,23 @@ focused window."
 (defun edit-selected-container (fn)
   "Apply FN, container to container, to the container the current seat's
 selection stands for in the current cell, and keep the selection (DEC-073):
-the new tree goes to the cell, the new selection to the seat. Without a seat,
-edits the root."
+the new tree goes to the cell, the new selection to the seat. The kept
+selection is made against the tree the cell stores: an edit that made a
+container leaves the cell a stamped copy of the tree the selection was made
+in, and it would never apply (RSK-011). Without a seat, edits the root."
   (let ((seat (current-seat))
         (cell (current-cell))
         (kept nil))
-    (edit-tree cell
-               (lambda (tree)
-                 (multiple-value-bind (new-tree selection)
-                     (edit-through-selection (seat-selection seat) tree
-                                             (seat-focus seat cell)
-                                             (seat-stored-history seat) fn)
-                   (setf kept selection)
-                   new-tree)))
-    (when seat
-      (setf (seat-selection seat) kept))))
+    (let ((tree (edit-tree cell
+                           (lambda (tree)
+                             (multiple-value-bind (new-tree selection)
+                                 (edit-through-selection (seat-selection seat) tree
+                                                         (seat-focus seat cell)
+                                                         (seat-stored-history seat) fn)
+                               (setf kept selection)
+                               new-tree)))))
+      (when seat
+        (setf (seat-selection seat) (selection-in-tree kept tree))))))
 
 (defun edit-command-container (fn target target-p)
   "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
