@@ -101,26 +101,31 @@ S-1..S-6 are recorded as DEC-135..DEC-140 in the design run.
 
 OQ-2 (layout dependence) is settled by S-2.
 
-## Open questions (for design)
-- **OQ-4 — fullscreen and the bar.** Fullscreen covers the bar. Does a mark
-  that is shown suppress bar and chrome drawing on that output, or does
-  river's `fullscreen` alone cover it? Evidence: river's `fullscreen` request
-  hands position and size to the compositor, and "all
-  river_shell_surface_v1 objects above the top fullscreen window … continue to
-  be rendered" (`river-window-management-v1.xml:934`). So orrery's own chrome
-  above the window must be lowered or hidden; whether a layer-shell bar shows
-  is unverified.
-- **OQ-5 — client state follows the shown state.** `inform_*`, and river's
-  `fullscreen` / `exit_fullscreen`, should track what is shown, not the mark.
-  Since river owns a fullscreen window's geometry, showing and hiding a mark
-  must send `fullscreen` / `exit_fullscreen` as focus moves within a cell.
+## Design outcome
+
+The design run (`doctrine design tree SL-013`) settled every question:
+
+| decision | settles |
+|---|---|
+| DEC-135..DEC-138, DEC-140 | S-1..S-4, S-6 |
+| DEC-141 (supersedes DEC-139) | S-7: client request on the window, user mark on the occurrence |
+| DEC-142 | request and mark combine by latest act; marks are unset, a mode or off |
+| DEC-143 | typed mark slot; one copying constructor (IMP-069's prerequisite) |
+| DEC-144 | a mark stays with its occurrence through moves and move-to-context |
+| DEC-145, DEC-147 | rule plan → `show-mode` → shown plan (`plan-mode`); client state sent on transitions |
+| DEC-146 | OQ-4: river covers a top-layer bar; container chrome hidden; fullscreen rings dropped |
+| DEC-148 | `toggle-fullscreen` (Super+f), `toggle-maximized` (Super+m); code follows protocol spelling |
+| DEC-149 | governance follow-through at reconcile |
 
 ## Affected surface
 
 - `src/model/plan.lisp` — `evaluate` and placements
 - `src/model/direction.lisp`, `src/model/neighbour.lisp` — focus movement
 - `src/wm/` — window state, cell, chrome, river event handling
-- `src/river/river.lisp` — protocol bindings
+- `src/river/river.lisp` — the four client request events
+- `src/model/resize.lisp` — `child-plus-weight` (copying constructor)
+- `src/model/chrome.lisp` — rings for the fullscreen window
+- `scripts/perturb-defaults.lisp`, `t/fixtures/requests.lisp`
 - `src/commands/commands.lisp`, `src/session/keymaps.lisp` — commands, bindings
 - `t/` — pure plan tests, command tests
 
@@ -138,3 +143,6 @@ OQ-2 (layout dependence) is settled by S-2.
 ## Follow-Ups
 
 - Floating restore → IMP-053.
+- Child metadata → IMP-069 (this slice lands the copying constructor).
+- Smart gaps and borders → IDE-005 (sibling, after this slice).
+- Overlay-layer bar under fullscreen → IDE-019.
