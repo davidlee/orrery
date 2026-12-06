@@ -300,9 +300,116 @@ Known limitation (unchanged): `nix` and `ORRERY_CLI` are absent here, so
 `just integration` and `just perturb` remain unrun and are PHASE-03 evidence
 only; PHASE-01's gate is `just gate`, which is green.
 
+### PHASE-02 run — the window, the one funnel and the query (2026-12-07)
+
+Status: **completed**. Runtime `code_start_oid` `ddb72c70`, code commit
+`617779ee` (six explicit paths).
+
+`/phase-plan` expanded the runtime sheet with line anchors, eight assumptions,
+seven STOP conditions, fourteen governing commitment-ledger rows quoted verbatim
+(C-02, C-03, C-05, C-07, C-09, C-10, C-12, C-16, C-19, RV061-F-2/F-6/F-11/F-14/F-17),
+tasks T1-T4 and a criterion-to-evidence map. Entry checks read `refuse`
+(`(warn 'refusal …)`, returns NIL, does not unwind), `perform-call` (collects
+refusals in a `handler-bind` and answers `(:refused texts)` even when the body
+returned) and `is-refused-unchanged` (`context-state` only, so attributes are
+invisible to it). Ledger staleness used the documented fallback: the six
+`doctrine:section` markers match the six `[[extracted]]` rows, `design.md` is
+unchanged since its materialisation commit `43c7721f` (ledger authored later in
+planning), and every governing quote was re-read from the current file.
+Baseline before any write: `just gate` exit 0, 5,776/5,776, lint 0.
+
+Workers, both native `worker`, both explicitly `llm-gateway/deepseek-flash:high`,
+serial in this workspace:
+
+| # | wrote | result |
+|---|---|---|
+| test | `t/commands.lisp`, `t/control.lisp` | RED for the missing contract only |
+| impl | `src/wm/wm.lisp`, `src/commands/commands.lisp`, `src/commands/queries.lisp`, `src/packages.lisp` | GREEN `just gate`, no `t/` edit |
+
+Evidence, logs under `/tmp/`:
+
+- RED (seat rerun after adding two refusal-text assertions): `just test` exit 1,
+  5,802 checks, pass 5,786, fail 16 — the sixteen new tests, failing on
+  `UNDEFINED-FUNCTION SET-WINDOW-ATTRIBUTES` / `WINDOW-ATTRIBUTES`, the missing
+  `attributes` doc substring and the unpublished entry; no existing check failed
+  (`sl015-p02-red-tests.log`).
+- GREEN (seat, fresh image): `just gate` exit 0, 5,858/5,858 pass, 0 skip,
+  `lint: 0 warnings` (`sl015-p02-seat-gate.log`); the implementation worker's own
+  gate and a second independent `just test` were identical
+  (`sl015-p02-green-impl.log`, `sl015-p02-green-impl-second.log`).
+- RV-061 F-11 hostile candidate (store-after-refusal): the funnel mutated to
+  `(setf (window-attributes window) new)` before the bound check, refusal kept
+  afterwards. Forced recompilation; 3 failures at 5,855/5,858 — the
+  `window-attributes` comparisons in `A-33RD-ATTRIBUTE-KEY-…` (record unchanged,
+  no `k32`) and in `A-MERGE-OVER-8192-…` (record unchanged). Both tests'
+  `:refused` assertions still passed, so the refusal capture alone would not
+  have caught it; only the separate attribute assertion kills it
+  (`sl015-p02-mutant-store-after-refusal.log`). Restored byte-for-byte
+  (`md5 ebbbbb37f0ffc031b534587c6516b8de`, `cmp` clean) and rerun green
+  (`sl015-p02-gate-restored.log`).
+- RV-061 F-17 byte-only discriminator, measured by the test itself from strings
+  it builds (never by the predicate under test): each of two 16-key payloads of
+  128 `é` values is 4,241 UTF-8 bytes; the merged object has 32 keys, 4,385
+  characters and 8,481 bytes, so it violates only the byte bound. First write
+  `:done`; second `:refused`; the first map survives exactly. The exact-bound
+  companion stores a 32-key object of exactly 8,192 bytes.
+- RV-061 F-6 lifetime: `A-RECORD-SURVIVES-A-TREE-EDIT-AND-A-CONTEXT-MOVE`
+  writes through the command, performs a real `rotate-next` tree edit and a real
+  `move-window` context move, then re-finds the window by id and asserts `eq` on
+  the window object, `eq` on the id object and `equal` on the record.
+- VA-1 isolated load: `/tmp/sl015-p02-va1.lisp` loads production, test support
+  (`t/package`, tree literals, every `t/fixtures/` file in ASDF order) and
+  `t/commands.lisp` only — no `orrery/tests` system, no `t/seat.lisp`. Exit 0;
+  `COMMANDS` suite 429/429 pass; `FOCUS-NAME` is unbound in `ORRERY/TESTS`, so
+  the EX-7 replacement carries no dependency on `t/seat.lisp`
+  (`sl015-p02-va1.log`). The compile step wrote `.fasl` files into `t/`; they
+  were deleted, never staged.
+- Seat source review: one writer only (`grep 'setf (window-attributes'`), the
+  funnel has no `wm` parameter and no event/`arrange`/`manage_dirty`, the store
+  is on the success branch after the bound check, the refusal text is the
+  design's, the command delegates once, the query adds the field last and leaves
+  `:line` untouched, and the only new exports are the three named ones. No
+  production encoder changed.
+- Refactor: reviewed and none taken. The two test-side measurement helper
+  families are different ideas (`t/control.lisp` re-serialises a payload with
+  jzon to size the parser input; `t/commands.lisp` builds the expected compact
+  record text by hand to size the funnel output), and each stays local so the
+  isolated load holds; moving them to `t/fixtures/` is not this slice's owned
+  surface and would buy nothing.
+
+Commits: `617779ee` feat(SL-015) code and tests (six explicit paths). The
+trailing `doctrine(SL-015)` commit carries this notes update and the phase
+lifecycle record.
+
+### Autonomy log — PHASE-02
+
+Decided (in envelope, logged for audit):
+
+- Ran one serial test worker for both test files rather than two parallel
+  writers: `t/` shares the one `orrery/tests` package, so parallel workers could
+  have introduced duplicate helper names, and the RED observation needs one
+  coherent tree.
+- Replaced the `focus-name` reach into `t/seat.lisp` with
+  `(window-proxy (primary-focus wm))` rather than duplicating the helper, so the
+  isolated `t/commands.lisp` load carries no cross-file helper dependency.
+- Added two refusal-text assertions (both refusal tests name the bound) after the
+test worker's handback; the funnel's message is the caller-visible contract and
+  the assertion is a strengthening, not a change of any criterion.
+- Assumed `attributes` is the last `window` slot so `make-window`'s positional
+  constructor is untouched, and named the fresh-image requirement in the facade
+  docstring in the SL-009 pattern.
+
+Deferred: none new; no adjacent defect needed a backlog item.
+
+Escalated: none. No new dependency, no weakened bound, no design contradiction.
+
+Known limitation (unchanged): `nix` and `ORRERY_CLI` are absent here, so
+`just integration` and `just perturb` remain unrun and are PHASE-03 evidence
+only; PHASE-02's gate is `just gate`, which is green.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · PHASE-01 complete · code a3937fe0; gate 5,776 green, lint 0; VT-1/2/3 pass
+fresh-as-of: 2026-12-07 · PHASE-02 complete · code 617779ee; gate 5,858 green, lint 0; VT-1..4 pass; 2/3 phases
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
@@ -312,14 +419,18 @@ fresh-as-of: 2026-12-07 · PHASE-01 complete · code a3937fe0; gate 5,776 green,
 - SL-015 — main merged into the isolated workspace (jj merge 6256b257); `just gate` green (5,688/0, lint 0); deepseek-flash spawn/nesting confirmed.
 - SL-015 — PHASE-01 code `a3937fe0`: pure `attribute-payload`/`merge-attributes`, the parse/encoder/bound block and the `:attributes` field arm, five model exports, ASDF order, plus `t/attributes.lisp` and the dedicated `t/fixtures/attributes.lisp` wire table; 5,776 checks green, lint 0.
 - SL-015 — three EX-7 negative controls executed with forced recompilation and two discrimination variants (a2, b2); VT-1/2/3 pass.
+- SL-015 — PHASE-02 code `617779ee`: the `window` attributes slot and `write-window-attributes` funnel, the `attributes` type and `set-window-attributes`, the `windows` field/item and its docstring, the three exports and the facade fresh-image note; 5,858 checks green, lint 0.
+- SL-015 — PHASE-02 controls: store-after-refusal candidate killed only by the separate attribute assertions (3 fails, `:refused` still passing); F-17 byte-only split write refused with the first map intact; VT-3 lifetime `eq` on window and id; VA-1 isolated `t/commands.lisp` load 429/429 without `t/seat.lisp`.
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
 - mem.fact.operator.avoid-openai-subagents — explicit DeepSeek Flash selection for all delegation.
 - A design-named mutant that raises inside the wrong code still rejects the test, but does not isolate the property; a runnable form of the same mistake kills exactly one assertion and is the stronger record.
+- `doctrine slice verify-vt` attributes a test file to a phase only inside that phase's recorded span (`code_start_oid` .. the commit at `--status completed`), so a phase's VT rows read UNATTRIBUTABLE until the phase is flipped completed; flip before reading the verdict.
+- `refuse` warns and returns normally, so a refusal test that asserts only `:refused` passes even when the refused write stored — the unchanged-state assertion must be separate (proven by the PHASE-02 candidate).
 
 ### Open
-- SL-015 — PHASE-02 (window slot, single funnel, command/query) and PHASE-03 (socket/client, integration, perturbation) remain.
+- SL-015 — PHASE-03 (socket/client, integration, perturbation) remains.
 - SL-015 — `nix`/`ORRERY_CLI` still absent: `just integration` and `just perturb` unproven until PHASE-03 environment is available.
 - DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
