@@ -125,6 +125,8 @@ Preflight:
 - PHASE-07 · ORRERY_CLI set by the `with-cli` justfile variable in `integration` and `style-independence` (the latter loads the integration suite too); a bare `sbcl --script scripts/perturb-defaults.lisp` now needs ORRERY_CLI set by hand or the F-6 test fails · EX-3: unset fails, never skips · decided
 - PHASE-07 · pi wrote bin/orrery in parallel with the Sonnet test run, so Sonnet's red run was partly confounded; replaced by the orchestrator's control E (client absent: 17/18 client tests red, the F-6 test green as it runs the package) · orchestration error, recovered · decided
 - PHASE-07 · pi's err line carried a literal `ERR: ` prefix (it read the spec's placeholder literally); fixed by the orchestrator · decided
+- PHASE-08 · sheet drafted by the orchestrator; README section by pi; flipped `completed` with EN-1 (promotion) and EX-2/VH-1 pending · SL-010 PHASE-07 precedent; river init and the profile are outside the repo, the human's · decided
+- PHASE-08 · README example replaced with orrery's own move-window and contexts (pi's used `orrery:context-sequence` etc., not exported from the facade, and an invented move-window signature); exit-1 row names the error, not NAME · orchestrator review · decided
 
 ## PHASE-01 run (C1)
 
@@ -232,4 +234,12 @@ Preflight:
 - Sonnet (capsule-worker): sheet + ledger staleness (41 rows) + 18 tests + fixture `run-bounded`. Reason: contract tests transcribed from EX-1..3 and the F-3/F-6 candidates. Tests sound on reading; every control red without strengthening.
 - pi implement (deepseek-flash): bin/orrery, 21 requests, $0.026; self-tested against socat fake servers. Missed: literal `ERR: ` prefix.
 - Review by the orchestrator (line count, names, errexit/nounset paths under writeShellApplication).
+
+## PHASE-08 run (C6)
+
+- Code commit 65f26f8d (README.md, § Control socket and the orrery CLI). record-delta `--commit 65f26f8d --force`. verify-vt PHASE-08: VT-1 PASS.
+- Gate: README only; code tree identical to PHASE-07's gated tree. `just test` 4388 / 0; `just lint` 0 warnings.
+- Review (orchestrator, every fact against its source): path/mode/directory rule from `default-socket-path`, `socket-path-problem`, `directory-problem`; error table from design § Error names; defun-vs-table note from design § Generations. Fixed: example symbols not on the facade, invented signature, exit-1 wording.
+- pi implement (deepseek-flash): 18 requests, $0.016.
+- **EN-1 and EX-2 / VH-1, pending: the human's.** No agent can pass it. To do: `just promote` (gate + integration on the commit, moves main and stable), restart orrery; add to `~/.config/river/init`, before orrery starts: `export ORRERY_SOCKET="$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock"` and `systemctl --user import-environment ORRERY_SOCKET`; install `orrery-cli` from this flake in the user profile. Then in the live session: `orrery contexts | noctalia dmenu | orrery switch-context -` makes the chosen context current; `orrery windows | noctalia dmenu | orrery attach-window -` attaches the chosen window; a cancelled picker changes nothing; record `time orrery contexts` here. Record "VH-1 passed/failed, date, what was seen" under this section.
 
