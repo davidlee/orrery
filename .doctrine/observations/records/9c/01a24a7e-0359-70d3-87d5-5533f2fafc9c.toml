@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24a7e-0359-70d3-87d5-5533f2fafc9c"
+recorded_at = "2026-12-06T08:35:02.105125568Z"
+kind = "friction"
+summary = "negative-control harness: CL_SOURCE_REGISTRY set before direnv exec is overridden by .envrc"
+detail = "SL-011 PHASE-03 cold-compile controls loaded the repo instead of the scratch copy because .envrc re-sets CL_SOURCE_REGISTRY; set it inside: direnv exec . env CL_SOURCE_REGISTRY=<copy>/:<copy>/vendor// sbcl. Unit controls via the copy's justfile were fine (justfile exports its own registry). Second occurrence after C1."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

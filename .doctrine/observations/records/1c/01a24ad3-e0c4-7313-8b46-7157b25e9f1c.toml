@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24ad3-e0c4-7313-8b46-7157b25e9f1c"
+recorded_at = "2026-12-06T10:08:49.348715341Z"
+kind = "friction"
+summary = "PHASE-06: Sonnet capsule-worker ran git diff --stat despite a no-jj/git brief"
+detail = "Read-only; reported by the worker itself. Briefs to Claude workers need the same explicit ban as pi briefs, and it still slipped."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
