@@ -352,10 +352,11 @@ both zooms, which this slice makes true.
 
 ### One copying constructor
 
-`child` gains the slot, and five sites that rebuild a child field by field
-(`reitem`, `tree-set-weight`, `child-plus-weight`, `fresh-child`,
-`group-children`; research R-1) move to one constructor that copies every
-slot and overrides the named ones (DEC-143).
+`child` gains the slot, and the six sites that rebuild a child field by field
+move to one constructor that copies every slot and overrides the named ones
+(DEC-143). Five are in research R-1: `reitem`, `tree-set-weight`,
+`child-plus-weight`, `fresh-child` and `group-children`. The sixth is
+`tree-group`, which re-creates each member it takes from another container.
 
 ```lisp
 (defstruct (child (:constructor child (item &optional (weight 1) mark)))
@@ -390,6 +391,7 @@ The weight describes the place; the mark describes the occurrence (DEC-144).
 | a subtree below changes (`reitem` with the new container) | kept | none: a child holding a container has no mark |
 | move within the cell, re-entry (`fresh-child`) | reset to 1 | kept |
 | group (`group-children`) | the group child sums its members | members keep theirs; the group child has none |
+| group a window from another container (`tree-group`) | 1 | kept: read from the window's child before it is removed |
 | collapse of a one-child container | the outer child's | **the inner child's** |
 | `attach-to-context` | 1 | none: a new occurrence |
 | `move-to-context`, destination does not hold the window | 1 | the source's mark travels |
@@ -397,7 +399,14 @@ The weight describes the place; the mark describes the occurrence (DEC-144).
 
 **Invariant:** a mark is non-nil only on a child whose item is a window.
 
-Collapse is the case to watch. Today it re-items the outer child with the
+Two sites need more than a mechanical change.
+
+`tree-group` removes the members that are outside the anchor's container and
+builds `(child window)` for each (`src/model/tree.lisp:372`). It must look
+up each such window's child in the tree as it was, and pass `(fresh-child
+old)`, which keeps the mark.
+
+Collapse is the other. Today it re-items the outer child with the
 inner child's item (`src/model/tree.lisp:471`), which would keep the outer
 weight and lose the inner mark. It becomes `(child-with inner :weight
 (child-weight outer))`.
@@ -431,9 +440,9 @@ what the occurrence shows, `(shown-zoom mark requested)`, and sets the mark:
 
 One helper takes the zoom; the two commands are its two calls. With no
 focused window they do nothing. Both keys are free in the default keymap.
-Both commands are facade exports, and each default binding adds a row to
-`scripts/perturb-defaults.lisp` (STD-001). `*client-maximize*` adds a row
-too.
+Both commands are facade exports. The perturbation script already empties
+the root keymap as a whole, so the two bindings need no new row;
+`*client-maximize*` adds one (STD-001).
 
 ### Directional focus
 
@@ -534,8 +543,8 @@ nested case, not one per rule.
 
 ### Closure evidence
 
-Zero warnings (POL-001); the default-perturbation run green with the three
-new rows (POL-002).
+Zero warnings (POL-001); the default-perturbation run green with the
+`*client-maximize*` row (POL-002).
 
 <!-- doctrine:section sec-09 -->
 ## Code impact and governance
@@ -544,7 +553,7 @@ new rows (POL-002).
 
 | path | change |
 |---|---|
-| `src/model/tree.lisp` | `child` gains `mark`; `child-with`; `tree-set-mark`; `reitem`, `fresh-child`, `group-children`, `tree-set-weight` and collapse use `child-with` |
+| `src/model/tree.lisp` | `child` gains `mark`; `child-with`; `tree-set-mark`; `reitem`, `fresh-child`, `group-children`, `tree-set-weight`, `tree-group` and collapse use `child-with` |
 | `src/model/resize.lisp` | `child-plus-weight` uses `child-with` |
 | `src/model/plan.lisp` | `plan` gains `zoom`; the `zoom` type, `requested-zoom`, `shown-zoom`, `show-zoom`, `plan-zoom-of`, `zoom-operations`; the active-child walk moves here |
 | `src/model/chrome.lisp` | `ring-strips` skips the fullscreen window; `active-window` uses the moved walk |
@@ -554,7 +563,7 @@ new rows (POL-002).
 | `src/river/river.lisp` | handlers for the four client events |
 | `src/commands/commands.lisp` | `toggle-fullscreen`, `toggle-maximized`; default bindings |
 | `src/packages.lisp` | exports |
-| `scripts/perturb-defaults.lisp` | three rows |
+| `scripts/perturb-defaults.lisp` | one row: `*client-maximize*` |
 | `t/fixtures/requests.lisp` | the six requests |
 | `t/` | the tests of § Verification; the two visibility assertions read `cell-plan` |
 

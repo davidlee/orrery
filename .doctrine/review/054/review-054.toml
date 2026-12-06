@@ -1,0 +1,56 @@
+id    = 54
+slug  = "design-review-of-sl-013"
+title = "design review of SL-013"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-013"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "A sixth child rebuild site drops the mark: tree-group re-creates members taken from other containers"
+detail = "sec-05 says five sites rebuild a child (research R-1) and moves those to child-with. tree-group (src/model/tree.lisp:372-395) removes members that are not in the anchor's container and re-creates each with (child window), so a regroup across containers drops the mark. DEC-144 says a regroup keeps it. The design must name this site and say where the mark comes from. Checked the other callers: tree-insert's (child window) is a new occurrence; swap and promote reorder children; reitem is called with a container for a container except at collapse, which sec-05 already covers."
+disposition = "fix-now"
+response = "sec-05 now names six sites, adds a table row for tree-group (mark kept, read from the window's child before removal, passed through fresh-child), and sec-09 lists tree-group in the tree.lisp row. The marks-survive-edits test table in sec-08 includes regroup."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-05 now names six sites, adds a table row for tree-group (mark kept, read from the window's child before removal, passed through fresh-child), and sec-09 lists tree-group in the tree.lisp row. The marks-survive-edits test table in sec-08 includes regroup."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "The perturbation script needs one new row, not three"
+detail = "sec-06, sec-08 and sec-09 say each default binding adds a row to scripts/perturb-defaults.lisp. The script perturbs each keymap as a whole (the keymap-root row empties *root-keymap*), so two bindings in an existing keymap add no row. Only *client-maximize* does. DEC-148's wording has the same slip."
+disposition = "fix-now"
+response = "sec-06, sec-08 and sec-09 now say one row, for *client-maximize*; the root keymap is already perturbed whole. DEC-148's choice text corrected to match."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-06, sec-08 and sec-09 now say one row, for *client-maximize*; the root keymap is already perturbed whole. DEC-148's choice text corrected to match."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

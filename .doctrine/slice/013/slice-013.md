@@ -125,6 +125,7 @@ The design run (`doctrine design tree SL-013`) settled every question:
 
 ## Affected surface
 
+- `src/model/tree.lisp` — the mark slot, the copying constructor, `tree-group`
 - `src/model/plan.lisp` — `evaluate` and placements
 - `src/model/direction.lisp`, `src/model/neighbour.lisp` — focus movement
 - `src/wm/` — window state, cell, chrome, river event handling

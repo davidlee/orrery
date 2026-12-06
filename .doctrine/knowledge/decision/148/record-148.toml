@@ -12,7 +12,7 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "Users need key access to both modes (REQ-004); DEC-142 makes a user command set the focused occurrence's mark."
-choice = "Two commands on the focused occurrence: toggle-fullscreen (Super+f) and toggle-maximized (Super+m). Each sets the mark to :off when the occurrence shows that mode, else to the mode. Code identifiers use the protocol's spelling (maximize, maximized; mark values :maximized, :fullscreen, :off); prose stays British. Both are facade exports, and each default binding adds a row to scripts/perturb-defaults.lisp (STD-001)."
+choice = "Two commands on the focused occurrence: toggle-fullscreen (Super+f) and toggle-maximized (Super+m). Each sets the mark to :off when the occurrence shows that mode, else to the mode. Code identifiers use the protocol's spelling (maximize, maximized; mark values :maximized, :fullscreen, :off); prose stays British. Both are facade exports. The bindings go in the root keymap, which scripts/perturb-defaults.lisp already perturbs as a whole, so they add no row (STD-001)."
 alternatives = ["toggle off by clearing the mark (unset) rather than :off (a client request would immediately re-show the mode)"]
 rationale = "Turning a mode off is a user act and overrides a client request until the client next asks (DEC-142)."
 consequences = []
