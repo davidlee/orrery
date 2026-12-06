@@ -59,15 +59,16 @@ Nothing for either mode exists in `src/` today. The river protocol
   one seam — a single pure step after rule evaluation — that a later
   rule-level override can hook into with the uniform behaviour as default.
 
+- **S-3 — focus out of a mode** (user, 2026-12-06; was OQ-1): directional
+  focus navigates the **base layer** (rules only); render uses the **shown
+  layer** (base with marks applied, S-2's seam). From a shown mark, focus
+  moves to its base-layout neighbour; that neighbour becomes the cell's
+  active window, so the mark stops showing (S-1). Moving back restores it.
+
+OQ-2 (layout dependence) is settled by S-2.
+
 ## Open questions (for design)
 
-- **OQ-1 — focus out of a mode.** Hidden siblings have no plan neighbours, so
-  how does directional focus leave a marked window? Candidate: compute
-  neighbours from the unmarked layout.
-- **OQ-2 — layout dependence.** The user noted that the focus-follows display
-  "might depend on the workspace / container layout". Examples: monocle or
-  tabbed containers, where the active child already fills its area, and
-  scrolling. Is the mark per window, per (window, cell), or per container?
 - **OQ-3 — scope of a mark.** A window attaches to many cells (ADR-005).
   Does a mark set in one cell apply in the others?
 - **OQ-4 — fullscreen and the bar.** Fullscreen covers the bar. Does a mark
