@@ -407,9 +407,212 @@ Known limitation (unchanged): `nix` and `ORRERY_CLI` are absent here, so
 `just integration` and `just perturb` remain unrun and are PHASE-03 evidence
 only; PHASE-02's gate is `just gate`, which is green.
 
+### PHASE-03 run — the shipped path and closure evidence (2026-12-07)
+
+Status: **completed**. Runtime `code_start_oid` `c6bef10d`, code commit
+`6f927af3`. Slice 3/3 phases, lifecycle still `started`: audit, reconcile and
+close are the next stage and were **not** started here.
+
+This phase resumed a run interrupted after its test work was written but before
+any evidence was gathered. The working copy held `t/control-headless.lisp`
+(+159) and backlog ISS-018 uncommitted; both were **preserved**, verified and
+committed as they stood. No line of the test file was rewritten or weakened:
+the only edits this seat made to it were the temporary mutations of T4, each
+restored byte-for-byte (`md5 929c0c8c61e04688967f5a08efc33076`, `cmp` clean).
+The interrupted seat's stray empty commit `6337d35c` (`ptwpxyrp`, no files) was
+confirmed empty with `jj diff --summary -r '6337d35c-..6337d35c'` and abandoned.
+`/tmp` had been cleared, so the client shim, the targeted runners and every log
+below were recreated; none is inherited evidence.
+
+Substitute client route (D1, operator assented "yep", carried over from the
+interrupted seat and recreated verbatim): `nix` is absent from this jail, so
+`orrery-cli` is reproduced as `/tmp/sl015-orrery-cli`, a two-line `/bin/sh`
+wrapper that execs `orrery-run … /workspace/orrery/.worktrees/sl-015-attributes/bin/orrery "$@"`,
+as `flake.nix` defines the package for this worktree. The integration recipe's
+`nix build …` prefix is skipped; its `asdf:test-system "orrery/integration"`
+command runs literally. `just gate` runs unmodified. No `bin/orrery`,
+`justfile` or flake edit. `SHELL=/bin/sh` is exported for every integration and
+perturb invocation (F1: this jail's login shell for uid 1000 is `nologin`, so a
+plain `foot` never maps). Both are invocation-environment repairs, not tree
+changes.
+
+Baseline (the interrupted seat's, before any new test code): integration
+874/874 with `SHELL` set, 653/654 without it; whole-set perturb flaked only
+`SWITCH-TIMING-IS-UNDER-THE-BOUND` (F2). Recovered and re-established here:
+targeted unit suites 839 checks green; `CONTROL-HEADLESS` alone 284/284 green.
+
+Workers: none. This phase's remaining work is verification, evidence and
+records — the seat owns those, so no native child was launched and the
+deepseek-flash pin was not exercised (no provider was substituted either).
+
+Red, honestly stated: the five new tests were never red against missing
+production. PHASE-01 and PHASE-02 had landed the parser, the funnel and the
+query field before this phase's tests were authored, so the first run with this
+test file in place was green (874 baseline + 27 = 901). What was red and for the
+wrong reason was the run without `SHELL=/bin/sh`: those five tests need a real
+`foot` and failed because the jail's login shell for uid 1000 is `nologin`
+(F1), not because the behaviour was absent — fixed by the environment, never by
+the test. Red-for-the-right-reason is therefore carried by the M1–M9 sweep
+below, where removing one named property makes a named test fail and the
+restored bytes make it pass again.
+
+Evidence, logs under `/tmp/sl015-p03/` (ephemeral: the numbers and commands
+below are the durable record):
+
+- EX-1/EX-2/VT-1 — the four shipped-socket tests execute against a live WM
+  with a table built from `shipped-entry`/`shipped-type`, and pass within the
+  full integration run: `SETTING-AN-ATTRIBUTES-OBJECT-OVER-THE-SOCKET-SHOWS-
+  IN-THE-WINDOWS-QUERY` (4 checks), `A-NULL-ATTRIBUTE-VALUE-DELETES-THE-KEY-
+  AND-LEAVES-AN-EMPTY-OBJECT` (6), `AN-ATTRIBUTE-PAYLOAD-THAT-IS-NOT-A-JSON-
+  OBJECT-ANSWERS-BAD-ARGUMENTS` (8), `AN-UNKNOWN-WINDOW-ID-IS-REFUSED-AND-
+  LEAVES-THE-REAL-WINDOWS-RECORD-ALONE` (4).
+- EX-3/VT-2 — `THE-PACKAGED-CLIENT-WRITES-AN-ATTRIBUTE-AND-READS-IT-BACK-OVER-
+  THE-WIRE` (5 checks) reads `ORRERY_CLI`, passes it to `run-bounded`, writes
+  `{"project":"acme"}` to a real window id and decodes
+  `orrery --json windows`. It also passes from the isolated load (T5) and under
+  every perturbation row (T6), so the substitute client behaves as the packaged
+  one, not as a stand-in.
+- EX-4/VA-1 — `just gate` on the final tree: exit 0, **5,858/5,858** checks,
+  0 skip, 0 fail, `lint: 0 warnings` (`gate-final.log`). Integration on the
+  final tree: exit 0, **901/901** (`integration-final.log`); the 27 checks over
+  the 874 baseline are exactly the five new tests (4+6+8+4+5).
+- Perturbation, whole set (D2). Four whole-set attempts (`perturb-run{1..4}.log`,
+  child logs copied per run) went red only on the pre-existing
+  `SWITCH-TIMING-IS-UNDER-THE-BOUND in CONTEXT-HEADLESS` — 5, 4, 5 and 6 rows of
+  16, never an attribute test, the same count-per-row as the baseline. Because
+  the driver starts all 16 children at once and this jail's 16-way load makes a
+  1 s single-render deadline miss at that rate, the whole set was then run with
+  **every row, one child per row, at most four at a time**: 16/16 rows pass,
+  each running both suites green (5,858 unit + 901 integration), logs
+  `perturb-serial-<name>.log` and `<name>-child.log`. No row omitted, no
+  assertion changed, no test weakened; only the scheduling differs, and every
+  red run is reported above rather than hidden.
+- `doctrine slice verify-vt 15`: PHASE-01 VT-1..3 PASS, PHASE-02 VT-1..4 PASS,
+  **PHASE-03 VT-1, VT-2 PASS** (read after the phase was flipped completed).
+
+EX-6/VA-3 mutation sweep — nine candidates, each with a forced recompilation
+(1.2 s mtime guard before the mutation and before the restore), each restored
+byte-for-byte and the restore confirmed green (839 checks, `mut-restored-
+ green.log`). No mutant was counted for a compilation failure; every run below
+compiled and executed. Targeted suites: `ATTRIBUTES` (19), `CONTROL` (391),
+`COMMANDS` (429); the headless tier is `CONTROL-HEADLESS` (284).
+
+| # | candidate | killed by (fires) |
+|---|---|---|
+| M1 | `attributes` dropped from `table-of`'s type list (test side, T1) | 11 in `CONTROL-HEADLESS` — the positive set (3), null delete (3), unknown id (3), packaged client (2), all answering `bad-arguments`. `AN-ATTRIBUTE-PAYLOAD-…` still passes: `bad-arguments` is what it expects, so it cannot discriminate a missing type; only the positive-first ordering does (RV-061 F-14) |
+| M2 | delete marker leaked into the map: `merge-attributes`'s `when value` → `when t` | 4 — `A-NIL-VALUE-DELETES-…`, `DELETING-THEN-RE-ADDING-…` (`ATTRIBUTES`), and over the socket the two null-delete assertions: key still present, count 1 instead of `{}` (RV-061 F-13) |
+| M3 | `false` that deletes: the null branch → `(or (eq v 'null) (null v))` | 1 — the `{"k":false}` assertion in `NULL-IN-A-PAYLOAD-IS-A-DELETE-MARKER-NOT-A-VALUE` |
+| M4 | record/payload bound counted in characters: `string-to-octets` length → string length | 4 — `A-PAYLOAD-UNDER-8192-CHARACTERS-BUT-OVER-8192-UTF8-BYTES-…`, `THE-RECORD-BOUND-COUNTS-KEYS-AND-UTF8-BYTES`, and twice `A-MERGE-OVER-8192-UTF8-BYTES-…`. The ASCII exact-boundary cases still pass, which is why the multibyte discriminators carry the unit claim (RV-061 F-17) |
+| M5 | refusal that stores after warning: `write-window-attributes` sets the slot before the bound check | 3 — `A-33RD-ATTRIBUTE-KEY-…` (twice) and `A-MERGE-OVER-8192-…`; the `:refused` assertions still pass, only the separate record comparison kills it (RV-061 F-11) |
+| M6 | `encode-object` for the query field, i.e. snake-cased keys | 6 — verbatim key round trip, dotted/slashed key, list-as-array (twice), listing request, empty object. Part of the rejection is a type error inside `encode-object`'s snake-casing; PHASE-01's runnable variant (`string-downcase`) is what isolates it to one assertion |
+| M7 | empty record encoded as `null`: `encode-attributes` returns NIL for an empty map | 8 — `EVERY-WINDOWS-ITEM-CARRIES-AN-ATTRIBUTES-OBJECT` (6) and `AN-ATTRIBUTE-LESS-ITEM-CARRIES-AN-EMPTY-OBJECT` (2) |
+| M8 | picker line shape: `(:line id app-id title attributes)` | 3 — `THE-WINDOWS-PICKER-LINE-IS-THE-SAME-WITH-OR-WITHOUT-A-RECORD`, `A-WINDOWS-LINE-IS-ID-APP-ID-AND-TITLE`, `A-TITLE-WITH-A-TAB-AND-A-NEWLINE-IS-STILL-ONE-LINE` |
+| M9 | merge canonicalisation: the `sort` removed | 8 — the sorted-by-key test (2), canonical overwrite, deleting-then-re-adding, 32+32 keys (2), nil-delete, and `A-SECOND-SET-WINDOW-ATTRIBUTES-KEEPS-THE-FIRST-KEY` |
+
+EX-7/VA-4 isolation load — `/tmp/sl015-p03/va4.lisp`: a fresh image loading
+only the systems in `orrery/tests`'s `:depends-on` (`orrery`, `orrery/layers`,
+`fiveam`, the generator, the ext-workspace and wlr-virtual-pointer protocol
+systems), then `t/package.lisp`, `t/tree-literal.lisp`, `t/named-trees.lisp`,
+the 17 `t/fixtures/` files in `orrery.asd` order (including `attributes`),
+`t/headless.lisp`, then `t/control-headless.lisp`. Neither `orrery/tests` nor
+`orrery/integration` is loaded as a system. Each file is compiled as its own
+unit (as ASDF does) and its fasl loaded; redefinition notices are not counted,
+exactly as `scripts/lint.lisp` rules, and an undefined-name notice is rechecked
+once after the whole load (also lint's rule). Exit 0: **0 warnings in
+`t/control-headless.lisp`**, 0 warnings other than undefined names, 0 unresolved
+undefined names; the 6 compile-time notices are forward references inside
+unowned pre-existing support files (`t/tree-literal.lisp`, `t/fixtures/wm.lisp`,
+`t/fixtures/drags.lisp`) that the bootstrap defines later and ASDF's whole-build
+compile resolves (the same `asdf:compile-system` that reports `lint: 0 warnings`).
+The `CONTROL-HEADLESS` suite runs **284/284** from that load, packaged-client
+test included, so the isolation is functional, not just compilable. Helper
+uniqueness: `window-attribute-table` and `window-attribute-record` are the only
+new top-level test definitions, each defined once in `t/control-headless.lisp`,
+and no top-level name is defined twice anywhere in `t/`.
+
+EX-5/VA-2 boundary review: `jj diff --summary -r 'c6bef10d..@'` names only
+`t/control-headless.lisp` and the doctrine paths; `src/`, `orrery.asd`,
+`bin/orrery` and `justfile` are byte-identical to `c6bef10d` (`md5
+357afe546c675247c4d19390a1d548ca  bin/orrery`, `475f6eef5810db38b3310945b3af9007
+justfile`, `10a4059a5297ca7d9c69ffa7641f20d0  orrery.asd`, each recomputed from
+the commit). No new dependency or ASDF component, no persistence, no state-feed
+event, no internal reader of attributes, no default/binding/config or
+perturbation-row change, no namespace convention advised, no query language, no
+whole-window clear. The new tests use only shared fixtures (`with-session`,
+`spawn-windows`, `with-control-socket`, `socket-call`, `listed-items`,
+`succeeded-p`, `err-of`, `run-bounded`) and stub nothing; the shipped entries and
+types are what run.
+
+Commits: `6f927af3` feat(SL-015) — `t/control-headless.lisp` only. The trailing
+`doctrine(SL-015)` commit carries this notes update and ISS-018. The runtime
+phase sheet (`PHASE-03.md`/`.toml`) is gitignored and not committed.
+
+### Autonomy log — PHASE-03
+
+Decided (in envelope, logged for audit):
+
+- Preserved the interrupted seat's uncommitted test file and backlog item
+  unchanged and verified them instead of re-authoring; its expanded phase sheet
+  was audited against the plan's criteria and used as the task list (T1–T8).
+- Ran no worker. The remaining charter is verification and record-keeping,
+  which the seat owns; delegating it would have cost context and added a
+  second writer for no discriminating work.
+- Chose a targeted-suite runner (the three unit suites, and `CONTROL-HEADLESS`
+  alone) for the mutation sweep, because every kill must name the failing test
+  and the full suites add minutes per mutant without adding discrimination.
+  The final gates were run on the whole tree.
+- Executed the perturbation rows with at most four children at a time after
+  four whole-set attempts each failed only on the pre-existing timing test
+  (F2). Every row is run; no test is weakened. Recorded, not hidden.
+- Corrected one harness fault in the isolation script rather than trusting its
+  first output: `fiveam:run!` takes one suite, and `and` short-circuiting hid
+  the later suites once one failed. Both fixed before any recorded run.
+- Filed the FiveAM `(is (not (nth-value 1 …)))` no-op as ISS-018 (triaged)
+  rather than editing `t/commands.lisp` and `t/control.lisp`, which are outside
+  this phase's ownership.
+
+Deferred: D2's environment flake (F2) stays a jail artefact; ISS-018 is a
+separate backlog item; the governance reconciliation is `/audit → /reconcile`.
+
+Escalated: none. No production change was needed — and none was made, so EX-5
+holds; the substitute client route behaved exactly as D1 describes.
+
+### Audit handoff (EX-8)
+
+Evidence index for `/audit`, all in this section plus the phase sheets' runtime
+record: EX-1/EX-2/VT-1 (four socket tests and their check counts), EX-3/VT-2 (the
+`ORRERY_CLI` pair), EX-4/VA-1 (gate 5,858, integration 901, perturb 16/16 rows,
+with the four red whole-set attempts and their single failing test), EX-6/VA-3
+(the nine-candidate table with candidate→failing-test and restored green),
+EX-7/VA-4 (the isolation load: 0 warnings, 284/284, helper uniqueness),
+EX-5/VA-2 (the byte-identical boundary review). Logs are named above; `/tmp` is
+not durable, so the numbers, commands and md5s are the record.
+
+Deferred to `/audit → /reconcile` — authored governance, **not** edited here and
+**not** claimed reconciled:
+
+- DEC-100 — the refinement that the window struct holds river-reported state,
+  what orrery needs to talk to it, and operator-set attributes, with DEC-100's
+  per-context test stated rather than excepted.
+- DEC-172 — the size-unit clarification (8,192 UTF-8 bytes of compact JSON), the
+  two-place error routing (payload violations `bad-arguments` from the parser,
+  record violations `refused` from the funnel), the storage ordering and the
+  transport-limit claim; its sentence putting every size violation in the parser
+  is the amendment already named in the design outcome.
+- SPEC-001 — the `windows` record's `attributes` field, the command grammar and
+  bounds, and the error descriptions in § Control interface.
+- REQ-020 — the listing-that-becomes-writing criterion and its lifetime basis.
+- QUE-002 — write resolution, i.e. what a `set-window-attributes` request
+  resolves against.
+
+Outside this slice and unchanged: IMP-008 (feeding attribute changes to a
+client) and IMP-033 (an internal consumer, window rules) remain follow-ups;
+IMP-085 and IMP-086 are untouched and unrelated. Audit, reconcile, close, spec
+edits and slice-status promotion were not performed.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · PHASE-02 complete · code 617779ee; gate 5,858 green, lint 0; VT-1..4 pass; 2/3 phases
+fresh-as-of: 2026-12-07 · PHASE-03 complete (3/3) · code 6f927af3; gate 5,858 green, lint 0; integration 901 green; perturb 16/16 rows green; VT-1..2 pass; audit next
 
 ### Produced
 - SL-015 — locked design; reviewed plan and canonical commitment ledger; native-Pi orchestration sketch.
@@ -421,6 +624,11 @@ fresh-as-of: 2026-12-07 · PHASE-02 complete · code 617779ee; gate 5,858 green,
 - SL-015 — three EX-7 negative controls executed with forced recompilation and two discrimination variants (a2, b2); VT-1/2/3 pass.
 - SL-015 — PHASE-02 code `617779ee`: the `window` attributes slot and `write-window-attributes` funnel, the `attributes` type and `set-window-attributes`, the `windows` field/item and its docstring, the three exports and the facade fresh-image note; 5,858 checks green, lint 0.
 - SL-015 — PHASE-02 controls: store-after-refusal candidate killed only by the separate attribute assertions (3 fails, `:refused` still passing); F-17 byte-only split write refused with the first map intact; VT-3 lifetime `eq` on window and id; VA-1 isolated `t/commands.lisp` load 429/429 without `t/seat.lisp`.
+- SL-015 — PHASE-03 code `6f927af3`: the four shipped-socket tests (positive set, null delete, non-object `bad-arguments`, unknown-id `refused` through the shipped resolver) and the `ORRERY_CLI`/`run-bounded` packaged-client pair; integration 901/901, `just gate` 5,858 and lint 0 on the same tree.
+- SL-015 — PHASE-03 control sweep: nine candidates covering the dropped `attributes` type, a leaked delete marker, `false`-as-delete, a character-counted bound, store-after-refusal, snake-cased keys, `null` for `{}`, the picker line shape and merge canonicalisation; 48 assertion kills, all restored byte-for-byte.
+- SL-015 — PHASE-03 gates: gate 5,858/0, integration 901/0, every one of the 16 perturbation rows green (5,858 + 901 each), four red whole-set attempts recorded against F2; VT-1/VT-2 pass.
+- SL-015 — PHASE-03 isolation: `t/control-headless.lisp` loads and runs 284/284 in a fresh image on the support-only bootstrap, 0 warnings of its own, helpers unique.
+- ISS-018 — FiveAM `(is (not (nth-value 1 …)))` no-ops in three pre-existing assertions, triaged out of this slice.
 
 ### Learned
 - mem.fact.orrery.fiveam-load-time-compile-lint — lint checks deferred undefined names, not textual function order.
@@ -428,9 +636,14 @@ fresh-as-of: 2026-12-07 · PHASE-02 complete · code 617779ee; gate 5,858 green,
 - A design-named mutant that raises inside the wrong code still rejects the test, but does not isolate the property; a runnable form of the same mistake kills exactly one assertion and is the stronger record.
 - `doctrine slice verify-vt` attributes a test file to a phase only inside that phase's recorded span (`code_start_oid` .. the commit at `--status completed`), so a phase's VT rows read UNATTRIBUTABLE until the phase is flipped completed; flip before reading the verdict.
 - `refuse` warns and returns normally, so a refusal test that asserts only `:refused` passes even when the refused write stored — the unchanged-state assertion must be separate (proven by the PHASE-02 candidate).
+- A negative test that expects `bad-arguments` cannot discriminate a missing parameter type; only the positive request in the same file can, which is why EX-1 puts the success first.
+- `load` of a test source compiles per top-level form, so intra-file forward references warn; `compile-file` per file is ASDF's unit and is the faithful isolated-load measure, with undefined names rechecked after the whole load (lint's rule).
+- The whole-set perturbation driver starts all children at once; in this jail that 16-way load makes a pre-existing 1 s single-render timing test miss at 30–40% of rows, while the same 16 rows at ≤4 concurrent are reliably green.
 
 ### Open
-- SL-015 — PHASE-03 (socket/client, integration, perturbation) remains.
-- SL-015 — `nix`/`ORRERY_CLI` still absent: `just integration` and `just perturb` unproven until PHASE-03 environment is available.
-- DEC-172 — reconcile ordering, error-routing and transport-limit claims against the reviewed design.
+- SL-015 — all three phases complete; `/audit → /reconcile → /close` remain, not started.
+- DEC-172 — reconcile the size unit, two-place error routing, storage order and transport-limit claims against the reviewed design.
 - DEC-100 — the per-window mutable-state refinement remains a reconciliation item.
+- SPEC-001 · REQ-020 · QUE-002 — the field/grammar/bounds/error text, the write/read criterion and write resolution are reconciliation work, not edited here.
+- IMP-008 · IMP-033 — the feed and the internal consumer stay follow-ups; IMP-085/IMP-086 stay outside this slice.
+- F2 — the timing flake under the 16-way perturbation driver is an environment artefact of this jail, unresolved and not this slice's.
