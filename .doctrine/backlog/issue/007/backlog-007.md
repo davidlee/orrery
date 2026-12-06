@@ -21,3 +21,7 @@ stay silent.
 
 Severity minor: focus_none still dismisses the launcher. Decide whether the
 behaviour is wanted before fixing.
+
+## Resolution
+
+Fixed 2026-12-06 by SL-012 PHASE-03, commit 632b9672 (`take-focus`: user focus commands clear the sent marker so they always send focus_window; DEC-129).

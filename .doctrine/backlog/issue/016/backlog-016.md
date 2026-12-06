@@ -21,3 +21,7 @@ row passes; `just test` 4467/0, `just integration` 821/0 on the same tree.
 ## Relations
 
 - Concerns SL-012; STD-001; POL-002.
+
+## Resolution
+
+Fixed 2026-12-06 in commit 5a96bc77 (SL-012 C3): the test sets a root keymap that enters an on-release Super keymap (`with-test-switcher`) and awaits the watch. `just perturb keymap-root` FAIL before, pass after; all 14 perturbation rows pass.

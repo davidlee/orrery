@@ -290,6 +290,8 @@ Preflight:
 - PHASE-03 | no existing focus test changed under `take-focus` (no drift) | risk cell check | decided
 - PHASE-03 | the EX-6 control run in a scratch copy (rsync, sources touched, `asdf:system-source-directory` printed to prove the copy loaded) | SL-011 lesson | decided
 - PHASE-03 | click tests bind `*rules*` to `(share-h)` (perturb `rules` row failed: STD-001); fix squashed into the phase commit (fe0a3677 → 632b9672), delta re-recorded with `--commit 632b9672 --force` | one code commit per phase | decided
+- ISS-016 | `held-modifiers-surround-the-body` sets its own root (enters an on-release Super keymap via `with-test-switcher`) and awaits the watch; perturb keymap-root FAIL before, pass after; commit 5a96bc77; ISS-016 resolved fixed; ISS-007 resolved fixed citing 632b9672 | seat ruling: this slice's own STD-001 breach | decided
+- PHASE-04 | `hit-tile` overlap: the plan history's head wins only when its tile holds the point, else the earliest hit in plan order (design silent when the head is not among the hits) | simplest reading of design § The hit test | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
