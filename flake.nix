@@ -30,6 +30,27 @@
           fiveam
         ]);
 
+    # river from main, for river-workspace-v1 (IMP-062, CHR-017): no tag
+    # carries it yet, and upstream does not install its XML, so it is copied
+    # in beside the other protocols. Its Zig dependencies match 0.5.2's, so
+    # nixpkgs' zigDeps hash still holds. Re-pin deliberately; expect churn.
+    river = pkgs:
+      pkgs.river.overrideAttrs (old: {
+        version = "0.6.0-dev"; # versionCheckHook compares river -version
+        src = pkgs.fetchFromCodeberg {
+          owner = "river";
+          repo = "river";
+          rev = "f2be3c4dd2353e0a7f6d3bfc36942325878f3426";
+          hash = "sha256-soYOcCES+t/ratDtD8Tvq3o8OBSHhyI5HeSHTexrKUE=";
+        };
+        postInstall =
+          (old.postInstall or "")
+          + ''
+            install -Dm644 protocol/river-workspace-v1.xml \
+              $out/share/river-protocols/stable/river-workspace-v1.xml
+          '';
+      });
+
     # Shared libraries CFFI opens at runtime by soname.
     # cairo draws WM chrome (tab bars, frames) into shm buffers (IDE-001).
     nativeLibs = pkgs: with pkgs; [wayland libxkbcommon cairo];
@@ -45,7 +66,7 @@
       [(sbcl pkgs)]
       ++ (with pkgs; [
         just
-        river # nested compositor for development; share/river-protocols
+        (river pkgs) # nested compositor for development; share/river-protocols
         foot # a terminal to spawn inside the nested river
         wtype # types keys into headless river in the integration tests
       ]);
@@ -60,7 +81,7 @@
       # river in this shell. Named here, not left to XDG_DATA_DIRS.
       WAYLAND_PROTOCOL_DIRS = pkgs.lib.concatStringsSep ":" [
         "${pkgs.wayland-scanner.out}/share/wayland"
-        "${pkgs.river}/share/river-protocols"
+        "${river pkgs}/share/river-protocols"
         "${pkgs.wayland-protocols}/share/wayland-protocols"
       ];
     };
