@@ -35,3 +35,7 @@ target = "ADR-001"
 [[relation]]
 label = "shapes"
 target = "REQ-020"
+
+[[relation]]
+label = "shapes"
+target = "SL-011"
