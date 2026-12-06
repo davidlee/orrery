@@ -41,3 +41,39 @@ contexts ──river-workspace-v1──▶ river ──ext-workspace-v1──▶
   backend lacks (inference, unchecked).
 
 Relates: IMP-008, QUE-002, IMP-003, DEC-019.
+
+## Agreed (2026-12-06, user)
+
+The sketch above, with one change: the trailing blank context shows too
+(by its position), not hidden.
+
+## Implemented (2026-12-06, no slice)
+
+- `src/wm/workspaces.lisp`: `desired-workspaces` (pure: sequence and
+  current → one spec per context: name or 1-based position, coordinate =
+  position, active = current); `reconcile-workspaces` in `manage` after
+  `reconcile-layer-outputs` — one group (no capabilities), each output added
+  once, workspaces created with the activate capability, then only changed
+  name / coordinates / state sent; gone contexts' workspaces destroyed.
+  `activation-work` turns `activate_requested` into a mailbox switch
+  (`src/river/river.lisp`).
+- Global `river_workspace_manager_v1` bound when offered (optional, like
+  layer shell); released at teardown.
+- Vendored generator repaired: requests with `array` arguments
+  (`set_coordinates`) and null `allow-null` strings (`create_workspace`'s
+  identifier) never worked upstream. `vendor/README.md` items 6-7.
+- Coordinates matter: noctalia sorts pills by them
+  (`ext_workspace_backend.cpp:268`).
+
+Tests: `t/workspaces.lisp` (8, requests folded into what a bar shows);
+`t/workspaces-headless.lisp` (an ext-workspace-v1 client on headless river
+sees names, coordinates and state, and its activate switches). Unit 4010/0,
+lint 0, integration 517/0 from a cold bindings cache; perturbation 11/11.
+
+## Remaining
+
+- Live check (VH): needs the session river on the CHR-017 pin, then
+  noctalia's bar shows the pills and a click switches.
+- Inference, unchecked: noctalia's per-workspace app icons need window →
+  workspace data the ext backend lacks.
+- Multiple outputs (IMP-004) may want one group per output.
