@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · design/drafting rev 37
+fresh-as-of: 2026-12-06 · design/drafting rev 39
 
 ### Produced
 
@@ -25,7 +25,9 @@ leaves none held. The pointer reads the stored plan, an exception to DEC-032. Du
 
 ### Open
 
-Drafting: design.md sections, code-impact selectors, drafting-ready.
+Drafting: sec-overview, sec-governance, sec-drag declared (rev 39, not yet
+materialised). Remaining sections, code-impact selectors, materialise,
+drafting-ready. See § Drafting state.
 
 ## Design triage (2026-12-06, exploring)
 
@@ -93,3 +95,28 @@ IMP-068 (user, at sufficiency). Sufficiency accepted at rev 28. Notes for drafti
 - The swap outline colours are hardcoded placeholders (DEC-122).
 - Verified: plan rects and pointer_position are both global logical coords
   (wm-area includes the output's x/y; :position → river-node-v1-set-position).
+
+## Drafting state (2026-12-06, rev 39)
+
+- Declared: sec-overview, sec-governance, sec-drag (the foundation). A source
+  review of rev 38 led to: the `:ending` drag slot (no start in the sequence
+  that sent op_end; river's one request slot), settle-drags placed after every
+  manage-time tree writer and just before arrange, mailbox wording limited to
+  the new adapters. User asked for the fixes, then handover; the user has not
+  yet confirmed the revised foundation, nor the `*press*` choice below.
+- Choice made while drafting, to put to the user: DEC-126's "records its
+  button on the seat" is drafted as a special `*press*` bound by run-target
+  beside `*seat*` (nothing to clear afterwards).
+- Remaining sections, in reading order after sec-drag: buttons and bindings
+  (DEC-113/114), click focus and take-focus (DEC-115/129/132), the pointer
+  target (DEC-128/133: plan area slot, plan-current-p, rendered-cell, hit-tile),
+  drag resize (DEC-123), drag swap and outlines (DEC-124/122, swap-last), cursor
+  theme (DEC-116), default bindings (DEC-125, DEC-011 amend, POL-002 rows),
+  code impact (then `doctrine slice selector add SL-012 <path>...
+  --intent design-target`), verification (incl. a headless gesture test
+  through wlroots' virtual pointer, which river supports: InputManager.zig).
+- Check materialise ordering: sections are stored by id; SL-011's design.md is
+  in reading order.
+- Implementation-surface fact sheet (file:line, signatures): quotient run
+  run-20261206T071015363Z-5-2cc152fa61e1, transcript.md under
+  ~/.local/state/quotient/runs/. Verify before citing.
