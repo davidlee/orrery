@@ -11,13 +11,17 @@
   (in-wm (seat-modifiers (current-seat))))
 
 (test held-modifiers-surround-the-body
-  (with-session (display)
-    (wait-for-seat)
-    (with-held-modifiers (display "Super")
-      (is-true (hold-started-p))
-      (is-false (hold-ended-p))
-      (is-eventually (logtest *super* (primary-seat-modifiers))
-                     "the seat never saw Super held"))))
+  "River reports modifiers only while one is watched, so the test's root
+enters an on-release keymap for Super (STD-001: never the shipped root)."
+  (with-test-switcher (:root (test-keymap "Super+x" '*switcher-keymap*))
+    (with-session (display)
+      (wait-for-seat)
+      (await-watched *super*)
+      (with-held-modifiers (display "Super")
+        (is-true (hold-started-p))
+        (is-false (hold-ended-p))
+        (is-eventually (logtest *super* (primary-seat-modifiers))
+                       "the seat never saw Super held")))))
 
 (test held-nothing-leaves-modifiers-clear
   (with-session (display)
