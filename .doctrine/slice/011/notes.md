@@ -22,7 +22,7 @@ fresh-as-of: 2026-12-06 · design (reviewing, run revision 41) · 09d433bb
 - From RV-047, recorded in `design.md` only: a defun inside a lock form needs a top-level ftype declaim (F-4); socat's -t does not bound connect and 0/inf/1e309 mean no limit (F-3); sb-posix ctime is whole seconds (F-1); a closed listener frees its inode for reuse, so stop and rollback keep it open through the ownership check and unlink (F-1).
 
 ### Open
-- User acts outstanding: section review (12 sections), `review-disposed`, `design-accepted`.
+- RV-047 F-1 (probe) and F-2..F-6 (control) stay answered; /plan reads each finding's response for its criterion and host-phase constraint, and the raiser verifies after `slice phases`.
 - ASM-003 untested until the first server phase.
 - Governance revisions for reconcile: `design.md` § Governance changes for reconcile.
 - Unanswered offer to the user: have `scripts/session` remove a stale socket (declined by default; see DEC-121 fourth-round amendment).
