@@ -37,8 +37,7 @@ seat."
 
 (defun next-rule (rule)
   "The rule after RULE in *RULES*, wrapping; the first when RULE is not listed."
-  (or (neighbour *rules* rule :next :wrap t)
-      (first *rules*)))
+  (cycle-after *rules* rule))
 
 (defun focus-in-tree-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in the
@@ -585,6 +584,25 @@ no context is refused. Discards a pending switch, as a click does."
           (seat
            (switch-to-context *wm* context)
            (user-focus seat (context-cell context) window)))))
+
+;;; Raise or run (IMP-071)
+
+(defun app-windows (wm app-id)
+  "WM's attachable windows with APP-ID that some context holds, in WM's order."
+  (remove-if-not (lambda (window)
+                   (and (attachable-p wm window)
+                        (equal app-id (window-app-id window))
+                        (window-contexts wm window)))
+                 (wm-windows wm)))
+
+(defcommand raise-or-run ((app-id string) (command string))
+  "Focus the window with APP-ID after the focused one, in a stable order and
+wrapping, by FOCUS-WINDOW; start the shell COMMAND when no context holds a
+window with APP-ID."
+  (let ((windows (app-windows *wm* app-id)))
+    (if windows
+        (focus-window (cycle-after windows (focused-window)))
+        (spawn command))))
 
 (defun adjacent-context (direction)
   "The context DIRECTION (:next or :previous) of the current one in the

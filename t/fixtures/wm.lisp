@@ -203,6 +203,12 @@ node the name with -NODE."
             (adopted-window name (intern (format nil "~A-NODE" name) :keyword)))
           names))
 
+(defun windows-of-app (app-id &rest names)
+  "ADOPTED-WINDOWS of NAMES, each with the app id APP-ID, a string."
+  (let ((windows (apply #'adopted-windows names)))
+    (dolist (window windows windows)
+      (setf (orrery.wm::window-app-id window) app-id))))
+
 (defun windows-by-name (&rest names)
   "An alist of each of NAMES, symbols, and its adopted window (ADOPTED-WINDOWS):
 SUBLIS it over a tree literal to give a WM windows that river requests can name,

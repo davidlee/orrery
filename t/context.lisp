@@ -1082,6 +1082,52 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (is (eq '*root-keymap* (seat-keymap seat)))
       (is (equal (list a b) (seat-focus-history seat (current-cell wm)))))))
 
+;;; raise-or-run: cycle an application's windows in the WM's order, or start it
+;;; (IMP-071).
+
+(defun raise-or-run-spawns (wm app-id)
+  "The command lines RAISE-OR-RUN of APP-ID on WM spawned, with SPAWN stubbed."
+  (let ((spawned '()))
+    (call-with-definitions
+     (list (cons 'spawn (lambda (command) (push command spawned))))
+     (lambda () (run-command wm #'raise-or-run app-id "start-it")))
+    spawned))
+
+(test raise-or-run-without-a-window-of-the-app-starts-it
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (contexts-wm (list a)))
+           (before (membership-state wm)))
+      (is (equal '("start-it") (raise-or-run-spawns wm "kitty")))
+      (is (equal before (membership-state wm))))))
+
+(test raise-or-run-from-another-app-focuses-the-first-window-of-the-app
+  (destructuring-bind (a) (adopted-windows :a)
+    (destructuring-bind (k1 k2) (windows-of-app "kitty" :k1 :k2)
+      (let ((wm (contexts-wm (list a) (list :windows (list k1 k2) :name "b"))))
+        (is (null (raise-or-run-spawns wm "kitty")))
+        (is (eq (find-context wm "b") (current-context wm)))
+        (is (eq k1 (primary-focus wm)))))))
+
+(test raise-or-run-from-a-window-of-the-app-focuses-the-next-and-wraps
+  (destructuring-bind (a) (adopted-windows :a)
+    (destructuring-bind (k1 k2) (windows-of-app "kitty" :k1 :k2)
+      (let ((wm (contexts-wm (list a k1) (list :windows (list k2) :name "b"))))
+        (setf (seat-focus (current-seat wm) (current-cell wm)) k1)
+        (is (null (raise-or-run-spawns wm "kitty")))
+        (is (eq k2 (primary-focus wm)))
+        (is (eq (find-context wm "b") (current-context wm)))
+        (is (null (raise-or-run-spawns wm "kitty")))
+        (is (eq k1 (primary-focus wm)) "the last wraps to the first")))))
+
+(test raise-or-run-passes-over-an-orphan-of-the-app
+  (destructuring-bind (a) (adopted-windows :a)
+    (destructuring-bind (orphan) (windows-of-app "kitty" :orphan)
+      (let ((wm (contexts-wm (list a))))
+        (register-windows wm a orphan)
+        (let ((before (membership-state wm)))
+          (is (equal '("start-it") (raise-or-run-spawns wm "kitty")))
+          (is (equal before (membership-state wm))))))))
+
 ;;; Lookups by id (design § Arguments → Lookups). Production ids are strings,
 ;;; so the WM mints strings and each lookup gets a fresh copy: EQUAL, not EQ.
 

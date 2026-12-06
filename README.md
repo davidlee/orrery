@@ -358,6 +358,7 @@ binding:
 | `(orrery:detach-window [window context])` | take it out of a context; same defaults |
 | `(orrery:move-window [window destination source])` | move it from one context to another; the window defaults to the focused one and the two contexts to the current one |
 | `(orrery:focus-window window)` | focus it: in the current context if it is there, else in the most recently used context that holds it, which becomes current; a window in no context is refused |
+| `(orrery:raise-or-run app-id command)` | focus the window with that app id after the focused one, in a stable order and wrapping, as `focus-window` does; start the shell command when no context holds one. Bind it with a lambda: `(bind "Super+semicolon" (lambda () (orrery:raise-or-run "kitty" "kitty")))` |
 
 The commands of no arguments, most bound above: `previous-context`,
 `next-context`, `move-to-previous-context`, `move-to-next-context`,

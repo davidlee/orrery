@@ -29,6 +29,16 @@
   (is (null (neighbour '(a b c) 'z :next)))
   (is (null (neighbour '(a b c) 'z :previous :wrap t))))
 
+;;; cycle-after
+
+(test cycle-after-steps-forward-wraps-and-starts-at-the-first
+  (let ((items '(a b c)))
+    (is (eq 'b (cycle-after items 'a)))
+    (is (eq 'a (cycle-after items 'c)) "the last wraps to the first")
+    (is (eq 'a (cycle-after items 'z)) "an absent item starts at the first")
+    (is (eq 'a (cycle-after items nil)))
+    (is (null (cycle-after '() 'a)))))
+
 ;;; swap-members
 
 (test swap-members-exchanges-two-elements

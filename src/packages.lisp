@@ -53,7 +53,7 @@ caller-owned memory, and shared memory."))
    ;; direction handlers, by name
    #:default-move-edge #:default-step #:default-beside #:default-entry
    ;; lists
-   #:neighbour #:mru-raise #:tidy-sequence
+   #:neighbour #:cycle-after #:mru-raise #:tidy-sequence
    ;; ids
    #:nanoid #:+id-alphabet+ #:make-minter
    ;; tree
@@ -345,6 +345,7 @@ mailbox and gate locks."))
    ;; contexts
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window #:focus-window
+   #:raise-or-run
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
@@ -407,6 +408,7 @@ mailbox and gate locks."))
    #:current-context #:find-context #:context-new-window-policy
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window #:focus-window
+   #:raise-or-run
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context

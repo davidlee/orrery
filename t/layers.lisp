@@ -214,7 +214,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     *resize-step* move-edge grow-left grow-right grow-up grow-down
     shrink-left shrink-right shrink-up shrink-down
     switch-context rename-context close-context attach-window detach-window
-    move-window focus-window previous-context next-context
+    move-window focus-window raise-or-run previous-context next-context
     move-to-previous-context
     move-to-next-context attach-to-previous-context attach-to-next-context
     last-context attach-orphans current-context find-context

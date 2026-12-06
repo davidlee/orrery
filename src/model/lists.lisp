@@ -15,6 +15,10 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
             (nth (mod j n) list)
             (and (< -1 j n) (nth j list)))))))
 
+(defun cycle-after (list item)
+  "The element of LIST after ITEM, wrapping; the first when ITEM is not in LIST."
+  (or (neighbour list item :next :wrap t) (first list)))
+
 (defun swap-members (list a b)
   "LIST with the elements A and B exchanged."
   (mapcar (lambda (x) (cond ((eq x a) b) ((eq x b) a) (t x))) list))
