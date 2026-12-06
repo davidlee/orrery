@@ -92,6 +92,11 @@ Preflight:
 - PHASE-04 · F-7/F-8 tests run real command functions through perform-call over a test-built table with an untyped (identity) parameter; the shipped context/window types are not unit-tested (would read the shipped table, STD-001) · their wiring rests on VT-1/VA-1 and PHASE-09 · decided
 - PHASE-04 · pi review nits: stale "warn" wording in four docstrings/comments fixed by the orchestrator; cycle-rule stays defun though Super+w binds it (EX-1's explicit list wins; it is not on the socket) · decided
 
+- PHASE-05 · sheet drafted by the orchestrator (small): position 1-based in context-sequence; windows' contexts in sequence order; title is the raw window-title (null when none), not window-label's fallback; `focused` via focused-window, which reads current-seat = the primary seat when no binding runs (socket calls bind no *seat*) · design § Queries names focused-window as the reader · decided
+- PHASE-05 · tests drive the shipped contexts/windows entries: `shipped-commands-entry` generalised to `shipped-entry (wire-name)` (one helper), each test builds a table holding only the entry under test · plan EX-2 requires driving the shipped queries through perform-call; extends C2's narrow STD-001 exception by two entries, no assertion on the shipped table's composition; flag for audit · decided
+- PHASE-05 · orrery.wm exports context-id, context-name, context-cell (pi's code reached them with `orrery.wm::`) · a query in orrery.commands reads them; no internal references across packages · decided
+- PHASE-05 · friction: the pi jail has no jj on PATH, but pi found and ran /nix/store/…-jujutsu-0.46.0/bin/jj (version/status probe only; op log shows no pi write) · observation recorded · decided
+
 ## PHASE-01 run (C1)
 
 - Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
@@ -144,3 +149,16 @@ Preflight:
 - pi implement lane 1 (types, lookups, refuse sites, exit-session): 34 requests, $0.063, green first time.
 - pi implement lane 2 (22 nullary + 2 macros): green first time; cost ≈ $0.03.
 - pi judgement over the conversion diff: hit its 20-request ceiling before answering; a 1-request continuation answered: no blockers/shoulds, 4 nits (adjudicated in the Autonomy log). ≈ $0.04.
+
+## PHASE-05 run (C3)
+
+- Code commit 2458b36e (orrery.asd, src/commands/queries.lisp, src/packages.lisp, t/control.lisp, t/fixtures/command-table.lisp). record-delta `--commit 2458b36e --force` (status flip warned of 2 foreign doctrine commits in the default range). verify-vt PHASE-05: VT-1, VT-2 PASS.
+- Red before code: 12 new tests failed (shipped entry NIL: queries undefined).
+- VA-1 host gate: `just test` 4335 / 0; `just lint` 0 warnings (twice); `just integration` 524 / 0; `just style-independence` pass.
+- Negative controls (scratch copy per candidate, as PHASE-04; baseline 4335 / 0): H contexts in recency order (wm-contexts) → 6 failed; I windows unfiltered → 2; J title through window-label → 2; K focused read from the first context's cell → 1; L 0-based positions → 2; M a window's contexts in recency order → 6.
+- Orchestrator refactor after pi: exports instead of `orrery.wm::`; kept the order-preserving filter for a window's contexts (`intersection` does not promise order).
+
+### Review passes
+- Sonnet (capsule-worker): 12 query tests + `shipped-entry`. Reason: contract tests transcribed from EX-1/EX-2, byte-exact lines. All six controls red at first try.
+- pi implement (deepseek-flash): queries.lisp + asd; green, but hit the 35-request ceiling before answering (tree checked: work complete). ≈ $0.05.
+- Orchestrator read the diff (no pi review: phase is small, per charter).

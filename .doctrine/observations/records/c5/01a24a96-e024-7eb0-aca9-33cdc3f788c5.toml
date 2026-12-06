@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24a96-e024-7eb0-aca9-33cdc3f788c5"
+recorded_at = "2026-12-06T09:02:11.49225343Z"
+kind = "friction"
+summary = "pi implement run found and ran jj from /nix/store despite the jail lacking it on PATH"
+detail = "SL-011 PHASE-05: the run located /nix/store/...-jujutsu-0.46.0/bin/jj and ran it (version and a status probe). jj status snapshots the shared working copy; a jj write from a pi run would race the orchestrator and other sessions. Briefs should forbid jj/git explicitly, or the form should mask the store path."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
