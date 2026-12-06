@@ -118,6 +118,14 @@ Preflight:
 - PHASE-06 · bind-to-lstat window: a replacement between bind and lstat would have its inode recorded; same class as the accepted check-to-unlink residual, not named in the design · deferred (audit: document the residual)
 - PHASE-06 · tests strengthened by the orchestrator: unsettled-stop test checks the file is gone during the join (unlink-after-join candidate otherwise green); idle-stop test serves once and waits before stop (no-shutdown candidate otherwise green: stop raced the loop's top); bounds test sets the globals (a let cannot reach the thread) · a control that cannot fail is no control · decided
 
+- PHASE-07 · contract `.doctrine/state/slice/011/phase-07-client-spec.md` (orchestrator): stderr on err is `ERR: MESSAGE` with the reply's err name (design's `NAME: message` read as the error's name, DEC-119 "name and message"); usage error exits 2; ORRERY_CLI is the packaged program's path · design leaves these open · decided (design clarification, audit variance candidate)
+- PHASE-07 · ledger staleness check: not stale (12/12 fingerprints; same 10 non-verbatim retired/RV rows); 41 PHASE-07 rows quoted · Sonnet drafted the sheet and tests · decided
+- PHASE-07 · bin/orrery validates ORRERY_TIMEOUT and the path in one `jq -n` (grep/sed/awk are not runtime inputs); path length not checked by the client (connect fails, exit 2) · EX-2 names the character grammar only · decided
+- PHASE-07 · `git add bin/orrery`: the flake reads git-tracked files only (flake.nix header); nix build failed until then · decided
+- PHASE-07 · ORRERY_CLI set by the `with-cli` justfile variable in `integration` and `style-independence` (the latter loads the integration suite too); a bare `sbcl --script scripts/perturb-defaults.lisp` now needs ORRERY_CLI set by hand or the F-6 test fails · EX-3: unset fails, never skips · decided
+- PHASE-07 · pi wrote bin/orrery in parallel with the Sonnet test run, so Sonnet's red run was partly confounded; replaced by the orchestrator's control E (client absent: 17/18 client tests red, the F-6 test green as it runs the package) · orchestration error, recovered · decided
+- PHASE-07 · pi's err line carried a literal `ERR: ` prefix (it read the spec's placeholder literally); fixed by the orchestrator · decided
+
 ## PHASE-01 run (C1)
 
 - Code commit 98c88348 (orrery.asd, src/packages.lisp, src/model/control.lisp, t/control.lisp). record-delta `--commit 98c88348 --force` (range swept 5 foreign doctrine commits). verify-vt PHASE-01: VT-1..3 PASS.
@@ -210,4 +218,18 @@ Preflight:
 - pi implement (deepseek-flash): control.lisp lifecycle + loop, main, perturbation rows; 44 requests, $0.10; green first time on the host.
 - Opus (capsule-worker, read-only). Reason: user ruling — the socket's ownership and stop/rollback order are the trust boundary and RV-047's blocker. No blockers; 5 should, 5 nits; all fixed or deferred (Autonomy log).
 - pi implement: review tests, 30 requests, $0.04 (flagged the brief's inert `let` around the bounds test; fixed by the orchestrator). pi implement: review code fixes, 26 requests, $0.04; green first time.
+
+## PHASE-07 run (C6)
+
+- Code commit 47904fb5 (bin/orrery, flake.nix, justfile, orrery.asd, t/control-headless.lisp, t/fixtures/bounded-process.lisp). record-delta `--commit 47904fb5 --force`. verify-vt PHASE-07: VT-1..3 PASS.
+- VA-1: `wc -l bin/orrery` = 39; no command, query, type or line-format name in it (grep for contexts/windows/switch/attach/commands/focused: none).
+- Red (control E, client absent): 18 client tests, 92 checks; 42 failed across 17 tests (all but the F-6 test, which runs the package). Sonnet's own first run (41 failed, exit 127) was confounded by a fixture bug it then fixed.
+- VA-1 controls (bin/orrery mutated in place from a saved copy, restored by cmp; client tests only; baseline 92 / 0): A `socat -t` alone, no `timeout` → 3 failed (listen-queue-full); B ORRERY_TIMEOUT unchecked → 8 (grammar test); C closed-without-reply as ok → 2; D bare bin/orrery as ORRERY_CLI (F-6) → 2; F socat without `-t` (0.5 s default) → 2 (delayed reply); E client absent → 42. ORRERY_CLI unset → the F-6 test fails with its message (Sonnet run).
+- VA-2 host gate: `just test` 4388 / 0; `just lint` 0 warnings (builds orrery-cli: shellcheck passes); `just integration` 779 / 0; `just style-independence` pass; full perturbation run (all 14 rows, ORRERY_CLI set) pass.
+- Packaged run by hand: `env -i PATH=<empty> …/bin/orrery` reaches socat (exit 2 on a missing socket); the bare script fails at `jq: command not found`.
+
+### Review passes
+- Sonnet (capsule-worker): sheet + ledger staleness (41 rows) + 18 tests + fixture `run-bounded`. Reason: contract tests transcribed from EX-1..3 and the F-3/F-6 candidates. Tests sound on reading; every control red without strengthening.
+- pi implement (deepseek-flash): bin/orrery, 21 requests, $0.026; self-tested against socat fake servers. Missed: literal `ERR: ` prefix.
+- Review by the orchestrator (line count, names, errexit/nounset paths under writeShellApplication).
 
