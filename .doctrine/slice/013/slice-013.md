@@ -89,6 +89,16 @@ Nothing for either mode exists in `src/` today. The river protocol
   answered by smart gaps and borders (IDE-005, a style option, sibling
   item), not by maximised.
 
+S-1..S-6 are recorded as DEC-135..DEC-140 in the design run.
+
+- **S-7 — client request is window state; user mark is occurrence state**
+  (user, 2026-12-06; DEC-141, supersedes DEC-139 = S-5's client half): the
+  client's request lives on the window (DEC-100: what river reports about
+  the client); the user's mark lives on the child. The shown mode is a pure
+  function of both, while the window is its cell's active window. Client
+  requests are no longer routed to occurrences, so S-5's open fallback is
+  moot. How the two combine is open (design inq-17).
+
 OQ-2 (layout dependence) is settled by S-2.
 
 ## Open questions (for design)

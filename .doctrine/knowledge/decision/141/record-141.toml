@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 141
+slug = "a-clients-mode-request-is-window-state-a-users-mark-is-occurrence-state"
+title = "A client's mode request is window state; a user's mark is occurrence state"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-06"
+updated = "2026-12-06"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-138 put every mark on the occurrence and DEC-139 routed client requests to occurrences, which left a client request for a window on screen in no cell without a target (inq-8). A client knows nothing of contexts or cells."
+choice = "Two kinds of state. The client's request (fullscreen_requested / maximize_requested and their exits) is window state: it records what the client asked for, which DEC-100 places on the window ('what river reports about the client'). The user's mark is occurrence state, on the child (DEC-138). The shown mode of an occurrence is a pure function of both, applied only while the window is its cell's active window (DEC-135). User commands, enter and exit, act on the focused occurrence's mark. Client requests set and clear the window's request; they are not routed to occurrences."
+alternatives = ["route client requests to occurrences (DEC-139): needs a fallback when the window is on screen nowhere"]
+rationale = "Each state has one owner and one home; the routing question disappears."
+consequences = ["supersedes DEC-139", "narrows DEC-138: the user's mark is per occurrence, the client's request per window", "inq-8 is moot", "how the two combine is inq-17"]
+decided_by = "user"
+decided_on = "2026-12-06"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-139"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-013"
