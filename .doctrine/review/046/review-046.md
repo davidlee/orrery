@@ -47,8 +47,9 @@ sequence). None found a behavioural divergence. Each difference they found
 traces to a later, recorded change: SL-011 `defcommand` and typed refusals,
 SL-012 click focus and drag steps, SL-013 marks and zoom, DEC-179's
 `focus-window`, CHR-015, IMP-062, and IMP-042. Gate on 2026-12-07: unit
-0 failures, lint 0 warnings, integration 876/0, style-independence pass
-(POL-002). `slice conformance`: 36 conformant, 0 undeclared, 0 undelivered.
+0 failures, lint 0 warnings, integration 876/0, style-independence pass.
+POL-002's full default-perturbation run (`just perturb`, all 19 rows) passed
+at close; style-independence is only its `style` row. `slice conformance`: 36 conformant, 0 undeclared, 0 undelivered.
 
 **What the audit records.**
 - F-1: `verify-vt 10` shows 4 keyword FAILs. Three come from later renames;

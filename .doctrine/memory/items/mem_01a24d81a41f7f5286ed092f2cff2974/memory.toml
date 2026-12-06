@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24d81a41f7f5286ed092f2cff2974"
+memory_key = "mem.pattern.doctrine.verify-vt-drift-after-later-slices"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "verify-vt FAILs at a late audit: check each keyword at its phase commit before calling it a gap"
+summary = "A late audit's verify-vt FAILs may be later renames: check each keyword at its phase commit"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine slice verify-vt"]
+tags = ["audit", "verify-vt"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4978932468ed844aec6bfd31b8ca0a5b27d6ba23"
+ref_name = ""
+checkout_state_id = "ec82070198836a30ae3232ae091bcb06fd03d9a27fe0001490b57ee909f5a50e"
+base_commit = "6f9555ea39154cebf4872f068a28ea5fe899858c"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-046"
+

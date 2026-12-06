@@ -1,7 +1,7 @@
 id = 10
 slug = "contexts"
 title = "Contexts: named task workspaces; a window attaches to several"
-status = "reconcile"
+status = "done"
 created = "2026-12-05"
 updated = "2026-12-06"
 tags = []

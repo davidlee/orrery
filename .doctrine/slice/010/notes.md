@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reconciled (RV-046 outcome recorded, REV-017 done; next /close SL-010)
+fresh-as-of: 2026-12-07 · done (closed; IMP-003, IMP-025 resolved)
 
 ### Produced
 
@@ -63,7 +63,8 @@ fresh-as-of: 2026-12-07 · reconciled (RV-046 outcome recorded, REV-017 done; ne
 - Reconciled 2026-12-07: design.md (F-2), REV-017 done (F-3: ADR-004, ADR-003,
   PRD-001, REQ-006/007/031, SPEC-001, PRD-002; REQ-006/007 active, REQ-008
   in-progress), CPT-001, DEC-008/DEC-011 notes, CHR-018 resolved (F-4).
-- Next: `/close SL-010`.
+- Closed 2026-12-07: `just perturb` 19/19 pass (POL-002); IMP-003, IMP-025
+  resolved; memory mem.pattern.doctrine.verify-vt-drift-after-later-slices.
 - Reconcile-time revisions: the design's "Revisions at reconcile" list.
 
 ## Design triage (2026-12-05, exploring)
