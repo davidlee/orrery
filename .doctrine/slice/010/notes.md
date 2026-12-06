@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-06 · started (PHASE-01..07 implemented and completed; VH-1 passed; next /audit SL-010)
+fresh-as-of: 2026-12-07 · audit done (RV-046 concluded: 7 findings, all verified; next /reconcile SL-010)
 
 ### Produced
 
@@ -55,7 +55,12 @@ fresh-as-of: 2026-12-06 · started (PHASE-01..07 implemented and completed; VH-1
   (evidence in § Implementation run). For audit: PHASE-06/VT-1 keyword
   variance; ledger variances per phase in § Implementation run.
 - PHASE-07/EX-5: VH-1 passed (2026-12-06).
-- Next: `/audit SL-010`.
+- Audit: RV-046 (2026-12-07). 3 design-wrong (F-2 design.md, F-3 governance
+  revisions + REQ-006/007/008 status, F-4 DEC-011 keymap / CHR-018) routed to
+  reconcile via its Reconciliation Brief; F-1, F-6, F-7 tolerated; F-5 records
+  PRD-001 reachability coverage (C-169). `verify-vt 10` keeps 4 keyword FAILs
+  by design (F-1).
+- Next: `/reconcile SL-010` from RV-046's brief.
 - Reconcile-time revisions: the design's "Revisions at reconcile" list.
 
 ## Design triage (2026-12-05, exploring)

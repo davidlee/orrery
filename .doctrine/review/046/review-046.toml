@@ -8,9 +8,254 @@ title = "SL-010 audit (conformance)"
 facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-010 against design.md (run rev 55), plan.toml and its commitment ledger, on the primary working copy at 2026-12-07. Examined: the host gate (test, lint, integration, style-independence, check gate), slice conformance (36/0/0) and verify-vt; three pi judgement sweeps of design §§ 3-8 against the current code, spot-checked; the 13 realisation variances and 3 deferred ledger rows; the handover's audit flags; and the governance revisions the design scheduled for reconcile. 7 findings, all terminal. The Reconciliation Brief carries F-2, F-3 and F-4.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-010"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected verify-vt 10 all PASS; observed 4 keyword FAILs"
+detail = """
+Expected: every SL-010 VT keyword is found in its file.
+Observed (`doctrine slice verify-vt 10`, 2026-12-07):
+- PHASE-02/VT-1 `(defun focus-window (seat cell window)` is not in src/wm/seat.lisp. It was there at 811cec6f. IMP-065 (DEC-179, 96e84b2d) changed it to `(setf seat-focus)` so the command could take the name.
+- PHASE-02/VT-2 `(seat-history seat)` is not in src/wm/mode.lisp. It was there at 811cec6f. CHR-015 (eb33a1be) moved the commit into the seat: `leave-mode` calls `commit-switch`, and `commit-switch` stores `(seat-history seat)` (seat.lisp:43-49).
+- PHASE-05/VT-1 `(defun switch-context (designator)` is not in commands.lisp. It was there at 03aa36da. SL-011 PHASE-04 (30449426) changed it to `(defcommand switch-context ((designator context))`.
+- PHASE-06/VT-1 `remove-context` was never in t/properties.lisp. The suite reaches it through the `close-context` command, the real entry point (notes § Autonomy log, PHASE-06). Following SL-009's precedent, the keyword was not added in a comment.
+The behaviour is unchanged in each case (pi sweeps B and C; the tests are green).
+"""
+disposition = "tolerated"
+response = """
+Tolerated. Each of the four keywords was present at its phase commit (checked with `jj file show` at 811cec6f and 03aa36da), except PHASE-06/VT-1, which is reached through the close-context entry point. Later work renamed or moved the other three: DEC-179, CHR-015, SL-011. Plan criteria are immutable (append-only), so the keywords cannot be fixed without padding comments, which SL-009 rejected. The behaviour each VT names still holds: pi sweeps B/C, a green suite, and the PHASE-06 property. A later `verify-vt 10` will keep showing these four FAILs. This entry is why.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. Each of the four keywords was present at its phase commit (checked with `jj file show` at 811cec6f and 03aa36da), except PHASE-06/VT-1, which is reached through the close-context entry point. Later work renamed or moved the other three: DEC-179, CHR-015, SL-011. Plan criteria are immutable (append-only), so the keywords cannot be fixed without padding comments, which SL-009 rejected. The behaviour each VT names still holds: pi sweeps B/C, a green suite, and the PHASE-06 property. A later `verify-vt 10` will keep showing these four FAILs. This entry is why.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected design.md to describe the code as built; observed four stale passages"
+detail = """
+Expected: the per-slice design reads true at close.
+Observed:
+- § Code impact (design.md:1116-1118) puts `current-cell` in wm.lisp, referring forward. It is in src/wm/context.lisp:53, so that wm.lisp calls no context struct accessor (variances C-302 and C-310, RV-043 F-1).
+- § Construction (around lines 212-215) has construction tidy-making the only context. The code builds it with `initialize-contexts` → `add-context` (variance C-45). The id draw order is the same.
+- § Verification Tier 3 has the context steps in `step-wm`. They are in `take-world-step`/`run-world`, beside `step-wm` (variance C-263).
+- § Commands (lines 853-855): "focus-next, focus-previous, swap-next and swap-previous ... The user chooses new keys for them later." The user did, during the slice: 932aa28a binds Super+n/p and Super+Shift+n/p (commands.lisp, README).
+Also check: `trailing-context` is now in orrery.wm, and `with-contexts` is a macro in commands.lisp (PHASE-05 review refactor). Both keep the § Coupling rule that commands read contexts only through L2 and `find-context`. No design text is wrong there.
+"""
+disposition = "design-wrong"
+response = """
+Design-wrong: design.md is stale. Reconcile edits it directly in four places: § Code impact (current-cell lives in context.lisp, C-302/C-310), § Construction (initialize-contexts → add-context, C-45), § Verification Tier 3 (take-world-step beside step-wm, C-263), § Commands (focus/swap next/previous got Super+n/p and Super+Shift+n/p by user choice, 932aa28a). See the Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design-wrong: design.md is stale. Reconcile edits it directly in four places: § Code impact (current-cell lives in context.lisp, C-302/C-310), § Construction (initialize-contexts → add-context, C-45), § Verification Tier 3 (take-world-step beside step-wm, C-263), § Commands (focus/swap next/previous got Super+n/p and Super+Shift+n/p by user choice, 932aa28a). See the Reconciliation Brief, per-slice.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Expected the governance text this design changed to be revised; observed it still unrevised"
+detail = """
+Expected: when the slice closes, the accepted documents whose meaning SL-010 changed read true. design.md § Revisions at reconcile lists them; ledger row C-325 is deferred to reconcile.
+Observed: none is revised yet. That is correct for the lifecycle: they are revised at reconcile. The finding exists so the brief carries them:
+- ADR-004 §6 (DEC-094), ADR-003 § Negative (DEC-102),
+- PRD-001: OQ-2 answered (DEC-098); REQ-006 wording (DEC-099, DEC-104, DEC-105); REQ-007 "from another context" and its primary-seat limit; §7 "against headless river",
+- REQ-031: every cell's stored plan,
+- DEC-008's note and SPEC-002's glossary entry "focus history: one per seat" (DEC-095),
+- SPEC-001, SPEC-002, CPT-001: "one cell today",
+- RFC-001 recommendation 1 (DEC-100).
+Also: REQ-006, REQ-007 and REQ-008 are still `pending` (`doctrine coverage show PRD-001`), but this slice delivered them. REQ-022 (VH-1 passed for the switch case only) and REQ-023 (orrery's share only, DEC-107; IMP-050 owns the rest) stay pending.
+"""
+disposition = "design-wrong"
+response = """
+Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus REQ-006/007/008 statuses moving to active. Each is in the Reconciliation Brief under Governance/spec (REV). REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design-wrong: governance text. These are the revisions the design scheduled for reconcile (C-325), plus REQ-006/007/008 statuses moving to active. Each is in the Reconciliation Brief under Governance/spec (REV). REQ-022 and REQ-023 stay pending: SL-010 verifies only part of each (VH-1 for the switch; DEC-107 lower bound, IMP-050 owns the rest).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected DEC-011's recorded keymap to match the default keymap; observed it stale"
+detail = """
+Expected: the accepted keymap decision matches *root-keymap*.
+Observed: DEC-011 still has Super+Next/Prior as focus-next/previous. DEC-103 (SL-010) gave those keys to next-context/previous-context, and 932aa28a put focus-next/previous on Super+n/p and swap-next/previous on Super+Shift+n/p. CHR-018 (open chore) tracks this. It is governance text, so it belongs to reconcile, not to the backlog.
+"""
+disposition = "design-wrong"
+response = """
+Design-wrong: governance text (DEC-011's recorded keymap). In the Reconciliation Brief under Governance/spec. Reconciling it discharges CHR-018.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design-wrong: governance text (DEC-011's recorded keymap). In the Reconciliation Brief under Governance/spec. Reconciling it discharges CHR-018.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected PRD-001's reachability invariant coverage recorded at audit (C-169); confirm what covers it"
+detail = """
+Expected: ledger row C-169 is deferred to audit: "coverage of PRD-001's reachability invariant is recorded at audit".
+Observed: the invariant (PRD-001 § Invariants: every window river reports is reachable, in some context or through attach-orphans) has no REQ id, so `doctrine coverage record` cannot hold it. It is covered by:
+- the property `the-context-invariants-hold-after-every-step` (t/properties.lisp), invariant 1: every live window is in some cell or in orphans, and orphans is empty after attach-orphans. Each step runs through a command or river handler. The run is 300 trials of 0-40 steps.
+- PHASE-06 VA-1: a seeded defect (`remove-context` drops the windows only it held from `wm-windows`) fails invariant 1 (6 fails, notes § Implementation run).
+- `attach-orphans` command tests (t/context.lisp § Commands) and its default key Super+Ctrl+o.
+- The suite is green on 2026-12-07.
+"""
+disposition = "aligned"
+response = """
+Aligned. The invariant is covered: property invariant 1, run at every step through real entry points; a seeded-defect control shows the property bites (PHASE-06 VA-1); attach-orphans tests and its key. Green on 2026-12-07. With no REQ id, the coverage store cannot take it, so this finding is C-169's record. The Synthesis restates it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+Aligned. The invariant is covered: property invariant 1, run at every step through real entry points; a seeded-defect control shows the property bites (PHASE-06 VA-1); attach-orphans tests and its key. Green on 2026-12-07. With no REQ id, the coverage store cannot take it, so this finding is C-169's record. The Synthesis restates it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Expected red-first tests and observed checks throughout; observed some red by mutation or by reading"
+detail = """
+Expected: TDD red, then green, and every exit criterion seen by a test.
+Observed (notes § Autonomy log):
+- PHASE-02 EX-8 tests and the PHASE-07 harness and tests were written with or after the code. Red was shown by mutation instead: the no-op control turns red under a matcher that accepts any render, giving 7 failures; the PHASE-02 negative controls each fail their test.
+- adopt-new-windows clears new-p after both requests. This was checked by reading only: the test WM has no request that signals.
+- The default keys are checked by a VT keyword and VA-1 only. STD-001 does not allow a test to read *root-keymap*.
+- PHASE-07 D3: each timing round returns 4→1 through a test command, untimed, because next-context does not wrap. No ledger variance row was written. The design times "a context switch", not a wrap.
+"""
+disposition = "tolerated"
+response = """
+Tolerated. Each gap has a control that does the job red-first would have done: mutations and negative controls show each test fails under the defect it guards. STD-001 rules out a keymap test, and the new-p order cannot be seen without a signalling request. D3's untimed return is outside what EX-4 asks for ("a context switch"). The cost of retrofitting red-first runs now is high and buys no evidence the mutations do not already give.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. Each gap has a control that does the job red-first would have done: mutations and negative controls show each test fails under the defect it guards. STD-001 rules out a keymap test, and the new-p order cannot be seen without a signalling request. D3's untimed return is outside what EX-4 asks for ("a context switch"). The cost of retrofitting red-first runs now is high and buys no evidence the mutations do not already give.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Expected every slice code commit in a recorded delta; observed 932aa28a in none"
+detail = """
+Expected: `slice conformance` sees every slice code change.
+Observed: the post-run commit 932aa28a (default keys for focus/swap next/previous; README) came after PHASE-07's recorded delta, so conformance does not count it. Both of its paths (src/commands/commands.lisp, README.md) are design-target paths, so it cannot be an undeclared touch. The design-text effect is in the stale-design finding (F-2).
+"""
+disposition = "tolerated"
+response = """
+Tolerated. The commit touches only design-target paths, so the registry gap hides no undeclared change. A phase delta cannot take a post-run commit without rewriting PHASE-07's recorded range. Its design effect is reconciled through F-2.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Tolerated. The commit touches only design-target paths, so the registry gap hides no undeclared change. A phase delta cannot take a post-run commit without rewriting PHASE-07's recorded range. Its design effect is reconciled through F-2.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
