@@ -73,6 +73,13 @@ Preflight:
 - PHASE-02 · ledger staleness check: not stale (12 sections; same 10 non-verbatim retired/RV rows); C-247 sits under the design's pure heading but the plan places the test in the integration suite (call-in-wm needs a WM): plan resolves · decided
 - PHASE-02 · call-unwound exported from orrery.session only, beside no-answer; the facade does not re-export no-answer either · EX-1 says "beside not-running and no-answer" · decided
 - PHASE-02 · F-2 test helper `call-in-wm-outcome` kept local to t/shutdown.lisp (single user), joins with a 5 s bound so the red run fails instead of hanging the suite · decided
+- PHASE-03 · contract `.doctrine/state/slice/011/phase-03-api.md` (Sonnet): expansion reads *command-table* once, check is a name+kind probe, publish builds from that read with #'NAME; lock seam *definition-stage-hook* (:blocked on a failed try-grab, :publish before the setf) as the overlap test's hold point · EX-3 needs a deterministic hold point; ledger variance on C-61 · decided
+- PHASE-03 · compile-time registry is the type name only (*compile-time-types*), never cleared; the table is written only at load · parse/resolve forms may name later helpers; keeps one setf; variance on C-42 · decided
+- PHASE-03 · commands' `doc` field is the docstring's first line in JSON and line · the line is built from field values; variance on C-131 · decided
+- PHASE-03 · tests read the shipped `commands` entry and `string` type only to put them in a table the test builds (shipped-commands-entry, shipped-string-type); no test asserts on the shipped table · STD-001 concerns user values; narrow exception · decided
+- PHASE-03 · review refactors by the orchestrator: before-tab generalised to model `text-before` (replaces a duplicate first-line), `table-entry-list` moved to orrery.model (owns the table's representation), define-parameter-type binds its form once, "an optional" grammar, author-contract docstring rewritten to describe the body's contract · DRY and EX-5 · decided
+- PHASE-03 · review findings accepted without change: overlapping-definitions leaves threads alive only after a timeout, i.e. on an already failing run · decided
+- PHASE-03 · strengthened two Sonnet tests found weak by negative controls: malformed-definition gains `(&rest (more string))` (the `&rest` candidate stayed green: `(&rest more)` still errored on the bare symbol); the cold-compile test counted only compile-file's warnings-p, which ignores style warnings, so the no-declaim candidate stayed green — it now counts every warning in the child · a control that cannot fail is no control · decided
 
 ## PHASE-01 run (C1)
 
@@ -98,3 +105,17 @@ Preflight:
 - Sonnet (capsule-worker): F-2 control tests + call-unwound condition/export; red shown on host. Reason: contract test transcribed from EX-2 (user-approved tiering).
 - pi implement (deepseek-flash): unwind-protect cleanup in call-in-wm, 13 requests, $0.009, clean first time.
 - Orchestrator read the diff: matches EX-1.
+
+## PHASE-03 run (C2)
+
+- Code commit 30b978a4 (orrery.asd, src/model/control.lisp, src/packages.lisp, src/session/command-table.lisp, t/cold-cache.lisp, t/control.lisp, t/fixtures/command-table.lisp, t/layers.lisp). record-delta `--commit 30b978a4 --force`. verify-vt PHASE-03: VT-1..4 PASS.
+- Red before code: 16 new tests failed on the stub (unbound *command-table*).
+- VA-2 host gate: `just test` 4241 / 0; `just lint` 0 warnings; `just integration` 524 / 0 (cold compile included); `just style-independence` pass. defcommand's docstring states the author contract (check, then change; refuse only before the first change).
+- VA-1 and negative controls (scratch copy per candidate, rsync + touch, the copy's justfile/CL_SOURCE_REGISTRY; red proves the copy loaded): lock removed → 4 failed (two-overlapping-definitions-both-land, of-two-clashing-overlapping-definitions-exactly-one-lands, a-definition-waits-while-the-definition-lock-is-held); defun before the check → 3 (a-rejected-definition-leaves-the-previous-function-and-entry, clashing overlap); entry holds the symbol → 3; commands reads *command-table* → 5; defquery drops :line → 3; `&rest` accepted → 1 (after strengthening; first run 0); declaim removed → cold test 1 failed (after the warning-count fix; first runs 0); define-parameter-type without its compile-time eval-when → cold test 1 failed.
+- Friction: cold-test controls first ran with CL_SOURCE_REGISTRY set outside `direnv exec`, which the .envrc overrode to the repo: they loaded the repo, not the copy. Set it inside (`direnv exec . env CL_SOURCE_REGISTRY=… sbcl`).
+
+### Review passes
+- Sonnet (capsule-worker, continued): sheet + contract + ledger quotes (35 rows), then scaffolding (exports, asd, stub) and tests. Reason: sheet with verbatim quotes and contract tests transcribed from EX-1..6. Two tests were weak (see Autonomy log).
+- pi implement (deepseek-flash): command-table.lisp, 19 requests, $0.044, green first time.
+- pi judgement: expansion order, eval-when coverage, check-before-defun, lock release, overlap determinism all confirmed; 2 should + 5 nits, 15 requests, $0.042. Adjudicated above.
+

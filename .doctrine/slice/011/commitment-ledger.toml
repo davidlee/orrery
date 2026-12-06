@@ -3717,3 +3717,30 @@ basis = "design revision 51, user's choice resolving RV-048 F-1"
 phase = "plan"
 retires = true
 successor = "C-299"
+
+[[variance]]
+commitment = "C-131"
+class = "realisation"
+change = "the commands query's doc field carries the docstring's first line, in JSON as in the line: the line is built from :fields values, so a full-text doc field cannot yield a first-line line column"
+basis = "PHASE-03 sub-orchestrator decision (notes § Autonomy log)"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-42"
+class = "realisation"
+change = "compile-time registration records the type name only (*compile-time-types*, eval-when :compile-toplevel); the parse/resolve functions are published at load, since their forms may name helpers defined later in the file"
+basis = "PHASE-03 sub-orchestrator decision (notes § Autonomy log); RV-049 F-1 satisfied by the cold-compile test"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-61"
+class = "realisation"
+change = "check-entry / publish-entry realised as check-definition (a name+kind probe on the table read once) and publish-table (the one setf); the published entry is built from that same read with #'NAME after the defun. The lock carries a test seam, *definition-stage-hook* (:blocked, :publish), the overlap test's deterministic hold point"
+basis = "PHASE-03 sub-orchestrator decision (notes § Autonomy log)"
+phase = "PHASE-03"
+retires = false
+successor = ""
