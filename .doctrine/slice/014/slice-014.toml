@@ -86,6 +86,21 @@ intent = "design-target"
 selector = "t/properties.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+note = "RV-068 F-5: test support (fixture + registration)"
+
+[[selector]]
+selector = "t/fixtures/selections.lisp"
+intent = "design-target"
+note = "RV-068 F-5: test support (fixture + registration)"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+note = "RV-068 F-5: test support (fixture + registration)"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-003"

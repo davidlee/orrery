@@ -143,7 +143,8 @@ The cell calls these pure edits through `edit-tree` (SPEC-001).
 |---|---|
 | `tree-insert` | Add a window with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. A duplicate window leaves the tree as it was. |
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
-| `tree-swap`, `tree-promote` | Reorder within one container, keeping the children's weights. Swap stops at the ends. Promote moves to first place, or swaps the first two when the window is already first. |
+| `tree-swap`, `tree-to-end` | Reorder within one container, keeping the children's weights; the item may be a window or a container. A swap at an end moves the item to the other end, the others keeping their order. `tree-to-end` moves it to `:first` or `:last`, or, already there, swaps it with the one child beside it. |
+| `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. |
 | `tree-set-rule`, `tree-set-param` | Set the container's rule symbol or a param. A rule change carries the params and children into normalisation. `tree-set-rule` applies `container-with-rule`. |
 | `tree-group` | Replace the anchor's place with a container holding the members in the supplied order. Move the other members there from their former containers. |
 | `tree-move` | Take one directional step within, into or out of a container. |
@@ -183,7 +184,11 @@ container enters it at the container position its entry handler gives.
 
 If the first handler returns `nil`, ask each ancestor's beside handler in turn for a
 place next to the subtree the window came from. Entering or climbing inserts
-with weight 1. A move with no destination returns the original tree.
+with weight 1. With neither a step nor a climb, a move wraps the root when the root's
+rule has an axis (`share-h`, `share-v`), the side runs across it, and
+another window remains: a new root of the side's rule holds the old root and
+the item, both at weight 1 (DEC-175). Otherwise the tree is returned
+unchanged.
 Directional movement edits the tree and leaves each seat's focus history as
 it was.
 

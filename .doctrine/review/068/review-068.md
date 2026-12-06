@@ -110,3 +110,19 @@ README describes both wraps and "the selected item". Result: match.
   and no climb, a `share-h` / `share-v` root wraps across its axis when another
   window remains (DEC-175), else the tree is unchanged → REV modify (same
   revision, C-175).
+
+## Reconciliation Outcome
+
+Basis: user reply "agreed" (2026-12-07) to the proposed edits and REV.
+
+### Direct edits applied
+- design.md § The selected item, "Callers after the change": edit-focused-window row names `group-*`, `swap-last` (SL-012), `toggle-zoom` (SL-013), window-addressed (F-3).
+- `doctrine slice selector add 14 --intent design-target orrery.asd t/fixtures/selections.lisp t/fixtures/wm.lisp`; `slice conformance SL-014` now 19 conformant, 0 undeclared, 0 undelivered. Mirrors: design.md § Code impact `t/fixtures/` row; slice-014.md § Affected surface (F-5).
+
+### REVs completed
+- REV-015 (`reconcile-sl-014`): done. REQ-014 gains seven appended criteria (C-168..C-174); SPEC-002 § Tree edits (`tree-to-end`, swap wrap, container rotate/mirror/equalise) and § Directional movement (root wrap, DEC-175). Covers F-6; narrative in revision-015.md. `doctrine validate`: corpus clean.
+
+### Withdrawn / tolerated
+- None. F-1, F-2, F-4 were fixed at audit.
+
+Reconcile pass complete — handoff to /close.

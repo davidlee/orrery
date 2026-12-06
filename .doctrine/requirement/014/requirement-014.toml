@@ -19,4 +19,11 @@ acceptance_criteria = [
   "A window moves by direction one step within its container where the container's rule has a place on that side; it enters a neighbouring container it meets; otherwise it climbs to the nearest ancestor with a place beside it. A rule with neither an axis nor a direction handler orders by next/previous.",
   "A window can be swapped with its neighbour or promoted to master.",
   "Close asks the client to close; the client may decline.",
+  "With a container outlined, move, swap, promote and demote act on that container, and the outline stays on it.",
+  "A move with no place in any container, in a root whose rule has an axis (`share-h`, `share-v`), across that axis, puts the item beside the whole arrangement on that side when another window remains outside it; in every other case such a move leaves the tree unchanged.",
+  "A swap at the end of a container moves the item to the other end.",
+  "Demote moves an item to last place; the last item exchanges with the one before it.",
+  "Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.",
+  "A container's children can be rotated either way, reversed, and given equal weights.",
+  "With a container outlined, growing and shrinking move that container's edges, and the outline stays on it.",
 ]

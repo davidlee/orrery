@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · audit RV-068 done (6 findings, all verified; VA-1 re-run: match) · next `/reconcile SL-014` from RV-068 § Reconciliation Brief
+fresh-as-of: 2026-12-07 · reconciled (REV-015 done; design/scope edits; selectors) · next `/close SL-014`
 
 ### Produced
 - `design.md`, design run locked at revision 57 (RV-060 conducted). DEC-158, DEC-160..DEC-163, DEC-165, DEC-166, DEC-168, DEC-174..DEC-177.
@@ -26,7 +26,7 @@ fresh-as-of: 2026-12-07 · audit RV-068 done (6 findings, all verified; VA-1 re-
 - VT keywords already present in a test file make the gate vacuous; prescribe a new name (RV-063 F-3, F-5).
 
 ### Open
-- Next: `/reconcile SL-014` from RV-068 § Reconciliation Brief: F-3 (design caller table), F-5 (`slice selector add` ×3 + design mirror), F-6 (one REV: REQ-014's seven criteria, SPEC-002).
+- Reconciled: RV-068 § Reconciliation Outcome; REV-015 done.
 - /close: IMP-079 done; IMP-076 narrowed; chore for split-mode / group-mode perturbation rows; IDE-010 wrapper-root case; backlog items for an arrow-block keymap helper and for focus commands through the control socket during a pending switch (C-193..C-197). Optional idea: should swap-last act on a selected container (RV-068 F-3)?
 
 ## Design triage (2026-12-06, exploring)

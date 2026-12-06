@@ -126,7 +126,8 @@ Settled in design (DEC-158..DEC-168, DEC-174..DEC-177; DEC-175 supersedes DEC-16
 - `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`,
   `t/plan.lisp`, `t/context.lisp`, `t/layers.lisp` (facade exports),
   `t/properties.lisp` (the generated promote edit) —
-  behaviour tests; `t/fixtures/` if a fixture earns its place.
+  behaviour tests; `t/fixtures/selections.lisp` (registered in
+  `orrery.asd`) and `t/fixtures/wm.lisp`.
 - `README.md` — the default key table and a `shape-mode` table.
 - `scripts/perturb-defaults.lisp` — a `shape-mode` row, as `resize-mode` has.
 

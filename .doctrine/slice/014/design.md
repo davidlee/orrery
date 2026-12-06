@@ -138,7 +138,7 @@ Callers after the change:
 |---|---|
 | `edit-selected-item` | `move-*`, `swap-next`, `swap-previous`, `promote`, `demote`, `grow-*`, `shrink-*` (DEC-177) |
 | `edit-selected-container` | `set-rule`, `cycle-rule`, `rotate-next`, `rotate-previous`, `mirror`, `equalise` |
-| `edit-focused-window` (unchanged) | `group-*` |
+| `edit-focused-window` (unchanged; window-addressed, the selection does not apply) | `group-*`, `swap-last` (SL-012), `toggle-zoom` (SL-013) |
 
 ### Boundary cases
 
@@ -592,7 +592,7 @@ tree. Both become this design's behaviour (DEC-160, DEC-175).
 | `t/tree.lisp`, `t/direction.lisp`, `t/commands.lisp`, `t/selection.lisp`, `t/plan.lisp` | as § Verification, including the table of existing tests that change |
 | `t/layers.lisp` | `*facade-exports*` gains the new names |
 | `t/properties.lisp` | the generated promote edit becomes a to-end edit over `tree-to-end`, in the generator, `apply-edit` and `holder-edit-p` |
-| `t/fixtures/` | a helper only if two suites need the same tree or selection set-up |
+| `t/fixtures/selections.lisp` (+ `orrery.asd`), `t/fixtures/wm.lisp` | `edit-keeping-selection` / `selections-through-edits`, the item-edit path; `selected-container` takes an optional seat (STD-003) |
 | `README.md` | root key table; a `shape-mode` table; the swap and move descriptions |
 | `scripts/perturb-defaults.lisp` | a `shape-mode` row in `*keymaps*` |
 
