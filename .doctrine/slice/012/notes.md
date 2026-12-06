@@ -1,0 +1,65 @@
+# Notes SL-012: Pointer: click to focus, super+drag resize and swap, button bindings in keymaps
+
+Durable per-slice scratchpad — tracked in git. The place to lift anything from a
+disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
+`rm -rf` before the slice close-out audit harvests it.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+
+### Produced
+
+### Learned
+
+### Open
+
+## Design triage (2026-12-06, exploring)
+
+Design run `dr-01a249a2-8a84-7092-943b-9683dd75d7f9`. The map:
+`doctrine design tree SL-012`. Evidence: `research/research.md` (load-bear its
+✓ rows only).
+
+### Constraining governance
+
+- ADR-002 / DEC-009: pointer events post to the mailbox; the work runs in the
+  following manage sequence, where `op_start_pointer`/`op_end` are legal.
+- ADR-003: designators, the drag session and the edits are pure L1; adapters
+  are thin.
+- ADR-004 / ADR-005: drag resize edits params on the current cell's tree
+  value; no stored pixel geometry.
+- DEC-003, DEC-006, DEC-012: one binding identity, one reconcile step, one
+  designator syntax. Buttons extend all three; none gains a twin.
+- DEC-023, DEC-028, DEC-032: lineage edits; edge climb with delta as a fraction
+  of the moving container's extent; fresh plans for geometry reads.
+- DEC-008 / DEC-095 / DEC-104: per-seat MRU focus via `focus-window`.
+- DEC-020: an absent window changes nothing.
+- CON-001: swap needs a key command.
+- POL-001, POL-002, STD-001..003.
+
+### Open questions (inquiries)
+
+- inq-1 button designator: syntax, names, identity; room for wheel names
+  (IMP-064).
+- inq-2 one binding table for keys and buttons: creation dispatches on type.
+- inq-3 drag session: state, lifecycle, start command, grab identity, abort.
+- inq-4 resize mapping: which edges, pixel delta to fraction.
+- inq-5 swap across containers: the edit, the drop hit test, the key command.
+- inq-6 click to focus: which interactions focus, and in which cell.
+- inq-7 cursor theme: where it is set and when it is sent.
+- inq-8 default bindings and DEC-011's count.
+
+### Risks and assumptions
+
+- Assumption: river sends `pointer_position` before the pressed binding's
+  manage sequence, so the position is known at drag start (XML: sent in every
+  manage sequence when changed). Check in the headless test.
+- Risk: vendored cl-wayland-client may mis-marshal a new message (3aee1b6
+  precedent).
+- Risk: resize at op_delta rate can outpace client redraws (IMP-054 lockstep);
+  accepted unless live testing shows it matters.
+
+### Revision candidates
+
+DEC-017 (amend), DEC-012 (button names), DEC-003 (key-or-button identity),
+DEC-006 (note), DEC-011 (defaults), PRD-001 §6 at reconcile.

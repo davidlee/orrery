@@ -39,11 +39,16 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
 5. **Drag swap.** On release over another window, swap the two windows,
    across containers. The same edit backs a key command (IMP-028), with the
    last-focused window as the second window.
+6. **Cursor theme.** Send `river_seat_v1.set_xcursor_theme` per seat from a
+   Lisp variable (name and size), so the cursor river draws during a drag
+   matches the user's theme (the user's choice, from umbriel's `input.toml`).
 
 ## Non-Goals
 
 - Floating windows and moving them by pointer (IMP-053, REQ-016's floating
   half).
+- Mod+wheel bindings: river's WM protocol has no axis bindings (IMP-064,
+  deferred by the user). The button syntax should leave room for wheel names.
 - Focus follows mouse (`pointer_enter`), `pointer_warp`, and touch ops.
 - Client-requested moves and resizes (`pointer_move_requested`,
   `pointer_resize_requested`): they stay no-ops, unless design finds them
