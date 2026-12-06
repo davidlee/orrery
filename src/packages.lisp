@@ -59,7 +59,8 @@ caller-owned memory, and shared memory."))
    ;; tree
    #:container #:container-id #:container-rule #:container-params
    #:container-children
-   #:child #:child-item #:child-weight
+   #:child #:child-item #:child-weight #:child-marks
+   #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:tree-container-of #:find-container #:stamp-ids
    #:policy-position
    #:hint #:hint-target #:hint-side
@@ -131,6 +132,7 @@ caller-owned memory, and shared memory."))
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect
    #:swap-members #:same-members-p #:params-with
    #:container-p #:child-p #:tree-set-weight #:normalise
+   #:marks-p #:child-with #:reitem #:fresh-child
    #:lineage #:replant #:place-child #:move-child
    #:group-children
    #:*minimum-share* #:master-stack-move-edge

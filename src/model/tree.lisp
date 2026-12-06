@@ -29,11 +29,77 @@ shared with the tree and must not be modified."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
-(defstruct (child (:constructor child (item &optional (weight 1))))
-  "A membership: ITEM (a container or a window) with a positive rational WEIGHT.
-The weight belongs to the place in the parent, not to the item."
+;;; Marks: what the user asked for one occurrence of an item, per zoom
+
+(deftype zoom () '(member :maximized :fullscreen))
+
+(deftype zoom-mark () '(member :on :off))
+
+;; The compiler checks CHILD's slot against this type as it compiles each call,
+;; so the predicate must answer while compiling too (a satisfying type is
+;; resolved then, not at load).
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun marks-p (marks)
+    "True when MARKS is a marks plist: a zoom to a zoom mark, each zoom at most
+once. '() is no marks."
+    (let ((zooms '()))
+      (loop for tail = marks then (cddr tail)
+            until (null tail)
+            always (and (consp tail) (consp (rest tail))
+                        (typep (first tail) 'zoom)
+                        (typep (second tail) 'zoom-mark)
+                        (not (member (first tail) zooms))
+                        (push (first tail) zooms))))))
+
+(deftype marks () '(satisfies marks-p))
+
+(defstruct (child (:copier nil)
+                  (:constructor child (item &optional (weight 1) marks)))
+  "A membership: ITEM (a container or a window) with a positive rational WEIGHT
+and MARKS, what the user asked of this occurrence of ITEM (see MARKS-P); a
+child holding a container has none. The weight belongs to the place in the
+parent, not to the item; the marks belong to the occurrence."
   (item nil :read-only t)
-  (weight 1 :read-only t))
+  (weight 1 :read-only t)
+  (marks '() :type marks :read-only t))
+
+(defun child-with (child &key (item (child-item child))
+                            (weight (child-weight child))
+                            (marks (child-marks child)))
+  "CHILD with the given slots replaced; CHILD itself when nothing changes.
+The one place, with CHILD, that names the child's slots."
+  (if (and (eq item (child-item child))
+           (eql weight (child-weight child))
+           (equal marks (child-marks child)))
+      child
+      (child item weight marks)))
+
+(defun with-mark (marks zoom mark)
+  "MARKS with ZOOM's mark set to MARK, a zoom-mark, or removed for nil; MARKS
+itself when ZOOM already has that mark."
+  (check-type zoom zoom)
+  (check-type mark (or null zoom-mark))
+  (let ((current (getf marks zoom)))
+    (if (eq current mark)
+        marks
+        (let ((others (loop for (key value) on marks by #'cddr
+                            unless (eq key zoom)
+                              append (list key value))))
+          (if mark (list* zoom mark others) others)))))
+
+(defun toggled-marks (marks shown toggle)
+  "MARKS after the user's TOGGLE, :fullscreen or :maximized, while the
+occurrence shows SHOWN, nil, :maximized or :fullscreen: the toggles' table.
+The dimension the toggle does not set keeps its mark."
+  (ecase toggle
+    (:fullscreen
+     (with-mark marks :fullscreen (if (eq shown :fullscreen) :off :on)))
+    (:maximized
+     (with-mark (if (eq shown :fullscreen)
+                    (with-mark marks :fullscreen :off)
+                    marks)
+                :maximized
+                (if (eq shown :maximized) :off :on)))))
 
 ;;; Children lists: container positions
 
@@ -42,10 +108,14 @@ The weight belongs to the place in the parent, not to the item."
   (find window children :key #'child-item :test #'eq))
 
 (defun reitem (child item)
-  "CHILD holding ITEM, with its weight; CHILD itself when ITEM is unchanged."
+  "CHILD holding ITEM, with its weight and, unless ITEM is a container, its
+marks; CHILD itself when ITEM is unchanged."
   (if (eq item (child-item child))
       child
-      (child item (child-weight child))))
+      (child-with child :item item
+                        :marks (if (container-p item)
+                                   '()
+                                   (child-marks child)))))
 
 (defun with-item (children child item)
   "CHILDREN with their member CHILD holding ITEM, at CHILD's weight."
@@ -238,6 +308,15 @@ error otherwise), with FN taking that container and WINDOW's child in it."
                     (funcall fn container
                              (find-child (container-children container) window)))))
 
+(defun tree-update-child (tree window function)
+  "TREE with WINDOW's child replaced by FUNCTION of it; TREE itself when WINDOW
+is absent or FUNCTION returns the child."
+  (edit-holder tree window
+               (lambda (container old)
+                 (replace-children container
+                                   (substitute (funcall function old) old
+                                               (container-children container))))))
+
 (defun reorder-window (tree window container-position-fn)
   "TREE with WINDOW's child moved within its container to the container
 position CONTAINER-POSITION-FN gives from the children and that child;
@@ -273,8 +352,14 @@ target is FOCUSED: (:beside TARGET SIDE). A hint on any other window lapses."
         (:after-focused (if focused (list :after focused) :last)))))
 
 (defun fresh-child (child)
-  "A new child holding CHILD's item at weight 1: CHILD re-entering elsewhere."
-  (child (child-item child)))
+  "A new child holding CHILD's item and marks at weight 1: CHILD re-entering
+elsewhere."
+  (child-with child :weight 1))
+
+(defun tree-child (tree window)
+  "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
+  (let ((parent (second (lineage tree window))))
+    (and parent (find-child (container-children parent) window))))
 
 (defun group-children (children anchor-child member-children rule)
   "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
@@ -282,8 +367,8 @@ container of RULE over MEMBER-CHILDREN, in order, and the other member children
 of CHILDREN removed. ANCHOR-CHILD is one of MEMBER-CHILDREN and one of
 CHILDREN. The group takes the summed weight of the siblings (the member
 children that were in CHILDREN). Inside, siblings keep their weights when
-there are two or more; every other member has weight 1. The group has no
-params."
+there are two or more; every other member has weight 1. Members keep their
+marks; the group child has none. The group has no params."
   (let* ((siblings (remove-if-not (lambda (member-child)
                                     (member member-child children))
                                   member-children))
@@ -384,7 +469,8 @@ container holding the group's anchor."
 (defun tree-group (tree anchor members rule)
   "TREE with ANCHOR, a TREE-WINDOW, replaced by a new container of RULE (no
 params) holding MEMBERS, windows in order that include ANCHOR once; the other
-members move there from where they were (see GROUP-CHILDREN for weights). A
+members move there from where they were, keeping their marks (see
+GROUP-CHILDREN for weights). A
 caller's mistake (MEMBERS without ANCHOR or with a repeat) is an error. Members
 not in TREE are ignored. TREE itself when ANCHOR is absent or the edit would
 change nothing (see ALREADY-GROUPED-P)."
@@ -414,7 +500,8 @@ change nothing (see ALREADY-GROUPED-P)."
                                children (find-child children anchor)
                                (mapcar (lambda (window)
                                          (or (find-child children window)
-                                             (child window)))
+                                             (fresh-child
+                                              (tree-child tree window))))
                                        members)
                                rule))))))))))
 
@@ -487,14 +574,16 @@ float becomes a rational). A weight that is not positive is a type error. TREE
 itself when the weight is already WEIGHT."
   (let ((weight (rational weight)))
     (check-type weight (rational (0)))
-    (edit-holder tree window
-                 (lambda (container old)
-                   (if (eql weight (child-weight old))
-                       container
-                       (replace-children
-                        container
-                        (substitute (child window weight) old
-                                    (container-children container))))))))
+    (tree-update-child tree window
+                       (lambda (old) (child-with old :weight weight)))))
+
+(defun tree-set-marks (tree window function)
+  "TREE with the marks of WINDOW's child replaced by FUNCTION of them; TREE
+itself when WINDOW is absent or the marks are unchanged."
+  (tree-update-child tree window
+                     (lambda (old)
+                       (child-with old
+                                   :marks (funcall function (child-marks old))))))
 
 ;;; Normalise
 
@@ -505,15 +594,16 @@ itself when the weight is already WEIGHT."
        (rule-traits-transparent-p (rule-traits (container-rule container)))))
 
 (defun normalise-child (child)
-  "CHILD with its item normalised: nil when the item is an empty container;
-the item's only child's item when the item is collapsible. CHILD itself when
-nothing changed."
+  "CHILD with its item normalised: nil when the item is an empty container; the
+item's only child, at CHILD's weight, when the item is collapsible. CHILD
+itself when nothing changed."
   (let ((item (child-item child)))
     (if (container-p item)
         (let ((item (normalise-container item)))
           (cond ((null (container-children item)) nil)
                 ((collapsible-p item)
-                 (reitem child (child-item (first (container-children item)))))
+                 (child-with (first (container-children item))
+                             :weight (child-weight child)))
                 (t (reitem child item))))
         child)))
 

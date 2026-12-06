@@ -23,7 +23,7 @@ from the giver, a negative one from the grower; neither goes below
 
 (defun child-plus-weight (child amount)
   "CHILD with AMOUNT added to its weight."
-  (child (child-item child) (+ (child-weight child) amount)))
+  (child-with child :weight (+ (child-weight child) amount)))
 
 (defun trade-weight (children grower giver delta)
   "CHILDREN with weight moved from GIVER to GROWER, both members of CHILDREN,

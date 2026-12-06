@@ -1201,3 +1201,329 @@ share-v, which is transparent).")
   (is-ids-edited '(1 z (2 a b)) '(1 z (2 a b))
                  (lambda (tree) (tree-set-rule tree 'a 'tabbed))
                  '(share-h () z (share-v () a b))))
+
+;;; marks (SL-013 design § Marks through tree edits and context moves)
+
+(defparameter *sample-marks*
+  '((:fullscreen :on)
+    (:maximized :off :fullscreen :on)
+    (:maximized :on)
+    (:fullscreen :off))
+  "Distinct marks, handed to a tree's windows in turn.")
+
+(defun tree-children (tree)
+  "Every child of TREE, depth first, containers' children after their own."
+  (mapcan (lambda (child)
+            (cons child (when (container-p (child-item child))
+                          (tree-children (child-item child)))))
+          (container-children tree)))
+
+(defun window-marks (tree window)
+  "The marks of WINDOW's child in TREE."
+  (child-marks (find window (tree-children tree) :key #'child-item)))
+
+(defun marked-tree (form)
+  "The tree of FORM with each window marked from *SAMPLE-MARKS*, in turn."
+  (let ((tree (tree-of form)))
+    (loop for window in (tree-windows tree)
+          for index from 0
+          for marks = (nth (mod index (length *sample-marks*)) *sample-marks*)
+          do (setf tree (tree-set-marks tree window (constantly marks))))
+    tree))
+
+(defun marks-only-on-windows-p (tree)
+  "True when every child of TREE holding a container has no marks."
+  (every (lambda (child)
+           (or (null (child-marks child))
+               (not (container-p (child-item child)))))
+         (tree-children tree)))
+
+(defun is-marks (expected actual)
+  "Check that ACTUAL is a valid marks plist giving each zoom the mark EXPECTED
+does, whatever the key order."
+  (is (marks-p actual) "~S is not marks" actual)
+  (dolist (zoom '(:fullscreen :maximized))
+    (is (eq (getf expected zoom) (getf actual zoom))
+        "~S: expected ~S, got ~S" zoom expected actual)))
+
+;;; the marks type
+
+(test marks-p-accepts-a-plist-of-distinct-zooms-with-zoom-marks
+  (dolist (marks '(() (:fullscreen :on) (:maximized :off)
+                   (:fullscreen :on :maximized :off)
+                   (:maximized :off :fullscreen :off)))
+    (is-true (marks-p marks) "~S" marks)))
+
+(test marks-p-rejects-anything-else
+  (dolist (marks '((:fullscreen) (:fullscreen :nope) (:nope :on)
+                   (:fullscreen :on :fullscreen :off)
+                   (:fullscreen :on :maximized) (:fullscreen nil)
+                   :on "marks"))
+    (is-false (marks-p marks) "~S" marks)))
+
+;;; the child's marks slot and child-with
+
+(test a-child-has-no-marks-unless-given-some
+  (is (null (child-marks (child 'a))))
+  (is (null (child-marks (child 'a 3))))
+  (is (equal '(:fullscreen :on) (child-marks (child 'a 3 '(:fullscreen :on)))))
+  (is (eql 3 (child-weight (child 'a 3 '(:fullscreen :on))))))
+
+(test a-child-rejects-marks-outside-the-type
+  (dolist (marks '((:nope :on) (:fullscreen :nope) (:fullscreen)))
+    (signals type-error (child 'a 1 marks))))
+
+(test child-with-nothing-to-change-returns-the-child
+  (let ((child (child 'a 2 '(:fullscreen :on))))
+    (is (eq child (child-with child)))
+    (is (eq child (child-with child :item 'a :weight 2
+                                    :marks (child-marks child))))))
+
+(test child-with-replaces-the-slots-it-is-given-and-keeps-the-rest
+  (let* ((marks '(:maximized :on))
+         (child (child 'a 2 marks))
+         (other-marks '(:fullscreen :off)))
+    (let ((new (child-with child :item 'b)))
+      (is (and (eq 'b (child-item new)) (eql 2 (child-weight new))
+               (eq marks (child-marks new)))))
+    (let ((new (child-with child :weight 5)))
+      (is (and (eq 'a (child-item new)) (eql 5 (child-weight new))
+               (eq marks (child-marks new)))))
+    (let ((new (child-with child :marks other-marks)))
+      (is (and (eq 'a (child-item new)) (eql 2 (child-weight new))
+               (eq other-marks (child-marks new)))))
+    (is (null (child-marks (child-with child :marks '()))))))
+
+(test fresh-child-resets-the-weight-and-keeps-the-item-and-marks
+  (let ((new (fresh-child (child 'a 3 '(:fullscreen :on)))))
+    (is (eq 'a (child-item new)))
+    (is (eql 1 (child-weight new)))
+    (is (equal '(:fullscreen :on) (child-marks new)))))
+
+;;; EX-5: a child holding a container has no marks
+
+(test reitem-with-a-new-container-carries-no-marks
+  (let ((new (reitem (child 'a 2 '(:fullscreen :on)) (container 'share-h))))
+    (is (container-p (child-item new)))
+    (is (eql 2 (child-weight new)))
+    (is (null (child-marks new)))))
+
+(test reitem-with-the-same-item-returns-the-child-and-its-marks
+  (let ((child (child 'a 2 '(:fullscreen :on))))
+    (is (eq child (reitem child 'a)))))
+
+(test the-group-child-carries-no-marks-and-its-members-keep-theirs
+  (let* ((marks '(:fullscreen :on))
+         (a (child 'a 2 marks))
+         (b (child 'b 1 '(:maximized :off)))
+         (x (child 'x 1 '(:maximized :on)))      ; a member from elsewhere
+         (group (find-if (lambda (child) (container-p (child-item child)))
+                         (group-children (list a b) a (list a x) 'share-v)))
+         (inside (container-children (child-item group))))
+    (is (null (child-marks group)))
+    (is (equal '(:fullscreen :on) (child-marks (first inside))))
+    (is (equal '(:maximized :on) (child-marks (second inside))))))
+
+;;; with-mark
+
+(test with-mark-sets-one-dimension-and-leaves-the-other
+  (is-marks '(:fullscreen :on) (with-mark '() :fullscreen :on))
+  (is-marks '(:fullscreen :on :maximized :off)
+            (with-mark '(:maximized :off) :fullscreen :on))
+  (is-marks '(:fullscreen :off :maximized :off)
+            (with-mark '(:fullscreen :on :maximized :off) :fullscreen :off))
+  (is-marks '(:fullscreen :on :maximized :on)
+            (with-mark '(:maximized :off :fullscreen :on) :maximized :on)))
+
+(test with-mark-nil-unsets-one-dimension-and-leaves-the-other
+  (is-marks '(:maximized :off)
+            (with-mark '(:fullscreen :on :maximized :off) :fullscreen nil))
+  (is-marks '(:fullscreen :on)
+            (with-mark '(:maximized :off :fullscreen :on) :maximized nil))
+  (is (null (with-mark '(:fullscreen :on) :fullscreen nil))))
+
+(test with-mark-returns-its-argument-when-nothing-changes-in-either-key-order
+  (dolist (marks (list (list :maximized :on :fullscreen :off)
+                       (list :fullscreen :off :maximized :on)))
+    (is (eq marks (with-mark marks :maximized :on)))
+    (is (eq marks (with-mark marks :fullscreen :off))))
+  (let ((marks (list :maximized :on)))
+    (is (eq marks (with-mark marks :fullscreen nil)))))
+
+(test with-mark-rejects-a-zoom-or-mark-outside-its-type
+  (dolist (arguments '((() :nope :on) (() :fullscreen :nope)
+                       (() :nope nil) ((:fullscreen :on) :nope :on)
+                       ((:fullscreen :on) :fullscreen :nope)))
+    (signals error (apply #'with-mark arguments))))
+
+;;; tree-set-marks
+
+(defun sample-tree ()
+  (tree-of '(share-h () a (share-v () b c) d)))
+
+(test tree-set-marks-sets-and-clears-one-dimension-of-one-window
+  (let* ((tree (sample-tree))
+         (set (tree-set-marks tree 'c
+                              (lambda (marks) (with-mark marks :fullscreen :on))))
+         (both (tree-set-marks set 'c
+                               (lambda (marks) (with-mark marks :maximized :off))))
+         (cleared (tree-set-marks both 'c
+                                  (lambda (marks) (with-mark marks :fullscreen nil)))))
+    (is-marks '(:fullscreen :on) (window-marks set 'c))
+    (is-marks '(:fullscreen :on :maximized :off) (window-marks both 'c))
+    (is-marks '(:maximized :off) (window-marks cleared 'c))
+    ;; no other window is touched, and the tree itself is as it was
+    (dolist (window '(a b d))
+      (is (null (window-marks both window))))
+    (is (equal (tree-form tree) (tree-form cleared)))))
+
+(test tree-set-marks-hands-the-function-the-current-marks
+  (let ((seen '()))
+    (let ((tree (marked-tree '(share-h () a b))))
+      (tree-set-marks tree 'b (lambda (marks) (push marks seen) marks))
+      (is (equal (list (second *sample-marks*)) seen)))))
+
+(test tree-set-marks-of-an-absent-window-returns-the-tree
+  (let ((tree (sample-tree)))
+    (is (eq tree (tree-set-marks tree 'absent
+                                 (lambda (marks) (with-mark marks :fullscreen :on)))))))
+
+(test tree-set-marks-that-changes-nothing-returns-the-tree
+  (let* ((tree (marked-tree '(share-h () a (share-v () b c) d)))
+         (window 'c)
+         (marks (window-marks tree window)))
+    (is (eq tree (tree-set-marks tree window #'identity)))
+    (is (eq tree (tree-set-marks tree window
+                                 (lambda (marks)
+                                   (with-mark marks :maximized
+                                              (getf marks :maximized))))))
+    (is (equal marks (window-marks tree window)))))
+
+;;; toggled-marks: the design's table of the toggles (§ The toggles)
+
+(defparameter *toggle-table*
+  '((nil :fullscreen (:fullscreen :on))
+    (:maximized :fullscreen (:fullscreen :on))
+    (:fullscreen :fullscreen (:fullscreen :off))
+    (nil :maximized (:maximized :on))
+    (:maximized :maximized (:maximized :off))
+    (:fullscreen :maximized (:fullscreen :off :maximized :on)))
+  "(SHOWN TOGGLE SETS): what the occurrence shows, the toggle pressed, and the
+marks the toggle sets; the other dimension keeps its mark.")
+
+(defun marks-overridden (marks sets)
+  "MARKS with each zoom of the plist SETS given SETS's mark."
+  (loop for (zoom mark) on sets by #'cddr
+        do (setf marks (with-mark marks zoom mark)))
+  marks)
+
+(test toggled-marks-gives-the-toggle-tables-marks-for-each-cell
+  (loop for (shown toggle sets) in *toggle-table*
+        do (is-marks sets (toggled-marks '() shown toggle))))
+
+(test toggled-marks-leaves-the-dimension-it-does-not-set
+  (dolist (start '((:fullscreen :off :maximized :off)
+                   (:maximized :on :fullscreen :on)
+                   (:maximized :off)))
+    (loop for (shown toggle sets) in *toggle-table*
+          do (is-marks (marks-overridden start sets)
+                       (toggled-marks start shown toggle)))))
+
+;;; the marks survive every tree edit
+
+(defparameter *marks-survive-edits*
+  `(("resize: tree-set-weight"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-set-weight tree 'b 3)))
+    ("resize: tree-set-weight inside a container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-set-weight tree 'c 3)))
+    ("resize: tree-move-edge trades weight between siblings"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-move-edge tree 'b :right 1/10)))
+    ("resize: tree-move-edge climbs to the container holding the subtree"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-move-edge tree 'c :left 1/10)))
+    ("move: a step among siblings"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-move tree 'b :right)))
+    ("move: into a sibling container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-move tree 'a :right :history '(b c))))
+    ("move: out of a container, leaving one window to collapse"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-move tree 'b :right)))
+    ("regroup within a container"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-group tree 'b '(a b) 'share-v)))
+    ("regroup a window from another container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-group tree 'a '(a c) 'overlay)))
+    ("regroup windows from several containers"
+     (share-h () (share-v () a b) (share-v () c d) e)
+     ,(lambda (tree) (tree-group tree 'e '(b c e) 'overlay)))
+    ("insert along the axis, beside a marked window"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :right))))
+    ("insert beside a marked window, grouping it"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :bottom))))
+    ("insert beside a marked window in a container with no axis"
+     (share-h () a (overlay () b c) d)
+     ,(lambda (tree) (tree-insert tree 'x '(:beside b :right))))
+    ("swap"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-swap tree 'b :next)))
+    ("swap inside a container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-swap tree 'b :next)))
+    ("promote"
+     (share-h () a b c)
+     ,(lambda (tree) (tree-promote tree 'c)))
+    ("promote inside a container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-promote tree 'c)))
+    ("collapse: removing a sibling leaves a marked window alone"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-remove-windows tree '(c))))
+    ("collapse: a chain of containers around a marked window"
+     (share-h () a (share-v () (share-h () b c) d) e)
+     ,(lambda (tree) (tree-remove-windows tree '(c d))))
+    ("rule change of a container"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-set-rule tree 'b 'overlay)))
+    ("rule change of the root"
+     (share-h () a (share-v () b c) d)
+     ,(lambda (tree) (tree-set-rule tree :root 'master-stack))))
+  "Each tree edit that rebuilds children: (NAME FORM EDIT), EDIT a function of
+a tree whose windows are all marked. Add a row for a new edit.")
+
+(test marks-survive-every-tree-edit
+  (loop for (name form edit) in *marks-survive-edits*
+        do (let* ((before (marked-tree form))
+                  (after (funcall edit before)))
+             (is (not (eq before after)) "~A: the edit changed nothing" name)
+             (is (marks-only-on-windows-p after)
+                 "~A: a container's child has marks" name)
+             (dolist (window (tree-windows after))
+               (when (member window (tree-windows before))
+                 (is (equal (window-marks before window)
+                            (window-marks after window))
+                     "~A: ~S had marks ~S, has ~S" name window
+                     (window-marks before window)
+                     (window-marks after window)))))))
+
+(test collapse-keeps-the-inner-childs-marks-and-the-outer-childs-weight
+  (let* ((marks '(:maximized :off :fullscreen :on))
+         (tree (container 'share-h
+                          :children
+                          (list (child 'a)
+                                (child (container
+                                        'share-v
+                                        :children (list (child 'b 5 marks)))
+                                       3))))
+         (collapsed (normalise tree))
+         (b (second (container-children collapsed))))
+    (is (eq 'b (child-item b)))
+    (is (eql 3 (child-weight b)))
+    (is (equal marks (child-marks b)))))
