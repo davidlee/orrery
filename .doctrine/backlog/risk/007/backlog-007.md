@@ -22,3 +22,9 @@ process already running as the user; the socket is mode 0600), so SL-011 adds
 no code for it (user's choice, option A of SL-011's `inq-lock`). When the
 mitigation above lands, the socket must consult the same lock state: refuse
 commands, and decide whether queries still answer.
+
+## Allow-list candidates (2026-12-06)
+
+The user's umbriel config allows media, volume and brightness keys under a
+lock (`allow_when_locked`). IMP-070 adds them to the default keymap; the
+allow-list should admit them by default.
