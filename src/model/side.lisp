@@ -23,6 +23,14 @@ AXIS-STEP says; for a rule with no axis, :next for :right and :bottom and
         (axis-step axis side)
         (or (axis-step :horizontal side) (axis-step :vertical side)))))
 
+(defun opposite-side (side)
+  "The side across its axis from SIDE."
+  (ecase side
+    (:left :right)
+    (:right :left)
+    (:top :bottom)
+    (:bottom :top)))
+
 (defun side-rule (side)
   "The rule of a container made beside a window on SIDE: share-h for :left and
 :right, share-v for :top and :bottom."

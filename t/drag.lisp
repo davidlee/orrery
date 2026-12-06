@@ -1,0 +1,348 @@
+;;;; The drag value and the resize edits. See design § The drag session and
+;;;; § Drag resize.
+
+(in-package #:orrery/tests)
+
+(def-suite* drag-value :in :unit)
+
+;;; Rules written as data in the test
+
+(defmacro with-reserving-rule ((rule axis size-fn) &body body)
+  "Run BODY with the symbol RULE bound to a fresh rule that lays out its
+children by weight along AXIS, :horizontal or :vertical, after reserving a strip
+at the start of that axis, (funcall SIZE-FN rect) pixels deep, of the rect it is
+given."
+  (let ((reserve (gensym "RESERVE")))
+    `(with-rules ((,rule :axis ,axis :reserve ,reserve) (,reserve))
+       (with-rule-functions
+           ((,rule (lambda (children params rect active)
+                     (funcall (ecase ,axis
+                                (:horizontal #'share-h)
+                                (:vertical #'share-v))
+                              children params rect active)))
+            (,reserve (lambda (params rect style)
+                        (declare (ignore params style))
+                        (let ((size (funcall ,size-fn rect)))
+                          (ecase ,axis
+                            (:horizontal
+                             (values (rect (rect-x rect) (rect-y rect)
+                                           size (rect-height rect))
+                                     (rect (+ (rect-x rect) size) (rect-y rect)
+                                           (- (rect-width rect) size)
+                                           (rect-height rect))))
+                            (:vertical
+                             (values (rect (rect-x rect) (rect-y rect)
+                                           (rect-width rect) size)
+                                     (rect (rect-x rect) (+ (rect-y rect) size)
+                                           (rect-width rect)
+                                           (- (rect-height rect) size)))))))))
+         ,@body))))
+
+(defun focus-wide-rule (children params rect active)
+  "A rule laying CHILDREN side by side in RECT, the ACTIVE child three
+quarters of the width and each other child a quarter: the layout follows the
+focus history."
+  (declare (ignore params))
+  (loop with x = (rect-x rect)
+        for child in children
+        for width = (* (rect-width rect) (if (eq child active) 3/4 1/4))
+        collect (placement (rect x (rect-y rect) width (rect-height rect)))
+        do (incf x width)))
+
+(defun tile-form (plan window)
+  "The (x y width height) of WINDOW's tile in PLAN."
+  (rect-form (placement-rect (plan-placement plan window))))
+
+;;; Choosing the edges
+
+(defparameter *grid-form*
+  '(share-h () l (share-v () t1 (w 3) b1) r)
+  "A window, w, with a neighbour on each side. In (0 0 900 600) its tile is
+(300 120 300 360): the thirds of x are 400 and 500, of y 240 and 360. Left and
+right belong to the outer row, 900 wide, top and bottom to the column, 600
+high.")
+
+(defun grid-plan ()
+  "The plan of *GRID-FORM* in (0 0 900 600)."
+  (evaluated-plan *grid-form* :area (rect 0 0 900 600)))
+
+(defun edges-at (plan window x y)
+  "The edge specs of RESIZE-EDGES for WINDOW in PLAN grabbed at (X . Y)."
+  (drag-edge-forms (resize-edges plan window (cons x y))))
+
+(test the-grid-fixture-has-the-tile-its-comments-say
+  (is (equal '(300 120 300 360) (tile-form (grid-plan) 'w))))
+
+(test each-grid-cell-picks-its-edges
+  (loop with plan = (grid-plan)
+        for (x y expected) in '((350 180 ((:left 900) (:top 600)))
+                                (450 180 ((:top 600)))
+                                (550 180 ((:right 900) (:top 600)))
+                                (350 300 ((:left 900)))
+                                (550 300 ((:right 900)))
+                                (350 420 ((:left 900) (:bottom 600)))
+                                (450 420 ((:bottom 600)))
+                                (550 420 ((:right 900) (:bottom 600))))
+        do (is (equal expected (edges-at plan 'w x y)) "at ~D ~D" x y)))
+
+(test the-centre-picks-the-nearest-edge
+  (loop with plan = (grid-plan)
+        for (x y expected) in '((410 300 ((:left 900)))
+                                (490 300 ((:right 900)))
+                                (450 250 ((:top 600)))
+                                (450 350 ((:bottom 600))))
+        do (is (equal expected (edges-at plan 'w x y)) "at ~D ~D" x y)))
+
+(test a-tie-at-the-centre-goes-to-the-first-of-left-right-top-bottom
+  (loop with plan = (grid-plan)
+        for (x y expected) in '((450 300 ((:left 900)))    ; left = right
+                                (420 240 ((:left 900)))    ; left = top
+                                (480 240 ((:right 900))))  ; right = top
+        do (is (equal expected (edges-at plan 'w x y)) "at ~D ~D" x y)))
+
+(test a-point-on-a-third-s-line-belongs-to-the-later-cell
+  (let ((plan (grid-plan)))
+    (is (equal '((:top 600)) (edges-at plan 'w 400 180)))
+    (is (equal '((:left 900) (:top 600)) (edges-at plan 'w 399 180)))
+    (is (equal '((:left 900) (:bottom 600)) (edges-at plan 'w 350 360)))
+    (is (equal '((:left 900)) (edges-at plan 'w 350 359)))))
+
+(defun edges-in (form window x y &optional (area (rect 0 0 800 600)))
+  "The edge specs of the resize of WINDOW at (X . Y) in the tree of FORM in AREA."
+  (edges-at (evaluated-plan form :area area) window x y))
+
+(test a-side-against-the-screen-falls-back-to-the-opposite-edge
+  ;; w's left is the screen's edge; no top or bottom is owned in a row, so
+  ;; that axis is dropped
+  (is (equal '((:right 800)) (edges-in '(share-h () w r) 'w 50 50)))
+  (is (equal '((:right 800)) (edges-in '(share-h () w r) 'w 50 550)))
+  (is (equal '((:left 800)) (edges-in '(share-h () l w) 'w 750 300)))
+  (is (equal '((:bottom 600)) (edges-in '(share-v () w b) 'w 400 50)))
+  (is (equal '((:top 600)) (edges-in '(share-v () a w) 'w 400 550))))
+
+(test a-lone-window-has-no-edges
+  (is (null (edges-in '(share-h () a) 'a 400 300)))
+  (is (null (edges-in '(share-h () (share-v () a)) 'a 10 10))))
+
+(test an-edge-extent-is-the-owner-s-content-not-the-rect
+  ;; the owner reserves 100 pixels on its axis: content 900 of 1000
+  (with-reserving-rule (rsv :horizontal (constantly 100))
+    (is (equal '((:left 900))
+               (edges-in (list rsv nil 'a 'b 'c) 'b 550 300 (rect 0 0 1000 600)))))
+  (with-reserving-rule (rsv :vertical (constantly 40))
+    (is (equal '((:top 560))
+               (edges-in (list rsv nil 'a 'b 'c) 'b 500 250 (rect 0 0 1000 600))))
+    (is (equal '((:bottom 560))
+               (edges-in (list rsv nil 'a 'b 'c) 'a 500 200 (rect 0 0 1000 600)))))
+  ;; the same owner without a reserve
+  (is (equal '((:left 1000))
+             (edges-in '(share-h () a b c) 'b 450 300 (rect 0 0 1000 600)))))
+
+;;; Each step
+
+(defun resized-forms (rule-form window edges dx dy)
+  "The tree form of the resize of WINDOW in the tree of RULE-FORM, with EDGES
+\(edge extent specs), by the total delta DX DY, under the test's minimum share."
+  (with-minimum-share
+    (tree-form (resize-tree (grabbed-drag :resize rule-form window '(500 . 300)
+                                          :edges edges)
+                            dx dy))))
+
+(test a-right-edge-grows-the-window-with-the-pointer-moving-right
+  ;; 100 of 1000 pixels is 1/10 of the extent: of three weights, 3/10
+  (is (equal '(share-h () a (b 13/10) (c 7/10))
+             (resized-forms '(share-h () a b c) 'b '((:right 1000)) 100 0))))
+
+(test a-left-edge-grows-the-window-with-the-pointer-moving-left
+  (is (equal '(share-h () (a 7/10) (b 13/10) c)
+             (resized-forms '(share-h () a b c) 'b '((:left 1000)) -100 0)))
+  (is (equal '(share-h () (a 13/10) (b 7/10) c)
+             (resized-forms '(share-h () a b c) 'b '((:left 1000)) 100 0))))
+
+(test a-bottom-edge-follows-dy-and-a-top-edge-follows-minus-dy
+  (is (equal '(share-v () a (b 13/10) (c 7/10))
+             (resized-forms '(share-v () a b c) 'b '((:bottom 600)) 0 60)))
+  (is (equal '(share-v () (a 7/10) (b 13/10) c)
+             (resized-forms '(share-v () a b c) 'b '((:top 600)) 0 -60)))
+  (is (equal '(share-v () a (b 13/10) (c 7/10))
+             (resized-forms '(share-v () a b c) 'b '((:bottom 600)) 500 60))
+      "an edge on the vertical axis ignores dx"))
+
+(test a-corner-drag-moves-both-its-edges
+  ;; d's right edge is the column's, in the row: 1/10 of 3 weights moves from f
+  ;; to the column; its bottom edge is shared with e in the column
+  (is (equal '(share-h () a ((share-v () c (d 13/10) (e 7/10)) 13/10) (f 7/10))
+             (resized-forms '(share-h () a (share-v () c d e) f) 'd
+                            '((:right 1000) (:bottom 600)) 100 60))))
+
+;;; The same pixels, whatever the owner's reserve
+
+(defun divider-after (plan window)
+  "The x of the left side of WINDOW's tile in PLAN."
+  (first (tile-form plan window)))
+
+(defun resized-plan (tree-form window point dx dy area)
+  "The plan, in AREA, of the tree of TREE-FORM after the resize of WINDOW,
+grabbed at POINT, by the total delta DX DY."
+  (let ((drag (grabbed-drag :resize tree-form window point :area area)))
+    (with-minimum-share
+      (evaluate (resize-tree drag dx dy) area nil (make-style)))))
+
+(test a-drag-of-n-pixels-moves-the-divider-n-pixels-in-an-owner-with-a-reserve
+  ;; a's tile is 100-400 and b's 400-700 under a 100-pixel reserve
+  (with-reserving-rule (rsv :horizontal (constantly 100))
+    (let ((form (list rsv nil 'a 'b 'c)) (area (rect 0 0 1000 600)))
+      (is (= 400 (divider-after (evaluated-plan form :area area) 'b)))
+      (is (= 310 (divider-after (resized-plan form 'b '(550 . 300) -90 0 area) 'b)))
+      (is (= 490 (divider-after (resized-plan form 'b '(550 . 300) 90 0 area) 'b))))))
+
+(test a-drag-of-n-pixels-moves-the-divider-n-pixels-in-an-owner-without-one
+  (let ((form '(share-h () a b c)) (area (rect 0 0 900 600)))
+    (is (= 300 (divider-after (evaluated-plan form :area area) 'b)))
+    (is (= 210 (divider-after (resized-plan form 'b '(450 . 300) -90 0 area) 'b)))))
+
+;;; A step is a function of the start tree and the total delta
+
+(defun row-drag ()
+  "A resize of b's right edge in a row of three, 1000 wide."
+  (grabbed-drag :resize '(share-h () a b c) 'b '(650 . 300)
+                :edges '((:right 1000))))
+
+(defun steps-tree-form (drag steps)
+  "The form of the tree DRAG holds after STEPS, under the test's minimum share."
+  (with-minimum-share
+    (tree-form (drag-last-tree (drag-through drag steps)))))
+
+(test the-same-total-delta-gives-the-same-tree-from-any-sequence-of-steps
+  (let* ((drag (row-drag))
+         (direct (steps-tree-form drag '((100 0)))))
+    (is (equal '(share-h () a (b 13/10) (c 7/10)) direct))
+    (is (equal direct (steps-tree-form drag '((40 0) (100 0)))))
+    (is (equal direct (steps-tree-form drag '((250 0) (-30 0) (100 0)))))
+    (is (equal direct (steps-tree-form drag '((0 0) (100 7) (100 0)))) "dy is ignored")))
+
+(test a-drag-past-the-minimum-share-and-back-restores-the-start-tree
+  (let* ((drag (row-drag))
+         (start (plan-tree (drag-plan drag))))
+    ;; c keeps its floor, 1/10 of the extent: b takes 7/30 of 3 weights
+    (is (equal '(share-h () a (b 17/10) (c 3/10))
+               (steps-tree-form drag '((900 0)))))
+    (is (equal (steps-tree-form drag '((100 0)))
+               (steps-tree-form drag '((900 0) (100 0)))))
+    (is (equal (tree-form start) (steps-tree-form drag '((900 0) (0 0)))))
+    (is (equal (id-form start)
+               (id-form (drag-last-tree (drag-through drag '((900 0) (0 0)))))))))
+
+;;; A corner under a reserve that couples its edges
+
+(test a-corner-drag-under-a-coupling-reserve-is-a-function-of-the-total-delta
+  (with-reserving-rule (col :vertical (lambda (rect) (floor (rect-width rect) 10)))
+    (flet ((grab ()
+             (grabbed-drag :resize (list 'share-h nil (list col nil 'w 'b) 'r)
+                           'w '(480 . 300))))
+      (let* ((drag (grab))
+             (start (plan-tree (drag-plan drag))))
+        (is (equal '((:right 1000) (:bottom 550))
+                   (drag-edge-forms (drag-edges drag)))
+            "the bottom edge divides by the content under the reserve")
+        (with-minimum-share
+          ;; zero delta is the start tree exactly
+          (is (equal (tree-form start) (tree-form (resize-tree drag 0 0))))
+          (is (equal (id-form start) (id-form (resize-tree drag 0 0))))
+          ;; a function of the start tree and the total delta alone
+          (let ((direct (tree-form (resize-tree drag 100 40))))
+            (is (not (equal direct (tree-form start))))
+            (is (equal direct (tree-form (resize-tree (grab) 100 40))))
+            (is (equal direct (steps-tree-form drag '((60 10) (100 40)))))
+            (is (equal direct (steps-tree-form drag '((100 40) (250 -20) (100 40)))))
+            (is (equal (tree-form start)
+                       (steps-tree-form drag '((100 40) (0 0)))))))))))
+
+;;; Liveness
+
+(defun row-drag-of (kind &key history)
+  "A drag of KIND on a in a row of a and b."
+  (grabbed-drag kind '(share-h () a b) 'a '(100 . 100) :history history))
+
+(test a-drag-is-live-under-the-premises-it-was-made-in
+  (is-true (drag-live-under (row-drag-of :resize)))
+  (is-true (drag-live-under (row-drag-of :swap))))
+
+(test a-drag-is-not-live-in-another-cell
+  (is-false (drag-live-under (row-drag-of :resize) :cell :another-cell)))
+
+(test a-drag-is-not-live-once-another-edit-replaced-the-tree
+  (let ((drag (row-drag-of :resize)))
+    (is-false (drag-live-under drag :tree (stamped '(share-h () a b))))
+    (is-true (drag-live-under (drag-wrote drag (stamped '(share-h () a b))))
+             "the tree the drag itself wrote is live")))
+
+(test a-drag-is-not-live-when-the-area-or-style-changed
+  (let ((drag (row-drag-of :resize)))
+    (is-false (drag-live-under drag :area (rect 0 0 999 600)))
+    (is-true (drag-live-under drag :area (rect 0 0 1000 600))
+             "an equal area, freshly made, is the same area")
+    (is-false (drag-live-under drag :style (test-style :inner-gap 3)))))
+
+(test a-drag-is-not-live-while-locked-or-once-its-window-closed
+  (let ((drag (row-drag-of :swap)))
+    (is-false (drag-live-under drag :locked-p t))
+    (is-false (drag-live-under drag :window-closed-p t))))
+
+(test a-drag-is-not-live-when-its-window-left-the-tree
+  (let ((drag (drag-wrote (row-drag-of :resize) (stamped '(share-h () b c)))))
+    (is-false (drag-live-under drag))))
+
+(test a-swap-ends-when-the-focus-history-reveals-another-tab
+  (let* ((drag (grabbed-drag :swap '(tabbed () a b) 'a '(100 . 100)
+                             :history '(a)))
+         (revealed (evaluated-plan (plan-tree (drag-plan drag)) :history '(b))))
+    (is-false (placement-visible-p (plan-placement (drag-plan drag) 'b)))
+    (is-true (placement-visible-p (plan-placement revealed 'b)))
+    (is-false (drag-live-under drag :history '(b)))
+    (is-true (drag-live-under drag :history (list 'a))
+             "an equal history, freshly made, is the same history")))
+
+(test a-resize-ends-when-the-focus-history-resizes-its-owner
+  (with-rules ((wide))
+    (with-rule-functions ((wide #'focus-wide-rule))
+      (let* ((form (list wide nil '(share-h () a b) 'c))
+             (drag (grabbed-drag :resize form 'a '(100 . 100) :history '(a)))
+             (refocused (evaluated-plan (plan-tree (drag-plan drag))
+                                        :history '(c))))
+        (is-true (drag-edges drag) "the grab picked an owned edge")
+        (is (not (equal (tile-form (drag-plan drag) 'a)
+                        (tile-form refocused 'a)))
+            "the history alone resizes the owner of the edge")
+        (is-false (drag-live-under drag :history '(c)))
+        (is-true (drag-live-under drag :history (list 'a)))))))
+
+;;; Updates return new values
+
+(test moving-a-drag-sets-its-point-to-the-start-plus-the-latest-delta
+  (let* ((drag (row-drag-of :swap))
+         (moved (drag-moved drag 5 -3)))
+    (is (equal '(105 . 97) (drag-point moved)))
+    (is (equal '(100 . 100) (drag-point drag)) "the original is unchanged")
+    (is (equal '(107 . 93) (drag-point (drag-moved moved 7 -7)))
+        "a delta is the total since the grab, not an increment")
+    (is (equal '(100 . 100) (drag-start moved)))
+    (is (eq (drag-plan drag) (drag-plan moved)))
+    (is (eq (drag-window drag) (drag-window moved)))))
+
+(test a-drag-starts-with-the-plan-s-tree-as-its-last-and-the-start-as-its-point
+  (let ((drag (row-drag-of :resize)))
+    (is (eq (plan-tree (drag-plan drag)) (drag-last-tree drag)))
+    (is (equal (drag-start drag) (drag-point drag)))
+    (is (eq :resize (drag-kind drag)))
+    (is (eq :cell (drag-cell drag)))
+    (is (eq 'a (drag-window drag)))))
+
+(test writing-a-tree-records-it-as-the-last-without-changing-the-original
+  (let* ((drag (row-drag-of :resize))
+         (tree (stamped '(share-h () a (b 2))))
+         (wrote (drag-wrote drag tree)))
+    (is (eq tree (drag-last-tree wrote)))
+    (is (eq (plan-tree (drag-plan drag)) (drag-last-tree drag)))
+    (is (eq (drag-plan drag) (drag-plan wrote)))
+    (is (equal (drag-edges drag) (drag-edges wrote)))))

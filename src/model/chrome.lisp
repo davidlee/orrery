@@ -438,8 +438,7 @@ rect inset by the width has no area."
 (defun active-window (container plan)
   "The window reached from CONTAINER by following each container's active
 child through PLAN's container entries; nil when there is none."
-  (let ((entry (find container (plan-containers plan)
-                     :key #'container-entry-container)))
+  (let ((entry (plan-container-entry plan container)))
     (when entry
       (let ((item (child-item (container-entry-active entry))))
         (if (container-p item) (active-window item plan) item)))))

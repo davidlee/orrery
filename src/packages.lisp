@@ -87,6 +87,11 @@ caller-owned memory, and shared memory."))
    #:container-entry-reserve #:container-entry-content
    #:container-entry-visible-p
    #:container-entry-active
+   ;; the drag
+   #:drag #:make-drag #:drag-kind #:drag-cell #:drag-window #:drag-start
+   #:drag-plan #:drag-edges #:drag-last-tree #:drag-point
+   #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
+   #:drag-live-p #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind

@@ -225,6 +225,10 @@ a reserve's result cannot be used."
   "The placement of WINDOW in PLAN, or nil."
   (cdr (assoc window (plan-windows plan) :test #'eq)))
 
+(defun plan-container-entry (plan container)
+  "The container entry of CONTAINER in PLAN, or nil."
+  (find container (plan-containers plan) :key #'container-entry-container :test #'eq))
+
 (defun plan-tree (plan)
   "The tree PLAN was evaluated from: its first container entry's container;
 nil for a plan with no container entries."
