@@ -65,12 +65,18 @@ Nothing for either mode exists in `src/` today. The river protocol
   moves to its base-layout neighbour; that neighbour becomes the cell's
   active window, so the mark stops showing (S-1). Moving back restores it.
 
+- **S-4 — a mark is per occurrence** (user, 2026-12-06; was OQ-3, on
+  RFC-001 grounds): the mark belongs to the window's membership in one cell
+  (the `child` in that cell's tree, `src/model/tree.lisp`), not to the
+  window. This follows RFC-001 recommendation 1: per-occurrence state lives on
+  the `child`. A window fullscreened in one context stays tiled in its other
+  contexts. Consequence: client requests and `inform_*` are per window, so the
+  design must route a request to occurrence(s) and derive the per-window
+  client state from what is shown.
+
 OQ-2 (layout dependence) is settled by S-2.
 
 ## Open questions (for design)
-
-- **OQ-3 — scope of a mark.** A window attaches to many cells (ADR-005).
-  Does a mark set in one cell apply in the others?
 - **OQ-4 — fullscreen and the bar.** Fullscreen covers the bar. Does a mark
   that is shown suppress bar and chrome drawing on that output, or does
   river's `fullscreen` alone cover it?
