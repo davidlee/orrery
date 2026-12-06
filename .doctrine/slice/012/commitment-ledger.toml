@@ -2986,3 +2986,66 @@ basis = "PHASE-03 execution (commit fe0a3677); recorded per /execute, no design 
 phase = "PHASE-03"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-52"
+class = "realisation"
+change = "hit-tile overlap (src/model/plan.lisp): the plan history's head wins only when its tile holds the point; otherwise the earliest hit in plan order. The design says 'the focused window of PLAN's own history wins, then the earlier in plan order' and is silent when the head is not among the hits."
+basis = "PHASE-04 execution (commit c668dad4); recorded per /execute, no design intent changed"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-88"
+class = "realisation"
+change = "plan-tiles returns a list of (window rect visible-p); rect-holds-point-p, the half-open point-in-rect test hit-tile uses, lives in src/model/geometry.lisp. The design says only 'plan-tiles (window → rect and visibility, for the swap premise)'."
+basis = "PHASE-04 execution (commit c668dad4); recorded per /execute, no design intent changed"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-88"
+class = "realisation"
+change = "A container entry's content is the exact (unrounded) rule tile when there is no reserve, beside the rounded rect; the design says only that evaluate already computes '(or content rect)' and now records it."
+basis = "PHASE-04 execution (commit c668dad4); recorded per /execute, no design intent changed"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-51"
+class = "realisation"
+change = "render sets wm-rendered-cell after sending the window operations, so a render that fails part-way records nothing. The design says only 'The WM records the cell `render` last drew in a new slot, `wm-rendered-cell`'."
+basis = "PHASE-04 execution (commit c668dad4); recorded per /execute, no design intent changed"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-55"
+class = "realisation"
+change = "resize-edges drops an edge whose owner's content extent is not positive (no division by zero) and does not try the opposite edge. The design (§ Choosing the edges at the grab) is silent on a non-positive extent; it says only 'If neither edge on an axis has an owner, that axis is dropped'."
+basis = "PHASE-05 execution (commit 8d83f3c6); recorded per /execute, no design intent changed"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-132"
+class = "realisation"
+change = 'drag-live-p compares area, history and style through plan-current-p, via a new internal plan-container-entry in src/model/plan.lisp (also used by chrome active-window); opposite-side lives in src/model/side.lisp. The design names the liveness table but not these helpers.'
+basis = "PHASE-05 execution (commit 8d83f3c6); recorded per /execute, no design intent changed"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-132"
+class = "realisation"
+change = "PHASE-05/VT-3 keyword drag-live-p is reached one helper away: the tests call drag-live-under (t/fixtures/drags.lisp), which calls drag-live-p, so the keyword is not in t/drag.lisp itself. Keyword variance for audit."
+basis = "PHASE-05 execution (commit 8d83f3c6); recorded per /execute, no design intent changed"
+phase = "PHASE-05"
+retires = false
+successor = ""

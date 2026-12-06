@@ -295,6 +295,10 @@ Preflight:
 - PHASE-04 | container-entry `content` is the exact (unrounded) rule tile without a reserve, beside the rounded `rect` (design: `(or content rect)`); PHASE-05 reads it as the resize extent | design text kept; pi review F1 accepted | decided
 - PHASE-04 | `plan-tiles` returns `(window rect visible-p)` per window entry; `rect-holds-point-p` lives in src/model/geometry.lisp | realisation choice (variance row for audit) | decided
 - PHASE-04 | `render` records `rendered-cell` after the window operations are sent, so a render that fails mid-way records nothing | pi review F9 | decided
+- PHASE-05 | t/drag.lisp `an-edge-extent-is-the-owner-s-content-not-the-rect`: Sonnet's no-reserve point (550, 300) is nearer b's right edge (tile 333-667); moved to (450, 300) so it still pins :left | hand-computed test value wrong, pi reported it without editing | decided
+- PHASE-05 | `resize-edges` drops an edge whose owner's content extent is not positive (`edge-fraction` would divide by zero); it does not try the opposite edge | design silent; pi review F2 | decided (variance row for audit)
+- PHASE-05 | `drag-live-p` compares area, history and style through `plan-current-p`; `plan-container-entry` (src/model/plan.lisp) replaces the hand-rolled lookups in chrome `active-window` and drag; `opposite-side` lives in src/model/side.lisp | pi review F1, F4, F5; DRY | decided
+- PHASE-05 | verify-vt VT-3 FAIL: `drag-live-p` is reached one helper away (`drag-live-under` in t/fixtures/drags.lisp), not named in t/drag.lisp | keyword variance for audit (seat rule: never add a keyword) | decided
 
 ## PHASE-01 run (C1, 2026-12-06)
 
@@ -351,3 +355,17 @@ VA-1, host gate: `just test` 4549 / 0; `just lint` 0 warnings; `just integration
 pi `judgement` review (9 findings): fixed F3 (writers test covers the three new readers), F4 (currency fails for x, y, width, height and for history tails), F8 (point test moved to geometry), F9 (render records after the operations); accepted F1 (unrounded content, design text), F6 (weak alone, the reserve test discriminates), F5 (a plan knows no client size: the tile is the placement by construction); deferred to PHASE-06 F2 (`plan-from-literal` / `is-plan` carry no area, history or content: a grab test built from a literal plan can never be current) and F7 (`hit-tile` on a NIL point: the grab must guard a seat with no pointer position).
 
 Workers: Sonnet ×2 (sheets + ledger quotes for PHASE-04 and PHASE-05, not stale, 20 + 40 quotes; contract tests). pi `implement` ×1 (23 requests, ≈ $0.03), pi `judgement` ×1. pi miss: none.
+
+## PHASE-05 run (C3, 2026-12-06)
+
+Commit: code 8d83f3c6 (`feat(SL-012): the pure drag value and resize edits`).
+
+Red first (Sonnet tests, before code): `just test` 4579 checks, 27 fail, all undefined drag functions; the fixture self-check passed.
+
+VA, host gate: `just test` 4642 / 0; `just lint` 0 warnings (layer check: src/model/drag.lisp names no WM or session symbol); `just integration` 830 / 0; `just perturb` 14 / 14. `verify-vt 12`: PHASE-05 VT-1, VT-2 PASS; VT-3 keyword variance (see Autonomy log). record-delta `--commit 8d83f3c6 --force`.
+
+pi `judgement` review (6 findings): confirmed DEC-028 (tree-move-edge, climb-answer, handlers, `*minimum-share*` untouched; resize-tree from the plan's tree with the total delta), layer clean, reserve arithmetic right. Fixed F1 (`plan-current-p` in `drag-live-p`), F3 (the focus-history resize test now asserts the grab picked an edge), F4 (`plan-container-entry`), F5 (`opposite-side`); accepted F2 (zero-extent guard, variance); declined F6 (a slot-preservation test for `drag-updated`; EX-1 fixes the slots).
+
+Workers: Sonnet ×1 (contract tests). pi `implement` ×1 (≈ $0.04; one refused start: 70 requests is above the policy maximum 60), pi `judgement` ×1. pi miss: none; it caught a wrong hand-computed test value and reported it rather than editing the test.
+
+Carry to PHASE-06: `plan-from-literal` / `is-plan` carry no area, history or content, so a WM test built from a literal plan can never pass `plan-current-p` (extend the literal or evaluate); the grab must guard a seat with no `pointer-position` before `hit-tile` (`rect-holds-point-p` destructures the point).
