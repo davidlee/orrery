@@ -1,0 +1,156 @@
+# Implementation plan for SL-019 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-019"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Sections cited as "§ X" are sections of design.md (locked, run revision 68).
+# "The tests § X owes" means the rows of that section's "Tests this section
+# owes" table; each phase names the rows it owns, by their first column. The
+# design review (RV-081) routed no finding to an instrument route (F-1 is
+# dedupe, settled in prose), so no criterion transcribes one.
+# Every phase ends with: just gate green (tests + lint, zero warnings, POL-001)
+# and just perturb green (POL-002), each run in a fresh `nix develop -c`.
+# New names are exported from orrery.model in src/packages.lisp in the phase
+# that adds them, and from the REPL facade where § Rule-owned params says so.
+# No new test file is created: every test lands in an existing, registered file.
+# Concurrent work: SL-018 executes in the same working copy (src/wm/, t/context.lisp,
+# src/packages.lisp overlap). Commit by explicit path; never touch another
+# session's uncommitted files.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Rule-owned params"
+objective = "Land § Rule-owned params: the params type checked and copied by the container constructor, the three entry accessors, every reader and writer moved onto them, the restart codec's format bump, per-entry filter and entry-shape check, and the test literal that wraps a rule's flat plist. No layout behaviour changes: every rule reads exactly what it read before, now from its own entry."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run revision 68); plan approved; just gate green on the parent commit." },
+  { id = "EN-2", text = "No other session has uncommitted edits to src/model/rule.lisp, src/model/tree.lisp, src/model/plan.lisp, src/model/resize.lisp, src/model/restart-state.lisp, src/packages.lisp, t/tree-literal.lisp, t/tree.lisp, t/properties.lisp, t/restart-state.lisp, t/context.lisp, t/chrome.lisp, t/fixtures/restart-state.lisp or t/fixtures/saver.lisp (jj st). The functions § Rule-owned params names (container, container-params, tree-set-param, tree-set-rule, group-children, container-reserve, rule-placements, move-divider, encode-params, params-problem, +restart-state-format+) are re-read as they stand; a premise that no longer holds stops the phase for /consult." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp defines the params type: a plist whose keys are keywords and whose values are plists (proper lists of even length). The container constructor signals a type error for a :params not of that type, so an odd outer list, an odd entry and the flat form (:ratio 1/3) are all refused; it copies the outer plist and the spine of each entry." },
+  { id = "EX-2", text = "src/model/rule.lisp defines rule-params-key (the rule symbol's name interned as a keyword, DEC-207), rule-params (the current rule's entry, empty when none) and container-with-rule-params (through the constructor; the container itself when ENTRY is EQ to its entry). All three are exported from orrery.model and the REPL facade, whose docstring states the stored shape. After the phase, container-params is called in src/ only by these three, the tree's value comparison and the restart codec." },
+  { id = "EX-3", text = "container-reserve and rule-placements (src/model/plan.lisp) pass (rule-params container); move-divider (src/model/resize.lisp) reads and writes :ratio through rule-params and container-with-rule-params; tree-set-param keeps (tree target key value) and writes into the target's current rule's entry. tree-set-rule and group-children are unchanged." },
+  { id = "EX-4", text = "src/model/restart-state.lisp: +restart-state-format+ goes up by one; encode-params filters inside each entry, leaving out and reporting with its rule's key a param that is not plain data and saving the rest of the entry, and filters a top-level value that is not a plist as today; params-problem requires the params type and, for each entry, keyword keys and plain-data values, so a saved (:master-stack (:left-max)) is refused as a malformed file." },
+  { id = "EX-5", text = "t/tree-literal.lisp: the reader stores the plist after a rule's name under that rule's key (the one place a flat plist is wrapped); tree-form prints the current rule's own entry in that place, so it inverts tree-of for every literal-built tree. tree-form-inverts-tree-of asserts the nested stored value. Flat params given straight to container, or written in a saved form, in t/context.lisp, t/chrome.lisp, t/fixtures/restart-state.lisp and t/fixtures/saver.lisp move to the nested form; the saver fixture's function-valued param moves inside an entry. Test assertions that read (getf (container-params …)) read through rule-params." },
+  { id = "EX-6", text = "t/properties.lisp: random-params still writes a literal's flat plist; divider-shares reads :ratio through rule-params (still the two shares of today's layout); step-geometry-defects hands the rule (rule-params container)." },
+  { id = "EX-7", text = "The tests § Rule-owned params owes, all eight rows: a rule sees only its own params (the IMP-023 failure, now passing); params survive a rule switch (:ratio and :left-max through cycle-rule; the existing :ratio round trip kept); tree-set-param writes to the current rule; a nested entry survives save and restore; one unsaveable param does not cost the entry; malformed params are refused at both levels (constructor and decoder); the tree does not share a caller's list, at either level; a file of the old format is discarded." },
+  { id = "EX-8", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
+]
+verification = [
+  { id = "VT-1", expects = "constructor type errors at both levels and the flat form; copy at both levels; rule-params isolation; tree-set-param to the current rule; literal inverse", test_file = "t/tree.lisp", keywords = ["rule-params", "container-with-rule-params", "type-error"], waived = false },
+  { id = "VT-2", expects = "nested entries round-trip; per-entry filter keeps the rest of the entry; decoder refuses an odd entry; old format discarded", test_file = "t/restart-state.lisp", keywords = [":master-stack", "+restart-state-format+"], waived = false },
+  { id = "VT-3", expects = ":ratio and :left-max survive cycle-rule round trip", test_file = "t/commands.lisp", keywords = ["cycle-rule", ":left-max"], waived = false },
+  { id = "VT-4", expects = "property oracles read through rule-params", test_file = "t/properties.lisp", keywords = ["rule-params"], waived = false },
+  { id = "VA-1", expects = "grep: container-params appears in src/ only in rule.lisp's accessors, the tree's value comparison and restart-state.lisp; no flat :params literal is passed to container in t/; the REPL facade docstring states the stored shape" },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The column model: placement and edges"
+objective = "Land § The column model: left-count and master-columns, the three-column placement, and edge moves over columns with the tied centred dividers and the floor clamp; the columns fixture; the property oracles that read columns. Direction handlers are untouched (PHASE-03) and the property generators gain no :left-max yet."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete (rule-params in place; move-divider on the accessors)." },
+  { id = "EN-2", text = "No other session has uncommitted edits to src/model/builtin-rules.lisp, src/model/resize.lisp, src/packages.lisp, t/rules.lisp, t/plan.lisp, t/properties.lisp or t/fixtures/rules.lisp (jj st). master-and-stack, share, split-weighted, master-stack-move-edge, move-divider, move-stack-edge, trade-edge and clamp-transfer are re-read as they stand." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/builtin-rules.lisp defines left-count and master-columns as § The column model gives them (left-count: n for :all, min(k, n − 1) not below 0 for a non-negative integer, 0 for anything else; master-columns: (values left master right), three nils for no children). Both exported. master-and-stack stays, called only from src/model/direction.lisp, until PHASE-03." },
+  { id = "EX-2", text = "master-stack places its columns per § The column model's Placement: one split-weighted over the columns that hold a window, in screen order (left, master, right), weights per the c table (lone master all; side layout r and 1 − r; centred r and (1 − r)/2 each); each side column shares its height by weight through share :vertical; the master's weight ignored; one placement per child in child order; no placements for no children. With :left-max absent or 0 every placement equals today's." },
+  { id = "EX-3", text = "src/model/resize.lisp: master-stack-move-edge answers per § The column model's Moving an edge table, reading master-columns; move-divider computes r' = clamp(r ± c·delta, min(r, m), max(r, 1 − c·m)) with c the number of side columns holding a window, and answers the container itself when r' = r; move-stack-edge runs trade-edge over the child's own column only. With c = 1 the result equals today's." },
+  { id = "EX-4", text = "t/fixtures/rules.lisp gains the one columns helper: from a left list, a master and a right list it answers the master-stack tree literal, its flat params plist carrying the :left-max that shows those columns, so it composes with tree-of and handler-answer." },
+  { id = "EX-5", text = "The tests § The column model owes, all thirteen rows, in t/rules.lisp (built-in-rules and edge-moves suites) with the plan-level rounding row in t/plan.lisp: the right column fills first; :all puts the master on the right; a cap survives a shrinking stack; a value that is not a cap reads as 0; centred widths; the default layout is unchanged; a lone master fills the rect; an empty container has no columns; exact symmetry, rounded tiling (side widths at most two pixels apart, at an integer origin and nested at a half-pixel origin, including the two worked figures of § The column model's Invariants: width 101 at ratio 50/101 publishing 26, 50, 25, and exact 51, 168, 51 at origin 67½ publishing 50, 168, 52); a centred master's edge moves both dividers; the floor holds for every column (including a shrink attempted from at and from under the floor); outer edges climb; weight trades stay in the column. Edge tests bind the floor with with-minimum-share (STD-001)." },
+  { id = "EX-6", text = "t/properties.lisp: below-floor-p fails a share that ends below both *minimum-share* and its old value; sharing-weights answers one weight list per side column that holds a window (share-h and share-v their single list) and changed-container-defect applies below-floor-p to each list in turn; divider-shares answers one share per column that holds a window, master included. random-params is unchanged in this phase." },
+  { id = "EX-7", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
+]
+verification = [
+  { id = "VT-1", expects = "left-count and master-columns tables; placement per c; default unchanged; lone master; empty container; edge-move table; tied dividers; floor at and under; column-local trades", test_file = "t/rules.lisp", keywords = ["master-columns", "left-count", ":left-max", "with-minimum-share"], waived = false },
+  { id = "VT-2", expects = "rounded tiling: side widths at most two pixels apart at an integer origin and nested at a half-pixel origin", test_file = "t/plan.lisp", keywords = [":left-max"], waived = false },
+  { id = "VT-3", expects = "floor oracle: below-floor-p's new predicate and per-column sharing-weights", test_file = "t/properties.lisp", keywords = ["below-floor-p", "sharing-weights", "master-columns"], waived = false },
+  { id = "VA-1", expects = "a negative control on the floor oracle: with the old predicate (old above floor, new below) restored, a hand-built shrink from exactly the floor passes it and with the new predicate it fails; recorded in the phase notes" },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Direction handlers over columns"
+objective = "Land § Handlers' step, the hop and its (:replace CHILDREN ENTRY) answer through tree-move, and entry and beside over columns through column-top; retire master-and-stack; widen the property generators to :left-max with the reach counts and the column properties."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete (master-columns, placement and the columns fixture in place)." },
+  { id = "EN-2", text = "No other session has uncommitted edits to src/model/direction.lisp, src/model/lists.lisp, src/model/builtin-rules.lisp, src/packages.lisp, t/rules.lisp, t/direction.lisp, t/lists.lisp or t/properties.lisp (jj st). master-stack-step, master-stack-beside, master-stack-entry, entry-predecessor, take-step, tree-move, climb-beside, wrap-root, replant and same-members-p are re-read as they stand." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/lists.lisp defines same-set-p beside same-members-p: true when two lists hold the same members, each once, in any order. Exported." },
+  { id = "EX-2", text = "master-stack-step answers per § Handlers' Step table, reading master-columns: the master towards a side column holding a window swaps with that column's entry-predecessor under the move's inputs; a column window's facing side swaps with the master; outer sides nil; :top/:bottom within a column as today; at a column's end a hop when allowed (the other column holds a window and the window's own column holds at least two), else nil. A hop answers (:replace CHILDREN ENTRY): the child at the same end of the other column, keeping its weight, and :left-max the visible left count plus or minus one, always an integer." },
+  { id = "EX-3", text = "tree-move gains the (:replace CHILDREN ENTRY) branch per § Handlers' flowchart: CHILDREN checked with same-set-p against the parent's children, an error when the check fails; the parent rebuilt with replace-children and container-with-rule-params (id, rule and other rules' entries kept); then replant and normalise once. nil and every other answer take their existing paths unchanged. take-step, beside and entry never see (:replace …)." },
+  { id = "EX-4", text = "column-top answers per § Handlers' table with a′ = (left-count left-max (1+ n)); master-stack-entry answers column-top for :left/:right travel, a window travelling :right arriving on the master's left side and one travelling :left on its right (else :first), so a window travelling :left into a master-left stack lands at the top of the stack, not the bottom (the one answer that differs from today's), :last for :top/:bottom, :first for an empty container; master-stack-beside answers column-top beside the master :left/:right (else (:before m)), nil for :top/:bottom beside the master, and today's answers beside a column window. Neither changes :left-max. column-top is exported." },
+  { id = "EX-5", text = "master-and-stack is removed; no caller remains in src/ or t/." },
+  { id = "EX-6", text = "The tests § Handlers owes except the four mirror rows (PHASE-04), in t/rules.lisp and t/direction.lisp, using the columns fixture: a column window swaps with the master on its facing side, the swap moving nothing else; a centred master swaps into the column it moves towards; the entry policy picks the swap partner; a move towards a container master enters it; a master that enters a column's container hands over; outer sides climb; a hop keeps the end (including the two worked hops of § Handlers' The hop); the same move again undoes a hop; a hop never empties or creates a column; a hop steps from the visible count; a (:replace …) that loses a child is an error; a hop keeps the container's identity; entry from each side, in each layout (every row of § Handlers' 'What each layout gives' table); entry and beside-the-master agree; the master slot may hold a container; overflow keeps the cap; nothing signals on an empty container (step, beside, entry). The same-set-p cases in t/lists.lisp. Existing master-stack handler tests stay green unchanged, except the one expecting a window travelling :left to land at the stack's bottom, which now expects the top." },
+  { id = "EX-7", text = "t/properties.lisp: random-params gives master-stack a :left-max (integers including caps above the stack size, and :all) in the literal's flat plist; every property that generates master-stack trees counts trials that place a centred layout, and the step property counts hops, each failing on a zero count; step-geometry-defects checks a (:replace CHILDREN ENTRY) answer by its result (placed with those children and that entry, the moved window's tile is in the other column at the end moved towards). New properties: columns partition the stack; edits keep the windows (directional moves); local steps keep the master and the columns (hop keeps the master; swap, in-column step and hop keep the number of columns holding a window, in master-stacks whose children are all windows). The floor property now runs over centred trees." },
+  { id = "EX-8", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
+]
+verification = [
+  { id = "VT-1", expects = "step, entry and beside answers over columns; column-top; empty container", test_file = "t/rules.lisp", keywords = ["column-top", ":left-max"], waived = false },
+  { id = "VT-2", expects = "tree-move outcomes: swaps, hops and their undo, container master entered, hand-over, :replace guard error, identity kept", test_file = "t/direction.lisp", keywords = ["tree-move", ":replace", ":left-max"], waived = false },
+  { id = "VT-3", expects = "same-set-p: same members any order; a missing or duplicated member", test_file = "t/lists.lisp", keywords = ["same-set-p"], waived = false },
+  { id = "VT-4", expects = "generator reaches centred layouts and hops (zero count fails); :replace answers checked by result; column properties", test_file = "t/properties.lisp", keywords = [":left-max", ":replace", "master-columns"], waived = false },
+  { id = "VA-1", expects = "a negative control on the reach counts: with random-params wrapping its plist under the rule key (the RV-081 F-1 fault), the centred count is zero and the property fails; recorded in the phase notes" },
+  { id = "VA-2", expects = "grep: master-and-stack appears nowhere in src/ or t/; :replace is produced only by master-stack-step and consumed only by tree-move" },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Mirror and adjust-left-max"
+objective = "Land the mirror trait with master-stack's column-swapping mirror and the mirror command through it, and adjust-left-max: the pure edit, the selection lookup with a predicate, the command and its shape-mode bindings."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 complete (step and entry over columns; property generators carry :left-max)." },
+  { id = "EN-2", text = "No other session has uncommitted edits to src/model/rule.lisp, src/model/tree.lisp, src/model/direction.lisp, src/model/builtin-rules.lisp, src/model/selection.lisp, src/commands/commands.lisp, src/packages.lisp, t/rules.lisp, t/tree.lisp, t/selection.lisp, t/commands.lisp or t/properties.lisp (jj st). rule-traits, container-mirrored, edit-through-selection, the mirror command and shape-mode are re-read as they stand." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/rule.lisp: rule-traits gains a mirror slot (a function name, or nil); rule-mirror answers the trait, else container-mirrored. src/model/tree.lisp defines rule-mirrored (the container mirrored as its rule says). container-mirrored is unchanged and stays exported; rule-mirror and rule-mirrored are exported. src/packages.lisp's REPL docstring gains the fresh-image line." },
+  { id = "EX-2", text = "master-stack-mirror (src/model/direction.lisp) per § Handlers' Mirror table: children (m L… R…) become (m R… L…), each column in order, weights travelling; :left-max :all when only the right column held windows, 0 when only the left, the old right count when both; the container itself for a lone master or no children. master-stack's traits name it. Exported." },
+  { id = "EX-3", text = "src/model/tree.lisp defines left-max-adjusted per § Commands: v′ = clamp(v + delta, 0, n) from the visible left count v; :left-max ← :all when v′ = n and n > 0, else v′; the container itself when nothing changes or there is no stack. Exported." },
+  { id = "EX-4", text = "edit-through-selection (src/model/selection.lisp) takes an optional predicate: the function applies to the first container of the selection's lineage that satisfies it; tree and selection unchanged when none does; without a predicate every caller behaves as today." },
+  { id = "EX-5", text = "src/commands/commands.lisp: mirror applies rule-mirrored to the selected container (target unchanged); adjust-left-max takes a delta and edits the nearest master-stack at or above the selection's container (DEC-208) through the predicate; shape-mode binds period to +1 and comma to −1." },
+  { id = "EX-6", text = "The four mirror rows of the tests § Handlers owes (mirror keeps the master and each column's order; mirror twice restores the layout, from master-left and master-right; mirror of a rule without the trait reverses; nothing signals on an empty container, for mirror), and the adjust-left-max and mirror rows of the tests § Commands owes (+1 walks left to right; reaching every stack window stores :all; one press from a stale cap; no stack, no change; the command finds the master-stack from inside the master slot; no master-stack above, no change; the selection survives; mirror on a master-stack keeps the master). Command tests bind their own keys (STD-001)." },
+  { id = "EX-7", text = "t/properties.lisp: edits keep the windows now includes adjust-left-max and mirror in its sequences; local steps keep the master and the columns now includes mirror keeping the master." },
+  { id = "EX-8", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
+]
+verification = [
+  { id = "VT-1", expects = "master-stack-mirror table; twice restores; default reverse for share-h and overlay; empty container", test_file = "t/rules.lisp", keywords = ["rule-mirrored", "master-stack-mirror"], waived = false },
+  { id = "VT-2", expects = "left-max-adjusted walk, :all at the top, stale cap, no stack", test_file = "t/tree.lisp", keywords = ["left-max-adjusted", ":all"], waived = false },
+  { id = "VT-3", expects = "edit-through-selection with a predicate: first satisfying container; none satisfies; no predicate unchanged", test_file = "t/selection.lisp", keywords = ["edit-through-selection"], waived = false },
+  { id = "VT-4", expects = "adjust-left-max and mirror commands: from inside the master slot, no master-stack above, selection survives", test_file = "t/commands.lisp", keywords = ["adjust-left-max", "rule-mirrored"], waived = false },
+  { id = "VT-5", expects = "edit sequences with adjust-left-max and mirror keep windows; mirror keeps the master", test_file = "t/properties.lisp", keywords = ["adjust-left-max", "mirror"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "The :first-in-focused new-window policy"
+objective = "Land § Commands' :first-in-focused: the policy type, policy-position, tree-insert's (:first-in OTHER) and the docstring, with the tests § Commands owes for it and the saved-policy round trip that closes CHR-024; then the slice-level evidence REQ-009 asks for."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-04 complete." },
+  { id = "EN-2", text = "No other session has uncommitted edits to src/model/tree.lisp, src/wm/cell.lisp, src/packages.lisp, t/tree.lisp or t/restart-state.lisp (jj st). new-window-policy, policy-position, tree-insert and resolve-position are re-read as they stand." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/tree.lisp: the new-window-policy type gains :first-in-focused; policy-position gives (:first-in FOCUSED) for it, or :first with no anchor, a live hint still winning; tree-insert places a window :first in the container holding OTHER for (:first-in OTHER), without asking entry or beside; resolve-position is unchanged. The *new-window-policy* docstring (src/wm/cell.lisp) lists the value." },
+  { id = "EX-2", text = "The :first-in-focused rows of the tests § Commands owes: the newcomer becomes the master, focus anywhere in a master-stack; in a nested container it is first in the inner container, not the root; no anchor falls back to :first; a hint still wins; the policy survives a restart (round trip through the codec). Each test sets its own policy (STD-001)." },
+  { id = "EX-3", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
+  { id = "EX-4", text = "The slice-level evidence § Verification asks for, recorded in the slice notes: REQ-009's three criteria each have a named test (position, adjustable width for three columns, newcomer becomes master); the IMP-023 failure is a passing test; the :ratio round trip through cycle-rule stands with :left-max beside it. And the slice's two negative commitments hold: every change is in the model layer, commands and docstrings (no protocol code changed, ADR-003), and no headless end-to-end case was added." },
+]
+verification = [
+  { id = "VT-1", expects = "first-in-focused: master, nested, no anchor, hint wins", test_file = "t/tree.lisp", keywords = [":first-in-focused", ":first-in"], waived = false },
+  { id = "VT-2", expects = "a context with :first-in-focused round-trips through the restart codec", test_file = "t/restart-state.lisp", keywords = [":first-in-focused"], waived = false },
+  { id = "VA-1", expects = "REQ-009's three criteria each have a named test (position: PHASE-02 placement rows; adjustable width for three columns: PHASE-02 edge rows; newcomer becomes master: this phase); the IMP-023 failure is a passing test; the :ratio round trip through cycle-rule stands beside :left-max; recorded in the slice notes for audit; jj diff over the slice's commits touches nothing under src/river/, src/session/ or src/wm/ beyond the cell.lisp docstring, and adds no headless test" },
+]
