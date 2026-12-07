@@ -653,6 +653,7 @@ quote = '''**`group`** always makes a new container below the root, so it asks
 satisfied_by = ["PHASE-01/EX-4"]
 how = "EX-4: group asks (root-only-refused-p rule nil) before editing"
 verdict = "proportionate"
+note = "PHASE-01/EX-4 asks once group has a partner, still before editing: a group that would change nothing does not warn (RV-089 F-4)."
 
 [[commitment]]
 id = "C-57"
@@ -1166,6 +1167,19 @@ commitment = "C-63"
 class = "realisation"
 change = "design § Code impact's caller row omits replan's callers in t/fixtures/wm.lisp (outline-wm) and t/chrome-applier.lisp; PHASE-03/EX-2 and EN-2 name them. Intent unchanged; design row to amend at reconcile."
 basis = "RV-089 F-1 (sequencing plan review)"
+phase = "plan"
+retires = false
+successor = ""
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-6"]
+
+[[variance]]
+commitment = "C-40"
+class = "realisation"
+change = "the cell's camera reader is exported from orrery.wm as cell-camera, beside cell-plan, so tests read it; design § Code impact's packages row omits it. Facade unchanged."
+basis = "RV-089 F-6 (sequencing plan review)"
 phase = "plan"
 retires = false
 successor = ""

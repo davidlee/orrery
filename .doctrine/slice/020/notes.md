@@ -6,13 +6,15 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · design locked (run rev 48), slice → plan · 7e70c963
+fresh-as-of: 2026-12-08 · plan reviewed (RV-088, RV-089 concluded), phases materialised, slice → ready
 
 ### Produced
 
 IMP-101, DEC-217, DEC-218 (amended, RV-087 F-1), DEC-219, DEC-220,
 DEC-221, DEC-222 (amended, RV-087 F-3), ASM-004; design.md (locked);
 RV-087 (13 findings answered, pass disposed conducted);
+plan.toml, plan.md, commitment-ledger.toml (101 rows); RV-088, RV-089
+(plan reviews, 14 findings fixed and verified);
 research/research.md (gitignored).
 
 ### Learned
@@ -30,9 +32,11 @@ research/research.md (gitignored).
 
 ### Open
 
-- RV-087 findings answered, not yet verified by the raiser; F-4 is
-  control-routed: /plan must carry its criterion (ledger response) onto a
-  phase.
+- RV-087 F-4 (control) carried onto PHASE-02/EX-6 and EX-7.
+- Plan approval by the user (PHASE-01/EN-1); PHASE-01/VH-1 and
+  PHASE-03/VH-1 are the user's hand checks on river.
+- Reconcile: design § Code impact omits replan's test callers and the
+  cell-camera export (commitment-ledger variances on C-63, C-40).
 - ASM-004 (single output; IMP-102 follow-up).
 - Revision candidates at reconcile: ADR-004 §2 run row and §6, CPT-003,
   SPEC-002, DEC-018 "Offscreen" wording, DEC-192 pointer.

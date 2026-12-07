@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pass over design.md, plan.toml and commitment-ledger.toml; 7 findings, all fix-now and verified; revision nits (C-56 note, direction VT, cell-camera variance) folded in."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-020"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "replan's callers are uncovered by PHASE-03"
 detail = "PHASE-03/EX-2 names callers of evaluate-cell and plan-inputs only; replan gains a positional camera and is called at t/chrome-applier.lisp:989-990 and t/fixtures/wm.lisp:418, neither in EN-2."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed (grep). PHASE-03/EX-2 now names every caller of evaluate-cell, replan and plan-inputs, including outline-wm and t/chrome-applier.lisp; EN-2 lists both files. Ledger variance on C-63 (design caller row to amend at reconcile). Duplicate of RV-089 F-1."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-06 verdict proportionate without a restore criterion"
 detail = "C-06 (saved run-h root restores; camera starts at origin) is satisfied only by P3/EX-2's cell slot; no criterion touches save/restore. Mark deferred with an audit-by-diff note."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "C-06 now deferred, audit by diff (restart format unchanged, C-64) plus the origin camera of a new cell (P3/EX-2)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-59 should be weak"
 detail = "C-59 (cycling off run-h returns layout to the viewport in one plan) notes no row joins its parts, yet is proportionate; C-47 is weak for the same reason."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "C-59 now weak, accepted at planning."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-65 proved by a perturbation run that cannot prove it"
 detail = "No style value added is a diff claim; a green perturb run does not show it. Mark deferred like C-64."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "C-65 now deferred, audit by diff."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Switcher-preview row of What reads the moved plan is unrowed"
 detail = "The switcher-preview row asserts camera behaviour (follows a previewed window via seat-history through plan-inputs); the ledger's exclusion note wrongly calls it a restatement."
@@ -109,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Added C-100 quoting the switcher row, satisfied by P3/EX-3 (plan-inputs keeps the seat history), verdict weak, accepted: the history source is unchanged."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "run-h axis effect claimed by nothing"
 detail = "Traits table: default step/beside/entry work along the strip; directional move swaps columns (DEC-018). C-16 quotes only the traits literal; no test reaches a run-h root's move."
@@ -128,9 +159,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-6 gains: a directional move on a run-h root swaps columns along the strip. C-101 quotes the traits-table effect; C-16 cites EX-6 too. EN-2 adds t/direction.lisp."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "satisfied_by omits criteria the rows name"
 detail = "C-29 omits PHASE-02/EX-5; C-38 omits the PHASE-03 readers; C-40 omits PHASE-03/EX-3."
@@ -146,6 +182,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "C-29, C-38, C-40 satisfied_by completed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the commitments raiser (pi, re-read of plan.toml and ledger)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
