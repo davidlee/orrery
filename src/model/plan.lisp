@@ -3,14 +3,15 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has six parts: its window entries, an alist
+;;;; A plan has eight parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order, each placement's rect its tile
 ;;;; rounded to integers, then inset by the gap share and reserved rings; its
 ;;;; container entries, one per container with children, in tree pre-order,
 ;;;; each with the rect its rule laid out and the content left after its
-;;;; reserve; the style it was evaluated with; the area it was evaluated in;
-;;;; the focus history that picked each container's active child; and the zoom
-;;;; it shows, nil in a rule plan.
+;;;; reserve; the tree it was evaluated from; the floating input,
+;;;; ((child . box) ...), it was shown with; the style it was evaluated with;
+;;;; the area it was evaluated in; the focus history that picked each
+;;;; container's active child; and the zoom it shows, nil in a rule plan.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -26,16 +27,20 @@
 (defstruct (plan (:copier nil))
   "What evaluating a tree answers. WINDOWS: ((window . placement) ...) in tree
 order. CONTAINERS: one container-entry per container with children, in tree
-pre-order. STYLE: the style the plan was evaluated with. AREA: the rect it was
-evaluated in. HISTORY: the focus history that picked each container's active
-child. ZOOM: (window . zoom), or nil when no zoom is shown; a rule plan from
-EVALUATE always has nil, a shown plan names the window that shows a zoom.
-`(make-plan)` is the empty plan: no entries, no style, no area and no history,
-so it is current for no real layout. Readers return the stored values, which
-are shared with the plan and must not be modified. A slot added here is added
-to PLAN-WITH too, or a shown plan loses it."
+pre-order. TREE: the tree EVALUATE was given. FLOATING: ((child . box) ...),
+the floating input the plan was shown with. STYLE: the style the plan was
+evaluated with. AREA: the rect it was evaluated in. HISTORY: the focus history
+that picked each container's active child. ZOOM: (window . zoom), or nil when
+no zoom is shown; a rule plan from EVALUATE always has nil, a shown plan names
+the window that shows a zoom. `(make-plan)` is the empty plan: no entries, no
+tree, no floating input, no style, no area and no history, so it is current for
+no real layout. Readers return the stored values, which are shared with the
+plan and must not be modified. A slot added here is added to PLAN-WITH too, or
+a shown plan loses it."
   (windows '() :read-only t)
   (containers '() :read-only t)
+  (tree nil :read-only t)
+  (floating nil :read-only t)
   (style nil :read-only t)
   (area nil :read-only t)
   (history nil :read-only t)
@@ -48,6 +53,8 @@ The one place, with PLAN, that names the plan's slots for a copy."
          (append changes
                  (list :windows (plan-windows plan)
                        :containers (plan-containers plan)
+                       :tree (plan-tree plan)
+                       :floating (plan-floating plan)
                        :style (plan-style plan)
                        :area (plan-area plan)
                        :history (plan-history plan)
@@ -279,18 +286,28 @@ invalid-placements."
       (error 'invalid-placements :rule (container-rule container)))
     placements))
 
-(defun evaluate (tree area history style)
-  "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
-in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
-windows, most recent first, and picks each container's active child. An empty
-container has no container entry and its rule is not called. The plan records
-STYLE, AREA and HISTORY. A rule with a reserve function lays out the content
-left after the reserve, which its container entry records; without one an
-entry's content is its exact tile. Signals invalid-placements when a rule's or
-a reserve's result cannot be used."
+(defun padded-area (area style)
+  "AREA inset by STYLE's padding (top right bottom left). Exact: no rounding."
+  (apply #'inset-rect area (style-padding style)))
+
+(defun item-entries (item rect visible-p history style)
+  "The plan entries ITEM contributes when laid out in RECT. Answers (values
+WINDOW-ENTRIES CONTAINER-ENTRIES). A window gives one entry, (item . PLACEMENT),
+RECT through the leaf step; an empty container gives none; a container with
+children gives its own entry then its children's, in tree pre-order and tree
+order, exactly as EVALUATE's visit does. VISIBLE-P is inherited by a container's
+children and combined with each placement's own visibility. HISTORY picks each
+container's active child; a rule's reserve leaves the content its children are
+laid out in. Signals invalid-placements when a rule's or a reserve's result
+cannot be used."
   (let ((windows '())
         (containers '()))
-    (labels ((visit (container rect visible-p)
+    (labels ((visit (item rect visible-p)
+               (if (container-p item)
+                   (visit-container item rect visible-p)
+                   (push (cons item (leaf-placement rect visible-p style))
+                         windows)))
+             (visit-container (container rect visible-p)
                (when (container-children container)
                  (let ((active (active-child container history))
                        (rounded (round-rect rect)))
@@ -307,19 +324,30 @@ a reserve's result cannot be used."
                        (loop for child in (container-children container)
                              for placed in (rule-placements container
                                                             layout-rect active)
-                             for item = (child-item child)
+                             for child-item = (child-item child)
                              for tile = (placement-rect placed)
-                             for visible = (and visible-p
-                                                (placement-visible-p placed))
-                             do (if (container-p item)
-                                    (visit item tile visible)
-                                    (push (cons item
-                                                (leaf-placement tile visible
-                                                                style))
-                                          windows)))))))))
-      (visit tree (apply #'inset-rect area (style-padding style)) t))
-    (make-plan :windows (nreverse windows)
-               :containers (nreverse containers)
+                             for child-visible = (and visible-p
+                                                      (placement-visible-p
+                                                       placed))
+                             do (visit child-item tile child-visible))))))))
+      (visit item rect visible-p)
+      (values (nreverse windows) (nreverse containers)))))
+
+(defun evaluate (tree area history style)
+  "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
+in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
+windows, most recent first, and picks each container's active child. An empty
+container has no container entry and its rule is not called. The plan records
+its TREE, STYLE, AREA and HISTORY, with no floating input. A rule with a reserve
+function lays out the content left after the reserve, which its container entry
+records; without one an entry's content is its exact tile. Signals
+invalid-placements when a rule's or a reserve's result cannot be used."
+  (multiple-value-bind (windows containers)
+      (item-entries tree (padded-area area style) t history style)
+    (make-plan :windows windows
+               :containers containers
+               :tree tree
+               :floating '()
                :style style
                :area area
                :history history)))
@@ -332,21 +360,26 @@ a reserve's result cannot be used."
   "The container entry of CONTAINER in PLAN, or nil."
   (find container (plan-containers plan) :key #'container-entry-container :test #'eq))
 
-(defun plan-tree (plan)
-  "The tree PLAN was evaluated from: its first container entry's container;
-nil for a plan with no container entries."
-  (let ((entry (first (plan-containers plan))))
-    (when entry
-      (container-entry-container entry))))
+(defun same-floating-p (a b)
+  "True when the floating inputs A and B hold the same entries: the same length,
+the same child (EQ) at each position, each with an EQUALP box."
+  (and (= (length a) (length b))
+       (every (lambda (entry other)
+                (and (eq (car entry) (car other))
+                     (equalp (cdr entry) (cdr other))))
+              a b)))
 
-(defun plan-current-p (plan tree area history style)
-  "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE:
-PLAN-TREE is EQ TREE, PLAN-STYLE is EQ STYLE, and PLAN-AREA and PLAN-HISTORY
-are EQUAL to AREA and HISTORY (EQUALP for the area)."
+(defun plan-current-p (plan tree floating area history style)
+  "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE, and
+shown with the floating input FLOATING: PLAN-TREE is EQ TREE, PLAN-STYLE is EQ
+STYLE, PLAN-AREA and PLAN-HISTORY are EQUAL to AREA and HISTORY (EQUALP for the
+area), and PLAN-FLOATING holds the same children (EQ) with the same boxes
+(EQUALP) as FLOATING."
   (and (eq (plan-tree plan) tree)
        (eq (plan-style plan) style)
        (equalp (plan-area plan) area)
-       (equal (plan-history plan) history)))
+       (equal (plan-history plan) history)
+       (same-floating-p (plan-floating plan) floating)))
 
 ;;; Tiles: what the pointer reads
 

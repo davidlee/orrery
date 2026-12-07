@@ -37,7 +37,10 @@
     (is (null (style-font-family style)))
     (is (eql 0 (style-font-size style)))
     (is (eql 0 (style-selection-width style)))
-    (is (eql 0 (style-selection-colour style)))))
+    (is (eql 0 (style-selection-colour style)))
+    (is (equal '(16 16) (style-float-offset style)))
+    (is (eql 32 (style-float-margin style)))
+    (is (equal '((3 6) #x00000014) (style-float-shadow style)))))
 
 (test make-style-stores-what-it-is-given
   (let* ((ring (make-ring :width 2))
@@ -59,6 +62,18 @@
     (is (eql 13 (style-font-size style)))
     (is (eql 3 (style-selection-width style)))
     (is (eql #x83a598ff (style-selection-colour style)))))
+
+(test make-style-stores-the-float-values-it-is-given
+  (let ((style (make-style :float-offset '(-3 7) :float-margin 0
+                           :float-shadow '((2 5 9) "#11223344"))))
+    (is (equal '(-3 7) (style-float-offset style)))
+    (is (eql 0 (style-float-margin style)))
+    (is (equal '((2 5 9) #x11223344) (style-float-shadow style))))
+  (is (null (style-float-shadow (make-style :float-shadow nil))))
+  (let ((style (float-style)))
+    (is (equal '(24 -12) (style-float-offset style)))
+    (is (eql 48 (style-float-margin style)))
+    (is (equal '((2 5) #x33445566) (style-float-shadow style)))))
 
 ;;; colour
 
@@ -162,6 +177,58 @@
       (signals error (make-style slot bad-colour))
       (signals error (make-style slot atom))
       (signals error (make-style slot empty)))))
+
+(test make-style-rejects-a-bad-float-offset
+  ;; D1: a list of exactly two integers, either sign
+  (is (equal '(0 -4) (style-float-offset (make-style :float-offset '(0 -4)))))
+  (let ((short '(1)) (long '(1 2 3)) (fraction '(1 2.5)) (atom 5)
+        (nothing nil) (dotted '(1 . 2)))
+    (signals error (make-style :float-offset short))
+    (signals error (make-style :float-offset long))
+    (signals error (make-style :float-offset fraction))
+    (signals error (make-style :float-offset atom))
+    (signals error (make-style :float-offset nothing))
+    (signals error (make-style :float-offset dotted))))
+
+(test make-style-rejects-a-bad-float-margin
+  ;; D2: a non-negative integer, as every count
+  (is (eql 0 (style-float-margin (make-style :float-margin 0))))
+  (let ((negative -1) (fraction 1/2) (word "8"))
+    (signals error (make-style :float-margin negative))
+    (signals error (make-style :float-margin fraction))
+    (signals error (make-style :float-margin word))))
+
+(test make-style-rejects-a-bad-float-shadow
+  ;; D3: nil, or (offsets colour): offsets a non-empty list of positive
+  ;; integers, colour a colour designator
+  (is (equal '((1) #x000000ff)
+             (style-float-shadow (make-style :float-shadow '((1) "#000000")))))
+  (let ((zero '((0) 1)) (negative '((3 -1) 1)) (fraction '((3/2) 1))
+        (word '(("3") 1)) (no-offsets '(() 1)) (bad-colour '((3) "#12"))
+        (negative-colour '((3) -1)) (no-colour '((3))) (extra '((3) 1 2))
+        (atom 5) (flat '(3 1)) (dotted '((3 . 4) 1)))
+    (signals error (make-style :float-shadow zero))
+    (signals error (make-style :float-shadow negative))
+    (signals error (make-style :float-shadow fraction))
+    (signals error (make-style :float-shadow word))
+    (signals error (make-style :float-shadow no-offsets))
+    (signals error (make-style :float-shadow bad-colour))
+    (signals error (make-style :float-shadow negative-colour))
+    (signals error (make-style :float-shadow no-colour))
+    (signals error (make-style :float-shadow extra))
+    (signals error (make-style :float-shadow atom))
+    (signals error (make-style :float-shadow flat))
+    (signals error (make-style :float-shadow dotted))))
+
+(test make-style-copies-the-float-lists-it-is-given
+  (let* ((offset (list 1 2))
+         (offsets (list 3 6))
+         (style (make-style :float-offset offset
+                            :float-shadow (list offsets 1))))
+    (setf (first offset) 99
+          (first offsets) 99)
+    (is (equal '(1 2) (style-float-offset style)))
+    (is (equal '((3 6) 1) (style-float-shadow style)))))
 
 (test make-style-rejects-bad-font-family
   (let ((symbol 'monospace) (number 12) (list '("Mono")))
@@ -283,6 +350,35 @@
     (is (eql 2 (style-selection-width new-colour)))
     (is (eql #x445566ff (style-selection-colour new-colour)))
     (is (eql 3 (style-inner-gap new-colour)))))
+
+(defun float-valued-styles ()
+  "Styles whose float-offset, float-margin and float-shadow are each off their
+defaults: the float fixture, one with a zero margin and no shadow, and one that
+differs from the defaults in the shadow only."
+  (list (float-style)
+        (test-style :float-offset '(-3 7) :float-margin 0 :float-shadow nil)
+        (test-style :float-shadow '((9) #x01020304))))
+
+(test style-with-an-unrelated-slot-keeps-the-float-values
+  ;; RV-071 F-9: a style-with that forgets a slot gives it back as its default
+  (dolist (style (float-valued-styles))
+    (let ((new (style-with style :padding '(1 2 3 4))))
+      (is (equal '(1 2 3 4) (style-padding new)) "fixture: the change is made")
+      (is (equal (style-float-offset style) (style-float-offset new)))
+      (is (eql (style-float-margin style) (style-float-margin new)))
+      (is (equal (style-float-shadow style) (style-float-shadow new))))))
+
+(test style-with-changes-each-float-value-and-keeps-the-rest
+  (let* ((base (float-style))
+         (offset (style-with base :float-offset '(1 2)))
+         (margin (style-with base :float-margin 7))
+         (shadow (style-with base :float-shadow nil)))
+    (is (equal '(1 2) (style-float-offset offset)))
+    (is (eql 7 (style-float-margin margin)))
+    (is (null (style-float-shadow shadow)))
+    (is (equal '(:float-offset) (differing-slots base offset)))
+    (is (equal '(:float-margin) (differing-slots base margin)))
+    (is (equal '(:float-shadow) (differing-slots base shadow)))))
 
 (test style-with-an-invalid-value-signals-and-changes-nothing
   (let* ((style (make-style :inner-gap 3 :padding '(1 2 3 4)))

@@ -58,7 +58,7 @@ and its window is neither WINDOW-CLOSED-P nor absent from TREE."
          (not window-closed-p)
          (eq cell (drag-cell drag))
          (eq tree (drag-last-tree drag))
-         (plan-current-p plan (plan-tree plan) area history style)
+         (plan-current-p plan (plan-tree plan) '() area history style)
          (lineage tree (drag-window drag)))))
 
 (defun drag-target (drag)

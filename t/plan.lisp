@@ -1150,6 +1150,96 @@ has reported no size: 0 by 0."
                  (mapcar (lambda (entry) (rect-form (container-entry-content entry)))
                          (plan-containers plan)))))))
 
+;;; evaluate does not move a pixel (SL-016 PHASE-01)
+
+(defun regression-styles ()
+  "The fixture styles of the regression table, by name; :negative has negative
+padding."
+  (list :zero (make-style)
+        :ringed (ringed-style :inner-gap 6)
+        :barred (barred-style)
+        :padded (padded-style)
+        :chrome (chrome-test-style)
+        :negative (test-style :padding '(-5 3 -2 0) :inner-gap 4
+                              :rings '((2 0 0)))))
+
+(defun regression-plan (tree-name style-name area-name history-name)
+  "The plan of the named tree (or :empty, an empty container) under the named
+style (REGRESSION-STYLES), in *TILE* (:tile) or *WIDE-AREA* (:wide), with no
+history (nil) or the tree's last window the most recent (:last)."
+  (let* ((tree (stamped (if (eq tree-name :empty)
+                            '(share-h ())
+                            (named-form tree-name))))
+         (last-window (car (last (tree-windows tree)))))
+    (evaluate tree
+              (ecase area-name (:tile *tile*) (:wide *wide-area*))
+              (and (eq history-name :last) last-window (list last-window))
+              (getf (regression-styles) style-name))))
+
+(defparameter *regression-plans*
+  '(
+   (:flat-row :zero :tile nil
+    ((a 10 20 40 60) (b 50 20 40 60) (c 90 20 40 60))
+    ((share-h 10 20 120 60 :active a)))
+   (:flat-row :padded :wide :last
+    ((a 16 10 315 576) (b 345 10 314 576) (c 673 10 315 576))
+    ((share-h 9 3 986 590 :active c)))
+   (:column-in-row :ringed :tile nil
+    ((a 16 26 12 48) (b 40 26 60 28) (c 40 66 60 8) (d 112 26 12 48))
+    ((share-h 10 20 120 60 :active a) (share-v 34 20 72 60 :active b)))
+   (:column-in-row :chrome :wide :last
+    ((a 6 6 188 588) (b 206 6 588 388) (c 206 406 588 188) (d 806 6 188 588))
+    ((share-h 0 0 1000 600 :active d) (share-v 200 0 600 600 :active b)))
+   (:row-in-row :barred :tile nil
+    ((a 18 28 24 44) (b 58 28 4 44) (c 78 28 4 44) (d 98 28 24 44))
+    ((share-h 10 20 120 60 :active a) (share-h 50 20 40 60 :active b)))
+   (:row-in-row :negative :wide :last
+    ((a 4 -1 324 599) (b 336 -1 158 599) (c 502 -1 159 599) (d 669 -1 324 599))
+    ((share-h 0 -5 997 607 :active d) (share-h 332 -5 333 607 :active b)))
+   (:tabs-in-row :padded :tile nil
+    ((a 26 30 21 36) (b 61 30 22 36) (c 61 30 22 36 :hidden) (d 97 30 21 36))
+    ((share-h 19 23 106 50 :active a) (overlay 54 23 36 50 :active b)))
+   (:tabs-in-row :zero :wide :last
+    ((a 0 0 333 600) (b 333 0 334 600) (c 333 0 334 600 :hidden) (d 667 0 333 600))
+    ((share-h 0 0 1000 600 :active d) (overlay 333 0 334 600 :active b)))
+   (:three-deep :chrome :tile nil
+    ((a 16 26 48 48) (b 76 26 48 18) (c 76 56 18 18) (d 106 56 18 18))
+    ((share-h 10 20 120 60 :active a) (share-v 70 20 60 60 :active b) (share-h 70 50 60 30 :active c)))
+   (:three-deep :ringed :wide :last
+    ((a 6 6 488 588) (b 506 6 488 288) (c 506 306 238 288) (d 756 306 238 288))
+    ((share-h 0 0 1000 600 :active (share-v nil b (share-h nil c d))) (share-v 500 0 500 600 :active (share-h nil c d)) (share-h 500 300 500 300 :active d)))
+   (:master-stack :negative :tile nil
+    ((m 14 19 50 59) (s1 72 19 51 14) (s2 72 41 51 15) (s3 72 64 51 14))
+    ((master-stack 10 15 117 67 :active m)))
+   (:master-stack :barred :wide :last
+    ((m 8 8 484 584) (s1 508 8 484 184) (s2 508 208 484 184) (s3 508 408 484 184))
+    ((master-stack 0 0 1000 600 :active s3)))
+   (:centred :zero :tile nil
+    ((l1 10 20 40 30) (l2 10 50 40 30) (m 50 20 40 60) (r1 90 20 40 20) (r2 90 40 40 20) (r3 90 60 40 20))
+    ((share-h 10 20 120 60 :active (share-v nil l1 l2)) (share-v 10 20 40 60 :active l1) (share-v 90 20 40 60 :active r1)))
+   (:centred :padded :wide :last
+    ((l1 16 10 315 281) (l2 16 305 315 281) (m 345 10 314 576) (r1 673 10 315 183) (r2 673 207 315 182) (r3 673 403 315 183))
+    ((share-h 9 3 986 590 :active (share-v nil r1 r2 r3)) (share-v 9 3 329 590 :active l1) (share-v 666 3 329 590 :active r3)))
+   (:empty :ringed :tile nil
+    nil
+    nil)
+   (:empty :chrome :wide :last
+    nil
+    nil))
+  "Each row: (TREE STYLE AREA HISTORY WINDOWS CONTAINERS), the arguments of
+REGRESSION-PLAN, then the window entries and container entries it gave before
+SL-016 PHASE-01 factored item-entries out of evaluate, in the literal forms of
+WINDOWS-LITERAL and CONTAINER-ENTRY-FORM.")
+
+(test evaluate-gives-the-same-plan-on-every-named-tree
+  (loop for (tree style area history windows containers) in *regression-plans*
+        for plan = (regression-plan tree style area history)
+        do (is (equal windows (windows-literal plan))
+               "window entries of ~S" (list tree style area history))
+           (is (equal containers (mapcar #'container-entry-form
+                                         (plan-containers plan)))
+               "container entries of ~S" (list tree style area history))))
+
 ;;; plan-current-p
 
 (defun plan-with-inputs ()
@@ -1163,33 +1253,197 @@ evaluated from, each a fresh equal-valued copy of what the plan holds."
 (test a-plan-is-current-for-the-inputs-it-was-evaluated-from
   ;; the area and history are fresh and equal, not the same objects
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
-    (is-true (plan-current-p plan tree area history style))))
+    (is-true (plan-current-p plan tree '() area history style))))
 
 (test a-plan-is-not-current-for-a-tree-equal-in-shape-but-not-the-same
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
     (declare (ignore tree))
-    (is-false (plan-current-p plan (stamped '(share-h () a b)) area history style))))
+    (is-false (plan-current-p plan (stamped '(share-h () a b)) '() area history style))))
 
 (test a-plan-is-not-current-for-another-area
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
     (declare (ignore area))
     (dolist (other (list (rect 11 20 120 60) (rect 10 21 120 60)
                          (rect 10 20 121 60) (rect 10 20 120 61)))
-      (is-false (plan-current-p plan tree other history style)
+      (is-false (plan-current-p plan tree '() other history style)
                 "current for ~S" other))))
 
 (test a-plan-is-not-current-for-another-focus-history
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
     (declare (ignore history))
-    (is-false (plan-current-p plan tree area '(a b) style))
-    (is-false (plan-current-p plan tree area '() style))
-    (is-false (plan-current-p plan tree area '(b) style) "a shorter tail")
-    (is-false (plan-current-p plan tree area '(b c) style) "another tail")))
+    (is-false (plan-current-p plan tree '() area '(a b) style))
+    (is-false (plan-current-p plan tree '() area '() style))
+    (is-false (plan-current-p plan tree '() area '(b) style) "a shorter tail")
+    (is-false (plan-current-p plan tree '() area '(b c) style) "another tail")))
 
 (test a-plan-is-not-current-for-a-style-equal-in-value-but-not-the-same
   (multiple-value-bind (plan tree area history style) (plan-with-inputs)
     (declare (ignore style))
-    (is-false (plan-current-p plan tree area history (test-style)))))
+    (is-false (plan-current-p plan tree '() area history (test-style)))))
+
+;;; plan-current-p with a floating input
+
+(defun plan-with-floating ()
+  "(values PLAN TREE FLOATING AREA HISTORY STYLE): like PLAN-WITH-INPUTS, with
+the plan given the floating input ((F . box) (G . box)); FLOATING is that input
+rebuilt: the same children, each box a fresh equal rect."
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (let ((f (child 'f))
+          (g (child 'g)))
+      (flet ((input ()
+               (list (cons f (rect 1/4 1/4 1/2 1/2)) (cons g (rect 0 0 1 1)))))
+        (values (orrery.model::plan-with plan :floating (input))
+                tree (input) area history style)))))
+
+(test a-plan-is-current-for-the-floating-input-it-was-given
+  ;; the children are the plan's own, the boxes fresh and equal
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (is-true (plan-current-p plan tree floating area history style))))
+
+(test a-plan-is-not-current-for-another-box
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (let ((moved (list (cons (car (first floating)) (rect 1/4 1/4 1/2 3/5))
+                       (second floating))))
+      (is-false (plan-current-p plan tree moved area history style)))))
+
+(test a-plan-is-not-current-for-a-new-child-of-the-same-window
+  ;; a changed mark makes a new child: it is a different occurrence
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (let ((marked (list (cons (child 'f 1 '(:maximized :on))
+                              (cdr (first floating)))
+                        (second floating))))
+      (is-false (plan-current-p plan tree marked area history style)))))
+
+(test a-plan-is-not-current-for-an-equal-but-different-child
+  ;; an occurrence is its child, not the child's contents
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (let ((rebuilt (list (cons (child 'f) (cdr (first floating)))
+                         (second floating))))
+      (is-false (plan-current-p plan tree rebuilt area history style)))))
+
+(test a-plan-is-not-current-for-its-floating-input-reordered
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (is-false (plan-current-p plan tree (reverse floating)
+                              area history style))))
+
+(test a-plan-is-not-current-when-a-floating-entry-is-added-or-removed
+  (multiple-value-bind (plan tree floating area history style)
+      (plan-with-floating)
+    (is-false (plan-current-p plan tree
+                              (append floating
+                                      (list (cons (child 'h) (rect 0 0 1 1))))
+                              area history style))
+    (is-false (plan-current-p plan tree (rest floating) area history style))
+    (is-false (plan-current-p plan tree '() area history style))))
+
+(test a-plan-with-no-floating-input-is-not-current-for-one
+  (multiple-value-bind (plan tree area history style) (plan-with-inputs)
+    (is-false (plan-current-p plan tree (list (cons (child 'f) (rect 0 0 1 1)))
+                              area history style))))
+
+(test plan-with-keeps-the-tree-and-the-floating-input
+  (multiple-value-bind (plan tree) (plan-with-floating)
+    (let ((zoomed (orrery.model::plan-with plan :zoom '(a . :maximized))))
+      (is (eq tree (plan-tree zoomed)))
+      (is (eq (plan-floating plan) (plan-floating zoomed)))
+      (is (equal '(:zoom) (differing-slots plan zoomed))))
+    (is (equal '(:floating) (differing-slots plan (orrery.model::plan-with plan :floating '()))))
+    (is (equal '(:tree) (differing-slots plan (orrery.model::plan-with plan :tree nil))))))
+
+;;; padded-area and the plan's tree
+
+(test padded-area-is-the-area-inset-by-the-padding
+  ;; the padding is (top right bottom left)
+  (is (equal '(4 34 1912 1042)
+             (rect-form (padded-area (rect 0 30 1920 1050)
+                                     (test-style :padding '(4 4 4 4))))))
+  (is (equal '(19 23 106 50)
+             (rect-form (padded-area *tile* (padded-style))))))
+
+(test padded-area-grows-the-area-by-negative-padding
+  (is (equal '(10 15 117 67)
+             (rect-form (padded-area *tile*
+                                     (test-style :padding '(-5 3 -2 0)))))))
+
+(test padded-area-is-exact
+  (is (equal '(1/3 0 7/3 10)
+             (rect-form (padded-area (rect 1/3 0 10/3 10)
+                                     (test-style :padding '(0 1 0 0)))))))
+
+(test evaluate-lays-the-root-out-in-the-padded-area
+  (let* ((style (test-style :padding '(3 5 7 9) :inner-gap 4))
+         (plan (evaluated-plan '(share-h () a b) :area *wide-area* :style style)))
+    (is (equal (rect-form (padded-area *wide-area* style))
+               (rect-form (container-entry-content
+                           (first (plan-containers plan))))))))
+
+(test plan-tree-of-a-plan-of-an-empty-tree-is-that-tree
+  ;; an empty tree has no container entry to read it from
+  (let* ((tree (stamped '(share-h ())))
+         (plan (evaluate tree *tile* '() (make-style))))
+    (is (null (plan-containers plan)) "fixture: no container entry")
+    (is (eq tree (plan-tree plan)))))
+
+;;; item-entries
+
+(defun entries-plan (windows containers)
+  "A plan of the window entries WINDOWS and container entries CONTAINERS, to
+read them with the plan literals."
+  (make-plan :windows windows :containers containers))
+
+(test item-entries-places-a-window-through-the-leaf-step
+  (let ((rect (rect 1/2 1/2 100 41))
+        (style (padded-style)))
+    (multiple-value-bind (windows containers)
+        (item-entries 'a rect t '() style)
+      (is (equal (list (cons 'a (placement-form (leaf-placement rect t style))))
+                 (windows-literal (entries-plan windows containers))))
+      (is (null containers)))))
+
+(test item-entries-of-a-window-is-the-entry-evaluate-gives-a-lone-window
+  (let* ((style (padded-style))
+         (plan (evaluated-plan '(share-h () a) :area *wide-area* :style style)))
+    (is (equal (windows-literal plan)
+               (windows-literal
+                (entries-plan (item-entries 'a (padded-area *wide-area* style)
+                                            t '() style)
+                              '()))))))
+
+(test item-entries-of-a-container-is-what-evaluate-gives-for-it
+  ;; the barred style has no padding, so the root is laid out in AREA itself
+  (dolist (name '(:tabs-in-row :three-deep :master-stack))
+    (let* ((tree (stamped (named-form name)))
+           (history (last (tree-windows tree)))
+           (style (barred-style))
+           (plan (evaluate tree *wide-area* history style)))
+      (multiple-value-bind (windows containers)
+          (item-entries tree *wide-area* t history style)
+        (let ((entries (entries-plan windows containers)))
+          (is (equal (windows-literal plan) (windows-literal entries))
+              "window entries of ~S" name)
+          (is (equal (mapcar #'container-entry-form (plan-containers plan))
+                     (mapcar #'container-entry-form containers))
+              "container entries of ~S" name))))))
+
+(test item-entries-with-visible-p-nil-hides-every-entry
+  (let ((style (barred-style)))
+    (multiple-value-bind (windows containers)
+        (item-entries 'a *tile* nil '() style)
+      (is (equal '(nil) (mapcar (lambda (entry) (placement-visible-p (cdr entry)))
+                                windows)))
+      (is (null containers)))
+    (multiple-value-bind (windows containers)
+        (item-entries (stamped (named-form :tabs-in-row)) *wide-area* nil '()
+                      style)
+      (is (< 1 (length windows)) "fixture: several windows")
+      (is (< 1 (length containers)) "fixture: several containers")
+      (is (notany (lambda (entry) (placement-visible-p (cdr entry))) windows))
+      (is (notany #'container-entry-visible-p containers)))))
 
 ;;; hit-tile
 
@@ -1672,9 +1926,9 @@ active window, showing ZOOM."
          (plan (evaluate tree area (list 'b) style))
          (shown (show-in-output plan)))
     (is (eq 'b (car (plan-zoom shown))) "fixture: the plan shows a zoom")
-    (is-true (plan-current-p shown tree (rect 0 0 1000 600) (list 'b) style))
-    (is-false (plan-current-p shown tree area (list 'a) style))
-    (is-false (plan-current-p shown tree (rect 0 0 999 600) (list 'b) style))))
+    (is-true (plan-current-p shown tree '() (rect 0 0 1000 600) (list 'b) style))
+    (is-false (plan-current-p shown tree '() area (list 'a) style))
+    (is-false (plan-current-p shown tree '() (rect 0 0 999 600) (list 'b) style))))
 
 ;;; render-operations on a shown plan
 

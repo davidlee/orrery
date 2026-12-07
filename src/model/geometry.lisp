@@ -85,3 +85,36 @@ size and far edges each fit a signed 32-bit integer."
                  (+ (rect-x rounded) (rect-width rounded))
                  (+ (rect-y rounded) (rect-height rounded))
                  (rect-width rounded) (rect-height rounded)))))
+
+(defun scale-rect (fraction-rect onto)
+  "The rect FRACTION-RECT, whose slots are fractions of ONTO's width and
+height, mapped onto ONTO: x is ONTO's x plus the fraction's x times ONTO's
+width, and likewise for y, width and height. Exact: no rounding."
+  (rect (+ (rect-x onto) (* (rect-x fraction-rect) (rect-width onto)))
+        (+ (rect-y onto) (* (rect-y fraction-rect) (rect-height onto)))
+        (* (rect-width fraction-rect) (rect-width onto))
+        (* (rect-height fraction-rect) (rect-height onto))))
+
+(defun rect-fraction (rect of)
+  "RECT as fractions of the rect OF: the exact inverse of SCALE-RECT. Every
+slot divides by OF's width or height."
+  (rect (/ (- (rect-x rect) (rect-x of)) (rect-width of))
+        (/ (- (rect-y rect) (rect-y of)) (rect-height of))
+        (/ (rect-width rect) (rect-width of))
+        (/ (rect-height rect) (rect-height of))))
+
+(defun clamp-offset (rect area margin)
+  "The (values dx dy), integers for an integer RECT and AREA, that moves RECT
+until each axis has MARGIN pixels inside AREA, or RECT's whole extent when that
+is smaller than MARGIN, or AREA's whole extent when that is. The margin is capped by the rect's and the area's
+extent on the axis, so a rect narrower than the margin stays wholly inside and
+an area narrower than the margin keeps the rect across it. Never resizes."
+  (flet ((axis-offset (position size area-position area-size)
+           (let* ((cap (min margin size area-size))
+                  (low (+ (- area-position size) cap))
+                  (high (- (+ area-position area-size) cap)))
+             (- (max low (min position high)) position))))
+    (values (axis-offset (rect-x rect) (rect-width rect)
+                         (rect-x area) (rect-width area))
+            (axis-offset (rect-y rect) (rect-height rect)
+                         (rect-y area) (rect-height area)))))

@@ -32,7 +32,9 @@
                                                       :reserved-p nil))
                  :bar-height 31 :tab-focused (list \"#111111\" \"#eeeeee\")
                  :selection-width 5 :selection-colour \"#00ffff\"
-                 :font-family \"DejaVu Sans\" :font-size 17)))
+                 :font-family \"DejaVu Sans\" :font-size 17
+                 :float-offset (list 9 -5) :float-margin 11
+                 :float-shadow (list (list 2 4) \"#ff000080\"))))
         (orrery.wm:default-style))"
   "A form, evaluated in the child, whose value is a style unlike the shipped
 one; it also redefines default-style to answer it.")

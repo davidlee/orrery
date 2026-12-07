@@ -33,14 +33,15 @@ caller-owned memory, and shared memory."))
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:inset-rect
+   #:inset-rect #:scale-rect #:rect-fraction #:clamp-offset
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
    #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-tab-focused #:style-tab-active
    #:style-tab-inactive #:style-font-family #:style-font-size
-   #:style-selection-width #:style-selection-colour
+   #:style-selection-width #:style-selection-colour #:style-float-offset
+   #:style-float-margin #:style-float-shadow
    #:colour #:gap-shares #:reserved-width #:style-with
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:hidden-placement
@@ -88,7 +89,8 @@ caller-owned memory, and shared memory."))
    #:border-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
-   #:plan-tree #:plan-area #:plan-history #:plan-current-p #:plan-tiles
+   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-current-p
+   #:plan-tiles #:padded-area #:item-entries
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-content

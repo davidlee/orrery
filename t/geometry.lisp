@@ -1,5 +1,7 @@
 ;;;; Exact rational geometry: has-area-p, split-weighted, align,
-;;;; sendable-rect-p, and the rect type. See design § Exact arithmetic, § Rects that can be sent.
+;;;; sendable-rect-p, scale-rect, rect-fraction, clamp-offset, and the rect
+;;;; type. See design § Exact arithmetic, § Rects that can be sent, and
+;;;; (SL-016) § The plan.
 
 (in-package #:orrery/tests)
 
@@ -186,3 +188,113 @@
 (test inset-rect-is-exact-in-rationals
   (is (equal '(1 1 3/2 3/2) (inset-form (rect 1/2 1/2 5/2 5/2) 1/2 1/2 1/2 1/2)))
   (is (equal '(1/3 2/3 1/3 1/3) (inset-form (rect 0 0 1 1) 2/3 1/3 0 1/3))))
+
+;;; scale-rect and rect-fraction
+
+(defun scaled-form (fraction onto)
+  "(scale-rect FRACTION ONTO) as (x y width height), both given as such forms."
+  (rect-form (scale-rect (apply #'rect fraction) (apply #'rect onto))))
+
+(defun fraction-form (rect of)
+  "(rect-fraction RECT OF) as (x y width height), both given as such forms."
+  (rect-form (rect-fraction (apply #'rect rect) (apply #'rect of))))
+
+(test scale-rect-maps-a-rect-of-fractions-onto-a-rect
+  ;; the design's worked example: the padded area of a 1920x1080 output
+  (is (equal '(482 589/2 956 521)
+             (scaled-form '(1/4 1/4 1/2 1/2) '(4 34 1912 1042))))
+  ;; distinct fractions per slot, so swapped slots fail
+  (is (equal '(110 70 20 10) (scaled-form '(1/10 1/5 1/5 1/10) '(100 50 100 100)))))
+
+(test scale-rect-of-the-whole-fraction-is-the-rect-itself
+  (is (equal '(4 34 1912 1042) (scaled-form '(0 0 1 1) '(4 34 1912 1042)))))
+
+(test scale-rect-does-not-round
+  (is (equal '(10/3 5 1 2/3) (scaled-form '(1/3 1/2 1/10 1/15) '(0 0 10 10)))))
+
+(test rect-fraction-gives-the-fraction-of-a-rect-in-another
+  ;; the design's worked example: the lifted first box
+  (is (equal '(2/239 8/521 1/2 1)
+             (fraction-form '(20 50 956 1042) '(4 34 1912 1042)))))
+
+(test rect-fraction-inverts-scale-rect
+  (dolist (fraction '((1/4 1/4 1/2 1/2) (0 0 1 1) (-1/3 5/7 4/3 1/9)))
+    (dolist (onto '((4 34 1912 1042) (-20 -10 1280 720) (1/3 2/3 10 7)))
+      (is (equal fraction (fraction-form (scaled-form fraction onto) onto))
+          "~S onto ~S" fraction onto))))
+
+;;; clamp-offset
+
+(defun clamp-form (rect area margin)
+  "(dx dy) of (clamp-offset RECT AREA MARGIN), the rects given as forms."
+  (multiple-value-list
+   (clamp-offset (apply #'rect rect) (apply #'rect area) margin)))
+
+(defun clamped-overlap (rect area margin)
+  "(x y): how many pixels of RECT, moved by the clamp's offset, lie inside AREA
+on each axis. RECT and AREA are (x y width height) forms."
+  (destructuring-bind (dx dy) (clamp-form rect area margin)
+    (flet ((inside (start length area-start area-length)
+             (max 0 (- (min (+ start length) (+ area-start area-length))
+                       (max start area-start)))))
+      (destructuring-bind (x y width height) rect
+        (destructuring-bind (ax ay area-width area-height) area
+          (list (inside (+ x dx) width ax area-width)
+                (inside (+ y dy) height ay area-height)))))))
+
+(defparameter *clamp-area* '(0 0 1000 600))
+
+(test clamp-offset-leaves-a-rect-with-enough-inside-where-it-is
+  (is (equal '(0 0) (clamp-form '(100 100 200 100) *clamp-area* 32)))
+  ;; hanging off the left, but with 100 px inside
+  (is (equal '(0 0) (clamp-form '(-100 100 200 100) *clamp-area* 32)))
+  ;; exactly the margin inside
+  (is (equal '(0 0) (clamp-form '(-168 100 200 100) *clamp-area* 32))))
+
+(test clamp-offset-moves-a-rect-off-each-edge-until-the-margin-is-inside
+  (loop for (rect offset) in '(((-300 100 200 100) (132 0))   ; left
+                               ((990 100 200 100) (-22 0))    ; right
+                               ((100 -400 200 300) (0 132))   ; top
+                               ((100 700 200 300) (0 -132))   ; bottom
+                               ((-300 -400 200 300) (132 132)))
+        do (is (equal offset (clamp-form rect *clamp-area* 32))
+               "offset of ~S" rect)))
+
+(test clamp-offset-keeps-exactly-the-margin-inside-after-moving
+  ;; the offset only moves the rect: moved by it, margin pixels lie inside on
+  ;; the axis it hung off
+  (loop for (rect axis) in '(((-300 100 200 100) :x) ((990 100 200 100) :x)
+                             ((100 -400 200 300) :y) ((100 700 200 300) :y))
+        do (is (= 32 (ecase axis
+                       (:x (first (clamped-overlap rect *clamp-area* 32)))
+                       (:y (second (clamped-overlap rect *clamp-area* 32)))))
+               "~S" rect)))
+
+(test clamp-offset-reads-the-area-origin
+  ;; area (100 50 800 400): left edge 100, right 900, top 50, bottom 450
+  (let ((area '(100 50 800 400)))
+    (is (equal '(232 0) (clamp-form '(-200 60 100 100) area 32)))
+    (is (equal '(-22 0) (clamp-form '(890 60 100 100) area 32)))
+    (is (equal '(0 32) (clamp-form '(120 -50 100 100) area 32)))
+    (is (equal '(0 -32) (clamp-form '(120 450 100 100) area 32)))))
+
+(test clamp-offset-caps-the-margin-by-the-rect
+  ;; a rect narrower than the margin is wholly brought inside
+  (is (equal '(300 0) (clamp-form '(-300 100 20 100) *clamp-area* 32)))
+  (is (equal '(-10 0) (clamp-form '(990 100 20 100) *clamp-area* 32)))
+  (is (equal '(0 200) (clamp-form '(100 -200 100 20) *clamp-area* 32))))
+
+(test clamp-offset-caps-the-margin-by-the-area
+  ;; an area narrower than the margin: the rect stays across the whole area
+  (let ((area '(0 0 10 600)))
+    (is (equal '(0 0) (clamp-form '(-100 100 200 100) area 32)))
+    (is (equal '(-50 0) (clamp-form '(50 100 200 100) area 32)))
+    (is (equal '(20 0) (clamp-form '(-210 100 200 100) area 32)))))
+
+(test clamp-offset-with-no-margin-lets-a-rect-touch-the-edge
+  (is (equal '(100 0) (clamp-form '(-300 100 200 100) *clamp-area* 0)))
+  (is (equal '(-100 0) (clamp-form '(1100 100 200 100) *clamp-area* 0))))
+
+(test clamp-offset-gives-integers-for-integer-inputs
+  (dolist (rect '((100 100 200 100) (-300 -400 200 300) (990 700 200 300)))
+    (is (every #'integerp (clamp-form rect *clamp-area* 32)) "~S" rect)))

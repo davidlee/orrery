@@ -695,10 +695,6 @@ and a bar height of 0 to 40."
                                        :reserved-p (< index reserved-count)))
        :bar-height (random-between 0 40)))))
 
-(defun padded-area (area style)
-  "AREA inset by the padding of STYLE."
-  (apply #'inset-rect area (style-padding style)))
-
 (defun styled-and-reference-plans (form area style)
   "(values STYLED REFERENCE PADDED) for the tree literal FORM: its plan in AREA
 under STYLE; its plan under the zero style in PADDED, AREA inset by the padding

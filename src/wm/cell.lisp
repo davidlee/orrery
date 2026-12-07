@@ -20,8 +20,9 @@ supplies a layout. A new cell's root container takes the first.")
 (defun default-style ()
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
 side, a reserved ring 1 wide inside a reserved ring 2 wide, tab bars 22 high,
-a selection outline 3 wide and a 13 pixel font. A matter of taste: no test
-reads it."
+a selection outline 3 wide, a 13 pixel font, a first float box offset (16 16),
+a float margin of 32 and a float shadow of ((3 6) \"#00000014\"). A matter of
+taste: no test reads it."
   (make-style :inner-gap 8
               :padding '(4 4 4 4)
               :rings (list (make-ring :width 1 :focused "#fabd2f" :unfocused "#504945")
@@ -33,7 +34,10 @@ reads it."
               :selection-width 3
               :selection-colour "#83a598"
               :font-family "Hasklug Nerd Font Propo"
-              :font-size 13))
+              :font-size 13
+              :float-offset '(16 16)
+              :float-margin 32
+              :float-shadow '((3 6) "#00000014")))
 
 (defvar *style* (default-style)
   "The style plans are evaluated with. PLAN-INPUTS reads it; a new value takes

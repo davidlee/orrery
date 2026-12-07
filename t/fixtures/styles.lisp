@@ -66,3 +66,12 @@ switch redraws a bar, and a selection outline of its own width and colour. It sh
   "A style whose padding (one value per side), inner gap and reserved ring are
 all non-zero, so a rect laid out without any one of them differs."
   (test-style :padding '(3 5 7 9) :inner-gap 10 :rings '((2 #xff0000ff #x00ff00ff))))
+
+(defun float-style ()
+  "A style with float-offset, float-margin and float-shadow all off their
+defaults, and a gap, padding and one reserved ring, so a float placed under it
+differs from one placed without any of them."
+  (test-style :float-offset '(24 -12) :float-margin 48
+              :float-shadow '((2 5) #x33445566)
+              :padding '(4 6 8 10) :inner-gap 8
+              :rings '((2 #xff0000ff #x00ff00ff))))

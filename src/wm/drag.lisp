@@ -52,7 +52,7 @@ or no tile is under the pointer."
     (when (and position (eq cell (wm-rendered-cell wm)))
       (multiple-value-bind (area history style) (plan-inputs wm)
         (let ((plan (cell-plan cell)))
-          (when (and (plan-current-p plan (cell-tree cell) area history style)
+          (when (and (plan-current-p plan (cell-tree cell) '() area history style)
                      (null (plan-zoom plan)))
             (let ((window (hit-tile plan position)))
               (when window

@@ -19,7 +19,8 @@
 (defstruct (style (:constructor %make-style
                       (inner-gap padding rings bar-height tab-focused tab-active
                        tab-inactive font-family font-size selection-width
-                       selection-colour))
+                       selection-colour float-offset float-margin
+                       float-shadow))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -34,7 +35,10 @@ the style and must not be modified."
   (font-family nil :read-only t)
   (font-size 0 :read-only t)
   (selection-width 0 :read-only t)
-  (selection-colour 0 :read-only t))
+  (selection-colour 0 :read-only t)
+  (float-offset '(16 16) :read-only t)
+  (float-margin 32 :read-only t)
+  (float-shadow '((3 6) #x00000014) :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -100,6 +104,30 @@ value signals an error."
         ((stringp value) (copy-seq value))
         (t (bad-value :font-family value "nil or a string"))))
 
+(defun checked-float-offset (value)
+  "VALUE, given for :float-offset, as a fresh list of two integers, either
+sign."
+  (if (and (alexandria:proper-list-p value)
+           (= 2 (length value))
+           (every #'integerp value))
+      (copy-list value)
+      (bad-value :float-offset value "a list of two integers")))
+
+(defun checked-float-shadow (value)
+  "VALUE, given for :float-shadow, as nil or a fresh (offsets colour) list:
+OFFSETS a non-empty proper list of positive integers, COLOUR an integer."
+  (cond ((null value) nil)
+        ((and (alexandria:proper-list-p value)
+              (= 2 (length value))
+              (alexandria:proper-list-p (first value))
+              (plusp (length (first value)))
+              (every (lambda (n) (and (integerp n) (plusp n)))
+                     (first value)))
+         (list (copy-list (first value))
+               (checked-colour :float-shadow (second value))))
+        (t (bad-value :float-shadow value
+                      "nil or a list of (positive-integer offsets) colour"))))
+
 ;;; Constructors
 
 (defun make-ring (&key (width 0) (focused 0) (unfocused 0) (reserved-p t))
@@ -116,12 +144,17 @@ window. Signals an error on an invalid value."
 (defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
                      (bar-height 0) tab-focused tab-active tab-inactive
                      font-family (font-size 0) (selection-width 0)
-                     (selection-colour 0))
-  "A style; with no arguments, the zero style. PADDING is (top right bottom
+                     (selection-colour 0) (float-offset '(16 16))
+                     (float-margin 32) (float-shadow '((3 6) "#00000014")))
+  "A style; with no arguments, the zero style: no gap, padding, rings or
+chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
 TAB-* is nil or (fill text) colour designators. SELECTION-* are the selection
-outline's width in pixels and its colour. Lists and strings are copied.
-Signals an error on an invalid value."
+outline's width in pixels and its colour. FLOAT-OFFSET is the two integers a
+new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
+inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
+below a float. Lists and strings are copied. Signals an error on an invalid
+value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
                (checked-rings rings)
@@ -132,7 +165,10 @@ Signals an error on an invalid value."
                (checked-font-family font-family)
                (checked-count :font-size font-size)
                (checked-count :selection-width selection-width)
-               (checked-colour :selection-colour selection-colour)))
+               (checked-colour :selection-colour selection-colour)
+               (checked-float-offset float-offset)
+               (checked-count :float-margin float-margin)
+               (checked-float-shadow float-shadow)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -149,7 +185,10 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :font-family (style-font-family style)
                        :font-size (style-font-size style)
                        :selection-width (style-selection-width style)
-                       :selection-colour (style-selection-colour style)))))
+                       :selection-colour (style-selection-colour style)
+                       :float-offset (style-float-offset style)
+                       :float-margin (style-float-margin style)
+                       :float-shadow (style-float-shadow style)))))
 
 ;;; Derived values
 
