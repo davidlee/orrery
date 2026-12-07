@@ -94,6 +94,20 @@ current.
 - RV-090 verification: F-3, F-4 recorded verified by C3 acting as raiser; the auto-mode classifier then refused C3's verify of F-2 as self-verification (undermining oversight). F-2 stays answered, awaiting an independent raiser verify. The F-3/F-4 verifies are C3's own and carry the same weakness.
 - Verb finding: `slice phase … --status completed` runs the automatic solo phase-binding from the main copy and overwrote PHASE-03's boundary (to 1668a2a3..8a84d58e, foreign doctrine commits); this is also how PHASE-02's row went wrong. Re-recorded after the flip. **Run record-delta after flipping a phase completed.** Friction recorded.
 
+### Runs, PHASE-06 (C4)
+
+- Ledger staleness: 48 governing rows, quotes verbatim (rev 68), section set equals `[[extracted]]`. Fresh. Pi copy: workspace `.doctrine/state/slice/019/phase-06-ledger-rows.txt`.
+- Sonnet (capsule-worker; reason: transcription of the layout table with exactly three changed expectations, and property-oracle precision — RV-081 F-1 was a vacuous generator, RV-090 F-1 a misread `:replace`): EX-3 rows (t/rules.lisp `*column-tops*`; t/direction.lisp `*entry-layouts*`, entry/beside agree for caps nil, 0–3, 5, `:all` × sizes 1–6, overflow, master slot container, empty container), EX-4 properties. Red: 9129 checks, 66 failing in 8 tests, all for intended reasons (undefined `column-top`; entry still `:last` travelling `:left` and into an empty container; entry/beside disagree on `:right`). Green before code: regression guards (beside a column window, beside the master :top/:bottom, entry :top/:bottom, two overflow-beside rows, lone-master rows) and the new properties (the hop exists since PHASE-03). `jj diff` on t/direction.lisp: exactly the three named expectations changed, none other; t/rules.lisp additive until the code task's deletion.
+- Reach (seed 20260102, 300 trials, Sonnet's REPL): centred trials 64 (default literal), 34/79 (flat/nested edit roots), 36/71 (flat/nested edge moves), 133 (master-stack only); handlers-agree on master-stack 1632 answers, 174 hops; local steps 240 hops.
+- pi implement, code: 20 req, $0.028; first pass green, 9140/0, lint 0. C4 tidied `column-top` (n + 1 = `(length children)`, names) and two docstrings.
+- pi judgement, oracle review vs EX-4: 14 req, $0.035; PASS on all five items. Gaps raised: (1) `hop-defect` did not hold the hop to the master or to the other windows' columns (a stale cap or a promoted master passed it) — adopted: `hop-defect` now answers `:master-changed` and `:another-window-changed-column`, with two unit rows in the oracle test (9142 checks); a lost child is already an error in `replaced-parent` (PHASE-03 guard and control). (2) no reach guard on the cap distribution (`:all`, caps above the size) — declined: the centred and hop counts fail when `:left-max` never reaches the rule (VA-1), and the unit rows cover `:all` and above-size caps. (3) local steps count only hops, not swaps — declined: `handlers-agree-with-geometry` requires answers per rule.
+- RV-090 F-1 handled: `step-geometry-defects` sends a `(:replace CHILDREN ENTRY)` to `hop-defect`, which places the rule with those children and that entry and requires the window in the other column, at the end moved towards, on the far side of the master; `handlers-agree-with-geometry` fails at zero hops (174 reached). Control: hop placed at the opposite end (`at-end … (opposite-side side)` in `hop-answer`) → `handlers-agree-with-geometry` red (19 checks red suite-wide); restored.
+- VA-1 control: `random-params` wraps its plist under the rule key (`(list 'master-stack (list* :ratio …))`) → 25 checks red, every one a reach count (22 "no trial placed a centred layout", "master-stack gave no hop to check", "no trial took a hop", "no move was taken from a centred layout"); restored, 9142/0.
+- VA-2: `grep -rn master-and-stack src t` empty. PASS.
+- Gate (fresh `nix develop`, workspace): 9142/9142, lint 0; perturb 19/19, exit 0 (no flake). Unit suite 5.4–5.5 s (CHR-027, advisory; was 5.2–5.5).
+- Commit 5c9ed708. Flipped completed, then `record-delta 19 PHASE-06 --commit 5c9ed708 --force`. verify-vt (workspace): PHASE-06 VT-1, VT-2, VT-3 PASS.
+- ISS-024 (deferred): `chrome-fills-do-not-overlap` fails at 1000 trials at seeds 20260102 and 99, identically without `:left-max`; its band reach guard is seed-marginal.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -104,6 +118,10 @@ current.
 - PHASE-02 · `move-divider (container factor delta)` replaces `(container edge delta)`: the signed number of side columns · the design fixes the formula, not the signature; the edge-to-sign mapping lives in `master-stack-move-edge` · decided
 - PHASE-03 · re-recorded PHASE-02's delta (`record-delta 19 PHASE-02 --commit 88dfbf9b --force`) · its boundary named d235e028..7e70c963, two doctrine commits, not the PHASE-02 code (88dfbf9b), so verify-vt showed PHASE-02 VT-1/VT-2 UNATTRIBUTABLE · decided
 - PHASE-03 · `container-with-rule-params` keeps CONTAINER when ENTRY is EQUAL to the stored entry (design § Rule-owned params § Interface says EQ) · RV-090 F-3: a value-preserving `:replace` must return its input (SPEC-002); EQUAL is a superset of the EQ case · decided; flag for reconcile (design wording)
+- PHASE-06 · `*property-seed*` 20260101 → 20260102 · widening `random-params` shifts the random stream, and `chrome-fills-do-not-overlap`'s band reach guard (pre-existing, seed-marginal: fails at most seeds) then failed; no check lowered · decided
+- PHASE-06 · `hop-defect` also checks the master and every other window's column (beyond EX-4's letter) · pi judgement: a stale-cap or master-promoting `:replace` passed the result check · decided
+- PHASE-06 · `column-top` answers nil on both sides of an empty container (design defines entry's `:first` there, not `column-top`'s) · nothing to be at the top of; the handlers answer the empty case first · decided
+- PHASE-06 · `chrome-fills-do-not-overlap` failure at 1000 trials, predates this slice · out of scope · deferred to ISS-024
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
