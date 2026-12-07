@@ -142,7 +142,7 @@ in the **workspace** would be (none expected): interrupt.
 - **verify-vt**: `doctrine slice verify-vt 19` after each phase. A VT whose
   `keywords` don't match what the tests call is fixed in `plan.toml`
   (in-envelope; SL-018 PHASE-03 needed this).
-- **record-delta**: `doctrine slice record-delta 19 --commit <sha> --force`
+- **record-delta**: `doctrine slice record-delta 19 PHASE-NN --commit <sha> --force`
   (the default range sweeps other sessions' commits).
 - **pi in the workspace** cannot run jj (no jj in the jail); the
   sub-orchestrator runs diffs and commits itself.
