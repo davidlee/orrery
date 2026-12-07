@@ -881,9 +881,9 @@ While a float has the focus, the anchor is the tile focused before it. So:
 The second row changes the hint's rule. Today a hint applies only when its
 target has the focus at the insert (ADR-004 § 4, DEC-025). Here it applies
 when its target is the anchor: the focused tile, or, while a float has the
-focus, the tile focused before it. A hint can name only a tile (§ Focus), and
-that tile stays on screen beneath the float, so the hint still acts where
-the user last worked in the tiles. `policy-position` keeps its signature; the
+focus, the tile focused before it. A hint can name only a tile (§ Focus), so
+it acts where the user last worked in the tiles, whether or not that tile is
+visible behind the float (a zoomed float hides it; § Zoom). `policy-position` keeps its signature; the
 anchor is passed as its `focused` argument. ADR-004 § 4 and DEC-025 are
 amended at reconcile (§ Code impact).
 
@@ -1391,9 +1391,19 @@ checks carry that over to floats without new code:
 "What the user saw" is the last plan rendered. A change that reaches orrery
 in an earlier manage sequence than the release is rendered, and
 `settle-drags` ends the drag in that sequence. A change in the same sequence
-as the release, such as a client's fullscreen request, was never shown: the
-drop acts on the plan the user saw, and the change applies after it, as if
-it had come just after the release. Floats change neither case.
+as the release is never shown, and the order of the two decides:
+
+- A change handled before the release that alters what the drop checks (the
+  tree, which a cleared mark replaces, the floating input, the history or
+  the fresh layout) vetoes the drop.
+- A change that alters none of them, such as a client's fullscreen request
+  on a window with no mark to clear, sets only the request flag. The drop
+  acts on the plan the user saw, and the zoom shows after it, as if the
+  request had come just after the release.
+
+Both outcomes match a serial order of the two events with no frame between
+them. Floats add no case: a focused float's marks are in the floating input,
+which the drop checks.
 
 ### Tests this section owes
 
