@@ -115,3 +115,161 @@ runs the sequence that drains it."
         (finishes (release-restore-hold wm))
         (is (= queued (length (queued-items (wm-mailbox wm)))))
         (is-true (wm-held-p wm))))))
+
+;;; A real restart (PHASE-11): the whole path under a headless river, with
+;;; the state path, the session and the shipped defaults the tests' own.
+
+(defun recorded-arrangement (wm)
+  "What a restart must preserve, read from WM: its state as a saved state (a
+snapshot passed through the codec), its context names in order, and the
+identifier of the focused window."
+  (in-wm (list (snapshot-state-form (state-snapshot wm))
+               (context-names wm)
+               (let ((window (seat-focus (current-seat) (current-cell))))
+                 (and window (window-identifier window))))))
+
+(defun arrange-windows ()
+  "Make an arrangement every part of the restart state shows: three windows in
+the context \"mail\", the second moved to \"code\", the root's rule and a param
+set to non-default values, the newest window floating, and the oldest focused.
+Leaves \"mail\" current."
+  (spawn-windows 3)
+  (in-wm
+    (let* ((mail (current-context))
+           (windows (tree-windows (cell-tree (context-cell mail)))))
+      (name-context *wm* mail "mail")
+      (switch-context "code")
+      (let ((code (current-context)))
+        (switch-to-context *wm* mail)
+        (move-to-context *wm* (current-seat) (second windows) code mail))
+      (set-rule 'share-v :root)
+      (edit-tree (current-cell)
+                 (lambda (tree) (tree-set-param tree :root :ratio 2/3)))
+      (focus-window (third windows))
+      (toggle-floating)
+      (focus-window (first windows)))))
+
+(test the-arrangement-survives-a-restart
+  (with-saved-values (*rules* *new-window-policy*)
+    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+          *new-window-policy* :after-focused)
+    (with-headless-river (display)
+      (with-state-path (path)
+        (with-observer
+          (let ((recorded
+                  (with-restored-orrery ((wm saver) display path)
+                    (release-restore-hold wm)
+                    (is-eventually (not (wm-held-p wm)) "the hold was never released")
+                    (arrange-windows)
+                    (is-true (await-manage-quiet 0) "the WM never went quiet")
+                    (let ((recorded (recorded-arrangement wm)))
+                      (is-true (third recorded) "no window had the focus")
+                      (is-true (wait-for (lambda ()
+                                           (equal (first recorded) (file-state-form path))))
+                               "the file never came to hold the arrangement")
+                      (is (equal (first recorded) (file-state-form path)))
+                      recorded))))
+            (with-restored-orrery ((wm saver) display path)
+              (release-restore-hold wm)
+              (wait-for (lambda ()
+                          (and (not (wm-held-p wm))
+                               (equal recorded (recorded-arrangement wm)))))
+              (is-true (in-wm (every #'window-identifier (wm-windows *wm*)))
+                       "river did not announce identifiers before the first manage sequence")
+              (let ((restored (recorded-arrangement wm)))
+                (is (equal recorded restored)
+                    "the restored arrangement differs.~%before: ~S~%after: ~S"
+                    recorded restored)))))))))
+
+(defun river-session (runtime display)
+  "The session identity restart-store reads from the river on DISPLAY, a socket
+in the directory RUNTIME."
+  (nth-value 1 (restart-store
+                :xdg-runtime-dir (string-right-trim "/" (uiop:native-namestring runtime))
+                :wayland-display (file-namestring display)
+                :wayland-socket nil)))
+
+(test a-file-from-another-river-is-refused
+  (with-runtime-directory (runtime)
+    (with-state-path (path)
+      (let (name-a session-a)
+        (with-headless-river (display :xdg-runtime-dir runtime)
+          (setf name-a (file-namestring display)
+                session-a (river-session runtime display))
+          (is-true session-a "river A gave no session identity")
+          (with-restored-orrery ((wm saver) display path :session session-a)
+            (release-restore-hold wm)
+            (in-wm (name-context *wm* (current-context) "from-river-a"))
+            (is-true (wait-for (lambda ()
+                                 (member "from-river-a" (file-context-names path)
+                                         :test #'equal)))
+                     "the file never named the context")))
+        (with-headless-river (display :xdg-runtime-dir runtime)
+          (let ((session-b (river-session runtime display))
+                (set-aside-calls 0))
+            (is (equal name-a (file-namestring display))
+                "river B did not reuse river A's display name")
+            (is-true session-b "river B gave no session identity")
+            (is (not (equal session-a session-b))
+                "the two rivers have one session identity, ~S" session-a)
+            (let ((saved (read-restart-state path session-a
+                                             (lambda () (incf set-aside-calls)))))
+              (is-true saved "the file is not valid for river A's identity")
+              (is (member "from-river-a" (getf (saved-state-form saved) :contexts)
+                          :key (lambda (context) (getf context :name)) :test #'equal))
+              (is (zerop set-aside-calls)))
+            (let* ((*saver-reports* (make-instance 'report-recorder))
+                   (*error-output* *saver-reports*))
+              (with-restored-orrery ((wm saver) display path :session session-b)
+                (release-restore-hold wm)
+                (is-eventually (not (wm-held-p wm)) "the hold was never released")
+                (is (plusp (reported-count "another river session"))
+                    "no report of another river session: ~S" (reported-lines))
+                (is-false (member "from-river-a" (in-wm (context-names wm))
+                                  :test #'equal)
+                          "the second river's WM restored the first one's context")))))))))
+
+(defun put-octets (path octets)
+  "Make PATH hold OCTETS."
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :element-type '(unsigned-byte 8))
+    (write-sequence octets stream)))
+
+(test a-restart-into-an-empty-context-takes-the-keyboard-from-the-hidden-window
+  (with-saved-values (*rules* *new-window-policy*)
+    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+          *new-window-policy* :after-focused)
+    (with-session-directory
+      (with-headless-river (display)
+        (with-state-path (path)
+          (let ((saved-octets nil)
+                (file nil))
+            (with-restored-orrery ((wm saver) display path)
+              (release-restore-hold wm)
+              (is-eventually (not (wm-held-p wm)) "the hold was never released")
+              (multiple-value-bind (recording window) (spawn-recording-window)
+                (setf file recording)
+                (in-wm (switch-context "empty"))
+                (is-true (wait-for (lambda ()
+                                     (equal "empty" (first (file-context-names path)))))
+                         "the file never named the empty context as current")
+                (setf saved-octets (file-octets path))
+                (in-wm (focus-window window))
+                (is-eventually (eq window (in-wm (seat-focus (current-seat) (current-cell))))
+                               "the window never took the focus")
+                (type-line display "a")
+                (is-true (wait-for (lambda () (search "a" (typed-text file))))
+                         "the first key never reached the window")))
+            (put-octets path saved-octets)
+            (with-restored-orrery ((wm saver) display path)
+              (release-restore-hold wm)
+              (is-true (wait-for (lambda ()
+                                   (and (not (wm-held-p wm))
+                                        (equal "empty" (in-wm (context-name (current-context)))))))
+                       "the restart never made the empty context current")
+              (type-line display "b")
+              (sleep 1)
+              (is (null (search "b" (typed-text file)))
+                  "the hidden window got the key typed in the empty context: ~S"
+                  (typed-text file))
+              (is (search "a" (typed-text file))))))))))

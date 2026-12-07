@@ -24,24 +24,32 @@ for XDG_RUNTIME_DIR instead of the caller's."
   (format nil "printf %s \"$WAYLAND_DISPLAY\" > '~A'"
           (uiop:native-namestring socket-file)))
 
-(defun call-with-headless-river (function)
-  "Call FUNCTION with the Wayland display name of a fresh headless river."
+(defun call-with-headless-river (function &key xdg-runtime-dir)
+  "Call FUNCTION with the Wayland display name of a fresh headless river. Given
+XDG-RUNTIME-DIR, river runs in that directory and FUNCTION gets the absolute
+path of its socket, which a client connects to as it would to a name."
   (uiop:with-temporary-file (:pathname socket-file)
     (let* ((log-file (uiop:tmpize-pathname
                       (uiop:merge-pathnames* "orrery-river.log" (uiop:temporary-directory))))
-           (river (launch-headless-river (write-display-command socket-file) log-file)))
+           (river (launch-headless-river (write-display-command socket-file) log-file
+                                         :xdg-runtime-dir xdg-runtime-dir)))
       (unwind-protect
-           (let ((display (wait-for (lambda ()
-                                      (let ((name (uiop:read-file-string socket-file)))
-                                        (and (plusp (length name)) name))))))
-             (unless display
+           (let ((name (wait-for (lambda ()
+                                   (let ((name (uiop:read-file-string socket-file)))
+                                     (and (plusp (length name)) name))))))
+             (unless name
                (error "Headless river did not start; see ~A" log-file))
-             (funcall function display))
+             (funcall function
+                      (if xdg-runtime-dir
+                          (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
+                          name)))
         (uiop:terminate-process river)
         (uiop:wait-process river)))))
 
-(defmacro with-headless-river ((display) &body body)
-  `(call-with-headless-river (lambda (,display) ,@body)))
+(defmacro with-headless-river ((display &key xdg-runtime-dir) &body body)
+  "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it."
+  `(call-with-headless-river (lambda (,display) ,@body)
+                             :xdg-runtime-dir ,xdg-runtime-dir))
 
 (defmacro with-orrery ((display &key (style '(make-style))) &body body)
   "Run BODY with orrery managing DISPLAY, under STYLE (default: the zero style)

@@ -7,21 +7,37 @@
 every fresh SBCL starts from the same: test runs started together in one second
 would otherwise name the same directory.")
 
-(defun fresh-temporary-directory (prefix)
-  "A new, empty directory under the temporary directory, named from PREFIX."
+(defun fresh-temporary-directory (prefix &key (root (uiop:temporary-directory)))
+  "A new, empty directory under ROOT (default: the temporary directory), named
+from PREFIX."
   (ensure-directories-exist
    (uiop:merge-pathnames* (format nil "~A-~D-~D/" prefix (get-universal-time)
                                   (random most-positive-fixnum *directory-random-state*))
-                          (uiop:temporary-directory))))
+                          root)))
+
+(defun private-directory (directory)
+  "DIRECTORY, made if missing, with mode 0700 as an XDG_RUNTIME_DIR must have."
+  (ensure-directories-exist directory)
+  (sb-posix:chmod (uiop:native-namestring directory) #o700)
+  directory)
 
 (defun runtime-directory-in (directory)
-  "DIRECTORY's subdirectory runtime/, made if missing, with mode 0700 as an
-XDG_RUNTIME_DIR must have. A river launched with it keeps its socket, and the
-orrery it runs keeps its files, out of the user's runtime directory (ISS-022)."
-  (let ((runtime (uiop:merge-pathnames* "runtime/" directory)))
-    (ensure-directories-exist runtime)
-    (sb-posix:chmod (uiop:native-namestring runtime) #o700)
-    runtime))
+  "DIRECTORY's private subdirectory runtime/. A river launched with it keeps its
+socket, and the orrery it runs keeps its files, out of the user's runtime
+directory (ISS-022)."
+  (private-directory (uiop:merge-pathnames* "runtime/" directory)))
+
+(defun call-with-runtime-directory (function)
+  "Call FUNCTION with a fresh private directory on a tmpfs (/dev/shm), as the
+user's runtime directory is; delete it afterwards."
+  (let ((directory (private-directory
+                    (fresh-temporary-directory "orrery-runtime" :root #p"/dev/shm/"))))
+    (unwind-protect (funcall function directory)
+      (uiop:delete-directory-tree directory :validate t :if-does-not-exist :ignore))))
+
+(defmacro with-runtime-directory ((directory) &body body)
+  "Run BODY with DIRECTORY bound as CALL-WITH-RUNTIME-DIRECTORY gives it."
+  `(call-with-runtime-directory (lambda (,directory) ,@body)))
 
 (defun directory-of (path)
   "The directory of the file at PATH, as text without its final slash."
