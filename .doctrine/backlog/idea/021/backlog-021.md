@@ -80,3 +80,37 @@ placement function, traits keyed by symbol. `*rules*` gains `accordion` after
   verbs are silent here — RFC-002's tension 1 gains a row. The ordering verbs are
   honest, though: `rotate-{next,previous}` reorders the strips, which shows
   (unlike `tabbed`, where only the bar shows it).
+
+## Settled with the user (2026-12-07)
+
+- **Question 1: concertina, as in xmonad.** Strips for children before the
+  active one sit above it; strips for children after it sit below it. Child
+  order reads top to bottom.
+- **Folded windows are hidden.** A folded child's placement is not visible, and
+  its strip is chrome drawn over its tile. No window is mapped at strip height.
+
+## Correction: the strips are new chrome
+
+The "Where it lives" section says each strip is "chrome this repository already
+draws". That is only partly true. Today a bar is one per container: the rule's
+`:reserve` trait cuts one rect off the top (`tab-reserve`), and chrome keys,
+drops and colours that bar per container (`placed-bars`, `bar-box`, `bar-drop`,
+`bar-key` in `src/model/chrome.lisp`). A concertina needs strips above *and*
+below the content, one per folded child. So either the reserve becomes a list
+of bands, or bars are placed per strip. Both change the bar model. That is the
+main thing the design run must decide.
+
+## Further answers (2026-12-07)
+
+- **Question 2: the expanded child keeps its own bar.** So every child has a
+  bar, open or folded, and child order reads from the bars alone.
+- **Question 3: one child — "probably collapses".** The user's leaning, not
+  final. Read here as: the rule degenerates to the single child with its bar
+  over the rest of the rect, no fold. The design run should confirm what
+  "collapses" means.
+- **Folded container child:** its strip carries the tab label over unchanged —
+  "active window +N" (`tab-label`).
+- **Still open:** question 4, the decision line saying DEC-034 (overlay tabs
+  stay mapped so switching never resizes) does not apply here.
+
+Parked by the user as a backlog item for now; slice when picked up.
