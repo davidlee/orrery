@@ -456,6 +456,10 @@ then the empty plan. The cell shows nothing until the window is tiled again
 or the area shrinks. The numbers involved are in the billions of pixels, so
 one failure path is preferred to a second kind of hidden float.
 
+While the plan is empty, `toggle-floating` on a tile in that cell does
+nothing: a first box is lifted from the plan, and there is none. No tile
+there can float until the unsendable float is tiled.
+
 Tiling the window needs no plan, only the focus on it, and then
 `toggle-floating`. Two commands give it the focus without a plan:
 
@@ -631,7 +635,7 @@ moment: after the most recent tile behind F.
 |---|---|
 | `focus-left/right/up/down` | nearest window in the focused window's layer |
 | `focus-next`, `focus-previous` | next in the layer's order, wrapping |
-| `focus-other-layer` (new, `Super+Shift+v`) | most recent window of the other layer |
+| `focus-other-layer` (new, `Super+Alt+v`) | most recent window of the other layer |
 | `focus-last`, `switch-window` | unchanged: the cell's whole history, across layers |
 | `focus-window`, `raise-or-run`, click | unchanged: any member of the cell |
 | tree-edit commands | nothing, while a float has the focus |
@@ -711,7 +715,8 @@ window of the cell's history, as today, whichever layer it is in.
 ### Bindings
 
 Two defaults are added to the root keymap: `Super+v` for `toggle-floating`
-and `Super+Shift+v` for `focus-other-layer`. No test may depend on them;
+and `Super+Alt+v` for `focus-other-layer` (rebound from `Super+Shift+v` by
+the user, 2026-12-07; C-116, C-134). No test may depend on them;
 tests bind their own keys (STD-001).
 
 ### Tests this section owes
@@ -1624,12 +1629,13 @@ this table is the index.
 | `src/wm/cell.lisp` | cell slot `floating`; new `edit-floating`, `float-window`, `unfloat-window`, `add-floating`, `floating-box`, `floating-input`, `cell-windows`, `edit-marks`; `cell-remove-windows` and `evaluate-cell` changed; the default style gains the three values |
 | `src/wm/context.lisp` | membership readers use `cell-windows`; new `entry-position`, `window-arrived`, `toggle-floating-in-context`; `place-in-context` and `move-to-context` changed |
 | `src/wm/chrome.lisp` | `:window-below` role with an empty input region; `raise-chrome` replaces `raise-screen-chrome`; `window-chrome-p` accepts shadow keys |
+| `src/wm/seat.lisp` | `click-focus` docstring: the cell holds the window, tiled or floating |
 | `src/wm/drag.lisp` | `start-drag` refuses a float; `drag-start-site` and `drag-live-in-p` pass the floating input |
 | `src/commands/commands.lisp` | new commands `toggle-floating`, `focus-other-layer`; new `float-focused-p` in the five helpers; `focus-in-layer-order`; `toggle-zoom` and `swap-last` changed; two default bindings |
 | `src/commands/queries.lisp` | the contexts query lists `cell-windows` |
 | `src/packages.lisp` | exports for the new names |
 | `scripts/perturb-defaults.lisp` | the perturbed style sets the three new values |
-| `README.md` | the default keys list gains `Super+v` and `Super+Shift+v` |
+| `README.md` | the default keys list gains `Super+v` and `Super+Alt+v` |
 | `t/` | new and changed tests per § Verification; helpers under `t/fixtures/` |
 
 Layering (ADR-003): every new decision is in `src/model/` and pure. The
@@ -1755,7 +1761,7 @@ Each of these depends on something only river can answer:
 | Test | What only river shows |
 |---|---|
 | Toggle a window to floating and back in one context; it stays shown and focused (criterion 1) | the whole path against a real client |
-| A float keeps its box across a toggle and an output resize (criterion 4) | real dimensions acknowledged by a client |
+| A float keeps its box across a toggle and a change of the layout area (a live padding change; the headless suite cannot resize an output, C-335) (criterion 4) | real dimensions acknowledged by a client |
 | A float with shadows renders: the record shows `get_decoration_below` on the float and a commit of a non-null buffer on that decoration's surface, and the session survives with no protocol error | `get_decoration_below`, which orrery has never sent; chrome errors are caught, so only a positive witness shows the shadow was sent (as `t/chrome-headless.lisp` does for other chrome) |
 | A float hanging over the left edge is shown | `set_position` with a negative coordinate |
 | A click where a float lies over a tile focuses the float | river's stack after `place_top` |
@@ -1779,7 +1785,7 @@ No test reads a shipped default. Each supplies its style and its keymap, and
 binds the two new commands to keys of its own (STD-001).
 
 That leaves the two shipped bindings themselves, `Super+v` and
-`Super+Shift+v`, untested, and it must: STD-001 has a test that only pins a
+`Super+Alt+v`, untested, and it must: STD-001 has a test that only pins a
 default deleted, and the perturbation run empties the root keymap, so such a
 test would fail POL-002. They are verified by reading (an agent-verified
 criterion at audit): the two declarations in the root keymap name the right

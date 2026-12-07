@@ -7,7 +7,7 @@ title = "Per-occurrence state lives in the cell, on the occurrence’s record; t
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

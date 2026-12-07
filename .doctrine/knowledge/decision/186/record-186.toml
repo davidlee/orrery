@@ -7,7 +7,7 @@ title = "Zoom shows on the cell's most recent window, tiled or floating; marks l
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

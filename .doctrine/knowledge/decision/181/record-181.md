@@ -15,3 +15,8 @@ capture, so the mitigations are no longer needed.
 
 Independent of IMP-049, whose traversal commands are further filters over the
 same history.
+
+
+## Note, 2026-12-07 (SL-016 reconcile, RV-075)
+
+Refined in drafting and review (SL-016 design.md): floating entries are children, given to show-floating as ((child . box) ...) (DEC-189). Binding: focus-other-layer ships on Super+Alt+v, rebound from Super+Shift+v by the user on 2026-12-07 (commitment variances C-116, C-134).

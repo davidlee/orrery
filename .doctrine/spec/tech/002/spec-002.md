@@ -335,8 +335,9 @@ each shipped default changed to another legal value.
   Unbounded user rules can also escape error containment (RSK-003).
 - **Planned capabilities.** The shipped master is on the left.
   PRD-001 REQ-009 also calls for a right or centred master and
-  configurable promotion of new windows to master. Floating windows,
-  the scrolling `run` rule, `grid` and multiple cells are future work.
+  configurable promotion of new windows to master. Floating windows
+  arrived with SL-016 (REQ-016; pointer interaction is slice B, IMP-091).
+  The scrolling `run` rule, `grid` and multiple cells are future work.
 - **Swap across containers (IMP-028).** IMP-028 asks how a swap across
   containers should preserve the sizes of the places involved.
 - **Rule concept (CPT-003).** The concept still says `overlay` ignores edge

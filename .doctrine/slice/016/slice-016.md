@@ -59,7 +59,7 @@ Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
   small offset. Floats cast a two-rect 8% shadow through decorations below
   the window.
 - **Focus (DEC-181).** Layered focus: directional focus and next/previous stay
-  in the focused window's layer. `focus-other-layer` (`Super+Shift+v`) and a
+  in the focused window's layer. `focus-other-layer` (`Super+Alt+v`) and a
   float toggle (`Super+v`).
 - **Other commands (DEC-188).** `focus-last` and `switch-window` cross layers.
   Next/previous among floats follow the floating list's stored order. Every

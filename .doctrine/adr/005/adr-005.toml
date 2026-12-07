@@ -6,7 +6,7 @@ slug = "context-output-cells"
 title = "Contexts × outputs: one layout tree per cell, windows attached to many cells"
 status = "accepted"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-07"
 tags = []
 
 [relationships]

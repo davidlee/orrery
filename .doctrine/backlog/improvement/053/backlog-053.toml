@@ -5,10 +5,10 @@ id = 53
 slug = "floating-store-boxes-as-fractions-of-the-usable-area-and-publish-them-into-the-plan"
 title = "Floating: store boxes as fractions of the usable area and publish them into the plan"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:plan", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

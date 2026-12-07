@@ -7,7 +7,7 @@ title = "The shown plan is the rule plan passed through one pure show-mode step;
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

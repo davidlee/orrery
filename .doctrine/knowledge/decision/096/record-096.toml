@@ -7,7 +7,7 @@ title = "A membership is a leaf in a cell’s tree; attach, detach and move are 
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -7,7 +7,7 @@ title = "Floating entries merge into the plan by one pure step after evaluate; d
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

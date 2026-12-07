@@ -122,3 +122,37 @@ when a float has the focus.
 
 **Accepted tradeoffs:** F-4, above. The deferred backlog (IMP-097, CHR-022,
 CHR-023) does not block the audit.
+
+## Reconciliation Outcome
+
+User agreement: 2026-12-07 ("agreed", on the reconcile proposal).
+
+### Direct edits applied
+- F-1: `doctrine slice selector add 16 --intent design-target src/wm/seat.lisp`;
+  design.md § Code impact gains the seat.lisp row. Conformance is now 44 / 0 / 0.
+- F-2: design.md § Focus table, § Bindings (with the rebind note citing C-116
+  and C-134), § Code impact README row, § Verification; slice-016.md Scope:
+  Super+Alt+v. plan.toml PHASE-06/EX-5 and VA-1 left as written (immutable).
+- F-3: design.md § "A tile river cannot take": an empty plan stops any tile
+  in the cell from floating.
+- F-7: design.md § The integration list: the criterion-4 row names the live
+  padding change (C-335).
+
+### REVs completed
+- REV-021 (`reconcile-sl-016`): done. Approved and applied. Four manual
+  `modify` rows landed: ADR-004 § 4 and § 7 with its diagram, ADR-005,
+  REQ-038 (statement plus two criteria; evaluate's criteria unchanged),
+  SPEC-002's future-work line. Covers F-6. Narrative in revision-021.md.
+
+### Outside the REV (same approval; REV-012 precedent)
+- CPT-001 body: floating list; leaf-or-floating membership; the shared-box
+  exception.
+- Dated notes: DEC-025, 095, 096, 100, 128, 137, 145 (widened); DEC-180..188
+  (refined forms; DEC-181 also records Super+Alt+v).
+- IMP-053 → resolved (done); IMP-090 gains a focus-other-layer note.
+
+### Tolerated / aligned
+- F-4 tolerated: the VT-4 "adopted" wording; rationale in the disposition.
+- F-5 aligned: the L2 layer dispatches satisfy ADR-003.
+
+Reconcile pass complete. Hand off to /close.

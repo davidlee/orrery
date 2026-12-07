@@ -7,7 +7,7 @@ title = "A cell's members are its tree windows and floating entries; the hit tes
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

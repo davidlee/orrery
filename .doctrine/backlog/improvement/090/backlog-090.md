@@ -16,3 +16,9 @@ they should, and whether a shared `discard-switch` helper should replace the
 SL-016 (2026-12-07) adds `focus-other-layer` to this family: it sets the focus
 with `take-focus` and leaves a pending switch alone, as the commands above do
 (SL-016 design § Focus and commands). Decide it with them.
+
+## Note, 2026-12-07 (SL-016 reconcile, RV-075)
+
+`focus-other-layer` (SL-016) joins the focus commands this item lists: it
+reads the seat's focus history like `focus-last`, so it meets the same
+pending-switch question when called through the control socket.

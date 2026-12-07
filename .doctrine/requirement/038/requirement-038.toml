@@ -11,7 +11,7 @@ kind = "quality"
 # it as the statement line — the storage rule forbids deriving it from prose).
 # Rationale and extended discussion stay in the sister `.md`. Add as:
 #   description = "…"
-description = "evaluate is a pure function of (tree, area, history, style). Its plan has exactly one window entry for each window in the tree, with integer rects rounded once at the leaf, and one container entry for each non-empty container (ADR-004 §5-6, DEC-035)."
+description = "evaluate is a pure function of (tree, area, history, style). Its plan has exactly one window entry for each window in the tree, with integer rects rounded once at the leaf, and one container entry for each non-empty container (ADR-004 §5-6, DEC-035). The rule plan of a cell is evaluate followed by show-floating, a pure function of (tree, floating input, area, history, style) (ADR-004 §7)."
 tags = []
 acceptance_criteria = [
   "Every window in the tree has exactly one window entry, visible or hidden; the empty tree gives the empty plan.",
@@ -19,4 +19,6 @@ acceptance_criteria = [
   "A hidden window keeps its rect; a window whose rounded rect has no area is hidden.",
   "Each container's active child is derived from the focus history passed in (else its first child); the tree stores no focus.",
   "The same inputs give the same entries; evaluation sends nothing and changes no state.",
+  "When evaluate and show-floating both succeed, the rule plan has exactly one window entry for each occurrence in the cell, tiled or floating, the tiles first; a cell whose tree is empty has one entry per floating window and no container entry; a floating entry's rect is an integer rect.",
+  "With no area, or when a rule or show-floating signals, evaluate-cell answers the empty plan, which has no entries; the completeness criteria above do not cover it.",
 ]

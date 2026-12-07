@@ -90,6 +90,11 @@ intent = "design-target"
 selector = "README.md"
 intent = "design-target"
 
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+note = "click-focus docstring (RV-075 F-1)"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-053"

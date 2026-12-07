@@ -29,3 +29,8 @@ is `policy-position`, which turns a matching hint into the tree position
 `*new-window-policy*` (`src/wm/cell.lisp`, DEC-065). The cell's three
 writers are unchanged: `set-hint` (split), `take-hint` (adopt) and
 `cell-remove-windows` (removing the target).
+
+
+## Note, 2026-12-07 (SL-016 reconcile, RV-075)
+
+Widened by SL-016: the hint applies when its target is the cell's tiled anchor (its most recently focused tiled window), not only when it has the focus (DEC-190; ADR-004 § 4 amended by REV-021).
