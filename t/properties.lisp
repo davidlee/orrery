@@ -262,7 +262,7 @@ APPLY-GROUP's. The kinds that change nothing but the tree: every kind but
 
 ;;; The run: a test WM stepped through its real entry points
 
-(defstruct (snapshot (:constructor snapshot (tree focus hint)))
+(defstruct (edit-snapshot (:constructor edit-snapshot (tree focus hint)))
   "What a property may observe of the run's WM after a step: the cell's TREE,
 the primary seat's FOCUS (a window or nil) and the cell's HINT (a hint or
 nil)."
@@ -274,8 +274,8 @@ nil)."
   "The snapshot of WM now: its cell's tree, its primary seat's focus and its
 cell's hint. The only way a property sees the WM."
   (let ((cell (current-cell wm)))
-    (snapshot (cell-tree cell) (seat-focus (current-seat wm) cell)
-              (cell-hint cell))))
+    (edit-snapshot (cell-tree cell) (seat-focus (current-seat wm) cell)
+                   (cell-hint cell))))
 
 (defun group-windows (tree edit)
   "Two values for the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied to
@@ -350,44 +350,44 @@ properties share."
     (let ((end (final '(share-h () a)
                       '((:focus :nth 0) (:split :bottom) (:adopt x :last)
                         (:focus :nth 0) (:adopt y :last)))))
-      (is-tree '(share-h () (share-v () a x) y) (snapshot-tree end))
-      (is (eq 'y (snapshot-focus end))))
+      (is-tree '(share-h () (share-v () a x) y) (edit-snapshot-tree end))
+      (is (eq 'y (edit-snapshot-focus end))))
     (let ((end (final '(share-h () a)
                       '((:focus :nth 0) (:split :bottom) (:adopt x :last)))))
-      (is-tree '(share-h () (share-v () a x)) (snapshot-tree end))
-      (is (eq 'x (snapshot-focus end)))
-      (is (null (snapshot-hint end))))
+      (is-tree '(share-h () (share-v () a x)) (edit-snapshot-tree end))
+      (is (eq 'x (edit-snapshot-focus end)))
+      (is (null (edit-snapshot-hint end))))
     ;; an adopt of a window already in the tree changes nothing: neither the
     ;; tree, nor the focus, nor the hint
     (destructuring-bind (focused adopted)
         (snapshots '(share-h () a b) '((:focus :nth 0) (:adopt b :last)))
-      (is (eq 'a (snapshot-focus adopted)))
-      (is (eq (snapshot-tree focused) (snapshot-tree adopted))))
+      (is (eq 'a (edit-snapshot-focus adopted)))
+      (is (eq (edit-snapshot-tree focused) (edit-snapshot-tree adopted))))
     ;; the focus step is what gives the split a target: a split with nothing
     ;; focused sets no hint
     (destructuring-bind (focused split adopted)
         (snapshots '(share-h () a b)
                    '((:focus :nth 0) (:split :bottom) (:adopt b :last)))
       (declare (ignore focused))
-      (is (equal '(a :bottom) (hint-data (snapshot-hint split))))
-      (is (equal '(a :bottom) (hint-data (snapshot-hint adopted)))))
+      (is (equal '(a :bottom) (hint-data (edit-snapshot-hint split))))
+      (is (equal '(a :bottom) (hint-data (edit-snapshot-hint adopted)))))
     ;; a hint on a removed window is cleared with it: the window comes back
     ;; and is focused again, and the hint does not revive
     (let ((steps (snapshots '(share-h () a b)
                             '((:focus :nth 0) (:split :bottom) (:remove (a))
                               (:insert a :last) (:focus :nth 1)
                               (:adopt x :first)))))
-      (is (null (snapshot-hint (third steps))))
-      (is-tree '(share-h () x b a) (snapshot-tree (car (last steps)))))
+      (is (null (edit-snapshot-hint (third steps))))
+      (is-tree '(share-h () x b a) (edit-snapshot-tree (car (last steps)))))
     ;; removing the focused window gives the focus to the next one in the
     ;; seat's history, or to nothing when it has none
-    (is (eq 'b (snapshot-focus
+    (is (eq 'b (edit-snapshot-focus
                 (final '(share-h () a b)
                        '((:focus :nth 1) (:focus :nth 0) (:remove (a)))))))
-    (is (null (snapshot-focus
+    (is (null (edit-snapshot-focus
                (final '(share-h () a b) '((:focus :nth 0) (:remove (a)))))))
     ;; removing another window keeps the focus
-    (is (eq 'a (snapshot-focus
+    (is (eq 'a (edit-snapshot-focus
                 (final '(share-h () a b) '((:focus :nth 0) (:remove (b)))))))))
 
 (defun windows-after (windows edit)
@@ -431,7 +431,7 @@ exactly EXPECTED: the windows of the literal, changed only by inserts and
 removes."
   (loop with expected = (literal-windows root-form)
         for (edit nil after) in (run-steps (tree-of root-form) edits)
-        for tree = (snapshot-tree after)
+        for tree = (edit-snapshot-tree after)
         do (setf expected (windows-after expected edit))
         unless (and (same-windows-p (leaf-ids tree) expected)
                     (same-windows-p (evaluated-windows tree) expected))
@@ -462,7 +462,7 @@ start is normalised because generated literals are not canonical, and an edit
 that changes nothing keeps its input as it is."
   (loop for (edit nil after)
           in (run-steps (normalise (tree-of root-form)) edits)
-        for tree = (snapshot-tree after)
+        for tree = (edit-snapshot-tree after)
         unless (canonical-form-p tree)
           return (list edit (tree-form tree))))
 
@@ -552,8 +552,8 @@ produced them."
   "NIL, or (EDIT TREE-FORM) for the first of EDITS, applied in turn from
 ROOT-FORM, whose result prints as its input yet is not its input."
   (loop for (edit before after) in (run-steps (tree-of root-form) edits)
-        for tree = (snapshot-tree before)
-        for result = (snapshot-tree after)
+        for tree = (edit-snapshot-tree before)
+        for result = (edit-snapshot-tree after)
         when (and (not (eq result tree))
                   (equal (tree-form result) (tree-form tree)))
           return (list edit (tree-form tree))))
@@ -1265,9 +1265,9 @@ or :climb (it is shallower); nil for the rest."
         (loop for (edit before after)
                 in (run-steps (tree-of (funcall roots))
                               (funcall sequences))
-              for tree = (snapshot-tree before)
+              for tree = (edit-snapshot-tree before)
               when (eq (first edit) :move)
-                do (pushnew (move-kind tree (snapshot-tree after)
+                do (pushnew (move-kind tree (edit-snapshot-tree after)
                                        (nth-window tree (third edit)))
                             kinds)))
       (dolist (kind '(:within :enter :climb))
@@ -1355,7 +1355,7 @@ with HISTORY or hidden though its rounded rect has area."
           in (run-steps (tree-of root-form)
                         (mapcar (lambda (edit) (edit-with-history edit history))
                                 edits))
-        for tree = (snapshot-tree after)
+        for tree = (edit-snapshot-tree after)
         do (when (member focused (tree-windows tree))
              (let* ((plan (evaluate-naming-input
                            (list root-form edit history)
@@ -1392,11 +1392,11 @@ other than the anchor's."
 the tree changed, (:BESIDE :MADE-CONTAINER) or (:BESIDE :BESIDE-POSITION): the
 hint was honoured, by a new container or by a position next to the target; else
 nil."
-  (let ((target (first (hint-data (snapshot-hint before))))
-        (old (snapshot-tree before))
-        (new (snapshot-tree after)))
+  (let ((target (first (hint-data (edit-snapshot-hint before))))
+        (old (edit-snapshot-tree before))
+        (new (edit-snapshot-tree after)))
     (cond ((null target) '())
-          ((not (eq target (snapshot-focus before))) '(:unfocused))
+          ((not (eq target (edit-snapshot-focus before))) '(:unfocused))
           ((or (eq old new) (not (member target (tree-windows old)))) '())
           (t (list :beside
                    (if (> (length (tree-containers new))
@@ -1416,9 +1416,9 @@ nil."
                               (funcall sequences))
               do (case (first edit)
                    (:group
-                    (when (and (not (eq (snapshot-tree before)
-                                        (snapshot-tree after)))
-                               (cross-container-group-p (snapshot-tree before)
+                    (when (and (not (eq (edit-snapshot-tree before)
+                                        (edit-snapshot-tree after)))
+                               (cross-container-group-p (edit-snapshot-tree before)
                                                         edit))
                       (pushnew :cross-container-group reached)))
                    (:adopt
