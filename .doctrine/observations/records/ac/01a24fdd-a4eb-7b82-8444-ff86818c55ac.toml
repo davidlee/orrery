@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24fdd-a4eb-7b82-8444-ff86818c55ac"
+recorded_at = "2026-12-07T09:37:35.467941645Z"
+kind = "friction"
+summary = "Test helper name clash between unit and integration files is silent in just test"
+detail = "SL-017 PHASE-05: t/saver.lisp defined a local directory-of; t/control-headless.lisp (integration system) defines directory-of differently. just test (unit only) passed; perturb children load orrery/integration, the later defun replaced the unit helper, 19 rows failed. Only a 'redefining' WARNING at load showed it. Lint does not load integration-on-unit collisions as an error."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
