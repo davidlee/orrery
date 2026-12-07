@@ -474,6 +474,14 @@ it once sent."
       (:exit-fullscreen (river-window-v1-exit-fullscreen (window-proxy window)))
       (:fullscreen (apply #'river-window-v1-fullscreen (window-proxy window) arguments)))))
 
+(defun send-raise-operation (wm operation)
+  "Send the request that raises what OPERATION, from raise-operations, names:
+:top through SEND-OPERATION, :raise-chrome through RAISE-CHROME. It decides
+nothing."
+  (ecase (first operation)
+    (:top (send-operation operation))
+    (:raise-chrome (raise-chrome wm (second operation)))))
+
 ;;; Render sequence: rendering state.
 
 (defun window-size (window)
@@ -502,15 +510,17 @@ river announced since the last manage sequence is not adopted and is left out."
 (defun render (wm)
   "Put the current cell's plan on screen: the window operations, hiding each
 live window the plan does not mention; then the chrome, first destroying what
-the last render unmapped; then the bars and the selection outline on top. The
-chrome functions are in chrome.lisp. Records the cell drawn in RENDERED-CELL."
+the last render unmapped; then the raise list, which puts the focused tile, the
+bars, the floats and the outlines on top in that order. The chrome functions are
+in chrome.lisp. Records the cell drawn in RENDERED-CELL."
   (let* ((cell (current-cell wm))
          (plan (cell-plan cell))
          (focused (seat-focus (primary-seat wm) cell)))
     (mapc #'send-operation (render-operations plan (live-windows wm)
-                                              #'window-size focused))
+                                              #'window-size))
     (setf (wm-rendered-cell wm) cell)
     (destroy-unmapped-chrome wm)
     (let ((desired (wm-desired-chrome wm)))
       (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))
-      (raise-screen-chrome wm desired))))
+      (dolist (operation (raise-operations plan desired focused))
+        (send-raise-operation wm operation)))))

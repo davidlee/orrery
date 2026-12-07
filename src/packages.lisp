@@ -111,7 +111,7 @@ caller-owned memory, and shared memory."))
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
    #:chrome-key-window #:swap-key #:desired-chrome
-   #:chrome-operations #:rect-outline #:swap-outlines
+   #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:run-contained

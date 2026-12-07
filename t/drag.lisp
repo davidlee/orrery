@@ -346,3 +346,69 @@ grabbed at POINT, by the total delta DX DY."
     (is (eq (plan-tree (drag-plan drag)) (drag-last-tree drag)))
     (is (eq (drag-plan drag) (drag-plan wrote)))
     (is (equal (drag-edges drag) (drag-edges wrote)))))
+
+;;; Floats on the pointer (SL-016 PHASE-07, design § The pointer): a visible
+;;; float is hit before any tile, over its planned rect and nowhere else.
+
+(defparameter *tiles-with-float*
+  '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5))
+  "Tiles a and b side by side and the float f lying over b.")
+
+(defun plan-with-float (&optional (entries *tiles-with-float*) history)
+  "TILED-PLAN of ENTRIES with f and g floating, and HISTORY."
+  (tiled-plan entries :floating '(f g) :history history))
+
+(defun swap-target-at (plan point &optional (grabbed 'a))
+  "DRAG-TARGET of a swap drag of GRABBED in PLAN whose pointer is at POINT."
+  (drag-target (make-drag :kind :swap :window grabbed :start point :plan plan)))
+
+(test a-point-over-a-float-that-lies-over-a-tile-hits-the-float
+  (let ((plan (plan-with-float)))
+    (is (eq 'f (hit-tile plan '(14 . 4))))
+    (is (eq 'b (hit-tile plan '(11 . 4))) "beside the float, the tile beneath")))
+
+(test of-two-overlapping-floats-the-later-in-plan-order-is-hit
+  (let ((entries '((a 0 0 20 10) (f 2 2 6 6) (g 4 4 6 6))))
+    (is (eq 'g (hit-tile (plan-with-float entries) '(5 . 5))) "both hold it")
+    (is (eq 'f (hit-tile (plan-with-float entries) '(3 . 3))) "only the earlier does")
+    (is (eq 'f (hit-tile (plan-with-float '((a 0 0 20 10) (g 4 4 6 6) (f 2 2 6 6)))
+                         '(5 . 5)))
+        "plan order decides, not the names")))
+
+(test a-hidden-float-is-never-hit
+  (let ((plan (plan-with-float '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5 :hidden)))))
+    (is (eq 'b (hit-tile plan '(14 . 4))))))
+
+(test a-point-outside-a-floats-planned-rect-hits-the-tile-beneath
+  ;; the boundary is the rect the plan gave: hit-tile reads no client size, so
+  ;; a client overflowing its rect is not hit beyond the rect's edges
+  (let ((plan (plan-with-float)))
+    (is (eq 'b (hit-tile plan '(17 . 4))) "the right edge is outside")
+    (is (eq 'b (hit-tile plan '(14 . 7))) "the bottom edge is outside")
+    (is (eq 'f (hit-tile plan '(12 . 2))) "the origin is inside")
+    (is (eq 'f (hit-tile plan '(16 . 6))) "the last pixel is inside")))
+
+(test overlapping-tiles-go-to-the-focused-window-then-the-earlier-with-a-float-in-the-plan
+  (let ((entries '((a 0 0 10 10) (b 5 0 10 10) (f 30 0 5 5))))
+    (is (eq 'a (hit-tile (plan-with-float entries) '(7 . 5))) "the earlier")
+    (is (eq 'b (hit-tile (plan-with-float entries '(b a)) '(7 . 5)))
+        "the focused one")
+    (is (eq 'f (hit-tile (plan-with-float entries '(b a)) '(31 . 1)))
+        "the float is still hit")))
+
+(test a-swap-drag-has-no-target-over-a-float-with-a-tile-beneath-or-not
+  (let ((plan (plan-with-float '((a 0 0 10 10) (b 10 0 10 10) (f 12 2 5 5)
+                                 (g 30 0 5 5)))))
+    (is (eq 'b (swap-target-at plan '(11 . 4))) "fixture: the tile beside the float")
+    (is (null (swap-target-at plan '(14 . 4))) "over a float lying over b")
+    (is (null (swap-target-at plan '(31 . 1))) "over a float with no tile beneath")))
+
+(test the-tiles-of-a-plan-change-when-a-float-is-added-or-its-rect-changes
+  (let ((without (plan-with-float '((a 0 0 10 10) (b 10 0 10 10))))
+        (with (plan-with-float)))
+    (is-true (same-tiles-p with (plan-with-float)) "fixture: equal plans")
+    (is-false (same-tiles-p without with) "a float was added")
+    (is-false (same-tiles-p with without) "a float went")
+    (is-false (same-tiles-p with (plan-with-float '((a 0 0 10 10) (b 10 0 10 10)
+                                                    (f 13 2 5 5))))
+              "a float's rect changed")))

@@ -737,7 +737,7 @@ on *WIDE-AREA* under STYLE."
                (zoom-operations ended (informing '(f . :fullscreen)) 'out)))
     (is (null (operations-for 'f (arrange-operations ended))))
     (is (equal '(:hide)
-               (operations-for 'f (render-operations ended '(f) (reported-sizes ended) 'f))))))
+               (operations-for 'f (render-operations ended '(f) (reported-sizes ended)))))))
 
 (test the-float-is-proposed-then-shown-and-positioned-once-its-area-is-restored
   (let ((ended (show-in-output (tiny-float-plan (make-style)))))
@@ -745,8 +745,8 @@ on *WIDE-AREA* under STYLE."
              "fixture: the box has area")
     (is (equal '(:propose) (operations-for 'f (arrange-operations ended))))
     (is (equal '(:show :position)
-               (remove :top (operations-for 'f (render-operations
-                                                ended '(f) (reported-sizes ended) 'f)))))))
+               (operations-for 'f (render-operations
+                                   ended '(f) (reported-sizes ended)))))))
 
 ;;; Rings
 

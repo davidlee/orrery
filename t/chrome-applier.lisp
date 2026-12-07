@@ -846,11 +846,13 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
   ;; rings, then the bars, then the outline strips: the screen items are raised
   ;; in that order and a ring is left alone. The bars' ids, "m" then "b", sort
   ;; opposite to plan order, so a raise that sorts by key fails. A bar with no
-  ;; live surface (its create failed) is skipped.
-  (let ((wm (chrome-test-wm))
-        (desired (list (ring-item 'a) (bar-item :n "m") (bar-item :n "lost")
-                       (bar-item :n "b") (selection-item :edge :top)
-                       (selection-item :edge :left))))
+  ;; live surface (its create failed) is skipped. The order is RAISE-OPERATIONS',
+  ;; sent one operation at a time.
+  (let* ((wm (chrome-test-wm))
+         (desired (list (ring-item 'a) (bar-item :n "m") (bar-item :n "lost")
+                        (bar-item :n "b") (selection-item :edge :top)
+                        (selection-item :edge :left)))
+         (operations (raise-operations (make-plan) desired nil)))
     (loop for (key node) in '(((:ring a :top) :ring) ((:bar "m") :bar-m)
                               ((:bar "b") :bar-b) ((:selection :top) :strip-top)
                               ((:selection :left) :strip-left))
@@ -859,7 +861,77 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
                  (:place-top :strip-top) (:place-top :strip-left))
                (requests-sent *render-requests*
                               (lambda ()
-                                (orrery.wm::raise-screen-chrome wm desired)))))))
+                                (dolist (operation operations)
+                                  (orrery.wm::send-raise-operation wm operation))))))))
+
+(test raise-chrome-places-the-live-surface-of-one-key-on-top-and-skips-a-key-with-none
+  (let ((wm (chrome-test-wm)))
+    (setf (gethash '(:bar 1) (wm-chrome wm)) (make-chrome-surface :node :bar-1))
+    (is (equal '((:place-top :bar-1))
+               (requests-sent *render-requests*
+                              (lambda () (orrery.wm::raise-chrome wm '(:bar 1))))))
+    (is (null (requests-sent *render-requests*
+                             (lambda () (orrery.wm::raise-chrome wm '(:bar 2))))))))
+
+;;; The raise list in a WM (SL-016 PHASE-07, design § Stacking and render): the
+;;; floats are raised after the bars, least recently focused first, so a float
+;;; stays above the tiles. The tests read the :place-top requests, as nodes.
+
+(defun placed-on-top (requests)
+  "The node of each :place-top of REQUESTS, in order."
+  (mapcar #'second (calls-named :place-top requests)))
+
+(defun window-nodes-on-top (wm)
+  "The nodes RENDER places on top in WM after replanning its cell, in order, for
+a WM whose chrome is none. Run under a style of the test's own."
+  (arranged wm)
+  (placed-on-top (rendered wm)))
+
+(test of-two-overlapping-floats-focusing-the-lower-one-raises-it-last-in-the-next-render
+  (let ((*style* (bare-float-style))
+        (wm (layered-wm '(:a :f :g) :floats '(:f :g))))
+    (is (equal '(:f-node :g-node) (window-nodes-on-top wm))
+        "fixture: g, focused last, lies above f")
+    (run-command wm #'click-focus (first (wm-seats wm)) (window-in wm :f))
+    (is (equal '(:g-node :f-node) (window-nodes-on-top wm))
+        "the lower float is raised last")))
+
+(test focus-last-between-a-float-and-a-tile-leaves-the-float-above-the-tile
+  (let ((*style* (bare-float-style))
+        (wm (layered-wm '(:b :a :f) :floats '(:f))))
+    (is (equal '(:f-node) (window-nodes-on-top wm))
+        "fixture: a float focused raises no tile")
+    (run-command wm #'focus-last)
+    (is (eq :a (focused-name wm)) "fixture: the tile has the focus")
+    (is (equal '(:a-node :f-node) (window-nodes-on-top wm))
+        "the float is raised after the focused tile")))
+
+(test the-focused-tile-is-raised-before-the-bars-and-the-floats-after-them
+  (let* ((*style* (barred-style))
+         (by-name (windows-by-name 'a 'b 'c 'f 'g))
+         (box '(1/4 1/4 1/2 1/2))
+         (wm (make-test-wm :tree (sublis by-name '(tabbed () a b c))
+                           :floating (sublis by-name `((f ,box) (g ,box)))
+                           :focus (sublis by-name '(f g c))
+                           :area '(0 0 800 600))))
+    (apply #'register-windows wm (mapcar #'cdr by-name))
+    (arranged wm)
+    (let* ((desired (let ((*wm* wm)) (orrery.wm::wm-desired-chrome wm)))
+           (bars (loop for item in desired
+                       when (eq :bar (chrome-key-kind (chrome-item-key item)))
+                         collect (chrome-item-key item))))
+      (is (= 1 (length bars)) "fixture: the tabbed container has a bar")
+      (dolist (key bars)
+        (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node (list :surface key))))
+      (is (equal (list* :c-node (list :surface (first bars)) '(:f-node :g-node))
+                 (placed-on-top
+                  (requests-sent
+                   *render-requests*
+                   (lambda ()
+                     (dolist (operation (raise-operations (shown-plan wm) desired
+                                                          (primary-focus wm)))
+                       (orrery.wm::send-raise-operation wm operation))))))
+          "the tile, the bar, then the floats"))))
 
 ;;; Across a context switch (SL-010 PHASE-03, design § Visibility → Chrome): the
 ;;; desired chrome comes from the incoming cell and is reconciled against what

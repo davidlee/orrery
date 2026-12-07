@@ -21,7 +21,8 @@
 ;;;;   (:show window)                  show the window
 ;;;;   (:hide window)                  hide the window
 ;;;;   (:position window x y)          put the window's origin at x, y
-;;;;   (:top window)                   raise the window above the others
+;;;;   (:top window)                   raise the window above the others, as
+;;;;                                   RAISE-OPERATIONS asks
 
 ;;; The plan
 
@@ -491,15 +492,23 @@ already global logical coordinates."
                       (placement-visible-p placed))))
 
 (defun hit-tile (plan point)
-  "The window whose visible tile in PLAN holds POINT, (x . y), or nil. A tile
-is the window's placement rect, the space around a smaller client included.
-Hidden entries never hit. Where tiles overlap, the focused window of PLAN's own
-history wins, then the earlier in plan order."
-  (let* ((focused (first (plan-history plan)))
-         (hits (loop for (window rect visible-p) in (plan-tiles plan)
-                     when (and visible-p (rect-holds-point-p rect point))
-                       collect window)))
-    (if (member focused hits :test #'eq) focused (first hits))))
+  "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
+rect holds POINT that is last in plan order, the topmost; else, of the visible
+tiles holding POINT, the focused window of PLAN's own history, then the
+earlier in plan order. A tile is the window's placement rect, the space around
+a smaller client included, never what the client drew. Hidden entries never
+hit."
+  (let ((focused (first (plan-history plan)))
+        (floats '())                   ; reversed: the first is the topmost
+        (tiles '()))                   ; reversed: the first is the earliest
+    (loop for (window rect visible-p) in (plan-tiles plan)
+          when (and visible-p (rect-holds-point-p rect point))
+            do (if (eq :floating (plan-layer plan window))
+                   (push window floats)
+                   (push window tiles)))
+    (or (first floats)
+        (let ((tiles (nreverse tiles)))
+          (if (member focused tiles :test #'eq) focused (first tiles))))))
 
 (defun same-tiles-p (plan other)
   "True when PLAN and OTHER give the same tiles: the same windows in the same
@@ -580,17 +589,13 @@ to the (values width height) it reported."
             (list (list :show window) (list :position window x y))))
         (list (list :hide window)))))
 
-(defun render-operations (plan live size-of focused)
+(defun render-operations (plan live size-of)
   "Operations that put PLAN on screen: in plan order, :show and :position for
 a visible window, :hide for a hidden one; then :hide for each window of LIVE
-that PLAN does not mention; then (:top FOCUSED) when FOCUSED has a visible
-entry."
-  (let ((focused-placement (plan-placement plan focused)))
-    (append (loop for (window . placement) in (plan-windows plan)
-                  append (window-render-operations window placement size-of))
-            (loop for window in live
-                  unless (plan-placement plan window)
-                    collect (list :hide window))
-            (when (and focused-placement
-                       (placement-visible-p focused-placement))
-              (list (list :top focused))))))
+that PLAN does not mention. It says nothing about the stack: RAISE-OPERATIONS
+answers that."
+  (append (loop for (window . placement) in (plan-windows plan)
+                append (window-render-operations window placement size-of))
+          (loop for window in live
+                unless (plan-placement plan window)
+                  collect (list :hide window))))

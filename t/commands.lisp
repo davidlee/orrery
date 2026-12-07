@@ -1653,21 +1653,6 @@ a hint on it and the seat's selection survive."
 ;;; by keyword; LAYERED-WM tiles :a :b :c and floats :f :g :h unless told
 ;;; otherwise.
 
-(defun layered-wm (focus &key (tiles '(:a :b :c)) (floats '(:f :g :h)))
-  "A FLOATABLE-WM of the windows named TILES, tiled, and FLOATS, floating in that
-stored order. The primary seat focuses the names in FOCUS, the most recent
-last."
-  (let ((by-name (apply #'windows-by-name (append tiles floats))))
-    (flet ((named (list)
-             (mapcar (lambda (name) (cdr (assoc name by-name))) list)))
-      (floatable-wm (named tiles) :floating (apply #'floats-in-box (named floats))
-                                  :focus (named focus)))))
-
-(defun focused-name (wm)
-  "The name of the window the primary seat of WM focuses, or NIL."
-  (let ((window (primary-focus wm)))
-    (and window (window-proxy window))))
-
 (defun history-names (wm)
   "The names the primary seat of WM has focused in its current cell, most recent
 first."

@@ -533,6 +533,32 @@ focused window or nil."
             (selection-outline plan selected)
             (swap-outlines drag))))
 
+;;; The stack
+
+(defun raise-operations (plan desired focused)
+  "Operations raising what a render shows, bottom to top: (:top FOCUSED) when
+FOCUSED has a visible entry in PLAN and its layer is :tiled; then
+\(:raise-chrome key) per :bar item of DESIRED, in DESIRED's order; then
+\(:top window) per visible float of PLAN, in plan order; then (:raise-chrome
+key) per :selection and :swap item of DESIRED, in its order. Rings are never
+raised: a decoration moves with its window."
+  (flet ((raised (kinds)
+           (loop for item in desired
+                 for key = (chrome-item-key item)
+                 when (member (chrome-key-kind key) kinds)
+                   collect (list :raise-chrome key))))
+    (let ((placed (and focused (plan-placement plan focused))))
+      (append (when (and placed
+                         (placement-visible-p placed)
+                         (eq :tiled (plan-layer plan focused)))
+                (list (list :top focused)))
+              (raised '(:bar))
+              (loop for (window . entry) in (plan-windows plan)
+                    when (and (placement-visible-p entry)
+                              (eq :floating (plan-layer plan window)))
+                      collect (list :top window))
+              (raised '(:selection :swap))))))
+
 ;;; Reconcile
 
 (defun chrome-item-in (key items)

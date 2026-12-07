@@ -58,3 +58,27 @@ it returns, not after a fixed time."
             (is-eventually (equal '(123 . 321)
                                   (in-wm (seat-pointer-position (current-seat))))
                            "the seat never learned the pointer position")))))))
+
+;;; A click on a float lying over a tile (SL-016 PHASE-07, design § Stacking and
+;;; render): river's stack, after the place_tops of a render, puts the float
+;;; above the tile that the focus last raised, so the window river reports the
+;;; click on is the float. The test binds nothing and supplies its style and rule.
+
+(test a-click-where-a-float-lies-over-a-tile-focuses-the-float
+  (with-saved-values (*rules*)
+    (setf *rules* '(share-h))
+    (with-session (display (bare-float-style))
+      (with-observer
+        (multiple-value-bind (float tile) (tile-two-windows)
+          (in-wm-settled (toggle-floating))
+          (await-plan-sizes)
+          (in-wm-settled (setf (seat-focus (current-seat) (current-cell)) tile))
+          (await-plan-sizes)
+          (is (eq tile (primary-seat-focus)) "fixture: the tile has the focus")
+          (with-held-modifiers (display)
+            (with-virtual-pointer (display)
+              (click-window float)
+              (await-interaction-with float)
+              (is-eventually (eq float (primary-seat-focus))
+                             "the click did not focus the float; focus is ~S"
+                             (primary-seat-focus)))))))))

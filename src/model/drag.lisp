@@ -64,11 +64,15 @@ LOCKED-P and its window is neither WINDOW-CLOSED-P nor absent from TREE."
 
 (defun drag-target (drag)
   "The window HIT-TILE finds in DRAG's plan at DRAG's point, unless it is the
-grabbed window: NIL for a gap, no window, the grabbed window, a point outside
-the plan, or a :resize drag. The one reading the outlines and the drop share."
+grabbed window or a float: NIL for a gap, no window, the grabbed window, a
+float, a point outside the plan, or a :resize drag. No drag moves or targets a
+float until the slice that adds them. The one reading the outlines and the drop
+share."
   (when (eq :swap (drag-kind drag))
-    (let ((target (hit-tile (drag-plan drag) (drag-point drag))))
-      (unless (eq target (drag-window drag))
+    (let* ((plan (drag-plan drag))
+           (target (hit-tile plan (drag-point drag))))
+      (unless (or (eq target (drag-window drag))
+                  (and target (eq :floating (plan-layer plan target))))
         target))))
 
 ;;; Choosing the edges at the grab

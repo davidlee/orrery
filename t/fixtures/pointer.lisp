@@ -223,3 +223,13 @@ its start probe to its end probe."
   "Run BODY while MODIFIERS, orrery names such as \"Super\", are held on
 DISPLAY. See CALL-WITH-HELD-MODIFIERS."
   `(call-with-held-modifiers ,display ',modifiers (lambda () ,@body)))
+
+(defun primary-seat-focus ()
+  "The window the primary seat has in focus in the current cell, or NIL."
+  (in-wm (seat-focus (current-seat) (current-cell))))
+
+(defun await-interaction-with (window)
+  "Wait until river has reported a pointer interaction with WINDOW (the
+window_interaction event); fail the test if it never does."
+  (is-eventually (member (window-proxy window) (observed-interactions))
+                 "river reported no window_interaction for ~S" window))

@@ -420,19 +420,9 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
           (is (= before (seat-binding-count))
               "expected ~D binding objects, got ~S" before (seat-binding-count)))))))
 
-(defun primary-seat-focus ()
-  "The window the primary seat has in focus in the current cell, or NIL."
-  (in-wm (seat-focus (current-seat) (current-cell))))
-
 (defun unfocused-window ()
   "A window of the current cell's tree the primary seat does not have in focus."
   (find (primary-seat-focus) (tree-windows (current-tree)) :test-not #'eq))
-
-(defun await-interaction-with (window)
-  "Wait until river has reported a pointer interaction with WINDOW (the
-window_interaction event); fail the test if it never does."
-  (is-eventually (member (window-proxy window) (observed-interactions))
-                 "river reported no window_interaction for ~S" window))
 
 (test clicking-an-unfocused-window-focuses-it
   ;; the test supplies its rule: a new root takes the first of *rules*, and

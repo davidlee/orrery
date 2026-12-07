@@ -576,3 +576,58 @@ it has no mark to clear: it sets the request flag only."
     (let ((sent (drop-sent wm seat *over-b* (requests-another-zoom wm))))
       (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
+
+;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer): the float
+;;; blocks the tile beneath it, and no drag moves or resizes a float until the
+;;; slice that adds them. In GRAB-READY-WM the float f covers the middle of the
+;;; cell, *GRAB-POINT* and the divider between a and b included.
+
+(defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
+  "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
+to 750.")
+
+(defparameter *left-of-the-float* '(100 . 300)
+  "A point in a's tile that the float f of *MIDDLE-FLOAT* does not cover.")
+
+(defparameter *over-b-beneath-the-float* '(600 . 300)
+  "A point in b's tile that the float f of *MIDDLE-FLOAT* covers.")
+
+(defun start-drag-sent (wm seat kind)
+  "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* starts
+a drag of KIND, :resize or :swap, by START-DRAG itself."
+  (manage-after-posting wm (lambda ()
+                             (let ((*press* *grab-button*))
+                               (start-drag seat kind)))))
+
+(test a-press-bound-to-a-drag-over-a-float-starts-none-of-either-kind
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (dolist (kind '(:resize :swap))
+        (is (null (calls-named :op-start-pointer (start-drag-sent wm seat kind)))
+            "a ~(~A~) drag started over a float" kind)
+        (is (null (seat-drag seat))))
+      (dolist (command (list #'drag-resize #'drag-swap))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
+            "~S started over a float" command))
+      (setf (seat-pointer-position seat) *left-of-the-float*)
+      (is (drag-p (grabbed wm seat #'drag-swap))
+          "fixture: a press beside the float starts"))))
+
+(test a-swap-drag-started-on-a-tile-and-released-over-a-float-swaps-nothing
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (before (proxy-form wm)))
+      (setf (seat-pointer-position seat) *left-of-the-float*)
+      (is (drag-p (grabbed wm seat #'drag-swap)) "fixture: the swap drag started")
+      (let ((sent (drop-sent wm seat *over-b-beneath-the-float*)))
+        (is (equal before (proxy-form wm)) "the drop swapped")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (setf (seat-pointer-position seat) *left-of-the-float*)
+      (grabbed wm seat #'drag-swap)
+      (drop-sent wm seat *over-b*)
+      (is (equal '(share-h () b a) (proxy-form wm))
+          "fixture: beyond the float the same drop swaps"))))

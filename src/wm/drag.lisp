@@ -68,10 +68,11 @@ under a zoom), or no tile is under the pointer."
 the seat's slot to the fresh drag, then send river op_start_pointer for it, as
 SEND-FOCUS writes state before its request. Every guard must hold, else NIL and
 nothing sent: the press is a button, the WM is unlocked, SEAT's slot is NIL and
-no seat of the WM holds a running drag, and SEAT's pointer is over a window of
-the current rendered plan, with an edge a KIND :RESIZE drag can move; a :swap
-drag needs the window alone. A call no button press began, from a key or the
-control socket, can never start one: it is refused."
+no seat of the WM holds a running drag, and SEAT's pointer is over a tiled
+window of the current rendered plan, with an edge a KIND :RESIZE drag can move;
+a :swap drag needs the window alone. A float under the pointer is no site: no
+drag moves or resizes one until the slice that adds them. A call no button press
+began, from a key or the control socket, can never start one: it is refused."
   (let ((wm *wm*))
     (when (and (or (button-p *press*)
                    (refuse "orrery: a ~(~A~) drag starts only from a button binding."
@@ -80,6 +81,9 @@ control socket, can never start one: it is refused."
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
+        ;; The float blocks the tile beneath it: no drag starts on one.
+        (when (and window (eq :floating (plan-layer plan window)))
+          (setf window nil))
         (let ((edges (ecase kind
                        (:resize (and window (resize-edges plan window position)))
                        (:swap nil))))

@@ -1562,3 +1562,124 @@ selected, with MARKS (a's) given to a; of the shown plan when SHOWN-P."
     ;; the container is hidden: no bar and no outline
     (is (null (chrome-of-kind :bar items)))
     (is (null (chrome-of-kind :selection items)))))
+
+;;; The raise list (SL-016 PHASE-07, design § Stacking and render): one pure
+;;; function decides the stack, bottom to top. Plans and chrome items are
+;;; literals; a float is a window of TILED-PLAN's :FLOATING.
+
+(defparameter *stacked-plan*
+  '((a 0 0 10 10) (b 10 0 10 10) (c 2 2 5 5) (d 4 4 5 5))
+  "Tiles a and b side by side and floats c and d lying over them, d last in plan
+order: the order a render raises them in.")
+
+(defun floats-over-tiles (&key history (tiles *stacked-plan*) (floating '(c d)))
+  "TILED-PLAN of TILES, the windows FLOATING floating."
+  (tiled-plan tiles :history history :floating floating))
+
+(defun raised (plan keys focused)
+  "RAISE-OPERATIONS of PLAN, a SAMPLE-ITEM per key of KEYS in that order, and
+FOCUSED. A ring's item sits on its window, as desired chrome puts it; any other
+on the screen."
+  (raise-operations plan
+                    (mapcar (lambda (key)
+                              (sample-item key :origin
+                                           (if (eq :ring (chrome-key-kind key))
+                                               (list :window (chrome-key-window key) 0 0)
+                                               (list :screen 0 0))))
+                            keys)
+                    focused))
+
+(defparameter *all-chrome-keys*
+  '((:ring a :top) (:bar 7) (:selection :top) (:selection :left)
+    (:swap :grabbed :top) (:swap :target :top))
+  "Chrome of every kind, in DESIRED-CHROME's order: rings, bars, the selection
+outline, the swap outlines.")
+
+(test with-a-tile-focused-it-is-raised-then-the-bars-the-floats-and-the-outlines
+  (is (equal '((:top a) (:raise-chrome (:bar 7)) (:top c) (:top d)
+               (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
+               (:raise-chrome (:swap :grabbed :top))
+               (:raise-chrome (:swap :target :top)))
+             (raised (floats-over-tiles) *all-chrome-keys* 'a))))
+
+(test with-a-float-focused-no-tile-is-raised-and-the-float-is-raised-last-of-the-windows
+  (let ((operations (raised (floats-over-tiles) '((:bar 7) (:selection :top)) 'd)))
+    (is (equal '((:raise-chrome (:bar 7)) (:top c) (:top d)
+                 (:raise-chrome (:selection :top)))
+               operations))
+    (is (equal '(:top d) (car (last (remove :raise-chrome operations :key #'first))))
+        "the focused float is not the last window raised")
+    (is (null (intersection '((:top a) (:top b)) operations :test #'equal))
+        "a tile was raised")))
+
+(test floats-are-raised-in-plan-order-after-the-focused-tile
+  (let ((plan (floats-over-tiles :tiles '((a 0 0 10 10) (d 4 4 5 5) (c 2 2 5 5)))))
+    (is (equal '((:top d) (:top c)) (raised plan '() nil)) "no focus")
+    (is (equal '((:top a) (:top d) (:top c)) (raised plan '() 'a)) "a tile focused")))
+
+(test a-hidden-float-and-a-hidden-focused-tile-are-not-raised
+  (let ((plan (floats-over-tiles
+               :tiles '((a 0 0 10 10 :hidden) (b 10 0 10 10) (c 2 2 5 5 :hidden)
+                        (d 4 4 5 5)))))
+    (is (equal '((:top d)) (raised plan '() 'a)) "a hidden focused tile")
+    (is (equal '((:top d)) (raised plan '() 'c)) "a hidden focused float")
+    (is (equal '((:top b) (:top d)) (raised plan '() 'b)) "fixture: a visible tile is")))
+
+(test a-focused-window-the-plan-lacks-is-not-raised
+  (is (equal '((:top c) (:top d)) (raised (floats-over-tiles) '() 'z))))
+
+(test swap-outlines-are-raised-after-the-floats
+  (is (equal '((:top a) (:top c) (:top d)
+               (:raise-chrome (:swap :grabbed :top))
+               (:raise-chrome (:swap :target :top)))
+             (raised (floats-over-tiles)
+                     '((:swap :grabbed :top) (:swap :target :top)) 'a))))
+
+(test ring-strips-are-never-raised
+  (let ((operations (raised (floats-over-tiles) *all-chrome-keys* 'a)))
+    (is (notany (lambda (operation)
+                  (and (eq :raise-chrome (first operation))
+                       (eq :ring (chrome-key-kind (second operation)))))
+                operations)
+        "a ring was raised in ~S" operations)
+    (is (equal '() (raised (floats-over-tiles :floating '())
+                           '((:ring a :top) (:ring b :left)) nil)))))
+
+(test with-no-floats-and-a-tile-focused-the-list-is-the-order-before-floats
+  ;; the tile, every bar in desired order, the selection strips, the swap
+  ;; strips: what render-operations' last :top and the screen-chrome loop made
+  (is (equal '((:top b) (:raise-chrome (:bar 9)) (:raise-chrome (:bar 7))
+               (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
+               (:raise-chrome (:swap :grabbed :top)))
+             (raised (floats-over-tiles :floating '())
+                     '((:ring b :top) (:bar 9) (:bar 7) (:selection :top)
+                       (:selection :left) (:swap :grabbed :top))
+                     'b))
+      "the bars keep desired order, not their keys' order"))
+
+(defun shown-float-plan (zoom)
+  "The shown plan of the tile a with the float f, f focused and showing ZOOM."
+  (show-in-output (marked-plan '(share-h () a) '()
+                               :history '(f) :area *wide-area*
+                               :floating (floats-in-box (list 'f zoom :on)))))
+
+(test under-a-zoom-at-most-the-zoom-window-and-the-outlines-are-raised
+  (let ((outline '((:selection :top))))
+    (is (equal '((:top a) (:raise-chrome (:selection :top)))
+               (raised (zoomed-plan :fullscreen) outline 'a))
+        "a zoomed tile")
+    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+               (raised (shown-float-plan :fullscreen) outline 'a))
+        "a tile the float's zoom hides is not raised, though it is focused")
+    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+               (raised (shown-float-plan :fullscreen) outline 'f))
+        "a zoomed float, the only float shown")
+    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+               (raised (shown-float-plan :maximized) outline 'f)))))
+
+(test render-operations-raises-nothing
+  (let ((plan (floats-over-tiles)))
+    (is (render-operations plan '(a b c d) (reported-sizes plan))
+        "fixture: the plan shows windows")
+    (is (null (find :top (render-operations plan '(a b c d) (reported-sizes plan))
+                    :key #'first)))))

@@ -195,6 +195,21 @@ registered with the WM."
   "The window the primary seat of WM has in focus in its current cell, or NIL."
   (seat-focus (first (wm-seats wm)) (current-cell wm)))
 
+(defun layered-wm (focus &key (tiles '(:a :b :c)) (floats '(:f :g :h)))
+  "A FLOATABLE-WM of the windows named TILES, tiled, and FLOATS, floating in that
+stored order. The primary seat focuses the names in FOCUS, the most recent
+last."
+  (let ((by-name (apply #'windows-by-name (append tiles floats))))
+    (flet ((named (list)
+             (mapcar (lambda (name) (cdr (assoc name by-name))) list)))
+      (floatable-wm (named tiles) :floating (apply #'floats-in-box (named floats))
+                                  :focus (named focus)))))
+
+(defun focused-name (wm)
+  "The name of the window the primary seat of WM focuses, or NIL."
+  (let ((window (primary-focus wm)))
+    (and window (window-proxy window))))
+
 (defun forget-windows (wm windows)
   "FORGET-OCCURRENCES of WM for WINDOWS, as its reap and detach paths do."
   (forget-occurrences wm (lambda (occurrence)
