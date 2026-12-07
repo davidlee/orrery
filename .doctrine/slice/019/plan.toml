@@ -82,7 +82,7 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "left-count and master-columns tables; placement per c; default unchanged; lone master; empty container; edge-move table; tied dividers; floor at and under; column-local trades", test_file = "t/rules.lisp", keywords = ["master-columns", "left-count", ":left-max", "with-minimum-share"], waived = false },
-  { id = "VT-2", expects = "rounded tiling: side widths at most two pixels apart at an integer origin and nested at a half-pixel origin", test_file = "t/plan.lisp", keywords = [":left-max"], waived = false },
+  { id = "VT-2", expects = "rounded tiling: side widths at most two pixels apart at an integer origin and nested at a half-pixel origin", test_file = "t/plan.lisp", keywords = ["columns", "centred-columns"], waived = false },
   { id = "VT-3", expects = "floor oracle: below-floor-p's new predicate and per-column sharing-weights", test_file = "t/properties.lisp", keywords = ["below-floor-p", "sharing-weights", "master-columns"], waived = false },
   { id = "VA-1", expects = "a negative control on the floor oracle: with the old predicate (old above floor, new below) restored, a hand-built shrink from exactly the floor passes it and with the new predicate it fails; recorded in the phase notes" },
 ]

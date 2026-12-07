@@ -68,12 +68,25 @@ current.
 - Verbs: `doctrine slice record-delta 19 PHASE-01 --commit <sha> --force` (main copy; the phase id is a required positional, which the sketch omitted); `doctrine slice verify-vt 19 -p .` (workspace) attributes only after record-delta: before it, every VT was UNATTRIBUTABLE.
 - Perturb: the first run after the migration reported failures that were not captured. Three reruns, including the final one, were 19/19 pass with exit 0. Possible flake; watch for it.
 
+### Runs, PHASE-02 (C2)
+
+- Sonnet (capsule-worker; reason: transcription of the design's tables and the two worked rounding figures, and oracle precision): columns fixture `columns` (t/fixtures/rules.lisp), the thirteen rows in t/rules.lisp and t/plan.lisp, EX-6's oracles in t/properties.lisp plus a standing test `the-floor-oracle-rejects-a-shrink-from-the-floor`. Red: 8563 checks, 130 failing, all for intended reasons (undefined `left-count`/`master-columns`; placement still master-left; edge answers from today's c = 1 logic). Green before code: regression guards only (default layout, lone master, non-cap values, under-floor shrink, empty-column edge) and the oracle self-test. Both worked figures transcribed verbatim (26/50/25; 50/168/52 at 67½), and reproduced by hand.
+- pi implement, code: 22 req, $0.041; first pass green, 8590/0, lint 0. `move-divider` now takes a signed column factor instead of an edge.
+- pi judgement, review vs the design's tables: 31 req, $0.054; PASS on all four items (tables, clamp incl. a c = 1 equivalence proof against `clamp-transfer`, default unchanged, every row has a test that fails if wrong). Two minors adopted (master's edge read as `case`, the two column branches share one local function); test helper `ratio-form` renamed `centred-form`. Nits not adopted: `divider-shares` answers (1) for an empty master-stack (unreachable); `random-params` gains `:left-max` only in PHASE-06 (by plan).
+- pi implement, refactor: 9 req, $0.005; 8590/0, lint 0.
+- Controls (shown red, restored): VA-1 — old `below-floor-p` (old > m and new < m) restored: 3 checks red in `the-floor-oracle-rejects-a-shrink-from-the-floor` (shrink from exactly the floor, shrink from under it, one share of several); the new predicate passes them. Default unchanged — `master-columns` reading an absent `:left-max` as 1: 40 checks red, across the existing master-stack placement and edge tests and `evaluate-gives-the-same-plan-on-every-named-tree`.
+- Existing tests: `jj diff --stat` shows t/rules.lisp, t/plan.lisp and t/fixtures/rules.lisp purely additive; deletions only in t/properties.lisp's oracle functions (EX-6).
+- Gate (fresh `nix develop`, workspace): 8590/8590, lint 0; perturb 19/19, exit 0 (output captured; no flake this time). Unit suite 5.2–5.5 s (CHR-027, advisory).
+- verify-vt: VT-1, VT-3 PASS; VT-2 failed on keyword `:left-max` (the fixture carries it), fixed in plan.toml (below), then PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
 - PHASE-01 · the three entry accessors (rule-params-key, rule-params, container-with-rule-params) live in src/model/tree.lisp beside the params type, not src/model/rule.lisp as design § Interface and EX-2 say · rule.lisp compiles before tree.lisp (tree.lisp needs rule-traits' struct accessors inline), and calling container's struct accessors ahead of its defstruct draws SBCL's not-inlined style warning (POL-001); still the only code that knows the entry layout · decided; flag for audit/reconcile (design wording)
 - PHASE-01 · `tree-set-rule-keeps-params-children-and-weights` and `tree-set-rule-addresses-the-root-…` now assert that `container-params` is unchanged across the switch instead of reading it via `tree-form` · `tree-form` prints only the current rule's entry (EX-5), so the old check could no longer see params a switch keeps; each test still makes its original point · decided
 - PHASE-01 · t/fixtures/saver.lisp left unchanged (ledger variance on C-57) · the tree literal already wraps the function-valued param inside an entry · decided
+- PHASE-02 · plan.toml PHASE-02/VT-2 keywords `[":left-max"]` → `["columns", "centred-columns"]` · the t/plan.lisp tests build their trees through the columns fixture (EX-4), so `:left-max` never appears literally; per the sketch, VT keywords are fixed in plan.toml · decided
+- PHASE-02 · `move-divider (container factor delta)` replaces `(container edge delta)`: the signed number of side columns · the design fixes the formula, not the signature; the edge-to-sign mapping lives in `master-stack-move-edge` · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
