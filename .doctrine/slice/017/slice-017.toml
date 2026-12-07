@@ -156,6 +156,11 @@ role = "implements"
 target = "REQ-039"
 
 [[relation]]
+label = "references"
+role = "concerns"
+target = "QUE-010"
+
+[[relation]]
 label = "related"
 target = "IDE-014"
 

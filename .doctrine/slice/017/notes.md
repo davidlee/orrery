@@ -6,34 +6,29 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · ready (plan approved by the user; orchestration sketched, 92c6f557); next: /super-orchestrator preflight
+fresh-as-of: 2026-12-08 · implementation done (PHASE-01..12 completed; VH-1 met by the user) · 2e0e9307; next: /audit SL-017
 
 ### Produced
-- plan.toml / plan.md — 12 phases, bottom-up by layer (codec 01-02, drain 03, publish 04, paths/identity 05, saver 06, restore 07, hold 08, reading 09, composition 10, headless restart 11, kill + closure 12); phase sheets materialised
-- orchestration.md — nine-charter sketch for /super-orchestrator; Opus reviews for 03, 04, 07 proposed, to confirm at preflight
-- commitment-ledger.toml — 458 rows (448 design, 10 RV-074 routed), satisfaction and proofs filled, 13 deferred (reconcile records, ISS-021, the accepted gap limit); four realisation variances (runtime-file-path in its own file; failed-restore report split WM/saver; reader's handler from lstat; reader takes a set-aside function, not the saver)
-- RV-076 (commitments, 11 findings) and RV-077 (sequencing, 22) — plan reviews by two pi judgement sessions over three rounds; all repaired and verified, RV-076 F-6 tolerated; both concluded
-- design.md — eight sections; LOCKED at design-run rev 114 (user: "conducted, design accepted, lock it"; review-disposed conducted RV-074; adversarial attestations from RV-074, human attestations on the user's acceptance). Revised to rev 108 in review. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be). Revs 93-98: the drain owns the wakeup (`on-stranded` on an item's abnormal exit, bounded by progress; `send-manage-dirty`), replacing `request-manage-after-unwind`, after Codex's rev-92 contest of F-18; two pi rounds (seam adversary)
-- DEC-201..DEC-204 — settled earlier; amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
-- DEC-196 — the user accepted the design's three refinements (focus list by value; late subscriber called with `(nil last)`; window facts copied, no slot read off-thread); refinement note appended to DEC-196
-- held control-socket edits — the user ruled "whatever simplifies the design": kept as a documented limit (refusing needs a WM-thread error path and would also refuse startup queries); README says the release is the boundary
-- RV-074 — Codex verified F-16 and F-17 at rev 88 and raised F-18 (major) and F-19 (minor); both answered at rev 92 (F-18: the user chose option A, withdrawing the stop-recovery promise). Codex's rev-92 final verify: F-19 verified; F-18 contested (pre-drain fault spins the queue-only wakeup), answered at rev 98 with the drain-owned wakeup the user chose; Codex verified F-18 at rev 98 and raised F-20..F-22 (minor), answered at rev 100; pi consistency sweep folded in at rev 102; Codex verified F-20, F-22, contested F-21 (release timing) and raised F-23 (nit), both answered at rev 104 (FIFO retention only); pi wording residue at rev 106; Codex verified F-21, F-23 and raised F-24 (minor: hold window documented as ending at the next sequence), answered at rev 108; Codex verified F-24. The ten earlier answered findings (F-1, F-2, F-5, F-6, F-10..F-15) were verified by two pi judgement threads at the user's direction (Codex budget), citations spot-checked, recorded `--as raiser`. RV-074 done: 24/24 verified
-- ISS-021 — minted: an unwind in a stop sequence strands river's stop (predates this slice), with the constraints a fix must meet; related ISS-020
-- slice-017.md scope reconciled with the review (scope 4: release as a mailbox item, held edits documented; new scope 7: the mailbox drain; affected surface; README; ISS-021 follow-up); run steps review.scope and review.selectors discharged (5 design-target selectors added)
-- no code changed; no gate run needed
-- `.doctrine` for SL-017 committed separately from code; the working copy holds another session's SL-016 source edits and observation records, left alone
+- PHASE-01..12 — implemented by /super-orchestrator, nine charters (C1..C9); code 25e27d5f (rename), 4d56f05d, 0d5649e9, 1c0bd6ae, 22fb89d1, 7532cf2e, 460a830d, 388d250f, e28129f5, e5acaa96, d44f4422, 5d0ee058 (ISS-022), 63656eda, fed5c9e1; doctrine committed separately per phase. Per-phase detail: § Implementation run; envelope decisions: § Autonomy log; seat rulings: orchestration.md § Run progress
+- gate — seat's final host gate after C9's last edit (fresh `nix develop`): test 8114 / 0, lint 0, integration 1024 / 0, style-independence pass, perturb 19 rows pass; `verify-vt 17`: 26/26 VT PASS
+- VH-1 — met by the user: a kill of orrery in the daily session, layout intact; user accepted the kill for the stop-worded criterion
+- minted: ISS-022 — integration tests wrote state files into the real runtime dir (resolved, 5d0ee058); CHR-027 — unit and integration suites over their soft budgets; RSK-013 — river refuses a restart before it handles the killed WM's hang-up; QUE-010 — subscriber nonlocal exit during an unwinding step
+- audit inputs: PHASE-07 F-5 and PHASE-09's twin (an interrupt during build/read counts as a failed restore, against design prose); code changed outside phase files (`cell-holds-window-p` at 7 callers, `report-guarded` over `say-guarded`, `path-directory-problem`, `place-in-context`/`window-arrived` `:focus`); minter seeding has no non-vacuous session test
+- working copy left: foreign `flake.nix`, `scripts/promote`, observation records, SL-019 scoping, SL-018's RV-084; 18 stale `/run/user/1000/orrery-wayland-*.state` files from before ISS-022 (the user's to delete)
 
 ### Learned
-- design-apply-section-body-trailing-newline (memory) — a section body sent with its trailing blank line materialises with a doubled blank line
-- Codex companion runs can exit status 1 mid-turn; resume recovers (memory: codex-exits-mid-turn)
+- mem.fact.sbcl.condition-wait-timeout-drops-mutex — timed `condition-wait` returns without the mutex
+- `sbcl --script` implies `--lose-on-corruption`: stack exhaustion is fatal there (notes § Implementation run, preflight)
+- same-named test helpers in two t/ files silently redefine each other when the integration system loads (perturb red, `just test` green) — friction observation recorded by C4
+- another agent's `doctrine worktree gc` moved the shared jj line mid-run (mem.pattern.jj.git-branch-delete-hides-unpromoted)
 
 ### Open
-- Further review passes (run step review.passes, written after RV-074's last pass): none needed before lock. RV-074 ran 101 rounds over 24 findings, all verified; the last three Codex rounds found only wording overclaims. What a further pass would probe, left to implementation and audit instead: (a) a nonlocal `throw` or async interrupt inside a state subscriber still leaves `publish-state` abnormally (pi, F-6 residual; inference); (b) the drain's bound rests on "no mailbox item posts to the mailbox" — a code review should hold any new `post` to it; (c) the kill test's launch helper needs an `XDG_RUNTIME_DIR` argument (pi, F-5; inference).
-- notes § Open (a)-(c) are now plan criteria: (a) PHASE-04/VA-1, (b) PHASE-03/EX-6 and PHASE-10/VA-1, (c) PHASE-12/EX-1
-- Weak verdicts accepted in the commitment ledger: C-098, C-122, C-184, C-219, C-220 (inventory at reconcile), C-292
-- `review_pass STALE` in the design envelope is RV-074's source-file cache (another session's edits), not the design
-- DEC-195, DEC-200 — the design now refines how the release reaches the WM (a single post; survives an earlier item's unwind through `drain`); note owed at reconcile with the other refinements in design.md § Code impact and governance
-- SL-016 — implementation in progress in another session; the codec's cell shape rests on its locked design
+- QUE-010 — subscriber throw while a step's error unwinds loses the report: documented limit or guard (the user's call)
+- RSK-013 — production restart within ms of a crash can be refused by river
+- CHR-027 — suite budgets
+- reconcile owes: records in design § Code impact and governance (incl. DEC-195, DEC-200 refinement notes) and the plan variances C-418, C-340, C-348, C-243; F-5 interrupt tension
+- ISS-021 — out of scope; unchanged
+- Weak verdicts accepted in the commitment ledger: C-098, C-122, C-184, C-219, C-220, C-292
 
 ## 2026-12-07: design surface triage (exploring)
 
