@@ -20,7 +20,8 @@
                 :serial t
                 :components ((:file "xkb")
                              (:file "cairo")
-                             (:file "shm")))
+                             (:file "shm")
+                             (:file "statx")))
                (:module "model"
                 :serial t
                 :components ((:file "lists")
@@ -69,7 +70,9 @@
                 :components ((:file "skipping")
                              (:file "session")
                              (:file "command-table")
+                             (:file "runtime-files")
                              (:file "control")
+                             (:file "restart-state")
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"
@@ -155,6 +158,7 @@
                (:file "restart-state")
                (:file "restore")
                (:file "control")
+               (:file "saver")
                (:file "reconcile")
                (:file "session")
                (:file "skipping")

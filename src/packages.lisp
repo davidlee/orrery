@@ -23,10 +23,12 @@
    #:cairo-move-to #:cairo-show-text #:cairo-status-to-string
    ;; shared memory
    #:+mfd-cloexec+ #:+prot-read+ #:+prot-write+ #:+map-shared+
-   #:memfd-create #:%ftruncate #:mmap #:munmap #:%close #:map-failed-p)
+   #:memfd-create #:%ftruncate #:mmap #:munmap #:%close #:map-failed-p
+   ;; statx
+   #:file-status)
   (:documentation
    "L0: foreign libraries: libxkbcommon keysym lookups, cairo drawing into
-caller-owned memory, and shared memory."))
+caller-owned memory, shared memory, and statx."))
 
 (defpackage #:orrery.model
   (:use #:cl #:orrery.foreign)
@@ -353,6 +355,8 @@ mailbox and gate locks."))
    #:start-control-socket #:stop-control-socket
    #:control-server #:control-server-path #:control-server-device
    #:control-server-inode #:control-server-thread
+   ;; the session's files in the runtime directory, and its identity
+   #:runtime-file-path #:default-state-path #:session-identity
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time

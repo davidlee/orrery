@@ -81,12 +81,8 @@ leaving its terminating null.")
 choose: ORRERY_SOCKET as given when it is set; else, when both others are set,
 XDG_RUNTIME_DIR/orrery-WAYLAND_DISPLAY.sock; else NIL. An empty string is
 unset."
-  (flet ((given (value)
-           (and value (plusp (length value)) value)))
-    (cond ((given orrery-socket))
-          ((and (given xdg-runtime-dir) (given wayland-display))
-           (format nil "~A/orrery-~A.sock"
-                   (string-right-trim "/" xdg-runtime-dir) wayland-display)))))
+  (or (given-string orrery-socket)
+      (runtime-file-path xdg-runtime-dir wayland-display "sock")))
 
 (defun socket-path-problem (path)
   "What is wrong with PATH as a control socket's path, or NIL when nothing is:

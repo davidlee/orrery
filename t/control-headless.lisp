@@ -992,10 +992,6 @@ connection would block. Return the sockets; the caller closes them."
         collect socket
         when (> count 100) do (error "The listen queue at ~A never filled." path)))
 
-(defun directory-of (path)
-  "The directory of the file at PATH, as text without its final slash."
-  (string-right-trim "/" (directory-namestring path)))
-
 ;;; Output, exit codes, arguments (EX-1)
 
 (test the-client-prints-one-line-per-string-of-a-query-and-nothing-to-stderr

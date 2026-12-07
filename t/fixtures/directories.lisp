@@ -13,3 +13,7 @@ would otherwise name the same directory.")
    (uiop:merge-pathnames* (format nil "~A-~D-~D/" prefix (get-universal-time)
                                   (random most-positive-fixnum *directory-random-state*))
                           (uiop:temporary-directory))))
+
+(defun directory-of (path)
+  "The directory of the file at PATH, as text without its final slash."
+  (string-right-trim "/" (directory-namestring path)))
