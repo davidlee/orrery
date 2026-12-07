@@ -29,30 +29,16 @@ consumers. Only one holds:
 
 So seeding at construction is enough; no runtime `admit` operation is needed.
 
-## Sketch
+## Done (2026-12-07)
 
-The minter stays a function of no arguments, so no caller changes
-(`stamp-ids`, cells, contexts, windows):
+`make-minter` (`src/model/ids.lisp`) takes `&key generate issued`; ids in
+ISSUED count as issued before the first mint. The minter is still a function of
+no arguments, so no caller changed. `generate` became a keyword, so the three
+test call sites (`t/ids.lisp`, `t/cell.lisp`, `t/fixtures/ids.lisp`) now pass
+`:generate`. Test: `minter-skips-ids-it-was-seeded-with`.
 
-```lisp
-(defun make-minter (&key (generate (random-id-generator)) issued)
-  ;; ISSUED: ids to count as already issued
-  …)
-```
+No WM change was needed: the WM's `minter` slot already takes `:minter`, so a
+restore passes `(make-minter :issued ids)`. Wiring that is IDE-014's job.
 
-- `src/model/ids.lisp`: put each of ISSUED in the set before returning the
-  closure (~3 lines).
-- `generate` becomes a keyword: `t/ids.lisp`, `t/cell.lisp`,
-  `t/fixtures/ids.lisp` change `(make-minter gen)` to
-  `(make-minter :generate gen)`.
-- The WM's `minter` slot (`src/wm/wm.lisp`) takes the seed via an initarg from
-  whatever reads the persisted state.
-- Test: a minter seeded with `"a"` over a generator scripted `"a" "b"` returns
-  `"b"`.
-
-## When
-
-No consumer until IDE-014 is built (post-v1); building it earlier would be
-untested code. Do it inside IDE-014's slice, as its first step. DEC-085's
-requirement that the minter stay seedable is met by the closure's shape: the
-change above is one keyword.
+Done ahead of IDE-014 because it is small and unit-testable on its own; the
+user chose to tackle it directly rather than inside IDE-014's slice.
