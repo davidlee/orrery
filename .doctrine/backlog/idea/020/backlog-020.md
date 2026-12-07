@@ -1,4 +1,4 @@
-# IDE-020: Engagement-weighted adjacency: tell engaged window visits from en-passant ones, and pull windows used together closer (e.g. in a scroller)
+# IDE-020: Activity-driven window order: engagement, agent state and urgency as per-window signals that order or mark windows
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
@@ -37,10 +37,18 @@ scroller before:  A x y B      after:  A B x y
 
 ## Open questions
 
-- Key events reach the WM only for bindings; non-WM key presses go to
-  the client. Can river's WM protocol tell the WM that a non-binding key
-  went to the focused window? If not, the signal must be dwell time or
-  pointer activity.
+- Key events reach the WM only for bindings. River's WM protocol (v7)
+  gives two hooks that cover this without seeing key contents
+  (checked in ~/.local/src/river @ 3f00564):
+  - `river_seat_v1.notify_next_keyboard_input` → `keyboard_input`: fires
+    once on the next non-modifier key, whether the client or a binding
+    takes it. A key with no binding `pressed` event alongside it went to
+    the client, so it is an engaged key press.
+  - `river_seat_v1.window_interaction`: button press or touch on a
+    window. orrery already handles it (src/river/river.lisp:159).
+  So engagement = a keyboard_input with no binding, or a
+  window_interaction, while the window holds focus. Dwell time is a
+  fallback.
 - Reorder automatically (may surprise the user: windows move without a
   command) or on a command ("gather co-used windows")?
 - May split into two items if the heuristic gets other consumers first.
@@ -82,3 +90,28 @@ Both signals reduce to a per-window score from outside the tree
 (engagement from focus history; urgency from an attribute), and one pure
 step that orders a container's children by that score. One mechanism,
 several signals.
+
+## Third signal: urgency (app attention requests)
+
+Wayland apps ask for attention through xdg-activation-v1 (a chat client
+on a new message, a build finishing). An urgent window could sort or be
+marked like a `blocked` agent terminal.
+
+Evidence (river @ 3f00564, 2026-12-04): river binds xdg-activation-v1,
+but for windows it drops the request:
+`river/Server.zig:520` — `.window => {}, // TODO support xdg-activation
+with a rwm extension protocol`. The WM protocol has no urgency or
+activation event. orrery listens to nothing here.
+
+So this signal is **blocked on river**, as IMP-078 (urgent focus: jump
+to a window that asks for attention) already records. When river adds
+the extension protocol, IMP-078 and this card share one input: an
+`urgent` flag on the window, cleared when it is focused.
+
+## Signals at a glance
+
+| signal | source | orrery today |
+|---|---|---|
+| engagement | focus history + keyboard_input / window_interaction | window_interaction only |
+| agent state | zmux hooks → control socket attribute (IMP-084) | IMP-084 started |
+| urgency | xdg-activation-v1 via a future river extension | blocked on river (IMP-078) |

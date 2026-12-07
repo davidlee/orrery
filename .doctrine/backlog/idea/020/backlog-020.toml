@@ -3,13 +3,13 @@ version = 1
 
 id = 20
 slug = "engagement-weighted-adjacency"
-title = "Engagement-weighted adjacency: tell engaged window visits from en-passant ones, and pull windows used together closer (e.g. in a scroller)"
+title = "Activity-driven window order: engagement, agent state and urgency as per-window signals that order or mark windows"
 kind = "idea"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-07"
 updated = "2026-12-07"
-tags = ["area:focus", "area:rules", "scope:post-v1"]
+tags = ["area:focus", "area:plan", "area:rules", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
@@ -24,3 +24,7 @@ triggers = []                   # watched source globs: { globs, note? }
 [[relation]]
 label = "related"
 target = "IMP-084"
+
+[[relation]]
+label = "related"
+target = "IMP-078"
