@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Revision 43 verification at a980073f. Re-read the state invariants, cell writers, steps 1–10, unwind table, and fault tests against the actual manage, context, seat, tree, and restart-codec functions. SBCL design harness replayed prep and tidy minter faults, plus injected unwinds in the focus/plan/arrival steps. Rechecked no duplicate ID, no orphan window, and valid focus occurrences on the published snapshots; verified F-3. A late-fault negative control that ran tidy before writing arrival history still passed the draft assertions with empty destination history; raised F-22. These are design-level checks before implementation and River integration."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design revision 45 of SL-018: all 22 findings verified (F-22 by the orchestrator on the user's waiver of Codex verification); severe findings re-verified after attaching routes. No further pass: the user accepted the design."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
 
@@ -38,6 +43,7 @@ title = "DEC-216 has no record on disk"
 detail = "pi (decisions brief): the design cites DEC-216 for the commanding-seat rule but .doctrine/knowledge/decision/216 does not exist; DEC-213 says 'each seat'; the rule appears only in a table row."
 disposition = "fix-now"
 response = "Verified: the directory was missing. The record had been created (run revision 21) and was lost from the working copy when the git-ref incident was repaired. Restored from jj history and committed (1f476dd7); DEC-213 points to it. § The move between cells now states the commanding-seat rule in prose."
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -53,6 +59,23 @@ response = "Verified: the directory was missing. The record had been created (ru
 act = "verify"
 role = "raiser"
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Verified: the directory was missing. The record had been created (run revision 21) and was lost from the working copy when the git-ref incident was repaired. Restored from jj history and committed (1f476dd7); DEC-213 points to it. § The move between cells now states the commanding-seat rule in prose."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route refresh attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -61,6 +84,7 @@ title = "Destination tidy unstated; DEC-099 row unreachable"
 detail = "pi (decisions brief): 'source emptied … tidied when it is not current' cannot fire because the source is current; moving into the trailing context must append a new one (DEC-099 rule 1) and the design names no tidy after the insert."
 disposition = "fix-now"
 response = "Partly right. leave-cell ends with tidy-contexts, which runs after the insert, so the trailing-context rule was met; the design did not say so. Step 6 now says it; the rule table has rows for the trailing context, source emptied with the user staying, and with the user following; a test is added."
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -76,6 +100,23 @@ response = "Partly right. leave-cell ends with tidy-contexts, which runs after t
 act = "verify"
 role = "raiser"
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = "Partly right. leave-cell ends with tidy-contexts, which runs after the insert, so the trailing-context rule was met; the design did not say so. Step 6 now says it; the rule table has rows for the trailing context, source emptied with the user staying, and with the user following; a test is added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route refresh attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
+
 [[finding]]
 id = "F-3"
 status = "verified"
@@ -84,6 +125,7 @@ title = "Ids stand in two trees between insert and leave; failure path unstated"
 detail = "pi (decisions brief): invariant says ids leave 'in the same operation' but the insert precedes leave-cell; what happens if a later step signals is not stated; a failed insert has already taken the hint."
 disposition = "fix-now"
 response = "Contest accepted: the rollback could undo the graft after the source cut, losing the pane, and edit-tree re-stamps. The user chose (2026-12-07) to order the steps so that every intermediate state is valid, with no rollback (design revision 43, § The move between cells). Prepare computes both stamped trees with a new edited-tree and stores neither. Apply: forget the source occurrences; drop the source plan and hint; store both trees by two slot writes (store-edited-trees) with nothing between; remember the arrivals; tidy. A table states what an unwind at each step leaves: never a duplicate id, never a window in neither tree, never a history entry for a window its cell lacks. leave-cell is dropped. Tests: an early fault (the minter signals while the destination tree is prepared) and a late fault (the minter signals in the final tidy), each from a minter passed to make-test-wm, asserting trees, pane, history consistency and a codec round trip. Not tested, stated: an unwind in the forget and plan steps has no seam without a hook. Not addressed here, by the user's choice: atomicity of every command, including the existing detach-from-context gap, is IMP-099."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -126,6 +168,23 @@ act = "verify"
 role = "raiser"
 note = "Verified at the design level for revision 43, a980073f. Replayed the original failures in an SBCL harness using the proposed step order and paired store, existing tree/history functions and minter, actual manage publication, and the restart codec. A perpendicular destination hint forced a mint during prepare; the injected fault left both trees and both seat histories EQ to their originals. Injected unwinds during the source history drop, before plan invalidation, and after the first arrival record kept all memberships and published history references valid. A minter fault adding the replacement trailing context left the original pane (same stamped object, rule, params, and weights) in the destination, removed it from the source, and preserved existing/final histories. Each snapshot decoded, with globally unique container IDs and no orphans. The old late-fault replay orphaned the pane and the old pre-history fault left a stale source focus. Both prepared trees now pass to one nonallocating store for the checked cells, with history removals before and additions after it. IMP-099 owns broader command atomicity. This is evidence on the draft mechanism, before production implementation."
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted: the rollback could undo the graft after the source cut, losing the pane, and edit-tree re-stamps. The user chose (2026-12-07) to order the steps so that every intermediate state is valid, with no rollback (design revision 43, § The move between cells). Prepare computes both stamped trees with a new edited-tree and stores neither. Apply: forget the source occurrences; drop the source plan and hint; store both trees by two slot writes (store-edited-trees) with nothing between; remember the arrivals; tidy. A table states what an unwind at each step leaves: never a duplicate id, never a window in neither tree, never a history entry for a window its cell lacks. leave-cell is dropped. Tests: an early fault (the minter signals while the destination tree is prepared) and a late fault (the minter signals in the final tidy), each from a minter passed to make-test-wm, asserting trees, pane, history consistency and a codec round trip. Not tested, stated: an unwind in the forget and plan steps has no seam without a hook. Not addressed here, by the user's choice: atomicity of every command, including the existing detach-from-context gap, is IMP-099."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
+
 [[finding]]
 id = "F-4"
 status = "verified"
@@ -134,6 +193,7 @@ title = "Move-that-stays drops DEC-073 keep-the-selection without authority"
 detail = "pi (decisions brief): DEC-158 says DEC-073 applies; the design leaves no outline after a staying move, citing only DEC-069 and deferring to reconcile."
 disposition = "aligned"
 response = "DEC-214 (accepted by the user, 2026-12-07) decides this: a move that stays leaves no outline. The design cited only DEC-069; it now cites DEC-214, and the reconcile list points DEC-073/DEC-158 to DEC-214."
+route = "refresh"
 
 [[finding.turn]]
 act = "raise"
@@ -148,6 +208,23 @@ response = "DEC-214 (accepted by the user, 2026-12-07) decides this: a move that
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "refresh"
+response = "DEC-214 (accepted by the user, 2026-12-07) decides this: a move that stays leaves no outline. The design cited only DEC-069; it now cites DEC-214, and the reconcile list points DEC-073/DEC-158 to DEC-214."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route refresh attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
 
 [[finding]]
 id = "F-5"
@@ -157,6 +234,7 @@ title = "Promised behaviours with no test"
 detail = "pi (decisions brief): (a) overlap windows keep their history place; (b) no duplicate id after a move; (c) destination-before-source atomicity; (d) leave-cell's no-context warning; (e) tree-graft 'TREE itself when ITEM is already in it'."
 disposition = "fix-now"
 response = "(a), (b), (d): tests added in § The move between cells. (e): moot, tree-graft is removed (F-12). (c) tolerated: the write order is observable only by fault injection, and the single-window move it mirrors has no such test."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -172,6 +250,23 @@ response = "(a), (b), (d): tests added in § The move between cells. (e): moot, 
 act = "verify"
 role = "raiser"
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "(a), (b), (d): tests added in § The move between cells. (e): moot, tree-graft is removed (F-12). (c) tolerated: the write order is observable only by fault injection, and the single-window move it mirrors has no such test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
+
 [[finding]]
 id = "F-6"
 status = "verified"
@@ -180,6 +275,7 @@ title = "STD-001 applied to the keymap only"
 detail = "pi (decisions brief): entry-position reads the context policy, which defaults to *new-window-policy*; placement tests would depend on a shipped default unless they set the destination's policy."
 disposition = "fix-now"
 response = "Verified at src/wm/context.lisp (context-policy falls back to *new-window-policy*). The move tests now set the destination context's policy themselves; the command tests state they rely on no default variable."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -194,6 +290,23 @@ response = "Verified at src/wm/context.lisp (context-policy falls back to *new-w
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified at src/wm/context.lisp (context-policy falls back to *new-window-policy*). The move tests now set the destination context's policy themselves; the command tests state they rely on no default variable."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
 
 [[finding]]
 id = "F-7"
@@ -249,6 +362,7 @@ title = "Outline lost when the container collapses onto an inner container"
 detail = "pi (code brief): source share-h[share-v(b,c), d], destination holds d. Stripped share-h[share-v(b,c)] collapses at the insert (collapsible-p, tree.lisp); find-container by the outer id gives nil, so nothing is outlined and a second carry moves one window."
 disposition = "fix-now"
 response = "Verified against collapsible-p and normalise-child. Find-by-id is replaced by a pure arrived-selection (selection.lisp): the outermost container below the root on the focus's lineage whose windows all arrived. It outlines the inner container in this case and gives nil in DEC-214's two no-outline cases. Tests added. DEC-214 wording goes to reconcile; the user is told."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -264,6 +378,23 @@ response = "Verified against collapsible-p and normalise-child. Find-by-id is re
 act = "verify"
 role = "raiser"
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified against collapsible-p and normalise-child. Find-by-id is replaced by a pure arrived-selection (selection.lisp): the outermost container below the root on the focus's lineage whose windows all arrived. It outlines the inner container in this case and gives nil in DEC-214's two no-outline cases. Tests added. DEC-214 wording goes to reconcile; the user is told."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
+
 [[finding]]
 id = "F-10"
 status = "verified"
@@ -272,6 +403,7 @@ title = "carry-item is not gated on the move"
 detail = "pi (code brief): carry focuses in the destination whatever move-item returned; if the root exclusion were left to move-container-to-context a root carry would switch context."
 disposition = "aligned"
 response = "The root is excluded in item-to-adjacent (its docstring and the subject table), so carry-item is never called with it; the design now says why the check sits there. For a window, carry is as carry-window is today."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -286,6 +418,23 @@ response = "The root is excluded in item-to-adjacent (its docstring and the subj
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = "The root is excluded in item-to-adjacent (its docstring and the subject table), so carry-item is never called with it; the design now says why the check sits there. For a window, carry is as carry-window is today."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
 
 [[finding]]
 id = "F-11"
@@ -387,6 +536,7 @@ title = "carry follows a refused move"
 detail = "pi (verify pass): move-container-to-context step 3 returns nil without signalling for an unattachable window; carry-item still calls focus-in-context, so the user switches context and the seat focuses a window that cell does not hold. Same shape as carry-window today (commands.lisp:690)."
 disposition = "fix-now"
 response = "Verified at commands.lisp:690 and seat.lisp (setf seat-focus has no membership check). carry-item now follows only when the destination cell holds the focused window after the move; this covers every refusal and the window path too. Test added."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -401,6 +551,23 @@ response = "Verified at commands.lisp:690 and seat.lisp (setf seat-focus has no 
 [[finding.turn]]
 act = "verify"
 role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified at commands.lisp:690 and seat.lisp (setf seat-focus has no membership check). carry-item now follows only when the destination cell holds the focused window after the move; this covers every refusal and the window path too. Test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
 
 [[finding]]
 id = "F-16"
@@ -502,6 +669,7 @@ title = "A pending switch can still resolve to the entire outlined container"
 detail = "The subject table promises the previewed window whenever a switch is pending (design.md:386–399, following F-14). The instructed resolver, SELECTED-ITEM with effective focus and stored history, can instead return the outlined pane. With source share-h[a, share-v[b,c]], focus b and outline share-v. Start a switch over [b,a], then step back to b without committing. The stored history and tree have not changed, so SELECTION-LEVEL accepts the selection again (src/model/selection.lisp:32–54,130–144; src/model/switch.lisp:16–35,62–67; src/wm/seat.lisp:37–72). An SBCL probe with the actual resolver returned a when previewing a, and share-v[b,c] after returning to b with the switch still pending. The current adjacent commands resolve one window (src/commands/commands.lisp:664–703), and the same registered commands can be invoked via control during the preview. A root outline gives a second mismatch: the draft resolver would refuse to act on b. Make the pending-switch policy explicit in the resolver or revise the table to deliberately adopt the live-outline behavior. Exercise both preview candidates through the command entry point and assert what leaves the source."
 disposition = "fix-now"
 response = "Verified: the outline is drawn from the same resolver with effective focus and stored history (desired-chrome, src/wm/wm.lisp), so stepping a preview back to the selection's window re-applies the selection. The table is revised to adopt that deliberately, as one rule: previewing another window gives that window; previewing the selection's own window gives the outlined container, or nothing for the root. Reason: the command acts on what is drawn, the DEC-158 in-context verbs already behave so, and DEC-212 adds no new resolver case. Tests added through the command for both preview candidates, asserting what left the source."
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -517,6 +685,23 @@ response = "Verified: the outline is drawn from the same resolver with effective
 act = "verify"
 role = "raiser"
 note = "Verified at the design level on revision 41. An SBCL replay with the existing seat, switch, and selection functions gave window a while previewing a, the outlined pane after wrapping to b without committing, and no target after the same wrap with the root outlined. This matches the corrected resolver table when the saved tree and history still apply (design.md:417–441; src/wm/seat.lisp:37–72; src/model/selection.lisp:32–40,130–144). The two required command tests compare the windows removed, so always-window and always-container resolvers fail opposite cases (design.md:545–548)."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach a route: the design-run lock requires one on every severe finding, and this one had none. The repair and its verification stand unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified: the outline is drawn from the same resolver with effective focus and stored history (desired-chrome, src/wm/wm.lisp), so stepping a preview back to the selection's window re-applies the selection. The table is revised to adopt that deliberately, as one rule: previewing another window gives that window; previewing the selection's own window gives the outlined container, or nothing for the root. Reason: the command acts on what is drawn, the DEC-158 in-context verbs already behave so, and DEC-212 adds no new resolver case. Tests added through the command for both preview candidates, asserting what left the source."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Route review attached; the prose repair verified earlier is unchanged. Re-verified on the user's direction to wrap the review."
 
 [[finding]]
 id = "F-21"
@@ -544,7 +729,7 @@ note = "Verified at the design level on revision 41. The command tests now disti
 
 [[finding]]
 id = "F-22"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Late-fault test can pass when tidying interrupts arrival history"
 detail = "Revision 43 orders all commanding-seat arrivals before TIDY-CONTEXTS and says a step-10 fault leaves the move complete (design.md:318–322,346–351). The new late-fault test asserts that every recorded history entry is valid but does not assert that the moved windows' destination entries exist (430–434). An SBCL negative control moved TIDY-CONTEXTS before REMEMBER-WINDOW and reproduced the minter fault while adding the new trailing context. The pane still arrived intact, the source lost it, IDs and all recorded histories were valid, and the published state decoded. The commanding seat had zero destination occurrences instead of two; switching there would have no MRU focus. The ordinary success test cannot distinguish this reorder when the mint succeeds. In the late-fault fixture assert the commanding seat's exact destination arrival history and source departure, with source focus order deliberately different from tree order."
@@ -560,6 +745,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. The late-fault test now asserts that the commanding seat's history in the destination is exactly the arrival order after the fault, which fails if the tidy runs before the arrivals are recorded (design revision 45)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the orchestrator on the user's direction (user waived the Codex verification: 'you eyeball it and if it seems right ima skip codex'). design.md:430-436 now requires the late-fault test to assert the commanding seat's destination history is exactly the arrival order (recent-first, design.md:126-140), which fails the raiser's negative control (tidy before remember: zero destination occurrences). Source departure is covered by 'every history entry names a window its cell holds' plus 'the source has lost it'. Not carried into the late-fault bullet: the fixture note that source focus order differ from tree order; the ordering itself is owned by the success test at design.md:417-418."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
