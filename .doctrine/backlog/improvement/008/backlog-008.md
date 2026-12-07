@@ -33,3 +33,12 @@ exit-code and lifecycle story the contract has no room for. That is DEC-119's
 - DEC-119's candidate order stands: Zig, Rust, Janet or similar before C; a
   saved SBCL core also possible. Latency and binary size are unmeasured and
   are measured at implementation.
+
+## Publish point comes from SL-017 (2026-12-07)
+
+Decided with the user: SL-017 (survive an orrery restart) lands first and
+builds one publish point in the WM loop — a signal, after state settles, that
+state changed. Persistence is its first subscriber; this feed subscribes to it
+rather than building its own. SL-017's design reads this item so the mechanism
+leaves room for the feed to learn what changed. The encodings stay separate:
+the feed is a public, lossy view; the persisted form is private and lossless.

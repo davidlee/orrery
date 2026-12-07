@@ -48,7 +48,12 @@ In scope:
    sequence; place each announced window by its identifier; prune leaves still
    unmatched once river's initial announcements are over; seed the minter with
    every id read.
-5. Graceful degradation: a missing, unreadable or incompatible file, or one
+5. A publish point: one place in the WM loop, after state settles, that tells
+   in-process subscribers the state changed. Persistence is its first
+   subscriber; the state feed (IMP-008) subscribes later, so the mechanism must
+   leave room for the feed to learn *what* changed (decided 2026-12-07:
+   persistence first, one publish point for both).
+6. Graceful degradation: a missing, unreadable or incompatible file, or one
    from another river session, means a fresh start, reported, never a failed
    startup.
 
@@ -82,10 +87,14 @@ In scope:
 
 ### Risks, assumptions, open questions
 
-- **Q1 Codec sharing.** The socket queries (IMP-056) and the state feed
-  (IMP-008) also need a projection of trees and contexts. One codec, or a
-  persisted form kept separate so its compatibility does not constrain the
-  socket?
+- **Q1 Codec sharing.** Leaning (2026-12-07): no. The socket queries and
+  the feed are a lossy public view under a compatibility promise; the
+  persisted form is lossless and private. Sharing would tie the socket's
+  promises to the internal tree shape. At most, small field encoders are
+  shared. To be settled in design.
+- **Q8 Publish point.** Where in the WM loop does state count as settled
+  (end of a manage or render sequence)? How do subscribers register? What
+  must it carry so IMP-008 can derive events later? Read IMP-008 in design.
 - **Q2 Write cadence.** Every change (debounced), or only at stop? Stop-only
   loses everything on a crash, which is one of the main cases.
 - **Q3 Thread.** ADR-002 makes the WM thread the owner of state. Encode on the
@@ -119,6 +128,8 @@ In scope:
 - POL-001 (zero warnings) and POL-002 (default-perturbation run green).
 
 ## Follow-Ups
+
+- IMP-008: subscribe to this slice's publish point rather than build another.
 
 - IDE-014: surviving a whole-session restart; with IMP-033 and IDE-012 for
   where its orphans go.
