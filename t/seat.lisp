@@ -486,18 +486,19 @@ work, NIL when the key had none."
       (is (null (seat-switch seat)))
       (is (equal '(a b c) (seat-focus-history seat *bare-cell*))))))
 
-(test pick-orphan-leaves-a-sticky-mode-before-its-picker-opens
+(test pickers-leave-a-sticky-mode-before-their-picker-opens
   ;; rejects: spawning from inside the mode, which would eat the keys typed
   ;; into the picker until the mode is left
-  (let* ((seat (seat-in-mode '*test-sticky-keymap*))
-         (wm (make-test-wm :seats (list seat)))
-         (modes-at-spawn '()))
-    (call-with-definitions
-     (list (cons 'spawn (lambda (command)
-                          (declare (ignore command))
-                          (push (seat-keymap seat) modes-at-spawn))))
-     (lambda () (run-command-as wm seat #'pick-orphan)))
-    (is (equal '(*root-keymap*) modes-at-spawn))))
+  (dolist (picker (list #'pick-orphan #'pick-command #'prompt-rename-context))
+    (let* ((seat (seat-in-mode '*test-sticky-keymap*))
+           (wm (make-test-wm :seats (list seat)))
+           (modes-at-spawn '()))
+      (call-with-definitions
+       (list (cons 'spawn (lambda (command)
+                            (declare (ignore command))
+                            (push (seat-keymap seat) modes-at-spawn))))
+       (lambda () (run-command-as wm seat picker)))
+      (is (equal '(*root-keymap*) modes-at-spawn)))))
 
 (test released-entry-leaves-at-once
   (with-test-cancel-keys

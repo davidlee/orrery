@@ -727,6 +727,16 @@ keys a mode would eat. Needs the orrery CLI on PATH."
   (leave-keymap)
   (spawn "orrery orphans | noctalia dmenu | orrery attach-window -"))
 
+(defcommand pick-command ()
+  "Choose a command in noctalia's picker by name and run it, as Emacs's M-x does.
+The list is the socket's own: `orrery commands`, kept to commands, labelled with
+each one's summary and without EXIT-SESSION. The chosen name goes back through
+the orrery CLI, so a command that needs arguments is offered but answers with
+the argument error (IDE-022 defers prompting for them). Leaves any mode first,
+as PICK-ORPHAN does. Needs the orrery CLI and jq on PATH."
+  (leave-keymap)
+  (spawn "orrery --json commands | jq -r '.[] | select(.kind == \"command\" and .name != \"exit-session\") | \"\\(.name)\\t\\(.summary)\"' | noctalia dmenu | cut -f1 | xargs -r orrery"))
+
 (defcommand prompt-rename-context ()
   "Ask for a new name for the current context in noctalia's launcher, then
 rename it. Typed text is the answer: the launcher lists nothing. Escape changes
@@ -852,6 +862,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+grave" last-context)
   ("Super+d" detach-window)
   ("Super+Ctrl+o" attach-orphans)
+  ("Super+x" pick-command)
   ("Super+Ctrl+Shift+q" close-context)
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)

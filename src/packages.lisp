@@ -374,6 +374,7 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
+   #:pick-command
    #:set-window-attributes
    ;; the style
    #:set-style
@@ -440,6 +441,7 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
+   #:pick-command
    ;; default commands
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session
    ;; shell commands
