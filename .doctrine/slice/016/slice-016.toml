@@ -1,7 +1,7 @@
 id = 16
 slug = "floating-core"
 title = "Floating core: per-window fractional boxes above the tiles, published in the plan"
-status = "started"
+status = "reconcile"
 created = "2026-12-06"
 updated = "2026-12-07"
 tags = []

@@ -1,0 +1,228 @@
+id    = 75
+slug  = "reconciliation-review-of-sl-016"
+title = "reconciliation review of SL-016"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Conformance audit of SL-016 (PHASE-01..09, code through eb705d5f) against the locked design, plan criteria, the commitment-ledger variances (C-116, C-134, C-267, C-335), ADR-003/004/005, POL-001/002 and STD-001. Mechanical: check gate 6791/0 with lint 0; integration 967/0, re-run after the rebind; style-independence pass; perturb 19/19; verify-vt 30/30; conformance 43/0/1. Judgement: the four open items the harvest carried, PHASE-07/EX-5's moved expectations against the 6d74fbcb diff, and design § Records to change. Seven findings, all verified; no blocker; the Reconciliation Brief is written."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-016"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Conformance: src/wm/seat.lisp edited but declared by no design-target selector"
+detail = """
+Expected: every edited path matches a design-target selector.
+Observed: `doctrine slice conformance 16` reports one undeclared path, `M src/wm/seat.lisp`; 43 paths are conformant and none undelivered.
+Evidence: the only edit is in PHASE-02 (8f232aeb). It rewrites the `click-focus` docstring to say the current cell holds the window "tiled or floating". The behaviour change comes from `cell-holds-p` (now built on `cell-windows`) in src/wm/cell.lisp. Design § Code impact has no row for seat.lisp. This is a docstring-only touch, so it is a registry gap, not scope creep."""
+disposition = "design-wrong"
+response = "The selector registry is wrong, not the code: the touch is in scope (click-focus over both layers, DEC-187 membership). Reconcile adds a design-target selector for src/wm/seat.lisp with `doctrine slice selector add`. That registry change is what makes conformance clean. A § Code impact row for seat.lisp mirrors it. Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The selector registry is wrong, not the code: the touch is in scope (click-focus over both layers, DEC-187 membership). Reconcile adds a design-target selector for src/wm/seat.lisp with `doctrine slice selector add`. That registry change is what makes conformance clean. A § Code impact row for seat.lisp mirrors it. Reconciliation Brief, per-slice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists (per-slice, selector registry)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Super+Alt+v: design, DEC-181, slice scope and plan criteria still name Super+Shift+v"
+detail = """
+Expected: canon names the binding that ships.
+Observed: src/commands/commands.lisp:870 binds `("Super+Alt+v" focus-other-layer)`, and the README root key block agrees (`Alt+v` under Super, README.md:112). The following still say Super+Shift+v:
+- design.md:634 (§ Focus table), :714 (§ Bindings), :1632 (§ Code impact README row), :1782 (§ Verification)
+- slice-016.md:62 (Scope, Focus)
+- DEC-181, both the choice and the consequences
+- plan.toml PHASE-06/EX-5 and VA-1
+Variances C-116 and C-134 record the user's ruling (2026-12-07). Their `change` text says "reconcile amends" PHASE-06/EX-5 and VA-1. Plan criteria are immutable-append (boot guardrail), so reconcile cannot edit them. They stay as written and are read against the variances.
+VA-1, read against the variance: satisfied. The keymap declares Super+Alt+v → focus-other-layer and README agrees. PHASE-05/VA-1 (Super+v → toggle-floating, commands.lisp:869, README:110) is also satisfied."""
+disposition = "design-wrong"
+response = """The user ruled the binding on 2026-12-07; the code and README are canon. Reconcile changes "Super+Shift+v" to "Super+Alt+v" at design.md:634, :714, :1632 and :1782, and in slice-016.md:62 by direct edit. DEC-181's choice and consequences are reworded through `knowledge edit` or the REV, whichever /reconcile uses for decision wording. PHASE-06/EX-5 and VA-1 stay as written (immutable criteria) and are read against C-116 and C-134. The variance text's "reconcile amends them" is superseded by this disposition. Reconciliation Brief, both surfaces."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """The user ruled the binding on 2026-12-07; the code and README are canon. Reconcile changes "Super+Shift+v" to "Super+Alt+v" at design.md:634, :714, :1632 and :1782, and in slice-016.md:62 by direct edit. DEC-181's choice and consequences are reworded through `knowledge edit` or the REV, whichever /reconcile uses for decision wording. PHASE-06/EX-5 and VA-1 stay as written (immutable criteria) and are read against C-116 and C-134. The variance text's "reconcile amends them" is superseded by this disposition. Reconciliation Brief, both surfaces."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entries exist (per-slice and DEC-181); plan criteria deliberately left."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design omits that an unsendable float stops every tile in its cell from floating (PHASE-05 Opus F3)"
+detail = """
+Expected: design § "A tile river cannot take" states the user-visible consequences of its one failure path.
+Observed: the section says the cell "shows nothing until the window is tiled again or the area shrinks". It also names the two ways to reach the float without a plan. It does not say what follows: `toggle-floating-in-context` takes a new tile's first box from `fresh-plan` (src/wm/context.lisp:284-289). An empty plan has no placement, so `lifted-box` answers NIL (src/model/plan.lisp:397-402) and the toggle does nothing. No other tile in that cell can float until the unsendable float is tiled.
+The code is nil-safe and behaves as the design intends; tests cover the path (t/cell.lisp:958, t/commands.lisp:1724, t/zoom.lisp:844). Only the prose is incomplete."""
+disposition = "design-wrong"
+response = 'The behaviour is intended: one failure path, the empty plan. Reconcile adds one sentence to design § "A tile river cannot take": while the plan is empty, toggle-floating on a tile in that cell does nothing, because the first box is lifted from the plan, so no tile there can float until the unsendable float is tiled. Reconciliation Brief, per-slice.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = 'The behaviour is intended: one failure path, the empty plan. Reconcile adds one sentence to design § "A tile river cannot take": while the plan is empty, toggle-floating on a tile in that cell does nothing, because the first box is lifted from the plan, so no tile there can float until the unsendable float is tiled. Reconciliation Brief, per-slice.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = 'PHASE-07 VT-4: "a tile adopted while floats exist" is tested without adoption and without render'
+detail = """
+Expected (plan.toml PHASE-07 VT-4): "a tile adopted while floats exist is raised before the bars and the floats after".
+Observed: t/chrome-applier.lisp `the-focused-tile-is-raised-before-the-bars-and-the-floats-after-them` builds a tabbed tree with the tile `c` focused and two floats. Nothing is adopted. It computes `raise-operations (shown-plan wm) desired (primary-focus wm)` and sends each operation through `orrery.wm::send-raise-operation`. It does not call `render`, because render with chrome needs real shm buffers. Autonomy log PHASE-07 and review F-5 record this variance.
+Bearing: `raise-operations` is pure in (plan, desired chrome, focus). Adoption reaches it only through the focus it sets. That focus is tested separately: t/context.lisp:1338 (a window adopted while a float has the focus takes the focus). Render sends this same list: the two other VT-4 tests go through `render` without chrome, and VT-5 checks the stack end to end in integration (its negative control went red: 943/2)."""
+disposition = "tolerated"
+response = """Rationale: the claim VT-4 exists to protect is the order: tile, then bars, then floats. That order is a pure function of (plan, desired, focus), and the test pins it with chrome present. The two parts the test leaves out are each covered by another test. Adoption setting the focus is t/context.lisp:1338. render sending raise-operations' list is the other two VT-4 tests and VT-5 in integration, which has a red negative control. Testing it through render with chrome needs real shm buffers in the WM tier, which costs more than it buys. Accepted drift: the criterion's word "adopted" is not literally exercised. No code or design change."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """Rationale: the claim VT-4 exists to protect is the order: tile, then bars, then floats. That order is a pure function of (plan, desired, focus), and the test pins it with chrome present. The two parts the test leaves out are each covered by another test. Adoption setting the focus is t/context.lisp:1338. render sending raise-operations' list is the other two VT-4 tests and VT-5 in integration, which has a red negative control. Testing it through render with chrome needs real shm buffers in the WM tier, which costs more than it buys. Accepted drift: the criterion's word "adopted" is not literally exercised. No code or design change."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale is concrete: the order is pinned by the pure function; adoption focus and the render path are each covered elsewhere with controls."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "ADR-003 check: the layer routing in src/wm/ flagged by PHASE-08 VA-1"
+detail = """
+Expected (ADR-003): L2 steps stay thin; any non-trivial decision is a pure L1 function.
+Observed (flagged for audit by PHASE-08 VA-1, left unchanged):
+- src/wm/drag.lisp:84-85: `start-drag` starts nothing when `plan-layer` answers `:floating` for the window under the pointer.
+- src/wm/context.lisp:267-292: `toggle-floating-in-context` branches on which collection holds the window: unfloat, or lift the box and float.
+- src/wm/context.lisp:320-354: `move-to-context` branches on whether the source occurrence floats: add a floating child, or attach and copy the marks.
+- the `float-focused-p` guard in the five command helpers, and the `window-chrome-p` kind list.
+Each branch reads one stored fact and calls a pure L1 function: `plan-layer`, `lifted-box`, `policy-position` via `entry-position`, `floated` and `unfloated`. Design § Code impact (lines 1625, 1627) puts each of them in these files. The design table at :896 and § The pointer (:1376) name `start-drag` as the place for the float check."""
+disposition = "aligned"
+response = "These are trivial dispatches on one stored fact, which ADR-003 lets an L2 step do: gather the inputs, call the pure function, send the result. The decisions themselves (which layer, the box, the entry position, the edited collections) are L1 and unit-tested. move-to-context already branched in L2 before this slice (DEC-104, DEC-153). Moving these branches into L1 would add an indirection and decide nothing new. No change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "These are trivial dispatches on one stored fact, which ADR-003 lets an L2 step do: gather the inputs, call the pure function, send the result. The decisions themselves (which layer, the box, the entry position, the edited collections) are L1 and unit-tested. move-to-context already branched in L2 before this slice (DEC-104, DEC-153). Moving these branches into L1 would add an indirection and decide nothing new. No change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Accepted governance lags the shipped floating model (design § Records to change at reconcile)"
+detail = """
+Expected: accepted governance describes the shipped model.
+Observed: the code (PHASE-01..09) ships a cell with a tree and a floating list, a per-window box, a rule plan of `evaluate` then `show-floating`, and hint anchoring on the tiled anchor. The following still describe the model before this slice:
+- ADR-004 § 4 (hint rule) and § 7 with its diagram (floating boxes on the cell).
+- ADR-005 (membership; it lacks the shared-box exception).
+- CPT-001 (the cell concept).
+- REQ-038 (plan completeness is stated of `evaluate` only).
+- SPEC-002 (its "future work" line names floating).
+- DEC-025, 095, 096, 100, 128, 137 and 145 (wording this design widens).
+- DEC-180..188 (refined in drafting and review; design § Records lists the refined forms).
+- Backlog: IMP-053 not yet resolved; IMP-090 lacks the note that focus-other-layer joins its command list.
+Design § "Records to change at reconcile" (design.md:1658-1717) lists every change. Not a blocker: the design is the locked statement for its slice, and nothing ships wrong. Governance is still stale until a REV lands."""
+disposition = "design-wrong"
+response = "Governance lags, so reconcile writes it. Through a REV: ADR-004 § 4 and § 7 with its diagram; ADR-005 (with the shared-box exception); CPT-001; REQ-038 in the three-part form at design.md:1673-1690 (evaluate unchanged; a rule-plan statement and criterion; the fallback stated apart); SPEC-002's future-work line. Decision wording: DEC-025, 095, 096, 100 (fit SL-015's refinement, which landed first), 128, 137 and 145. For DEC-180..188, reconcile amends each record or leaves the design as the statement, as design § Records says. Backlog: resolve IMP-053; add a note on IMP-090. Reconciliation Brief, governance/spec."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance lags, so reconcile writes it. Through a REV: ADR-004 § 4 and § 7 with its diagram; ADR-005 (with the shared-box exception); CPT-001; REQ-038 in the three-part form at design.md:1673-1690 (evaluate unchanged; a rule-plan statement and criterion; the fallback stated apart); SPEC-002's future-work line. Decision wording: DEC-025, 095, 096, 100 (fit SL-015's refinement, which landed first), 128, 137 and 145. For DEC-180..188, reconcile amends each record or leaves the design as the statement, as design § Records says. Backlog: resolve IMP-053; add a note on IMP-090. Reconciliation Brief, governance/spec."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entries exist (governance/spec REV list, backlog)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = 'Design § The integration list says "output resize"; the test changes the area by live padding (C-335)'
+detail = """
+Expected: the design's integration list describes the test that ships.
+Observed: the design.md § Verification "The integration list" row reads "A float keeps its box across a toggle and an output resize (criterion 4)". The C-335 variance records the user's choice (2026-12-07, RV-073 F-1): the headless suite cannot resize an output, so the area changes through a live set-style of the padding. The variance is recorded, but the design row still names output resize."""
+disposition = "design-wrong"
+response = 'Reconcile rewords the row by direct edit: "...across a toggle and a change of the layout area (a live padding change; the headless suite cannot resize an output, C-335)". Reconciliation Brief, per-slice.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = 'Reconcile rewords the row by direct edit: "...across a toggle and a change of the layout area (a live padding change; the headless suite cannot resize an output, C-335)". Reconciliation Brief, per-slice.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

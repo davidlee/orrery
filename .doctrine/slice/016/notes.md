@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09), before audit · 464db85b
+fresh-as-of: 2026-12-07 · audited (RV-075), before reconcile · 17fad396
 
 ### Produced
 
@@ -32,14 +32,12 @@ fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09), before audit 
 
 ### Open
 
-- Audit first: slice-wide VA-1 flags (PHASE-08 entry: `start-drag`'s float
-  check, layer routing in src/wm/context.lisp); PHASE-07 VT-4 variance
-  ("adopted" test sends the raise list without render); PHASE-05 Opus F3
-  (an unsendable float empties fresh-plan) — Autonomy log
-- Reconcile: ADR-004 §4 and §7, ADR-005, CPT-001, REQ-038, SPEC-002, the
-  DEC wording in design § Code impact, DEC-180..187 refined forms; C-335;
-  DEC-181, design § Focus and PHASE-06/EX-5, VA-1 for Super+Alt+v (C-116,
-  C-134)
+- Audit done: RV-075 (7 findings terminal, no blocker; gate 6791/0, lint 0,
+  integration 967/0 after the rebind, style pass, perturb 19/19, VT 30/30).
+  Reconcile follows RV-075 § Reconciliation Brief; plan criteria PHASE-06/EX-5
+  and VA-1 stay as written (read against C-116, C-134). The carried audit
+  items are settled there: VA-1 layering F-5 aligned, VT-4 F-4 tolerated,
+  Opus F3 → F-3, Super+Alt+v → F-2
 
 ## 2026-12-07: inquiry state before drafting
 
