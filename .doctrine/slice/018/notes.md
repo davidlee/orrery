@@ -108,6 +108,46 @@ Preflight:
   list bookmarks on the rewritten commits; a bookmark that is a live
   worktree's branch must not move.
 
+### PHASE-02 (sub-orchestrator, 2026-12-07) — completed, code 6e73d2c0 + 3a750067 on branch `sl-018-b`
+
+- EN-2: SL-017 PHASE-07 (388d250f) is in the fork. Main copy `jj st`: SL-017
+  holds uncommitted `src/packages.lisp` (also src/session/*, t/restart-state,
+  t/saver, fixtures); of PHASE-02's files only `src/packages.lisp` overlaps:
+  a merge point at landing (exports). EN-3: every named function re-read in
+  the fork after SL-017 PHASE-07/08; all premises hold (design's
+  `cell-holds-p` is `cell-holds-window-p`, the known variance).
+- Tests (Sonnet `capsule-worker`; reason: verbatim EX-5 transcription with
+  STD-001/002/003 adherence): 13 tests in t/context.lisp, `container-move-wm`
+  and helpers in t/fixtures/wm.lisp. Red: 13 failed, all UNDEFINED-FUNCTION
+  move-container-to-context. Seat-side test fixes after green: fixture
+  `history-names` collided with t/commands.lisp's (renamed
+  `seat-history-names`); hints set on a keyword, not the window; trailing test
+  read `*rules*`.
+- Code (pi `implement`, one run, 37 requests, ~$0.07): faithful to the design
+  bodies; it diagnosed the three test defects correctly without editing t/.
+- Negative controls (each restored byte-identical): (A) two `edit-tree` stores
+  with a mint between → 0 failed (expected: VA-1 read and PHASE-05's fault
+  tests guard it); (B) arrivals remembered for every seat → 1 failed
+  (second-seat test); (C) `expect-departure` skipped → 1 failed (source-hint
+  test); (D, after RV-084) `take-hint` on the destination before the checks →
+  4 failed (refusal, no-op, hint, all-overlap tests).
+- Review RV-084 (Codex gpt-6.2-sol, three rounds; round 1 stalled in a probe
+  and was cancelled, then resumed): 8 findings, all verified. F-2 (major,
+  tolerated): a move into the *current* destination gives a seat with no focus
+  there its first focus (remember-window into an empty history). Unreachable
+  from the commands; same as a quiet attach. **For reconcile:** design §
+  Boundary conditions "the focus is left alone" holds only when the seat
+  already has a focus there. F-8 fixed in src (both cells type-declared in
+  `store-edited-trees`, checked on entry); F-1, F-3..F-7 test hardening.
+- Gate (fork, fresh `nix develop`): `just gate` 7969 / 0, lint 0;
+  `just perturb` exit 0, 19 pass. VA-1 read: apply order 6→10 as designed;
+  only `edit-tree` and `store-edited-trees` write `cell-%tree` (rg);
+  `detach-from-context` and `cell-remove-windows` behaviour unchanged
+  (existing tests green). verify-vt (in the fork): PHASE-02 VT-1 PASS.
+- The fork's HEAD was detached (after the seat's landing restore); commits
+  made detached, then `sl-018-b` fast-forwarded to them (`git branch -f`,
+  ancestor-checked). record-delta `--start 00eff0a1 --end 3a750067`.
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
@@ -119,3 +159,13 @@ Preflight:
 - PHASE-01 · finding · pi's jail cannot run git in the fork (its `.git` file
   points to the main repo's `.git/worktrees/`, outside the jail); the seat
   runs git diff / commit itself.
+- PHASE-02 · Sonnet · tests: reason, verbatim EX-5 transcription; resumed once
+  for RV-084 test hardening.
+- PHASE-02 · decided · fixed three test defects pi diagnosed (helper name
+  clash, keyword hint target, `*rules*` read) as test fixes, not behaviour.
+- PHASE-02 · decided · RV-084 F-2 tolerated (unreachable boundary; matches
+  quiet-attach semantics); design wording flagged for reconcile.
+- PHASE-02 · decided · named move-container-to-context in the test section
+  header so VT-1's keyword check attributes the tests (called via a fixture).
+- PHASE-02 · decided · fast-forwarded `sl-018-b` to commits made on a detached
+  HEAD (ancestor-checked; no ref deleted).
