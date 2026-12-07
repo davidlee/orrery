@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24e99-b18a-75c2-9184-dd8bf96e6e88"
+recorded_at = "2026-12-07T03:43:45.034913899Z"
+kind = "friction"
+summary = "pi implement wandered into jj and orchestration files, hit its request ceiling"
+detail = "SL-016 PHASE-06: the implement run located a jj binary in /nix/store and read orchestration.md and the observation record before finishing; ceiling 60 requests reached with the code done but a let/let* bug unfixed. Briefs should say: do not read .doctrine/ beyond the named files; no VCS."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

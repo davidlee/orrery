@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2510834c57d73984c5bcc682752d0"
+memory_key = "mem.river.animation-surface"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river animates position, not size: geometry is rendering state, dimensions are window-management state"
+summary = "river_node_v1.set_position lands in the scene at render_finish (per-frame animation is fine); propose_dimensions needs a manage sequence, a client ack and a 100 ms timeout (resize animation is not viable); no alpha, scale or transform exists"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/wm", "src/session"]
+globs = []
+commands = []
+tags = ["river", "protocol", "animation"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "6efe46e8dc0a3bcd9429f789aa1bdd6ae2ad2a06"
+ref_name = ""
+checkout_state_id = "b7945d80a6ee2e448d92ccbd58c2848b9c0ba809493ed3d330e0cab9701a9ccf"
+base_commit = "27d9fed489c73c75549f47293bff8a5f5c81ceec"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "IMP-103"
+

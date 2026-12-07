@@ -89,6 +89,23 @@ Permission mode: auto.
 after C3, before audit (user ruling). Codex: one review on PHASE-02
 (`gpt-6.2-sol`), one reserve held by the seat for a twice-failed phase.
 
+### Runs, PHASE-01 (C1)
+
+- **Sheet.** Ledger staleness check: design.md unchanged since the
+  ledger's commit, 101 quotes verbatim, section set unchanged: not stale.
+  EN-2: workspace clean; SL-019 not landed on this line.
+- **Red tests: Sonnet** (`capsule-worker`; reason: root-only cases must
+  bind `*rules*` and aim at a non-root container precisely, or they pass
+  vacuously). t/rules.lisp (suite `run-h-rule`), t/direction.lisp,
+  t/commands.lisp, t/cell.lisp, t/layers.lisp. Red: 8295 checks, 15 failed
+  across 9 tests. Reasons: `run-h` undefined (4 rules tests); facade lacks
+  `run-h`; set-rule below the root and group with run-h neither warn nor
+  refuse; cycle-rule below the root lands on the root-only rule; untraited
+  `run-h` moves b to the front on `:top` (no axis). Green before code, as
+  guards: the two resize rows (bite once `run-h` has an axis),
+  set-rule at the root, cycle-rule from/at the root, group without a
+  partner, the `:last` cell row. Lint 0.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->

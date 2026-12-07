@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24c03-95a3-7781-964c-d811a6ea5318"
+recorded_at = "2026-12-06T15:40:33.059572285Z"
+kind = "friction"
+summary = "Commitment-ledger refresh reference gives no staleness command"
+detail = "SL-014 PHASE-03: lib:reference/commitment-ledger.md § Refresh lists detect criteria but no verb; the Sonnet planner hand-rolled a TOML/design.md quote check. Also: just test ends in a backtrace on any failure, so the tail hides Failure Details."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

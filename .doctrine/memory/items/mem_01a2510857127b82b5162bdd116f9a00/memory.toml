@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2510857127b82b5162bdd116f9a00"
+memory_key = "mem.orrery.plan-is-time-free"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "The stored cell plan is time-free by contract: presentation transforms run after evaluate, never inside it"
+summary = "plan-current-p and drag's same-tiles-p compare stored plans for equality and would replan or mis-dedupe every frame if time leaked into evaluate; 'shown plan' already means the post-mark/zoom plan (DEC-137), so an animated plan needs a different name"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/wm", "src/model"]
+globs = []
+commands = []
+tags = ["plan", "architecture", "animation"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "caae86bad9cacca31919c38ff8047529eb495646"
+ref_name = ""
+checkout_state_id = "88902f7227c665f725332c3182668daf3b162dae1d4b8019bdcb8f4299e9d077"
+base_commit = "c413abf08901e6ec7c7aba3220c772687f6bb686"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "IMP-103"
+

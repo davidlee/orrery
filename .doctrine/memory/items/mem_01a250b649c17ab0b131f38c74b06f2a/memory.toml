@@ -1,0 +1,46 @@
+memory_uid = "mem_01a250b649c17ab0b131f38c74b06f2a"
+memory_key = "mem.pattern.jj.coverage-anchor-rewritten-by-squash"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A coverage cell's git anchor names a commit jj may rewrite"
+summary = "coverage record anchors to git HEAD; a later jj squash/describe of that commit orphans the anchor — record the cell after the commit is final, in its own commit"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine coverage"]
+tags = ["area:coverage", "area:jj"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "763c2e64f91e7227e1ba61b68a1bf4b7e8307184"
+ref_name = ""
+checkout_state_id = "838f7d40b529278ce5080cde69e413ea59178247d767f65e410d9d32e12f1c54"
+base_commit = "7c16322af05f42c6aab0b5369ab2fe84dbd22f29"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "session"
+ref = "SL-017-close"
+

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a25108428d7eb0a6b9f90c371087ba"
+memory_key = "mem.river.frame-tick"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "manage_dirty is the only WM-initiated tick; it coalesces, and river renders at most once per output vblank"
+summary = "A frame loop must sample an absolute clock, never count ticks: several manage_dirty requests collapse into one sequence, and Output.renderAndCommit returns early unless the scene changed"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/session", "src/wm"]
+globs = []
+commands = []
+tags = ["river", "protocol", "animation"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "6efe46e8dc0a3bcd9429f789aa1bdd6ae2ad2a06"
+ref_name = ""
+checkout_state_id = "45fd0986aa302872d1eeabdd30dbccd6aa54204c08d09c5b125d007147ca7a4e"
+base_commit = "27d9fed489c73c75549f47293bff8a5f5c81ceec"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "IMP-103"
+

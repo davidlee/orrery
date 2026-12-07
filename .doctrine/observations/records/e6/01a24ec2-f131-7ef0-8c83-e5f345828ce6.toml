@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24ec2-f131-7ef0-8c83-e5f345828ce6"
+recorded_at = "2026-12-07T04:28:48.30530966Z"
+kind = "friction"
+summary = "Concurrent writer's in-flight source edits break host gates in the shared tree"
+detail = "SL-016 C8: another session edited src/commands/commands.lisp, src/packages.lisp, t/seat.lisp mid-phase; perturb failed on its test and its compile raced the shared fasl cache (TRUENAME errors). Worked around by committing with a diff-editor that dropped the foreign hunk and running the gate in a temporary jj workspace at the commit. A preflight could provision a gate workspace."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

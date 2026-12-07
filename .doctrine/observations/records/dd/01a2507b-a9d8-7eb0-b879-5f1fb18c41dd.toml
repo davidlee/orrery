@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a2507b-a9d8-7eb0-b879-5f1fb18c41dd"
+recorded_at = "2026-12-07T12:30:11.416257724Z"
+kind = "friction"
+summary = "Concurrent integration runs from parallel sessions exhaust the 32 Wayland socket names"
+detail = "SL-017 C8: the first PHASE-11 perturb had 8 rows fail with 'Headless river did not start' (wlroots AddSocketFailed after wayland-1..32 locked) while another session's integration run held rivers in /run/user/1000. Rerun alone was green. ISS-017 tracks the cause; with-headless-river :xdg-runtime-dir (63656eda) is a ready mechanism."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
