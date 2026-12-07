@@ -108,6 +108,17 @@ current.
 - Commit 5c9ed708. Flipped completed, then `record-delta 19 PHASE-06 --commit 5c9ed708 --force`. verify-vt (workspace): PHASE-06 VT-1, VT-2, VT-3 PASS.
 - ISS-024 (deferred): `chrome-fills-do-not-overlap` fails at 1000 trials at seeds 20260102 and 99, identically without `:left-max`; its band reach guard is seed-marginal.
 
+### Runs, PHASE-04 (C5)
+
+- Ledger staleness: 48 governing rows, quotes verbatim (rev 68), fingerprints equal `[[extracted]]`. Fresh. Pi copy: workspace `.doctrine/state/slice/019/phase-04-ledger-rows.txt`.
+- Sonnet (capsule-worker; reason: contract tests transcribed from the mirror and adjust-left-max tables plus property reach guards; close instruction-following): 18 rows across t/rules.lisp, t/tree.lisp, t/selection.lisp, t/commands.lisp, t/properties.lisp. Red: 9165 checks, 20 failing, all for intended reasons (undefined `rule-mirrored`, `rule-mirror`, `left-max-adjusted`, `adjust-left-max`; `edit-through-selection` arity; `mirror` still reversing). None green before code. Property edits additive (both existing reach guards kept). C5 moved `columns-of` to t/fixtures/rules.lisp (now shared), put the mirror tests under `built-in-rules`, and added a mirror-twice check to `mirror-defect` (the property had no way to go red for a non-involutive mirror).
+- pi implement, code: 61 req (ceiling), $0.088; tree green on arrival (9200/0, lint 0) though the run gave no answer. C5 simplified `left-max-adjusted`'s no-change test to "visible count unchanged" (the first cut wrote `:left-max 0` over an absent key on a −1 from master-left).
+- Controls (shown red, restored): `left-max-adjusted` from the stored k → `one-press-from-a-stale-cap-changes-the-layout` red (1 check); mirror reversing the right column (twice ≠ identity) → `local-steps-keep-the-master-and-the-columns` red (twice-not-restored) plus 4 mirror unit tests (9 checks).
+- pi judgement, review: 41+1 req, $0.093; PASS on all six items, no major. Adopted: stale-cap mirror-twice case; nested same-rule predicate case (inner wins); n = 1 flip row (C-161); `edit-through-selection` branches on its target; `selection-in-tree` and `master-stack-mirror` guards simplified; test helpers `window-at` / `apply-at-window` shared by `apply-move` and `apply-column-edit`; README shape-mode lines. pi implement, those fixes: 32 req, $0.043; 9206/0.
+- VA-1: `:left-max` written in src/ only by `hop-answer` (consumed by `tree-move`'s `:replace` via `replaced-parent`), `master-stack-mirror`, `left-max-adjusted`, and `tree-set-param`; shape-mode holds bare period/comma beside the unchanged Super+period / Super+comma. PASS.
+- Gate (fresh `nix develop`, workspace): 9206/9206, lint 0; perturb 19/19, exit 0. Unit 5.5 s (CHR-027, advisory).
+- Commit be8586a9. Flipped completed, then `record-delta 19 PHASE-04 --commit be8586a9 --force`. verify-vt: PHASE-04 VT-1..VT-5 PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -124,6 +135,10 @@ current.
 - PHASE-06 · `chrome-fills-do-not-overlap` failure at 1000 trials, predates this slice · out of scope · deferred to ISS-024
 - seat · PHASE-06's seed change accepted: it selects a seed, lowers no bound, and the guard it dodges is ISS-024's pre-existing fault; the user reviews it at landing · decided
 - seat · RV-090 fix check (pi judgement, read-only, on bfa196f4): F-3 and F-4 FIXED with tests that go red without the fix; F-2 FIXED in code (`master-step` guards the empty column) but no test can fail without it, since scanning an empty column also answers nil (an efficiency fix, no behaviour change). The raiser's verify of F-2 (and a re-check of C3's own F-3/F-4 verifies) is left for the user at landing · escalated (non-blocking)
+- PHASE-04 · `left-max-adjusted` lives in src/model/builtin-rules.lisp beside `left-count`, not src/model/tree.lisp as EX-3 says · tree.lisp compiles before builtin-rules.lisp, and calling `left-count` ahead of its definition would warn (POL-001) · decided; flag for reconcile (design/plan wording)
+- PHASE-04 · `selection-in-tree` answers SELECTION itself when it already stands against TREE · design row "no master-stack above: tree and selection are the same objects" through the command; every caller only reads the selection · decided
+- PHASE-04 · new command parameter type `delta` (an integer) for `adjust-left-max`; shape-mode binds it with lambdas, as `defkeymap` documents · no integer parameter type existed · decided
+- PHASE-04 · `mirror-defect` (local-steps property) also checks that mirroring twice restores the columns; `columns-of` moved to t/fixtures/rules.lisp · the sketch's control (mirror twice not identity → property red) had nothing in EX-7's property to trip · decided
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
