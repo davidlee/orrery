@@ -36,8 +36,7 @@ flowchart LR
   tree[cell tree] --> evaluate
   inputs[area, history, style] --> evaluate
   evaluate -->|tiles| sf[show-floating]
-  fl[cell floating list] --> sf
-  box[box-of window] --> sf
+  fl["floating-input cell: ((child . box) ...)"] --> sf
   sf -->|rule plan: tiles then floats| sz[show-zoom]
   sf -.->|read by| nav[directional focus]
   sz -->|shown plan| render[arrange, render, chrome, hit test]
@@ -531,12 +530,15 @@ invariant 3 rules out, and `unsendable-float`.
 
 ```mermaid
 flowchart TB
-  pi["plan-inputs: area, history, style, floating"]
-  pi --> ev["evaluate tree area history style"]
+  pi["plan-inputs: area, history, style"]
+  fi["floating-input cell: ((child . box) ...)"]
+  pi --> ec["evaluate-cell cell area history style"]
+  ec --> ev["evaluate tree area history style"]
   ev --> ie1["item-entries root (padded-area)"]
   ie1 --> p1["plan: tiles, containers, tree"]
   p1 --> sf["show-floating"]
-  pi --> sf
+  ec -->|reads| fi
+  fi --> sf
   sf --> ft["floating-tile box area style<br/>scale → round → clamp"]
   ft --> ie2["item-entries window tile"]
   ie2 --> p2["rule plan: tiles + floats, floating recorded"]
@@ -875,6 +877,15 @@ While a float has the focus, the anchor is the tile focused before it. So:
 | a tile T | after T (as today) | applies (as today) |
 | a float, T focused before it | after T | applies |
 | a float, no tile ever focused | last | lapses |
+
+The second row changes the hint's rule. Today a hint applies only when its
+target has the focus at the insert (ADR-004 § 4, DEC-025). Here it applies
+when its target is the anchor: the focused tile, or, while a float has the
+focus, the tile focused before it. A hint can name only a tile (§ Focus), and
+that tile stays on screen beneath the float, so the hint still acts where
+the user last worked in the tiles. `policy-position` keeps its signature; the
+anchor is passed as its `focused` argument. ADR-004 § 4 and DEC-025 are
+amended at reconcile (§ Code impact).
 
 **The caller decides the rest.** `entry-position` only chooses a position.
 What surrounds it stays with each caller:
@@ -1377,6 +1388,13 @@ checks carry that over to floats without new code:
 - `plan-current-p` now compares the floating input (§ The plan).
   `drag-live-p` and `drag-start-site` pass it, as they pass the tree.
 
+"What the user saw" is the last plan rendered. A change that reaches orrery
+in an earlier manage sequence than the release is rendered, and
+`settle-drags` ends the drag in that sequence. A change in the same sequence
+as the release, such as a client's fullscreen request, was never shown: the
+drop acts on the plan the user saw, and the change applies after it, as if
+it had come just after the release. Floats change neither case.
+
 ### Tests this section owes
 
 Pure, on plans written as literals:
@@ -1586,7 +1604,7 @@ this table is the index.
 | Path | Change |
 |---|---|
 | `src/model/geometry.lisp` | new `scale-rect`, `rect-fraction`, `clamp-offset` |
-| `src/model/style.lisp` | new style values `float-offset`, `float-margin`, `float-shadow`, with their checks |
+| `src/model/style.lisp` | new style values `float-offset`, `float-margin`, `float-shadow`, with their checks; `style-with` carries all three, so `set-style` of another value keeps them |
 | `src/model/tree.lisp` | new `floated`, `unfloated`, `floating-windows`, `floating-entry`, `occurrence-marks`, `with-occurrence-marks`, `without-windows`, `recent-tile` |
 | `src/model/plan.lisp` | plan slots `tree` and `floating`; `plan-with`, `plan-current-p`; new `padded-area`, `item-entries`, `leaf-insets`, `leaf-outset`, `floating-tile`, `show-floating`, `unsendable-float`, `plan-layer`, `active-occurrence`, `lifted-box`; `show-zoom`, `zoom-placement` and `hit-tile` changed; `render-operations` loses `:top` |
 | `src/model/neighbour.lisp` | `plan-neighbour` keeps to the starting window's layer |
@@ -1621,8 +1639,8 @@ its name beside `get_decoration_above`'s. `place_top`, `set_position` and
 | ADR-001: Common Lisp client of river | no new process or protocol; three requests river already offers |
 | ADR-002: the WM thread owns all state | the floating list and the box are written only by the writers of § State, on the WM thread, inside one command |
 | ADR-003: pure decisions below, thin appliers above | see Layering above; the stack order in particular moves from an applier into `raise-operations` |
-| ADR-004: stored tree, derived geometry, published plan | a float's rect is derived each plan from its box and is read only from the plan; § 7 is amended (below) |
-| ADR-005: one layout per cell, a window in many cells | whether a window floats is per cell; amended (below) to say a cell holds a tree and a floating list |
+| ADR-004: stored tree, derived geometry, published plan | a float's rect is derived each plan from its box and is read only from the plan; § 4 (the hint) and § 7 are amended (below) |
+| ADR-005: one layout per cell, a window in many cells | whether a window floats is per cell; amended (below) to say a cell holds a tree and a floating list, and that a float's box is shared by the window's cells |
 | POL-001, POL-002 | § Verification, Evidence for closure |
 | STD-001, STD-002, STD-003 | § Verification, Shared support |
 | SPEC-002: the rule contract | untouched: `evaluate` calls rules as before, and floats never reach a rule |
@@ -1633,8 +1651,9 @@ Through a revision (REV), since these are accepted governance:
 
 | Record | Change |
 |---|---|
+| ADR-004 § 4 | a split hint applies when its target is the cell's tiled anchor (§ The toggle), not only when it has the focus |
 | ADR-004 § 7 and its diagram | they put floating boxes on the cell; the cell holds the floating list and the window holds the box |
-| ADR-005 | a cell holds a tree and a floating list; a window's occurrence in a cell is in one of them |
+| ADR-005 | a cell holds a tree and a floating list; a window's occurrence in a cell is in one of them. One exception to "position in one membership says nothing about another": whether a window floats stays per cell, but the box that gives a float its geometry is per window for now, shared by every cell where it floats (REQ-016 criterion 4; per occurrence is IMP-094) |
 | CPT-001 (the cell concept) | the same |
 | REQ-038 | see below |
 | SPEC-002 | the "future work" line that names floating |
@@ -1648,16 +1667,20 @@ and states it of `evaluate`. Two things must stay distinct in the amendment:
   empty tree gives the empty plan. No existing criterion is reworded.
 - **The rule plan gains a statement and a criterion of its own.** The rule
   plan of a cell is `evaluate` followed by `show-floating`, a pure function
-  of `(tree, floating input, area, history, style)`. It has exactly one
-  window entry for each occurrence in the cell, tiled or floating, the tiles
-  first. A cell whose tree is empty still has one entry per floating window,
-  and no container entry. A floating entry's rect is an integer rect, as a
-  tile's is.
+  of `(tree, floating input, area, history, style)`. When both succeed, it
+  has exactly one window entry for each occurrence in the cell, tiled or
+  floating, the tiles first. A cell whose tree is empty still has one entry
+  per floating window, and no container entry. A floating entry's rect is an
+  integer rect, as a tile's is.
+- **The fallback is stated apart.** With no area, or when a rule or
+  `show-floating` signals, `evaluate-cell` answers the empty plan, which has
+  no entries (§ The plan). The completeness criterion does not cover it.
 
 Wording of earlier decisions that this design widens:
 
 | Record | Change |
 |---|---|
+| DEC-025 | the hint applies when its target is the anchor (as ADR-004 § 4 above) |
 | DEC-095 | every history entry's window is a member of its cell, tiled or floating |
 | DEC-096 | a membership is a tree leaf or a floating entry |
 | DEC-100 | the window struct may hold state orrery owns for the window as a whole (SL-015 refines it too; the second to land fits the first) |
@@ -1723,7 +1746,7 @@ Each of these depends on something only river can answer:
 |---|---|
 | Toggle a window to floating and back in one context; it stays shown and focused (criterion 1) | the whole path against a real client |
 | A float keeps its box across a toggle and an output resize (criterion 4) | real dimensions acknowledged by a client |
-| A float with shadows renders with no protocol error | `get_decoration_below`, which orrery has never sent |
+| A float with shadows renders: the record shows `get_decoration_below` on the float and a commit of a non-null buffer on that decoration's surface, and the session survives with no protocol error | `get_decoration_below`, which orrery has never sent; chrome errors are caught, so only a positive witness shows the shadow was sent (as `t/chrome-headless.lisp` does for other chrome) |
 | A float hanging over the left edge is shown | `set_position` with a negative coordinate |
 | A click where a float lies over a tile focuses the float | river's stack after `place_top` |
 | A click on a pixel only a shadow covers focuses the tile beneath | the empty input region on a decoration |
@@ -1737,7 +1760,7 @@ helper that exists where one fits.
 | File | Helper | Idea |
 |---|---|---|
 | `plans.lisp` | `evaluated-plan` gains `:floating ((window box marks) ...)` | a rule plan with floats, from literals |
-| `plans.lisp` | `shown-plan` | that plan through `show-zoom`, with literal zoom inputs |
+| `plans.lisp` | `show-in-output`, as it is | that plan through `show-zoom`; extended with an output argument only if a test needs another output |
 | `wm.lisp` | `make-test-wm` gains `:floating` | a test WM whose current cell has floats with boxes |
 | `wm.lisp` | `floating-form` | a cell's floating list as `((window . marks) ...)`, beside `cell-tree-form` |
 | `styles.lisp` | a float style | a style with explicit `float-offset`, `float-margin` and `float-shadow` |

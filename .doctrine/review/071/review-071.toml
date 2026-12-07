@@ -24,25 +24,53 @@ ref   = "SL-016"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A client zoom can bypass the swap release guard"
 detail = "The liveness claim in design.md:1372-1378 leaves the release comparison on the rule plan. A client fullscreen request can set the requested flag without changing marks, tree identity or the floating input. The handler sets the flag before manage (src/river/river.lisp:78-80, src/wm/wm.lisp:368-380), unchanged marks reuse the child and tree (src/model/tree.lisp:637-643), and manage drains release work before arrange and settle (src/river/river.lisp:173-176, src/wm/wm.lisp:224-246). drag-finish compares the old shown plan and fresh-plan, which evaluates rules without zoom (src/wm/drag.lisp:125-142, src/wm/wm.lisp:412-417). I reproduced a still-live swap, a changed tree after release, and the resulting fullscreen plan in one manage sequence using t/fixtures/drags.lisp and t/fixtures/requests.lisp. The current probe uses a tiled client. The draft extends the same path to a focused, unmarked float, so the same flag-only change can invalidate the pending shown plan without changing either compared layout. Specify that release checks the impending shown zoom or otherwise sees zoom-request changes before editing. Test a swap during which the already-focused, unmarked float requests fullscreen ahead of release in the same manage sequence, with unchanged tree and history. Assert no swap and exactly one op_end."
+disposition = "aligned"
+route = "review"
+response = """
+Contested. The observation holds: a flag-only fullscreen request handled in the same manage sequence as op_release leaves tree, marks and plan inputs unchanged, so drag-finish swaps and the next arrange shows the zoom. The claim that this breaks liveness does not. Liveness means the drop acts on the plan the user saw, which is the last plan rendered. No frame is rendered between a request and a release that land in one manage sequence, so the user never saw the zoom. The outcome equals a valid serial order: release first (swap), then the request (flag set, marks cleared, zoom shown). A request in an earlier sequence is rendered and settle-drags ends the drag there (src/wm/wm.lisp:224-246). A float that is focused and unmarked behaves the same, so floats add no new case. Repair in prose: design section Membership, Liveness, now states the same-sequence case and this reasoning, so the design stands alone. No release-time zoom check is added.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+route = "review"
+response = """
+Contested. The observation holds: a flag-only fullscreen request handled in the same manage sequence as op_release leaves tree, marks and plan inputs unchanged, so drag-finish swaps and the next arrange shows the zoom. The claim that this breaks liveness does not. Liveness means the drop acts on the plan the user saw, which is the last plan rendered. No frame is rendered between a request and a release that land in one manage sequence, so the user never saw the zoom. The outcome equals a valid serial order: release first (swap), then the request (flag set, marks cleared, zoom shown). A request in an earlier sequence is rendered and settle-drags ends the drag there (src/wm/wm.lisp:224-246). A float that is focused and unmarked behaves the same, so floats add no new case. Repair in prose: design section Membership, Liveness, now states the same-sequence case and this reasoning, so the design stands alone. No release-time zoom check is added.
+"""
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The tiled-anchor hint rule conflicts with accepted insertion governance"
 detail = "At design.md:855-877 a split hint for T applies when a float has actual focus and T is the last focused tile. ADR-004 section 4 (.doctrine/adr/004/adr-004.md:105-109) and the accepted DEC-025 (.doctrine/knowledge/decision/025/record-025.toml:14-17) use the hint only when its target has focus at the insert. Current place-in-context passes seat-focus to policy-position, which checks equality against the hint target (src/wm/context.lisp:226-239, src/model/tree.lisp:345-360). For example, hint beside T, focus F, then adopt N: the new rule places N beside T where the current rule would consume the hint and fall through to the policy. The reconciliation inventory names only ADR-004 section 7 and omits DEC-025 (design.md:1632-1665). If the latest-tile rule stands, explicitly reconcile ADR-004 section 4 and DEC-025 with the chosen hint applicability and the insert operations that consume it."
+disposition = "fix-now"
+route = "refresh"
+response = """
+Observation correct: with a float focused, the design applies a hint whose target is the tiled anchor, while ADR-004 section 4 and DEC-025 say the target must hold the focus at the insert. The reconciliation inventory omitted both. The rule itself stands: the user decided it in DEC-190 (its consequences say the hint applies when its tile is the anchor). So the records lag the decision. Repairs: section The toggle now states the change to the hint rule against ADR-004 section 4 and DEC-025, with its reason (a hint names only a tile, and that tile stays on screen beneath the float). Section Code impact adds ADR-004 section 4 to the REV table and DEC-025 to the widened-decisions table, and the ADR-004 binding row names section 4. Sweep at reconcile: REQ-025, which DEC-025 already marks for rewording, and any record citing DEC-025's focus condition.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Observation correct: with a float focused, the design applies a hint whose target is the tiled anchor, while ADR-004 section 4 and DEC-025 say the target must hold the focus at the insert. The reconciliation inventory omitted both. The rule itself stands: the user decided it in DEC-190 (its consequences say the hint applies when its tile is the anchor). So the records lag the decision. Repairs: section The toggle now states the change to the hint rule against ADR-004 section 4 and DEC-025, with its reason (a hint names only a tile, and that tile stays on screen beneath the float). Section Code impact adds ADR-004 section 4 to the REV table and DEC-025 to the widened-decisions table, and the ADR-004 binding row names section 4. Sweep at reconcile: REQ-025, which DEC-025 already marks for rewording, and any record citing DEC-025's focus condition.
+"""
 
 [[finding]]
 id = "F-3"
@@ -62,71 +90,145 @@ note = "Superseded by a corrected finding. The example assumed a non-nil make-st
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "ADR-005 must state the exception to independent membership geometry"
 detail = "The design shares one fractional box per window across cells, as REQ-016 criterion 4 requires (design.md:68-75, 125-157, .doctrine/requirement/016/requirement-016.toml:20). ADR-005 still says position in one membership says nothing about another and lists position as per-membership state (.doctrine/adr/005/adr-005.md:30-35, 63-65). The ADR-005 reconciliation row only adds the floating list and describes which collection holds the occurrence (design.md:1636-1638). State the specific exception in the planned ADR amendment: layer membership remains per cell, and the box that contributes floating geometry is shared per window for now."
-
-[[finding.turn]]
-act = "raise"
-role = "raiser"
-
-[[finding]]
-id = "F-5"
-status = "open"
-severity = "minor"
-title = "Qualify rule-plan completeness by successful evaluation"
-detail = "The proposed REQ-038 wording promises one entry per occurrence without qualification (design.md:1649-1655), while the same design has show-floating signal on an unsendable tile and evaluate-cell return the empty plan without entries (design.md:439-458, 511-528). The existing rule evaluator also signals on invalid placements, while evaluate-cell deliberately returns a separate empty fallback (src/model/plan.lisp:271-290, src/wm/cell.lisp:107-116). State the new completeness criterion for a successful merged rule plan and name the failure and no-area fallback separately. This keeps the all-float success case and the explicit failure test at design.md:574-579 compatible with the criterion."
-
-[[finding.turn]]
-act = "raise"
-role = "raiser"
-
-[[finding]]
-id = "F-6"
-status = "open"
-severity = "minor"
-title = "Require positive evidence that River received the below-window shadow"
-detail = "The integration table lists a shadow render with no protocol error and a click-through test (design.md:1726-1729). Under the tier rule at design.md:1714-1716, a positive decoration creation witness could remain in the WM tier. Both integration checks can otherwise pass when the real session sends no below-decoration or never commits its buffer. Chrome operations catch errors and continue (src/wm/chrome.lisp:328-341). Existing headless support distinguishes a real role-correlated commit from no chrome at all and can observe a released buffer (t/chrome-headless.lisp:64-98, t/headless.lisp:828-833). Require the integration witness to identify a get_decoration_below request on the float and a non-null buffer commit on that exact surface, then check click-through and session survival."
-
-[[finding.turn]]
-act = "raise"
-role = "raiser"
-
-[[finding]]
-id = "F-7"
-status = "open"
-severity = "minor"
-title = "Reuse the existing shown-plan test helper"
-detail = "The verification table adds shown-plan to t/fixtures/plans.lisp as a wrapper that applies show-zoom to a fixture plan (design.md:1737-1740). show-in-output already applies show-zoom to a supplied plan with a supplied request predicate and a fixture output, and zoomed-plan already composes it with a marked fixture (t/fixtures/plans.lisp:96-113). STD-003 requires one helper per idea (.doctrine/standard/003/standard-003.md:5-12). Reuse show-in-output for the floating rule plans and extend it if the new tests need a different literal output."
-
-[[finding.turn]]
-act = "raise"
-role = "raiser"
-
-[[finding]]
-id = "F-8"
-status = "open"
-severity = "minor"
-title = "The plan diagrams show obsolete floating-input paths"
-detail = "The Overview diagram passes box-of to show-floating (design.md:34-43), and the Plan diagram gives plan-inputs a fourth floating result (design.md:530-544). State and Plan prose instead specify the data snapshot ((child . box) ...) built by evaluate-cell, which leaves plan-inputs unchanged (design.md:159-167, 497-509). Today plan-inputs supplies exactly area, history and style, and fresh-plan sends those to evaluate-cell (src/wm/wm.lisp:397-417). Bring both diagrams into line with the chosen data flow: evaluate-cell reads the floating input from the cell and passes it to show-floating alongside the tiled plan."
-
-[[finding.turn]]
-act = "raise"
-role = "raiser"
-
-[[finding]]
-id = "F-9"
-status = "open"
-severity = "major"
-title = "Live style updates must preserve float settings they do not change"
-detail = """
-The code-impact row at design.md:1589 names new style values and validation. It omits style-with, and the verification inventory has no live style round trip. style-with rebuilds a style through make-style from an explicit list of existing fields (src/model/style.lisp:137-152), and set-style uses that path for live updates (src/commands/commands.lisp:367-379). Adding only constructor keywords would lose explicit float settings that differ from constructor defaults on the next unrelated set-style call. The design must require carrying all three fields through style-with and a behaviour check that changes an unrelated field while preserving independently configured float-offset, float-margin and float-shadow values.
+disposition = "fix-now"
+response = """
+Accepted. The ADR-005 rows in Code impact (binding table and REV table) now state the exception: whether a window floats stays per cell; the box that gives a float its geometry is per window for now and shared across its cells (REQ-016 criterion 4; per occurrence is IMP-094).
 """
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The ADR-005 rows in Code impact (binding table and REV table) now state the exception: whether a window floats stays per cell; the box that gives a float its geometry is per window for now and shared across its cells (REQ-016 criterion 4; per occurrence is IMP-094).
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Qualify rule-plan completeness by successful evaluation"
+detail = "The proposed REQ-038 wording promises one entry per occurrence without qualification (design.md:1649-1655), while the same design has show-floating signal on an unsendable tile and evaluate-cell return the empty plan without entries (design.md:439-458, 511-528). The existing rule evaluator also signals on invalid placements, while evaluate-cell deliberately returns a separate empty fallback (src/model/plan.lisp:271-290, src/wm/cell.lisp:107-116). State the new completeness criterion for a successful merged rule plan and name the failure and no-area fallback separately. This keeps the all-float success case and the explicit failure test at design.md:574-579 compatible with the criterion."
+disposition = "fix-now"
+response = """
+Accepted. The REQ-038 amendment in Code impact now states completeness for a successful merged rule plan only, and names the fallback apart: no area, or a signal from a rule or show-floating, gives the empty plan, which the criterion does not cover.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The REQ-038 amendment in Code impact now states completeness for a successful merged rule plan only, and names the fallback apart: no area, or a signal from a rule or show-floating, gives the empty plan, which the criterion does not cover.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Require positive evidence that River received the below-window shadow"
+detail = "The integration table lists a shadow render with no protocol error and a click-through test (design.md:1726-1729). Under the tier rule at design.md:1714-1716, a positive decoration creation witness could remain in the WM tier. Both integration checks can otherwise pass when the real session sends no below-decoration or never commits its buffer. Chrome operations catch errors and continue (src/wm/chrome.lisp:328-341). Existing headless support distinguishes a real role-correlated commit from no chrome at all and can observe a released buffer (t/chrome-headless.lisp:64-98, t/headless.lisp:828-833). Require the integration witness to identify a get_decoration_below request on the float and a non-null buffer commit on that exact surface, then check click-through and session survival."
+disposition = "fix-now"
+response = """
+Accepted: chrome errors are caught (src/wm/chrome.lisp:328-341), so absence of a protocol error proves nothing. The integration row now requires a recorded get_decoration_below on the float, a commit of a non-null buffer on that decoration's surface, and session survival. The click-through test stays as a separate row.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted: chrome errors are caught (src/wm/chrome.lisp:328-341), so absence of a protocol error proves nothing. The integration row now requires a recorded get_decoration_below on the float, a commit of a non-null buffer on that decoration's surface, and session survival. The click-through test stays as a separate row.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Reuse the existing shown-plan test helper"
+detail = "The verification table adds shown-plan to t/fixtures/plans.lisp as a wrapper that applies show-zoom to a fixture plan (design.md:1737-1740). show-in-output already applies show-zoom to a supplied plan with a supplied request predicate and a fixture output, and zoomed-plan already composes it with a marked fixture (t/fixtures/plans.lisp:96-113). STD-003 requires one helper per idea (.doctrine/standard/003/standard-003.md:5-12). Reuse show-in-output for the floating rule plans and extend it if the new tests need a different literal output."
+disposition = "fix-now"
+response = """
+Accepted. The shared-support table drops the new shown-plan helper and reuses show-in-output (t/fixtures/plans.lisp), extended with an output argument only if a test needs another output.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The shared-support table drops the new shown-plan helper and reuses show-in-output (t/fixtures/plans.lisp), extended with an output argument only if a test needs another output.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "The plan diagrams show obsolete floating-input paths"
+detail = "The Overview diagram passes box-of to show-floating (design.md:34-43), and the Plan diagram gives plan-inputs a fourth floating result (design.md:530-544). State and Plan prose instead specify the data snapshot ((child . box) ...) built by evaluate-cell, which leaves plan-inputs unchanged (design.md:159-167, 497-509). Today plan-inputs supplies exactly area, history and style, and fresh-plan sends those to evaluate-cell (src/wm/wm.lisp:397-417). Bring both diagrams into line with the chosen data flow: evaluate-cell reads the floating input from the cell and passes it to show-floating alongside the tiled plan."
+disposition = "fix-now"
+response = """
+Accepted. The Overview pipeline diagram now feeds show-floating from floating-input cell, a list of (child . box), with no box-of node. The Plan data-flow diagram keeps plan-inputs to area, history and style, and shows evaluate-cell reading the floating input and passing it to show-floating. Swept the design for other box-of and plan-inputs references: none stale.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The Overview pipeline diagram now feeds show-floating from floating-input cell, a list of (child . box), with no box-of node. The Plan data-flow diagram keeps plan-inputs to area, history and style, and shows evaluate-cell reading the floating input and passing it to show-floating. Swept the design for other box-of and plan-inputs references: none stale.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "Live style updates must preserve float settings they do not change"
+detail = """
+The code-impact row at design.md:1589 names new style values and validation. It omits style-with, and the verification inventory has no live style round trip. style-with rebuilds a style through make-style from an explicit list of existing fields (src/model/style.lisp:137-152), and set-style uses that path for live updates (src/commands/commands.lisp:367-379). Adding only constructor keywords would lose explicit float settings that differ from constructor defaults on the next unrelated set-style call. The design must require carrying all three fields through style-with and a behaviour check that changes an unrelated field while preserving independently configured float-offset, float-margin and float-shadow values.
+"""
+disposition = "fix-now"
+route = "control"
+response = """
+Observation correct: style-with rebuilds through make-style from an explicit field list (src/model/style.lisp:137-152), and set-style uses it for live updates. New slots left out of that list revert to constructor defaults on the next unrelated set-style. Prose repair: the Code impact row for style.lisp now names style-with carrying all three values. Criterion for the plan: starting from a style with float-offset, float-margin and float-shadow each set to a non-default value (float-shadow nil among the cases), style-with of an unrelated slot (padding) keeps all three. Incorrect candidate the check must reject: style-with without the three new slots in its list. Host phase constraint: the phase that adds the three style values. Separable design improvement for the plan to weigh: derive style-with's list from the slot definitions so it cannot drift.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Observation correct: style-with rebuilds through make-style from an explicit field list (src/model/style.lisp:137-152), and set-style uses it for live updates. New slots left out of that list revert to constructor defaults on the next unrelated set-style. Prose repair: the Code impact row for style.lisp now names style-with carrying all three values. Criterion for the plan: starting from a style with float-offset, float-margin and float-shadow each set to a non-default value (float-shadow nil among the cases), style-with of an unrelated slot (padding) keeps all three. Incorrect candidate the check must reject: style-with without the three new slots in its list. Host phase constraint: the phase that adds the three style values. Separable design improvement for the plan to weigh: derive style-with's list from the slot definitions so it cannot drift.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
