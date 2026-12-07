@@ -44,3 +44,41 @@ scroller before:  A x y B      after:  A B x y
 - Reorder automatically (may surprise the user: windows move without a
   command) or on a command ("gather co-used windows")?
 - May split into two items if the heuristic gets other consumers first.
+
+## Second signal: agent harness state (zmux)
+
+`~/dev/zmux` wraps terminal sessions in zmx. Its harness hooks (pi,
+Claude Code, Codex) write a `state` label on the zmx session:
+
+- `blocked` — the agent is waiting for a human (turn ended, permission
+  dialog open)
+- `working` — a prompt was submitted or a tool finished
+- `done` / `failed` — a synchronous task returned
+- absent — unknown, never shown as idle
+
+zmux's own reader order is `blocked`, `working`, `done`/`failed`,
+unknown. The same order could arrange windows: terminals whose agent
+waits for input come first, or get pulled next to the focused window, or
+get a visual mark. That is tres useful when several agents run at once.
+
+Path into orrery: IMP-084 (windows carry extension attributes set over
+the control socket) is the carrier. A zmx-state hook, or a small relay,
+would also set e.g. `agent-state=blocked` on the terminal's orrery
+window. A layout step then orders or marks by that attribute.
+
+Open questions for this part:
+
+- Mapping zmx session → orrery window. The hooks know the session, not
+  the window id. Options: the hook asks orrery for the focused window
+  at launch time; match on terminal title (the Claude hooks already set
+  it to match the state); or the terminal's PID.
+- Reorder versus mark: moving a window the user is not looking at is
+  less surprising than moving one they are, so a mark (ring colour,
+  tab colour; IMP-033) may be the safer first step.
+
+## Common shape
+
+Both signals reduce to a per-window score from outside the tree
+(engagement from focus history; urgency from an attribute), and one pure
+step that orders a container's children by that score. One mechanism,
+several signals.
