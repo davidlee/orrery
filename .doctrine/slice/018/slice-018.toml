@@ -20,7 +20,7 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/model/selection.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
@@ -64,6 +64,10 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/selection.lisp"
 intent = "design-target"
 
 [[relation]]

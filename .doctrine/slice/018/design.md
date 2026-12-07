@@ -8,7 +8,8 @@ Today the keys that send something to the next or previous context
 the focused window, even when a container is outlined. After this slice they
 send the outlined container when there is one: every window in it leaves the
 current context and joins the adjacent one, and the container arrives there
-as one child with its rule, params, inner weights and id.
+as one child with its rule, params, inner weights and id. Windows the
+adjacent context already holds stay where they are there (DEC-210).
 
 ```
 current context                      adjacent context
@@ -47,15 +48,16 @@ WM, and the commands on top.
 
 | layer | file | what it gains |
 |---|---|---|
-| model | `src/model/tree.lisp` | `tree-graft`; `remove-window` renamed `remove-item` |
+| model | `src/model/tree.lisp` | `remove-window` renamed `remove-item`; no new edit |
 | model | `src/model/focus-history.lisp` | `recent-first`, the arrival order |
+| model | `src/model/selection.lisp` | `arrived-selection`, the outline after carry |
 | WM | `src/wm/context.lisp` | `leave-cell`, `move-container-to-context` |
 | commands | `src/commands/commands.lisp` | `item-to-adjacent`, `move-item`, `carry-item` |
 
 The tree already accepts a container wherever it accepts a window:
 `tree-insert` places any item, and removing every window of a container
-removes the container (`normalise`). So the cut needs no new tree edit, and
-the graft is `tree-insert` followed by `normalise`.
+removes the container (`normalise`). So neither the cut nor the graft needs
+a new tree edit.
 
 ### Boundaries
 
@@ -82,7 +84,7 @@ point.
 
 Three small changes, all in `src/model/`, all pure.
 
-### `remove-item`
+### `remove-item`, and `tree-insert` for any item
 
 `remove-window` already removes any item: its body finds the item's lineage
 and drops its child. It is renamed `remove-item`, with its parameter and
@@ -93,23 +95,18 @@ call it under the new name.
 that the item is a window or a container. Its `check-type` and body already
 allow both.
 
-### `tree-graft`
+### The graft is `tree-insert`
 
-```lisp
-(defun tree-graft (tree item tree-position)
-  "TREE with ITEM, a window or a container, inserted at TREE-POSITION as
-TREE-INSERT places it, then normalised. TREE itself when ITEM is already in
-it."
-  (normalise (tree-insert tree item tree-position)))
-```
+No new function. `tree-insert` places the container at a tree position and
+returns the tree normalised (`edit-container` ends in `normalise`). The
+arriving container may have lost windows to overlap, so `normalise` decides
+what stands in the destination:
 
-`normalise` matters because the arriving container may have lost windows to
-overlap. Two cases follow from `normalise` as it is:
-
-| arriving container | result in the destination |
+| arriving container | what stands in the destination |
 |---|---|
 | two or more children, or a rule that is not transparent | the container, as one child at weight 1 |
-| one child and a transparent rule | that child alone, at weight 1, keeping its marks; the container and its id are gone |
+| one child, a window, and a transparent rule | that window alone, at weight 1, keeping its marks |
+| one child, a container, and a transparent rule | that inner container, at weight 1; the outer container and its id are gone |
 
 The container's own child carries no marks (`reitem`). Marks of the windows
 inside travel on their children. Weights inside the container travel; the
@@ -120,9 +117,8 @@ outer weight is 1, as for any inserted item (DEC-211).
 No new function. The container is itself a tree, so
 `(tree-remove-windows container overlap)` gives the container without those
 windows, normalised with the container as root. The root is never collapsed
-there; `tree-graft` collapses it afterwards when it has one child and a
-transparent rule. `replace-children` keeps the container's id, rule and
-params.
+there; the insert collapses it afterwards, as the table says.
+`replace-children` keeps the container's id, rule and params.
 
 ### `recent-first`
 
@@ -142,33 +138,74 @@ HISTORY holds, in its order, then the rest in their own order."
 seat's focus history in the source cell. It lives in
 `src/model/focus-history.lisp`.
 
+### `arrived-selection`
+
+After a carry, the seat's selection must stand for whatever the container
+arrived as (DEC-214). The table above shows that this is not always the
+container that left, so the arrived item is found by what it holds, not by
+its id:
+
+```lisp
+(defun arrived-selection (windows tree window history)
+  "The selection that stands for the item WINDOWS arrived in TREE as, through
+WINDOW, under HISTORY: the outermost container below the root, on WINDOW's
+lineage, whose windows are all among WINDOWS. Nil when there is none."
+  (let ((item (find-if (lambda (item)
+                         (and (container-p item)
+                              (subsetp (tree-windows item) windows)))
+                       (reverse (butlast (lineage tree window))))))
+    (and item (selection-of item tree window history))))
+```
+
+It lives in `src/model/selection.lisp`. Why this finds the arrived item:
+the arriving windows enter as one child, and `tree-insert` always places
+that child in the root or next to an existing item. So every container above
+it holds a window that did not arrive, except the root of an empty
+destination, which is excluded.
+
+It gives nil, so no outline, in the two cases DEC-214 names: the windows
+arrived as one window (no container qualifies), and `window` did not arrive
+because the destination already held it (every container on its lineage
+holds it, and it is not among `windows`).
+
 ### Invariants
 
-- A cell's tree holds a window at most once (ADR-005). The graft inserts only
-  windows the destination does not hold, so it keeps this.
-- No container id appears twice in a WM (DEC-085). The container and the
-  containers inside it leave the source tree in the same operation, and
-  `stamp-ids` keeps the ids they carry.
+- A cell's tree holds a window at most once (ADR-005). Only windows the
+  destination does not hold are inserted, so this is kept.
+- No container id appears twice in a WM once the command returns (DEC-085).
+  The container and the containers inside it leave the source tree in the
+  same command, and `stamp-ids` keeps the ids they carry.
 
 ### Tests this section owes
 
 In `t/tree.lisp`, as tree literals (STD-002):
 
-- grafting a container at `:last` adds it as one child, structure and inner
+- inserting a container at `:last` adds it as one child, structure and inner
   weights kept, outer weight 1
-- grafting at `(:after w)` puts it after `w` in `w`'s container
-- grafting at `(:beside w side)` where the handler gives no position groups
+- inserting at `(:after w)` puts it after `w` in `w`'s container
+- inserting at `(:beside w side)` where the handler gives no position groups
   it with `w`
-- a transparent container with one child arrives as that child, with its
+- a transparent container with one window arrives as that window, with its
   marks
+- a transparent container whose one child is a container arrives as the
+  inner container
 - a one-child container whose rule is not transparent arrives as a container
-- removing every window of a container from a tree removes the container
-  (existing behaviour, pinned for a nested container)
+- removing every window of a nested container from a tree removes the
+  container
 
 In `t/focus-history.lisp`:
 
 - `recent-first` puts focused windows first in history order, then the rest
   in the given order; with an empty history, the given order
+
+In `t/selection.lisp`:
+
+- `arrived-selection` stands for the container the windows arrived as, when
+  it is placed in the root, after an anchor inside a nested container, and
+  grouped beside a target
+- in an otherwise empty tree it stands for the container, not the root
+- nil when the windows arrived as one window
+- nil when the window is not among the arrived windows
 
 <!-- doctrine:section sec-move -->
 ## The move between cells
@@ -191,70 +228,96 @@ when one of them is now in no context. Then TIDY-CONTEXTS."
   ...)
 ```
 
+It makes one `cell-remove-windows` call and one `forget-occurrences` call
+for the whole list. So a seat's focus falls to a window that stays, never to
+one that is also leaving, and the cell's tree is normalised once.
+
 `detach-from-context` keeps its checks and calls `(leave-cell wm cell (list
-window))`. Its behaviour is unchanged. The container move calls `leave-cell`
-with every window of the container, so the source cell is edited once and
-normalised once, and the emptied container disappears with its windows.
+window))`. Its behaviour is unchanged.
 
 ### `move-container-to-context`
 
 ```lisp
 (defun move-container-to-context (wm seat container destination source)
   "Move CONTAINER, a container of SOURCE's tree other than its root, and every
-window in it to DESTINATION. True when it moved."
+window in it to DESTINATION. Returns the windows that arrived there."
   ...)
 ```
+
+`seat` is the commanding seat. It is the only seat whose history gains
+destination occurrences (DEC-216, which narrows DEC-213's "each seat").
 
 Steps, in order. Every check runs before either cell changes.
 
 1. `destination` and `source` are contexts of `wm`.
-2. Nothing, returning nil, when `destination` is `source`, or when `container`
-   is the root of the source tree or is not in it (no parent on its lineage).
-3. Read, before any write:
+2. Nothing, returning nil, when `destination` is `source`, or when
+   `container` is the root of the source tree or is not in it (no parent on
+   its lineage).
+3. Refuse, changing nothing, when a window of the container is not
+   attachable (`check-attachable`), as `move-to-context` refuses one.
+4. Read, before any write:
    - `windows`: `(tree-windows container)`
    - `overlap`: those the destination cell holds (`cell-holds-p`)
    - `arriving`: the rest, in tree order
    - `ordered`: `(recent-first arriving (seat-focus-history seat source-cell))`
-4. When `arriving` is not empty:
+5. When `arriving` is not empty:
    - take `(entry-position destination destination-cell seat)`, which takes
      the destination's hint (DEC-211)
    - `edit-tree` the destination with
-     `(tree-graft tree (tree-remove-windows container overlap) position)`
+     `(tree-insert tree (tree-remove-windows container overlap) position)`
    - when there is a seat, `remember-window` each of `ordered`, in order, in
      the destination cell (DEC-213, DEC-216)
-5. `(leave-cell wm source-cell windows)`.
+6. `(leave-cell wm source-cell windows)`, which ends with `tidy-contexts`.
+7. Return `arriving`.
 
 ```mermaid
 sequenceDiagram
   participant C as command
   participant M as move-container-to-context
   participant D as destination cell
-  participant H as seat history
+  participant H as commanding seat's history
   participant S as source cell
   C->>M: container, destination, source
   M->>S: read windows, focus history
   M->>D: read which windows it holds
   M->>D: entry-position (takes the hint)
-  M->>D: edit-tree: graft the stripped container
+  M->>D: edit-tree: insert the stripped container
   M->>H: remember arriving windows, most recent first
-  M->>S: leave-cell: remove windows, forget occurrences
-  M-->>C: true
+  M->>S: leave-cell: remove windows, forget occurrences, tidy
+  M-->>C: arriving windows
 ```
 
+### Failure
+
 The destination is written before the source, as in `move-to-context`
-(DEC-096): if the graft signals, the source still holds everything.
+(DEC-096): if the insert signals, the source still holds everything; the
+destination's hint has been taken. There is no rollback after the insert.
+The steps that follow it signal only on a programming error; if one did, the
+windows and the container ids would stand in both cells until the user moved
+or detached them. A single-window move has the same shape today.
+
+### Why this is not `move-to-context` generalised
+
+A window occurrence can float, and a tiled window's marks sit on the child
+that `tree-insert` builds anew, so `move-to-context` has a floating branch
+and re-applies marks. A container holds tiles only and its windows' marks
+travel inside it. The two paths share what is common: the arrival rule
+(`entry-position`) and the departure (`leave-cell`, through
+`detach-from-context` for the window).
 
 ### What each rule gives
 
 | case | result | rule |
 |---|---|---|
 | no overlap | the container arrives whole | — |
-| some overlap | overlapping windows stay where they are in the destination, with their own marks and layer; the rest arrive with the structure; all leave the source | DEC-210 |
-| all overlap | nothing is grafted, the hint is not taken; the windows leave the source | DEC-210 |
+| some overlap | overlapping windows keep their place, marks, layer and history entry in the destination; the rest arrive with the structure; all leave the source | DEC-210, DEC-213 |
+| all overlap | nothing is inserted and the hint is not taken; the windows leave the source | DEC-210 |
 | destination has a `:beside` hint on its anchor | the container is placed by the hint, and the hint is taken | DEC-211 |
-| source emptied | the source context is tidied by the sequence rules when it is not current | DEC-099 |
+| destination is the trailing context | the final tidy appends a new trailing context | DEC-099 |
+| source emptied, user stays | the source is current, so it remains | DEC-099 |
+| source emptied, user follows (carry) | the switch that follows tidies it away when it is unnamed | DEC-099 |
 | another seat focused a moved window | its source occurrences are forgotten; it gets none in the destination | DEC-216 |
-| the hint of the source targeted a moved window | cleared by `cell-remove-windows` | DEC-025 |
+| the source's hint targeted a moved window | cleared by `cell-remove-windows` | DEC-025 |
 
 ### Boundary conditions
 
@@ -271,18 +334,22 @@ The destination is written before the source, as in `move-to-context`
 ### Cell docstring
 
 `src/wm/cell.lisp` says each id "came from this cell's minter". Every cell of
-a WM shares one minter (DEC-085), and a grafted container carries an id the
+a WM shares one minter (DEC-085), and an arriving container carries an id the
 destination cell did not mint itself. The wording becomes "the WM's minter".
 
 ### Tests this section owes
 
 In `t/context.lisp`, on WMs built by `make-test-wm` with a structured source
-tree (its `:tree` and `:contexts` keys already take tree literals):
+tree (its `:tree` and `:contexts` keys already take tree literals). Each test
+that depends on where the container lands sets the destination context's
+new-window policy itself; none reads `*new-window-policy*` (STD-001).
 
 - the container arrives in the destination as one child and the source keeps
   only what was outside it
-- a window the destination already tiles stays in place with its own marks;
-  the rest arrive; all leave the source
+- the container has the same id in the destination, and no id is in both
+  trees afterwards
+- a window the destination already tiles stays in place with its own marks
+  and its place in the seat's history; the rest arrive; all leave the source
 - a window the destination floats stays floating
 - when the destination holds every window, its tree and hint are unchanged
   and the source loses the windows
@@ -290,12 +357,16 @@ tree (its `:tree` and `:contexts` keys already take tree literals):
 - arriving windows carry their source marks
 - the commanding seat's history gains the arriving windows at the back, in
   its source order, then never-focused windows in tree order
-- a second seat gains no destination occurrence and its source focus falls
-  back
+- a second seat gains no destination occurrence, and its focus in the source
+  falls to a window that stayed
 - the source's hint on a moved window is cleared
+- moving into the trailing context adds a new trailing context
+- a container holding a window that is not attachable is refused and nothing
+  changes
 - the root, a container of another tree, and `destination` = `source` change
   nothing
-- `detach-from-context` still behaves as before (existing tests stay green)
+- `detach-from-context` behaves as before, the no-context warning included
+  (existing tests stay green)
 
 <!-- doctrine:section sec-commands -->
 ## Commands and the kept outline
@@ -313,8 +384,10 @@ and a context."
 ```
 
 The item is `selected-item` for the current seat in the current cell: the
-outlined container, else the focused window. The cases follow from existing
-rules, with no new ones (DEC-212):
+outlined container, else the focused window. It is read as the other
+selection commands read it (`change-selection`): the seat's selection, the
+cell's tree, `seat-focus` and the seat's stored history. The cases follow
+from existing rules, with no new ones (DEC-212):
 
 | state | item |
 |---|---|
@@ -322,7 +395,11 @@ rules, with no new ones (DEC-212):
 | the root outlined | the root: nothing is called |
 | no outline, or a void selection | the focused window |
 | a float focused | the float (no container is outlined without a focus in the tree) |
+| a switch is previewing | the previewed window: the selection does not apply to it, and the commands act on it today |
 | no focus | none: nothing is called |
+
+The root is excluded here, not in `carry-item`, so that a carry with the
+root outlined neither moves nor switches.
 
 `window-to-adjacent` stays, used by the two attach commands only (DEC-215).
 
@@ -334,7 +411,8 @@ window and a container.
 ```lisp
 (defun move-item (item context)
   "Move ITEM from the current context to CONTEXT: a container by
-MOVE-CONTAINER-TO-CONTEXT, a window by MOVE-WINDOW."
+MOVE-CONTAINER-TO-CONTEXT, returning the windows that arrived; a window by
+MOVE-WINDOW."
   (if (container-p item)
       (move-container-to-context *wm* (current-seat) item context
                                  (current-context))
@@ -343,11 +421,11 @@ MOVE-CONTAINER-TO-CONTEXT, a window by MOVE-WINDOW."
 (defun carry-item (item context)
   "Move ITEM to CONTEXT, follow it there with the focus on the window that
 was focused, and keep a moved container outlined (DEC-214)."
-  (let ((focus (focused-window)))
-    (move-item item context)
+  (let ((focus (focused-window))
+        (arrived (move-item item context)))
     (focus-in-context focus context)
     (when (container-p item)
-      (outline-container (container-id item) focus context))))
+      (outline-arrived arrived focus context))))
 ```
 
 `focused-window` is read before the move. For a window item it is the item,
@@ -367,40 +445,40 @@ focused window". The README's description of these keys is updated to match.
 ### The outline after carry
 
 ```lisp
-(defun outline-container (id window context)
-  "Make the current seat's selection stand for the container with ID in
-CONTEXT's tree, through WINDOW; no selection when the tree has no such
-container or WINDOW is not in it."
+(defun outline-arrived (windows window context)
+  "Make the current seat's selection stand for the item WINDOWS arrived in
+CONTEXT's tree as, through WINDOW (see ARRIVED-SELECTION). Nothing without a
+seat."
   ...)
 ```
 
-It finds the container by id (`find-container`) in the tree the destination
-cell stored, and sets the seat's selection to
-`(selection-of container tree window (seat-stored-history seat))`.
+It sets the seat's selection to
+`(arrived-selection windows tree window (seat-stored-history seat))`, where
+`tree` is the tree the destination cell holds.
 
-- **By id, not by `eq`.** Stripping overlap and stamping can each hand the
-  cell a new container object (RSK-011). The id is kept (DEC-085), and ids
-  are compared with `equal` (DEC-090).
-- **After the focus.** `focus-in-context` replaces the seat's stored history,
-  and a selection applies only under the history it was made with (DEC-069).
-  So the selection is made last.
+It runs after `focus-in-context`, because that replaces the seat's stored
+history and a selection applies only under the history it was made with
+(DEC-069).
 
-The two cases where DEC-214 leaves no outline need no code of their own:
+What is outlined, by case:
 
-| case | why no outline |
+| what arrived | outline |
 |---|---|
-| the container collapsed to one window | no container has the id |
-| the focused window was overlap | it is not inside the grafted container, so `selection-of` gives nil |
+| the container | the container |
+| an inner container, the outer one having collapsed | the inner container: it is the unit that moved |
+| one window | none (DEC-214) |
+| anything, when the focused window was overlap | none (DEC-214) |
 
-After a move that stays, nothing is written. The source tree is a new object,
-so the old selection no longer applies (DEC-069).
+A second carry acts on the same unit, because it is still outlined.
 
-A second carry acts on the same container, because it is still outlined.
+After a move that stays, nothing is written and no outline results
+(DEC-214). No code clears it: the source tree is a new object, so the old
+selection no longer applies (DEC-069).
 
 ### Tests this section owes
 
-In `t/context.lisp` (commands on a hand-built WM; STD-001: no test relies on
-the default keymap):
+In `t/context.lisp`, running the commands on a hand-built WM. No test relies
+on the default keymap or on default variable values (STD-001).
 
 - with a container outlined, `move-to-next-context` moves the container; the
   user stays; the seat has no outline
@@ -408,6 +486,8 @@ the default keymap):
   focuses the window that was focused
 - after carry the same container is outlined in the destination, and a second
   carry moves it again
+- after carry of a container that collapsed to an inner container, the inner
+  container is outlined
 - after carry of a container that collapsed to one window, nothing is outlined
 - after carry when the focused window was overlap, it is focused where it
   was and nothing is outlined
@@ -424,14 +504,15 @@ the default keymap):
 
 | path | change |
 |---|---|
-| `src/model/tree.lisp` | `remove-window` → `remove-item`; `tree-insert` parameter and docstring; new `tree-graft` |
+| `src/model/tree.lisp` | `remove-window` → `remove-item`; `tree-insert` parameter and docstring |
+| `src/model/selection.lisp` | new `arrived-selection` |
 | `src/model/focus-history.lisp` | new `recent-first` |
 | `src/wm/context.lisp` | new `leave-cell`, extracted from `detach-from-context`; new `move-container-to-context` |
 | `src/wm/cell.lisp` | docstring: "the WM's minter" |
-| `src/commands/commands.lisp` | new `item-to-adjacent`, `move-item`, `carry-item`, `outline-container`; `carry-window` removed; four commands rewired; docstrings |
+| `src/commands/commands.lisp` | new `item-to-adjacent`, `move-item`, `carry-item`, `outline-arrived`; `carry-window` removed; four commands rewired; docstrings |
 | `src/packages.lisp` | exports for the new names (`remove-window` is not exported) |
 | `README.md` | the move and carry keys act on the selected item |
-| `t/tree.lisp`, `t/focus-history.lisp`, `t/context.lisp` | the tests each section lists |
+| `t/tree.lisp`, `t/focus-history.lisp`, `t/selection.lisp`, `t/context.lisp` | the tests each section lists |
 | `t/context-headless.lisp` | one case, below |
 | `t/fixtures/wm.lisp` | a helper only if the tests repeat the same structured two-context WM (STD-003) |
 
@@ -442,10 +523,10 @@ behaviour. So POL-002's perturbation run needs no new row.
 
 | source | how this design meets it |
 |---|---|
-| ADR-003 | decisions are pure (`tree-graft`, `recent-first`, `selection-of`); the WM function only reads, applies and records |
+| ADR-003 | decisions are pure (`tree-insert`, `recent-first`, `arrived-selection`); the WM function only reads, applies and records |
 | ADR-004 §4 | each cell's tree is normalised once per edit; the root is never collapsed |
 | ADR-005, REQ-007 | membership stays per window; no window twice in a cell |
-| DEC-085, DEC-090 | the container keeps its id; it is found by id with `equal` |
+| DEC-085 | the container keeps its id; no id is in two trees once the command returns |
 | DEC-096 | destination first, then the source; arrivals go to the back of the history |
 | DEC-153 | an existing destination occurrence keeps its marks and layer |
 | DEC-158, DEC-073, DEC-069, DEC-176 | subject, kept selection, voiding, and finding the item again |
@@ -457,8 +538,10 @@ behaviour. So POL-002's perturbation run needs no new row.
 - REQ-014: add a criterion that the adjacent-context move and carry commands
   act on the outlined container.
 - DEC-084: "this cell's minter" → the WM's minter.
-- DEC-073 and DEC-158: say what keeping the selection means when the item
-  leaves the cell.
+- DEC-073 and DEC-158: point to DEC-214 for what keeping the selection means
+  when the item leaves the cell.
+- DEC-214: say that a container collapsed to an inner container leaves that
+  inner container outlined.
 - DEC-096 and DEC-153: note that a container move applies them window by
   window.
 - SPEC-002 (draft): add the graft to its tree edits.

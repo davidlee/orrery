@@ -8,9 +8,277 @@ title = "design review of SL-018"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "DEC-216 has no record on disk"
+detail = "pi (decisions brief): the design cites DEC-216 for the commanding-seat rule but .doctrine/knowledge/decision/216 does not exist; DEC-213 says 'each seat'; the rule appears only in a table row."
+disposition = "fix-now"
+response = "Verified: the directory was missing. The record had been created (run revision 21) and was lost from the working copy when the git-ref incident was repaired. Restored from jj history and committed (1f476dd7); DEC-213 points to it. § The move between cells now states the commanding-seat rule in prose."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the directory was missing. The record had been created (run revision 21) and was lost from the working copy when the git-ref incident was repaired. Restored from jj history and committed (1f476dd7); DEC-213 points to it. § The move between cells now states the commanding-seat rule in prose."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Destination tidy unstated; DEC-099 row unreachable"
+detail = "pi (decisions brief): 'source emptied … tidied when it is not current' cannot fire because the source is current; moving into the trailing context must append a new one (DEC-099 rule 1) and the design names no tidy after the insert."
+disposition = "fix-now"
+response = "Partly right. leave-cell ends with tidy-contexts, which runs after the insert, so the trailing-context rule was met; the design did not say so. Step 6 now says it; the rule table has rows for the trailing context, source emptied with the user staying, and with the user following; a test is added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Partly right. leave-cell ends with tidy-contexts, which runs after the insert, so the trailing-context rule was met; the design did not say so. Step 6 now says it; the rule table has rows for the trailing context, source emptied with the user staying, and with the user following; a test is added."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Ids stand in two trees between insert and leave; failure path unstated"
+detail = "pi (decisions brief): invariant says ids leave 'in the same operation' but the insert precedes leave-cell; what happens if a later step signals is not stated; a failed insert has already taken the hint."
+disposition = "fix-now"
+response = "Verified. Invariant reworded to 'once the command returns'. New § Failure: destination first; a failed insert has taken the hint; no rollback after the insert, as for a single-window move; later steps signal only on a programming error."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified. Invariant reworded to 'once the command returns'. New § Failure: destination first; a failed insert has taken the hint; no rollback after the insert, as for a single-window move; later steps signal only on a programming error."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Move-that-stays drops DEC-073 keep-the-selection without authority"
+detail = "pi (decisions brief): DEC-158 says DEC-073 applies; the design leaves no outline after a staying move, citing only DEC-069 and deferring to reconcile."
+disposition = "aligned"
+response = "DEC-214 (accepted by the user, 2026-12-07) decides this: a move that stays leaves no outline. The design cited only DEC-069; it now cites DEC-214, and the reconcile list points DEC-073/DEC-158 to DEC-214."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "DEC-214 (accepted by the user, 2026-12-07) decides this: a move that stays leaves no outline. The design cited only DEC-069; it now cites DEC-214, and the reconcile list points DEC-073/DEC-158 to DEC-214."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "Promised behaviours with no test"
+detail = "pi (decisions brief): (a) overlap windows keep their history place; (b) no duplicate id after a move; (c) destination-before-source atomicity; (d) leave-cell's no-context warning; (e) tree-graft 'TREE itself when ITEM is already in it'."
+disposition = "fix-now"
+response = "(a), (b), (d): tests added in § The move between cells. (e): moot, tree-graft is removed (F-12). (c) tolerated: the write order is observable only by fault injection, and the single-window move it mirrors has no such test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "(a), (b), (d): tests added in § The move between cells. (e): moot, tree-graft is removed (F-12). (c) tolerated: the write order is observable only by fault injection, and the single-window move it mirrors has no such test."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "STD-001 applied to the keymap only"
+detail = "pi (decisions brief): entry-position reads the context policy, which defaults to *new-window-policy*; placement tests would depend on a shipped default unless they set the destination's policy."
+disposition = "fix-now"
+response = "Verified at src/wm/context.lisp (context-policy falls back to *new-window-policy*). The move tests now set the destination context's policy themselves; the command tests state they rely on no default variable."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified at src/wm/context.lisp (context-policy falls back to *new-window-policy*). The move tests now set the destination context's policy themselves; the command tests state they rely on no default variable."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "A fourth L2 operation beside move-to-context"
+detail = "pi (decisions brief): DEC-096 names three L2 functions; move-container-to-context is added without saying why move-to-context is not generalised."
+disposition = "aligned"
+response = "Kept as a separate function; new § 'Why this is not move-to-context generalised' gives the reason: a window occurrence can float and its marks are re-applied after tree-insert, a container holds tiles only and its marks travel. Both paths share entry-position and leave-cell. DEC-096 wording is on the reconcile list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Kept as a separate function; new § 'Why this is not move-to-context generalised' gives the reason: a window occurrence can float and its marks are re-applied after tree-insert, a container holds tiles only and its marks travel. Both paths share entry-position and leave-cell. DEC-096 wording is on the reconcile list."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "leave-cell focus fallback ambiguous for several windows"
+detail = "pi (decisions brief): body elided; one forget for the whole list or one per window gives different fallbacks."
+disposition = "fix-now"
+response = "§ leave-cell now states one cell-remove-windows and one forget-occurrences for the whole list, so focus falls to a window that stays; the second-seat test asserts it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "§ leave-cell now states one cell-remove-windows and one forget-occurrences for the whole list, so focus falls to a window that stays; the second-seat test asserts it."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "major"
+title = "Outline lost when the container collapses onto an inner container"
+detail = "pi (code brief): source share-h[share-v(b,c), d], destination holds d. Stripped share-h[share-v(b,c)] collapses at the insert (collapsible-p, tree.lisp); find-container by the outer id gives nil, so nothing is outlined and a second carry moves one window."
+disposition = "fix-now"
+response = "Verified against collapsible-p and normalise-child. Find-by-id is replaced by a pure arrived-selection (selection.lisp): the outermost container below the root on the focus's lineage whose windows all arrived. It outlines the inner container in this case and gives nil in DEC-214's two no-outline cases. Tests added. DEC-214 wording goes to reconcile; the user is told."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified against collapsible-p and normalise-child. Find-by-id is replaced by a pure arrived-selection (selection.lisp): the outermost container below the root on the focus's lineage whose windows all arrived. It outlines the inner container in this case and gives nil in DEC-214's two no-outline cases. Tests added. DEC-214 wording goes to reconcile; the user is told."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "carry-item is not gated on the move"
+detail = "pi (code brief): carry focuses in the destination whatever move-item returned; if the root exclusion were left to move-container-to-context a root carry would switch context."
+disposition = "aligned"
+response = "The root is excluded in item-to-adjacent (its docstring and the subject table), so carry-item is never called with it; the design now says why the check sits there. For a window, carry is as carry-window is today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The root is excluded in item-to-adjacent (its docstring and the subject table), so carry-item is never called with it; the design now says why the check sits there. For a window, carry is as carry-window is today."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "Container path drops the attachability check"
+detail = "pi (code brief): move-to-context refuses an unattachable window (context.lisp:320-329); the container steps check only contexts, so a closed, unreaped window would be inserted in the destination."
+disposition = "fix-now"
+response = "Verified. Step 3 added: refuse, changing nothing, when a window of the container is not attachable; test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified. Step 3 added: refuse, changing nothing, when a window of the container is not attachable; test added."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "tree-graft's normalise is redundant and its docstring false"
+detail = "pi (code brief): tree-insert already normalises through edit-container/edit-lineage (tree.lisp:297-309); in the already-present branch the outer normalise rewrites an un-normalised tree, so 'TREE itself' is false."
+disposition = "fix-now"
+response = "Verified: edit-container ends in normalise. tree-graft is removed; the graft is tree-insert."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: edit-container ends in normalise. tree-graft is removed; the graft is tree-insert."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = "Claim: a test names remove-window"
+detail = "pi (code brief): asserts no test names remove-window, so the verification line is void."
+disposition = "aligned"
+response = "The claim is wrong: t/tree.lisp:1252 remove-window-keeps-every-containers-id calls orrery.model::remove-window. The verification line stands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The claim is wrong: t/tree.lisp:1252 remove-window-keeps-every-containers-id calls orrery.model::remove-window. The verification line stands."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "nit"
+title = "Pending switch not addressed in item-to-adjacent"
+detail = "pi (code brief): seat-focus reads the switch candidate while the selection needs the stored focus; behaviour during a preview is unstated."
+disposition = "fix-now"
+response = "Stated in the subject table: while a switch previews the selection does not apply and the previewed window is the item, as the commands act today. No test is added: behaviour is unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Stated in the subject table: while a switch previews the selection does not apply and the previewed window is the item, as the commands act today. No test is added: behaviour is unchanged."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
