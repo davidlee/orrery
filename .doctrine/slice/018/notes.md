@@ -6,22 +6,30 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · ready (plan reviewed; PHASE-01 next) · 81b15f29
+fresh-as-of: 2026-12-08 · started, all phases completed and landed; audit next · dda72347
 
 ### Produced
-- Design locked, run revision 47; RV-078 concluded, severe findings routed (5bed4a0c)
-- Plan: PHASE-01, 02, 05, 03, 04 in that order; commitment ledger 169 rows (2891f083..81b15f29)
-- RV-079 (commitments), RV-080 (sequencing) — plan reviews, concluded
-- Phase tracking materialised; slice status ready
-- `.doctrine` changes committed promptly, separately; no code yet; gate not run (nothing to run)
+- Design locked rev 47; RV-078 concluded. Plan PHASE-01, 02, 05, 03, 04; ledger 169 rows; RV-079, RV-080 concluded
+- Code on the line: PHASE-01 d3ba3e30; PHASE-02 0c3759f9 + b11a4ec2; PHASE-05 a2348951; PHASE-03 15297c55; PHASE-04 ecd0d3bb (deltas recorded)
+- RV-084 (Codex, PHASE-02 code review) concluded; F-8 fixed in source
+- Line gates green (see § Implementation run, "PHASE-02..04 landed"); all 8 VTs PASS
+- CHR-028 (integration suite over budget); orchestration.md (run sketch)
 
 ### Learned
-- mem.pattern.doctrine.route-severe-findings-before-verify — route blocker/major findings at dispose time or the design lock refuses
-- planning re-grep: `cell-holds-p` in design.md is `cell-holds-window-p` (variances C-063, C-123 in commitment-ledger.toml)
+- mem.pattern.doctrine.route-severe-findings-before-verify
+- mem.pattern.jj.rebase-moves-worktree-bookmarks (new) · mem.pattern.jj.git-branch-delete-hides-unpromoted
+- planning re-grep: `cell-holds-p` is `cell-holds-window-p` (variances C-063, C-123)
+- VT keywords must name what tests call, never a comment (Autonomy log: PHASE-02, -05, -03 keyword fixes)
+- status flips from the main copy record its HEAD; forks need `record-delta` (§ Implementation run)
 
 ### Open
-- PHASE-02 gated on SL-017 PHASE-07 (variance on C-016); slices serialise on shared files
-- design.md § Code impact "For reconcile" list (REQ-014, DEC-084, DEC-073/158, DEC-214, DEC-096/153, SPEC-002) — owed at /reconcile
+- /audit SL-018 next
+- RV-084 F-2 (tolerated): design wording "the focus is left alone" vs first focus on a move into the current context — reconcile
+- PHASE-02 control A and PHASE-03 control A turned nothing red (guarded elsewhere) — audit
+- PHASE-04/VH-1: the user's live try
+- design.md § Code impact "For reconcile" list (REQ-014, DEC-084, DEC-073/158, DEC-214, DEC-096/153, SPEC-002)
+- CHR-027 / CHR-028 suite budgets (advisory)
+- bookmarks sl-018, sl-018-b and worktrees .worktrees/sl-018, -b: remove only after main/stable pass ecd0d3bb
 
 ## Implementation run
 
