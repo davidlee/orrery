@@ -6,11 +6,13 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · design drafting (run rev 21) · f4157744
+fresh-as-of: 2026-12-08 · design locked (run rev 48), slice → plan · 7e70c963
 
 ### Produced
 
-IMP-101, DEC-217, DEC-218, DEC-219, DEC-220, DEC-221, DEC-222;
+IMP-101, DEC-217, DEC-218 (amended, RV-087 F-1), DEC-219, DEC-220,
+DEC-221, DEC-222 (amended, RV-087 F-3), ASM-004; design.md (locked);
+RV-087 (13 findings answered, pass disposed conducted);
 research/research.md (gitignored).
 
 ### Learned
@@ -18,17 +20,25 @@ research/research.md (gitignored).
 - Plan already records its area (`plan-area`); IMP-052 contributes only
   the camera slot here.
 - Camera as translation leaves neighbours, render, chrome, hit-test, drag
-  and `lifted-box` unchanged (research.md cross-thread finding 1).
+  and `lifted-box` unchanged (design § The camera, consumer table).
 - Property generators place `*built-in-rules*` at any depth, so a
   root-only rule cannot join them (inq-8).
+- A window sits gap share + rings (7 px default) inside its column; a
+  camera triggered by a margin larger than that scrolls fitting columns
+  (RV-087 F-1).
+- `t/layers.lisp` asserts the facade export list exactly (RV-087 F-5).
 
 ### Open
 
-- Drafting checks: off-screen tab bar translation; switcher preview focus.
+- RV-087 findings answered, not yet verified by the raiser; F-4 is
+  control-routed: /plan must carry its criterion (ledger response) onto a
+  phase.
+- ASM-004 (single output; IMP-102 follow-up).
 - Revision candidates at reconcile: ADR-004 §2 run row and §6, CPT-003,
   SPEC-002, DEC-018 "Offscreen" wording, DEC-192 pointer.
 - SL-019 (DEC-206 per-rule params) vs SL-020 ordering: second to land
-  adapts the camera step's param read (DEC-221).
+  adapts the camera step's param read and merges the `rule-traits` slots
+  (DEC-221).
 
 ## Design triage (2026-12-07, exploring)
 
@@ -70,3 +80,13 @@ of `*built-in-rules*`.
   float overhang relies on it).
 - Translating tiles preserves directional-neighbour answers (centre
   comparison is translation-invariant).
+
+## Design review passes (2026-12-08)
+
+One adversarial pass, RV-087: 13 findings (1 blocker, 4 major), all answered
+and integrated; DEC-218 and DEC-222 amended on the user's rulings (F-1, F-3).
+No further pass: the user wrapped the review ("review wrapped. design
+accepted"). A further pass would probe the amended camera-following rule
+(the capped landing margin, the wide-tile case) and the root check read
+before the edit; RV-087's F-4 control and the property's three clauses carry
+that into planning.
