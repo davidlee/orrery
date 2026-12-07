@@ -33,8 +33,8 @@ research/research.md (gitignored).
 ### Open
 
 - RV-087 F-4 (control) carried onto PHASE-02/EX-6 and EX-7.
-- Plan approval by the user (PHASE-01/EN-1); PHASE-01/VH-1 and
-  PHASE-03/VH-1 are the user's hand checks on river.
+- PHASE-01/VH-1 and PHASE-03/VH-1: the user's hand checks on river, both
+  run after C3, before audit (user ruling 2026-12-08).
 - Reconcile: design § Code impact omits replan's test callers and the
   cell-camera export (commitment-ledger variances on C-63, C-40).
 - ASM-004 (single output; IMP-102 follow-up).
@@ -43,6 +43,16 @@ research/research.md (gitignored).
 - SL-019 (DEC-206 per-rule params) vs SL-020 ordering: second to land
   adapts the camera step's param read and merges the `rule-traits` slots
   (DEC-221).
+
+## Plan approval and orchestration rulings (2026-12-08)
+
+- User: "plan agreed" — PHASE-01/EN-1's approval.
+- Execution: `/super-orchestrator`, unattended, in jj workspace
+  `.worktrees/sl-020`; sketch in `orchestration.md`.
+- River checks at the end (user): PHASE-01/EX-8 is recorded as owed and
+  does not block PHASE-02.
+- Codex (user): one review planned (PHASE-02, `gpt-6.2-sol`), one in
+  reserve for a twice-failed phase. Models listed 2026-12-08: tiers current.
 
 ## Design triage (2026-12-07, exploring)
 
