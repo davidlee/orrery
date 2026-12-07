@@ -1,0 +1,5332 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-overview"
+fingerprint = "c49e28e3883b"
+
+[[extracted]]
+section = "sec-state"
+fingerprint = "343e73ffac22"
+
+[[extracted]]
+section = "sec-plan"
+fingerprint = "f99b4f9970b5"
+
+[[extracted]]
+section = "sec-focus"
+fingerprint = "e8d75cdf631c"
+
+[[extracted]]
+section = "sec-toggle"
+fingerprint = "c426e97bbe4e"
+
+[[extracted]]
+section = "sec-stacking"
+fingerprint = "d9b6985ad411"
+
+[[extracted]]
+section = "sec-zoom"
+fingerprint = "3000f8a4d1a7"
+
+[[extracted]]
+section = "sec-membership"
+fingerprint = "121ab5b7f66e"
+
+[[extracted]]
+section = "sec-shadow"
+fingerprint = "bbdfa6b8af00"
+
+[[extracted]]
+section = "sec-impact"
+fingerprint = "bb361ed239bc"
+
+[[extracted]]
+section = "sec-verification"
+fingerprint = "b3c22ce2fb5c"
+
+# ---------------------------------------------------------------- sec-stacking
+
+[[commitment]]
+id = "C-001"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''- **State.** A cell gains a *floating list* beside its tree. A window in a cell
+  is in exactly one of the two. Each floating window has a *box*: a rectangle
+  in fractions of the cell's layout area, remembered per window.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "cell floating slot (EX-4); window floating-box slot (EX-5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-002"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''- **Plan.** The plan stays the one place anyone reads a window's rectangle
+  (ADR-004). A new pure step, `show-floating`, runs after `evaluate` and adds
+  one window entry per floating window, after the tiles.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "show-floating appends one entry per float after the tiles"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-003"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''- **Focus.** Tiles and floats are two *layers*. Directional focus and
+  next/previous stay in the focused window's layer. A new command crosses.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "layer-bound plan-neighbour and next/previous; focus-other-layer crosses"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-004"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''- **Render.** Floats stack above tiles and tab bars, in order of focus
+  recency. Each float casts a shadow.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-08/EX-1"]
+how = "raise-operations stacks floats above tiles and bars; shadow-strips cast shadows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-005"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''- **Membership.** "The windows of a cell" now means tree windows and floating
+  windows, through one function.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "cell-windows answers tree then floating windows; readers use it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-006"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''move and resize, and makes dialogs float by default. Until slice B, a float can
+be made, focused, zoomed and tiled again, but not moved.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-05/EX-2"]
+how = "zoom (EX-4) and toggle (EX-5/2) of a float; nothing in any phase moves a box"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "'not moved' is an absence; no exit asserts it"
+
+[[commitment]]
+id = "C-007"
+kind = "implicit"
+source = { section = "sec-overview", heading = "The pipeline" }
+quote = '''The diagram shows where the new step sits. `evaluate` and the rule contract
+(SPEC-002) are untouched; floating is merged in afterwards, as zoom already is.
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "evaluate is item-entries on the root; every fixture gives the same entries (regression)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-008"
+kind = "explicit"
+source = { section = "sec-overview", heading = "The pipeline" }
+quote = '''Two plans exist, as before (DEC-137). The *rule plan* is what directional
+focus reads; it now includes floats. The *shown plan* adds zoom and is what
+render, chrome and the pointer read.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-1"]
+how = "evaluate-cell yields the rule plan with floats; show-zoom builds the shown plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-009"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Boundaries" }
+quote = '''In scope: REQ-016 criterion 1 (a toggle keeps the window in its context) and
+criterion 4 (a float keeps a remembered box).'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration tests criterion 1 and criterion 4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-010"
+kind = "explicit"
+source = { section = "sec-overview", heading = "One known departure" }
+quote = '''and position. Here the box is per window: a window floating in two contexts
+has the same box in both. REQ-016 accepts this for now and names per
+occurrence as the direction. To keep that change small, every read and write
+of a box names the cell as well as the window, though today's storage ignores
+the cell.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "floating-box (cell window) and its setf are the only code naming the slot; both take the cell"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-011"
+kind = "explicit"
+source = { section = "sec-state", heading = "The floating list" }
+quote = '''(defstruct cell
+  minter
+  tree
+  floating        ; new: a list of CHILD, in the order the windows were floated
+  plan
+  hint)
+```'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "cell floating slot"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-012"
+kind = "explicit"
+source = { section = "sec-state", heading = "The floating list" }
+quote = '''A *floating entry* is a `child`, the same struct the tree uses for a
+membership (`src/model/tree.lisp:56`):
+
+| Slot | In the tree | In the floating list |
+|---|---|---|
+| `item` | a window or a container | a window (a container later, IMP-093) |
+| `weight` | the share of the parent | unused; always 1 |
+| `marks` | the occurrence's zoom marks | the same |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "floating-entry and floated contracts; invariant 2 (window items only)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-013"
+kind = "explicit"
+source = { section = "sec-state", heading = "The floating list" }
+quote = '''Reusing `child` has two effects. Floating a window moves its `child` from the
+tree to the list, so its marks travel with it and no copy step exists. And a
+float that holds a container needs no change to this shape.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "floated moves the child with its marks; pure tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-014"
+kind = "explicit"
+source = { section = "sec-state", heading = "The floating list" }
+quote = '''The list's order is the order in which the windows were floated; a newly
+floated window goes last. Nothing reorders it. Stacking order is *not* stored
+(see § Stacking); it is derived from focus history each time a plan is made.
+The stored order exists so that `focus-next` and `focus-previous` have a
+stable sequence to walk.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "floated appends last; floating-input answers stored order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-015"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''A box is a `rect` (`src/model/geometry.lisp:3`) whose slots are fractions. The
+unit is the *padded area*: the usable area inset by the style's padding, which
+is the rectangle the root container is laid out in. So `(rect 0 0 1 1)` covers
+exactly what a maximised window covers, and `(rect 1/4 1/4 1/2 1/2)` is the
+centred half.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "scale-rect maps fractions; padded-area is the unit"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-016"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''A box may reach outside `0..1`. Nothing clamps a stored box; the clamp is
+applied each time the box is placed (see § The plan).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "clamp applied at placement by floating-tile; nothing clamps the stored box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-017"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''The box is stored per window, in a new slot of the window struct:
+
+```lisp
+(defstruct window
+  ...
+  (floating-box nil))   ; a rect of fractions, or nil until it first floats
+```'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "window floating-box slot"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-018"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''It is set when the window first floats, kept while the window is tiled, and
+gone when the window is. This refines DEC-100: the window struct may hold
+state orrery owns for the window as a whole, not only what river reports.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
+how = "toggle sets a first box when none; test: floated, tiled and floated again keeps the box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-019"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''All access goes through one pair in the WM layer:
+
+```lisp
+(floating-box cell window)          ; → rect or nil
+(setf (floating-box cell window) box)
+```
+
+Both take the cell and ignore it. They are the only code that names the slot.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "floating-box accessor pair"
+needs = ["C-017"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-020"
+kind = "explicit"
+source = { section = "sec-state", heading = "The box" }
+quote = '''The pure layer never sees a window struct's slots. Where it needs boxes, the
+WM layer hands it each floating entry paired with its box:
+
+```lisp
+(floating-input cell)   ; → ((child . box) ...), in the list's stored order
+```'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "floating-input answers ((child . box) ...) in stored order"
+needs = ["C-012"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-021"
+kind = "explicit"
+source = { section = "sec-state", heading = "Where each fact lives" }
+quote = '''| Fact | Scope | Home |
+|---|---|---|
+| Whether a window floats | per occurrence | which of the cell's two collections holds its `child` |
+| Zoom marks | per occurrence | the `child`, in either collection |
+| The box | per window | the window's `floating-box` slot |
+| Stacking among floats | derived | the seat's focus history, filtered to the cell |
+| Which layer is active | derived | the layer of the cell's focused window |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "marks on the child (EX-1); layer by collection (EX-4); box per window (EX-5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-022"
+kind = "explicit"
+source = { section = "sec-state", heading = "Invariants" }
+quote = '''1. **One occurrence per cell.** A window is in a cell at most once: as a leaf
+   of its tree or as an entry of its floating list, never both, never twice.
+   Every writer below preserves this. Hot-plug merging of cells (IMP-004)
+   will rely on it.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "invariant 1 across every writer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-023"
+kind = "explicit"
+source = { section = "sec-state", heading = "Invariants" }
+quote = '''2. **A floating entry's item is a window.** No code path in this slice makes
+   or handles a container item.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "invariant 2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-024"
+kind = "explicit"
+source = { section = "sec-state", heading = "Invariants" }
+quote = '''3. **A floating window has a box.** Every writer that adds a floating entry
+   requires the window to have a box already. The toggle sets one first when
+   the window has none, and does nothing when it cannot (see § The toggle).
+   `show-floating` may therefore treat a missing box as a caller's error.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-2"]
+how = "every floating-entry writer requires a box (P2/EX-4); toggle sets one (P5/EX-2)"
+needs = ["C-019"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-025"
+kind = "explicit"
+source = { section = "sec-state", heading = "Invariants" }
+quote = '''4. **History follows membership.** Every focus-history entry's window is a
+   member of its cell: a tree window or a floating window. This widens
+   DEC-095's wording from "a leaf of its cell's tree".'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "invariant 4 test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-026"
+kind = "implicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''The cell's header comment lists its writers by design; the floating list
+gets the same treatment. `edit-tree` stays the only writer of the tree.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "edit-floating is the only floating writer; header comment lists writers"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-027"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''| `edit-floating (cell function)` | the floating list, to `(funcall function list)` | the two below, and mark edits on a float |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "edit-floating"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-028"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''| `float-window (cell window)` | tree and list: moves the `child` out of the tree, weight reset to 1, to the end of the list | the toggle |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-2"]
+how = "float-window is an edit-floating user; tests"
+needs = ["C-036"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-029"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''| `unfloat-window (cell window tree-position)` | list and tree: removes the entry, inserts the window at the position, restores its marks | the toggle |'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-2"]
+how = "unfloat-window is an edit-floating user; tests"
+needs = ["C-037"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-030"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''`add-floating` is the one way a float enters a cell without having been a tile
+there. `move-to-context` uses it when the window floats in the source and the
+destination does not hold it: the destination gets a fresh `child` with the
+source's marks, at the end of its list (see § Membership). The box needs no
+carrying, since it is per window.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-5"]
+how = "add-floating writer (EX-4); move-to-context uses it (EX-5)"
+needs = ["C-011"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-031"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''| `cell-remove-windows` (existing) | each collection, only where it holds one of the windows | detach, reap |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "cell-remove-windows writes each collection only when it changed"
+needs = ["C-033"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-032"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''`cell-remove-windows` must not touch a collection that holds none of the
+windows. `tree-remove-windows` normalises the tree even when it removes
+nothing, and normalising can collapse a nested container with one child. So
+removing a float must leave the tree as it is, the same object. The decision
+is pure:'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-1"]
+how = "removing a float leaves the tree EQ; without-windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-033"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''```lisp
+(without-windows tree floating windows)
+  ;; → (values tree* floating*): each without WINDOWS, the tree normalised
+  ;;   once. A collection that holds none of WINDOWS comes back EQ.
+```'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "without-windows answers an untouched collection EQ"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-034"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''`cell-remove-windows` writes each collection only when it changed.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "cell-remove-windows writes only what changed"
+needs = ["C-033"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-035"
+kind = "implicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''`float-window` and `unfloat-window` each make two writes. Both run on the WM
+thread within one command (ADR-002), so no reader sees the state between them.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "invariant holds after any sequence of writers; ADR-002 gives atomicity within a command"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-036"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(floated tree floating window)
+  ;; → (values tree* floating*): WINDOW's child moved from TREE to the end of
+  ;;   FLOATING. Both unchanged when WINDOW is not in TREE.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "floated contract"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-037"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(unfloated tree floating window tree-position)
+  ;; → (values tree* floating*): the entry removed, WINDOW inserted at
+  ;;   TREE-POSITION carrying the entry's marks. Both unchanged when WINDOW
+  ;;   has no entry.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "unfloated contract"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-038"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(floating-windows floating)          ; → windows, in stored order'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "floating-windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-039"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(floating-entry floating window)     ; → child or nil'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "floating-entry"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-040"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(occurrence-marks tree floating window)   ; → marks, from either home'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "occurrence-marks"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-041"
+kind = "explicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''(with-occurrence-marks tree floating window function)
+  ;; → (values tree* floating*): the marks replaced by (funcall function marks)
+  ;;   wherever the occurrence lives.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "with-occurrence-marks"
+needs = ["C-040"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-042"
+kind = "implicit"
+source = { section = "sec-state", heading = "Writers" }
+quote = '''`floated` builds on `tree-child`, `fresh-child` and `tree-remove-windows`,
+which exist. `unfloated` builds on `tree-insert` and `tree-set-marks`.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "implementation hint: floated and unfloated built on existing tree functions"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "implementation hint; no exit constrains the build-on relation"
+
+[[commitment]]
+id = "C-043"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- floating a tiled window moves it to the end of the floating list, with its
+  marks, and removes it from the tree'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-044"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- floating a window that is not in the tree changes nothing'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-045"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- unfloating puts the window at the given position with the marks it had
+  while floating'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-046"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- a window floated and unfloated is in the cell exactly once at each step'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-047"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- floating the last window of a nested container leaves a normalised tree'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-048"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- marks read and written through `occurrence-marks` are the same whether the
+  window is tiled or floating'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-049"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''- `without-windows` given only a float answers the same tree object, for a
+  tree holding a nested container with one child; given only a tile, the same
+  floating list'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-050"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''Through a cell: `cell-remove-windows` drops a floating window's entry and
+leaves the tree unedited;'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State (through a cell)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-051"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''`add-floating` appends an entry with its marks; and a box set through'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State (through a cell)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-052"
+kind = "explicit"
+source = { section = "sec-state", heading = "Tests this section owes" }
+quote = '''`add-floating` appends an entry with its marks; and a box set through
+`(setf floating-box)` is read back for the same window in another cell.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "tests owed by § State (through a cell)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-053"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''| Steps | `evaluate` → `show-zoom` | `evaluate` → `show-floating` → `show-zoom` |'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-04/EX-1"]
+how = "evaluate-cell merges show-floating; show-zoom follows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-054"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''| Window entries | one per tree window, tree order | tiles in tree order, then floats bottom to top |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "floats appended after tiles in bottom-to-top order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-055"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''| The tree a plan came from | read off the first container entry; nil for an empty tree | a `tree` slot |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan tree slot"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-056"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''| The padded area | read off the root container entry's rect; absent for an empty tree | `(padded-area area style)`, always available |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "padded-area from area and style"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-057"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''| Floating input | none | a `floating` slot |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan floating slot"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-058"
+kind = "implicit"
+source = { section = "sec-plan", heading = "Current and target" }
+quote = '''The second and third rows fix a gap that floating exposes. Once a cell's only
+window floats, its tree is empty and `evaluate` emits no container entry.
+Maximising that float, and judging whether the plan is current, must not
+depend on an entry that is not there.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-04/EX-1"]
+how = "tree slot makes the plan current without a container entry; show-zoom reads plan slots"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-059"
+kind = "explicit"
+source = { section = "sec-plan", heading = "What the plan records" }
+quote = '''(defstruct plan
+  windows      ; ((window . placement) ...): tiles, then floats bottom to top
+  containers
+  tree         ; new: the tree EVALUATE was given
+  floating     ; new: ((child . box) ...), the input SHOW-FLOATING was given
+  style area history zoom)
+```'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan struct with tree and floating slots"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-060"
+kind = "explicit"
+source = { section = "sec-plan", heading = "What the plan records" }
+quote = '''- `plan-tree` becomes the slot's reader. Its callers do not change.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan-tree is the slot reader"
+needs = ["C-059"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-061"
+kind = "explicit"
+source = { section = "sec-plan", heading = "What the plan records" }
+quote = '''- `plan-with` names the two new slots, as its docstring requires.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan-with names both slots"
+needs = ["C-059"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-062"
+kind = "explicit"
+source = { section = "sec-plan", heading = "What the plan records" }
+quote = '''- `plan-current-p` gains the floating input and compares it entry by entry:
+  the same `child` (`eq`) with an equal box (`equalp`). A changed mark makes a
+  new `child`, and a changed box fails the box comparison, so either makes the
+  plan stale. Slice B's drags depend on the second.
+
+```lisp
+(plan-current-p plan tree floating area history style)'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "plan-current-p compares the floating input entry by entry"
+needs = ["C-059"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-063"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The padded area" }
+quote = '''(padded-area area style)   ; → AREA inset by STYLE's padding; exact, unrounded'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "padded-area"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-064"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The padded area" }
+quote = '''`evaluate` lays the root out in this rect today, inline. It becomes a named
+function with three callers: `evaluate`, `show-floating`, and `show-zoom` for
+the maximised placement. The leaf step rounds its input, so passing the
+unrounded rect to `zoom-placement` gives the same pixels the root entry's
+rounded rect gives now.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-1", "PHASE-04/EX-1"]
+how = "three callers: evaluate (P1), floating-tile (P3), maximised placement (P4)"
+needs = ["C-063"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-065"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Placing an item" }
+quote = '''(item-entries item rect visible-p history style)
+  ;; → (values window-entries container-entries)
+  ;; A window: one entry, RECT through the leaf step.
+  ;; A container: its entry and its children's, as EVALUATE's visit does now.
+```'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "item-entries"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-066"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Placing an item" }
+quote = '''`evaluate` becomes `item-entries` on the root in the padded area, plus the
+plan's bookkeeping. In this slice `show-floating` only ever passes a window.
+The container branch is reached through `evaluate` alone, and no test here
+floats a container (DEC-189, IMP-093).'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "evaluate is item-entries on the root; show-floating passes windows only (P3/EX-2)"
+needs = ["C-065"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-067"
+kind = "explicit"
+source = { section = "sec-plan", heading = "From a box to a placement" }
+quote = '''(floating-tile box area style)   ; → an integer rect: where the float's tile lies'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "floating-tile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-068"
+kind = "explicit"
+source = { section = "sec-plan", heading = "From a box to a placement" }
+quote = '''It works in four steps. The numbers follow a 1920×1080 output with a 30 px
+bar, padding 4, gap 8 and 3 px of reserved rings.
+
+| Step | Function | Example |
+|---|---|---|
+| 1. Padded area | `padded-area` | usable `(0 30 1920 1050)` → `(4 34 1912 1042)` |
+| 2. Scale the box | `scale-rect` (new, geometry) | box `(1/4 1/4 1/2 1/2)` → `(482 589/2 956 521)` |
+| 3. Round | `round-rect` | → `(482 294 956 522)` |
+| 4. Clamp | `clamp-offset` (new, geometry) | inside the area already → offset `(0 0)` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "floating-tile order of steps and the worked example"
+needs = ["C-067", "C-063"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-069"
+kind = "explicit"
+source = { section = "sec-plan", heading = "From a box to a placement" }
+quote = '''The tile then goes through `item-entries`, whose leaf step insets it by the
+gap share and ring width, as for any tile: `(489 301 942 508)`. A float
+therefore has the same gap and rings as a tile.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "worked example gives (489 301 942 508); show-floating runs item-entries"
+needs = ["C-067"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-070"
+kind = "explicit"
+source = { section = "sec-plan", heading = "From a box to a placement" }
+quote = '''The box `(0 0 1 1)` gives exactly the maximised placement whenever the clamp
+leaves the tile where it is. That holds for any style whose padded area keeps
+the margin inside the usable area, which every non-negative padding does. A
+style may set negative padding, though, and push the padded area out past the
+usable area; the clamp then moves a full-size float back, and a maximised
+window, which is not clamped, stays out. The two differ only in that case.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "maximised-equivalence test with its negative-padding exception"
+needs = ["C-067"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-071"
+kind = "explicit"
+source = { section = "sec-plan", heading = "From a box to a placement" }
+quote = '''`scale-rect (fraction-rect onto)` maps a rect of fractions onto a rect:
+`x = onto.x + fraction.x × onto.width`, and likewise for the rest. It is
+exact; rounding is step 3's job.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "scale-rect exact and unrounded"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-072"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''> On each axis, at least `m` pixels of the window's **placement rect** lie
+> inside the usable area, where `m` is the smallest of the style's'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-1"]
+how = "clamp-offset margin cap (P1); margin measured on the placement rect (P3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-073"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''The placement rect is what the client draws into, after the leaf step's
+insets. Measuring there, and not on the tile, is what makes the margin true:
+a tile with 32 px inside the area would leave only 25 px of window once the
+default gap share and rings are taken off.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "margin measured after the leaf step's insets"
+needs = ["C-072"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-074"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''(clamp-offset rect area margin)   ; → (values dx dy), integers
+```
+
+`clamp-offset` is given the placement rect the unclamped tile would have, and
+answers how far to move it. Per axis, with the rect at `x` of width `w` and'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "clamp-offset answers integer (dx dy)"
+needs = ["C-072"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-075"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''```
+m  = min(margin, w, aw)
+x* = clamp(x, ax − w + m, ax + aw − m)
+dx = x* − x'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "clamp-offset caps the margin by rect and area extent"
+needs = ["C-074"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-076"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''`floating-tile` moves the tile by that offset. The clamp only moves; it never
+resizes. Because the tile and the offset are integers, the moved tile's leaf
+step gives the moved placement exactly.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-1"]
+how = "clamp-offset never resizes; floating-tile applies it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-077"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''The stored box is not rewritten. The clamp is recomputed for every plan, so
+the guarantee survives an output resize, a bar appearing, or a style change.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
+how = "stored box never rewritten (EX-1); proportional-resize test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-078"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''A float whose placement has no area (a box of zero size, or insets larger
+than the tile) is hidden by the leaf step, as a tile is. Nothing in this slice
+can make a zero-size box, since the first box comes from a visible tile.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "a float without area is hidden by item-entries' leaf step"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-079"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The clamp" }
+quote = '''`float-margin` is a new style value, default 32. The perturbed style in
+`scripts/perturb-defaults.lisp` sets it to another value (STD-001).'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "float-margin default 32; perturbed style sets it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-080"
+kind = "explicit"
+source = { section = "sec-plan", heading = "A tile river cannot take" }
+quote = '''`evaluate` already refuses a rule's rect on this ground, with
+`sendable-rect-p`. `show-floating` applies the same test to each clamped
+tile, and signals an error naming the window when it fails:
+
+```lisp
+(define-condition unsendable-float (error) ((window …)))
+```'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "show-floating signals unsendable-float naming the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-081"
+kind = "explicit"
+source = { section = "sec-plan", heading = "A tile river cannot take" }
+quote = '''`evaluate-cell` handles it as it handles a failing rule (below): a warning,
+then the empty plan. The cell shows nothing until the window is tiled again
+or the area shrinks. The numbers involved are in the billions of pixels, so
+one failure path is preferred to a second kind of hidden float.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "evaluate-cell warns and answers the empty plan; test"
+needs = ["C-080"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-082"
+kind = "explicit"
+source = { section = "sec-plan", heading = "A tile river cannot take" }
+quote = '''- `focus-other-layer`, when the seat has a focus in the cell and it is a
+  tile.'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "headless test of the recovery path"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-083"
+kind = "explicit"
+source = { section = "sec-plan", heading = "A tile river cannot take" }
+quote = '''- `focus-window`, naming the window, in every case. It needs no prior focus,
+  so it also serves a seat whose history in the cell is empty. The window's
+  id comes from the contexts query, which lists floats (§ Membership).'''
+satisfied_by = ["PHASE-05/EX-9", "PHASE-02/EX-6"]
+how = "focus-window recovery test; contexts query lists floats"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-084"
+kind = "explicit"
+source = { section = "sec-plan", heading = "show-floating" }
+quote = '''(show-floating plan floating)
+  ;; PLAN: a rule plan from EVALUATE. FLOATING: ((child . box) ...).
+  ;; → PLAN with one window entry per floating entry appended after the tiles,
+  ;;   bottom to top, and FLOATING recorded. PLAN itself, with FLOATING
+  ;;   recorded, when FLOATING is empty.
+```'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "show-floating"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-085"
+kind = "explicit"
+source = { section = "sec-plan", heading = "show-floating" }
+quote = '''For each entry it calls `floating-tile` with the plan's own area and style,
+then `item-entries` on the entry's item. A float is always placed visible;
+only the leaf step's no-area rule can hide it.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-1"]
+how = "show-floating calls floating-tile then item-entries, always visible"
+needs = ["C-084", "C-067"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-086"
+kind = "explicit"
+source = { section = "sec-plan", heading = "show-floating" }
+quote = '''The order of the appended entries is the stacking order (see § Stacking):
+entries sorted by how recently their window was focused in `plan-history`,
+least recent first, and windows absent from the history before all of those,
+in the list's stored order. The sort is stable.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "focus-recency order, never-focused first, stable"
+needs = ["C-084"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-087"
+kind = "implicit"
+source = { section = "sec-plan", heading = "show-floating" }
+quote = '''Plan order is therefore stacking order for floats. Among tiles it stays tree
+order, which says nothing about stacking; § The pointer deals with that.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-07/EX-1"]
+how = "plan order of floats is stacking order; raise-operations raises floats in plan order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-088"
+kind = "explicit"
+source = { section = "sec-plan", heading = "show-zoom" }
+quote = '''Two changes, detailed in § Zoom: it finds the zoom window by history across
+both layers, and it takes the maximised rect from `padded-area`. It reads a
+float's marks from the `child` in `plan-floating`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "show-zoom changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-089"
+kind = "explicit"
+source = { section = "sec-plan", heading = "The stored plan and the rule plan" }
+quote = '''(evaluate-cell cell area history style)
+  ;; → (show-floating (evaluate tree area history style) (floating-input cell))'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "evaluate-cell definition"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-090"
+kind = "implicit"
+source = { section = "sec-plan", heading = "The stored plan and the rule plan" }
+quote = '''So `fresh-plan`, which directional focus reads, is the rule plan with floats
+and without zoom (DEC-137, DEC-181), and `replan` stores that plan through
+`show-zoom`. Neither caller changes shape, and `plan-inputs` stays as it is.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "plan-inputs, fresh-plan and replan keep their shape"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-091"
+kind = "explicit"
+source = { section = "sec-plan", heading = "When there is no plan to merge into" }
+quote = '''| Case | Today | With floats |
+|---|---|---|
+| No area (no output laid out) | the empty plan | the empty plan; the merge is skipped, since it needs an area and a style |
+| A rule or reserve signals | a warning, then the empty plan | the same; the merge is skipped |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "no area, rule or show-floating signal: warn where it warned before, empty plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-092"
+kind = "explicit"
+source = { section = "sec-plan", heading = "When there is no plan to merge into" }
+quote = '''In both, no window has an entry, so render hides every window of the cell,
+floats included (DEC-094). A failing rule therefore hides the floats along
+with the tiles until the rule is fixed. That is deliberate: one failure, one
+visible state, one warning. The empty plan is current for no layout, so the
+next manage sequence evaluates again.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+how = "floats hide with the tiles; tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-093"
+kind = "explicit"
+source = { section = "sec-plan", heading = "When there is no plan to merge into" }
+quote = '''A signal from `show-floating` itself is caught by the same handler and
+treated the same way. There are two: a floating entry with no box, which
+invariant 3 rules out, and `unsendable-float`.'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-3"]
+how = "show-floating signals handled as rule failures"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-094"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- a box `(0 0 1 1)` gives the placement a maximised window gets, under a
+  style with non-negative padding'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-095"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- under negative padding that pushes the padded area outside the usable area,
+  a full-size float is clamped and the maximised placement is not'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-096"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- a box inside the area gives the scaled, rounded, inset rect (the worked
+  example above)'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-097"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- a box hanging off each of the four edges is moved so that `float-margin`
+  pixels of the placement rect remain inside, measured after the insets'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-098"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- a placement narrower than the margin, and an area narrower than the margin,
+  each cap the margin and stay inside'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-099"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- the clamp never changes a rect's size'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- `show-floating` with no floating input changes no entry'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- floats follow the tiles in the plan, ordered by focus recency, with
+  never-focused floats first in stored order'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- a plan of an empty tree with one float has that float's entry, a tree and a
+  padded area'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- `plan-current-p` is false after a box changes and after a floating entry's
+  marks change, and true when neither has'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-01/EX-4"]
+how = "test owed by § The plan; plan-current-p comparison (P1/EX-4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- `evaluate` gives the same plan as before for every existing fixture (the
+  refactor to `item-entries` changes nothing)'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-6"]
+how = "every existing fixture gives the same entries (regression)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- through a cell: with no area, and with a rule that signals, the plan is
+  empty and has no entry for a float'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- `show-floating` signals `unsendable-float` for a box whose tile, in a large
+  enough area, exceeds the signed 32-bit range; through a cell that gives a
+  warning and the empty plan, and no `:propose` is made'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- through a headless session: from that state, a seat with no focus in the
+  cell runs `focus-window` on the float and then `toggle-floating`, and the
+  cell has a plan again'''
+satisfied_by = ["PHASE-05/EX-9"]
+how = "the one § The plan test needing the toggle moved to PHASE-05/EX-9"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-plan", heading = "Tests this section owes" }
+quote = '''- the same box in a smaller area gives a proportionally smaller placement
+  (criterion 4 across an output resize)'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "test owed by § The plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Layers" }
+quote = '''A cell's windows fall into two layers: the tiles and the floats. A window's
+layer is which collection holds it. The *active layer* is the layer of the
+cell's focused window. It is never stored: move the focus and it follows.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "plan-layer: layer is the collection holding the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Layers" }
+quote = '''(plan-layer plan window)   ; pure → :floating when WINDOW is in PLAN-FLOATING, else :tiled'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "plan-layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-focus", heading = "One history" }
+quote = '''A seat has one focus history. Everything this slice derives from focus reads
+the same view of it, `seat-focus-history`, which is also what the plan is
+evaluated with:
+
+- the active layer
+- stacking among floats (§ Stacking)
+- the tiled anchor for a window entering the tree (§ The toggle)
+- the target of `focus-other-layer`'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-1"]
+how = "recent-tile and layer walks read seat-focus-history"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "seat-focus-history as the single view is stated by no exit; stacking and layer reads each cite it in passing"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-focus", heading = "One history" }
+quote = '''That view is the *effective* history: while the window switcher (`Super+Tab`)
+is previewing a candidate, the candidate counts as most recent, though the
+stored history has not changed yet. So a float being previewed is drawn on
+top and makes the floats the active layer, exactly as a tile being previewed
+is treated today.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "effective focus counts a previewed candidate; switcher preview tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-focus", heading = "One history" }
+quote = '''One consequence needs stating. A window adopted while a switch is pending is
+raised in the stored history, but the candidate stays in front of it. If the
+candidate is a float F and the new window is a tile T:
+
+| Then | Focus | Active layer |
+|---|---|---|
+| during the preview | F | floats |
+| the switch commits | F, with T next most recent | floats |
+| the switch is cancelled | T | tiles |
+
+T's position is chosen when it is adopted, from the effective history at that
+moment: after the most recent tile behind F.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "adoption-during-preview test"
+needs = ["C-112"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `focus-left/right/up/down` | nearest window in the focused window's layer |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "plan-neighbour keeps to the starting window's layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `focus-next`, `focus-previous` | next in the layer's order, wrapping |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "focus-in-layer-order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `focus-other-layer` (new, `Super+Shift+v`) | most recent window of the other layer |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-5"]
+how = "focus-other-layer; binding"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `focus-last`, `switch-window` | unchanged: the cell's whole history, across layers |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "focus-last and switch-window cross layers"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `focus-window`, `raise-or-run`, click | unchanged: any member of the cell |'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-9"]
+how = "membership readers admit floats; click on a float focuses it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| tree-edit commands | nothing, while a float has the focus |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "tree-edit helpers refuse while a float has the focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `swap-last` | nothing, unless both windows are tiles (IMP-092) |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "swap-last does nothing unless both windows are tiles"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''| `cycle-root-rule` | unchanged: it names the root, not the focus |'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "cycle-root-rule still acts"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''**Directional focus.** `plan-neighbour` keeps its geometry and gains one
+condition on a candidate: its layer is the starting window's layer. It still
+reads the rule plan, which now holds the floats. Floats may overlap each
+other; the existing rule copes, since it compares centres and takes the
+strictly-beyond candidates first, then the diagonal fallback.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "plan-neighbour layer condition"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''**Next and previous.** `focus-in-tree-order` becomes `focus-in-layer-order`.
+The sequence it walks is the tree's windows in tree order for a tile, and the
+floating list in stored order for a float. It must not walk floats in
+stacking order: focusing a float raises it, so "previous" in stacking order
+would bounce between the top two.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "tiles in tree order, floats in stored order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''**The other layer.** `focus-other-layer` focuses the first window of the
+seat's history in the cell whose layer differs from the focused window's. If
+the other layer has windows but none is in the history, it takes the first in
+that layer's order. If the other layer is empty, or nothing is focused, it
+does nothing.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "focus-other-layer behaviour including fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Which commands respect the layer" }
+quote = '''It sets the focus with `take-focus`, as the directional and next/previous
+commands do, and like them it leaves a pending switch alone. Called through
+the control socket during a preview, it therefore raises its target in the
+stored history while the previewed window stays the effective focus:
+committing keeps the previewed window focused with the target next;
+cancelling focuses the target. Whether these commands should discard the
+switch first is IMP-090, which settles it for the whole family;
+`focus-other-layer` joins that family and takes no rule of its own.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "preview-case tests of focus-other-layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''selection: move, grow, shrink, `swap-next`, `swap-previous`, promote, demote,
+group, split, rotate, mirror, equalise, `cycle-rule`, `select-parent`,
+`select-child`, and the two sibling-focus commands.
+
+With a float focused they do nothing, silently. They all reach the tree
+through five helpers in `src/commands/commands.lisp`: `edit-focused-window`,
+`edit-through-seat-selection`, `change-selection`, `focus-sibling` and
+`split`. Each of those now starts with one test:'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "five helpers refuse"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''(float-focused-p)   ; → true when the current seat's focus in the current cell is a floating entry
+```
+
+and does nothing when it holds. The rule is in one place, and no model
+function needs to learn about floats. A command added later through these
+helpers inherits it.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "float-focused-p"
+needs = ["C-126"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''The test is "a float has the focus", not "a tile has the focus". Without a
+focus, or without a seat, each helper behaves as it does today: `cycle-rule`,
+`set-rule` and the shaping commands still edit the root.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "no focus or no seat: root edits stand"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''The focus it reads is the effective one, so a float the switcher is
+previewing counts. `focus-sibling` makes the test before it discards a
+pending switch: doing nothing also leaves the preview alone.'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "effective focus; focus-sibling test; switcher cases"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''- `toggle-fullscreen` and `toggle-maximized` work on a float. They edit the
+  occurrence's marks wherever it lives (§ Zoom), so they do not make the
+  test.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "toggle-fullscreen and toggle-maximized act on a focused float"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''- `split` on a float sets no hint, so a hint always names a tile.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "split is a refusing helper, so sets no hint on a float"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "implicit"
+source = { section = "sec-focus", heading = "Tree-edit commands on a float" }
+quote = '''The move and grow keys are thereby left free for slice B to give them a
+meaning on a float: moving and resizing its box (CON-001).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "tree-edit commands inert on a float, leaving move/grow free"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "implicit"
+source = { section = "sec-focus", heading = "Losing the focused window" }
+quote = '''When the focused window closes or is detached, the focus falls to the next
+window of the cell's history, as today, whichever layer it is in.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-02/EX-9"]
+how = "closing the focused float; detach falls to next history window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Bindings" }
+quote = '''Two defaults are added to the root keymap: `Super+v` for `toggle-floating`
+and `Super+Shift+v` for `focus-other-layer`. No test may depend on them;
+tests bind their own keys (STD-001).'''
+satisfied_by = ["PHASE-05/EX-10", "PHASE-06/EX-5"]
+how = "Super+v and Super+Shift+v bindings; no test reads them"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `plan-neighbour` from a tile ignores a float lying between two tiles, and
+  from a float ignores the tiles beneath it'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `plan-neighbour` among overlapping floats answers the nearest centre in the
+  direction asked'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- the layer order for a float is the floating list's stored order, whatever
+  the stacking order'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `focus-previous` pressed repeatedly among three floats visits all three'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `focus-other-layer` goes to the most recent window of the other layer and
+  back; with the other layer empty it does nothing'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `focus-last` from a float returns to the tile focused before it'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- each family of tree-edit command leaves the tree, the floating list and the
+  selection unchanged while a float has the focus: one test per helper'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `cycle-root-rule` still changes the root's rule while a float has the focus'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- with no focus, and with no seat, `cycle-rule`, `set-rule` and `rotate-next`
+  still edit the root (the existing tests, unchanged)'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus (existing tests, unchanged)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `focus-next-sibling` called while the switcher previews a float leaves the
+  switch pending'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- `focus-other-layer` called while the switcher previews a float leaves the
+  preview in place; committing keeps the float focused with the tile next,
+  cancelling focuses the tile'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- closing the focused float focuses the next window of the history'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-focus", heading = "Tests this section owes" }
+quote = '''- a window adopted while the switcher previews a float: committing leaves the
+  float focused; cancelling focuses the new tile'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "test owed by § Focus"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''One command, `toggle-floating`, bound to `Super+v`, acts on the focused window
+of the current cell. It decides nothing itself; it calls a WM operation beside
+`place-in-context`:'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-10"]
+how = "toggle-floating command and Super+v binding"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''```lisp
+(toggle-floating-in-context wm seat window context)
+```'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "toggle-floating-in-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''The two have different names on purpose. `orrery.commands` uses `orrery.wm`,
+so a command and a WM function of one name would be one symbol, and
+`defcommand` would redefine the WM function. The name follows
+`place-in-context` and `move-to-context`.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "both names exist: command toggle-floating, WM function toggle-floating-in-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''Both directions keep the window in the cell (REQ-016 criterion 1), keep its
+marks, and keep the focus on it. Because the focus stays on the window, the
+active layer follows it (see § Focus). Both clear the seat's selection, which
+then stands for the focused window itself: a selection names a level of the
+tree above the focus, and that level does not survive the window leaving or
+joining the tree.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "both directions keep marks and focus and clear the selection"
+needs = ["C-149"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''1. If the window has no box, make one (below). If none can be made, stop:
+   nothing changes.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "first box set when none; nothing when none can be made"
+needs = ["C-149"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''2. `float-window`: the `child` moves to the end of the floating list.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "child moves to the floating list"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''3. If the cell's insertion hint names this window, clear it. A hint always
+   names a tile.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "hint cleared when it names the window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''1. Choose a tree position, as for a new window (below).
+2. `unfloat-window`: the entry leaves the list and the window enters the tree
+   at that position, at weight 1, with its marks.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "unfloat at entry-position"
+needs = ["C-149"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The toggle" }
+quote = '''The box stays on the window. Floating it again reuses the box, with no new
+offset (criterion 4).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test: box reused across float, tile, float"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''A window floating for the first time is lifted in place: its box is its tile,
+moved a little down and right so that it visibly leaves the layout.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "lifted-box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''(lifted-box placement area style)   ; pure → a rect of fractions, or nil when no box can be made'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "lifted-box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''| 1. The window's placement in the rule plan | `plan-placement` on `fresh-plan` | `(11 41 942 1028)` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "lifted-box pure steps; toggle reads a visible placement with area"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''| 2. Undo the leaf step's insets | `leaf-outset` (new) | `(4 34 956 1042)`, its tile |'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "leaf-outset"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''| 3. Move by the style's `float-offset` | — | `(20 50 956 1042)` |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-01/EX-6"]
+how = "float-offset applied in lifted-box; style value"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''| 4. Express as a fraction of the padded area | `rect-fraction` (new, geometry) | `(2/239 8/521 1/2 1)` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-1"]
+how = "rect-fraction (P1); lifted-box (P5)"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''- Step 1 reads the **rule plan**, not the shown plan. A maximised or
+  fullscreen window is lifted from its tile, not from its zoom rect; it stays
+  zoomed, since its marks travel with it.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
+how = "marks kept through the toggle; maximised-float test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''- `leaf-outset` is the inverse of the inset inside `leaf-placement`. Both read
+  the four inset amounts from one new function, `(leaf-insets style)`, so the
+  two cannot drift apart.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "leaf-insets is the one source for leaf-placement and leaf-outset"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''- `rect-fraction (rect of)` is the inverse of `scale-rect`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "rect-fraction exact inverse of scale-rect"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''- The box is stored as computed. A tile at the right or bottom edge overhangs
+  by the offset; the placement clamp (§ The plan) handles that like any other
+  overhang.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-03/EX-1"]
+how = "round-trip test at the right and bottom edges; clamp handles overhang"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''Placing the new box reproduces the tile moved by the offset, to the pixel:
+the tile is an integer rect, the fractions are exact, and so the scale gives
+back integers that rounding leaves alone.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "round-trip test"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''**When no box can be made.** `lifted-box` answers nil, and the toggle does
+nothing, in two cases:
+
+- The window has no visible placement with area in the rule plan: there is no
+  output area, or a rule has hidden the window or given it no room.
+- The padded area has no width or no height. A custom rule can still place a
+  window visibly then, because a rule's rects are checked only for being
+  sendable, and step 4 would divide by zero.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
+how = "toggle does nothing when no box can be made; nil cases tested"
+needs = ["C-158"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''A window the user sees and has focused can be in the first case: a fullscreen
+or maximised window is drawn from its zoom rect, whatever its tile. When its
+tile has no room, the toggle does nothing, and the window stays zoomed and
+tiled. The rule stays single (a first box is lifted from a tile with area) at
+the cost of a key that does nothing in a layout with no room for the window.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "fullscreen window with no room: nothing changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "The first box" }
+quote = '''`float-offset` is a new style value, `(dx dy)` in pixels, default `(16 16)`,
+which the perturbed style in `scripts/perturb-defaults.lisp` sets to another
+value (STD-001).'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "float-offset default (16 16); perturbed style sets it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''Three things put a window into a cell's tree: adoption of a new window,
+attaching an existing one, and unfloating. All three now ask one function for
+the position:'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "entry-position is shared by place-in-context, unfloat and move-to-context"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''```lisp
+(entry-position context cell seat)
+  ;; → a tree position: POLICY-POSITION of the context's policy, the cell's
+  ;;   tiled anchor for SEAT, and the cell's hint, which is taken.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "entry-position"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''(recent-tile history tree)   ; pure → the first window of HISTORY in TREE, or nil'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "recent-tile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''`history` is the seat's focus history in the cell, most recent first. While a
+tile has the focus, the anchor is that tile and nothing differs from today.
+While a float has the focus, the anchor is the tile focused before it. So:'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "recent-tile reads the seat history; anchor passed as FOCUSED"
+needs = ["C-173"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''| a tile T | after T (as today) | applies (as today) |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "entry-position table row; unfloat tests"
+needs = ["C-173", "C-172"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''| a float, T focused before it | after T | applies |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "entry-position table row; unfloat tests"
+needs = ["C-173", "C-172"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''| a float, no tile ever focused | last | lapses |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "entry-position table row; unfloat tests"
+needs = ["C-173", "C-172"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''The second row changes the hint's rule. Today a hint applies only when its
+target has the focus at the insert (ADR-004 § 4, DEC-025). Here it applies
+when its target is the anchor: the focused tile, or, while a float has the
+focus, the tile focused before it. A hint can name only a tile (§ Focus), so
+it acts where the user last worked in the tiles, whether or not that tile is'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "a split hint applies when its target is the anchor"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''visible behind the float (a zoomed float hides it; § Zoom). `policy-position` keeps its signature; the
+anchor is passed as its `focused` argument. ADR-004 § 4 and DEC-025 are'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "policy-position answered with the anchor as FOCUSED"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''| `place-in-context` (adopt, attach) | refuses nothing; skips when the cell holds the window | `tree-insert`; focus or remember the window; `tidy-contexts` |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "place-in-context uses entry-position; window-arrived tail"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''| `toggle-floating-in-context`, floating to tiled | the window is a floating entry | `unfloat-window`; focus unchanged |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "floating to tiled unfloats at entry-position, focus kept"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Where a window enters the tree" }
+quote = '''A new or attached window always enters the tree, never the floating list.
+When it takes the focus, the active layer becomes the tiles.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-4"]
+how = "adoption test; place-in-context enters the tree"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- `lifted-box` of a placement gives a box whose placement is that placement
+  moved by `float-offset`, to the pixel (the round trip), for an interior tile
+  and for a tile at the area's right and bottom edges before clamping'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- `lifted-box` answers nil for a hidden placement, for a placement without
+  area, and for a padded area of zero width or height that still holds a
+  visible placement'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- `leaf-outset` undoes the leaf step's inset for odd and even gaps'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- `recent-tile` answers the first history window that is in the tree, skips
+  floats, and answers nil for a history with no tile'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- toggling a tiled window makes it a float in the same context, focused, with
+  its tile freed for the others; toggling again returns it to the tree'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- a window floated, tiled and floated again has the box it had the first time'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- a maximised tile that is floated is still maximised, and returns to a lifted
+  box when the zoom ends'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- unfloating with a tile focused earlier lands the window after that tile
+  under `:after-focused`, and beside it under a split hint'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- a window adopted while a float has the focus lands after the most recent
+  tile, enters the tree and takes the focus'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- unfloating into an empty tree makes the window the only tile'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- the toggle on a window with no visible placement changes nothing'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- the toggle on a fullscreen window whose tile has no room changes nothing:
+  the window stays fullscreen and tiled'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-toggle", heading = "Tests this section owes" }
+quote = '''- floating the hint's target clears the hint'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "test owed by § The toggle"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+| 2. The focused window | raised when visible | raised only when it is a visible tile |
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "focused window raised only when a visible tile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+| 4. Floats | — | each visible float raised, least recently focused first |
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "visible floats in plan order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+| 5. Selection outline, swap outlines | raised | raised last, above the floats |
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "outline strips last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "implicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+| 1. Tiles | as river has them | unchanged |
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "with no floats the raise list is today's order (regression)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+What each render guarantees
+is layers 3 to 5: the bars, the floats and the outlines are above every
+tile.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "bars, floats and outlines come after the tile in the list"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Current and target" }
+quote = '''
+They move in the stack with their window and need nothing
+here.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "chrome other than bars and outlines is absent from the list"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "no exit pins that other chrome keeps stacking with its window; river-side behaviour"
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "No stored order" }
+quote = '''
+Nothing stores a stacking order, and no command
+raises or lowers a window.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "stack is derived by raise-operations from plan and focus; no stored order"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "No stored order" }
+quote = '''
+Focusing a float moves
+it to the front of the history, the next plan lists it last, and the next
+render raises it last.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test: focusing the lower float raises it last"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "No stored order" }
+quote = '''
+The history is the primary seat's, as for everything else the plan is
+evaluated from (`plan-inputs`). A float never focused in the cell lies below
+every focused one.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "never-focused floats come first in the plan, so lowest"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+(raise-operations plan desired focused)
+  ;; PLAN: the shown plan. DESIRED: the desired chrome items. FOCUSED: the
+  ;; focused window or nil.
+  ;; → operations, bottom to top:
+  ;;   (:top FOCUSED)        when FOCUSED is a visible tile of PLAN
+  ;;   (:raise-chrome key)   per tab bar of DESIRED, in DESIRED's order
+  ;;   (:top window)         per visible float of PLAN, in plan order
+  ;;   (:raise-chrome key)   per selection and swap outline strip of DESIRED
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "raise-operations"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+- `render-operations` loses its final `(:top focused)`. It answers show,
+  position and hide, and nothing about order.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "render-operations answers no :top"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+- `raise-screen-chrome` goes. In its place `raise-chrome (wm key)` raises the
+  live surface of one key and skips a key with none, as the old loop did.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "raise-chrome replaces raise-screen-chrome"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+- `render` sends the list after `apply-chrome`: `send-operation` takes `:top`
+  as it does now, and `raise-chrome` takes `:raise-chrome`.
+'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "render sends the list after apply-chrome"
+needs = ["C-210", "C-212"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+The applier decides nothing (ADR-003), and the stack is tested as data.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "stack tested as data"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "One list decides the stack" }
+quote = '''
+A render sends one `place_top` per visible float.'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+how = "one :top per visible float; WM-tier stacking tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Showing a float" }
+quote = '''
+A float's entry is a window entry like any other, so the existing operations
+serve it unchanged:
+
+- `arrange-operations` proposes its placement's size.
+- `window-render-operations` shows it and positions it, aligning a client
+  smaller than its placement as it does in a tile.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-05/EX-11"]
+how = "float entry through item-entries; integration shows it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Showing a float" }
+quote = '''
+- A float whose placement has no area is hidden by the leaf step, and render
+  hides it.
+'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "no-area float hidden by the leaf step"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Showing a float" }
+quote = '''
+A float hanging over the left or top edge has a negative position, which
+`set_position` accepts. Render does not clip: an overhanging float is drawn
+where its placement says.'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration: float over the left edge is shown"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Under a zoom" }
+quote = '''
+`raise-operations` answers at most that window (when it is a tile) or that
+float, and the outlines.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "stacking tests"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- with a tile focused: the tile, then the bars, then the floats in plan
+  order, then the outlines
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- with a float focused: no tile is raised, and the focused float is the last
+  window raised
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- a hidden float, and a hidden focused tile, are not raised
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- swap outlines are raised after the floats
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- with no floats and a tile focused, the list is today's order: the tile, the
+  bars, the outlines
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- `render-operations` answers no `:top`
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-211"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- of two overlapping floats, focusing the lower one makes it the last window
+  raised in the next render
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-208"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- a new tile adopted while floats exist is raised before the bars, and the
+  floats after them
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-stacking", heading = "Tests this section owes" }
+quote = '''
+- `focus-last` between a float and a tile leaves the float above the tile
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "test owed by § Stacking"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ------------------------------------------------------------------- sec-zoom
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Current and target" }
+quote = '''
+| The zoom window | the root's active leaf | the cell's active occurrence, a tile or a float |
+| Its marks | on its tree `child` | on its `child`, in the tree or the floating list |
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "active-occurrence; marks read from plan-floating"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Current and target" }
+quote = '''
+| The maximised rect | the root container entry's rect | `(padded-area area style)` |
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "maximised rect from padded-area"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Current and target" }
+quote = '''
+| A plan of an empty tree | never shows a zoom | shows the zoom of its active float |
+| The other entries | hidden, containers too | the same, floats included |
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "empty-tree plan shows the float's zoom; tests"
+needs = ["C-232"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The active occurrence" }
+quote = '''
+(active-occurrence plan)
+  ;; → the child whose zoom PLAN shows, or nil for a plan with no window:
+  ;;   1. of the first window of PLAN-HISTORY that has an entry in PLAN;
+  ;;   2. else the tree's active leaf, as today;
+  ;;   3. else the last floating entry in plan order, the topmost float.
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "active-occurrence rules and fallbacks"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The active occurrence" }
+quote = '''
+The `child` is looked up in `plan-tree`, then among the entries of
+`plan-floating`. Both are on the plan, so `show-zoom` reads no container
+entry and works on a plan of an empty tree.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-01/EX-3"]
+how = "child looked up in plan-tree and plan-floating"
+needs = ["C-232"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "implicit"
+source = { section = "sec-zoom", heading = "The active occurrence" }
+quote = '''
+For a cell with no floats this is the window today's walk finds: the active
+leaf is the tree's most recently focused window.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "no-float behaviour unchanged: existing tests under the gate"
+needs = []
+gated_by = []
+verdict = "weak"
+note = "regression only via the existing suite; no explicit exit"
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The active occurrence" }
+quote = '''
+Only the active occurrence shows a zoom.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "only the active occurrence shows a zoom"
+needs = ["C-232"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The active occurrence" }
+quote = '''
+T's mark stays on while F has the focus, and T is maximised again when the
+focus returns.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test: float focus over maximised tile shows no zoom"
+needs = ["C-235"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+(zoom-placement zoom padded-rect output-rect style)
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "zoom-placement"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+- **Fullscreen:** the whole output rect, as today.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "fullscreen is the output rect; test"
+needs = ["C-237"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+- **Maximised:** the padded area through the leaf step. `show-zoom` passes
+  `(padded-area (plan-area plan) (plan-style plan))`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "maximised from padded-area"
+needs = ["C-237"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "implicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+so a tile's
+  maximised placement is the pixels it is today.
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a tile's maximised pixels unchanged: existing tests under the gate"
+needs = ["C-239"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+Neither rect is clamped, and neither reads the box. A zoomed float keeps its
+box and returns to it when the zoom ends.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-11"]
+how = "zoom rects ignore the box; integration: fullscreen and back returns to the box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "The rects" }
+quote = '''
+A zoomed float has the rings the existing rule gives a zoomed tile: none
+when fullscreen. It has no shadow (§ The shadow).
+'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-08/EX-1"]
+how = "zoom rings under the existing rule; no shadow under zoom"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Ending a zoom with no room" }
+quote = '''
+| The zoom ends | `:inform-not-fullscreen`, `:exit-fullscreen`; no `:propose`, since the placement has no area; `:hide` |
+| Its placement has area again | `:propose` from arrange, then `:show` and `:position` from the render of the same cycle |
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "no-room exit operations test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Ending a zoom with no room" }
+quote = '''
+The window is never shown at a size or position the plan did not give it.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "no-room exit operations test"
+needs = ["C-243"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "implicit"
+source = { section = "sec-zoom", heading = "Ending a zoom with no room" }
+quote = '''
+The operation functions already behave so for a tile, and a float takes the
+same path; the case gains a test.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "case gains a test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+(edit-marks cell window function)
+  ;; Replace the marks of WINDOW's occurrence in CELL by (funcall FUNCTION
+  ;; marks), in whichever collection holds it. Nothing when CELL does not
+  ;; hold WINDOW.
+'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "edit-marks"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+Three places write an occurrence's marks today, each with its own
+`edit-tree` and `tree-set-marks`: `toggle-zoom`, `client-requests` and
+`move-to-context`. They become callers of one WM function:
+'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-04/EX-4", "PHASE-05/EX-5"]
+how = "callers: client-requests (P2), toggle-zoom (P4), move-to-context (P5)"
+needs = ["C-246"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+It decides through `with-occurrence-marks` (§ State) and writes through
+`edit-tree` or `edit-floating`, whichever collection changed.
+'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "edit-marks writes wherever the occurrence lives"
+needs = ["C-246"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+- `toggle-fullscreen` and `toggle-maximized` read the focused window and call
+  `edit-marks` with the existing `toggled-marks` table. They do not make the
+  `float-focused-p` test (§ Focus), since they edit no tree structure.
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "toggle-fullscreen/maximized on a float via edit-marks"
+needs = ["C-246"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+- `client-requests` clears the zoom's mark on every occurrence of the window,
+  floating ones included (DEC-157).
+'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-04/EX-3"]
+how = "client-requests clears marks in both layers; headless test"
+needs = ["C-246"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "implicit"
+source = { section = "sec-zoom", heading = "Writing the marks" }
+quote = '''
+What the client is told does not change. `zoom-operations` walks the plan's
+window entries, which now include the floats, and a float's client stays
+tiled on all four sides (DEC-191).
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "what the client is told does not change: existing tests under the gate"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "One window, floated and zoomed" }
+quote = '''
+| 1. one tile W | `(W)` | empty | W in the whole padded area |
+| 2. `toggle-floating` | empty | `(W)` | W at its lifted box; no container entry |
+| 3. `toggle-maximized` | empty | `(W :maximized :on)` | W at the maximised placement, equal to step 1's |
+| 4. `toggle-maximized` | empty | `(W)`, the zoom ended | W at its box, as in step 2 |
+| 5. `toggle-floating` | `(W)` | empty | as in step 1 |
+'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "five-step test"
+needs = ["C-232", "C-239"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "One window, floated and zoomed" }
+quote = '''
+Steps 2 to 4 have no root container entry. Each still has a plan that is
+current for the cell, since `plan-tree` is a slot (§ The plan).
+'''
+satisfied_by = ["PHASE-05/EX-8", "PHASE-01/EX-3"]
+how = "five-step test checks the plan each step; plan-tree is a slot"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- the active occurrence is the most recently focused window with an entry,
+  whichever layer it is in
+- with no history it is the tree's active leaf, and with an empty tree the
+  topmost float
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-232"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- a maximised float in a plan of an empty tree gets the placement a
+  maximised lone tile gets in the same area and style
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-239"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- a fullscreen float gets the output rect, and every other entry, tile or
+  float, and every container entry is hidden
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-238"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- a float with the focus and no zoom, over a maximised tile: the plan shows
+  no zoom, and the tile has its tile's placement
+- a maximised tile hides the floats
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-235"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- `show-zoom` on a plan with no window answers the plan
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-232"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- a fullscreen float whose box has no area after the insets: ending the zoom
+  gives the exit operations and `:hide`, with no `:propose` or `:position`;
+  with the area restored, `:propose` and `:position` come with the `:show`
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "test owed by § Zoom"
+needs = ["C-243"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- the five steps above in a one-window cell, with the placement checked at
+  each
+'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "five-step test moved to PHASE-05/EX-8"
+needs = ["C-252"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- `toggle-fullscreen` on a float tells its client it is fullscreen, and the
+  second toggle tells it that it is not
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "test owed by § Zoom (headless)"
+needs = ["C-249"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-zoom", heading = "Tests this section owes" }
+quote = '''
+- a client's fullscreen request clears the fullscreen mark on a tiled
+  occurrence in one context and on a floating one in another
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "test owed by § Zoom (headless)"
+needs = ["C-250"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+# ------------------------------------------------------------- sec-membership
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+(cell-windows cell)   ; → the tree's windows in tree order, then the floating windows in stored order
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "cell-windows"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+The floats come in the list's stored order, not in stacking order: stacking
+needs a seat's history, and membership must not depend on a seat.
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "cell-windows order: floats in stored order"
+needs = ["C-263"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+| `cell-holds-p` | the tree | a float is a member |
+| `window-contexts`, `window-cells`, the orphans query | `cell-holds-p` | follow, unchanged |
+| `click-focus`, `focus-window`, `raise-or-run` | `cell-holds-p` | a float can be focused by a click or by name |
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-9"]
+how = "readers use cell-windows; click focuses a float"
+needs = ["C-263"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+| `place-in-context` | `cell-holds-p` | attaching a window that floats there changes nothing |
+| `detach-from-context` | `cell-holds-p` | a float can be detached; `cell-remove-windows` drops its entry (§ State) |
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-9"]
+how = "place-in-context, detach readers; detach test"
+needs = ["C-263"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+| `context-blank-p` | the tree | a context holding only floats is not blank, so the sequence rules keep it |
+| `remove-context`'s orphan count | the tree | floats are counted |
+| the contexts query | the tree | floats are listed, after the tiles |
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-9"]
+how = "blank, orphan count and contexts query read cell-windows; tests"
+needs = ["C-263"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "implicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+Readers that mean the tree keep reading the tree: tree-order focus for the
+tiles (§ Focus), the tab labels, and a drag's check that its window is still
+a leaf.
+'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "readers that mean the tree keep reading the tree"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "implicit"
+source = { section = "sec-membership", heading = "Membership" }
+quote = '''
+Focus history needs no change. An occurrence is `(cell . window)` whichever
+collection holds the window, and `forget-occurrences` is called by the same
+callers as today (invariant 4, § State).
+'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "history follows membership"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+`move-to-context` carries the whole occurrence: its marks, and whether it
+floats. Its checks are unchanged.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "move-to-context carries layer and marks"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+| a tile | no | as today: the window enters the destination's tree through `entry-position`, takes the source's marks, and leaves the source |
+| a float | no | the window enters the destination's floating list with the source's marks, and leaves the source |
+| either | yes | the window only leaves the source; the destination's occurrence keeps its own layer and its own marks |
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "move-to-context table"
+needs = ["C-270"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+A window that arrives as a float keeps its box, which is per window, so
+invariant 3 holds without a step for it. It is given the focus or remembered
+exactly as an attached tile is.
+'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+how = "window-arrived shared tail; box kept as it is per window"
+needs = ["C-271", "C-273"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+(window-arrived wm seat window context)
+  ;; Give SEAT the focus on WINDOW when CONTEXT is current, else remember it
+  ;; last there; then TIDY-CONTEXTS.
+'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "window-arrived"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+The source's marks are read with `occurrence-marks` (§ State), from whichever
+collection holds the occurrence. The existing rule stands for both arrivals:
+if entering the destination signals, the window stays in the source.
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "signalling entry leaves the window in the source"
+needs = ["C-271"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Context moves" }
+quote = '''
+A plain attach is not a move. A window that floats in one context and is
+attached to another enters that one's tree, unmarked, as today.
+'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "attach of a window floating elsewhere enters the tree unmarked"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+(hit-tile plan point)
+  ;; → the window under POINT, or nil:
+  ;;   1. the visible float whose rect holds POINT that is last in plan
+  ;;      order, the topmost;
+  ;;   2. else, among the visible tiles holding POINT, the focused window of
+  ;;      PLAN's history, then the earliest in plan order (as today).
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "hit-tile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+**The boundary is the planned rect.** A hit is decided on the placement rect
+the plan gave, for a float as for a tile, and never on what the client drew.
+'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+how = "hit decided on the planned rect; overflow test"
+needs = ["C-276"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "implicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
+for every window would have changed which of two overlapping tiles a drag
+grabs.
+'''
+satisfied_by = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+how = "tile rule kept; tile tie-break test"
+needs = ["C-276"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+| a tile | starts the drag, as today | targets the tile, as today |
+| a float | starts nothing | no target: no outline, and a drop does nothing |
+| a float lying over a tile | starts nothing | no target; the float blocks the tile beneath it |
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "start-drag and drag-target on floats"
+needs = ["C-276"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+- `start-drag` starts nothing when the window `drag-start-site` answers is a
+  float.
+- `drag-target` answers nil when the hit is a float.
+'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "start-drag starts nothing; drag-target nil over a float"
+needs = ["C-279"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+A press on a float still focuses it when the button is bound to
+`click-focus`, since that reads membership and not the hit test.
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "a click on a float focuses it"
+needs = ["C-265"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+- `plan-tiles` and `same-tiles-p` walk every window entry, so a float that
+  appears, goes or changes its rect ends a running swap drag.
+- `plan-current-p` now compares the floating input (§ The plan).
+  `drag-live-p` and `drag-start-site` pass it, as they pass the tree.
+'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-07/EX-4"]
+how = "plan-current-p floating input in drag-live-p and drag-start-site; same-tiles-p test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-membership", heading = "The pointer" }
+quote = '''
+- A change handled before the release that alters what the drop checks (the
+  tree, which a cleared mark replaces, the floating input, the history or
+  the fresh layout) vetoes the drop.
+- A change that alters none of them, such as a client's fullscreen request
+  on a window with no mark to clear, sets only the request flag. The drop
+  acts on the plan the user saw, and the zoom shows after it, as if the
+  request had come just after the release.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "same-sequence liveness rule in drag-live checks"
+needs = ["C-282"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- a point over a float that lies over a tile hits the float
+- of two overlapping floats, the later in plan order is hit
+- a hidden float is never hit
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "test owed by § Membership (pointer)"
+needs = ["C-276"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- a point outside a float's rect hits the tile beneath, whatever size the
+  float's client reports
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "test owed by § Membership (pointer)"
+needs = ["C-277"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- two overlapping tiles: the focused one is hit, else the earlier in plan
+  order, with and without a float in the plan
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "test owed by § Membership (pointer)"
+needs = ["C-278"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- `drag-target` is nil for a point over a float, with a tile beneath it or
+  not
+- `same-tiles-p` is false after a float entry is added and after one's rect
+  changes
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "test owed by § Membership (pointer)"
+needs = ["C-280", "C-282"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- moving a floating window to a context that does not hold it: it floats
+  there with the same box and marks, and is gone from the source
+- moving a floating window to a context that holds it as a tile: it stays a
+  tile there with that occurrence's marks, and is gone from the source
+- moving a tiled, maximised window: it arrives tiled and maximised, as today
+'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "context-move tests of § Membership"
+needs = ["C-271"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- attaching a window that floats elsewhere puts it in the tree, unmarked
+'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "attach test of § Membership"
+needs = ["C-275"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- a context whose only window floats is not blank and survives tidying
+- removing a context counts its floats among the orphans
+- the contexts query lists a context's floats after its tiles
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "membership tests that need no toggle"
+needs = ["C-267"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- detaching the focused float removes its entry, and the focus falls to the
+  next window of the history
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "membership tests that need no toggle"
+needs = ["C-266"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- a click on a float focuses it
+'''
+satisfied_by = ["PHASE-02/EX-9"]
+how = "membership tests that need no toggle"
+needs = ["C-265"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-membership", heading = "Tests this section owes" }
+quote = '''
+- a swap drag started on a tile and released over a float swaps nothing
+- a press bound to a drag, over a float, starts no drag
+'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "pointer test of § Membership (headless)"
+needs = ["C-280"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ------------------------------------------------------------------ sec-shadow
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+A layer has an offset `d`
+in pixels. It shows where the float's border box, moved `d` right and `d`
+down, is not covered by the border box itself: a strip down the right side
+and a strip along the bottom.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow-strip-rects"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+| right | `bx + max(bw, d)` | `by + d` | `min(bw, d)` | `bh` |
+| bottom | `bx + d` | `by + max(bh, d)` | `bw − d` | `min(bh, d)` |
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow-strip-rects"
+needs = ["C-294"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+| 100 × 50, the usual case | 6 × 50 at `(bx+100, by+6)` | 94 × 6 at `(bx+6, by+50)` |
+| 4 × 10, narrower than `d` | 4 × 10 at `(bx+6, by+6)`: the whole moved box | none: its width is not positive |
+| 10 × 4, shorter than `d` | 6 × 4 at `(bx+10, by+6)` | 4 × 4 at `(bx+6, by+6)` |
+'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
+how = "shadow-strip-rects; the three-row test"
+needs = ["C-295"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+In each row the two strips together are exactly the moved box less the
+border box.
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "three-row test: strips cover the moved box less the border box"
+needs = ["C-295"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+The border box is `border-box` of the float's placement rect: the rect grown
+by the reserved ring width. Each strip is one fill of the shadow's colour.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow-strips measures from the border box"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "What is drawn" }
+quote = '''
+The default is two layers, 3 px and 6 px, each black at 8 % alpha
+(`#00000014`).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "float-shadow default ((3 6) \"#00000014\")"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Which windows" }
+quote = '''
+- it is a float (`plan-layer`)
+- its placement is visible and has area
+- the plan shows no zoom on it (DEC-186)
+
+Under any zoom every other entry is hidden, so a plan that shows a zoom has
+no shadow at all.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow items only for visible floats of a plan showing no zoom"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+A shadow strip is a chrome item, made, moved, redrawn and destroyed by the
+reconcile that serves ring strips.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "shadows are chrome items made by the chrome reconcile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+(shadow-strip-rects border-box d)   ; pure → the right and bottom rects of the table above, those with area
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow-strip-rects"
+needs = ["C-295"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+(shadow-key window layer edge)   ; → (:shadow window layer edge); LAYER counts from 0, EDGE is :right or :bottom
+(shadow-strips plan size-of)     ; → chrome items, per float in plan order, per layer
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "shadow-key and shadow-strips"
+needs = ["C-302", "C-300"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+`desired-chrome` appends `shadow-strips` after the ring strips. A strip
+without area gives no item.
+'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "desired-chrome gives shadow items"
+needs = ["C-303"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+An item's origin is relative to the window's client, as a ring strip's is:
+the strip's planned position less the position `align` gives the client. So
+a shadow follows a client smaller than its placement, with its rings.
+'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
+how = "shadow-strips origin; test follows client size"
+needs = ["C-303"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+(:window-below window dx dy)   ; new origin kind, beside (:window window dx dy)
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = ":window-below role"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+- It asks river for `get_decoration_below`, which river draws beneath the
+  window's content, where `:window` asks for `get_decoration_above`.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "get_decoration_below"
+needs = ["C-306"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+- It gives the surface an empty input region, with `clear-input-region`, as a
+  screen item gets.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "empty input region"
+needs = ["C-306"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+The region is set when the role is given, before the
+  surface's first commit.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "region set when the role is given, before the first commit"
+needs = ["C-308"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "implicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+A ring keeps its region: a ring is
+  part of its window.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "rings unchanged: existing chrome tests under the gate"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+`place-chrome` sets the offset the same way for both.
+'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
+how = "place-chrome offsets; origin test"
+needs = ["C-306"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+A shadow is therefore outside the float for the pointer on both sides: river
+sends its pixels to whatever lies beneath, and orrery's own hit test reads
+the planned rect (§ The pointer).
+'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "click through the shadow focuses the tile beneath"
+needs = ["C-308", "C-277"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+- `window-chrome-p` (`src/wm/chrome.lisp`), which finds the chrome to destroy
+  when river closes a window, accepts a shadow key of the window as well as a
+  ring key. `chrome-key-window` answers for both.
+'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-1"]
+how = "window-chrome-p accepts shadow keys; chrome-key-window answers both"
+needs = ["C-303"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "As chrome" }
+quote = '''
+- `raise-operations` (§ Stacking) ignores it: a shadow has a window origin
+  and is never raised.
+'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "shadow is chrome of the :window-below role; raise-operations lists only bars and outlines (P7/EX-1)"
+needs = ["C-210", "C-303"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "weak"
+note = "asserted by nothing; true by construction (raise-operations lists only bars and outlines). Shadow keys do not exist until PHASE-08, so P7 cannot prove it"
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Style" }
+quote = '''
+:float-shadow '((3 6) "#00000014")   ; (offsets colour); nil for no shadow
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "float-shadow style value, nil allowed"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Style" }
+quote = '''
+Each offset is a positive integer and makes one layer; the colour is a
+colour designator. The perturbed style in `scripts/perturb-defaults.lisp`
+sets other offsets and another colour (STD-001).
+'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-7"]
+how = "invalid values refused; perturbed style sets others"
+needs = ["C-315"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- a visible float gives, per layer, a right and a bottom strip with the
+  rects of the table above, measured from its border box
+- a tile gives none; a hidden float gives none; a float without area gives
+  none
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "test owed by § The shadow"
+needs = ["C-303"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- a plan showing a zoom gives none, whether the zoom window is that float,
+  another float or a tile
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "test owed by § The shadow"
+needs = ["C-300"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- `shadow-strip-rects` for the three rows of the small-box table: the usual
+  case, a box narrower than the offset and a box shorter than it; in each the
+  strips cover the moved box less the border box, pixel for pixel
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "test owed by § The shadow"
+needs = ["C-296", "C-297"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- with `:float-shadow` nil there are no shadow items
+- the origin follows the client's reported size, as a ring strip's does
+'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "test owed by § The shadow"
+needs = ["C-315", "C-305"]
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- an invalid shadow (an offset that is not a positive integer, a bad colour)
+  is refused by `make-style`
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "make-style refuses an invalid shadow"
+needs = ["C-316"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-shadow", heading = "Tests this section owes" }
+quote = '''
+- floating a window creates its shadow decorations below it, and tiling it
+  again destroys them
+- a click on a pixel that only a float's shadow covers focuses the tile
+  beneath it
+- closing a float destroys its shadow with its rings
+'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-08/EX-4"]
+how = "headless shadow create/destroy; integration click-through"
+needs = ["C-308", "C-313"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ------------------------------------------------------------------ sec-impact
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''
+new style values `float-offset`, `float-margin`, `float-shadow`, with their checks; `style-with` carries all three, so `set-style` of another value keeps them'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "style values and style-with carrying all three"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''
+Layering (ADR-003): every new decision is in `src/model/` and pure. The
+`src/wm/` and `src/commands/` changes read state, call those functions and
+write the result. No model function names a cell, a seat or a river object.
+'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "layering across the slice, checked by PHASE-08/VA-1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''
+Nothing in `src/river/`, `src/foreign/` or `src/session/` changes. River's
+requests are generated from the protocol description, so
+`get_decoration_below` needs no binding written: `src/packages.lisp` imports
+its name beside `get_decoration_above`'s.'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "nothing under src/river, src/foreign, src/session changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+| ADR-004 § 4 | a split hint applies when its target is the cell's tiled anchor (§ The toggle), not only when it has the focus |
+| ADR-004 § 7 and its diagram | they put floating boxes on the cell; the cell holds the floating list and the window holds the box |
+| ADR-005 | a cell holds a tree and a floating list; a window's occurrence in a cell is in one of them. One exception to "position in one membership says nothing about another": whether a window floats stays per cell, but the box that gives a float its geometry is per window for now, shared by every cell where it floats (REQ-016 criterion 4; per occurrence is IMP-094) |
+| CPT-001 (the cell concept) | the same |
+| REQ-038 | see below |
+| SPEC-002 | the "future work" line that names floating |
+'''
+satisfied_by = []
+how = "records changed at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile, not a phase"
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+- **`evaluate` keeps its contract, unchanged.** It is a pure function of
+  `(tree, area, history, style)`; its plan has exactly one window entry per
+  window in the tree and one container entry per non-empty container; the
+  empty tree gives the empty plan. No existing criterion is reworded.
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "evaluate unchanged: item-entries refactor leaves every fixture the same"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+- **The rule plan gains a statement and a criterion of its own.** The rule
+  plan of a cell is `evaluate` followed by `show-floating`, a pure function
+  of `(tree, floating input, area, history, style)`. When both succeed, it
+  has exactly one window entry for each occurrence in the cell, tiled or
+  floating, the tiles first. A cell whose tree is empty still has one entry
+  per floating window, and no container entry. A floating entry's rect is an
+  integer rect, as a tile's is.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "rule plan: tiles first, then one entry per float, empty tree gives no container entry"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+- **The fallback is stated apart.** With no area, or when a rule or
+  `show-floating` signals, `evaluate-cell` answers the empty plan, which has
+  no entries (§ The plan). The completeness criterion does not cover it.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "fallback: empty plan on no area or a signal"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+| DEC-025 | the hint applies when its target is the anchor (as ADR-004 § 4 above) |
+| DEC-095 | every history entry's window is a member of its cell, tiled or floating |
+| DEC-096 | a membership is a tree leaf or a floating entry |
+| DEC-100 | the window struct may hold state orrery owns for the window as a whole (SL-015 refines it too; the second to land fits the first) |
+| DEC-128 | the pointer hits floats first, topmost first, then a tile by the existing rule |
+| DEC-137, DEC-145 | the rule plan includes the floats; the shown plan is the rule plan through `show-zoom` |
+'''
+satisfied_by = []
+how = "records changed at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile, not a phase"
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+This slice's own decisions, where drafting and review refined them. The
+design states the refined form; reconcile decides whether to amend each
+record or leave the design as the statement:
+'''
+satisfied_by = []
+how = "records changed at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile, not a phase"
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Records to change at reconcile" }
+quote = '''
+Backlog: IMP-053 is resolved by this slice. IMP-090 gains a note that
+`focus-other-layer` joins the commands it lists. IMP-091 (slice B), IMP-092,
+IMP-093 and IMP-094 stand as written. IMP-052 is untouched.
+'''
+satisfied_by = []
+how = "records changed at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile, not a phase"
+
+# ------------------------------------------------------------ sec-verification
+
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Three tiers" }
+quote = '''
+Decisions are tested as pure
+functions wherever they are pure; the integration tier stays small.
+'''
+satisfied_by = ["PHASE-05/EX-11", "PHASE-08/EX-4"]
+how = "integration list kept to the integration exits"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| Toggle a window to floating and back in one context; it stays shown and focused (criterion 1) | the whole path against a real client |
+'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A float keeps its box across a toggle and an output resize (criterion 4) | real dimensions acknowledged by a client |
+'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration test"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A float with shadows renders: the record shows `get_decoration_below` on the float and a commit of a non-null buffer on that decoration's surface, and the session survives with no protocol error |'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "integration test"
+needs = ["C-307"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A float hanging over the left edge is shown | `set_position` with a negative coordinate |
+'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration test"
+needs = ["C-218"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A click where a float lies over a tile focuses the float | river's stack after `place_top` |
+'''
+satisfied_by = ["PHASE-07/EX-7"]
+how = "integration click-over-float after the raise list exists"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A click on a pixel only a shadow covers focuses the tile beneath | the empty input region on a decoration |
+'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "integration test"
+needs = ["C-308"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The integration list" }
+quote = '''
+| A float made fullscreen and back returns to its box | fullscreen enter and exit on a window orrery positions itself |
+'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration test"
+needs = ["C-241"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+| `plans.lisp` | `evaluated-plan` gains `:floating ((window box marks) ...)` | a rule plan with floats, from literals |
+'''
+satisfied_by = ["PHASE-02/EX-10"]
+how = "evaluated-plan gains :floating"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+| `plans.lisp` | `show-in-output`, as it is | that plan through `show-zoom`; extended with an output argument only if a test needs another output |
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "show-in-output used as is by the zoom tests"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+| `wm.lisp` | `make-test-wm` gains `:floating` | a test WM whose current cell has floats with boxes |
+| `wm.lisp` | `floating-form` | a cell's floating list as `((window . marks) ...)`, beside `cell-tree-form` |
+'''
+satisfied_by = ["PHASE-02/EX-10"]
+how = "make-test-wm :floating; floating-form"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+| `styles.lisp` | a float style | a style with explicit `float-offset`, `float-margin` and `float-shadow` |
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "style tests supply explicit float values"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+New helpers go in `t/fixtures/`, one per idea (STD-003). Each extends a
+helper that exists where one fits.
+'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-10"]
+how = "one helper per idea (P1/EX-2); shared support (P2/EX-10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+No test reads a shipped default. Each supplies its style and its keymap, and
+binds the two new commands to keys of its own (STD-001).
+'''
+satisfied_by = ["PHASE-05/EX-10", "PHASE-06/EX-5", "PHASE-01/EX-7"]
+how = "bindings not read by tests; perturbed style sets the new values"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+They are verified by reading (an agent-verified
+criterion at audit): the two declarations in the root keymap name the right
+commands, and the default keys list in `README.md` agrees with them.'''
+satisfied_by = ["PHASE-05/EX-10", "PHASE-06/EX-5"]
+how = "keymap and README agree; read at audit (VA proofs)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Shared support" }
+quote = '''
+Test names and assertions state behaviour: what the
+user sees or what river is sent, not the shape of a struct (STD-002).
+'''
+satisfied_by = ["PHASE-08/EX-6"]
+how = "test names state behaviour, checked by PHASE-08/VA-1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+| `render-operations` answers no `:top` | plan and arrangement tests that expect the final `(:top focused)` | the expectation moves to `raise-operations` |
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "render, arrangement and chrome tests move their expectation"
+needs = ["C-211"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+| `raise-screen-chrome` is replaced | chrome applier tests | they drive the raise list through the applier |
+'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "chrome applier tests move to raise-operations"
+needs = ["C-212"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-351"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+| `plan-current-p` takes the floating input | plan, cell and drag tests that call it | pass the empty list |
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "existing callers pass the empty list"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+| `plan-tree` is a slot | a test that expects nil for a plan of an empty tree | expects the empty tree |
+'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "plan-tree holds the empty tree"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-353"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+| `cell-remove-windows` edits only what changed | none expected to fail | a new test pins it |
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "new test pins that removing a float leaves the tree EQ"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-354"
+kind = "implicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+No other existing test should need a new expectation.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "every phase gate green; no other expectation changes"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-355"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+every existing plan fixture gives
+the same entries after `evaluate` is rebuilt on `item-entries`'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "every plan fixture gives the same entries"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-356"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Existing tests that change" }
+quote = '''
+with no
+floats the raise list is today's order.
+'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "no floats: today's raise order (regression)"
+needs = ["C-210"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-357"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Evidence for closure" }
+quote = '''
+| REQ-016 criterion 1: a toggle keeps the window in its context | the toggle's WM tests and the first integration test |
+| REQ-016 criterion 4: a float keeps a remembered box | the round-trip and resize tests (§ The toggle, § The plan) and the second integration test |
+'''
+satisfied_by = ["PHASE-05/EX-11"]
+how = "integration covers criteria 1 and 4"
+needs = ["C-334", "C-335"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-358"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Evidence for closure" }
+quote = '''
+| No compiler warning (POL-001) | `just lint` |
+| No test depends on a shipped default (POL-002, STD-001) | `just perturb`, every perturbation green, with the perturbed style setting the three new style values |
+'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-05/EX-12", "PHASE-08/EX-5"]
+how = "just lint zero warnings; just perturb green with perturbed style"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-359"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Evidence for closure" }
+quote = '''
+| Unit gate | `just gate` at the end of every phase |
+| Both suites | `just test` and `just integration`, run in a fresh `nix develop` |
+'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-11", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-05/EX-12", "PHASE-06/EX-6", "PHASE-07/EX-6", "PHASE-08/EX-5"]
+how = "just gate at the end of every phase; both suites in P8"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-360"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Evidence for closure" }
+quote = '''
+| The two shipped bindings | read at audit against the root keymap and `README.md`; no test (STD-001) |
+'''
+satisfied_by = ["PHASE-05/EX-10", "PHASE-06/EX-5"]
+how = "bindings read against keymap and README"
+needs = ["C-347"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# -------------------------------------------------------------- review rows
+
+[[commitment]]
+id = "C-361"
+kind = "explicit"
+source = { review = "RV-071", finding = "F-9" }
+quote = '''
+Observation correct: style-with rebuilds through make-style from an explicit field list (src/model/style.lisp:137-152), and set-style uses it for live updates. New slots left out of that list revert to constructor defaults on the next unrelated set-style. Prose repair: the Code impact row for style.lisp now names style-with carrying all three values. Criterion for the plan: starting from a style with float-offset, float-margin and float-shadow each set to a non-default value (float-shadow nil among the cases), style-with of an unrelated slot (padding) keeps all three. Incorrect candidate the check must reject: style-with without the three new slots in its list. Host phase constraint: the phase that adds the three style values. Separable design improvement for the plan to weigh: derive style-with's list from the slot definitions so it cannot drift.
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "style-with of padding keeps all three; check rejects a list omitting them"
+needs = ["C-323"]
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ------------------------------------------------------------------ proofs
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-6", "PHASE-02/EX-8", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-8", "PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-5"
+proves = ["PHASE-05/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VT-6"
+proves = ["PHASE-05/EX-11"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-10"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-4"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-5"
+proves = ["PHASE-07/EX-7"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-6"]
