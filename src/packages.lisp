@@ -85,11 +85,11 @@ caller-owned memory, shared memory, and statx."))
    #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
-   #:master-and-stack #:master-columns #:left-count #:run-h #:run-width #:run-margin
+   #:master-columns #:left-count #:run-h #:run-width #:run-margin
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
-   #:entry-predecessor #:tree-move #:plan-neighbour
+   #:entry-predecessor #:column-top #:tree-move #:plan-neighbour
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan

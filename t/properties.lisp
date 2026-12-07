@@ -12,8 +12,9 @@
 
 ;;; The one random state
 
-(defvar *property-seed* 20260101
-  "The seed every property starts from.")
+(defvar *property-seed* 20260102
+  "The seed every property starts from. Some reach counts hang on rare trials
+(chrome fills' bar bands): re-run the suite before changing it.")
 
 (defvar *property-trials* 300
   "How many random trials each FOR-ALL runs. The trees are small, so it is cheap.")
@@ -24,6 +25,33 @@
   `(let ((*random-state* (sb-ext:seed-random-state *property-seed*))
          (*num-trials* *property-trials*))
      ,@body))
+
+;;; Reach: a property over master-stacks must place a centred layout
+
+(defvar *centred-trials* 0
+  "How many trials of the running property placed a centred layout.")
+
+(defun centred-container-p (container)
+  "True when CONTAINER is a master-stack with a window in each side column."
+  (and (eq 'master-stack (container-rule container))
+       (multiple-value-bind (left master right)
+           (master-columns (container-children container) (rule-params container))
+         (declare (ignore master))
+         (and left right t))))
+
+(defun note-centred (form)
+  "Count the trial of the tree literal FORM when it places a centred layout."
+  (when (some #'centred-container-p (tree-containers (tree-of form)))
+    (incf *centred-trials*)))
+
+(defmacro with-centred-reach ((&optional (required t)) &body body)
+  "Run BODY, the FOR-ALLs of one property, whose trials call NOTE-CENTRED; when
+REQUIRED, fail if no trial placed a centred layout: the property would be
+vacuous over the layout the :left-max param makes."
+  `(let ((*centred-trials* 0))
+     ,@body
+     (when ,required
+       (is (plusp *centred-trials*) "no trial placed a centred layout"))))
 
 ;;; Random choices (all draw from *RANDOM-STATE*)
 
@@ -49,12 +77,21 @@
   "The windows edit sequences draw from. Few, so removes and re-inserts of the
 same window happen.")
 
+(defun random-left-max ()
+  "A flat :left-max plist: usually a cap of 0 to 6, so some are above the stack
+size, sometimes :all, sometimes none."
+  (case (random-between 0 8)
+    (0 '())
+    (1 (list :left-max :all))
+    (t (list :left-max (random-between 0 6)))))
+
 (defun random-params (rule)
-  "Params for RULE that respect the floor: a :ratio for master-stack, and for
-tabbed, half the time, a :bar-height of 0 to 40; for run-h, each half the time,
-a :width of 1/20 to 1 and a :margin of 0 to 64."
+  "Params for RULE, the flat plist of a tree literal, that respect the floor: a
+:ratio and a :left-max for master-stack; for tabbed, half the time, a
+:bar-height of 0 to 40; for run-h, each half the time, a :width of 1/20 to 1
+and a :margin of 0 to 64."
   (case rule
-    (master-stack (list :ratio (/ (random-between 1 19) 20)))
+    (master-stack (list* :ratio (/ (random-between 1 19) 20) (random-left-max)))
     (tabbed (if (chance-p 2) (list :bar-height (random-between 0 40)) '()))
     (run-h (append (when (chance-p 2) (list :width (/ (random-between 1 20) 20)))
                    (when (chance-p 2) (list :margin (random-between 0 64)))))
@@ -143,6 +180,14 @@ windows when the group is applied, and sometimes :ghost, a window in no tree."
   (loop repeat (random-between 0 3)
         collect (if (chance-p 8) :ghost (random 1000))))
 
+(defun random-move ()
+  "One directional move as data: a window by its index among the tree's, a side,
+a focus history and an entry policy."
+  (list :move :nth (random 1000)
+        (alexandria:random-elt *sides*)
+        :history (random-pool-history)
+        :entry-policy (alexandria:random-elt '(:after-recent :last))))
+
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
 is targeted). The steps that name a window name it by its index among the
@@ -166,10 +211,7 @@ tree's (see STEP-WM)."
       (:move-edge (list :move-edge window
                         (alexandria:random-elt *sides*)
                         (random-delta)))
-      (:move (list :move :nth (random 1000)
-                   (alexandria:random-elt *sides*)
-                   :history (random-pool-history)
-                   :entry-policy (alexandria:random-elt '(:after-recent :last))))
+      (:move (random-move))
       (:adopt (list :adopt (random-placed-window) (random-policy)))
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
@@ -473,26 +515,30 @@ that changes nothing keeps its input as it is."
 
 (defmacro for-all-edit-sequences ((root-form edits) &body body)
   "Run BODY for random EDITS from each kind of root: an empty root, a flat
-one and a nested one, ROOT-FORM bound to its literal."
-  `(progn
+one and a nested one, ROOT-FORM bound to its literal; the initial trees must
+reach a centred layout (see WITH-CENTRED-REACH)."
+  `(with-centred-reach ()
      (for-all ((,edits (gen-edit-sequence)))
        (let ((,root-form '(master-stack ())))
          ,@body))
      (dolist (roots (list (gen-edit-root) (gen-nested-edit-root)))
        (for-all ((,root-form roots)
                  (,edits (gen-edit-sequence)))
+         (note-centred ,root-form)
          ,@body))))
 
 ;;; Properties
 
 (test normalise-is-idempotent-on-random-trees
   (with-fixed-random-state
-    (for-all ((form (gen-tree-literal
-                     :rules (cons 'opaque-rule (rules-without-reserve)))))
-      (let* ((tree (tree-of form))
-             (once (normalise tree)))
-        (is-tree (tree-form once) (normalise once))
-        (is (equal (tree-windows tree) (tree-windows once)))))))
+    (with-centred-reach ()
+      (for-all ((form (gen-tree-literal
+                       :rules (cons 'opaque-rule (rules-without-reserve)))))
+        (note-centred form)
+        (let* ((tree (tree-of form))
+               (once (normalise tree)))
+          (is-tree (tree-form once) (normalise once))
+          (is (equal (tree-windows tree) (tree-windows once))))))))
 
 (test canonical-form-p-follows-the-definition
   (with-rules ((op) (tr :transparent-p t))
@@ -520,12 +566,14 @@ one and a nested one, ROOT-FORM bound to its literal."
 
 (test evaluation-has-one-plan-entry-per-window
   (with-fixed-random-state
-    (for-all ((form (gen-tree-literal))
-              (area (gen-area))
-              (history (gen-history)))
-      (let ((tree (tree-of form)))
-        (is (equal (tree-windows tree)
-                   (evaluated-windows tree area history)))))))
+    (with-centred-reach ()
+      (for-all ((form (gen-tree-literal))
+                (area (gen-area))
+                (history (gen-history)))
+        (note-centred form)
+        (let ((tree (tree-of form)))
+          (is (equal (tree-windows tree)
+                     (evaluated-windows tree area history))))))))
 
 ;;; The zero style gives today's window entries
 
@@ -565,12 +613,14 @@ ROOT-FORM, whose result prints as its input yet is not its input."
 
 (test an-edit-that-changes-nothing-returns-its-input
   (with-fixed-random-state
-    (for-all ((root (gen-tree-literal :max-depth 2))
-              (edits (gen-edit-sequence)))
-      (let ((defect (unchanged-but-new-defect root edits)))
-        (is (null defect)
-            "the edit ~S of ~S changed nothing but returned a new tree"
-            (first defect) (second defect))))))
+    (with-centred-reach ()
+      (for-all ((root (gen-tree-literal :max-depth 2))
+                (edits (gen-edit-sequence)))
+        (note-centred root)
+        (let ((defect (unchanged-but-new-defect root edits)))
+          (is (null defect)
+              "the edit ~S of ~S changed nothing but returned a new tree"
+              (first defect) (second defect)))))))
 
 ;;; active-child agrees with its reference definition
 
@@ -597,13 +647,15 @@ holding the first window of HISTORY found inside it, else the first child."
 
 (test active-child-agrees-with-reference
   (with-fixed-random-state
-    (for-all ((form (gen-tree-literal))
-              (history (gen-history)))
-      (dolist (container (tree-containers (tree-of form)))
-        (is (eq (reference-active-child container history)
-                (active-child container history))
-            "active-child of ~S with history ~S differs from the reference"
-            (tree-form container) history)))))
+    (with-centred-reach ()
+      (for-all ((form (gen-tree-literal))
+                (history (gen-history)))
+        (note-centred form)
+        (dolist (container (tree-containers (tree-of form)))
+          (is (eq (reference-active-child container history)
+                  (active-child container history))
+              "active-child of ~S with history ~S differs from the reference"
+              (tree-form container) history))))))
 
 ;;; Share rules partition their container exactly
 
@@ -842,22 +894,24 @@ children has a different active child in AFTER than in BEFORE."
   ;; a hidden tab has the visible tab's size, so changing the focus history
   ;; (which tab is active) changes no :propose operation
   (with-fixed-random-state
-    (let ((switches 0))
-      (for-all ((form (gen-tree-literal :rules *built-in-rules*))
-                (area (gen-area))
-                (style (gen-style))
-                (history (gen-history))
-                (other-history (gen-history)))
-        (let* ((tree (tree-of form))
-               (plan (evaluate tree area history style))
-               (other (evaluate tree area other-history style)))
-          (is (equal (arrange-operations plan) (arrange-operations other))
-              "the tree ~S in ~S under ~S: histories ~S and ~S propose differently"
-              form area style history other-history)
-          (when (tab-switch-changed-p plan other)
-            (incf switches))))
-      (is (plusp switches)
-          "no trial switched the active tab of a tabbed container with two or more children"))))
+    (with-centred-reach ()
+      (let ((switches 0))
+        (for-all ((form (gen-tree-literal :rules *built-in-rules*))
+                  (area (gen-area))
+                  (style (gen-style))
+                  (history (gen-history))
+                  (other-history (gen-history)))
+          (note-centred form)
+          (let* ((tree (tree-of form))
+                 (plan (evaluate tree area history style))
+                 (other (evaluate tree area other-history style)))
+            (is (equal (arrange-operations plan) (arrange-operations other))
+                "the tree ~S in ~S under ~S: histories ~S and ~S propose differently"
+                form area style history other-history)
+            (when (tab-switch-changed-p plan other)
+              (incf switches))))
+        (is (plusp switches)
+            "no trial switched the active tab of a tabbed container with two or more children")))))
 
 ;;; Chrome fills of different items do not overlap
 
@@ -954,38 +1008,40 @@ first share) and the style's outer band."
   ;; and the bars are disjoint, so no two fills of different visible items
   ;; (strips of visible windows, all bars) share a pixel
   (with-fixed-random-state
-    (let ((trials-with-bars 0)
-          (trials-with-giving-way 0)
-          (trials-with-top-inside-band 0)
-          (trials-with-dropped-bar 0))
-      (for-all ((form (gen-tree-literal :rules *built-in-rules*
-                                        :weight #'sliver-weight))
-                (area (gen-area))
-                (style (gen-chrome-style))
-                (history (gen-history)))
-        (let* ((plan (evaluate (stamped form) area history style))
-               (chrome (desired-chrome plan (reported-sizes plan)
-                                       #'princ-to-string (first history) nil))
-               (defect (fill-overlap-defect plan (visible-chrome plan chrome))))
-          (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
-              form area style history defect)
-          (when (find :bar chrome :key (lambda (item)
-                                         (chrome-key-kind
-                                          (chrome-item-key item))))
-            (incf trials-with-bars)
-            (when (window-top-under-bar-p plan #'top-on-seam-p)
-              (incf trials-with-giving-way))
-            (when (window-top-under-bar-p plan #'top-inside-band-p)
-              (incf trials-with-top-inside-band))
-            (when (some-bar-dropped-p plan)
-              (incf trials-with-dropped-bar)))))
-      (is (plusp trials-with-bars) "no trial drew a tab bar")
-      (is (plusp trials-with-giving-way)
-          "no trial had a window under a bar's seam")
-      (is (plusp trials-with-top-inside-band)
-          "no trial had a window top inside a bar's outer band")
-      (is (plusp trials-with-dropped-bar)
-          "no trial had a bar give way to a bar above it"))))
+    (with-centred-reach ()
+      (let ((trials-with-bars 0)
+            (trials-with-giving-way 0)
+            (trials-with-top-inside-band 0)
+            (trials-with-dropped-bar 0))
+        (for-all ((form (gen-tree-literal :rules *built-in-rules*
+                                          :weight #'sliver-weight))
+                  (area (gen-area))
+                  (style (gen-chrome-style))
+                  (history (gen-history)))
+          (note-centred form)
+          (let* ((plan (evaluate (stamped form) area history style))
+                 (chrome (desired-chrome plan (reported-sizes plan)
+                                         #'princ-to-string (first history) nil))
+                 (defect (fill-overlap-defect plan (visible-chrome plan chrome))))
+            (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
+                form area style history defect)
+            (when (find :bar chrome :key (lambda (item)
+                                           (chrome-key-kind
+                                            (chrome-item-key item))))
+              (incf trials-with-bars)
+              (when (window-top-under-bar-p plan #'top-on-seam-p)
+                (incf trials-with-giving-way))
+              (when (window-top-under-bar-p plan #'top-inside-band-p)
+                (incf trials-with-top-inside-band))
+              (when (some-bar-dropped-p plan)
+                (incf trials-with-dropped-bar)))))
+        (is (plusp trials-with-bars) "no trial drew a tab bar")
+        (is (plusp trials-with-giving-way)
+            "no trial had a window under a bar's seam")
+        (is (plusp trials-with-top-inside-band)
+            "no trial had a window top inside a bar's outer band")
+        (is (plusp trials-with-dropped-bar)
+            "no trial had a bar give way to a bar above it")))))
 
 ;;; Reconcile converges: live chrome plus the operations is desired chrome
 
@@ -1060,57 +1116,60 @@ has none."
   ;; reporters. Keys appear and vanish with the trees and the histories,
   ;; origins move with the reporters, pictures with focus and labels.
   (with-fixed-random-state
-    (let ((trials-with-destroy 0) (trials-with-create 0)
-          (trials-with-move 0) (trials-with-draw 0)
-          (trials-with-selection 0))
-      (for-all ((form-a (gen-tree-literal :rules *built-in-rules*))
-                (form-b (gen-tree-literal :rules *built-in-rules*))
-                (area (gen-area))
-                (style (gen-chrome-style))
-                (history-a (gen-history))
-                (history-b (gen-history)))
-        (let* ((style (style-with style
-                                  :selection-width (random-between 1 4)
-                                  :selection-colour (first (random-colour-pair))))
-               (mint (counting-minter))
-               (tree-a (stamped form-a mint))
-               (tree-b (stamped form-b mint))
-               (plan-a (evaluate tree-a area history-a style))
-               (history (if (chance-p 3) history-a history-b))
-               (b-p (chance-p 3))
-               (form (if b-p form-b form-a))
-               (plan-b (evaluate (if b-p tree-b tree-a) area history style))
-               (live (desired-chrome plan-a (random-size-reporter plan-a)
-                                     (random-label-function)
-                                     (first history-a)
-                                     (random-selected-container plan-a)))
-               (desired (desired-chrome plan-b (random-size-reporter plan-b)
-                                        (random-label-function)
-                                        (first history)
-                                        (random-selected-container plan-b)))
-               (operations (chrome-operations live desired))
-               (kinds (operation-kinds operations)))
-          (is (null (chrome-operations desired desired))
-              "operations on desired chrome itself: ~S"
-              (operations-literal (chrome-operations desired desired)))
-          (is (not (chrome-sets-differ-p (applied-chrome live operations)
-                                         desired))
-              "the tree ~S, history ~S, to the tree ~S, history ~S, in ~S ~
-               under ~S: operations ~S do not give desired chrome"
-              form-a history-a form history area style
-              (operations-literal operations))
-          (when (member :destroy kinds) (incf trials-with-destroy))
-          (when (member :create kinds) (incf trials-with-create))
-          (when (member :move kinds) (incf trials-with-move))
-          (when (member :draw kinds) (incf trials-with-draw))
-          (when (draws-selection-p operations)
-            (incf trials-with-selection))))
-      (is (plusp trials-with-destroy) "no trial destroyed an item")
-      (is (plusp trials-with-create) "no trial created an item")
-      (is (plusp trials-with-move) "no trial moved an item")
-      (is (plusp trials-with-draw) "no trial drew an item")
-      (is (plusp trials-with-selection)
-          "no trial moved or drew a selection outline"))))
+    (with-centred-reach ()
+      (let ((trials-with-destroy 0) (trials-with-create 0)
+            (trials-with-move 0) (trials-with-draw 0)
+            (trials-with-selection 0))
+        (for-all ((form-a (gen-tree-literal :rules *built-in-rules*))
+                  (form-b (gen-tree-literal :rules *built-in-rules*))
+                  (area (gen-area))
+                  (style (gen-chrome-style))
+                  (history-a (gen-history))
+                  (history-b (gen-history)))
+          (note-centred form-a)
+          (note-centred form-b)
+          (let* ((style (style-with style
+                                    :selection-width (random-between 1 4)
+                                    :selection-colour (first (random-colour-pair))))
+                 (mint (counting-minter))
+                 (tree-a (stamped form-a mint))
+                 (tree-b (stamped form-b mint))
+                 (plan-a (evaluate tree-a area history-a style))
+                 (history (if (chance-p 3) history-a history-b))
+                 (b-p (chance-p 3))
+                 (form (if b-p form-b form-a))
+                 (plan-b (evaluate (if b-p tree-b tree-a) area history style))
+                 (live (desired-chrome plan-a (random-size-reporter plan-a)
+                                       (random-label-function)
+                                       (first history-a)
+                                       (random-selected-container plan-a)))
+                 (desired (desired-chrome plan-b (random-size-reporter plan-b)
+                                          (random-label-function)
+                                          (first history)
+                                          (random-selected-container plan-b)))
+                 (operations (chrome-operations live desired))
+                 (kinds (operation-kinds operations)))
+            (is (null (chrome-operations desired desired))
+                "operations on desired chrome itself: ~S"
+                (operations-literal (chrome-operations desired desired)))
+            (is (not (chrome-sets-differ-p (applied-chrome live operations)
+                                           desired))
+                "the tree ~S, history ~S, to the tree ~S, history ~S, in ~S ~
+                 under ~S: operations ~S do not give desired chrome"
+                form-a history-a form history area style
+                (operations-literal operations))
+            (when (member :destroy kinds) (incf trials-with-destroy))
+            (when (member :create kinds) (incf trials-with-create))
+            (when (member :move kinds) (incf trials-with-move))
+            (when (member :draw kinds) (incf trials-with-draw))
+            (when (draws-selection-p operations)
+              (incf trials-with-selection))))
+        (is (plusp trials-with-destroy) "no trial destroyed an item")
+        (is (plusp trials-with-create) "no trial created an item")
+        (is (plusp trials-with-move) "no trial moved an item")
+        (is (plusp trials-with-draw) "no trial drew an item")
+        (is (plusp trials-with-selection)
+            "no trial moved or drew a selection outline")))))
 
 ;;; Edge moves climb: one container changes, keeping its sum and the floor
 
@@ -1247,27 +1306,31 @@ to depth 2, none empty, and an edge move of one of its windows."
 (test edge-move-climbs
   (with-minimum-share
     (with-fixed-random-state
-      (dolist (generator (list (gen-edge-move) (gen-nested-edge-move)))
-        (for-all (((form window edge delta) generator))
-          (let ((defect (edge-move-defect form window edge delta)))
-            (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
-                edge window delta form defect)))))))
+      (with-centred-reach ()
+        (dolist (generator (list (gen-edge-move) (gen-nested-edge-move)))
+          (for-all (((form window edge delta) generator))
+            (note-centred form)
+            (let ((defect (edge-move-defect form window edge delta)))
+              (is (null defect) "moving ~S of ~S by ~S in ~S: ~S"
+                  edge window delta form defect))))))))
 
 (test edge-move-generator-reaches-an-ancestor
   ;; guards the property against passing for want of climbs: some random move
   ;; must change a container above the window's own
   (with-fixed-random-state
-    (let ((generator (gen-nested-edge-move))
-          (climbs 0))
-      (dotimes (trial *property-trials*)
-        (destructuring-bind (form window edge delta) (funcall generator)
-          (multiple-value-bind (before after pairs changed)
-              (edge-move-changes form window edge delta)
-            (declare (ignore after pairs))
-            (when (and changed
-                       (not (eq (car (first changed)) (second (lineage before window)))))
-              (incf climbs)))))
-      (is (plusp climbs) "no random edge move climbed in ~D trials" *property-trials*))))
+    (with-centred-reach ()
+      (let ((generator (gen-nested-edge-move))
+            (climbs 0))
+        (dotimes (trial *property-trials*)
+          (destructuring-bind (form window edge delta) (funcall generator)
+            (note-centred form)
+            (multiple-value-bind (before after pairs changed)
+                (edge-move-changes form window edge delta)
+              (declare (ignore after pairs))
+              (when (and changed
+                         (not (eq (car (first changed)) (second (lineage before window)))))
+                (incf climbs)))))
+        (is (plusp climbs) "no random edge move climbed in ~D trials" *property-trials*)))))
 
 ;;; Directional move
 
@@ -1295,21 +1358,23 @@ or :climb (it is shallower); nil for the rest."
 (test move-generator-includes-steps-enters-and-climbs
   ;; guards the move properties against passing for want of real moves
   (with-fixed-random-state
-    (let ((roots (gen-nested-edit-root))
-          (sequences (gen-edit-sequence))
-          (kinds '()))
-      (dotimes (trial *property-trials*)
-        (loop for (edit before after)
-                in (run-steps (tree-of (funcall roots))
-                              (funcall sequences))
-              for tree = (edit-snapshot-tree before)
-              when (eq (first edit) :move)
-                do (pushnew (move-kind tree (edit-snapshot-tree after)
-                                       (nth-window tree (third edit)))
-                            kinds)))
-      (dolist (kind '(:within :enter :climb))
-        (is (member kind kinds) "no generated move was a ~S in ~D trials"
-            kind *property-trials*)))))
+    (with-centred-reach ()
+      (let ((roots (gen-nested-edit-root))
+            (sequences (gen-edit-sequence))
+            (kinds '()))
+        (dotimes (trial *property-trials*)
+          (let ((root (funcall roots)))
+            (note-centred root)
+            (loop for (edit before after)
+                    in (run-steps (tree-of root) (funcall sequences))
+                  for tree = (edit-snapshot-tree before)
+                  when (eq (first edit) :move)
+                    do (pushnew (move-kind tree (edit-snapshot-tree after)
+                                           (nth-window tree (third edit)))
+                                kinds))))
+        (dolist (kind '(:within :enter :climb))
+          (is (member kind kinds) "no generated move was a ~S in ~D trials"
+              kind *property-trials*))))))
 
 ;;; Handlers agree with geometry (DEC-022)
 
@@ -1321,45 +1386,221 @@ or :climb (it is shallower); nil for the rest."
     (:bottom (>= (rect-y tile) (+ (rect-y of) (rect-height of))))
     (:top (<= (+ (rect-y tile) (rect-height tile)) (rect-y of)))))
 
+(defun placed-tiles (container children entry)
+  "The unrounded tiles of CHILDREN, placed in *TILE* by the rule of CONTAINER
+with ENTRY as its params, in order."
+  (mapcar #'placement-rect
+          (funcall (container-rule container) children entry *tile* (first children))))
+
+(defun item-tile (children tiles item)
+  "The tile among TILES, one for each of CHILDREN, of the child holding ITEM."
+  (nth (position item children :key #'child-item) tiles))
+
+(defun column-side (children entry item)
+  "Two values: the side of the master, :left or :right, whose column holds ITEM
+in CHILDREN under the master-stack params ENTRY, and that column; nil for the
+master or an absent item."
+  (multiple-value-bind (left master right) (master-columns children entry)
+    (declare (ignore master))
+    (flet ((holds-p (column) (member item column :key #'child-item)))
+      (cond ((holds-p left) (values :left left))
+            ((holds-p right) (values :right right))))))
+
+(defun hop-defect (container child side answer)
+  "NIL, or what is wrong with ANSWER, (:replace CHILDREN ENTRY), to CHILD of the
+master-stack CONTAINER moving towards SIDE, judged by its result: placed with
+those CHILDREN and ENTRY, the master is another, another window changed column,
+CHILD's tile is not on the far side of the master's from the column it left, or
+it is not at the end of that column SIDE names."
+  (destructuring-bind (children entry) (rest answer)
+    (let* ((item (child-item child))
+           (old-children (container-children container))
+           (old-entry (rule-params container))
+           (from (column-side old-children old-entry item)))
+      (multiple-value-bind (to column) (column-side children entry item)
+        (let ((tiles (placed-tiles container children entry)))
+          (cond ((null to) :in-no-column)
+                ((not (eq (first children) (first old-children))) :master-changed)
+                ((loop for other in (remove child old-children)
+                       for other-item = (child-item other)
+                       thereis (not (eq (column-side old-children old-entry other-item)
+                                        (column-side children entry other-item))))
+                 :another-window-changed-column)
+                ((eq from to) :stayed-in-its-column)
+                ((not (on-side-p to (item-tile children tiles item) (first tiles)))
+                 :tile-on-the-wrong-side-of-the-master)
+                ((not (eq item (child-item (if (eq side :top)
+                                               (first column)
+                                               (car (last column))))))
+                 :not-at-the-end-it-moved-towards)))))))
+
+(defun sibling-defect (container tiles child side answer)
+  "NIL, or :OFF-SIDE when the sibling that ANSWER, a position or a swap, names
+has an unrounded tile, among TILES (one for each child of CONTAINER), that is
+not on SIDE of CHILD's."
+  (let ((children (container-children container)))
+    (unless (on-side-p side
+                       (item-tile children tiles (child-item (second answer)))
+                       (item-tile children tiles (child-item child)))
+      :off-side)))
+
 (defun step-geometry-defects (form inputs)
-  "Two values: the (WINDOW SIDE ANSWER) of every step answer in the container
-FORM, with INPUTS, whose sibling's unrounded tile is not on that side of the
-child's, and how many answers there were."
+  "Three values: the (WINDOW SIDE ANSWER REASON) of every step answer in the
+container FORM, with INPUTS, that its geometry refutes (a sibling's unrounded
+tile not on that side of the child's; a hop, judged by HOP-DEFECT), how many
+answers there were, and how many of them were hops."
   (let* ((container (tree-of form))
          (children (container-children container))
-         (tiles (mapcar #'placement-rect
-                        (funcall (container-rule container) children
-                                 (rule-params container) *tile*
-                                 (first children))))
+         (tiles (placed-tiles container children (rule-params container)))
          (handler (rule-handler (container-rule container) :step))
          (defects '())
-         (answers 0))
-    (loop for child in children
-          for tile in tiles
-          do (dolist (side *sides*)
-               (let ((answer (apply handler container child side inputs)))
-                 (when answer
-                   (incf answers)
-                   (let ((sibling-tile (nth (position (second answer) children) tiles)))
-                     (unless (on-side-p side sibling-tile tile)
-                       (push (list (child-item child) side (answer-data answer))
-                             defects)))))))
-    (values defects answers)))
+         (answers 0)
+         (hops 0))
+    (dolist (child children)
+      (dolist (side *sides*)
+        (let ((answer (apply handler container child side inputs)))
+          (when answer
+            (incf answers)
+            (let ((reason (cond ((eq :replace (first answer))
+                                 (incf hops)
+                                 (hop-defect container child side answer))
+                                (t (sibling-defect container tiles child side answer)))))
+              (when reason
+                (push (list (child-item child) side (answer-data answer) reason)
+                      defects)))))))
+    (values defects answers hops)))
+
+(test the-hop-oracle-accepts-a-hop-and-rejects-a-replace-that-misplaces-the-window
+  (let* ((container (tree-of (columns '(l1 l2) 'm '(r1 r2))))
+         (child (find 'r1 (container-children container) :key #'child-item))
+         (hop (funcall (rule-handler 'master-stack :step) container child :top))
+         (children (container-children container)))
+    (flet ((reordered (&rest items)
+             (mapcar (lambda (item) (find item children :key #'child-item)) items)))
+      (is (null (hop-defect container child :top hop)))
+      ;; r1 stays in its own column, whatever the order
+      (is (hop-defect container child :top
+                      (list :replace (reordered 'm 'l1 'l2 'r2 'r1)
+                            (rule-params container))))
+      ;; r1 reaches the left column, but at the bottom, not the top it moved to
+      (is (hop-defect container child :top
+                      (list :replace (reordered 'm 'l1 'l2 'r1 'r2) (third hop))))
+      ;; r1 reaches the top of the left column, but the cap is stale, so l2
+      ;; moves right
+      (is (eq :another-window-changed-column
+              (hop-defect container child :top
+                          (list :replace (reordered 'm 'r1 'l1 'l2 'r2)
+                                (rule-params container)))))
+      ;; r1 reaches the top of the left column, but r2 became the master
+      (is (eq :master-changed
+              (hop-defect container child :top
+                          (list :replace (reordered 'r2 'r1 'l1 'l2 'm)
+                                (third hop))))))))
 
 (test handlers-agree-with-geometry
   (with-fixed-random-state
     (dolist (rule '(share-h share-v master-stack))
-      (let ((answers 0))
-        (for-all ((form (gen-tree-literal :rules (list rule) :max-depth 0
-                                          :max-children 5 :allow-empty nil))
+      (let ((answers 0) (hops 0))
+        (with-centred-reach ((eq rule 'master-stack))
+          (for-all ((form (gen-tree-literal :rules (list rule) :max-depth 0
+                                            :max-children 5 :allow-empty nil))
+                    (history (gen-history)))
+            (note-centred form)
+            (let ((inputs (list :history history :entry-policy
+                                (alexandria:random-elt '(:after-recent :last)))))
+              (multiple-value-bind (defects count hop-count)
+                  (step-geometry-defects form inputs)
+                (incf answers count)
+                (incf hops hop-count)
+                (is (null defects) "in ~S with ~S, a step answer is off its side: ~S"
+                    form inputs defects)))))
+        (is (plusp answers) "~S gave no step answer to check" rule)
+        (when (eq rule 'master-stack)
+          (is (plusp hops) "master-stack gave no hop to check"))))))
+
+;;; Columns and local steps (design § Verification → Properties)
+
+(test columns-partition-the-stack
+  ;; every cap, those above the stack size included, and every size
+  (dolist (cap '(nil 0 1 2 3 4 5 6 :all))
+    (loop for size from 0 to 8
+          for children = (alexandria:iota size)
+          do (multiple-value-bind (left master right)
+                 (master-columns children (and cap (list :left-max cap)))
+               (is (equal (rest children) (append left right))
+                   "cap ~S, ~D children: the columns ~S and ~S are not the stack"
+                   cap size left right)
+               (is (eql (first children) master)
+                   "cap ~S, ~D children: the master is ~S" cap size master)))))
+
+(defun column-count (container)
+  "How many side columns of the master-stack CONTAINER hold a window."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (declare (ignore master))
+    (count-if #'identity (list left right))))
+
+(defun master-item (container)
+  "The item of the master of CONTAINER, its first child."
+  (child-item (first (container-children container))))
+
+(defun local-step-defects (form history)
+  "Two values: the (WINDOW SIDE ANSWER REASON) of every step of a window of the
+master-stack literal FORM, whose children are all windows, that changes the
+number of columns holding a window or, for a hop, the master, with HISTORY the
+move's input; and how many of the steps were hops."
+  (let* ((tree (tree-of form))
+         (handler (rule-handler 'master-stack :step))
+         (defects '())
+         (hops 0))
+    (dolist (child (container-children tree))
+      (dolist (side *sides*)
+        (let ((answer (funcall handler tree child side :history history)))
+          (when answer
+            (let* ((moved (tree-move tree (child-item child) side :history history))
+                   (hop-p (eq :replace (first answer)))
+                   (reason (cond ((/= (column-count tree) (column-count moved))
+                                  :columns-changed)
+                                 ((and hop-p (not (eql (master-item tree)
+                                                       (master-item moved))))
+                                  :master-changed))))
+              (when hop-p (incf hops))
+              (when reason
+                (push (list (child-item child) side (answer-data answer) reason)
+                      defects)))))))
+    (values defects hops)))
+
+(test local-steps-keep-the-master-and-the-columns
+  (with-fixed-random-state
+    (let ((hops 0))
+      (with-centred-reach ()
+        (for-all ((form (gen-tree-literal :rules '(master-stack) :max-depth 0
+                                          :max-children 6 :allow-empty nil))
                   (history (gen-history)))
-          (let ((inputs (list :history history :entry-policy
-                              (alexandria:random-elt '(:after-recent :last)))))
-            (multiple-value-bind (defects count) (step-geometry-defects form inputs)
-              (incf answers count)
-              (is (null defects) "in ~S with ~S, a step answer is off its side: ~S"
-                  form inputs defects))))
-        (is (plusp answers) "~S gave no step answer to check" rule)))))
+          (note-centred form)
+          (multiple-value-bind (defects count) (local-step-defects form history)
+            (incf hops count)
+            (is (null defects) "in ~S with history ~S, a local step broke the master or the columns: ~S"
+                form history defects))))
+      (is (plusp hops) "no trial took a hop"))))
+
+(test directional-moves-keep-the-windows
+  ;; windows-conserved states it for every edit; this one is directional moves
+  ;; only, and counts the moves taken from a tree with a centred layout
+  (with-fixed-random-state
+    (let ((centred-moves 0))
+      (for-all ((root (gen-nested-edit-root))
+                (moves (lambda () (loop repeat (random-between 1 20)
+                                        collect (random-move)))))
+        (let ((tree (tree-of root)))
+          (dolist (move moves)
+            (when (some #'centred-container-p (tree-containers tree))
+              (incf centred-moves))
+            (setf tree (apply-edit tree move))
+            (is (and (same-windows-p (leaf-ids tree) (literal-windows root))
+                     (same-windows-p (evaluated-windows tree) (literal-windows root)))
+                "from ~S, the move ~S left ~S" root move (tree-form tree)))))
+      (is (plusp centred-moves) "no move was taken from a centred layout"))))
 
 ;;; The focused window stays visible
 
@@ -1444,27 +1685,29 @@ nil."
 (test group-and-hint-generators-reach-their-paths
   ;; guards the properties against passing for want of real groups and hints
   (with-fixed-random-state
-    (let ((roots (gen-nested-edit-root))
-          (sequences (gen-edit-sequence))
-          (reached '()))
-      (dotimes (trial *property-trials*)
-        (loop for (edit before after)
-                in (run-steps (tree-of (funcall roots))
-                              (funcall sequences))
-              do (case (first edit)
-                   (:group
-                    (when (and (not (eq (edit-snapshot-tree before)
-                                        (edit-snapshot-tree after)))
-                               (cross-container-group-p (edit-snapshot-tree before)
-                                                        edit))
-                      (pushnew :cross-container-group reached)))
-                   (:adopt
-                    (dolist (outcome (adopt-hint-outcomes before after))
-                      (pushnew outcome reached))))))
-      (dolist (path '(:cross-container-group :beside :made-container
-                      :beside-position :unfocused))
-        (is (member path reached) "no generated sequence reached ~S in ~D trials"
-            path *property-trials*)))))
+    (with-centred-reach ()
+      (let ((roots (gen-nested-edit-root))
+            (sequences (gen-edit-sequence))
+            (reached '()))
+        (dotimes (trial *property-trials*)
+          (let ((root (funcall roots)))
+            (note-centred root)
+            (loop for (edit before after)
+                    in (run-steps (tree-of root) (funcall sequences))
+                  do (case (first edit)
+                       (:group
+                        (when (and (not (eq (edit-snapshot-tree before)
+                                            (edit-snapshot-tree after)))
+                                   (cross-container-group-p (edit-snapshot-tree before)
+                                                            edit))
+                          (pushnew :cross-container-group reached)))
+                       (:adopt
+                        (dolist (outcome (adopt-hint-outcomes before after))
+                          (pushnew outcome reached)))))))
+        (dolist (path '(:cross-container-group :beside :made-container
+                        :beside-position :unfocused))
+          (is (member path reached) "no generated sequence reached ~S in ~D trials"
+              path *property-trials*))))))
 
 ;;; Directional focus goes beyond (DEC-018)
 
@@ -1525,16 +1768,18 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
 
 (test directional-focus-goes-beyond
   (with-fixed-random-state
-    (let ((answers 0) (fallbacks 0))
-      (for-all (((form plan window) (gen-plan-and-window)))
-        (dolist (side *sides*)
-          (multiple-value-bind (defects fallback) (focus-defects plan window side)
-            (when (plan-neighbour plan window side) (incf answers))
-            (when fallback (incf fallbacks))
-            (is (null defects) "in ~S, ~S of ~S towards ~S: ~S"
-                form (plan-neighbour plan window side) window side defects))))
-      (is (plusp answers) "no generated focus move found a neighbour")
-      (is (plusp fallbacks) "no generated focus move was a diagonal fallback"))))
+    (with-centred-reach ()
+      (let ((answers 0) (fallbacks 0))
+        (for-all (((form plan window) (gen-plan-and-window)))
+          (note-centred form)
+          (dolist (side *sides*)
+            (multiple-value-bind (defects fallback) (focus-defects plan window side)
+              (when (plan-neighbour plan window side) (incf answers))
+              (when fallback (incf fallbacks))
+              (is (null defects) "in ~S, ~S of ~S towards ~S: ~S"
+                  form (plan-neighbour plan window side) window side defects))))
+        (is (plusp answers) "no generated focus move found a neighbour")
+        (is (plusp fallbacks) "no generated focus move was a diagonal fallback")))))
 
 ;;; Container ids over random edit sequences (SL-009)
 

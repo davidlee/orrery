@@ -37,10 +37,6 @@
   "The master's share of the width in PARAMS; 1/2 when unset."
   (getf params :ratio 1/2))
 
-(defun master-and-stack (children)
-  "The master (the first child) and the stack (the rest) of CHILDREN."
-  (values (first children) (rest children)))
-
 (defun left-count (left-max n)
   "How many of N stack children sit left of the master under LEFT-MAX: N for
 :all; min(LEFT-MAX, N − 1), not below 0, for a non-negative integer; 0 for

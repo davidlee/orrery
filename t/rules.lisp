@@ -204,6 +204,39 @@ its own children in RECT, under its own params."
 (test an-empty-container-has-no-columns
   (is (equal '(nil nil nil) (multiple-value-list (master-columns '() '())))))
 
+;;; column-top: where a newcomer joins the top of a side column. See design
+;;; § Handlers → Entry and beside the master.
+
+(defun column-top-of (form side)
+  "COLUMN-TOP of the master-stack literal FORM towards SIDE, as data: a position
+names the child's item (see ANSWER-DATA)."
+  (answer-data (column-top (tree-of form) side)))
+
+(defparameter *column-tops*
+  '(("master-left: a left column would not exist, the right one is the stack"
+     (master-stack () m a b) nil (:after m))
+    ("centred, :left-max 1: the left column tops after the master, the right after a"
+     (master-stack (:left-max 1) m a b c) (:after m) (:after a))
+    ("master-right, :all: the left column holds the stack, no right one appears"
+     (master-stack (:left-max :all) m a b) (:after m) nil)
+    ("a lone master, an integer cap: only the right column would exist"
+     (master-stack (:left-max 1) m) nil (:after m))
+    ("a cap above the visible count, one stack window: the cap fills left first"
+     (master-stack (:left-max 1) m a) (:after m) (:after a))
+    ("a cap above the visible count, two stack windows"
+     (master-stack (:left-max 5) m a b) (:after m) (:after b))
+    ("an empty container has no master to be beside"
+     (master-stack ()) nil nil)
+    ("an empty container with a cap"
+     (master-stack (:left-max 1)) nil nil))
+  "COLUMN-TOP cases: (NAME FORM LEFT RIGHT), the answers towards :left and :right
+as data.")
+
+(test column-top-is-the-top-of-the-side-column-when-it-will-exist
+  (loop for (name form left right) in *column-tops*
+        do (is (equal left (column-top-of form :left)) "~A, :left: ~S" name form)
+           (is (equal right (column-top-of form :right)) "~A, :right: ~S" name form)))
+
 (test an-empty-master-stack-has-no-placements-whatever-the-cap
   (dolist (params '(() (:left-max 1) (:left-max :all) (:ratio 1/3)))
     (is (null (rule-placements 'master-stack '() :params params)) "~S" params)))
@@ -925,20 +958,6 @@ divider ratio is RATIO."
   (with-rule-traits (('share-h :transparent-p t))
     (signals error (rule-placements 'share-h '(a b)))
     (signals error (evaluate (tree-of '(share-h () a b)) *tile* '() (make-style)))))
-
-;;; master-and-stack
-
-(test master-and-stack-of-a-lone-child-has-no-stack
-  (let ((children (container-children (tree-of '(host () m)))))
-    (multiple-value-bind (master stack) (master-and-stack children)
-      (is (eq (first children) master))
-      (is (null stack)))))
-
-(test master-and-stack-splits-the-first-child-from-the-rest
-  (let ((children (container-children (tree-of '(host () m a b)))))
-    (multiple-value-bind (master stack) (master-and-stack children)
-      (is (eq (first children) master))
-      (is (equal (rest children) stack)))))
 
 ;;; The handlers, called directly. HANDLER-RESULT reads their answer as NIL
 ;;; ("not my edge"), :SAME (the container itself: the edge cannot move) or the

@@ -209,10 +209,10 @@ children of the container FORM, given INPUTS."
 
 (test master-stack-entry-is-first-towards-the-right-and-last-otherwise
   (is-answers '(master-stack () m s1 s2)
-              '((:entry nil :right :first) (:entry nil :left :last)
+              '((:entry nil :right :first) (:entry nil :left (:after m))
                 (:entry nil :top :last) (:entry nil :bottom :last)))
   (is-answers '(master-stack () m s1 s2)
-              '((:entry nil :right :first) (:entry nil :left :last))
+              '((:entry nil :right :first) (:entry nil :left (:after m)))
               :history '(s2) :entry-policy :last))
 
 (test master-stack-lone-child-has-no-step-and-is-beside-as-the-master
@@ -220,7 +220,108 @@ children of the container FORM, given INPUTS."
               `(,@(loop for side in *sides* collect `(:step m ,side nil))
                 (:beside m :left (:before m)) (:beside m :right (:after m))
                 (:beside m :top nil) (:beside m :bottom nil)
-                (:entry nil :right :first) (:entry nil :left :last))))
+                (:entry nil :right :first) (:entry nil :left (:after m)))))
+
+;;; master-stack: entry and beside the master, one rule. See design § Handlers.
+
+(defun entered-form (form side)
+  "The literal of the container FORM after a window x enters it from SIDE of the
+master: travelling :right arrives on the left, travelling :left on the right."
+  (third (ecase side
+           (:left (move-outcome `(share-h () x ,form) 'x :right))
+           (:right (move-outcome `(share-h () ,form x) 'x :left)))))
+
+(defun beside-the-master-form (form side)
+  "The literal of the container FORM after a window x is placed beside its
+master on SIDE."
+  (tree-form (tree-insert (tree-of form) 'x (list :beside (third form) side))))
+
+(defun restacked (form items)
+  "The container literal FORM with ITEMS, a list of child forms, as its children."
+  (list* (first form) (second form) items))
+
+(defparameter *entry-layouts*
+  '(("master-left" (master-stack () m a b) (x m a b) (m x a b))
+    ("centred: the left column's bottom overflows to the top of the right"
+     (master-stack (:left-max 1) m a b c) (m x a b c) (m a x b c))
+    ("master-right, :all" (master-stack (:left-max :all) m a b) (m x a b) (x m a b))
+    ("a lone master, an integer cap" (master-stack (:left-max 3) m) (x m) (m x))
+    ("a lone master, no cap" (master-stack () m) (x m) (m x))
+    ("a cap above the visible count, one stack window: a moves left to fill it"
+     (master-stack (:left-max 1) m a) (m x a) (m a x))
+    ("a full left column of two, a right column"
+     (master-stack (:left-max 2) m a b c d) (m x a b c d) (m a b x c d)))
+  "The layouts of design § Handlers' table: (NAME FORM FROM-LEFT FROM-RIGHT), the
+child items, in order, after x arrives from the master's left or its right.")
+
+(test master-stack-entry-and-beside-the-master-place-the-newcomer-in-each-layout
+  (loop for (name form from-left from-right) in *entry-layouts*
+        do (loop for (side items) in `((:left ,from-left) (:right ,from-right))
+                 for expected = (restacked form items)
+                 do (is (equal expected (entered-form form side))
+                        "~A: entering ~S from the ~(~S~)" name form side)
+                    (is (equal expected (beside-the-master-form form side))
+                        "~A: beside the master of ~S on the ~(~S~)" name form side))))
+
+(test master-stack-entry-and-beside-the-master-agree-for-every-cap-and-size
+  (dolist (cap '(nil 0 1 2 3 5 :all))
+    (loop for size from 1 to 6
+          for form = `(master-stack ,(and cap `(:left-max ,cap))
+                                    ,@(subseq '(m a b c d e) 0 size))
+          do (dolist (side '(:left :right))
+               (is (equal (entered-form form side) (beside-the-master-form form side))
+                   "~S from the ~(~S~)" form side)))))
+
+(test master-stack-entry-from-above-or-below-is-last-in-every-layout
+  (dolist (form (mapcar #'second *entry-layouts*))
+    (is-answers form '((:entry nil :top :last) (:entry nil :bottom :last)))))
+
+(test master-stack-entry-of-an-empty-container-is-first-from-every-side
+  (dolist (form '((master-stack ()) (master-stack (:left-max 1))
+                  (master-stack (:left-max :all))))
+    (is-answers form (loop for side in *sides* collect `(:entry nil ,side :first)))))
+
+(test master-stack-beside-the-master-above-or-below-groups-it-in-every-layout
+  (dolist (form (mapcar #'second *entry-layouts*))
+    (is-answers form '((:beside m :top nil) (:beside m :bottom nil)))))
+
+(test master-stack-beside-a-column-window-is-above-or-below-it-in-a-centred-layout
+  (is-answers (columns '(l1 l2) 'm '(r1 r2))
+              (loop for window in '(l1 l2 r1 r2)
+                    append `((:beside ,window :top (:before ,window))
+                             (:beside ,window :bottom (:after ,window))
+                             (:beside ,window :left nil)
+                             (:beside ,window :right nil)))))
+
+(test master-stack-nothing-signals-beside-an-empty-container
+  (dolist (form '((master-stack ()) (master-stack (:left-max 1))
+                  (master-stack (:left-max :all))))
+    (dolist (side *sides*)
+      (finishes (funcall (rule-handler 'master-stack :beside) (tree-of form) nil side)))))
+
+(test master-stack-the-master-slot-may-hold-a-container
+  (let* ((grouped (beside-the-master-form (columns '(a) 'm '(b c)) :bottom))
+         (master (first (container-children (tree-of grouped)))))
+    (is (equal '(master-stack (:left-max 1) (share-v () m x) a b c) grouped))
+    (is (equal '(m x) (child-items (child-item master))))
+    ;; the group, as the first child, is the master: it takes the master's tile
+    (is (equal (first (root-placements (restacked grouped '(master a b c))))
+               (first (root-placements grouped))))))
+
+(test master-stack-overflow-keeps-the-cap
+  (let ((full (columns '(a b) 'm '(c))))
+    (loop for (name placed left right)
+            in `(("entering from the left: b overflows to the top of the right"
+                  ,(entered-form full :left) (x a) (b c))
+                 ("beside a, below it: b overflows"
+                  ,(tree-form (tree-insert (tree-of full) 'x '(:beside a :bottom)))
+                  (a x) (b c))
+                 ("beside b, below the full column: x is what overflows"
+                  ,(tree-form (tree-insert (tree-of full) 'x '(:beside b :bottom)))
+                  (a b) (x c)))
+          do (is (equal (list left 'm right) (columns-of placed)) "~A: ~S" name placed)
+             (is (equal (second full) (second placed))
+                 "~A: the cap changed in ~S" name placed))))
 
 ;;; master-stack over columns: swap with the master, in-column steps, the hop
 
@@ -416,7 +517,7 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
           in '(((share-h () a (master-stack () m s1)) a :right
                 (share-h () (master-stack () a m s1)))
                ((share-h () (master-stack () m s1) a) a :left
-                (share-h () (master-stack () m s1 a)))
+                (share-h () (master-stack () m a s1)))
                ((share-h () a (share-h () b c)) a :right
                 (share-h () (share-h () a b c)))
                ((share-h () a (overlay ()) d) a :right

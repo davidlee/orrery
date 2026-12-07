@@ -127,20 +127,43 @@ otherwise, on a lone child's every side, and for an empty container."
               ((or (member child left) (member child right))
                (column-step left right params master child side)))))))
 
+(defun column-top (container side)
+  "The container position that puts a newcomer at the top of CONTAINER's
+column on SIDE (:left or :right) of the master, or nil when that column will
+not exist once it is in: with A the left count after the insertion, :left
+exists when A >= 1, after the master, and :right when A is below the new stack
+size, after the child at index A."
+  (let* ((children (container-children container))
+         (stack-size (length children))
+         (left (left-count (getf (rule-params container) :left-max 0) stack-size)))
+    (when children
+      (ecase side
+        (:left (and (plusp left) (list :after (first children))))
+        (:right (and (< left stack-size) (list :after (nth left children))))))))
+
 (defun master-stack-beside (container child side &rest inputs &key &allow-other-keys)
-  "The beside handler of master-stack: left and right of the master, above
-and below a stack window; nil on the other sides."
+  "The beside handler of master-stack: :left and :right of the master, at
+COLUMN-TOP of that side, else before the master; :top and :bottom of a column
+window, before and after it; nil on the other sides and in an empty container."
   (declare (ignore inputs))
-  (let ((axis (if (eq child (master-and-stack (container-children container)))
-                  :horizontal
-                  :vertical)))
-    (toward (axis-step axis side) child)))
+  (let ((master (first (container-children container))))
+    (cond ((null master) nil)
+          ((eq child master)
+           (and (member side '(:left :right))
+                (or (column-top container side) (list :before master))))
+          (t (toward (axis-step :vertical side) child)))))
 
 (defun master-stack-entry (container side &rest inputs &key &allow-other-keys)
-  "The entry handler of master-stack: :first travelling :right, so the
-newcomer becomes the master; :last otherwise."
-  (declare (ignore container inputs))
-  (if (eq side :right) :first :last))
+  "The entry handler of master-stack: a window travelling :right arrives on the
+master's left and one travelling :left on its right, at COLUMN-TOP of that
+side, else :first, so it becomes the master; :last travelling :top or :bottom;
+:first into an empty container."
+  (declare (ignore inputs))
+  (let ((children (container-children container)))
+    (cond ((null children) :first)
+          ((member side '(:left :right))
+           (or (column-top container (opposite-side side)) :first))
+          (t :last))))
 
 ;;; The edit
 
