@@ -301,6 +301,14 @@ attachable. Otherwise what PLACE-IN-CONTEXT returns."
   (when (check-attachable wm window)
     (place-in-context wm seat window context)))
 
+(defun forget-cell-windows (wm cell windows)
+  "Drop every seat's occurrences of WINDOWS in CELL (see FORGET-OCCURRENCES):
+one pass, so a seat's focus falls to a window that stays."
+  (forget-occurrences wm (lambda (occurrence)
+                           (and (eq (occurrence-cell occurrence) cell)
+                                (member (occurrence-window occurrence) windows
+                                        :test #'eq)))))
+
 (defun detach-from-context (wm window context)
   "Remove WINDOW from CONTEXT's cell: its leaf or floating entry, the stale plan,
 the hint when WINDOW was its target, and every seat's occurrences of it there,
@@ -312,10 +320,7 @@ window the cell does not hold changes nothing."
     (when (and (check-attachable wm window)
                (cell-holds-window-p cell window))
       (cell-remove-windows cell (list window))
-      (forget-occurrences wm (lambda (occurrence)
-                               (and (eq (occurrence-cell occurrence) cell)
-                                    (eq (occurrence-window occurrence)
-                                        window))))
+      (forget-cell-windows wm cell (list window))
       (when (null (window-contexts wm window))
         (warn "orrery: the window is now in no context."))
       (tidy-contexts wm))))
@@ -355,6 +360,57 @@ leaves WINDOW in SOURCE alone."
                   (attach-to-context wm seat window destination)
                   (edit-marks destination-cell window (constantly marks))))
            (detach-from-context wm window source)))))
+
+(defun move-container-to-context (wm seat container destination source)
+  "Move CONTAINER, a container of SOURCE's tree other than its root, and every
+window in it to DESTINATION. Returns the windows that arrived there.
+
+SEAT is the commanding seat, or NIL; only its focus history gains the arrivals,
+and every seat loses its occurrences of the moved windows in SOURCE. Moving to
+SOURCE itself, a container SOURCE does not hold below its root, and a container
+holding a window that is not attachable all change nothing and return NIL, the
+last with a refusal."
+  (check-context-member wm destination)
+  (check-context-member wm source)
+  (let ((source-cell (context-cell source))
+        (destination-cell (context-cell destination)))
+    (when (and (not (eq destination source))
+               (second (lineage (cell-tree source-cell) container)))
+      (let ((windows (tree-windows container)))
+        (when (every (lambda (window) (check-attachable wm window)) windows)
+          (let* ((overlap (remove-if-not
+                           (lambda (window)
+                             (cell-holds-window-p destination-cell window))
+                           windows))
+                 (arriving (remove-if (lambda (window)
+                                        (member window overlap :test #'eq))
+                                      windows))
+                 (ordered (recent-first arriving
+                                        (seat-focus-history seat source-cell)))
+                 (source-tree (edited-tree
+                               source-cell
+                               (lambda (tree)
+                                 (tree-remove-windows tree windows))))
+                 (destination-tree
+                   (if arriving
+                       (let ((position (entry-position destination
+                                                       destination-cell seat)))
+                         (edited-tree
+                          destination-cell
+                          (lambda (tree)
+                            (tree-insert tree
+                                         (tree-remove-windows container overlap)
+                                         position))))
+                       (cell-tree destination-cell))))
+            (forget-cell-windows wm source-cell windows)
+            (expect-departure source-cell windows)
+            (store-edited-trees destination-cell destination-tree
+                                source-cell source-tree)
+            (when seat
+              (dolist (window ordered)
+                (remember-window seat destination-cell window)))
+            (tidy-contexts wm)
+            arriving))))))
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's list, orphan the windows only it held and warn with

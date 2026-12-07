@@ -358,13 +358,17 @@ proxy: it is not registered with any WM."
   "The literal for the tree of WM's cell."
   (tree-form (cell-tree (current-cell wm))))
 
-(defun proxy-form (wm)
-  "The literal for the tree of WM's cell with each window written as its proxy,
-the name WINDOWS-BY-NAME gave it."
-  (let ((tree (cell-tree (current-cell wm))))
+(defun cell-proxy-form (cell)
+  "The literal for the tree of CELL with each window written as its proxy, the
+name WINDOWS-BY-NAME gave it."
+  (let ((tree (cell-tree cell)))
     (sublis (mapcar (lambda (window) (cons window (window-proxy window)))
                     (tree-windows tree))
             (tree-form tree))))
+
+(defun proxy-form (wm)
+  "The literal for the tree of WM's cell with each window written as its proxy."
+  (cell-proxy-form (current-cell wm)))
 
 (defun run-command (wm command &rest arguments)
   "Call COMMAND with ARGUMENTS and *WM* bound to WM; return its values."
@@ -439,3 +443,77 @@ that ask what the compositor's protocol offers before sending a request."))
 (defun session-wm (river-version)
   "A WM whose window manager global river bound at RIVER-VERSION."
   (make-test-wm :manager (make-instance 'versioned-proxy :version river-version)))
+
+;;; A WM for moving a container between contexts: the current context is the
+;;; source, a context named "dest" the destination.
+
+(defparameter *moving-windows* '(:a :b :c :d :e :g :x :y :f)
+  "The windows a CONTAINER-MOVE-WM registers, by name.")
+
+(defparameter *moving-source*
+  '(share-h () :a (master-stack (:ratio 3/5) :b (share-v () :c :d) :g) :e)
+  "The source tree of a CONTAINER-MOVE-WM: the master-stack, its root's second
+child, is the container the tests move; it holds :b :c :d :g in tree order.")
+
+(defun container-move-wm (&key (source-tree *moving-source*) source-focus
+                            destination-tree destination-floating destination-focus
+                            (policy :last) (seats (list (make-seat :one))))
+  "A WM of two contexts, every window of *MOVING-WINDOWS* registered. The current
+context, the source, tiles SOURCE-TREE and the context named \"dest\", the
+destination, DESTINATION-TREE and floats the windows named in DESTINATION-FLOATING.
+The trees are literals of window names; SOURCE-FOCUS and DESTINATION-FOCUS name
+the windows the first seat focuses in each, the most recent last. The destination
+places an arriving window by POLICY (STD-001). SEATS as for MAKE-TEST-WM. The WM
+is built with *RULES* bound, so its blank cells read no shipped rule order."
+  (let ((by-name (apply #'windows-by-name *moving-windows*))
+        (*rules* '(share-h share-v)))
+    (flet ((named (names) (mapcar (lambda (name) (cdr (assoc name by-name))) names))
+           (literal (form) (sublis by-name form)))
+      (let ((wm (make-test-wm
+                 :tree (literal source-tree) :focus (named source-focus) :seats seats
+                 :contexts (list (list :tree (literal destination-tree)
+                                       :focus (named destination-focus)
+                                       :floating (apply #'floats-in-box
+                                                        (named destination-floating))
+                                       :name "dest")))))
+        (setf (context-new-window-policy (find-context wm "dest")) policy)
+        (apply #'register-windows wm (mapcar #'cdr by-name))))))
+
+(defun registered-windows (wm &rest names)
+  "The windows of WM whose proxies are NAMES, in that order."
+  (mapcar (lambda (name) (find name (wm-windows wm) :key #'window-proxy)) names))
+
+(defun destination-context (wm)
+  "The context named \"dest\" in WM."
+  (find-context wm "dest"))
+
+(defun destination-cell (wm)
+  "The cell of WM's destination context."
+  (context-cell (destination-context wm)))
+
+(defun moving-container (wm)
+  "The container of WM's source tree that the tests move: the root's second child."
+  (child-item (second (container-children (cell-tree (current-cell wm))))))
+
+(defun move-container (wm &key (seat (current-seat wm)) (container (moving-container wm))
+                            (destination (destination-context wm))
+                            (source (current-context wm)))
+  "MOVE-CONTAINER-TO-CONTEXT in WM: by default the commanding SEAT is the primary
+seat, CONTAINER the one MOVING-CONTAINER names, from the current context to the
+destination."
+  (move-container-to-context wm seat container destination source))
+
+(defun tree-container-ids (tree)
+  "The id of TREE's root and of every container below it."
+  (cons (container-id tree)
+        (loop for child in (tree-children tree)
+              when (container-p (child-item child))
+                collect (container-id (child-item child)))))
+
+(defun seat-history-names (seat cell)
+  "The proxy of each window SEAT has focused in CELL, most recent first."
+  (mapcar #'window-proxy (seat-focus-history seat cell)))
+
+(defun hint-destination (wm name &optional (side :bottom))
+  "Give WM's destination cell an insertion hint on the window named NAME."
+  (set-hint (destination-cell wm) (first (registered-windows wm name)) side))

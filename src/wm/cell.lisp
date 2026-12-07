@@ -7,14 +7,14 @@
 ;;; The cell is given its minter when it is made and stamps every tree it
 ;;; stores: each container of a cell's tree carries an id from that minter.
 ;;;
-;;; Writers are few by design. EDIT-TREE is the only writer of the tree.
-;;; EDIT-FLOATING is the only writer of the floating list; its users are
-;;; FLOAT-WINDOW, UNFLOAT-WINDOW, ADD-FLOATING, CELL-REMOVE-WINDOWS and
-;;; EDIT-MARKS on a float. REPLAN and CELL-REMOVE-WINDOWS are the only writers
-;;; of the plan. SET-HINT, TAKE-HINT, CLEAR-HINT and CELL-REMOVE-WINDOWS are the
-;;; only writers of the insertion hint. Everything else reads CELL-TREE, the
-;;; floating list through FLOATING-INPUT, and CELL-PLAN; only the tests read
-;;; CELL-HINT.
+;;; Writers are few by design. EDIT-TREE and STORE-EDITED-TREES are the only
+;;; writers of the tree, and both store only stamped trees. EDIT-FLOATING is the
+;;; only writer of the floating list; its users are FLOAT-WINDOW, UNFLOAT-WINDOW,
+;;; ADD-FLOATING, CELL-REMOVE-WINDOWS and EDIT-MARKS on a float. REPLAN and
+;;; EXPECT-DEPARTURE are the only writers of the plan. SET-HINT, TAKE-HINT,
+;;; CLEAR-HINT and EXPECT-DEPARTURE are the only writers of the insertion hint.
+;;; Everything else reads CELL-TREE, the floating list through FLOATING-INPUT,
+;;; and CELL-PLAN; only the tests read CELL-HINT.
 
 ;; FLOATING-BOX is defined in wm.lisp, after this file; declaring it here keeps
 ;; the calls below free of undefined-function warnings.
@@ -76,9 +76,10 @@ evaluated from them and an insertion hint. Read it with CELL-TREE and
 CELL-PLAN (the tests also read CELL-HINT); the writers are named in the header.
 
 A tree enters a cell at two points only: as the tree it is made with, and as
-the result of an EDIT-TREE function. At both it must meet two conditions:
-each id is empty or came from this cell's minter, and no id is on two
-containers of the tree. STAMP-IDS fills the empty ids and checks neither, so
+the result of an EDITED-TREE function (the one whose result EDIT-TREE and
+STORE-EDITED-TREES store). At both it must meet two conditions: each id is
+empty or came from the WM's minter, and no id is on two containers of the
+tree. STAMP-IDS fills the empty ids and checks neither, so
 a tree that breaks one is the caller's error; the result is wrong chrome, not
 a failure: FIND-CONTAINER returns the first match, depth first, and two bars
 with one key are reconciled as one. A speculative tree, such as a drop
@@ -99,11 +100,24 @@ a tree with a new group mints an id and destroys and creates a tab bar."
 shared with the cell, never to be modified."
   (cell-%plan cell))
 
+(defun edited-tree (cell function)
+  "The tree EDIT-TREE would store: FUNCTION of CELL's tree, stamped with
+CELL's minter. Stores nothing."
+  (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell)))
+
 (defun edit-tree (cell function)
-  "Replace CELL's tree with the result of calling FUNCTION on it, stamped with
-CELL's minter; return the new tree. The only writer of the tree."
-  (setf (cell-%tree cell)
-        (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell))))
+  "Replace CELL's tree with EDITED-TREE's result for FUNCTION; return the new
+tree. One of the two writers of the tree."
+  (setf (cell-%tree cell) (edited-tree cell function)))
+
+(defun store-edited-trees (cell tree other-cell other-tree)
+  "Store TREE in CELL and OTHER-TREE in OTHER-CELL, each the tree EDITED-TREE
+returned for its cell. Two slot writes and nothing else: no call that can
+signal comes between them: both cells' types are checked on entry, before the
+first."
+  (declare (type cell cell other-cell))
+  (setf (cell-%tree cell) tree
+        (cell-%tree other-cell) other-tree))
 
 (defun edit-floating (cell function)
   "Replace CELL's floating list with the result of calling FUNCTION on it;
@@ -246,12 +260,17 @@ escapes evaluation leaves it empty."
                          (zoom-inputs-output-rect zoom))
               plan))))
 
+(defun expect-departure (cell windows)
+  "Drop CELL's stale plan and clear its hint when the hint's target is among
+WINDOWS, which are about to leave its tiles."
+  (setf (cell-%plan cell) (make-plan))
+  (clear-hint cell windows))
+
 (defun cell-remove-windows (cell windows)
   "Drop the stale plan of CELL, clear its hint when the hint's target is among
 WINDOWS, and remove WINDOWS from its tree and floating list, writing each only
 when it changed. Windows the cell does not hold are ignored."
-  (setf (cell-%plan cell) (make-plan))
-  (clear-hint cell windows)
+  (expect-departure cell windows)
   (multiple-value-bind (tree floating)
       (without-windows (cell-tree cell) (cell-%floating cell) windows)
     (store-collections cell tree floating)))

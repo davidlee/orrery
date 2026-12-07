@@ -241,7 +241,8 @@ mailbox and gate locks."))
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree, its floating list and its latest plan
-   #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:edited-tree
+   #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
    #:floating-box #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
@@ -252,7 +253,8 @@ mailbox and gate locks."))
    #:find-context #:context-by-id
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
-   #:detach-from-context #:move-to-context #:toggle-floating-in-context
+   #:detach-from-context #:move-to-context #:move-container-to-context
+   #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context
@@ -303,9 +305,9 @@ mailbox and gate locks."))
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
    #:state-snapshot #:publish-state
    ;; test hooks: used only by the tests
-   #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
-   #:entry-position #:window-arrived #:add-context
-   #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
+   #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
+   #:place-in-context #:entry-position #:window-arrived #:add-context
+   #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reconcile-cursor-themes

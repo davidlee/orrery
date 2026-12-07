@@ -1500,3 +1500,174 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (equal '(share-h () x) (cell-tree-form cell)))
       (is (null (floating-form cell)))
       (is (not (member f (seat-focus-history seat cell)))))))
+
+;;; Moving a container between contexts. The source is the current context,
+;;; tiling *MOVING-SOURCE*; the destination is the context named "dest".
+
+(defparameter *moved-names* '(:b :c :d :g)
+  "The windows of the container the tests move, in tree order.")
+
+(defparameter *moved-form* '(master-stack (:ratio 3/5) :b (share-v () :c :d) :g)
+  "The container of *MOVING-SOURCE* as a literal.")
+
+(test a-container-arrives-as-one-child-with-its-rule-and-params-and-the-source-keeps-the-rest
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x) :policy :last))
+         (arrived nil))
+    (is (null (warnings-from (lambda () (setf arrived (move-container wm))))))
+    (is (equal *moved-names* (mapcar #'window-proxy arrived)))
+    (is (equal `(share-h () :x ,*moved-form*) (cell-proxy-form (destination-cell wm))))
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))))
+
+(test an-arriving-container-keeps-its-ids-and-no-id-is-in-both-trees
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (moved-ids (tree-container-ids (moving-container wm))))
+    (move-container wm)
+    (let ((destination-ids (tree-container-ids (cell-tree (destination-cell wm))))
+          (source-ids (tree-container-ids (cell-tree (current-cell wm)))))
+      (is (subsetp moved-ids destination-ids))
+      (is (equal moved-ids
+                 (tree-container-ids
+                  (child-item (car (last (container-children
+                                          (cell-tree (destination-cell wm))))))))
+          "the moved subtree has its own ids, in its own places")
+      (is (null (intersection destination-ids source-ids))))))
+
+(test a-window-the-destination-tiles-stays-with-its-marks-and-history-place-and-the-rest-arrive
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x :g)
+                                :destination-focus '(:g :x) :policy :last))
+         (g (first (registered-windows wm :g)))
+         (destination (destination-cell wm))
+         (moved-id (container-id (moving-container wm))))
+    (mark-in-cell (current-cell wm) g :maximized :on)
+    (mark-in-cell destination g :fullscreen :on)
+    (is (equal '(:b :c :d) (mapcar #'window-proxy (move-container wm))))
+    (is (equal '(share-h () :x :g (master-stack (:ratio 3/5) :b (share-v () :c :d)))
+               (cell-proxy-form destination)))
+    (is (equal moved-id (container-id (child-item (car (last (container-children
+                                                              (cell-tree destination))))))))
+    (is (equal '(:fullscreen :on) (window-marks (cell-tree destination) g)))
+    (is (equal '(:x :g :b :c :d) (seat-history-names (current-seat wm) destination)))
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))))
+
+(test a-window-the-destination-floats-stays-floating
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)
+                                :destination-floating '(:g) :destination-focus '(:x :g)
+                                :policy :last))
+         (g (first (registered-windows wm :g)))
+         (destination (destination-cell wm))
+         (moved-id (container-id (moving-container wm))))
+    (mark-in-cell (current-cell wm) g :maximized :on)
+    (mark-in-cell destination g :fullscreen :on)
+    (is (equal '(:b :c :d) (mapcar #'window-proxy (move-container wm))))
+    (is (equal moved-id (container-id (child-item (car (last (container-children
+                                                              (cell-tree destination))))))))
+    (is (equal (list (list g :fullscreen :on)) (floating-form destination)))
+    (is (equal '(:g :x :b :c :d) (seat-history-names (current-seat wm) destination)))
+    (is (equal '(share-h () :x (master-stack (:ratio 3/5) :b (share-v () :c :d)))
+               (cell-proxy-form destination)))
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))))
+
+(test when-the-destination-holds-every-window-its-tree-and-hint-are-unchanged-and-the-source-loses-them
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x :b :c :d :g)
+                                :destination-focus '(:x)))
+         (destination (destination-cell wm)))
+    (hint-destination wm :x)
+    (is (null (move-container wm)))
+    (is (equal '(share-h () :x :b :c :d :g) (cell-proxy-form destination)))
+    (is (equal (list (first (registered-windows wm :x)) :bottom)
+               (hint-data (cell-hint destination))))
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))))
+
+(test the-destinations-hint-places-the-container-and-is-taken
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x :y)
+                                :destination-focus '(:x) :policy :last))
+         (destination (destination-cell wm)))
+    (hint-destination wm :x)
+    (move-container wm)
+    (is (equal `(share-h () (share-v () :x ,*moved-form*) :y)
+               (cell-proxy-form destination)))
+    (is (null (cell-hint destination)))))
+
+(test the-destinations-policy-places-the-container-when-there-is-no-hint
+  (let ((wm (container-move-wm :destination-tree '(share-h () :x :y)
+                               :destination-focus '(:x) :policy :after-focused)))
+    (move-container wm)
+    (is (equal `(share-h () :x ,*moved-form* :y) (cell-proxy-form (destination-cell wm))))))
+
+(test arriving-windows-carry-their-source-marks
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (source (current-cell wm)))
+    (destructuring-bind (b d) (registered-windows wm :b :d)
+      (mark-in-cell source b :maximized :on)
+      (mark-in-cell source d :fullscreen :on)
+      (move-container wm)
+      (let ((tree (cell-tree (destination-cell wm))))
+        (is (equal '(:maximized :on) (window-marks tree b)))
+        (is (equal '(:fullscreen :on) (window-marks tree d)))))))
+
+(test the-commanding-seats-history-gains-the-arrivals-at-the-back-recent-first-then-the-never-focused-in-tree-order
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)
+                                :source-focus '(:d :a :b) :destination-focus '(:x)))
+         (seat (current-seat wm))
+         (destination (destination-cell wm)))
+    (move-container wm)
+    (is (equal '(:x :b :d :c :g) (seat-history-names seat destination)))
+    (let ((tail (last (seat-history seat) 4)))
+      (is (every (lambda (occurrence) (eq destination (occurrence-cell occurrence))) tail)
+          "no source entry comes after the arrivals")
+      (is (equal '(:b :d :c :g)
+                 (mapcar (lambda (occurrence) (window-proxy (occurrence-window occurrence)))
+                         tail))))))
+
+(test a-second-seat-gains-no-destination-occurrence-and-its-source-focus-falls-to-a-window-that-stayed
+  (let* ((second-seat (make-seat :two))
+         (wm (container-move-wm :destination-tree '(share-h () :x)
+                                :seats (list (make-seat :one) second-seat)))
+         (source (current-cell wm)))
+    (focus-in-order second-seat source (registered-windows wm :c :a :b))
+    (move-container wm)
+    (is (null (seat-focus-history second-seat (destination-cell wm))))
+    (is (equal '(:a) (seat-history-names second-seat source))
+        "c and b moved and a stayed")))
+
+(test the-sources-hint-on-a-moved-window-is-cleared
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (source (current-cell wm)))
+    (set-hint source (first (registered-windows wm :c)) :bottom)
+    (move-container wm)
+    (is (null (cell-hint source)))))
+
+(test moving-into-the-trailing-context-adds-a-new-trailing-context
+  (let* ((*rules* '(share-h share-v))
+         (wm (container-move-wm))
+         (trailing (trailing-context wm)))
+    (setf (context-new-window-policy trailing) :last)
+    (move-container wm :destination trailing)
+    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (context-cell trailing))))
+    (is (= 4 (length (context-sequence wm))))
+    (is (not (eq trailing (trailing-context wm))))
+    (is (context-blank-p (trailing-context wm)))))
+
+(test a-container-holding-a-window-that-is-not-attachable-is-refused-and-nothing-changes
+  (let ((wm (container-move-wm :destination-tree '(share-h () :x) :source-focus '(:a :c)
+                               :destination-focus '(:x))))
+    (setf (window-closed-p (first (registered-windows wm :c))) t)
+    (hint-destination wm :x)
+    (let ((before (context-state wm))
+          (arrived :unset))
+      (is (= 1 (length (warnings-from (lambda () (setf arrived (move-container wm)))))))
+      (is (null arrived))
+      (is (equal before (context-state wm))))))
+
+(test the-root-a-container-of-another-tree-and-the-source-as-destination-change-nothing
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x (share-v () :y :f))
+                                :source-focus '(:a :b) :destination-focus '(:x)))
+         (before (progn (hint-destination wm :x)
+                        (set-hint (current-cell wm) (first (registered-windows wm :a)) :bottom)
+                        (context-state wm)))
+         (foreign (child-item (second (container-children
+                                       (cell-tree (destination-cell wm)))))))
+    (is (null (move-container wm :container (cell-tree (current-cell wm)))))
+    (is (null (move-container wm :container foreign)))
+    (is (null (move-container wm :destination (current-context wm))))
+    (is (equal before (context-state wm)))))
