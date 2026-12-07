@@ -329,3 +329,38 @@ each a boolean but the context."
               (is-true (member (list 'rwm:river-node-v1-set-position node x y) requests
                                :test #'equal)
                        "the window was not placed at (~D ~D)" x y))))))))
+
+;;; Moving an outlined container (SL-018 PHASE-04): the keys are the test's own.
+
+(test an-outlined-container-moves-to-the-next-context-and-keeps-its-arrangement
+  "Three windows, two of them in a nested container; with that container
+outlined, the move key takes both windows to the next context and leaves the
+third filling the output; there they are shown, the one above the other."
+  (call-with-bound-session
+   '("F5" select-parent "F6" move-to-next-context "F7" next-context) (make-style)
+   (lambda (display)
+     (destructuring-bind (windows) (populate-contexts '(3))
+       (destructuring-bind (a b c) windows
+         (in-wm (install-tree '(share-h () a (share-v () b c))
+                              (list (cons 'a a) (cons 'b b) (cons 'c c))))
+         (await-plan-sizes)
+         (with-observer
+           (in-wm-settled (setf (seat-focus (current-seat) (current-cell)) b)))
+         (press display "F5")
+         (press display "F6")
+         (is-eventually (and (null (shown-rect b)) (null (shown-rect c)))
+                        "the container's windows were not hidden")
+         (await-plan-sizes)
+         (destructuring-bind (width height)
+             (rest (first (literal-sizes '(share-h () a) (list (cons 'a a))
+                                         (in-wm (wm-area *wm*)))))
+           (is (equal (list width height) (cddr (shown-rect a)))
+               "the window left does not fill the output: ~S" (shown-rect a)))
+         (press display "F7")
+         (is-eventually (and (shown-rect b) (shown-rect c) (null (shown-rect a)))
+                        "the container's windows were not shown in the next context")
+         (await-plan-sizes)
+         (destructuring-bind (bx by bw bh) (shown-rect b)
+           (destructuring-bind (cx cy cw ch) (shown-rect c)
+             (is (and (= bx cx) (= bw cw) (= bh ch) (= cy (+ by bh)))
+                 "b and c are not stacked: ~S ~S" (shown-rect b) (shown-rect c)))))))))
