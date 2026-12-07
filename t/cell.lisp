@@ -135,7 +135,7 @@ compiler does not warn about the missing argument at this call."
   ;; The context takes w and its cell's root x. The generator offers y again
   ;; after the window that holds it has gone; a minter that forgot issued ids
   ;; would give that y to the new container.
-  (let* ((wm (wm-with-minter (make-minter (scripted-generator '("w" "x" "y" "y" "z")))))
+  (let* ((wm (wm-with-minter (make-minter :generate (scripted-generator '("w" "x" "y" "y" "z")))))
          (window (announce-window wm nil nil)))
     (is (equal "y" (window-id window)))
     (setf (wm-windows wm) '())

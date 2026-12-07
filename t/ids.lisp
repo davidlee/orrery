@@ -46,9 +46,15 @@
                       :test #'equal))))))
 
 (test minter-skips-ids-it-has-issued
-  (let ((minter (make-minter (scripted-generator (list "a" "a" "b")))))
+  (let ((minter (make-minter :generate (scripted-generator (list "a" "a" "b")))))
     (is (string= "a" (funcall minter)))
     (is (string= "b" (funcall minter)))))
+
+(test minter-skips-ids-it-was-seeded-with
+  ;; Ids kept across a restart (IMP-059, IDE-014) count as issued.
+  (let ((minter (make-minter :generate (scripted-generator (list "a" "b" "c"))
+                             :issued (list "a" "b"))))
+    (is (string= "c" (funcall minter)))))
 
 (test random-id-generators-differ
   (is (not (string= (funcall (orrery.model::random-id-generator))

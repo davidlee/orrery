@@ -18,14 +18,17 @@
       (setf (char id i)
             (char alphabet (random (length alphabet) random-state))))))
 
-(defun make-minter (&optional (generate (random-id-generator)))
+(defun make-minter (&key (generate (random-id-generator)) issued)
   "A function of no arguments. Each call returns an id made by GENERATE, a
-function of no arguments, that this minter has not returned before."
-  (let ((issued (make-hash-table :test 'equal)))
+function of no arguments, that this minter has not returned before and that is
+not in ISSUED, the ids issued before it was made (IMP-059)."
+  (let ((taken (make-hash-table :test 'equal)))
+    (dolist (id issued)
+      (setf (gethash id taken) t))
     (lambda ()
       (loop for id = (funcall generate)
-            unless (gethash id issued)
-              do (setf (gethash id issued) t)
+            unless (gethash id taken)
+              do (setf (gethash id taken) t)
                  (return id)))))
 
 (defun random-id-generator ()
