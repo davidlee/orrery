@@ -591,3 +591,50 @@ by id, across moves towards SIDES, each of which changes the tree."
     (let ((tree (tree-of `(,outer () a (,inner ()))))
           (history (mru-raise nil 'a)))
       (is (null (sibling-step nil tree 'a history '(a) :next))))))
+
+;;; arrived-selection: what stands for the container the windows arrived as
+
+(defun is-arrived-selection-outlining (expected windows tree window)
+  "Check that ARRIVED-SELECTION of WINDOWS in TREE through WINDOW outlines
+EXPECTED, a container of TREE, under a history of WINDOW."
+  (let* ((history (mru-raise nil window))
+         (selection (arrived-selection windows tree window history)))
+    (is (eq expected (outlined-container selection tree window history)))))
+
+(test arrived-selection-stands-for-a-container-placed-in-the-root
+  (let ((tree (tree-insert (tree-of '(share-h () a b))
+                           (tree-of '(overlay () x y)) :last)))
+    (is-arrived-selection-outlining (nested-item tree 2) '(x y) tree 'x)))
+
+(test arrived-selection-stands-for-a-container-placed-after-an-anchor-in-a-nested-one
+  (let ((tree (tree-insert (tree-of '(share-h () a (share-v () b c) d))
+                           (tree-of '(overlay () x y)) '(:after b))))
+    (is-tree '(share-h () a (share-v () b (overlay () x y) c) d) tree)
+    (is-arrived-selection-outlining (nested-item tree 1 1) '(x y) tree 'y)))
+
+(test arrived-selection-stands-for-the-arrived-container-not-the-group-it-is-in
+  (let ((tree (tree-insert (tree-of '(share-h () a (overlay () b c)))
+                           (tree-of '(share-v () x y)) '(:beside b :right))))
+    (is-tree '(share-h () a (overlay () (share-h () b (share-v () x y)) c)) tree)
+    (is-arrived-selection-outlining (nested-item tree 1 0 1) '(x y) tree 'x)))
+
+(test arrived-selection-stands-for-the-container-that-is-the-roots-only-child
+  (let ((tree (tree-insert (tree-of '(share-h ())) (tree-of '(overlay () x y))
+                           :last)))
+    (is-tree '(share-h () (overlay () x y)) tree)
+    (is-arrived-selection-outlining (nested-item tree 0) '(x y) tree 'y)))
+
+(test arrived-selection-is-nil-when-the-windows-arrived-as-one-window
+  (let ((tree (tree-insert (tree-of '(share-h () a b)) (tree-of '(share-v () x))
+                           :last))
+        (history (mru-raise nil 'x)))
+    (is-tree '(share-h () a b x) tree)
+    (is (null (arrived-selection '(x) tree 'x history)))))
+
+(test arrived-selection-is-nil-when-the-window-did-not-arrive
+  ;; the destination already held a, so only x and y arrived
+  (let ((tree (tree-insert (tree-of '(share-h () b (overlay () a)))
+                           (tree-of '(share-v () x y)) '(:after a)))
+        (history (mru-raise nil 'a)))
+    (is-tree '(share-h () b (overlay () a (share-v () x y))) tree)
+    (is (null (arrived-selection '(x y) tree 'a history)))))

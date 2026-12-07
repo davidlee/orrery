@@ -433,17 +433,17 @@ TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
                                           (side-ordered side new target-child)
                                           (side-rule side))))))
 
-(defun tree-insert (tree window tree-position)
-  "TREE with WINDOW, a TREE-WINDOW, added with weight 1 at TREE-POSITION: :first
-or :last in the root, or (:before other) or (:after other) in the container
-holding OTHER (:last if OTHER is absent); or (:beside target side), where the
-beside handler of the target's container gives a container position, or nil,
-and then WINDOW and the target are grouped on SIDE (see GROUP-CHILDREN).
-Unchanged when WINDOW is already in TREE."
-  (check-type window tree-window)
+(defun tree-insert (tree item tree-position)
+  "TREE with ITEM, a TREE-WINDOW: a window or a container, added with weight 1
+at TREE-POSITION: :first or :last in the root, or (:before other) or (:after
+other) in the container holding OTHER (:last if OTHER is absent); or (:beside
+target side), where the beside handler of the target's container gives a
+container position, or nil, and then ITEM and the target are grouped on SIDE
+(see GROUP-CHILDREN). Unchanged when ITEM is already in TREE."
+  (check-type item tree-window)
   (let ((resolved (resolve-position tree tree-position))
-        (new (child window)))
-    (cond ((lineage tree window) tree)
+        (new (child item)))
+    (cond ((lineage tree item) tree)
           ((atom resolved)
            (edit-container tree :root
                            (lambda (container) (insert-at container new resolved))))
@@ -456,21 +456,22 @@ Unchanged when WINDOW is already in TREE."
                                 (insert-at container new
                                            (list kind other-child))))))))))
 
-(defun remove-window (tree window)
-  "TREE without WINDOW, not normalised; TREE itself when WINDOW is absent."
-  (let ((lineage (lineage tree window)))
+(defun remove-item (tree item)
+  "TREE without ITEM, a window or a container, not normalised; TREE itself when
+ITEM is absent."
+  (let ((lineage (lineage tree item)))
     (if lineage
         (replant-with (rest lineage)
                       (lambda (parent)
                         (replace-children parent
-                                          (remove window (container-children parent)
+                                          (remove item (container-children parent)
                                                   :key #'child-item :test #'eq))))
         tree)))
 
 (defun tree-remove-windows (tree windows)
   "TREE without any of WINDOWS, normalised once. Windows not in TREE are
 ignored."
-  (normalise (reduce #'remove-window windows :initial-value tree)))
+  (normalise (reduce #'remove-item windows :initial-value tree)))
 
 (defun already-grouped-p (members rule parent parent-is-root-p)
   "True when grouping MEMBERS, windows of the tree, under RULE would change
@@ -509,7 +510,7 @@ change nothing (see ALREADY-GROUPED-P)."
         (let* ((others (remove-if (lambda (window)
                                     (find-child (container-children parent) window))
                                   members))
-               (removed (reduce #'remove-window others :initial-value tree)))
+               (removed (reduce #'remove-item others :initial-value tree)))
           (normalise
            (replant-with (rest (lineage removed anchor))
                          (lambda (container)

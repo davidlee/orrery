@@ -150,6 +150,16 @@ not on WINDOW's lineage."
   (let ((level (position item (lineage tree window) :test #'eq)))
     (and level (make-seat-selection window level tree history))))
 
+(defun arrived-selection (windows tree window history)
+  "The selection that stands for the item WINDOWS arrived in TREE as, through
+WINDOW, under HISTORY: the outermost container below the root, on WINDOW's
+lineage, whose windows are all among WINDOWS. Nil when there is none."
+  (let ((item (find-if (lambda (item)
+                         (and (container-p item)
+                              (subsetp (tree-windows item) windows)))
+                       (reverse (butlast (lineage tree window))))))
+    (and item (selection-of item tree window history))))
+
 ;;; The sibling step
 
 (defun sibling-step (selection tree focus history windows direction)

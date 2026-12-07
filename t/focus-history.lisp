@@ -92,3 +92,14 @@
   (let ((tree (tree-of '(share-h () a b))))
     (is (null (recent-tile '(float-1 float-2) tree)))
     (is (null (recent-tile '() tree)))))
+
+;;; recent-first: the arrival order of windows
+
+(test recent-first-puts-the-windows-the-history-holds-first-in-its-order
+  (is (equal '(c a b d) (recent-first '(a b c d) '(c a)))))
+
+(test recent-first-leaves-out-history-windows-that-are-not-given
+  (is (equal '(b a c) (recent-first '(a b c) '(z b y a)))))
+
+(test recent-first-with-an-empty-history-keeps-the-given-order
+  (is (equal '(a b c) (recent-first '(a b c) '()))))

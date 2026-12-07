@@ -79,7 +79,7 @@ caller-owned memory, shared memory, and statx."))
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
-   #:selected-item #:selection-of #:sibling-step
+   #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:master-and-stack
@@ -136,6 +136,7 @@ caller-owned memory, shared memory, and statx."))
    ;; focus history
    #:occurrence #:occurrence-cell #:occurrence-window
    #:history-in #:history-windows #:history-append #:history-drop
+   #:recent-first
    ;; mode decisions
    #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
    #:entered-keymap #:watched-modifiers #:eat-request

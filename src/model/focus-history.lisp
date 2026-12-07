@@ -43,3 +43,13 @@ OCCURRENCE last. HISTORY itself is unchanged."
   "A new list without the occurrences PREDICATE accepts. HISTORY itself is
 unchanged."
   (remove-if predicate history))
+
+;;; Arrival order
+
+(defun recent-first (windows history)
+  "WINDOWS ordered by HISTORY, a list of windows, most recent first: those
+HISTORY holds, in its order, then the rest in their own order."
+  (append (remove-if-not (lambda (window) (member window windows :test #'eq))
+                         history)
+          (remove-if (lambda (window) (member window history :test #'eq))
+                     windows)))

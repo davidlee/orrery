@@ -432,6 +432,63 @@
     (is-tree '(outer () (a 2) x (b 3)) result)
     (is (eql 1 (child-weight (second (container-children result)))))))
 
+;;; tree-insert of a container (SL-018: what stands where it arrives)
+
+(test tree-insert-a-container-last-adds-it-as-one-child-keeping-its-weights
+  (let* ((tree (tree-of '(share-h () a b)))
+         (container (tree-of '(share-v () (c 2) ((overlay () d e) 3))))
+         (result (tree-insert tree container :last)))
+    (is-tree '(share-h () a b (share-v () (c 2) ((overlay () d e) 3))) result)
+    (is (eql 1 (child-weight (third (container-children result)))))))
+
+(test tree-insert-a-container-after-a-window-follows-it-in-its-container
+  (is-tree '(share-h () a (share-v () b (overlay () x y) c) d)
+           (tree-insert (tree-of '(share-h () a (share-v () b c) d))
+                        (tree-of '(overlay () x y))
+                        '(:after b))))
+
+(test tree-insert-a-container-beside-where-the-handler-gives-no-position-groups-it
+  ;; overlay has no axis, so its beside handler answers nil
+  (is-tree '(share-h () a (overlay () (share-h () b (share-v () x y)) c))
+           (tree-insert (tree-of '(share-h () a (overlay () b c)))
+                        (tree-of '(share-v () x y))
+                        '(:beside b :right))))
+
+(test a-transparent-container-holding-one-window-arrives-as-that-window
+  (let* ((container (tree-set-marks (tree-of '(share-v () (x 5)))
+                                    'x (constantly '(:fullscreen :on))))
+         (result (tree-insert (tree-of '(share-h () a b)) container :last))
+         (arrived (third (container-children result))))
+    (is-tree '(share-h () a b x) result)
+    (is (eql 1 (child-weight arrived)))
+    (is-marks '(:fullscreen :on) (child-marks arrived))))
+
+(test a-transparent-container-holding-one-container-arrives-as-the-inner-one
+  (let* ((mint (counting-minter))
+         (tree (stamped '(share-h () a b) mint))
+         (container (stamped '(share-v () ((overlay () x y) 3)) mint)))
+    (is-ids '(1 a b) tree)
+    (is-ids '(2 (3 x y)) container)
+    (let ((result (tree-insert tree container :last)))
+      (is-tree '(share-h () a b (overlay () x y)) result)
+      (is (eql 1 (child-weight (third (container-children result)))))
+      ;; the outer container, id 2, is gone
+      (is-ids '(1 a b (3 x y)) result))))
+
+(test an-inserted-container-has-no-marks-and-its-windows-keep-theirs
+  (let* ((container (tree-set-marks (tree-of '(overlay () x y))
+                                    'x (constantly '(:maximized :on))))
+         (result (tree-insert (tree-of '(share-h () a b)) container :last)))
+    (is-tree '(share-h () a b (overlay () x y)) result)
+    (is (marks-only-on-windows-p result))
+    (is (null (child-marks (third (container-children result)))))
+    (is-marks '(:maximized :on) (child-marks (tree-child result 'x)))))
+
+(test a-one-child-container-with-an-opaque-rule-arrives-as-a-container
+  (is-tree '(share-h () a b (overlay () x))
+           (tree-insert (tree-of '(share-h () a b)) (tree-of '(overlay () x))
+                        :last)))
+
 ;;; tree-remove-windows
 
 (test tree-remove-windows-removes-a-batch
@@ -458,6 +515,12 @@
              (tree-remove-windows (tree-of `(,op () a (,tr () b) c)) '(b)))
     (is-tree `(,op () a c)
              (tree-remove-windows (tree-of `(,op () a (,op () b) c)) '(b)))))
+
+(test tree-remove-windows-removes-a-nested-container-when-all-its-windows-go
+  (with-rules ((op))
+    (is-tree `(,op () a)
+             (tree-remove-windows
+              (tree-of `(,op () a (,op () (,op () b) c))) '(b c)))))
 
 (test tree-remove-windows-collapses-a-transparent-container-left-with-one-child
   (with-rules ((op) (tr :transparent-p t))
@@ -1249,11 +1312,11 @@ the rule of the container holding WINDOW to RULE: the selection's route."
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 b c) (3 d) e)
                  (lambda (tree) (tree-insert tree 'e :last))))
 
-(test remove-window-keeps-every-containers-id
+(test remove-item-keeps-every-containers-id
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (2 b c) (3 d))
                  (lambda (tree) (tree-remove-windows tree '(a))))
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 a (2 c) (3 d))
-                 (lambda (tree) (orrery.model::remove-window tree 'b))))
+                 (lambda (tree) (orrery.model::remove-item tree 'b))))
 
 (test enter-container-keeps-each-containers-id
   (is-ids-edited '(1 a (2 b c) (3 d)) '(1 (2 b c a) (3 d))
