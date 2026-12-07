@@ -241,3 +241,11 @@ logs its reason.
   Lesson for briefs: pi `implement` ran out its 900 s clock starting the
   host-only `style-independence`; every pi brief says "never run integration,
   style-independence or perturb".
+- **C2 PHASE-02 (2026-12-07): completed.** Code 8f232aeb, doctrine
+  de7ded4f (record-delta `--force`: IDE-020's ce0a695e in range). Gate: test
+  6273 / 0, lint 0, integration 903 / 0, style pass, perturb 19 / 19;
+  PHASE-01..02 VT pass. Reader sweep done by the sub-orchestrator (30 sites,
+  all classified; no consult). Controls: 17 / 1 / 2 failures. Sonnet wrote
+  tests; no Opus; pi ~$0.10. Plan adaptation: `evaluated-plan :floating`
+  moved to new PHASE-03/EX-8. Deferred to PHASE-09: `move-to-context` of a
+  window floating in the source signals (unreachable before the toggle).
