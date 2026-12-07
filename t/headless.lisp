@@ -3,20 +3,6 @@
 ;;; Integration helpers: a headless river to drive orrery against, keys typed
 ;;; with wtype, and what the tests observe of the result.
 
-(defun wait-for (thunk &key (timeout 10) (interval 0.05))
-  "Call THUNK until it returns true or TIMEOUT seconds pass. Return its value."
-  (loop with deadline = (+ (get-internal-real-time)
-                           (* timeout internal-time-units-per-second))
-        for value = (funcall thunk)
-        until (or value (> (get-internal-real-time) deadline))
-        do (sleep interval)
-        finally (return value)))
-
-(defmacro is-eventually (form &rest reason-args)
-  "Check that FORM becomes true before WAIT-FOR times out. REASON-ARGS are
-IS-TRUE's."
-  `(is-true (wait-for (lambda () ,form)) ,@reason-args))
-
 ;;; A headless river: no window on the desktop, and its own Wayland socket,
 ;;; which the init command writes to a file.
 

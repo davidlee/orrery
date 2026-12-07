@@ -40,6 +40,7 @@
                              (:file "chrome")
                              (:file "direction")
                              (:file "mailbox")
+                             (:file "handoff")
                              (:file "gate")
                              (:file "keys")
                              (:file "keymap")
@@ -73,6 +74,7 @@
                              (:file "runtime-files")
                              (:file "control")
                              (:file "restart-state")
+                             (:file "saver")
                              (:file "keymaps")
                              (:file "main")))
                (:module "commands"
@@ -101,6 +103,7 @@
                (:module "fixtures"
                 :serial t
                 :components ((:file "globals")
+                             (:file "waiting")
                              (:file "sides")
                              (:file "ids")
                              (:file "selections")
@@ -120,7 +123,8 @@
                              (:file "bounded-process")
                              (:file "stack")
                              (:file "mailbox")
-                             (:file "publish")))
+                             (:file "publish")
+                             (:file "saver")))
                (:file "directories")
                (:file "suite-time")
                (:file "layers")
@@ -141,6 +145,7 @@
                (:file "neighbour")
                (:file "properties")
                (:file "mailbox")
+               (:file "handoff")
                (:file "gate")
                (:file "keys")
                (:file "keymap")

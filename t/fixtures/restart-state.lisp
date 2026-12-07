@@ -221,7 +221,10 @@ FOCUS: (context-index . window), most recent first, the index 0-based."
 
 ;;; Round trips
 
-(defun encode-snapshot (snapshot &optional (session '(38 1042 1796629000 512000000)))
+(defparameter *saved-session* '(38 1042 1796629000 512000000)
+  "The session identity the fixtures' files are written for.")
+
+(defun encode-snapshot (snapshot &optional (session *saved-session*))
   "SNAPSHOT encoded for SESSION: (values text notes)."
   (let (notes)
     (values (with-output-to-string (stream)

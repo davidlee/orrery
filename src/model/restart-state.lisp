@@ -18,6 +18,12 @@ shapes bumps it.")
 (defconstant +restart-state-max-depth+ 64
   "The most containers a saved tree may nest; the root counts as one.")
 
+(defun restart-state-fits-p (octets)
+  "True when OCTETS, a count of bytes, is within what a restart-state file may
+hold. The one size domain: the writer counts its text's UTF-8 octets with it,
+and a reader the file's own size."
+  (<= octets +restart-state-max-bytes+))
+
 ;;; Three shapes
 
 (defstruct (context-facts (:copier nil))

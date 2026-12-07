@@ -118,6 +118,9 @@ caller-owned memory, shared memory, and statx."))
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
+   ;; the handoff, between the WM thread and the saver
+   #:make-handoff #:handoff-put #:handoff-take #:handoff-wait
+   #:handoff-wait-closed #:handoff-close
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
    ;; keys and buttons
@@ -187,7 +190,7 @@ caller-owned memory, shared memory, and statx."))
    #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+
    ;; restart state
    #:+restart-state-format+ #:+restart-state-max-bytes+
-   #:+restart-state-max-depth+
+   #:+restart-state-max-depth+ #:restart-state-fits-p
    #:context-facts #:make-context-facts #:context-facts-p
    #:context-facts-id #:context-facts-ordinal #:context-facts-name
    #:context-facts-policy #:context-facts-visited-p
@@ -357,6 +360,10 @@ mailbox and gate locks."))
    #:control-server-inode #:control-server-thread
    ;; the session's files in the runtime directory, and its identity
    #:runtime-file-path #:default-state-path #:session-identity
+   ;; the restart state's file, the report about it, and the saver
+   #:write-restart-state #:report-restart-state #:restart-text-problem
+   #:restart-text-refused #:start-saver #:stop-saver #:saver-subscriber
+   #:saver-set-aside
    ;; skipping WM errors
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
