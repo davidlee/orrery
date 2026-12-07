@@ -11,3 +11,9 @@ Found 2026-12-04 authoring SPEC-001. ADR-002 § References cites
 in `src/wm/wm.lisp`: now `evaluate-cell` in `src/wm/cell.lisp`. ADRs are
 living records (PRD-002 § Scope), so update their references; RSK-003's body
 is free-form.
+
+## Resolution
+
+Done 2026-12-07: ADR-002 § References names the split paths; RSK-003 names
+`evaluate-cell` in src/wm/cell.lisp, in its body and its residuals. An earlier
+fix (commit 4a635cf, 2026-12-05) sat on a side line that never merged.

@@ -6,7 +6,7 @@
 
 From the SL-003 audit, RV-010 F-42.
 
-`EVALUATE-OR-WARN` (src/wm/wm.lisp) and `RUN-CONTAINED`
+`EVALUATE-CELL` (src/wm/cell.lisp) and `RUN-CONTAINED`
 (src/model/mailbox.lisp) handle `ERROR`. A live-redefined rule that recurses
 without bound signals stack exhaustion, a `STORAGE-CONDITION`, which reaches
 the WM thread's debugger. The plan is emptied first and `skip-event` is
@@ -29,7 +29,7 @@ the session's own process, under a global hook set as slynk sets it), and
 the live check (Super+F11 three times, session kept running).
 
 Residual, accepted:
-- `evaluate-or-warn` and `run-contained` still handle only ERROR, so an
+- `evaluate-cell` and `run-contained` still handle only ERROR, so an
   overflow skips its whole event rather than one rule or thunk: ISS-009.
 - A developer's REPL session (`orrery:start`, not `main`) still gets the
   debugger, by design.
