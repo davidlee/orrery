@@ -212,3 +212,15 @@ logs its reason.
 ## Run progress
 
 (the seat appends one entry per charter)
+- **Preflight item 0, merge half (sketching session, 2026-12-07; user: "you
+  can merge / rebase SL-015").** Merge commit a0fc85d5 = `main` (4e34682e) +
+  SL-015 head (42c4adc0); the SL-016 orchestration commits rebased onto it.
+  `main`/`stable` bookmarks not moved. Three conflicts resolved, all
+  additive: `commands.lisp` (both sides' commands kept), `packages.lisp`
+  (both export lists), `queries.lisp` (main's `define-window-query` macro
+  from IMP-057 gains SL-015's `(attributes :attributes)` field, so
+  `orphans` also serves attributes; `window-item` carries `:attributes`;
+  `windows` docstring takes SL-015's wording). Gate on the merged tree,
+  fresh `nix develop`: test 5976/0, lint 0 warnings (second run),
+  integration 903/0. Still to do at preflight: the premise sweep (item 0)
+  and items 1–7.
