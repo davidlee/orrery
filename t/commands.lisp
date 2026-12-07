@@ -197,7 +197,7 @@ test that cycles a rule supplies the order it steps through.")
 
 ;;; run-h is root-only: refused below the root, never offered there
 
-(defparameter *row-with-a-column* '(share-h (:width 1/3) a (share-v () b c))
+(defparameter *row-with-a-column* '(share-h () a (share-v () b c))
   "A root, and below it a column holding b and c.")
 
 (defun refusal-after (form focus command &key area)
@@ -227,29 +227,29 @@ leaves the cell's tree the very same object."
 (test set-rule-run-h-at-the-root-sets-it
   (multiple-value-bind (after warnings)
       (refusal-after *row-with-a-column* 'c (lambda () (set-rule 'run-h :root)))
-    (is (equal '(run-h (:width 1/3) a (share-v () b c)) after))
+    (is (equal '(run-h () a (share-v () b c)) after))
     (is (null warnings)))
   ;; without an explicit target, the focused window's container is the root
-  (is (equal '(run-h (:width 1/3) a b)
-             (form-after '(share-h (:width 1/3) a b) 'a
+  (is (equal '(run-h () a b)
+             (form-after '(share-h () a b) 'a
                          (lambda () (set-rule 'run-h))))))
 
 (test group-with-run-h-warns-and-changes-nothing
-  (is-refused '(share-h (:width 1/3) a b c) 'b
+  (is-refused '(share-h () a b c) 'b
               (lambda () (group :right 'run-h)) :area *plan-area*))
 
 (test group-with-run-h-stays-silent-without-a-partner
   (multiple-value-bind (after warnings)
-      (refusal-after '(share-h (:width 1/3) a b c) 'a
+      (refusal-after '(share-h () a b c) 'a
                      (lambda () (group :left 'run-h)) :area *plan-area*)
-    (is (equal '(share-h (:width 1/3) a b c) after))
+    (is (equal '(share-h () a b c) after))
     (is (null warnings))))
 
 (test cycle-rule-from-a-run-h-root-goes-to-the-first-rule
   (let ((*rules* *cycle-rules*))
-    (is (equal '(master-stack (:width 1/3) a b)
+    (is (equal '(master-stack () a b)
                (form-after '(run-h (:width 1/3) a b) 'a #'cycle-rule)))
-    (is (equal '(master-stack (:width 1/3) a b)
+    (is (equal '(master-stack () a b)
                (form-after '(run-h (:width 1/3) a b) nil
                            (lambda () (cycle-rule :root)))))))
 
@@ -258,19 +258,19 @@ leaves the cell's tree the very same object."
 
 (test cycle-rule-below-the-root-steps-past-a-root-only-rule-and-keeps-cycling
   (let ((*rules* *rules-with-a-strip*))
-    (is (equal '(share-h (:width 1/3) a (share-v () b c))
-               (form-after '(share-h (:width 1/3) a (share-h () b c)) 'b
+    (is (equal '(share-h () a (share-v () b c))
+               (form-after '(share-h () a (share-h () b c)) 'b
                            #'cycle-rule)))
     ;; and from the last rule it wraps to the first
-    (is (equal '(share-h (:width 1/3) a (share-h () b c))
-               (form-after '(share-h (:width 1/3) a (share-v () b c)) 'b
+    (is (equal '(share-h () a (share-h () b c))
+               (form-after '(share-h () a (share-v () b c)) 'b
                            #'cycle-rule)))))
 
 (test cycle-rule-at-the-root-offers-a-root-only-rule
   (let ((*rules* *rules-with-a-strip*))
-    (is (equal '(run-h (:width 1/3) a (share-v () b c))
+    (is (equal '(run-h () a (share-v () b c))
                (form-after *row-with-a-column* 'c (lambda () (cycle-rule :root)))))
-    (is (equal '(share-v (:width 1/3) a (share-v () b c))
+    (is (equal '(share-v () a (share-v () b c))
                (form-after '(run-h (:width 1/3) a (share-v () b c)) 'c
                            (lambda () (cycle-rule :root)))))))
 

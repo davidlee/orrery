@@ -447,7 +447,7 @@ root it is the origin camera, and no entry moves."
                               previous
                               (placement-rect (plan-placement plan recent))
                               (padded-area (plan-area plan) (plan-style plan))
-                              (run-margin (container-params root)))
+                              (run-margin (rule-params root)))
                              previous)))))
 
 ;;; Floating: a box placed as a tile

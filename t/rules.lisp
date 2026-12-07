@@ -1090,26 +1090,26 @@ divider ratio is RATIO."
 (defparameter *strip-params* '(:width 1/3)
   "A strip three columns to the rect, given explicitly by every run-h test.")
 
-(defun column-forms (count)
+(defun strip-column-forms (count)
   "The placement forms, in *STRIP-RECT*, of COUNT columns one third of its width
 wide and as high as it is, left to right from its left edge."
   (loop for i below count
         collect (list (+ 100 (* i 300)) 50 300 300)))
 
 (test run-h-gives-every-child-an-equal-column-of-the-rects-full-height
-  (is (equal (column-forms 3)
+  (is (equal (strip-column-forms 3)
              (rule-placements 'run-h '(a b c) :params *strip-params* :rect *strip-rect*)))
   (is (equal '((100 50 450 300) (550 50 450 300))
              (rule-placements 'run-h '(a b) :params '(:width 1/2) :rect *strip-rect*))))
 
 (test run-h-ignores-weights
-  (is (equal (column-forms 3)
+  (is (equal (strip-column-forms 3)
              (rule-placements 'run-h '((a 5) b (c 1/3))
                               :params *strip-params* :rect *strip-rect*))))
 
 (test run-h-places-the-columns-past-the-rects-right-edge
   ;; five columns of 300 in a rect 900 wide: the last two start at 1000 and 1300
-  (is (equal (column-forms 5)
+  (is (equal (strip-column-forms 5)
              (rule-placements 'run-h '(a b c d e)
                               :params *strip-params* :rect *strip-rect*))))
 
