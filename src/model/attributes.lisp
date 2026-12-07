@@ -66,17 +66,32 @@ ranges, because ALPHANUMERICP admits every Unicode letter."
                     (find character "._-/" :test #'char=)))
               key)))
 
+(defun attribute-string-p (string)
+  "True when STRING is an attribute string: 1 to
++MAX-ATTRIBUTE-VALUE-LENGTH+ characters."
+  (and (stringp string)
+       (<= 1 (length string) +max-attribute-value-length+)))
+
+(defun attribute-string-list-p (strings)
+  "True when STRINGS is a sequence of 1 to +MAX-ATTRIBUTE-ARRAY-LENGTH+
+attribute strings."
+  (and (<= 1 (length strings) +max-attribute-array-length+)
+       (every #'attribute-string-p strings)))
+
 (defun attribute-value-p (value)
   "True when VALUE is a string of 1 to +MAX-ATTRIBUTE-VALUE-LENGTH+ characters,
 or an array of 1 to +MAX-ATTRIBUTE-ARRAY-LENGTH+ of them. Nothing else: a
 number, a boolean or a nested array is refused, not coerced."
-  (flet ((string-of-length-p (string)
-           (and (stringp string)
-                (<= 1 (length string) +max-attribute-value-length+))))
-    (or (string-of-length-p value)
-        (and (json-array-p value)
-             (<= 1 (length value) +max-attribute-array-length+)
-             (every #'string-of-length-p value)))))
+  (or (attribute-string-p value)
+      (and (json-array-p value)
+           (attribute-string-list-p value))))
+
+(defun attribute-record-value-p (value)
+  "True when VALUE is what a window's record holds for one key: an attribute
+string, or a non-empty list of them within the array bound."
+  (or (attribute-string-p value)
+      (and (alexandria:proper-list-p value)
+           (attribute-string-list-p value))))
 
 (defun within-attribute-bounds-p (key-count object)
   "True when KEY-COUNT is at most +MAX-ATTRIBUTE-KEYS+ and OBJECT, a jzon
@@ -116,3 +131,18 @@ normalizes to an empty array. Never signals."
 (defun within-record-bounds-p (map)
   "True when MAP, a window's record, is within the attribute bounds."
   (within-attribute-bounds-p (length map) (encode-attributes map)))
+
+(defun attribute-record-p (record)
+  "True when RECORD is a window's attribute record as the window holds it: an
+alist whose keys pass ATTRIBUTE-KEY-P and are distinct, whose values are
+strings or non-empty lists of strings within the length bounds, and which
+passes WITHIN-RECORD-BOUNDS-P. The empty record a window starts with passes."
+  (and (alexandria:proper-list-p record)
+       (every (lambda (entry)
+                (and (consp entry)
+                     (attribute-key-p (car entry))
+                     (attribute-record-value-p (cdr entry))))
+              record)
+       (= (length record)
+          (length (remove-duplicates record :key #'car :test #'equal)))
+       (within-record-bounds-p record)))

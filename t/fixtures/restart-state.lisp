@@ -1,0 +1,238 @@
+;;;; Restart-state fixtures (SL-017): the codec's data in short literals.
+;;;;
+;;;; One literal shape stands for the file's body, a plist exactly as the file
+;;;; holds it (CONTEXT-LITERAL, WINDOW-LITERAL, BODY-LITERAL). SAVED-STATE-OF
+;;;; makes a saved state from it, and SAVED-STATE-FORM is its inverse, so a test
+;;;; compares a decoded state with the literal it expects. SNAPSHOT-OF makes a
+;;;; snapshot from short literals with symbols for windows. Malformed shapes
+;;;; are one-field perturbations of a valid literal; RESTART-FILE-TEXT and
+;;;; DECODE-BODY turn a literal into text and back.
+
+(in-package #:orrery/tests)
+
+;;; The body as data
+
+(defun literal-with (defaults overrides)
+  "The plist DEFAULTS with the values OVERRIDES gives, in DEFAULTS' key order.
+An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
+  (loop for key in overrides by #'cddr
+        do (assert (member key defaults) ()
+                   "~S is not a key of ~S" key defaults))
+  (loop for (key value) on defaults by #'cddr
+        append (list key (getf overrides key value))))
+
+(defun context-literal (&rest overrides)
+  "A valid context of the file's body: one master-stack container holding one
+window, no floating entries."
+  (literal-with
+   '(:id "k3m9q2x" :ordinal 1 :name nil :policy nil :visited t
+     :tree (:container "p7w4n8d" ("ORRERY.MODEL" "MASTER-STACK") ()
+            ((1 () "a1b2c3d4e5f6")))
+     :floating ())
+   overrides))
+
+(defun window-literal (&rest overrides)
+  "A valid window of the file's body: the one the default context holds."
+  (literal-with
+   '(:identifier "a1b2c3d4e5f6" :id "q6n3w9e" :box nil :attributes ()
+     :fullscreen-requested nil :maximize-requested nil)
+   overrides))
+
+(defun body-literal (&key (contexts (list (context-literal)))
+                       (windows (list (window-literal)))
+                       (focus '(("k3m9q2x" . "a1b2c3d4e5f6"))))
+  "A valid body: by default the default context, its window and one focus
+entry."
+  (list :contexts contexts :windows windows :focus focus))
+
+(defun saved-tree-literal (&key (id "p7w4n8d") (rule '("ORRERY.MODEL" "MASTER-STACK"))
+                             params (children '((1 () "a1b2c3d4e5f6"))))
+  "A saved tree: one container, by default the default context's."
+  (list :container id rule params children))
+
+(defun nested-tree-literal (depth)
+  "A saved tree of DEPTH containers, each holding the next, the innermost
+holding the default window. The root is depth 1."
+  (let ((mint (alphabet-minter)))
+    (labels ((build (remaining)
+               (let ((id (funcall mint)))
+                 `(:container ,id ("ORRERY.MODEL" "SHARE-H") ()
+                              ((1 () ,(if (= remaining 1)
+                                          "a1b2c3d4e5f6"
+                                          (build (1- remaining)))))))))
+      (build depth))))
+
+;;; The body as text
+
+(defun printed (form)
+  "FORM as the codec prints data: standard syntax, the KEYWORD package."
+  (with-standard-io-syntax
+    (let ((*package* (find-package :keyword)))
+      (prin1-to-string form))))
+
+(defun header-literal ()
+  "A valid header."
+  '(:orrery-restart-state :format 1 :session (38 1042 1796629000 512000000)))
+
+(defun restart-file-text (body &optional (header (header-literal)))
+  "The text of a file: HEADER, then BODY, both literals."
+  (format nil "~A~%~%~A~%" (printed header) (printed body)))
+
+(defun decode-restart-text (text)
+  "Read the header of TEXT, then decode the body: (values saved-state) or
+\(values nil problem), whichever of the two readers refuses."
+  (with-input-from-string (stream text)
+    (multiple-value-bind (format session header-problem)
+        (read-restart-header stream)
+      (declare (ignore format session))
+      (if header-problem
+          (values nil header-problem)
+          (decode-restart-state stream)))))
+
+(defun decode-body (body)
+  "The BODY literal written as a file and decoded: a saved state, or
+\(values nil problem)."
+  (decode-restart-text (restart-file-text body)))
+
+;;; Saved states
+
+(defun window-facts-from-literal (literal)
+  "The window-facts of the window literal LITERAL."
+  (destructuring-bind (&key identifier id box attributes fullscreen-requested
+                         maximize-requested)
+      literal
+    (make-window-facts :identifier identifier :id id
+                       :box (and box (apply #'rect box))
+                       :attributes attributes
+                       :fullscreen-requested-p fullscreen-requested
+                       :maximize-requested-p maximize-requested)))
+
+(defun saved-context-from-literal (literal)
+  "The saved-context of the context literal LITERAL."
+  (destructuring-bind (&key id ordinal name policy visited tree floating) literal
+    (make-saved-context :id id :ordinal ordinal :name name :policy policy
+                        :visited-p visited :tree tree :floating floating)))
+
+(defun saved-state-of (&rest body-arguments)
+  "A saved state from the keyword arguments of BODY-LITERAL (:contexts,
+:windows, :focus), which default as it does."
+  (destructuring-bind (&key contexts windows focus)
+      (apply #'body-literal body-arguments)
+    (make-saved-state
+     :contexts (mapcar #'saved-context-from-literal contexts)
+     :windows (mapcar #'window-facts-from-literal windows)
+     :focus focus)))
+
+(defun window-facts-form (facts)
+  "FACTS as a window literal."
+  (window-literal
+   :identifier (window-facts-identifier facts)
+   :id (window-facts-id facts)
+   :box (let ((box (window-facts-box facts)))
+          (and box (rect-form box)))
+   :attributes (window-facts-attributes facts)
+   :fullscreen-requested (window-facts-fullscreen-requested-p facts)
+   :maximize-requested (window-facts-maximize-requested-p facts)))
+
+(defun saved-context-form (context)
+  "CONTEXT as a context literal."
+  (context-literal
+   :id (saved-context-id context) :ordinal (saved-context-ordinal context)
+   :name (saved-context-name context) :policy (saved-context-policy context)
+   :visited (saved-context-visited-p context)
+   :tree (saved-context-tree context)
+   :floating (saved-context-floating context)))
+
+(defun saved-state-form (state)
+  "STATE as a body literal: the inverse of SAVED-STATE-OF, except that the
+windows come sorted by identifier, since the design fixes no order for them."
+  (body-literal
+   :contexts (mapcar #'saved-context-form (saved-state-contexts state))
+   :windows (sort (mapcar #'window-facts-form (saved-state-windows state))
+                  #'string< :key (lambda (form) (getf form :identifier)))
+   :focus (saved-state-focus state)))
+
+;;; Snapshots
+
+(defun window-facts-of (window options)
+  "The window-facts a snapshot literal gives WINDOW, a symbol: OPTIONS (:id
+:identifier :box :attributes :fullscreen-requested-p :maximize-requested-p)
+over defaults made from the symbol's name. A box is (x y width height)."
+  (destructuring-bind (&key (identifier (string-downcase window))
+                         (id (format nil "w~(~A~)" window))
+                         box attributes fullscreen-requested-p
+                         maximize-requested-p)
+      options
+    (make-window-facts :identifier identifier :id id
+                       :box (and box (apply #'rect box))
+                       :attributes attributes
+                       :fullscreen-requested-p fullscreen-requested-p
+                       :maximize-requested-p maximize-requested-p)))
+
+(defun live-context-of (literal ordinal mint)
+  "The live-context of the context LITERAL, a plist (:tree :floating :name
+:policy :visited-p :id), at ORDINAL. :tree is a tree-of form, or a container;
+its containers get ids from MINT. :floating is a list of (window [weight
+[marks]]). The id defaults to ctxa for ordinal 1, ctxb for 2 and so on: a
+valid minted id, which c1 would not be."
+  (destructuring-bind (&key (tree '(master-stack ())) floating name policy
+                         (visited-p t)
+                         (id (format nil "ctx~A" (char "abcdefghijk" (1- ordinal)))))
+      literal
+    (make-live-context
+     :id id :ordinal ordinal :name name :policy policy :visited-p visited-p
+     :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
+     :floating (loop for entry in floating
+                     collect (destructuring-bind (window &optional (weight 1) marks)
+                                 (alexandria:ensure-list entry)
+                               (child window weight marks))))))
+
+(defun snapshot-of (&key (contexts (list ())) windows without-facts focus)
+  "A snapshot from literals; windows are symbols.
+CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF); the
+default is one empty context. Containers are stamped with an ALPHABET-MINTER
+across the contexts, in order.
+WINDOWS: (window . options) for a window whose facts a test sets (see
+WINDOW-FACTS-OF). Every other window a tree, a floating list or the focus
+names has default facts, and so does a window listed here that no cell holds.
+WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
+or they closed and were not yet reaped.
+FOCUS: (context-index . window), most recent first, the index 0-based."
+  (let* ((mint (alphabet-minter))
+         (live (loop for literal in contexts
+                     for ordinal from 1
+                     collect (live-context-of literal ordinal mint)))
+         (named (append (mapcar #'first windows)
+                        (loop for context in live
+                              append (tree-windows (live-context-tree context))
+                              append (mapcar #'child-item
+                                             (live-context-floating context)))
+                        (mapcar #'cdr focus)))
+         (with-facts (remove-if (lambda (window) (member window without-facts))
+                                (remove-duplicates named :from-end t))))
+    (make-snapshot
+     :contexts live
+     :windows (loop for window in with-facts
+                    collect (cons window
+                                  (window-facts-of
+                                   window (rest (assoc window windows)))))
+     :focus (loop for (index . window) in focus
+                  collect (cons (live-context-id (nth index live)) window)))))
+
+;;; Round trips
+
+(defun encode-snapshot (snapshot &optional (session '(38 1042 1796629000 512000000)))
+  "SNAPSHOT encoded for SESSION: (values text notes)."
+  (let (notes)
+    (values (with-output-to-string (stream)
+              (setf notes (encode-restart-state snapshot session stream)))
+            notes)))
+
+(defun round-trip (snapshot)
+  "SNAPSHOT encoded and decoded: (values saved-state notes), or (values nil
+notes problem) when the text does not decode."
+  (multiple-value-bind (text notes) (encode-snapshot snapshot)
+    (multiple-value-bind (saved problem) (decode-restart-text text)
+      (if saved
+          (values saved notes)
+          (values nil notes problem)))))

@@ -1,0 +1,702 @@
+(in-package #:orrery.model)
+
+;;;; The restart state's text half: the types the WM thread and a restore pass
+;;;; between them, the plain data one domain, the encoder, the header reader and
+;;;; the decoder. See design § The restart state. Pure: it names no window, cell
+;;;; or file, imports nothing above the model, and reads no rule trait. The
+;;;; encoder runs on the saver thread, so it never touches mutable WM state.
+
+;;; Bounds and the format number
+
+(defconstant +restart-state-format+ 1
+  "The format number a restart-state header carries. Every change to the saved
+shapes bumps it.")
+
+(defconstant +restart-state-max-bytes+ (* 16 1024 1024)
+  "The most bytes of text a restart-state file may hold: 16 MiB.")
+
+(defconstant +restart-state-max-depth+ 64
+  "The most containers a saved tree may nest; the root counts as one.")
+
+;;; Three shapes
+
+(defstruct (context-facts (:copier nil))
+  "Facts that mean the same in a snapshot and in a saved state: the context's
+ID, ORDINAL, NAME (a string or nil), new-window POLICY (nil or a
+NEW-WINDOW-POLICY) and VISITED-P."
+  (id nil :read-only t)
+  (ordinal 1 :read-only t)
+  (name nil :read-only t)
+  (policy nil :read-only t)
+  (visited-p nil :read-only t))
+
+(defstruct (window-facts (:copier nil))
+  "One window's saved facts: river's IDENTIFIER, orrery's ID, its floating BOX
+(a rect or nil), its ATTRIBUTES record, and the client's FULLSCREEN-REQUESTED-P
+and MAXIMIZE-REQUESTED-P."
+  (identifier nil :read-only t)
+  (id nil :read-only t)
+  (box nil :read-only t)
+  (attributes nil :read-only t)
+  (fullscreen-requested-p nil :read-only t)
+  (maximize-requested-p nil :read-only t))
+
+(defstruct (snapshot (:copier nil))
+  "The restart state as the WM thread holds it: CONTEXTS, live-contexts most
+recently used first; WINDOWS, ((window . window-facts) ...) keyed by EQ; and
+FOCUS, ((context-id . window) ...) most recent first."
+  (contexts nil :read-only t)
+  (windows nil :read-only t)
+  (focus nil :read-only t))
+
+(defstruct (live-context (:include context-facts) (:copier nil))
+  "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."
+  (tree nil :read-only t)
+  (floating nil :read-only t))
+
+(defstruct (saved-state (:copier nil))
+  "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
+recently used first; WINDOWS, window-facts; and FOCUS,
+\((context-id . identifier) ...) most recent first."
+  (contexts nil :read-only t)
+  (windows nil :read-only t)
+  (focus nil :read-only t))
+
+(defstruct (saved-context (:include context-facts) (:copier nil))
+  "A context in a saved state: its facts, its saved TREE and its saved FLOATING
+entries, both still as the file holds them."
+  (tree nil :read-only t)
+  (floating nil :read-only t))
+
+;;; One domain, two users: the plain data the encoder writes and the decoder
+;;; accepts.
+
+(defun finite-float-p (value)
+  "True when VALUE is a float that is neither infinite nor a NaN."
+  (and (floatp value)
+       (not (sb-ext:float-infinity-p value))
+       (not (sb-ext:float-nan-p value))))
+
+(defun restart-datum-p (datum)
+  "True when DATUM is plain restart-state data: a string, an integer, a ratio,
+a finite float, a keyword, T, NIL, or a proper list of such."
+  (cond ((stringp datum) t)
+        ((rationalp datum) t)
+        ((floatp datum) (finite-float-p datum))
+        ((keywordp datum) t)
+        ((null datum) t)
+        ((eq datum t) t)
+        ((alexandria:proper-list-p datum) (every #'restart-datum-p datum))
+        (t nil)))
+
+(defun param-entry-p (key value)
+  "True when KEY and VALUE are plain data: KEY a keyword and VALUE a
+RESTART-DATUM-P."
+  (and (keywordp key) (restart-datum-p value)))
+
+(defun boolean-p (value)
+  "True when VALUE is T or NIL."
+  (or (null value) (eq value t)))
+
+(defun positive-rational-p (value)
+  "True when VALUE is a positive rational: an integer or a ratio, not a float."
+  (and (rationalp value) (plusp value)))
+
+(defun valid-id-p (id)
+  "True when ID is a non-empty string over +ID-ALPHABET+, the minter's format."
+  (and (stringp id)
+       (plusp (length id))
+       (every (lambda (character) (find character +id-alphabet+ :test #'char=))
+              id)))
+
+;;; Reading: a restricted readtable, so a file cannot build a structure, make a
+;;; circular list, or run code.
+
+(defun make-restart-readtable ()
+  "A copy of the standard readtable in which #, quote, backquote and comma
+signal a reader error rather than build a structure, a circular list or a
+call."
+  (let ((readtable (copy-readtable nil)))
+    (dolist (character '(#\# #\' #\` #\,))
+      (set-macro-character
+       character
+       (lambda (stream character)
+         (error 'sb-int:simple-reader-error
+                :stream stream
+                :format-control
+                "The restart state holds plain data only: ~S is refused."
+                :format-arguments (list character)))
+       nil
+       readtable))
+    readtable))
+
+(defparameter *restart-readtable* (make-restart-readtable)
+  "The readtable the codec reads with: the standard one, without #, quote,
+backquote and comma.")
+
+(defun read-restart-form (stream what)
+  "One datum of the restart state read from STREAM: (values datum problem).
+WHAT names the part, for the problem. Reads under standard IO syntax with the
+KEYWORD package, no read-time evaluation and the restricted readtable; a reader
+error or end of file is a problem, never a signal."
+  (handler-case
+      (with-standard-io-syntax
+        (let ((*package* (find-package :keyword))
+              (*read-eval* nil)
+              (*readtable* *restart-readtable*))
+          (let ((datum (read stream nil :eof)))
+            (if (eq datum :eof)
+                (values nil (format nil "the ~A is missing or truncated" what))
+                (values datum nil)))))
+    (error (condition)
+      (values nil (format nil "the ~A is not plain data: ~A" what condition)))))
+
+;;; Checking a read form: each checker answers a problem string or nil.
+
+(defun fields-problem (form keys what)
+  "A problem string when FORM is not a plist whose keys are exactly KEYS, each
+once and no other; nil when it is. WHAT names FORM in the problem."
+  (cond ((not (alexandria:proper-list-p form))
+         (format nil "the ~A is not a list" what))
+        ((oddp (length form))
+         (format nil "the ~A has a key with no value" what))
+        (t (let* ((given (loop for (key) on form by #'cddr collect key))
+                  (unknown (find-if-not
+                            (lambda (key) (member key keys :test #'eq))
+                            given))
+                  (missing (find-if-not
+                            (lambda (key) (member key given :test #'eq))
+                            keys)))
+             (cond (unknown
+                    (format nil "the ~A has an unknown key ~S" what unknown))
+                   (missing
+                    (format nil "the ~A has no ~S" what missing))
+                   ((/= (length given)
+                        (length (remove-duplicates given :test #'eq)))
+                    (format nil "the ~A gives a key twice" what)))))))
+
+(defun box-problem (box)
+  "A problem string when BOX is neither nil nor (x y width height) of four
+rationals with a positive width and height; nil when it is."
+  (cond ((null box) nil)
+        ((not (alexandria:proper-list-p box)) "the box is not a list")
+        ((/= 4 (length box)) "the box is not four numbers")
+        ((notevery #'rationalp box) "the box has a part that is not a rational")
+        ((not (plusp (third box))) "the box has no positive width")
+        ((not (plusp (fourth box))) "the box has no positive height")))
+
+(defun rule-problem (rule)
+  "A problem string when RULE is neither nil nor (package-name symbol-name),
+two strings; nil when it is."
+  (cond ((null rule) nil)
+        ((not (alexandria:proper-list-p rule)) "the rule is not a list")
+        ((/= 2 (length rule)) "the rule is not two strings")
+        ((notevery #'stringp rule) "the rule has a part that is not a string")))
+
+(defun params-problem (params)
+  "A problem string when PARAMS is not a plist of plain data, a keyword key and
+a RESTART-DATUM-P value per entry; nil when it is."
+  (cond ((not (alexandria:proper-list-p params)) "the params are not a list")
+        ((oddp (length params)) "the params have a key with no value")
+        (t (loop for (key value) on params by #'cddr
+                 unless (param-entry-p key value)
+                   return (format nil "the param ~S is not plain data" key)))))
+
+(defun item-problem (item ids depth)
+  "A problem string when ITEM is neither a window identifier, :GONE, nor a
+saved container at DEPTH; nil when it is. Container ids go into IDS."
+  (cond ((stringp item) nil)
+        ((eq item :gone) nil)
+        ((and (consp item) (eq (first item) :container))
+         (saved-tree-problem item ids depth))
+        (t "a tree item is neither a window, :gone nor a container")))
+
+(defun weight-and-marks-problem (form what)
+  "A problem string when FORM is not a proper three-part list whose first part
+is a positive rational weight and whose second is marks; nil when it is. WHAT
+names FORM in the problem."
+  (cond ((not (alexandria:proper-list-p form))
+         (format nil "a ~A is not a list" what))
+        ((/= 3 (length form))
+         (format nil "a ~A is not three parts" what))
+        ((not (positive-rational-p (first form)))
+         (format nil "a ~A has no positive rational weight" what))
+        ((not (marks-p (second form)))
+         (format nil "a ~A has bad marks" what))))
+
+(defun child-problem (child ids depth)
+  "A problem string when CHILD is not (weight marks item); nil when it is."
+  (or (weight-and-marks-problem child "child")
+      (item-problem (third child) ids depth)))
+
+(defun children-problem (children ids depth)
+  "A problem string when CHILDREN is not a list of well-formed children whose
+items sit at DEPTH; nil when it is."
+  (cond ((not (alexandria:proper-list-p children))
+         "the children are not a list")
+        (t (loop for child in children
+                 for problem = (child-problem child ids depth)
+                 when problem return problem))))
+
+(defun saved-tree-problem (tree ids depth)
+  "A problem string when TREE is not a saved tree at DEPTH, the root counting
+as one, with every id registered in IDS; nil when it is."
+  (cond ((not (alexandria:proper-list-p tree)) "the tree is not a list")
+        ((> depth +restart-state-max-depth+)
+         "the tree is nested deeper than the depth bound")
+        ((or (/= 5 (length tree)) (not (eq (first tree) :container)))
+         "the tree is not a container")
+        (t (or (register-id (second tree) ids "container")
+               (rule-problem (third tree))
+               (params-problem (fourth tree))
+               (children-problem (fifth tree) ids (1+ depth))))))
+
+(defun floating-entry-problem (entry)
+  "A problem string when ENTRY is not (weight marks identifier); nil when it
+is."
+  (or (weight-and-marks-problem entry "floating entry")
+      (unless (stringp (third entry))
+        "a floating entry names no identifier")))
+
+(defun floating-problem (floating)
+  "A problem string when FLOATING is not a list of (weight marks identifier);
+nil when it is."
+  (cond ((not (alexandria:proper-list-p floating))
+         "the floating list is not a list")
+        (t (loop for entry in floating
+                 for problem = (floating-entry-problem entry)
+                 when problem return problem))))
+
+(defun tree-identifiers (tree)
+  "The identifier strings a saved TREE holds, in depth-first order."
+  (loop for child in (fifth tree)
+        for item = (third child)
+        append (cond ((stringp item) (list item))
+                     ((eq item :gone) '())
+                     (t (tree-identifiers item)))))
+
+(defun membership-problem (tree floating facts)
+  "A problem string when TREE or FLOATING, both well formed, breaks membership:
+an identifier appears twice in this context, a tree identifier has no facts, or
+a floating identifier has no facts or no box. FACTS maps an identifier to its
+window-facts."
+  (let ((held (make-hash-table :test 'equal)))
+    (labels ((hold (identifier what)
+               (let ((facts-of (gethash identifier facts)))
+                 (cond ((null facts-of)
+                        (format nil "the ~A names ~S, which has no facts"
+                                what identifier))
+                       ((gethash identifier held)
+                        (format nil "the ~A names ~S a second time"
+                                what identifier))
+                       (t (setf (gethash identifier held) t) nil))))
+             (hold-all (identifiers what)
+               (loop for identifier in identifiers
+                     for problem = (hold identifier what)
+                     when problem return problem)))
+      (or (hold-all (tree-identifiers tree) "tree")
+          (loop for entry in floating
+                for identifier = (third entry)
+                for problem = (or (hold identifier "floating list")
+                                  (unless (window-facts-box
+                                           (gethash identifier facts))
+                                    (format nil
+                                            "the floating window ~S has no box"
+                                            identifier)))
+                when problem return problem)))))
+
+(defun register-id (id ids what)
+  "ID registered in IDS, the ids the file has used; a problem string when ID is
+not a minted id or is already in IDS, else nil. WHAT names the kind of thing,
+for the problem."
+  (cond ((not (valid-id-p id))
+         (format nil "the ~A id ~S is not a minted id" what id))
+        ((gethash id ids)
+         (format nil "the id ~S appears twice, here on a ~A" id what))
+        (t (setf (gethash id ids) t) nil)))
+
+;;; Decoding the body's parts
+
+(defun saved-window (form ids)
+  "The window-facts FORM describes, its id registered in IDS:
+\(values facts problem)."
+  (let ((problem
+          (fields-problem form
+                          '(:identifier :id :box :attributes
+                            :fullscreen-requested :maximize-requested)
+                          "window")))
+    (if problem
+        (values nil problem)
+        (let* ((identifier (getf form :identifier))
+               (id (getf form :id))
+               (box (getf form :box))
+               (attributes (getf form :attributes))
+               (fullscreen (getf form :fullscreen-requested))
+               (maximize (getf form :maximize-requested)))
+          (setf problem
+                (cond ((not (stringp identifier))
+                       "a window identifier is not a string")
+                      ((not (boolean-p fullscreen))
+                       "a window's fullscreen flag is not a boolean")
+                      ((not (boolean-p maximize))
+                       "a window's maximize flag is not a boolean")
+                      ((not (attribute-record-p attributes))
+                       "a window's attributes are outside the grammar")
+                      (t (or (box-problem box)
+                             (register-id id ids "window")))))
+          (if problem
+              (values nil problem)
+              (values (make-window-facts
+                      :identifier identifier
+                      :id id
+                      :box (and box (apply #'rect box))
+                      :attributes attributes
+                      :fullscreen-requested-p fullscreen
+                      :maximize-requested-p maximize)
+                      nil))))))
+
+(defun saved-windows (forms ids)
+  "The window-facts of FORMS, and a table from identifier to facts:
+\(values facts by-identifier problem). Every window id is registered in IDS."
+  (if (not (alexandria:proper-list-p forms))
+      (values nil nil "the windows are not a list")
+      (let ((facts '())
+            (by-identifier (make-hash-table :test 'equal))
+            (problem nil))
+        (loop for form in forms
+              until problem
+              do (multiple-value-bind (one one-problem) (saved-window form ids)
+                   (if one-problem
+                       (setf problem one-problem)
+                       (let ((identifier (window-facts-identifier one)))
+                         (if (gethash identifier by-identifier)
+                             (setf problem
+                                   (format nil
+                                           "the window identifier ~S appears twice"
+                                           identifier))
+                             (progn
+                               (setf (gethash identifier by-identifier) one)
+                               (push one facts)))))))
+        (if problem
+            (values nil nil problem)
+            (values (nreverse facts) by-identifier nil)))))
+
+(defun saved-context (form facts ids)
+  "The saved-context FORM describes, its id registered in IDS:
+\(values context problem). FACTS maps window identifiers to their window-facts."
+  (let ((problem
+          (fields-problem form
+                          '(:id :ordinal :name :policy :visited :tree :floating)
+                          "context")))
+    (if problem
+        (values nil problem)
+        (let* ((id (getf form :id))
+               (ordinal (getf form :ordinal))
+               (name (getf form :name))
+               (policy (getf form :policy))
+               (visited (getf form :visited))
+               (tree (getf form :tree))
+               (floating (getf form :floating)))
+          (setf problem
+                (cond ((not (and (integerp ordinal) (plusp ordinal)))
+                       "a context ordinal is not a positive integer")
+                      ((not (or (null name) (stringp name)))
+                       "a context name is neither a string nor nil")
+                      ((not (or (null policy)
+                                (typep policy 'new-window-policy)))
+                       (format nil "the context policy ~S is not a window policy"
+                               policy))
+                      ((not (boolean-p visited))
+                       "a context's visited flag is not a boolean")
+                      (t (or (register-id id ids "context")
+                             (saved-tree-problem tree ids 1)
+                             (floating-problem floating)
+                             (membership-problem tree floating facts)))))
+          (if problem
+              (values nil problem)
+              (values (make-saved-context
+                      :id id
+                      :ordinal ordinal
+                      :name name
+                      :policy policy
+                      :visited-p visited
+                      :tree tree
+                      :floating floating)
+                      nil))))))
+
+(defun saved-contexts (forms facts ids)
+  "The saved-contexts FORMS describes: (values contexts problem). FACTS maps
+window identifiers to window-facts; IDS holds the file's ids."
+  (cond ((not (alexandria:proper-list-p forms))
+         (values nil "the contexts are not a list"))
+        ((null forms)
+         (values nil "the file holds no context"))
+        (t (let ((contexts '())
+                 (ordinals (make-hash-table :test 'eql))
+                 (names (make-hash-table :test 'equal))
+                 (problem nil))
+             (loop for form in forms
+                   until problem
+                   do (multiple-value-bind (context one-problem)
+                          (saved-context form facts ids)
+                        (if one-problem
+                            (setf problem one-problem)
+                            (let ((ordinal (saved-context-ordinal context))
+                                  (name (saved-context-name context)))
+                              (cond ((gethash ordinal ordinals)
+                                     (setf problem
+                                           (format nil
+                                                   "the context ordinal ~S appears twice"
+                                                   ordinal)))
+                                    ((and name (gethash name names))
+                                     (setf problem
+                                           (format nil
+                                                   "the context name ~S appears twice"
+                                                   name)))
+                                    (t
+                                     (setf (gethash ordinal ordinals) t)
+                                     (when name
+                                       (setf (gethash name names) t))
+                                     (push context contexts)))))))
+             (if problem
+                 (values nil problem)
+                 (values (nreverse contexts) nil))))))
+
+(defun focus-problem (focus)
+  "A problem string when FOCUS is not a list of (context-id . identifier)
+pairs of strings; nil when it is."
+  (cond ((not (alexandria:proper-list-p focus))
+         "the focus is not a list")
+        (t (loop for entry in focus
+                 unless (and (consp entry)
+                             (stringp (car entry))
+                             (stringp (cdr entry)))
+                   return
+                     "a focus entry is not a (context-id . identifier) pair"))))
+
+(defun decode-body-form (form)
+  "The saved state FORM, a body as read, describes: (values saved-state
+problem)."
+  (let ((problem (fields-problem form '(:contexts :windows :focus) "body")))
+    (if problem
+        (values nil problem)
+        (let ((ids (make-hash-table :test 'equal)))
+          (multiple-value-bind (windows facts problem)
+              (saved-windows (getf form :windows) ids)
+            (if problem
+                (values nil problem)
+                (multiple-value-bind (contexts problem)
+                    (saved-contexts (getf form :contexts) facts ids)
+                  (if problem
+                      (values nil problem)
+                      (let ((problem (focus-problem (getf form :focus))))
+                        (if problem
+                            (values nil problem)
+                            (make-saved-state
+                             :contexts contexts
+                             :windows windows
+                             :focus (getf form :focus))))))))))))
+
+(defun decode-restart-state (stream)
+  "Read the body that follows the header from STREAM, under the same reading
+environment as READ-RESTART-HEADER: a saved-state, or (values nil problem).
+Every shape is checked once; one problem makes the whole file a problem, and
+nothing is repaired."
+  (multiple-value-bind (form problem) (read-restart-form stream "body")
+    (if problem
+        (values nil problem)
+        (decode-body-form form))))
+
+(defun saved-tree-ids (tree)
+  "The ids of a saved TREE's containers, depth first."
+  (cons (second tree)
+        (loop for child in (fifth tree)
+              for item = (third child)
+              when (and (consp item) (eq (first item) :container))
+                append (saved-tree-ids item))))
+
+(defun saved-state-ids (saved-state)
+  "Every orrery id SAVED-STATE holds: its contexts', containers' and windows',
+in no particular order. Seeds the minter."
+  (append
+   (mapcar #'saved-context-id (saved-state-contexts saved-state))
+   (mapcan (lambda (context)
+             (saved-tree-ids (saved-context-tree context)))
+           (saved-state-contexts saved-state))
+   (mapcar #'window-facts-id (saved-state-windows saved-state))))
+
+;;; The header
+
+(defun restart-header-problem (form)
+  "A problem string when FORM is not a restart-state header, else nil."
+  (cond ((not (alexandria:proper-list-p form))
+         "the header is not a list")
+        ((not (eq (first form) :orrery-restart-state))
+         "the file does not begin with a restart-state header")
+        (t (or (fields-problem (rest form) '(:format :session) "header")
+               (let ((format (getf (rest form) :format))
+                     (session (getf (rest form) :session)))
+                 (cond ((not (integerp format))
+                        "the header's format is not an integer")
+                       ((not (restart-datum-p session))
+                        "the header's session is not plain data")))))))
+
+(defun read-restart-header (stream)
+  "Read the restart state's header from STREAM: (values format session), or
+\(values nil nil problem). The format may be any integer; the session discards
+a file whose format is not +RESTART-STATE-FORMAT+."
+  (multiple-value-bind (form problem) (read-restart-form stream "header")
+    (if problem
+        (values nil nil problem)
+        (let ((problem (restart-header-problem form)))
+          (if problem
+              (values nil nil problem)
+              (values (getf (rest form) :format)
+                      (getf (rest form) :session)))))))
+
+;;; Encoding a snapshot: total, and it says what it leaves out
+
+(defun window-facts-table (snapshot)
+  "A table from each window of SNAPSHOT to its window-facts."
+  (let ((table (make-hash-table :test 'eq)))
+    (dolist (entry (snapshot-windows snapshot) table)
+      (setf (gethash (car entry) table) (cdr entry)))))
+
+(defun window-identifier (window facts)
+  "WINDOW's identifier in FACTS, a table from window to window-facts, or nil
+when it has no facts."
+  (let ((facts-of (gethash window facts)))
+    (and facts-of (window-facts-identifier facts-of))))
+
+(defun param-name (key)
+  "KEY's name for a note: its symbol name when it is a symbol, else its printed
+form."
+  (if (symbolp key) (symbol-name key) (princ-to-string key)))
+
+(defun encode-rule (rule)
+  "RULE as (package-name symbol-name), or nil with a note when it has no home
+package: (values rule-form note). A nil RULE, the default, is nil with no note."
+  (let ((package (and rule (symbol-package rule))))
+    (cond (package (values (list (package-name package) (symbol-name rule)) nil))
+          ((null rule) (values nil nil))
+          (t (values nil
+                     (format nil "the rule ~A has no home package; written as nil"
+                             (param-name rule)))))))
+
+(defun encode-params (params)
+  "PARAMS, a plist, with every entry that fails PARAM-ENTRY-P left out:
+\(values kept notes)."
+  (let ((kept '())
+        (notes '()))
+    (loop for (key value) on params by #'cddr
+          do (if (param-entry-p key value)
+                 (setf kept (nconc kept (list key value)))
+                 (push (format nil "the param ~A is not plain data; left out"
+                               (param-name key))
+                       notes)))
+    (values kept (nreverse notes))))
+
+(defun encode-tree-item (child facts)
+  "CHILD, a tree child, as the saved (weight marks item): (values form notes).
+An item without facts is written as :gone."
+  (let ((item (child-item child)))
+    (if (container-p item)
+        (multiple-value-bind (form notes) (encode-tree item facts)
+          (values (list (child-weight child) (child-marks child) form) notes))
+        (values (list (child-weight child) (child-marks child)
+                      (or (window-identifier item facts) :gone))
+                nil))))
+
+(defun encode-tree-children (children facts)
+  "CHILDREN, a container's children, as saved forms: (values forms notes)."
+  (let ((forms '())
+        (notes '()))
+    (dolist (child children)
+      (multiple-value-bind (form child-notes) (encode-tree-item child facts)
+        (push form forms)
+        (setf notes (nconc notes child-notes))))
+    (values (nreverse forms) notes)))
+
+(defun encode-tree (tree facts)
+  "TREE, a container, as the saved form: (values form notes)."
+  (multiple-value-bind (rule rule-note) (encode-rule (container-rule tree))
+    (multiple-value-bind (params param-notes)
+        (encode-params (container-params tree))
+      (multiple-value-bind (children child-notes)
+          (encode-tree-children (container-children tree) facts)
+        (values (list :container (container-id tree) rule params children)
+                (if rule-note
+                    (cons rule-note (nconc param-notes child-notes))
+                    (nconc param-notes child-notes)))))))
+
+(defun encode-floating (floating facts)
+  "FLOATING, a list of child, as saved entries, leaving out entries whose
+window has no facts."
+  (loop for child in floating
+        for identifier = (window-identifier (child-item child) facts)
+        when identifier
+          collect (list (child-weight child) (child-marks child) identifier)))
+
+(defun encode-focus (focus facts)
+  "FOCUS, ((context-id . window) ...), as ((context-id . identifier) ...),
+leaving out entries whose window has no facts."
+  (loop for (context-id . window) in focus
+        for identifier = (window-identifier window facts)
+        when identifier
+          collect (cons context-id identifier)))
+
+(defun encode-window-facts (facts)
+  "FACTS, a window-facts, as the saved window form."
+  (let ((box (window-facts-box facts)))
+    (list :identifier (window-facts-identifier facts)
+          :id (window-facts-id facts)
+          :box (and box (list (rect-x box) (rect-y box)
+                              (rect-width box) (rect-height box)))
+          :attributes (window-facts-attributes facts)
+          :fullscreen-requested (window-facts-fullscreen-requested-p facts)
+          :maximize-requested (window-facts-maximize-requested-p facts))))
+
+(defun encode-context (context facts)
+  "CONTEXT, a live-context, as the saved context form: (values form notes)."
+  (multiple-value-bind (tree notes)
+      (encode-tree (live-context-tree context) facts)
+    (values (list :id (live-context-id context)
+                  :ordinal (live-context-ordinal context)
+                  :name (live-context-name context)
+                  :policy (live-context-policy context)
+                  :visited (live-context-visited-p context)
+                  :tree tree
+                  :floating (encode-floating (live-context-floating context)
+                                             facts))
+            notes)))
+
+(defun encode-restart-state (snapshot session stream)
+  "Write the restart state of SNAPSHOT for SESSION to STREAM, under standard IO
+syntax with *PACKAGE* the KEYWORD package and readable printing off, so that
+every string writes as a plain string. Return the notes: one string per value
+left out. Total: it does not prune or normalise the trees, and it reads no rule
+trait."
+  (let ((facts (window-facts-table snapshot))
+        (contexts '())
+        (notes '()))
+    (dolist (context (snapshot-contexts snapshot))
+      (multiple-value-bind (form context-notes) (encode-context context facts)
+        (push form contexts)
+        (setf notes (nconc notes context-notes))))
+    (with-standard-io-syntax
+      (let ((*package* (find-package :keyword))
+            ;; A base string prints readably as #A(...), which the reader
+            ;; refuses; the codec writes it as a plain string instead.
+            (*print-readably* nil))
+        (prin1 (list :orrery-restart-state
+                     :format +restart-state-format+
+                     :session session)
+               stream)
+        (terpri stream)
+        (prin1 (list :contexts (nreverse contexts)
+                     :windows (loop for entry in (snapshot-windows snapshot)
+                                    collect (encode-window-facts (cdr entry)))
+                     :focus (encode-focus (snapshot-focus snapshot) facts))
+               stream)
+        (terpri stream)))
+    notes))

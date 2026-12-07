@@ -63,7 +63,7 @@ caller-owned memory, and shared memory."))
    #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:tree-container-of #:find-container #:stamp-ids
-   #:policy-position #:recent-tile
+   #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-to-end #:tree-sibling
@@ -179,9 +179,35 @@ caller-owned memory, and shared memory."))
    #:snake-case #:encode-item #:item-line
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
-   #:parse-attributes #:within-record-bounds-p
+   #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
+   #:parse-attributes
    #:+max-attribute-key-length+ #:+max-attribute-value-length+
-   #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+)
+   #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+
+   ;; restart state
+   #:+restart-state-format+ #:+restart-state-max-bytes+
+   #:+restart-state-max-depth+
+   #:context-facts #:make-context-facts #:context-facts-p
+   #:context-facts-id #:context-facts-ordinal #:context-facts-name
+   #:context-facts-policy #:context-facts-visited-p
+   #:window-facts #:make-window-facts #:window-facts-p
+   #:window-facts-identifier #:window-facts-id #:window-facts-box
+   #:window-facts-attributes #:window-facts-fullscreen-requested-p
+   #:window-facts-maximize-requested-p
+   #:snapshot #:make-snapshot #:snapshot-p
+   #:snapshot-contexts #:snapshot-windows #:snapshot-focus
+   #:live-context #:make-live-context #:live-context-p
+   #:live-context-id #:live-context-ordinal #:live-context-name
+   #:live-context-policy #:live-context-visited-p
+   #:live-context-tree #:live-context-floating
+   #:saved-state #:make-saved-state #:saved-state-p
+   #:saved-state-contexts #:saved-state-windows #:saved-state-focus
+   #:saved-context #:make-saved-context #:saved-context-p
+   #:saved-context-id #:saved-context-ordinal #:saved-context-name
+   #:saved-context-policy #:saved-context-visited-p
+   #:saved-context-tree #:saved-context-floating
+   #:restart-datum-p #:param-entry-p
+   #:encode-restart-state #:read-restart-header #:decode-restart-state
+   #:saved-state-ids)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 

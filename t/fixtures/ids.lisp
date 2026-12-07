@@ -13,3 +13,18 @@ nothing about collision handling."
 a fresh string: \"id1\", \"id2\", …"
   (let ((count 0))
     (make-minter :generate (lambda () (format nil "id~D" (incf count))))))
+
+(defun alphabet-minter ()
+  "A minter whose ids are valid minted ids (three symbols of +ID-ALPHABET+),
+counting up from \"222\": the n-th call gives the n-th id in alphabet order.
+Predictable, so a test can state the ids a tree is stamped with."
+  (let ((count -1)
+        (base (length +id-alphabet+)))
+    (lambda ()
+      (let ((id (make-string 3))
+            (rest (incf count)))
+        (loop for position from 2 downto 0
+              do (multiple-value-bind (quotient remainder) (floor rest base)
+                   (setf (char id position) (char +id-alphabet+ remainder)
+                         rest quotient)))
+        id))))

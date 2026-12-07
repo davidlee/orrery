@@ -349,6 +349,11 @@ focused before a float that has the focus."
   (target nil :read-only t)
   (side nil :read-only t))
 
+(deftype new-window-policy ()
+  "A context's new-window policy: where a new window goes. The one place that
+lists the policies, beside POLICY-POSITION, which applies them."
+  '(member :first :last :after-focused))
+
 (defun policy-position (policy focused &optional hint)
   "The tree position POLICY gives a new window when FOCUSED, the anchor tile
 or NIL, is the most recent tile in focus: :first and :last as they are,

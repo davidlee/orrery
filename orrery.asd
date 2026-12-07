@@ -47,7 +47,8 @@
                              (:file "switch")
                              (:file "reconcile")
                              (:file "control")
-                             (:file "attributes")))
+                             (:file "attributes")
+                             (:file "restart-state")))
                (:module "wm"
                 :serial t
                 :components ((:file "paint")
@@ -109,6 +110,7 @@
                              (:file "answers")
                              (:file "command-table")
                              (:file "attributes")
+                             (:file "restart-state")
                              (:file "directories")
                              (:file "control-socket")
                              (:file "bounded-process")))
@@ -146,6 +148,7 @@
                (:file "zoom")
                (:file "commands")
                (:file "attributes")
+               (:file "restart-state")
                (:file "control")
                (:file "reconcile")
                (:file "session")
