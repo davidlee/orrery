@@ -306,3 +306,7 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-12 · kill test retries the restart while river still answers unavailable for the killed WM's binding (`start-restored-once-river-lets-go`, 5 s bound; seen once under `just integration`; retry branch probed with SIGSTOP then SIGKILL) · a river timing fact, not a weakened check · decided
 - PHASE-12 · a real orrery restarted right after a crash could likewise be refused by river and exit; not in scope (the user restarts by hand) → RSK-013 · deferred
 - PHASE-12 · phase left in_progress with VH-1 open rather than completed · the CLI has no per-criterion pending state · decided
+
+### PHASE-12 VH-1 (seat, 2026-12-08) — met; PHASE-12 completed
+
+- The user killed orrery in the daily session; on restart the layout was intact (user: "ok i just killed my session. my session layout is intact."). VH-1 as written says `(orrery:stop)`; asked, the user accepted the kill as meeting it ("Met by the kill"). The kill exercises the saver's write during the session in real use; the stop path's final write is covered by PHASE-11's headless restart. The layout returning also shows river kept the session identity across an orrery restart. PHASE-12 flipped `completed`.
