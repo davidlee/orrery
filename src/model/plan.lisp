@@ -3,7 +3,7 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has eight parts: its window entries, an alist
+;;;; A plan has nine parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order for the tiles, then the floats
 ;;;; bottom to top, each placement's rect its tile rounded to integers, then
 ;;;; inset by the gap share and reserved rings; its
@@ -12,7 +12,9 @@
 ;;;; reserve; the tree it was evaluated from; the floating input,
 ;;;; ((child . box) ...), it was shown with; the style it was evaluated with;
 ;;;; the area it was evaluated in; the focus history that picked each
-;;;; container's active child; and the zoom it shows, nil in a rule plan.
+;;;; container's active child; the zoom it shows, nil in a rule plan; and the
+;;;; camera its tiles and container entries are moved by, nil until
+;;;; SHOW-CAMERA records one.
 ;;;;
 ;;;; Operations are what an applier sends to put a plan on screen: pure data,
 ;;;; each a proper list headed by its kind.
@@ -35,11 +37,13 @@ the floating input the plan was shown with. STYLE: the style the plan was
 evaluated with. AREA: the rect it was evaluated in. HISTORY: the focus history
 that picked each container's active child. ZOOM: (window . zoom), or nil when
 no zoom is shown; a rule plan from EVALUATE always has nil, a shown plan names
-the window that shows a zoom. `(make-plan)` is the empty plan: no entries, no
-tree, no floating input, no style, no area and no history, so it is current for
-no real layout. Readers return the stored values, which are shared with the
-plan and must not be modified. A slot added here is added to PLAN-WITH too, or
-a shown plan loses it."
+the window that shows a zoom. CAMERA: the camera its tiles and container
+entries are shown from, nil in a rule plan from EVALUATE and in the empty
+plan. `(make-plan)` is the empty plan: no entries, no tree, no floating input,
+no style, no area and no history, so it is current for no real layout. Readers
+return the stored values, which are shared with the plan and must not be
+modified. A slot added here is added to PLAN-WITH too, or a shown plan loses
+it."
   (windows '() :read-only t)
   (containers '() :read-only t)
   (tree nil :read-only t)
@@ -47,7 +51,8 @@ a shown plan loses it."
   (style nil :read-only t)
   (area nil :read-only t)
   (history nil :read-only t)
-  (zoom nil :read-only t))
+  (zoom nil :read-only t)
+  (camera nil :read-only t))
 
 (defun plan-with (plan &rest changes)
   "A plan like PLAN with the slots named in the keyword plist CHANGES replaced.
@@ -61,7 +66,8 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :style (plan-style plan)
                        :area (plan-area plan)
                        :history (plan-history plan)
-                       :zoom (plan-zoom plan)))))
+                       :zoom (plan-zoom plan)
+                       :camera (plan-camera plan)))))
 
 (defun plan-zoom-of (plan window)
   "The zoom PLAN shows WINDOW in, or nil."
@@ -113,16 +119,25 @@ the evaluator passed to its rule."
   (visible-p nil :read-only t)
   (active nil :read-only t))
 
+(defun container-entry-with (entry &key (container (container-entry-container entry))
+                                   (rect (container-entry-rect entry))
+                                   (reserve (container-entry-reserve entry))
+                                   (content (container-entry-content entry))
+                                   (visible-p (container-entry-visible-p entry))
+                                   (active (container-entry-active entry)))
+  "ENTRY, a container entry, with the slots named in the keyword arguments
+replaced. The one place, with CONTAINER-ENTRY, that names a container entry's
+slots for a copy."
+  (make-container-entry :container container
+                        :rect rect
+                        :reserve reserve
+                        :content content
+                        :visible-p visible-p
+                        :active active))
+
 (defun hidden-entry (entry)
-  "ENTRY, a container entry, with its visible-p nil and every other slot kept.
-The one place, with CONTAINER-ENTRY, that names a container entry's slots for a
-copy."
-  (make-container-entry :container (container-entry-container entry)
-                        :rect (container-entry-rect entry)
-                        :reserve (container-entry-reserve entry)
-                        :content (container-entry-content entry)
-                        :visible-p nil
-                        :active (container-entry-active entry)))
+  "ENTRY, a container entry, with its visible-p nil and every other slot kept."
+  (container-entry-with entry :visible-p nil))
 
 ;;; Zoom: what an occurrence shows
 
@@ -381,6 +396,59 @@ invalid-placements when a rule's or a reserve's result cannot be used."
                :style style
                :area area
                :history history)))
+
+;;; The camera: the step after evaluation
+
+(defun moved-rect (camera rect)
+  "RECT where CAMERA shows it; nil for no rect."
+  (and rect (camera-rect camera rect)))
+
+(defun moved-placement (camera placed)
+  "PLACED, a placement, with its rect where CAMERA shows it."
+  (placement-with placed :rect (camera-rect camera (placement-rect placed))))
+
+(defun moved-container-entry (camera entry)
+  "ENTRY, a container entry, with its rect, its reserve when it has one, and
+its content, each where CAMERA shows it."
+  (container-entry-with entry
+                        :rect (camera-rect camera
+                                           (container-entry-rect entry))
+                        :reserve (moved-rect camera
+                                             (container-entry-reserve entry))
+                        :content (moved-rect camera
+                                             (container-entry-content entry))))
+
+(defun moved-plan (plan camera)
+  "PLAN with every tile and container entry where CAMERA shows it, and CAMERA
+recorded."
+  (plan-with plan
+             :windows (loop for (window . placed) in (plan-windows plan)
+                            collect (cons window
+                                          (moved-placement camera placed)))
+             :containers (mapcar (lambda (entry)
+                                   (moved-container-entry camera entry))
+                                 (plan-containers plan))
+             :camera camera))
+
+(defun show-camera (plan previous)
+  "PLAN, a rule plan in canvas coordinates, with its tiles and container
+entries moved by its camera, and the camera recorded. On a root whose rule is
+root-only, a strip, the camera follows the recent tile of PLAN's history from
+PREVIOUS (CAMERA-FOLLOWING, in the padded area, with the root's RUN-MARGIN),
+and is PREVIOUS when the tree holds no window of the history. On any other
+root it is the origin camera, and no entry moves."
+  (let* ((root (plan-tree plan))
+         (strip-p (rule-root-only-p (container-rule root)))
+         (recent (and strip-p (recent-tile (plan-history plan) root))))
+    (if (null strip-p)
+        (plan-with plan :camera (origin-camera))
+        (moved-plan plan (if recent
+                             (camera-following
+                              previous
+                              (placement-rect (plan-placement plan recent))
+                              (padded-area (plan-area plan) (plan-style plan))
+                              (run-margin (container-params root)))
+                             previous)))))
 
 ;;; Floating: a box placed as a tile
 

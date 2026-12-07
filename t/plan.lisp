@@ -2327,3 +2327,128 @@ or NIL."
         (is (equal '(10 20 100 80)
                    (rect-form (leaf-outset (apply #'rect placement-form) style)))
             "gap ~D" gap)))))
+
+;;; show-camera (SL-020)
+
+(def-suite* camera-plans :in :unit)
+
+;;; The strip of these rows: a 1000x600 area padded (top right bottom left) by
+;;; 10 20 10 20 is the viewport x 20..980 (960 wide), y 10..590. Columns are a
+;;; third of it, 320 wide, from x 20. A gap of 10 (5 each side) and a reserved
+;;; ring of 2 inset every window by 7, so a window of the column at x is at x+7,
+;;; 306 wide, and of height 566 from y 17 (546 from y 37 under a 20 px tab bar).
+
+(defparameter *strip-area* (rect 0 0 1000 600))
+
+(defun strip-style ()
+  "Padding, an inner gap and a reserved ring, all non-zero: see above."
+  (test-style :padding '(10 20 10 20) :inner-gap 10 :rings '((2 0 0))))
+
+(defparameter *strip*
+  '(run-h (:width 1/3 :margin 16) a b e (tabbed (:bar-height 20) c d))
+  "Four columns, the last a tab group: tiles at x 20, 340, 660 and 980. The
+windows a b e are at x 27, 347 and 667; c and d are at x 987, y 37.")
+
+(defun strip-plan (&optional (form *strip*) history)
+  "The rule plan of FORM in *STRIP-AREA* under STRIP-STYLE."
+  (evaluated-plan form :history history :area *strip-area* :style (strip-style)))
+
+(defun entry-rects (plan)
+  "The rect, reserve and content of each container entry of PLAN, as forms."
+  (mapcar (lambda (entry)
+            (mapcar (lambda (rect) (and rect (rect-form rect)))
+                    (list (container-entry-rect entry)
+                          (container-entry-reserve entry)
+                          (container-entry-content entry))))
+          (plan-containers plan)))
+
+(defun slid-left (form dx)
+  "FORM, (x y ...) or nil, with DX taken off its x."
+  (and form (list* (- (first form) dx) (rest form))))
+
+(test show-camera-on-a-strip-moves-tiles-and-container-entries-by-its-camera
+  ;; d, the recent tile, is the window at 987..1293 (see *STRIP*), off the
+  ;; right of the viewport 20..980. From the origin camera: inset =
+  ;; min(16, (960 - 306)/2) = 16, camera = 1293 - (980 - 16) = 329
+  (let* ((unshown (strip-plan *strip* '(d c)))
+         (shown (show-camera unshown (camera-at 0))))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    ;; d shown at 987 - 329 = 658; c, hidden, goes with it; a at 27 - 329
+    (is (equal '(658 37 306 546) (window-form shown 'd)))
+    (is (equal '(658 37 306 546 :hidden) (window-form shown 'c)))
+    (is (equal '(-302 17 306 566) (window-form shown 'a)))
+    ;; the tab group: tile x 980 gives reserve (980 10 320 20), content (980 30
+    ;; 320 560), shown 651 and 651; the root's rect and content 20 - 329
+    (is (equal '(((-309 10 960 580) nil (-309 10 960 580))
+                 ((651 10 320 580) (651 10 320 20) (651 30 320 560)))
+               (entry-rects shown)))
+    ;; every window and every entry rect, reserve and content is the unshown
+    ;; plan's, moved 329 left
+    (is (equal (mapcar (lambda (entry) (cons (car entry) (slid-left (cdr entry) 329)))
+                       (windows-literal unshown))
+               (windows-literal shown)))
+    (is (equal (mapcar (lambda (forms) (mapcar (lambda (form) (slid-left form 329)) forms))
+                       (entry-rects unshown))
+               (entry-rects shown)))))
+
+(test show-camera-does-not-move-floats
+  (let* ((floating (boxed-floating-input '((f (0 0 1/2 1/2)))))
+         (unshown (strip-plan *strip* '(d c)))
+         (shown (show-camera unshown (camera-at 0))))
+    (is (equal (window-form (show-floating unshown floating) 'f)
+               (window-form (show-floating shown floating) 'f)))
+    (is (equalp (camera-at 329) (plan-camera (show-floating shown floating))))))
+
+(test show-camera-on-a-root-that-is-not-a-strip-records-the-origin-camera
+  ;; even from a camera at 77, a share-h root is not shown moved
+  (let* ((unshown (strip-plan '(share-h () a b c) '(c)))
+         (shown (show-camera unshown (camera-at 77))))
+    (is (equalp (camera-at 0) (plan-camera shown)))
+    (is (equal '(:camera) (differing-slots shown unshown)))))
+
+(test show-camera-keeps-the-previous-camera-when-the-tree-holds-no-recent-window
+  ;; no history, and a history of a window that is not in the tree (a float):
+  ;; camera 100 stays, so a at 27 is shown at -73 and e at 667 at 567
+  (dolist (history '(() (z)))
+    (let ((shown (show-camera (strip-plan *strip* history) (camera-at 100))))
+      (is (equalp (camera-at 100) (plan-camera shown)) "history ~S" history)
+      (is (equal '(-73 17 306 566) (window-form shown 'a)) "history ~S" history)
+      (is (equal '(567 17 306 566) (window-form shown 'e)) "history ~S" history))))
+
+(test show-camera-follows-the-recent-tile-by-its-rect-after-the-leaf-step
+  ;; d's window is 987..1293 while its tile is 980..1300. From camera 1000 it
+  ;; shows at -13, off the left of 20: camera = 987 - 20 - 16 = 951. The tile
+  ;; would give 980 - 20 - 16 = 944. c, the tab behind it, goes with it.
+  (let ((shown (show-camera (strip-plan *strip* '(d c)) (camera-at 1000))))
+    (is (equalp (camera-at 951) (plan-camera shown)))
+    (is (equal '(36 37 306 546) (window-form shown 'd)))
+    (is (equal '(36 37 306 546 :hidden) (window-form shown 'c)))))
+
+(test show-camera-lands-by-the-root-margin
+  ;; *STRIP* with :margin 0: d's window 987..1293 lands flush with the
+  ;; viewport's right edge 980, camera = 1293 - 980 = 313, d at 674 (16 would
+  ;; give 329 and 658)
+  (let ((shown (show-camera (strip-plan (list* 'run-h '(:width 1/3 :margin 0)
+                                               (cddr *strip*))
+                                        '(d c))
+                            (camera-at 0))))
+    (is (equalp (camera-at 313) (plan-camera shown)))
+    (is (equal '(674 37 306 546) (window-form shown 'd)))))
+
+(test show-camera-follows-the-most-recent-window-the-tree-holds
+  ;; z, a float, leads the history; d is the most recent tile and is followed
+  ;; to 329 as when it leads
+  (let ((shown (show-camera (strip-plan *strip* '(z d c)) (camera-at 0))))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    (is (equal '(658 37 306 546) (window-form shown 'd)))))
+
+(test show-camera-follows-a-recent-tile-hidden-behind-a-tab
+  ;; evaluated with d the active tab, then shown with c, hidden behind it, as
+  ;; the history's only window: c's window 987..1293 shows at -13 from camera
+  ;; 1000, off the left of 20, so camera = 987 - 20 - 16 = 951
+  (let* ((canvas (orrery.model::plan-with (strip-plan *strip* '(d c))
+                                          :history '(c)))
+         (shown (show-camera canvas (camera-at 1000))))
+    (is (equal '(987 37 306 546 :hidden) (window-form canvas 'c)))
+    (is (equalp (camera-at 951) (plan-camera shown)))
+    (is (equal '(36 37 306 546 :hidden) (window-form shown 'c)))))

@@ -96,10 +96,11 @@ caller-owned memory, shared memory, and statx."))
    #:border-box #:plan-layer
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
-   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-current-p
+   #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
+   #:plan-current-p #:origin-camera #:camera-rect #:camera-following
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile
-   #:show-floating #:unsendable-float #:unsendable-float-window
+   #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
    #:container-entry #:container-entry-container #:container-entry-rect

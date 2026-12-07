@@ -9,10 +9,16 @@ its rect, ready to be shown."
   (rect nil :type rect :read-only t)
   (visible-p t :read-only t))
 
+(defun placement-with (placed &key (rect (placement-rect placed))
+                             (visible-p (placement-visible-p placed)))
+  "PLACED, a placement, with the slots named in the keyword arguments
+replaced. The one place, with PLACEMENT, that names a placement's slots for a
+copy."
+  (placement rect visible-p))
+
 (defun hidden-placement (placed)
-  "PLACED, a placement, with its visible-p nil and every other slot kept. The
-one place, with PLACEMENT, that names a placement's slots for a copy."
-  (placement (placement-rect placed) nil))
+  "PLACED, a placement, with its visible-p nil and every other slot kept."
+  (placement-with placed :visible-p nil))
 
 (defstruct rule-traits
   "What a rule symbol declares about itself.

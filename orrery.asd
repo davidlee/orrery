@@ -26,6 +26,7 @@
                 :serial t
                 :components ((:file "lists")
                              (:file "geometry")
+                             (:file "camera")
                              (:file "style")
                              (:file "rule")
                              (:file "side")
@@ -130,6 +131,7 @@
                (:file "layers")
                (:file "lists")
                (:file "geometry")
+               (:file "camera")
                (:file "style")
                (:file "rules")
                (:file "ids")

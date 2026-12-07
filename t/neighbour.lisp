@@ -183,3 +183,26 @@ with the windows TILES and a floating list of FLOATS."
   (is (null (other-layer-after '(a g) nil)))
   (is (null (other-layer-after '() nil)))
   (is (null (other-layer-after '() nil :floats '()))))
+
+;;; Off-screen neighbours of a strip (SL-020)
+
+(defun shown-strip (history)
+  "The plan of four columns, each half of a 1000 px wide viewport, under the zero
+style, shown from the origin camera with HISTORY: columns a b c d at canvas x 0,
+500, 1000 and 1500."
+  (show-camera (evaluated-plan '(run-h (:width 1/2 :margin 16) a b c d)
+                               :history history :area (rect 0 0 1000 800)
+                               :style (test-style))
+               (camera-at 0)))
+
+(test the-neighbour-to-the-right-is-reached-when-it-lies-off-screen
+  ;; focus b, at 500..1000, fits: the camera stays at the origin, and c, at
+  ;; 1000..1500, is wholly off screen, yet the neighbour
+  (let ((plan (shown-strip '(b))))
+    (is (equal '(1000 0 500 800) (rect-form (placement-rect (plan-placement plan 'c)))))
+    (is (eq 'c (plan-neighbour plan 'b :right))))
+  ;; focus c, at 1000..1500, lands 16 inside the right edge: camera = 1500 - 984
+  ;; = 516. d is at 1500 - 516 = 984, mostly off screen, and is the neighbour
+  (let ((plan (shown-strip '(c))))
+    (is (equal '(984 0 500 800) (rect-form (placement-rect (plan-placement plan 'd)))))
+    (is (eq 'd (plan-neighbour plan 'c :right)))))

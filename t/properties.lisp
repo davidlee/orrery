@@ -51,24 +51,29 @@ same window happen.")
 
 (defun random-params (rule)
   "Params for RULE that respect the floor: a :ratio for master-stack, and for
-tabbed, half the time, a :bar-height of 0 to 40."
+tabbed, half the time, a :bar-height of 0 to 40; for run-h, each half the time,
+a :width of 1/20 to 1 and a :margin of 0 to 64."
   (case rule
     (master-stack (list :ratio (/ (random-between 1 19) 20)))
     (tabbed (if (chance-p 2) (list :bar-height (random-between 0 40)) '()))
+    (run-h (append (when (chance-p 2) (list :width (/ (random-between 1 20) 20)))
+                   (when (chance-p 2) (list :margin (random-between 0 64)))))
     (t '())))
 
-(defun gen-tree-literal (&key (rules (rules-without-reserve)) (max-depth 3)
-                          (max-children 4) (allow-empty t)
+(defun gen-tree-literal (&key (rules (rules-without-reserve)) root-rule
+                          (max-depth 3) (max-children 4) (allow-empty t)
                           (weight #'random-weight))
   "A generator of tree literals (see t/tree-literal.lisp): containers of RULES
 nested to MAX-DEPTH, up to MAX-CHILDREN children each, positive weights from
 the thunk WEIGHT, windows the distinct integers 0, 1, ... in order. With
-ALLOW-EMPTY, containers may have no children, so normalise has work; without
-it every container has at least one."
+ROOT-RULE, the root container's rule is ROOT-RULE, whatever RULES say; without
+it the root draws from RULES like every container. With ALLOW-EMPTY, containers
+may have no children, so normalise has work; without it every container has at
+least one."
   (lambda ()
     (let ((next-window 0))
-      (labels ((container-form (depth)
-                 (let ((rule (alexandria:random-elt rules)))
+      (labels ((container-form (depth &optional forced-rule)
+                 (let ((rule (or forced-rule (alexandria:random-elt rules))))
                    (list* rule (random-params rule)
                           (loop repeat (random-between (if allow-empty 0 1)
                                                        max-children)
@@ -79,7 +84,7 @@ it every container has at least one."
                                  (prog1 next-window (incf next-window))))
                        (weight (funcall weight)))
                    (if (= weight 1) item (list item weight)))))
-        (container-form max-depth)))))
+        (container-form max-depth root-rule)))))
 
 (defun random-coordinate (low high)
   "A random rational from LOW to HIGH: an integer or a multiple of 1/8."
@@ -2144,3 +2149,67 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
   (is (harness-defect '((:error "boom"))))
   (is (harness-defect '((:warning "orrery: #<FUNCTION> failed: nope"))))
   (is (null (harness-defect '((:warning "orrery: a refusal") (:show :p))))))
+
+;;; The camera follows the recent tile (SL-020)
+
+(defun gen-strip-area ()
+  "A generator of areas wide enough that every run-h column, whatever the style,
+keeps a window of positive width: integer or eighth-fraction x and y, a width
+of 1500 to 2500 and a height of 400 to 1000."
+  (lambda ()
+    (rect (random-coordinate -200 200) (random-coordinate -200 200)
+          (random-between 1500 2500) (random-between 400 1000))))
+
+(defun gen-previous-camera ()
+  "A generator of cameras: the origin half the time, so that a first column sits
+a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
+  (lambda ()
+    (camera-at (if (chance-p 2) 0 (random-between -5000 5000)))))
+
+(defun within-p (rect start end)
+  "True when RECT lies wholly within START and END, whole pixels on the x axis."
+  (and (<= start (rect-x rect)) (<= (+ (rect-x rect) (rect-width rect)) end)))
+
+(test the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view
+  ;; MOVED counts the trials whose camera changed, STILL those whose recent tile
+  ;; was in view already; each is asserted positive, or its clause is vacuous
+  (let ((moved 0) (still 0))
+    (with-fixed-random-state
+      (for-all ((form (gen-tree-literal :root-rule 'run-h :allow-empty nil))
+                (area (gen-strip-area))
+                (style (gen-style))
+                (previous (gen-previous-camera)))
+        (let* ((tree (stamped form))
+               (leader (alexandria:random-elt (tree-windows tree)))
+               (history (cons leader (remove leader (funcall (gen-history)))))
+               (canvas (evaluate tree area history style))
+               (tile (placement-rect (plan-placement canvas leader)))
+               (viewport (padded-area area style))
+               (start (ceiling (rect-x viewport)))
+               (end (floor (+ (rect-x viewport) (rect-width viewport))))
+               (shown (show-camera canvas previous))
+               (camera (plan-camera shown))
+               (seen (placement-rect (plan-placement shown leader))))
+          (unless (equalp previous camera)
+            (incf moved))
+          ;; the tile is moved by the camera the plan records
+          (is (equal (rect-form (camera-rect camera tile)) (rect-form seen))
+              "~S in ~S: the tile is not moved by the recorded camera" form area)
+          ;; 1. in view, or at the left edge when wider than the viewport
+          (is (or (within-p seen start end)
+                  (and (> (rect-width seen) (- end start))
+                       (= start (rect-x seen))))
+              "~S in ~S, history ~S: the tile ~S is out of view ~D..~D"
+              form area history (rect-form seen) start end)
+          ;; 2. still when it was in view already
+          (when (within-p (camera-rect previous tile) start end)
+            (incf still)
+            (is (equalp previous camera)
+                "~S in ~S, history ~S: a tile in view moved the camera"
+                form area history))
+          ;; 3. idempotent
+          (is (equalp camera (plan-camera (show-camera canvas camera)))
+              "~S in ~S, history ~S: following again moved the camera"
+              form area history))))
+    (is (plusp moved) "~D trials moved the camera" moved)
+    (is (plusp still) "~D trials began with the tile in view" still)))

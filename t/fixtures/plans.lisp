@@ -155,3 +155,11 @@ B, which are of one type."
         for name = (sb-mop:slot-definition-name slot)
         unless (equalp (slot-value a name) (slot-value b name))
           collect (intern (symbol-name name) :keyword)))
+
+;;; Cameras (SL-020)
+
+(defun camera-at (x)
+  "The camera that has slid the canvas X pixels left. The camera constructor is
+not exported, so tests build one here; they compare cameras with EQUALP and
+never read one."
+  (orrery.model::camera x))
