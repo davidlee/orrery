@@ -109,7 +109,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Shift+w          cycle-root-rule: the same, for the root container
 ;;   v                toggle-floating: float the focused window, lifted in
 ;;                    place from its tile, or tile it again
-;;   Shift+v          focus-other-layer: focus the most recent window of the
+;;   Alt+v            focus-other-layer: focus the most recent window of the
 ;;                    other layer (tiles or floats)
 ;;   i                select-parent: select the container of the selection
 ;;                    (or of the focused window); its outline shows it
