@@ -216,12 +216,15 @@ All the types live in `orrery.model`. Every slot is read-only.
 **Snapshot.**
 
 - It holds the cell's tree and floating list by reference. Both are immutable
-  values (ADR-004), so taking a snapshot walks no tree.
+  values (ADR-004), so taking a snapshot walks no tree, except one
+  iterative membership walk for a window still marked new (§ The publish
+  point).
 - `window-facts` copies the window's facts. The saver thread therefore reads
   no slot of a window struct: it finds a leaf's identifier through the
   snapshot's `windows`, by `eq` on the window.
-- There are facts for every adopted, open window that has an identifier,
-  whether or not a cell holds it. A window in no cell (an orphan, after a
+- There are facts for every open, adopted window that has an identifier,
+  whether or not a cell holds it, and for a window still marked new that a
+  cell already holds (an interrupted adoption, § The publish point). A window in no cell (an orphan, after a
   detach) keeps its id and facts across the restart and stays an orphan.
 - `focus` is the primary seat's *stored* history, each occurrence
   `(cell . window)` mapped to `(context-id . window)`.
@@ -437,7 +440,8 @@ data. Every change to the shapes above bumps the number.
 
 - A snapshot is never modified after it is built, and holds no mutable struct
   except window objects used as `eq` keys.
-- For a snapshot in which every window has an identifier, every param is
+- For a snapshot in which every window a cell holds is open and has an
+  identifier, every param is
   plain data and every rule has a package: `decode` of `encode`, rebuilt with
   a one-to-one window mapping, gives equal contexts, trees (ids, rules,
   params, weights, marks, order), floating lists, window facts and focus.
@@ -456,7 +460,9 @@ fixture builder and a snapshot builder (`t/fixtures/`):
   and two unnamed ones, a per-context policy, `visited-p` both ways.
 - *window facts round-trip*: box, attributes with a list value, both request
   flags, true and false.
-- *a window without an identifier is left out*: leaf, float, facts and focus.
+- *a window without facts is left out of the facts, floats and focus, and
+  its leaf in a tree is written as `:gone`*: once for a window without an
+  identifier, once for a closed window not yet reaped.
 - *a param entry outside the domain is left out and noted, and the text
   decodes*: one case each for a function value, an infinite float, a
   non-keyword symbol value, and a non-keyword key with a ratio value (a user
@@ -628,7 +634,8 @@ cleanup would be fatal. So nothing in the cleanup recurses over data:
   `call-guarded`.
 
 Cost per sequence: one pass over the contexts, the windows and the focus
-history, and no tree walk. A typical session has tens of each. A sequence
+history, and no recursive walk; a window still marked new costs one
+iterative membership walk. A typical session has tens of each. A sequence
 that changes nothing saved (pointer motion, a title) allocates the snapshot,
 finds it equal, and drops it.
 
@@ -678,7 +685,7 @@ later slice that adds such a fact adds it to the snapshot and to
   the sequence ran, in every stop phase, whether or not a step failed.
 - A sequence that ran an acknowledged edit publishes the state it ends
   with, unless a restore is unsettled or the snapshot could not be built
-  (warned).
+  (reported).
 - No publish while a restore is unsettled.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
@@ -699,7 +706,7 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   change.
 - *a late subscriber gets the last snapshot*.
 - *a failing subscriber is contained*: the next subscriber still runs and the
-  sequence completes.
+  sequence completes. *Subscribers run in the order they were added.*
 - *nothing is published while a restore is unsettled*; the first publish
   after it carries the restored state.
 - *an edit in the stop's last sequence is published*: request a stop and run
@@ -712,8 +719,8 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   The subscriber sees the new name, and the condition that reaches the
   caller is the step's, not one from the publish.
 - *a snapshot that fails to build is contained*: with the build made to
-  signal, the sequence ends as it would have, one warning is given, and
-  nothing is published.
+  signal, the sequence ends as it would have, one line naming the
+  condition's type is written, and nothing is published.
 - *the step's condition survives a failing publish*: a step fails after the
   mailbox, and inside the publish a subscriber signals a non-`error`
   serious condition while a warning handler that signals is in force. The
@@ -804,7 +811,7 @@ identity names the session.
   following, a stable link `DIR/DISPLAY` to river's socket keeps its own
   device, inode and ctime while one river replaces another behind it, and a
   file from the first river would be restored under the second.
-- **An inherited connection has no identity.** When `WAYLAND_SOCKET` is set,
+- **An inherited connection has no identity.** When `WAYLAND_SOCKET` is present,
   libwayland ignores the display name and uses the descriptor it names, which
   may lead to another compositor than `DIR/DISPLAY` does. orrery cannot tell
   which, so `restart-store` gives no store whenever `WAYLAND_SOCKET` is
@@ -1015,6 +1022,9 @@ The saver, in a temporary directory with a short delay
 - *a burst is one write of the last state*.
 - *stop writes at once what is left*; *stop with an empty slot writes
   nothing*.
+- *the codec's notes are reported when their set changes*: two writes with
+  the same left-out param report once; a write without it reports nothing
+  new.
 - *the file and the temporary file have mode 0600*.
 - *a failing write is reported once, and once on recovery*: the directory is
   removed, then restored.
@@ -1150,9 +1160,13 @@ While held:
 cases: windows are adopted once the init file has loaded, so the policy and
 rules it sets apply to them.
 
-**Init forms that change WM state run before the restore and are replaced by
-it.** A context the init file makes or names is discarded when a saved state
-applies. The README's init-file section says so.
+**Changes to WM state made while held are replaced by the restore.** That
+covers init forms and control-socket commands alike: the socket starts
+before the init file loads, and a command that runs while held is
+acknowledged, then discarded when a saved state applies, without a report.
+A context the init file makes or names is discarded the same way. The
+window is the init file's load time. The README's init-file section says
+so.
 
 **A stop ends the wait.** Once a stop has been requested (`wm-stopping` is
 not NIL), `settle-restore` and `release-restore` do nothing. The restore
@@ -1226,11 +1240,16 @@ the outcome is committed**, because clearing it reopens publishing
 The report comes last, through `call-guarded` (§ The publish point). A
 report that fails therefore cannot reopen publishing while the file is
 unmarked, and the publish in the same sequence's cleanup sees either a
-pending restore or a committed outcome. If something escapes before the slot
-is cleared, the restore stays unsettled, nothing is published, and the next
-sequence's `settle-restore` tries again. It can only try again after a
-failure that wrote nothing, since the build half writes nothing and the
-install half's own failure takes the failure path.
+pending restore or a committed outcome.
+
+**No second attempt.** Before it calls `apply-restore`, `settle-restore`
+replaces the slot's saved state with the marker `:applying`, which still
+counts as unsettled and which `settle-restore` never applies. If something
+escapes before the outcome is committed (an interrupt between install
+steps, say), the slot keeps `:applying` for the rest of the process. Nothing
+is then published and the file is left as it was, so the next start
+restores from it. A retry would be unsafe: once the install has cleared the
+matched windows' new marks, a second build would match nothing.
 
 `apply-restore` has two halves. The first builds everything as new values and
 touches no WM state. The second installs them.
@@ -1257,8 +1276,10 @@ flowchart TB
    first):
    - `tree-from-saved` with `resolve-window` reading the index and
      `resolve-rule` as below; then, only when it dropped a leaf or a rule
-     fell back, `normalise`, which removes containers left empty and keeps
-     container ids (§ The restart state, Building trees);
+     fell back, `normalise`. That removes containers left empty and
+     collapses one-child transparent ones, anywhere in the tree, as
+     `tree-remove-windows` does when reaping; the containers it keeps keep
+     their ids (§ The restart state, Building trees);
    - `floating-from-saved` likewise;
    - a new cell from the WM's minter holding that tree and floating list; a
      new context with the saved id, ordinal, name, policy and `visited-p`.
@@ -1308,7 +1329,17 @@ as a new cell does, and is reported with the container's id.
     REQ-039 asks both that focus is as before and that such a window joins
     as a new window; this satisfies both. When the current cell has no
     history at all, the first such window becomes the focus, as the first
-    remembered window does today.
+    remembered window does today. If a step before adoption fails, the flag
+    stays set until the next adoption, which then still places windows
+    from the gap and should be quiet; a window that opened in between is
+    placed quietly too, and does not take the focus.
+
+Every report from `settle-restore` and `apply-restore` (an unresolved rule,
+a greeting that failed, a failed restore) goes through `call-guarded`'s
+writer, never `warn`. A `warn` here would run outer warning handlers, and
+one that signals would carry a contained greeting failure into
+`settle-restore`'s failure path after the install had completed, and set
+aside a good file.
 
 The ordinary steps then run. `tidy-contexts` drops an unnamed context that
 lost every window. `arrange` shows the zoom that the restored marks and
@@ -1334,7 +1365,7 @@ before it writes (§ The file and the saver, step 4).
 A river that binds `river_window_manager_v1` below version 4 sends no
 identifiers. The index is empty, so every leaf is dropped: contexts, names,
 order and policies are restored; every window joins as new. It is reported
-once. Nothing else differs. Saving still works, and writes no leaves.
+once. Nothing else differs. Saving still works, and writes each leaf as `:gone`.
 
 ### The identifier
 
@@ -1358,13 +1389,17 @@ and never again.
   but a second seat has no key that is known to survive (DEC-195).
 - **An id of a window that closed before the restart may be reissued**, since
   the minter is seeded only with ids in the file (DEC-193).
+- **A control-socket command run while held is acknowledged and then
+  replaced** by the restore, without a report (§ The hold). The window is
+  the init file's load time.
 
 ### Invariants
 
 - A restore applies at most once per process, on the WM thread, in a manage
   sequence, before any window is adopted.
 - After a `settle-restore` that was neither held nor stopped, `pending-restore`
-  is NIL, unless something escaped before the outcome was committed.
+  is NIL; if something escaped before the outcome was committed, it is
+  `:applying` until the process ends.
 - Publishing reopens after a restore only once the restore has installed or
   the saver's mark is set.
 - A saved tree whose every leaf matched and every rule resolved is installed
@@ -1390,7 +1425,10 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
   emptied container is removed, an emptied unnamed context is tidied, a named
   one stays.
 - *a window that opened in the gap joins the current context and does not
-  take the focus*.
+  take the focus*; *when the current cell has no history, the first such
+  window takes the focus*.
+- *a focus entry naming a context or window the state does not hold is
+  dropped*, and the rest of the history is restored.
 - *a saved orphan stays an orphan* and keeps its id.
 - *focus is as before*: the focused window, and the active child of a tabbed
   container, in the current and in a hidden context.
@@ -1408,6 +1446,15 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
 - *a failing report does not open publishing early*: the build fails and a
   warning handler that signals is in force. `on-restore-failed` has been
   called before any subscriber sees a snapshot.
+- *a greeting that fails under a signalling warning handler is not a failed
+  restore*: the arrangement stays installed, `on-restore-failed` is not
+  called, and no `.bad` mark is set.
+- *an escape during the install is not retried*: with an install step made
+  to signal past the handler, the slot holds `:applying`, later sequences
+  publish nothing and build nothing again.
+- *a command run while held is replaced by the restore*: a rename through
+  `call-in-wm` before the release returns success, and after the release
+  the saved name stands.
 - *a whole tree comes back exactly*: a one-child `share-h` container with a
   param, its window still present, keeps its id, rule and param. With that
   window closed, the tree is normalised as `remove-windows` would.
@@ -1519,10 +1566,10 @@ Session code reports through one function, in the manner of
 ```
 
 Code on the WM thread (`settle-restore`, `apply-restore`) is below the
-session layer and cannot call it (ADR-003). It uses `warn` with the same
-prefix, as the WM's other steps do, except where a report must not run
-handlers or replace a condition: a failed restore is reported through
-`call-guarded`'s writer, after the saver's mark is set (§ Restore).
+session layer and cannot call it (ADR-003). It reports through
+`call-guarded`'s writer (§ The publish point) with the same prefix, never
+`warn`, so no warning handler runs during a restore (§ Restore). A failed
+restore is reported after the saver's mark is set.
 
 Each case is reported once per start. Nothing is reported on a start that
 restores cleanly, except the count of windows that did not come back, when
@@ -1567,6 +1614,10 @@ Session, in a temporary directory:
   line, and the file is neither read nor replaced. Run once with a
   descriptor number and once with the empty value.
 - *a file of another format or session is replaced*, and no `.bad` appears.
+- *a runtime directory that fails the ownership check*, and *a display name
+  that is a path*: no store, one line with the reason.
+- *one `.bad` is kept*: a second set-aside replaces the first, and each
+  report names the `.bad` path.
 - *a failed restore sets the file aside* (the WM half is in § Restore).
 
 <!-- doctrine:section sec-verification -->
@@ -1711,7 +1762,7 @@ table is the index.
 
 | path | change |
 |---|---|
-| `src/model/restart-state.lisp` (new) | the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable; the shared domain: `restart-datum-p`, `param-entry-p`, `+restart-state-max-bytes+`, `+restart-state-max-depth+` |
+| `src/model/restart-state.lisp` (new) | `+restart-state-format+`; the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable; the shared domain: `restart-datum-p`, `param-entry-p`, `+restart-state-max-bytes+`, `+restart-state-max-depth+` |
 | `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
@@ -1745,7 +1796,7 @@ added.
 | ADR-004: a stored tree, derived geometry | only stored state is saved; no geometry; a rule is saved by name and resolved late |
 | ADR-005: a window in many cells | membership is saved per cell; a window's facts are saved once |
 | REQ-039 | § The restart state (criteria 1 to 3), § Restore (criterion 4), § Degraded starts (5), § The file and the saver (6, 7); criterion 6 is shown by the kill test (§ Verification) |
-| REQ-023: key paths under 50 ms | a publish is one pass over contexts, windows and history, and one slot write; encoding and I/O are on the saver thread. The evidence is orrery's share only (§ Verification); the end-to-end check stays with IMP-050 (DEC-107) |
+| REQ-023: key paths under 50 ms | a publish is one pass over contexts, windows and history (plus one iterative membership walk per window still marked new), and one slot write; encoding and I/O are on the saver thread. The evidence is orrery's share only (§ Verification); the end-to-end check stays with IMP-050 (DEC-107) |
 | REQ-021: bad input is reported, the session goes on | § Degraded starts |
 | POL-001, POL-002, STD-001 to STD-003 | § Verification |
 
