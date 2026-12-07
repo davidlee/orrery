@@ -1135,7 +1135,7 @@ stack but not the master under master-stack."
 
 (defun divider-shares (container)
   "The divider's two shares, master and stack, of a master-stack CONTAINER."
-  (let ((ratio (getf (container-params container) :ratio 1/2)))
+  (let ((ratio (getf (rule-params container) :ratio 1/2)))
     (list ratio (- 1 ratio))))
 
 (defun corresponding-containers (before after)
@@ -1297,7 +1297,7 @@ child's, and how many answers there were."
          (children (container-children container))
          (tiles (mapcar #'placement-rect
                         (funcall (container-rule container) children
-                                 (container-params container) *tile*
+                                 (rule-params container) *tile*
                                  (first children))))
          (handler (rule-handler (container-rule container) :step))
          (defects '())

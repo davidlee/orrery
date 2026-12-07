@@ -1540,7 +1540,7 @@ function that returns the count: (values AROUND COUNT)."
                         :id "cxa" :ordinal 1
                         :tree (container-literal
                                "ka2" (list "b" (container-literal "kb2" '("a")
-                                                                  :params '(:note 1)))
+                                                                  :params '(:share-h (:note 1))))
                                :rule '("ORRERY.MODEL" "SHARE-V"))))
                  '("a" "b")))
          (whole nil)
@@ -1553,7 +1553,8 @@ function that returns the count: (values AROUND COUNT)."
                        (detailed-tree-form (tree-remove-windows (cell-tree (current-cell wm))
                                                                 (list a)))))
       (is (equal '("ka2" share-v ()
-                   ((1 () "river-b") (1 () ("kb2" share-h (:note 1) ((1 () "river-a"))))))
+                   ((1 () "river-b") (1 () ("kb2" share-h (:share-h (:note 1))
+                                            ((1 () "river-a"))))))
                  whole)
           "the one-child container lost its id, rule or param")
       (is (not (equal whole without-a)) "removing the window changed nothing"))

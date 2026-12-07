@@ -77,6 +77,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-rotated #:container-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
+   #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
@@ -470,6 +471,7 @@ mailbox and gate locks."))
    #:split-mode #:group-mode #:resize-mode #:shape-mode
    ;; rules
    #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:placement
+   #:rule-params #:rule-params-key #:container-with-rule-params
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
@@ -533,6 +535,14 @@ cell-plan, container-children, container-params) return stored structure
 shared with the cell: read it, never modify it; change the tree only through
 edit-tree.
 
+A container's params are a plist of entries, one per rule that has used the
+container, each keyed by the rule's name as a keyword (master-stack gives
+:master-stack) and holding that rule's own params plist. A rule reads its entry
+with rule-params and a handler writes it with container-with-rule-params, so no
+rule reads a key another rule wrote; container-params returns every entry.
+The :params argument of container is that stored value, so the flat form
+(:ratio 1/3) is a type error.
+
 Pick up code changes by reloading orrery, never a protocol system: reloading
 the protocol would regenerate bindings the running WM holds proxies for.
 Reloading orrery resets the root keymap to its defaults and drops any
@@ -577,4 +587,7 @@ Start a fresh Lisp image once more after SL-015 lands: it adds a slot to the
 struct window, so a running image cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-020 lands: it adds a slot to the
-struct rule-traits, so a running image cannot be reloaded across it."))
+struct rule-traits, so a running image cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-019 lands: it changes the stored
+shape of a container's params, so a running image's trees do not match."))

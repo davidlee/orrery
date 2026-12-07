@@ -125,6 +125,19 @@ test that cycles a rule supplies the order it steps through.")
     (is (equal '(tabbed () a b) (form-after '(overlay () a b) 'a #'cycle-rule)))
     (is (equal '(master-stack () a b) (form-after '(tabbed () a b) 'a #'cycle-rule)))))
 
+(test params-survive-a-trip-round-the-rules
+  ;; each rule owns its params, so cycling away and back finds them in force
+  (let* ((*rules* *cycle-rules*)
+         (tree (container 'master-stack
+                          :params '(:master-stack (:ratio 1/3 :left-max 2))
+                          :children (list (child 'a) (child 'b))))
+         (wm (make-test-wm :tree tree :focus '(a))))
+    (dotimes (i (length *cycle-rules*))
+      (run-command wm #'cycle-rule))
+    (let ((after (cell-tree (current-cell wm))))
+      (is (eq 'master-stack (container-rule after)))
+      (is (equal '(:ratio 1/3 :left-max 2) (rule-params after))))))
+
 (test cycle-rule-from-an-unlisted-rule-goes-to-the-first
   (let ((*rules* *cycle-rules*))
     (with-rules ((unlisted))

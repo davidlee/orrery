@@ -173,9 +173,9 @@ OVERRIDES: only the window checks can fail it."
 (test a-header-of-another-format-is-still-read
   ;; the session discards it, not the header reader
   (with-input-from-string
-      (stream (printed '(:orrery-restart-state :format 2 :session (1))))
+      (stream (printed '(:orrery-restart-state :format 1 :session (1))))
     (multiple-value-bind (format session problem) (read-restart-header stream)
-      (is (eql 2 format))
+      (is (eql 1 format))
       (is (equal '(1) session))
       (is (null problem)))))
 
@@ -183,7 +183,7 @@ OVERRIDES: only the window checks can fail it."
   ;; the session reads the header, decides, and never decodes the body after it
   (let ((body '(:contexts "not contexts" :windows 7)))
     (is-problem "the body after the header" body)
-    (dolist (header (list (header-for :format 2)
+    (dolist (header (list (header-for :format 1)
                           (header-for :session '(1 2 3 4))))
       (with-input-from-string (stream (restart-file-text body header))
         (multiple-value-bind (format session problem) (read-restart-header stream)
@@ -227,7 +227,7 @@ OVERRIDES: only the window checks can fail it."
                                 (a 2/3) ((share-v () b (c 1/2)) 3) d)
                         :floating '((f 1 (:fullscreen :off)))
                         :name "mail" :policy :last)
-                  (list :tree (container 'overlay :params '(:flag t :none nil)
+                  (list :tree (container 'overlay :params '(:overlay (:flag t :none nil))
                                          :children (list (child 'a 1 '(:maximized :on))
                                                          (child 'e 2)))
                         :visited-p nil)
@@ -242,7 +242,7 @@ OVERRIDES: only the window checks can fail it."
             (list (context-literal
                    :id "ctxa" :ordinal 1 :name "mail" :policy :last
                    :tree '(:container "222" ("ORRERY.MODEL" "MASTER-STACK")
-                           (:ratio 3/5 :scale 0.25d0)
+                           (:master-stack (:ratio 3/5 :scale 0.25d0))
                            ((2/3 () "a")
                             (3 () (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
                                    ((1 () "b") (1/2 () "c"))))
@@ -251,7 +251,7 @@ OVERRIDES: only the window checks can fail it."
                   (context-literal
                    :id "ctxb" :ordinal 2 :visited nil
                    :tree '(:container "224" ("ORRERY.MODEL" "OVERLAY")
-                           (:flag t :none nil)
+                           (:overlay (:flag t :none nil))
                            ((1 (:maximized :on) "a") (2 () "e"))))
                   (context-literal
                    :id "ctxc" :ordinal 3 :policy :after-focused
@@ -337,7 +337,7 @@ OVERRIDES: only the window checks can fail it."
           (list (context-literal
                  :id "ctxa"
                  :tree '(:container "222" ("ORRERY.MODEL" "MASTER-STACK")
-                         (:ratio 3/5)
+                         (:master-stack (:ratio 3/5))
                          ((1 () "a")
                           (1 () (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
                                  ((1 () "b") (1 () :gone)))))))
@@ -352,6 +352,34 @@ OVERRIDES: only the window checks can fail it."
 
 ;;; Encoding: values outside the domain
 
+(defun saved-params-of (tree)
+  "(values params notes): the params of the TREE container as the codec saves
+and reads them back."
+  (multiple-value-bind (saved notes problem)
+      (round-trip (snapshot-of :contexts (list (list :tree tree))))
+    (is (not (null saved)) "the text did not decode: ~A" problem)
+    (values (and saved (fourth (saved-tree-of saved))) notes)))
+
+(test a-rules-entry-survives-save-and-restore-under-its-key
+  ;; params are stored per rule: :master-stack and :tabbed each keep an entry
+  (let ((params '(:master-stack (:ratio 3/5 :left-max 2) :tabbed (:bar-height 20))))
+    (is (equal params (saved-params-of
+                       (container 'master-stack :params params
+                                               :children (list (child 'a) (child 'b))))))))
+
+(test an-unsaveable-param-leaves-the-rest-of-its-entry-and-is-noted-under-the-rules-key
+  (multiple-value-bind (params notes)
+      (saved-params-of (container 'master-stack
+                                  :params (list :master-stack (list :ratio 3/5 :hook #'car))
+                                  :children (list (child 'a) (child 'b))))
+    (is (equal '(:master-stack (:ratio 3/5)) params))
+    (is (note-mentions-p "master-stack" notes) "notes: ~S" notes)
+    (is (note-mentions-p "hook" notes) "notes: ~S" notes)))
+
+(test a-file-of-the-previous-format-is-not-the-current-one
+  (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 1)))
+    (is (not (eql +restart-state-format+ (read-restart-header stream))))))
+
 (defun params-after-round-trip (params)
   "(values params notes): the params of a two-window share-h container that
 holds PARAMS, as decoded, and the notes the encoder made. A text that does not
@@ -364,27 +392,27 @@ decode fails the calling test."
 (test a-function-valued-param-is-left-out-and-noted
   (multiple-value-bind (params notes)
       (params-after-round-trip (list :ratio 3/5 :hook #'car))
-    (is (equal '(:ratio 3/5) params))
+    (is (equal '(:share-h (:ratio 3/5)) params))
     (is (note-mentions-p "hook" notes) "notes: ~S" notes)))
 
 (test an-infinite-float-param-is-left-out-and-noted
   (multiple-value-bind (params notes)
       (params-after-round-trip
        (list :ratio 3/5 :stretch sb-ext:double-float-positive-infinity))
-    (is (equal '(:ratio 3/5) params))
+    (is (equal '(:share-h (:ratio 3/5)) params))
     (is (note-mentions-p "stretch" notes) "notes: ~S" notes)))
 
 (test a-param-whose-value-is-a-non-keyword-symbol-is-left-out-and-noted
   (multiple-value-bind (params notes)
       (params-after-round-trip (list :ratio 3/5 :mode 'tile))
-    (is (equal '(:ratio 3/5) params))
+    (is (equal '(:share-h (:ratio 3/5)) params))
     (is (note-mentions-p "mode" notes) "notes: ~S" notes)))
 
 (test a-param-with-a-non-keyword-key-is-left-out-and-noted
   ;; a user rule's private key, with a value that is itself plain data
   (multiple-value-bind (params notes)
       (params-after-round-trip (list :ratio 3/5 'gap 1/2))
-    (is (equal '(:ratio 3/5) params))
+    (is (equal '(:share-h (:ratio 3/5)) params))
     (is (note-mentions-p "gap" notes) "notes: ~S" notes)))
 
 (test plain-data-params-are-kept-and-need-no-note
@@ -392,7 +420,7 @@ decode fails the calling test."
   ;; floats and nested proper lists are all in the domain
   (let ((params (list :a :b :c t :d nil :e "text" :f 1/3 :g 1.5d0 :h '(1 (2 "x") :k))))
     (multiple-value-bind (kept notes) (params-after-round-trip params)
-      (is (equal params kept))
+      (is (equal (list :share-h params) kept))
       (is (null notes)))))
 
 (test a-rule-with-no-package-is-written-as-nil-and-noted
@@ -442,7 +470,8 @@ decode fails the calling test."
 (test atoms-and-t-and-nil-are-data
   (is (saved-state-p
        (decode-body
-        (in-context :tree (saved-tree-literal :params '(:flag t :none nil)))))))
+        (in-context :tree (saved-tree-literal
+                           :params '(:master-stack (:flag t :none nil))))))))
 
 ;;; Decoding: malformed shapes
 
@@ -512,6 +541,8 @@ decode fails the calling test."
     ("a rule with a number in it"
      (in-context :tree (saved-tree-literal :rule '("ORRERY.MODEL" 5))))
     ("params of odd length" (in-context :tree (saved-tree-literal :params '(:ratio))))
+    ("a rule's entry of odd length"
+     (in-context :tree (saved-tree-literal :params '(:master-stack (:left-max)))))
     ("a param with a string key"
      (in-context :tree (saved-tree-literal :params '("ratio" 3/5))))
     ("a param whose value is a dotted pair"

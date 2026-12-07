@@ -1050,7 +1050,7 @@ in COLUMN."
   (let* ((tree-0 (tree-of '(share-h () (share-v () w y) z)))
          (inner (second (lineage tree-0 'w)))
          ;; tree-1 is tree-0 edited elsewhere: its root is new, inner is shared
-         (tree-1 (container 'share-h :params '(:marker t)
+         (tree-1 (container 'share-h :params '(:share-h (:marker t))
                                      :children (container-children tree-0)))
          (history (mru-raise nil 'w))
          (plan (evaluate tree-0 *wide-area* '(w) (outline-style))))

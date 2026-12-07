@@ -194,6 +194,7 @@ reference in a higher layer's file, and files directly under src/, are not."
 (defparameter *facade-exports*
   '(start stop refresh call-in-wm spawn *wm* main not-running no-answer
     start-control-socket stop-control-socket
+    rule-params rule-params-key container-with-rule-params
     recent-errors skipped-error-condition skipped-error-backtrace skipped-error-time
     defcommand defquery refuse
     bind unbind defkeymap *root-keymap* parse-key invalid-key

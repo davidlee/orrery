@@ -314,7 +314,7 @@ reserve; invalid-placements when the result cannot be used."
   (let ((reserve-function (rule-reserve (container-rule container))))
     (when reserve-function
       (multiple-value-bind (reserve content)
-          (funcall reserve-function (container-params container)
+          (funcall reserve-function (rule-params container)
                    rounded style)
         (unless (valid-reserve-p reserve content rounded)
           (error 'invalid-placements :rule (container-rule container)))
@@ -326,7 +326,7 @@ active child, checked as a whole: one sendable placement per child, else
 invalid-placements."
   (let* ((children (container-children container))
          (placements (funcall (container-rule container) children
-                              (container-params container) rect active)))
+                              (rule-params container) rect active)))
     (unless (valid-placements-p placements children)
       (error 'invalid-placements :rule (container-rule container)))
     placements))

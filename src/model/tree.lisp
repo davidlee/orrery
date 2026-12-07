@@ -7,25 +7,60 @@
 ;;;; that shares what it did not change, or its input when it changes nothing.
 ;;;; See design § The tree and its edits.
 
+;;; Params: one entry per rule, keyed by the rule's name (DEC-206, DEC-207)
+
+;; The compiler checks the container's params slot against this type as it
+;; compiles each call, so the predicate must answer while compiling too (a
+;; satisfying type is resolved then, not at load).
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun params-p (params)
+    "True when PARAMS is the stored params shape: a plist whose keys are
+keywords and whose values are plists, each a proper list of even length. '()
+is no params."
+    (and (alexandria:proper-list-p params)
+         (evenp (length params))
+         (loop for (key value) on params by #'cddr
+               always (and (keywordp key)
+                           (alexandria:proper-list-p value)
+                           (evenp (length value)))))))
+
+(deftype params ()
+  "A container's params: a plist of entries, one per rule, each keyed by the
+rule's name as a keyword and each entry a plist (see PARAMS-P)."
+  '(satisfies params-p))
+
+(defun copy-params (params)
+  "PARAMS, checked against the params type, copied: the outer plist and the
+spine of each entry, so a caller's later change cannot reach the tree. The
+values inside an entry are held by reference."
+  (check-type params params)
+  (loop for (key value) on params by #'cddr
+        append (list key (copy-list value))))
+
 (defstruct (container
             (:copier nil)
             (:constructor container
                 (rule &key id
                         ((:params params-argument))
                         ((:children children-argument))
-                 &aux (params (copy-list params-argument))
+                 &aux (params (copy-params params-argument))
                       (children (copy-list children-argument)))))
-  "A container: RULE (a symbol) lays out its CHILDREN, with PARAMS (a plist). ID
-names the container across edits: nil until a cell stamps it. The constructor
-copies the lists it is given; the readers return the stored lists, which are
-shared with the tree and must not be modified."
+  "A container: RULE (a symbol) lays out its CHILDREN, with PARAMS, a plist of
+entries, one per rule, each keyed by the rule's name as a keyword and holding
+that rule's own params plist (see PARAMS). ID names the container across
+edits: nil until a cell stamps it. The constructor checks PARAMS against the
+params type, copies the outer plist and the spine of each entry, and copies
+the children list; the values inside an entry are shared. The readers return
+the stored lists, which are shared with the tree and must not be modified."
   (id nil :read-only t)
   (rule nil :type symbol :read-only t)
-  (params nil :type list :read-only t)
+  (params nil :type params :read-only t)
   (children nil :type list :read-only t))
 
 (setf (documentation 'container-params 'function)
-      "The params of CONTAINER: shared with the tree, never to be modified."
+      "The params of CONTAINER: every rule's entry, one per rule key, shared
+with the tree, never to be modified. RULE-PARAMS gives the current rule's own
+entry."
       (documentation 'container-children 'function)
       "The children of CONTAINER: shared with the tree, never to be modified.")
 
@@ -274,6 +309,35 @@ edits, or two evaluations, made the same tree."
            (eq children (container-children container)))
       container
       (container rule :id id :params params :children children)))
+
+;;; Rule-owned params: the only code that knows the entry layout. These live
+;;; here, not in rule.lisp, because rule.lisp compiles first in the system and
+;;; they need CONTAINER-PARAMS and REBUILD-CONTAINER; defined there they would
+;;; meet only forward references, and POL-001 allows no such warning.
+
+(defun rule-params-key (rule)
+  "The keyword under which a container keeps RULE's params entry: the rule
+symbol's name interned as a keyword (DEC-207)."
+  (intern (symbol-name rule) :keyword))
+
+(defun current-rule-params-key (container)
+  "The params key of CONTAINER's current rule."
+  (rule-params-key (container-rule container)))
+
+(defun rule-params (container)
+  "The params entry of CONTAINER's current rule: a plist, empty when the rule
+has none."
+  (getf (container-params container) (current-rule-params-key container)))
+
+(defun container-with-rule-params (container entry)
+  "CONTAINER with ENTRY as its current rule's params entry, the other entries
+kept; CONTAINER itself when ENTRY is the entry it has (EQ)."
+  (let ((key (current-rule-params-key container)))
+    (if (eq entry (getf (container-params container) key))
+        container
+        (rebuild-container container
+                           :params (params-with (container-params container)
+                                                key entry)))))
 
 (defun replace-children (container children)
   "CONTAINER with CHILDREN; CONTAINER itself when they are its own."
@@ -626,17 +690,15 @@ TREE itself when RULE is already that container's rule."
                   (lambda (container) (container-with-rule container rule))))
 
 (defun tree-set-param (tree target key value)
-  "TREE with param KEY set to VALUE on the container TARGET names (see
-TREE-CONTAINER-OF). A float VALUE becomes a rational. TREE itself when KEY
-already holds VALUE."
+  "TREE with param KEY set to VALUE in the params entry of the container TARGET
+names (see TREE-CONTAINER-OF): the entry of that container's current rule. A
+float VALUE becomes a rational. TREE itself when KEY already holds VALUE."
   (let ((value (if (floatp value) (rational value) value)))
     (edit-container tree target
                     (lambda (container)
-                      (let* ((old (container-params container))
-                             (new (params-with old key value)))
-                        (if (eq new old)
-                            container
-                            (rebuild-container container :params new)))))))
+                      (container-with-rule-params
+                       container
+                       (params-with (rule-params container) key value))))))
 
 (defun tree-set-weight (tree window weight)
   "TREE with the weight of WINDOW's child set to WEIGHT, a positive real (a

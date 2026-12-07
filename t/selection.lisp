@@ -27,9 +27,11 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
      (length (selected-lineage selection tree focus history))))
 
 (defun marked (container)
-  "CONTAINER with params (:marker t): the edit that shows what it reached."
+  "CONTAINER with its rule's params (:marker t): the edit that shows what it
+reached."
   (container (container-rule container)
-             :params '(:marker t)
+             :params (list (rule-params-key (container-rule container))
+                           '(:marker t))
              :children (container-children container)))
 
 (defun marked-around (tree window)
@@ -311,12 +313,8 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 (defun marked-keeping-id (tree window)
   "TREE with the container holding WINDOW marked, keeping its id: what stamping
 hands back when it copies the path to a container the edit made."
-  (let* ((holder (rest (lineage tree window)))
-         (container (first holder)))
-    (replant holder (container (container-rule container)
-                               :id (container-id container)
-                               :params '(:marker t)
-                               :children (container-children container)))))
+  (let ((holder (rest (lineage tree window))))
+    (replant holder (container-with-rule-params (first holder) '(:marker t)))))
 
 (test a-selection-stored-against-a-copied-tree-still-applies
   (with-deep-tree (tree)

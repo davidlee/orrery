@@ -8,7 +8,7 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 1
+(defconstant +restart-state-format+ 2
   "The format number a restart-state header carries. Every change to the saved
 shapes bumps it.")
 
@@ -199,14 +199,24 @@ two strings; nil when it is."
         ((/= 2 (length rule)) "the rule is not two strings")
         ((notevery #'stringp rule) "the rule has a part that is not a string")))
 
+(defun params-entry-problem (rule-key entry)
+  "A problem string when ENTRY, the params of the rule named RULE-KEY, holds a
+key that is not a keyword or a value that is not plain data; nil when it is."
+  (loop for (key value) on entry by #'cddr
+        unless (param-entry-p key value)
+          return (format nil "the param ~S of ~A is not plain data"
+                         key (param-name rule-key))))
+
 (defun params-problem (params)
-  "A problem string when PARAMS is not a plist of plain data, a keyword key and
-a RESTART-DATUM-P value per entry; nil when it is."
-  (cond ((not (alexandria:proper-list-p params)) "the params are not a list")
-        ((oddp (length params)) "the params have a key with no value")
-        (t (loop for (key value) on params by #'cddr
-                 unless (param-entry-p key value)
-                   return (format nil "the param ~S is not plain data" key)))))
+  "A problem string when PARAMS is not the params type (see PARAMS-P), or an
+entry holds a key that is not a keyword or a value that is not plain data; nil
+when it is. Plain data is not enough: (:master-stack (:left-max)) is plain data
+and reading it with GETF signals."
+  (cond ((not (params-p params))
+         "the params are not a plist of rule-keyed plists")
+        (t (loop for (rule-key entry) on params by #'cddr
+                 for problem = (params-entry-problem rule-key entry)
+                 when problem return problem))))
 
 (defun item-problem (item ids depth)
   "A problem string when ITEM is neither a window identifier, :GONE, nor a
@@ -603,15 +613,35 @@ package: (values rule-form note). A nil RULE, the default, is nil with no note."
                      (format nil "the rule ~A has no home package; written as nil"
                              (param-name rule)))))))
 
+(defun encode-param-entry (rule-key entry)
+  "ENTRY, the params of the rule named RULE-KEY, with every param that fails
+PARAM-ENTRY-P left out and noted: (values entry notes). One unsaveable param
+costs only itself, not the rest of its rule's entry."
+  (let ((kept '())
+        (notes '()))
+    (loop for (key value) on entry by #'cddr
+          do (if (param-entry-p key value)
+                 (setf kept (nconc kept (list key value)))
+                 (push (format nil "the param ~A of ~A is not plain data; left out"
+                               (param-name key) (param-name rule-key))
+                       notes)))
+    (values kept (nreverse notes))))
+
 (defun encode-params (params)
-  "PARAMS, a plist, with every entry that fails PARAM-ENTRY-P left out:
-\(values kept notes)."
+  "PARAMS, every rule's entries, with every value that cannot be saved left out
+and noted: (values kept notes). A top-level value that is not a plist is left
+out whole; inside an entry each param that fails PARAM-ENTRY-P is left out and
+the rest of the entry is kept."
   (let ((kept '())
         (notes '()))
     (loop for (key value) on params by #'cddr
-          do (if (param-entry-p key value)
-                 (setf kept (nconc kept (list key value)))
-                 (push (format nil "the param ~A is not plain data; left out"
+          do (if (alexandria:proper-list-p value)
+                 (multiple-value-bind (entry entry-notes)
+                     (encode-param-entry key value)
+                   (setf kept (nconc kept (list key entry)))
+                   (mapc (lambda (note) (push note notes)) entry-notes))
+                 (push (format nil
+                               "the params of ~A are not plain data; left out"
                                (param-name key))
                        notes)))
     (values kept (nreverse notes))))

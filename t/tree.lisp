@@ -17,9 +17,66 @@
     ;; and the literal builds what it says
     (let ((tree (tree-of form)))
       (is (eq 'master-stack (container-rule tree)))
-      (is (equal '(:ratio 3/5) (container-params tree)))
+      (is (equal '(:master-stack (:ratio 3/5)) (container-params tree)))
       (is (equal '(1 2 1/2) (mapcar #'child-weight (container-children tree))))
       (is (container-p (child-item (third (container-children tree))))))))
+
+;;; rule-owned params (SL-019): stored per rule, keyed by the rule's name
+
+(test rule-params-key-is-the-rules-name-as-a-keyword
+  (is (eq :master-stack (rule-params-key 'master-stack))))
+
+(test the-constructor-refuses-params-of-the-wrong-type
+  (signals type-error (container 'outer :params '(:left-max)))
+  (signals type-error (container 'outer :params '(:master-stack (:left-max))))
+  (signals type-error (container 'outer :params '(:ratio 1/3))))
+
+(test the-constructor-does-not-share-the-callers-params-at-either-level
+  (let* ((entry (list :ratio 1/3 :left-max 2))
+         (params (list :master-stack entry :tabbed (list :bar-height 20)))
+         (tree (container 'master-stack :params params)))
+    (setf (second params) '(:ratio 9/10)
+          (fourth params) '(:bar-height 99)
+          (second entry) 9/10)
+    (is (equal '(:master-stack (:ratio 1/3 :left-max 2) :tabbed (:bar-height 20))
+               (container-params tree)))
+    (is (equal '(:ratio 1/3 :left-max 2) (rule-params tree)))))
+
+(test rule-params-is-the-current-rules-entry-or-nothing
+  (let ((tree (container 'master-stack :params '(:tabbed (:bar-height 20)))))
+    (is (null (rule-params tree)))
+    (is (equal '(:bar-height 20) (rule-params (container 'tabbed :params (container-params tree)))))))
+
+(test a-rule-sees-only-its-own-params
+  ;; IMP-023: a :ratio set under one rule must not reach another rule
+  (let* ((tree (tree-of '(master-stack () a b)))
+         (set (tree-set-param tree :root :ratio 1/3))
+         (other (tree-set-rule set :root 'share-h))
+         (back (tree-set-rule other :root 'master-stack)))
+    (is (equal '(:ratio 1/3) (rule-params set)))
+    (is (null (getf (rule-params other) :ratio)) "share-h read master-stack's :ratio")
+    (is (equal '(:ratio 1/3) (rule-params back)) "master-stack lost its :ratio")))
+
+(test tree-set-param-writes-to-the-current-rules-entry-only
+  (let* ((tree (container 'master-stack :params '(:share-h (:gap 2))
+                                        :children (list (child 'a) (child 'b))))
+         (set (tree-set-param tree :root :ratio 1/2)))
+    (is (equal '(:ratio 1/2) (rule-params set)))
+    (is (equal '(:gap 2) (rule-params (tree-set-rule set :root 'share-h))))))
+
+(test container-with-rule-params-answers-the-container-for-an-eq-entry
+  (let* ((tree (container 'master-stack :params '(:master-stack (:ratio 1/3))))
+         (entry (rule-params tree)))
+    (is (eq tree (container-with-rule-params tree entry)))))
+
+(test container-with-rule-params-sets-the-current-rules-entry-and-keeps-the-others
+  (let* ((tree (container 'master-stack
+                          :params '(:master-stack (:ratio 1/3) :tabbed (:bar-height 20))))
+         (new (container-with-rule-params tree '(:ratio 1/2 :left-max 2))))
+    (is (equal '(:ratio 1/2 :left-max 2) (rule-params new)))
+    (is (equal '(:bar-height 20)
+               (rule-params (container 'tabbed :params (container-params new)))))
+    (is (equal '(:ratio 1/3) (rule-params tree)) "the original changed")))
 
 ;;; structs
 
@@ -32,8 +89,8 @@
 
 (test container-holds-its-params-and-children
   (let* ((kids (list (child 'a) (child 'b 2)))
-         (c (container 'outer :params '(:ratio 1/2) :children kids)))
-    (is (equal '(:ratio 1/2) (container-params c)))
+         (c (container 'outer :params '(:outer (:ratio 1/2)) :children kids)))
+    (is (equal '(:outer (:ratio 1/2)) (container-params c)))
     (is (equal kids (container-children c)))))
 
 (test child-weight-defaults-to-one
@@ -51,11 +108,13 @@
 
 (test container-constructor-copies-its-lists
   (let* ((children (list (child 'a) (child 'b)))
-         (params (list :ratio 1/2))
+         (entry (list :ratio 1/2))
+         (params (list :outer entry))
          (tree (container 'outer :params params :children children)))
     ;; changing the caller's lists never changes the tree
     (setf (first children) (child 'z)
-          (second params) 3/4)
+          (second params) (list :ratio 3/4)
+          (second entry) 9/10)
     (is-tree '(outer (:ratio 1/2) a b) tree)))
 
 (test a-rule-must-be-a-symbol
@@ -675,7 +734,7 @@
       (is (/= (rect-height (rect-of container 's1)) (rect-height (rect-of container 's2))))
       (is (= (rect-height (rect-of equalised 's1)) (rect-height (rect-of equalised 's2))))
       (is (= (rect-width (rect-of container 'm)) (rect-width (rect-of equalised 'm)))))
-    (is (equal '(:ratio 1/3) (container-params equalised)))))
+    (is (equal '(:ratio 1/3) (rule-params equalised)))))
 
 (test a-one-child-container-is-unchanged-by-each-ordering-edit
   (let ((tree (tree-of '(outer () a))))
@@ -731,14 +790,27 @@
 ;;; tree-set-rule
 
 (test tree-set-rule-keeps-params-children-and-weights
-  (is-tree '(stack (:ratio 3/5) (a 2) b)
-           (tree-set-rule (tree-of '(outer (:ratio 3/5) (a 2) b)) :root 'stack)))
+  ;; the params are stored under the old rule's key and stay there, so the
+  ;; switch keeps them though the new rule reads none of them
+  (let* ((tree (tree-of '(outer (:ratio 3/5) (a 2) b)))
+         (switched (tree-set-rule tree :root 'stack)))
+    (is (eq 'stack (container-rule switched)))
+    (is (equal (container-params tree) (container-params switched))
+        "the rule switch lost the params")
+    (is (equal '(:outer (:ratio 3/5)) (container-params switched)))
+    (is-tree '(stack () (a 2) b) switched)))
 
 (test tree-set-rule-addresses-the-root-for-root-target-and-the-holder-otherwise
   (let ((tree (tree-of '(outer () a (inner (:k 1) b (c 2))))))
     (is-tree '(stack () a (inner (:k 1) b (c 2))) (tree-set-rule tree :root 'stack))
     (is-tree '(stack () a (inner (:k 1) b (c 2))) (tree-set-rule tree 'a 'stack))
-    (is-tree '(outer () a (stack (:k 1) b (c 2))) (tree-set-rule tree 'c 'stack))))
+    ;; the inner container's params are keyed by its old rule and stay put
+    (let* ((inner (tree-container-of tree 'c))
+           (switched (tree-set-rule tree 'c 'stack)))
+      (is-tree '(outer () a (stack () b (c 2))) switched)
+      (is (equal (container-params inner) (container-params (tree-container-of switched 'c)))
+          "the rule switch lost the inner container's params")
+      (is (equal '(:inner (:k 1)) (container-params (tree-container-of switched 'c)))))))
 
 (test tree-set-rule-works-on-an-empty-root
   (is-tree '(stack ()) (tree-set-rule (tree-of '(outer ())) :root 'stack)))
@@ -752,7 +824,7 @@
 
 (test tree-set-param-sets-a-param-on-the-root-for-root-target
   (let ((result (tree-set-param (tree-of '(outer () a b)) :root :ratio 1/2)))
-    (is (eql 1/2 (getf (container-params result) :ratio)))
+    (is (eql 1/2 (getf (rule-params result) :ratio)))
     (is (equal '(a b) (tree-windows result)))))
 
 (test tree-set-param-addresses-the-container-holding-the-window
@@ -761,12 +833,12 @@
 
 (test tree-set-param-converts-a-float-to-a-rational
   (let ((result (tree-set-param (tree-of '(outer ())) :root :ratio 0.25)))
-    (is (eql 1/4 (getf (container-params result) :ratio))))
-  (is (eql 2 (getf (container-params (tree-set-param (tree-of '(outer ())) :root :n 2.0))
+    (is (eql 1/4 (getf (rule-params result) :ratio))))
+  (is (eql 2 (getf (rule-params (tree-set-param (tree-of '(outer ())) :root :n 2.0))
                    :n))))
 
 (test tree-set-param-replaces-an-existing-key-and-keeps-the-rest
-  (let ((params (container-params
+  (let ((params (rule-params
                  (tree-set-param (tree-of '(outer (:ratio 1/2 :side :left)))
                                  :root :ratio 3/4))))
     (is (eql 3/4 (getf params :ratio)))

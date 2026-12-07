@@ -6,7 +6,9 @@
 ;;;;   (item-form weight)                 a child with a number weight
 ;;;;
 ;;;; A list whose second element is a number is a weighted child; any other
-;;;; list is a container form, whose second element is its params plist.
+;;;; list is a container form, whose second element is the current rule's own
+;;;; params plist. The reader stores that plist under the rule's key, the one
+;;;; place a flat plist is wrapped; an empty one stores no entry.
 ;;;; Example: (master-stack (:ratio 3/5) a (b 2) ((share-v () c d) 1/2))
 
 (in-package #:orrery/tests)
@@ -17,7 +19,11 @@
 (defun item-of (form)
   (if (consp form)
       (destructuring-bind (rule params &rest child-forms) form
-        (container rule :params params :children (mapcar #'child-of child-forms)))
+        (container rule
+                   :params (if params
+                               (list (rule-params-key rule) params)
+                               '())
+                   :children (mapcar #'child-of child-forms)))
       form))
 
 (defun child-of (form)
@@ -32,7 +38,7 @@
 
 (defun item-form (item)
   (if (container-p item)
-      (list* (container-rule item) (container-params item)
+      (list* (container-rule item) (rule-params item)
              (mapcar #'child-form (container-children item)))
       item))
 

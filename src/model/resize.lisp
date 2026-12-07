@@ -65,15 +65,16 @@ edge in CONTAINER; CONTAINER itself when the edge cannot move."
   "CONTAINER with the master/stack divider moved by DELTA of the width, as the
 master's :right edge or a stack window's :left edge. The floor holds on both
 sides. CONTAINER itself when the divider does not move."
-  (let* ((params (container-params container))
+  (let* ((params (rule-params container))
          (ratio (master-ratio params))
          (shift (ecase edge
                   (:right (clamp-transfer ratio (- 1 ratio) delta))
                   (:left (- (clamp-transfer (- 1 ratio) ratio delta))))))
     (if (zerop shift)
         container
-        (rebuild-container container
-                           :params (params-with params :ratio (+ ratio shift))))))
+        (container-with-rule-params
+         container
+         (params-with params :ratio (+ ratio shift))))))
 
 (defun move-stack-edge (container child edge delta)
   "CONTAINER with the top or bottom EDGE of the stack window CHILD moved by

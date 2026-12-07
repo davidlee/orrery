@@ -71,8 +71,9 @@ holding the default window. The root is depth 1."
       (prin1-to-string form))))
 
 (defun header-literal ()
-  "A valid header."
-  '(:orrery-restart-state :format 1 :session (38 1042 1796629000 512000000)))
+  "A valid header, for the format the codec writes."
+  (list :orrery-restart-state :format +restart-state-format+
+        :session '(38 1042 1796629000 512000000)))
 
 (defun restart-file-text (body &optional (header (header-literal)))
   "The text of a file: HEADER, then BODY, both literals."
@@ -316,7 +317,7 @@ of each kind, and focus in more than one context."
                        (a 2/3) ((share-v () b (c 1/2)) 3) d)
                :floating '((f 3/2 (:fullscreen :off))))
          (list :visited-p nil
-               :tree (container 'overlay :params '(:flag t :none nil)
+               :tree (container 'overlay :params '(:overlay (:flag t :none nil))
                                 :children (list (child 'e 1 '(:maximized :on))
                                                 (child (container
                                                         'tabbed

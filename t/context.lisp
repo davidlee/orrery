@@ -356,7 +356,9 @@ against the stored tree, so the copy does not void it."
                            ;; a function that makes a container returns a new one,
                            ;; as a group or a wrap does, so the cell stamps a copy
                            (container (container-rule selected)
-                                      :params '(:marker t)
+                                      :params (list (rule-params-key
+                                                     (container-rule selected))
+                                                    '(:marker t))
                                       :children (container-children selected))))))
     (run-command-as wm seat #'select-parent)
     (run-command-as wm seat #'select-parent)
