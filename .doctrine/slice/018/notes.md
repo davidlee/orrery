@@ -91,6 +91,23 @@ Preflight:
   rebase, so its checkout looks dirty. Leave it; never gc or delete it.
 - Codex models listed: tiers current (strong gpt-6.2-sol).
 
+### PHASE-01 landed on the line (seat, 2026-12-07)
+
+- User: good time to rebase (SL-017 paused after PHASE-09). `jj rebase -r
+  vumkwlku -A upknzxny`: PHASE-01 now `d3ba3e30`, directly under SL-017's
+  `@`; no conflict; `rg -w remove-window src t` empty. Main copy `just gate`
+  8114 / 0, lint 0. record-delta re-pointed to `d3ba3e30`. Undo point:
+  `jj op restore a3103df2f507`.
+- **Sharp edge:** the rebase also moved bookmark `sl-018-b` (it pointed at
+  the rewritten commit), i.e. the git branch checked out in the live PHASE-02
+  fork, so the fork's HEAD briefly carried SL-017 PHASE-09 changes its files
+  lacked (a path commit there would have reverted them). Restored at once:
+  `jj bookmark set sl-018-b -r 00eff0a1 --allow-backwards`. Change vumkwlku
+  is now divergent (00eff0a1 at the fork base, d3ba3e30 on the line) until
+  PHASE-02 is rebased onto d3ba3e30 at landing. Lesson: before a jj rebase,
+  list bookmarks on the rewritten commits; a bookmark that is a live
+  worktree's branch must not move.
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
