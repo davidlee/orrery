@@ -186,6 +186,78 @@ Preflight:
   to a comment.
 - record-delta `--commit 8631a667 --force`.
 
+### PHASE-03 (sub-orchestrator C4, 2026-12-07) — completed, code 4842766f on branch `sl-018-b`
+
+- EN-1: PHASE-01, -02, -05 completed. EN-2: main copy `jj st` lists none of
+  src/commands/commands.lisp, README.md, t/context.lisp, src/packages.lisp;
+  the named functions re-read in the fork (fork HEAD detached at the
+  `sl-018-b` tip; committed detached, branch fast-forwarded, ancestor-checked).
+- Tests (Sonnet `capsule-worker`; reason: EX-5 transcription, STD-001/002/003,
+  existing tests untouched): 14 tests in t/context.lisp § "The move and carry
+  commands on the selected item". Red: 11 failing (21 checks), all behaviour
+  (focused window moved instead of the container; carry switched on a
+  refusal); 3 green at once (previewed window, float, attach: unchanged
+  behaviour). EX-5's "no outline" case is covered by existing, untouched tests
+  (carry-to-next-context-moves-the-window-and-the-user-follows-it,
+  move-to-next-context-from-the-last-used-context-…,
+  attach-to-next-context-attaches-as-well-…); not duplicated.
+- Code (pi `implement`, one run, 20 requests, ~$0.02): design bodies verbatim
+  (`cell-holds-window-p` for the design's `cell-holds-p`); no export needed (no
+  test calls a new name); keymap untouched.
+- Refactor (seat): Sonnet's `outline-above-focus` / `start-preview` duplicated
+  t/commands.lisp's `select-up` / `preview-candidate`; those two and `wm-seat`
+  moved unchanged to t/fixtures/wm.lisp (STD-003), the duplicates dropped.
+- Negative controls (src/commands/commands.lisp, each restored, `cmp`):
+  (A) root check dropped from item-to-adjacent → 0 failed: the move's own
+  root no-op (PHASE-02 EX-4) and carry's follow guard mask it; kept per design
+  (VA-1 read places it), flagged for audit; (B1) outline-arrived before
+  focus-in-context → 3 failed (second-carry test); (B2) focus before the move →
+  30 failed; (C) follow guard removed → 6 failed (refusal tests);
+  (D, after review F2) outline-arrived outside the guard → 2 failed.
+- Review (pi `judgement`, 25 requests, ~$0.05): no blocker/major. F1 (minor)
+  "no outline after move" check was vacuous → now asserts the seat's selection
+  is the same object (nothing written, DEC-214). F2 (minor) refusals did not
+  check the selection → added (control D). F3 nit: "focused-window read before
+  the move" has no test weight (history unchanged by a move); accepted, for
+  audit. F4 nit: no-outline case covered by existing tests (above). F5 nit:
+  VT-2 keyword `start-switch` reached via fixture → keyword fix proposed. F6
+  nit: outline-arrived's no-seat guard unreachable; accepted.
+- Gate (fork, fresh `nix develop`): `just gate` 8045 / 0, lint 0, unit
+  4.9 s / 5 s (runs vary 4.7-5.2 s; one run printed "over its 5 s budget",
+  advisory, exit 0; CHR-027). `just perturb` 19 pass on 4842766f (an earlier
+  run failed once in keymap-shape-mode on SENDERS-REFUSE-AFTER-RIVER-FINISHES
+  and WINDOW-APP-ID-IS-THE-ONE-RIVER-ANNOUNCED, unrelated headless tests; rerun
+  green).
+- VA-1 (seat read): `rg -w carry-window src t README.md` empty; one carry path;
+  root exclusion only in item-to-adjacent; `git diff 8631a667 -- t/context.lisp`
+  additions only; key table and defaults unchanged; four docstrings and README
+  per EX-4.
+- verify-vt (fork): VT-1 PASS, but `select-parent` matches only a section
+  comment and `outlined-container` only test names (tests call `select-up`,
+  `selected-container`); VT-2 FAIL, `start-switch` absent (`preview-candidate`).
+  Keyword fixes proposed to the seat; no keyword added to code or comments.
+- record-delta `--commit 4842766f --force`.
+
+### PHASE-04 (sub-orchestrator C4, 2026-12-07) — completed, code 8a799ed1 on branch `sl-018-b`
+
+- EN-1: PHASE-03 completed (4842766f). EN-2: main copy `jj st` lists no
+  t/context-headless.lisp; helpers re-read in the fork as they stand (SL-017
+  PHASE-12 not yet in it: merge point at landing).
+- Test (Sonnet `capsule-worker`; reason: needs host river, which pi's jail
+  cannot run, and exact STD-001 adherence): one case,
+  `an-outlined-container-moves-to-the-next-context-and-keeps-its-arrangement`,
+  binding its own keys (F5 select-parent, F6 move-to-next-context, F7
+  next-context); `call-with-bound-session` sets the new-window policy. Red
+  evidence: without the select-parent press, 6 failures ("the container's
+  windows were not hidden"); restored. No helper added.
+- Gates (fork, fresh `nix develop`, on 8a799ed1): `just gate` 8045 / 0, lint
+  0, unit 4.9 s / 5 s; `just integration` 979 / 0, 72.8 s of its 75 s budget
+  (close: the next headless test will likely exceed it); `just perturb` 19
+  pass. No "Headless river did not start" this run.
+- verify-vt (fork): PHASE-04 VT-1 PASS (keywords are the bound commands).
+- VH-1 (user's live try of select-parent then carry-to-next-context) open.
+- record-delta `--commit 8a799ed1 --force`.
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
@@ -233,3 +305,22 @@ Preflight:
   move-container, :minter, signalling-minter, alphabet-minter, round-trip
   (the codec round trip, encode then decode), seat-history-names,
   stale-history-entries. PASS re-checked in the fork.
+- PHASE-03 · Sonnet · tests: reason, EX-5 transcription with the existing
+  tests untouched.
+- PHASE-03 · decided · moved select-up, wm-seat, preview-candidate from
+  t/commands.lisp to t/fixtures/wm.lisp (STD-003) in place of Sonnet's
+  duplicates.
+- PHASE-03 · decided · review F1/F2 fixed (selection unchanged after a move
+  and after a refusal); F3, F6 accepted; F5 → keyword proposal.
+- PHASE-03 · flagged for audit · control A (root check dropped) turns no test
+  red: redundant with the move's root no-op and the follow guard; kept per
+  design.
+- PHASE-03 · proposed (seat) · VT-1 keywords → carry-to-next-context,
+  move-to-next-context, select-up, selected-container; VT-2 →
+  attach-to-next-context, preview-candidate, window-closed-p,
+  carry-to-next-context (`attachable` matched only pre-existing
+  attachable-p tests).
+- PHASE-04 · Sonnet · headless test: reason, host river needed (pi's jail
+  cannot run integration) and STD-001 adherence.
+- PHASE-04 · flagged · integration suite at 72.8 s of its 75 s budget; unit
+  suite 4.7-5.2 s of 5 s (CHR-027).
