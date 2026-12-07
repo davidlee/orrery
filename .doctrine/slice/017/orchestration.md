@@ -215,4 +215,4 @@ logs its reason.
 
 ## Run progress
 
-(the seat fills this in)
+- 2026-12-07 preflight done (notes § Implementation run). Open 1: SL-016 done, no src/t edits. Open 2: nine charters, latitude kept; close each at ~200-250k context. Open 3: confirmed by the user (Opus 03, 04, 07, an 11 diagnosis; no Codex). Baseline 6806 / 0 unit, 967 / 0 integration; jail equals host; all SL-017 syscall probes pass in the write form. C1 first task: rename t/properties.lisp's `snapshot` test struct. Slice started.

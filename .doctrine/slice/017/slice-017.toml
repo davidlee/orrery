@@ -1,7 +1,7 @@
 id = 17
 slug = "persistence-across-restart"
 title = "Survive an orrery restart: contexts, trees and membership restored under the same river session"
-status = "ready"
+status = "started"
 created = "2026-12-07"
 updated = "2026-12-07"
 tags = []
