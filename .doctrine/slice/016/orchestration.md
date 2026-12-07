@@ -272,3 +272,13 @@ logs its reason.
   layer and marks. Sonnet tests ×2; no Opus; pi ~$0.21. The charter ran past
   the 130 k soft cap (~175 k at hand-back) to finish 09: noted; later
   charters stay single-phase.
+- **C5 PHASE-05 (2026-12-07): completed.** Code 35423d37, doctrine
+  ed98d114 (+ CHR-022). Gate: test 6561 / 0, lint 0, integration 936 / 0
+  (+33), style pass, perturb 19 / 19; PHASE-01..05, 09 VT pass. Controls red
+  (hint 1, outset arithmetic 1, refused-toggle clears hint 3). Opus review
+  (user ruling): no blocker; F1, F2, F6 fixed; F8 → CHR-022 (fixture
+  duplication); F3 → reconcile (an unsendable float empties `fresh-plan`, so
+  no tile in that cell can float: design-consistent). VA-1 pass. One new
+  integration test's expectation corrected (ending fullscreen stores
+  `:fullscreen :off`; it now asserts the layer). Sonnet tests + VA-1; pi
+  ~$0.06; ~95 k context.
