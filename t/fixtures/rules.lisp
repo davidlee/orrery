@@ -22,3 +22,14 @@ tests read it back through *MINIMUM-SHARE* to say what the floor leaves, so no
 expectation is written down from the shipped floor."
   `(let ((*minimum-share* 1/10))
      ,@body))
+
+(defun columns (left master right &key params)
+  "The master-stack tree literal that shows the forms LEFT in the column left
+of MASTER and the forms RIGHT in the column right of it. PARAMS, a flat plist
+such as (:ratio 2/5), is kept; the :left-max that gives those columns is added:
+none when LEFT is empty (the default layout), (length LEFT) when RIGHT holds a
+window, :all when only LEFT does (the master on the right)."
+  (let ((cap (cond ((null left) '())
+                   (right (list :left-max (length left)))
+                   (t (list :left-max :all)))))
+    `(master-stack (,@params ,@cap) ,master ,@left ,@right)))

@@ -158,6 +158,130 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
   (is (equal (rule-placements 'master-stack '(m a (b 3)))
              (rule-placements 'master-stack '((m 7) a (b 3))))))
 
+;;; master-stack: the columns. See design § The column model.
+
+(defun columns-of (form)
+  "The columns the master-stack literal FORM shows, as (LEFT MASTER RIGHT): the
+items of its left column, its master item, and the items of its right column."
+  (let ((container (tree-of form)))
+    (multiple-value-bind (left master right)
+        (master-columns (container-children container) (rule-params container))
+      (list (mapcar #'child-item left) (and master (child-item master))
+            (mapcar #'child-item right)))))
+
+(defun root-placements (form &key (rect *tile*))
+  "The placements, as data, that the rule of the container literal FORM gives
+its own children in RECT, under its own params."
+  (destructuring-bind (rule params &rest child-forms) form
+    (rule-placements rule child-forms :params params :rect rect)))
+
+(test the-columns-fixture-shows-the-columns-it-is-given
+  (loop for (left master right) in '((() m ()) (() m (a)) (() m (a b))
+                                     ((a) m (b)) ((a b) m (c)) ((a) m (b c))
+                                     ((a b) m ()) ((a) m ()))
+        do (is (equal (list left master right)
+                      (columns-of (columns left master right)))
+               "~S ~S ~S" left master right)))
+
+(test the-columns-fixture-gives-the-default-literal-for-the-default-layout
+  (is (equal '(master-stack () m a b) (columns '() 'm '(a b))))
+  (is (equal '(master-stack (:ratio 1/3) m a) (columns '() 'm '(a) :params '(:ratio 1/3))))
+  (is (equal '(master-stack () m) (columns '() 'm '()))))
+
+(test left-count-follows-the-cap-and-the-stack-size
+  ;; rows: the cap, then the left count for n = 0 1 2 3 stack windows
+  (loop for (cap . counts) in '((:all 0 1 2 3) (0 0 0 0 0) (1 0 0 1 1) (2 0 0 1 2)
+                                (5 0 0 1 2) (-1 0 0 0 0) (3/2 0 0 0 0)
+                                (:several 0 0 0 0) (nil 0 0 0 0))
+        do (is (equal counts (loop for n from 0 to 3 collect (left-count cap n)))
+               "~S" cap)))
+
+(test master-columns-reads-the-cap-from-the-params-entry
+  (is (equal '((a b) m (c)) (columns-of '(master-stack (:left-max 2) m a b c))))
+  (is (equal '(() m (a b c)) (columns-of '(master-stack () m a b c))))
+  (is (equal '((a b c) m ()) (columns-of '(master-stack (:left-max :all) m a b c)))))
+
+(test an-empty-container-has-no-columns
+  (is (equal '(nil nil nil) (multiple-value-list (master-columns '() '())))))
+
+(test an-empty-master-stack-has-no-placements-whatever-the-cap
+  (dolist (params '(() (:left-max 1) (:left-max :all) (:ratio 1/3)))
+    (is (null (rule-placements 'master-stack '() :params params)) "~S" params)))
+
+(test the-right-column-fills-first
+  ;; with one stack window the master stays on the left, at any integer cap
+  (dolist (cap '(1 2 5))
+    (is (equal '((10 20 60 60) (70 20 60 60))
+               (rule-placements 'master-stack '(m a) :params `(:left-max ,cap)))
+        "~S" cap))
+  ;; the second makes it centred: the first stack window goes left
+  (is (equal '((40 20 60 60) (10 20 30 60) (100 20 30 60))
+             (rule-placements 'master-stack '(m a b) :params '(:left-max 1)))))
+
+(test all-puts-the-master-on-the-right
+  (loop for (windows . expected)
+          in '(((a) (70 20 60 60) (10 20 60 60))
+               ((a b) (70 20 60 60) (10 20 60 30) (10 50 60 30))
+               ((a b c) (70 20 60 60) (10 20 60 20) (10 40 60 20) (10 60 60 20)))
+        do (is (equal expected
+                      (rule-placements 'master-stack (cons 'm windows)
+                                       :params '(:left-max :all)))
+               "~S" windows)))
+
+(test a-cap-survives-a-shrinking-stack
+  (flet ((placed (&rest windows)
+           (rule-placements 'master-stack (cons 'm windows) :params '(:left-max 2))))
+    (let ((centred (placed 'a 'b 'c)))
+      (is (equal '((40 20 60 60) (10 20 30 30) (10 50 30 30) (100 20 30 60))
+                 centred))
+      ;; two stack windows: one a side, the other the right column
+      (is (equal '((40 20 60 60) (10 20 30 60) (100 20 30 60)) (placed 'a 'b)))
+      ;; one: the side layout, the cap unchanged
+      (is (equal '((10 20 60 60) (70 20 60 60)) (placed 'a)))
+      ;; and back to three: the same left count
+      (is (equal centred (placed 'a 'b 'c))))
+    (is (equal '((a b) m (c)) (columns-of '(master-stack (:left-max 2) m a b c))))
+    (is (equal '(() m (a)) (columns-of '(master-stack (:left-max 2) m a))))))
+
+(test a-value-that-is-not-a-cap-reads-as-0
+  (let ((default (rule-placements 'master-stack '(m a b))))
+    (is (equal '((10 20 60 60) (70 20 60 30) (70 50 60 30)) default))
+    (dolist (value '(-1 3/2 :several nil 0))
+      (is (equal default (rule-placements 'master-stack '(m a b)
+                                          :params `(:left-max ,value)))
+          "~S" value)
+      (is (equal '(() m (a b)) (columns-of `(master-stack (:left-max ,value) m a b)))
+          "~S" value))))
+
+(test centred-widths-are-the-ratio-for-the-master-and-equal-sides
+  ;; ratio 2/7 of 120: the master 240/7, each side column 300/7
+  (is (equal '((370/7 20 240/7 60) (10 20 300/7 60) (610/7 20 300/7 60))
+             (root-placements (columns '(a) 'm '(b) :params '(:ratio 2/7)))))
+  ;; the master's ratio, not its weight; weights count only within a column
+  (is (equal '((40 20 60 60) (10 20 30 15) (10 35 30 45) (100 20 30 60))
+             (root-placements (columns '(a (b 3)) '(m 7) '(c))))))
+
+(test the-default-layout-is-unchanged
+  (let ((today '((10 20 60 60) (70 20 60 15) (70 35 60 45))))
+    (is (equal today (rule-placements 'master-stack '(m a (b 3)))))
+    (is (equal today (rule-placements 'master-stack '(m a (b 3))
+                                      :params '(:left-max 0))))
+    (is (equal today (root-placements (columns '() 'm '(a (b 3))))))
+    (is (equal '((10 20 40 60) (50 20 80 30) (50 50 80 30))
+               (root-placements (columns '() 'm '(a b) :params '(:ratio 1/3)))))))
+
+(test a-lone-master-fills-the-rect-whatever-the-cap
+  (dolist (params '(() (:left-max 0) (:left-max 1) (:left-max :all)
+                    (:left-max 1 :ratio 1/3)))
+    (is (equal '((10 20 120 60)) (rule-placements 'master-stack '(m) :params params))
+        "~S" params)))
+
+(test centred-side-columns-are-exactly-equal-at-an-uneven-width
+  ;; 101 wide at ratio 50/101: the master 50, each side column 51/2
+  (is (equal '((51/2 0 50 60) (0 0 51/2 60) (151/2 0 51/2 60))
+             (root-placements (columns '(a) 'm '(b) :params '(:ratio 50/101))
+                              :rect (rect 0 0 101 60)))))
+
 ;;; overlay
 
 (test overlay-one-child-gets-the-whole-rect-and-is-visible
@@ -599,6 +723,140 @@ divider ratio is RATIO."
 (test master-stack-one-child-adds-no-ratio-key
   (is (equal '(master-stack () m)
              (move-edge-form '(master-stack () m) 'm :right 1/10))))
+
+;;; master-stack-move-edge: the columns
+
+(defun ratio-after (form window edge delta)
+  "The master's :ratio of the tree FORM after moving WINDOW's EDGE by DELTA."
+  (getf (rule-params (tree-move-edge (tree-of form) window edge delta)) :ratio 1/2))
+
+(defun is-ratio-after (expected form window edge delta)
+  "Check that moving WINDOW's EDGE by DELTA in FORM leaves the ratio EXPECTED."
+  (is (= expected (ratio-after form window edge delta)) "~S ~S by ~S in ~S"
+      window edge delta form))
+
+(defun centred-form (ratio)
+  "A centred master-stack literal of one window per column at RATIO."
+  (columns '(a) 'm '(b) :params `(:ratio ,ratio)))
+
+(test a-centred-masters-edge-moves-both-dividers
+  ;; the master's width changes by twice delta; the side columns stay equal
+  (with-minimum-share
+    (let ((form (columns '(a) 'm '(b))))
+      (is-ratio-after 3/5 form 'm :right 1/20)
+      (is-ratio-after 3/5 form 'm :left 1/20)
+      (is-ratio-after 2/5 form 'm :right -1/20)
+      (is-ratio-after 2/5 form 'm :left -1/20)
+      (dolist (edge '(:right :left))
+        (let ((widths (mapcar #'third (root-placements
+                                       (move-edge-form form 'm edge 1/20)))))
+          ;; ratio 3/5 of 120: master 72, side columns 24
+          (is (equal '(72 24 24) widths) "~S" edge))))))
+
+(test a-centred-column-windows-inner-edge-moves-both-dividers
+  (with-minimum-share
+    (let ((form (columns '(a) 'm '(b))))
+      (is-ratio-after 2/5 form 'a :right 1/20)
+      (is-ratio-after 3/5 form 'a :right -1/20)
+      (is-ratio-after 2/5 form 'b :left 1/20)
+      (is-ratio-after 3/5 form 'b :left -1/20)
+      (is (equal '(48 36 36)
+                 (mapcar #'third (root-placements (move-edge-form form 'b :left 1/20))))))))
+
+(test a-centred-move-keeps-the-cap-and-the-columns
+  (with-minimum-share
+    (let ((moved (move-edge-form (columns '(a b) 'm '(c)) 'm :right 1/20)))
+      (is (equal '((a b) m (c)) (columns-of moved))))))
+
+(test a-master-on-the-right-moves-the-divider-by-its-left-edge
+  (with-minimum-share
+    (let ((form (columns '(a b) 'm '())))
+      (is-ratio-after 11/20 form 'm :left 1/20)
+      (is-ratio-after 9/20 form 'a :right 1/20)
+      (is-ratio-after 9/20 form 'b :right 1/20)
+      (is (null (handler-result 'master-stack-move-edge form 'm :right 1/20))))))
+
+(test a-master-with-an-empty-column-has-no-edge-towards-it
+  (with-minimum-share
+    ;; side layout, master left: no left column, so no :left edge to move
+    (is (null (handler-result 'master-stack-move-edge '(master-stack () m a) 'm :left 1/20)))
+    (is (null (handler-result 'master-stack-move-edge
+                              (columns '(a) 'm '(b)) 'm :top 1/20)))))
+
+(test a-centred-edge-move-stops-at-the-floor-of-the-master-or-a-side-column
+  (with-minimum-share
+    (let ((form (columns '(a) 'm '(b)))
+          (m *minimum-share*))
+      ;; the master grows until each side column is down to the floor
+      (is-ratio-after (- 1 (* 2 m)) form 'm :right 1)
+      (is-ratio-after (- 1 (* 2 m)) form 'a :right -1)
+      ;; it shrinks until it is itself at the floor
+      (is-ratio-after m form 'm :right -1)
+      (is-ratio-after m form 'b :left 1))))
+
+(test a-centred-edge-move-cannot-shrink-a-side-column-at-the-floor
+  (with-minimum-share
+    (let ((form (centred-form (- 1 (* 2 *minimum-share*)))))
+      (is-edge-move-noop form 'm :right 1/20)
+      (is-edge-move-noop form 'a :right -1/20)
+      (is-edge-move-noop form 'b :left -1/20)
+      (is (eq :same (handler-result 'master-stack-move-edge form 'm :right 1/20))))))
+
+(test a-centred-edge-move-cannot-shrink-a-side-column-under-the-floor
+  (with-minimum-share
+    (let ((form (centred-form (- 1 *minimum-share*))))
+      (is-edge-move-noop form 'm :right 1/20)
+      (is-edge-move-noop form 'a :right -1/20))))
+
+(test a-centred-edge-move-cannot-shrink-the-master-at-or-under-the-floor
+  (with-minimum-share
+    (dolist (ratio (list *minimum-share* (/ *minimum-share* 2)))
+      (is-edge-move-noop (centred-form ratio) 'm :right -1/20)
+      (is-edge-move-noop (centred-form ratio) 'a :right 1/20))))
+
+(test a-centred-side-column-at-or-under-the-floor-may-grow
+  (with-minimum-share
+    (let ((m *minimum-share*))
+      ;; at the floor: each side column grows by delta as the master shrinks by 2 delta
+      (is-ratio-after (- (- 1 (* 2 m)) 1/10) (centred-form (- 1 (* 2 m))) 'm :right -1/20)
+      ;; under it
+      (is-ratio-after (- (- 1 m) 1/10) (centred-form (- 1 m)) 'm :right -1/20)
+      (is-ratio-after (- (- 1 m) 1/10) (centred-form (- 1 m)) 'a :right 1/20)
+      ;; the master under the floor grows too
+      (is-ratio-after (+ (/ m 2) 1/10) (centred-form (/ m 2)) 'm :right 1/20))))
+
+(test a-column-windows-outer-edge-is-not-its-edge
+  (let ((form (columns '(a b) 'm '(c d))))
+    (dolist (delta '(1/20 -1/20))
+      (is (null (handler-result 'master-stack-move-edge form 'a :left delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'b :left delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'c :right delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'd :right delta))))))
+
+(test a-weight-trade-stays-in-its-column
+  ;; the bottom of the left column and the top of the right one have no neighbour
+  ;; to trade with, though the next child in the list is in the other column
+  (let ((form (columns '(a b) 'm '(c d))))
+    (dolist (delta '(1/20 -1/20))
+      (is (null (handler-result 'master-stack-move-edge form 'b :bottom delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'c :top delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'a :top delta)))
+      (is (null (handler-result 'master-stack-move-edge form 'd :bottom delta))))))
+
+(test a-weight-trade-changes-only-its-column
+  ;; a column of two windows of weight 1: 1/10 of its height is 1/5
+  (let ((form (columns '(a b) 'm '(c d))))
+    (is (equal '(master-stack (:left-max 2) m (a 6/5) (b 4/5) c d)
+               (move-edge-form form 'a :bottom 1/10)))
+    (is (equal '(master-stack (:left-max 2) m a b (c 4/5) (d 6/5))
+               (move-edge-form form 'd :top 1/10)))))
+
+(test a-weight-trade-floor-is-a-share-of-the-column
+  ;; a is 1/4 of its column, so it can give 1/20 whatever its share of the stack
+  (with-minimum-share
+    (let ((form (columns '(a (b 3)) 'm '((c 20)))))
+      (is (equal '(master-stack (:left-max 2) m (a 4/5) (b 16/5) (c 20))
+                 (move-edge-form form 'b :top 1/20))))))
 
 ;;; overlay
 

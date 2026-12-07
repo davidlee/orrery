@@ -1120,23 +1120,40 @@ has none."
     (mapcar (lambda (weight) (/ weight total)) weights)))
 
 (defun below-floor-p (before after)
-  "True when a share in BEFORE above *minimum-share* is below it in AFTER."
+  "True when a share ends below *minimum-share* and below what it was: a side
+that shrinks while at or above the floor and ends under it, or one that
+shrinks while already under it."
   (loop for old in before for new in after
-        thereis (and (> old *minimum-share*) (< new *minimum-share*))))
+        thereis (and (< new *minimum-share*) (< new old))))
 
 (defun container-weights (container)
   (mapcar #'child-weight (container-children container)))
 
 (defun sharing-weights (container)
-  "The weights of CONTAINER's children that share its extent: all of them, the
-stack but not the master under master-stack."
+  "The weight lists of CONTAINER's children that share an extent: one list for
+a rule that shares all of its children, and, under master-stack, one for each
+side column that holds a window (the master shares nothing)."
   (let ((weights (container-weights container)))
-    (if (eq (container-rule container) 'master-stack) (rest weights) weights)))
+    (if (eq (container-rule container) 'master-stack)
+        (multiple-value-bind (left master right)
+            (master-columns (container-children container) (rule-params container))
+          (declare (ignore master))
+          (mapcar (lambda (column) (mapcar #'child-weight column))
+                  (remove nil (list left right))))
+        (list weights))))
 
 (defun divider-shares (container)
-  "The divider's two shares, master and stack, of a master-stack CONTAINER."
-  (let ((ratio (getf (rule-params container) :ratio 1/2)))
-    (list ratio (- 1 ratio))))
+  "The share of the width of each column that holds a window in a master-stack
+CONTAINER, in screen order: left column, master, right column."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (declare (ignore master))
+    (let* ((ratio (getf (rule-params container) :ratio 1/2))
+           (sides (count-if #'identity (list left right)))
+           (side (if (zerop sides) 0 (/ (- 1 ratio) sides))))
+      (if (zerop sides)
+          (list 1)
+          (append (and left (list side)) (list ratio) (and right (list side)))))))
 
 (defun corresponding-containers (before after)
   "The pairs (BEFORE-CONTAINER . AFTER-CONTAINER) of the containers of two
@@ -1156,14 +1173,15 @@ trees of the same shape, depth first."
 (defun changed-container-defect (before after)
   "NIL, or what is wrong with the edge move that turned the container BEFORE
 into AFTER: the weights' sum changed, more than two children changed, an overlay
-was edited, or a side that was above the floor ended below it."
+was edited, or a side ended below the floor and below what it was."
   (let ((old (container-weights before))
         (new (container-weights after)))
     (cond ((eq (container-rule before) 'overlay) (list :overlay-edited))
           ((/= (reduce #'+ old) (reduce #'+ new)) (list :sum-changed new))
           ((> (count nil (mapcar #'= old new)) 2) (list :more-than-two-moved new))
-          ((below-floor-p (shares (sharing-weights before))
-                          (shares (sharing-weights after)))
+          ((loop for old in (sharing-weights before)
+                 for new in (sharing-weights after)
+                 thereis (below-floor-p (shares old) (shares new)))
            (list :below-floor (tree-form after)))
           ((and (eq (container-rule before) 'master-stack)
                 (below-floor-p (divider-shares before) (divider-shares after)))
@@ -1211,6 +1229,20 @@ to depth 2, none empty, and an edge move of one of its windows."
               (alexandria:random-elt (literal-windows form))
               (alexandria:random-elt *sides*)
               (random-delta))))))
+
+(test the-floor-oracle-rejects-a-shrink-from-the-floor
+  (with-minimum-share
+    (let ((floor *minimum-share*))
+      ;; a shrink from exactly the floor, from above it, and from under it
+      (is-true (below-floor-p (list floor) (list (/ floor 2))))
+      (is-true (below-floor-p (list (* 2 floor)) (list (/ floor 2))))
+      (is-true (below-floor-p (list (/ floor 2)) (list (/ floor 4))))
+      ;; growth from under the floor, no change, and a shrink that stays above it
+      (is-false (below-floor-p (list (/ floor 2)) (list floor)))
+      (is-false (below-floor-p (list (/ floor 2)) (list (/ floor 2))))
+      (is-false (below-floor-p (list (* 4 floor)) (list (* 2 floor))))
+      ;; one share of several is enough
+      (is-true (below-floor-p (list 1/2 floor) (list 3/4 (/ floor 2)))))))
 
 (test edge-move-climbs
   (with-minimum-share

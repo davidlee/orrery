@@ -652,6 +652,53 @@ for the duration as the rule function of RESULT-FN."
     (is (equal '((0 0 1000 600) (0 0 333 600) (333 0 334 600) (667 0 333 600))
                (mapcar #'rect-form rects)))))
 
+;;; A centred master-stack rounds its exact placements to whole pixels. See
+;;; design § The column model → Invariants.
+
+(defun column-forms (plan)
+  "The published rects of the windows a, m and b of PLAN, left to right,
+as (x y width height) forms."
+  (mapcar (lambda (window) (window-form plan window)) '(a m b)))
+
+(defun is-columns-tile (area-x area-width forms)
+  "Check that FORMS, the rects of a left column, a master and a right column,
+tile the span from AREA-X of AREA-WIDTH, with side widths at most 2 apart."
+  (destructuring-bind (left master right) forms
+    (is (= area-x (first left)))
+    (is (= (+ (first left) (third left)) (first master)) "~S" forms)
+    (is (= (+ (first master) (third master)) (first right)) "~S" forms)
+    (is (= (+ area-x area-width) (+ (first right) (third right))) "~S" forms)
+    (is (<= (abs (- (third left) (third right))) 2) "~S" forms)))
+
+(test centred-columns-publish-at-whole-pixels-at-an-integer-origin
+  ;; 101 wide at ratio 50/101: exact 25 1/2, 50, 25 1/2 publish as 26, 50, 25
+  (let ((plan (evaluated-plan (columns '(a) 'm '(b) :params '(:ratio 50/101))
+                              :area (rect 0 0 101 60))))
+    (is (equal '((0 0 26 60) (26 0 50 60) (76 0 25 60)) (column-forms plan)))))
+
+(test centred-columns-publish-at-whole-pixels-at-a-half-pixel-origin
+  ;; the master-stack spans 67 1/2 to 337 1/2 (270 wide) under weights 1 4 5 of
+  ;; 675; ratio 28/45 gives the master 168: exact 51, 168, 51 publish as 50, 168, 52
+  (let ((plan (evaluated-plan
+               `(share-h () x (,(columns '(a) 'm '(b) :params '(:ratio 28/45)) 4) (z 5))
+               :area (rect 0 0 675 60))))
+    (is (equal '((68 0 50 60) (118 0 168 60) (286 0 52 60)) (column-forms plan)))))
+
+(test centred-columns-tile-the-area-and-publish-sides-at-most-2-apart
+  (dolist (ratio '(1/3 2/5 1/2 3/5 7/10 50/101))
+    (dolist (width '(100 101 102 103 105))
+      (is-columns-tile 0 width
+                       (column-forms (evaluated-plan
+                                      (columns '(a) 'm '(b) :params `(:ratio ,ratio))
+                                      :area (rect 0 0 width 60)))))
+    ;; nested at 67 1/2: the master-stack's span is 270 wide
+    (is-columns-tile 68 270
+                     (column-forms
+                      (evaluated-plan
+                       `(share-h () x (,(columns '(a) 'm '(b) :params `(:ratio ,ratio)) 4)
+                                 (z 5))
+                       :area (rect 0 0 675 60))))))
+
 (test container-entries-inherit-visibility
   ;; the overlay shows only its first child; the second share-h, and the
   ;; share-v inside it, are hidden whatever their own rules say.

@@ -41,23 +41,47 @@
   "The master (the first child) and the stack (the rest) of CHILDREN."
   (values (first children) (rest children)))
 
+(defun left-count (left-max n)
+  "How many of N stack children sit left of the master under LEFT-MAX: N for
+:all; min(LEFT-MAX, N − 1), not below 0, for a non-negative integer; 0 for
+anything else."
+  (cond ((eq left-max :all) n)
+        ((typep left-max '(integer 0)) (min left-max (max 0 (1- n))))
+        (t 0)))
+
+(defun master-columns (children params)
+  "The columns of a master-stack with CHILDREN and its PARAMS entry, as
+\(values left master right): two lists of children, in order, around the master
+child. All three nil when CHILDREN is empty."
+  (let* ((stack (rest children))
+         (count (left-count (getf params :left-max 0) (length stack))))
+    (values (subseq stack 0 count) (first children) (nthcdr count stack))))
+
 (defun master-stack (children params rect active)
-  "Place the first child, the master, on the left at :ratio of the width and
-the rest stacked on the right by weight. The master's own weight is ignored;
-a lone child gets all of RECT."
+  "Place CHILDREN in the columns MASTER-COLUMNS reads. The columns that hold a
+window share the width, from one split in screen order: the master at :ratio
+and each side column (1 − :ratio) / 2, so only :all puts the master on the
+right, and a lone master fills RECT. A side column shares its height among its
+windows by weight; the master's own weight is ignored. One placement per child,
+the master first, then the side columns in child order."
   (declare (ignore active))
-  (multiple-value-bind (master stack) (master-and-stack children)
-    (declare (ignore master))
-    (if (null stack)
-        (list (placement rect))
-        (let* ((ratio (master-ratio params))
-               (master-width (* (rect-width rect) ratio))
-               (stack-rect (rect (+ (rect-x rect) master-width) (rect-y rect)
-                                 (* (rect-width rect) (- 1 ratio))
-                                 (rect-height rect))))
-          (cons (placement (rect (rect-x rect) (rect-y rect) master-width
-                                 (rect-height rect)))
-                (share :vertical stack stack-rect))))))
+  (multiple-value-bind (left master right) (master-columns children params)
+    (when master
+      (let* ((ratio (master-ratio params))
+             (sides (count-if #'identity (list left right)))
+             (side (if (zerop sides) 0 (/ (- 1 ratio) sides)))
+             (weights (list (if left side 0)
+                            (if (zerop sides) 1 ratio)
+                            (if right side 0)))
+             (rects (loop for (x . width) in (split-weighted (rect-x rect)
+                                                            (rect-width rect)
+                                                            weights)
+                          collect (rect x (rect-y rect) width
+                                        (rect-height rect)))))
+        (destructuring-bind (left-rect master-rect right-rect) rects
+          (append (list (placement master-rect))
+                  (and left (share :vertical left left-rect))
+                  (and right (share :vertical right right-rect))))))))
 
 ;;; run-h
 

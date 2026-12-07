@@ -61,41 +61,62 @@ edge in CONTAINER; CONTAINER itself when the edge cannot move."
                             (rule-axis (container-rule container)) edge delta)))
     (and traded (replace-children container traded))))
 
-(defun move-divider (container edge delta)
-  "CONTAINER with the master/stack divider moved by DELTA of the width, as the
-master's :right edge or a stack window's :left edge. The floor holds on both
-sides. CONTAINER itself when the divider does not move."
+(defun move-divider (container factor delta)
+  "CONTAINER with its dividers moved by DELTA of the width, applied FACTOR
+times: the master's share grows by FACTOR · DELTA, FACTOR being the number of
+side columns that hold a window when the master grows and its negation when a
+side column does. The master and each side column keep *MINIMUM-SHARE*, and a
+side already under it may grow but never shrink. CONTAINER itself when the
+dividers do not move."
   (let* ((params (rule-params container))
          (ratio (master-ratio params))
-         (shift (ecase edge
-                  (:right (clamp-transfer ratio (- 1 ratio) delta))
-                  (:left (- (clamp-transfer (- 1 ratio) ratio delta))))))
-    (if (zerop shift)
+         (moved (min (max ratio (- 1 (* (abs factor) *minimum-share*)))
+                     (max (min ratio *minimum-share*)
+                          (+ ratio (* factor delta))))))
+    (if (= moved ratio)
         container
-        (container-with-rule-params
-         container
-         (params-with params :ratio (+ ratio shift))))))
+        (container-with-rule-params container
+                                    (params-with params :ratio moved)))))
 
 (defun move-stack-edge (container child edge delta)
-  "CONTAINER with the top or bottom EDGE of the stack window CHILD moved by
-DELTA: weight traded within the stack, which excludes the master. Nil when the
-edge has no sibling in the stack."
-  (multiple-value-bind (master stack)
-      (master-and-stack (container-children container))
-    (let ((traded (trade-edge stack child :vertical edge delta)))
-      (and traded (replace-children container (cons master traded))))))
+  "CONTAINER with the top or bottom EDGE of CHILD, a window of one of the side
+columns, moved by DELTA: weight traded within that column alone, among the
+windows stacked above and below CHILD. Nil when CHILD is in no side column, or
+has no neighbour along that edge in its own column."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (flet ((rebuild (left right)
+             (replace-children container (cons master (append left right))))
+           (trade (column)
+             (and (member child column)
+                  (trade-edge column child :vertical edge delta))))
+      (let ((traded (trade left)))
+        (if traded
+            (rebuild traded right)
+            (let ((traded (trade right)))
+              (and traded (rebuild left traded))))))))
 
 (defun master-stack-move-edge (container child edge delta)
-  "The edge-move handler of master-stack: the master's :right and a stack
-window's :left move the divider; a stack window's :top and :bottom trade with
-the window above or below. Every other edge, and a lone child, are nil."
-  (multiple-value-bind (master stack)
-      (master-and-stack (container-children container))
-    (cond ((null stack) nil)
-          ((eq child master)
-           (and (eq edge :right) (move-divider container :right delta)))
-          ((eq edge :left) (move-divider container :left delta))
-          (t (move-stack-edge container child edge delta)))))
+  "The edge-move handler of master-stack, over its columns: an edge of a window
+that faces a column holding a window moves the divider there, and both
+dividers when two columns hold windows; a column window's :top and :bottom
+trade with the window above or below it in its own column. Nil for an empty
+container, a lone master, an edge towards an empty column, and a column
+window's outer edge."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (let ((sides (count-if #'identity (list left right))))
+      (flet ((column-edge (facing)
+               ;; a column window: its edge facing the master moves the
+               ;; dividers; :top and :bottom trade in its column; else nil
+               (if (eq edge facing)
+                   (move-divider container (- sides) delta)
+                   (move-stack-edge container child edge delta))))
+        (cond ((eq child master)
+               (and (case edge (:left left) (:right right))
+                    (move-divider container sides delta)))
+              ((member child left) (column-edge :right))
+              ((member child right) (column-edge :left)))))))
 
 (defun run-move-edge (container child edge delta)
   "The edge-move handler of run-h: CONTAINER itself, since a run's columns all
