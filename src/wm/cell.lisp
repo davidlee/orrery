@@ -1,17 +1,24 @@
 (in-package #:orrery.wm)
 
-;;; The cell: one tree and the plan last evaluated from it, and the minter
-;;; that names the tree's containers. See design § Cell, manage sequence and
-;;; appliers.
+;;; The cell: one tree, the floating list beside it, the plan last evaluated
+;;; from them, and the minter that names the tree's containers. See design §
+;;; Cell, manage sequence and appliers.
 ;;;
 ;;; The cell is given its minter when it is made and stamps every tree it
 ;;; stores: each container of a cell's tree carries an id from that minter.
 ;;;
 ;;; Writers are few by design. EDIT-TREE is the only writer of the tree.
-;;; REPLAN and CELL-REMOVE-WINDOWS are the only writers of the plan.
-;;; SET-HINT, TAKE-HINT and CELL-REMOVE-WINDOWS are the only writers of the
-;;; insertion hint. Everything else reads CELL-TREE and CELL-PLAN; only the
-;;; tests read CELL-HINT.
+;;; EDIT-FLOATING is the only writer of the floating list; its users are
+;;; FLOAT-WINDOW, UNFLOAT-WINDOW, ADD-FLOATING, CELL-REMOVE-WINDOWS and
+;;; EDIT-MARKS on a float. REPLAN and CELL-REMOVE-WINDOWS are the only writers
+;;; of the plan. SET-HINT, TAKE-HINT and CELL-REMOVE-WINDOWS are the only
+;;; writers of the insertion hint. Everything else reads CELL-TREE, the
+;;; floating list through FLOATING-INPUT, and CELL-PLAN; only the tests read
+;;; CELL-HINT.
+
+;; FLOATING-BOX is defined in wm.lisp, after this file; declaring it here keeps
+;; the calls below free of undefined-function warnings.
+(declaim (ftype (function (t t) t) floating-box))
 
 (defvar *rules* '(master-stack share-h share-v overlay tabbed)
   "The rules CYCLE-RULE steps through, in order; each names a function that
@@ -62,9 +69,10 @@ nothing is focused).")
                            ((:tree tree-argument) (container (first *rules*)))
                            (plan (make-plan))
                       &aux (tree (stamp-ids tree-argument minter)))))
-  "A tree whose every container carries an id from MINTER, the plan last
-evaluated from it and an insertion hint. Read it with CELL-TREE and CELL-PLAN
-\(the tests also read CELL-HINT); the writers are named in the header.
+  "A tree whose every container carries an id from MINTER, its floating list
+\(CHILD in floated order), the plan last evaluated from them and an insertion
+hint. Read it with CELL-TREE and CELL-PLAN (the tests also read CELL-HINT); the
+writers are named in the header.
 
 A tree enters a cell at two points only: as the tree it is made with, and as
 the result of an EDIT-TREE function. At both it must meet two conditions:
@@ -77,6 +85,7 @@ preview recomputed per event, is not stored through EDIT-TREE: each store of
 a tree with a new group mints an id and destroys and creates a tab bar."
   minter
   tree
+  (floating '())
   plan
   (hint nil))
 
@@ -94,6 +103,69 @@ cell, never to be modified."
 CELL's minter; return the new tree. The only writer of the tree."
   (setf (cell-%tree cell)
         (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell))))
+
+(defun edit-floating (cell function)
+  "Replace CELL's floating list with the result of calling FUNCTION on it;
+return the new list. The only writer of the floating list."
+  (setf (cell-%floating cell) (funcall function (cell-%floating cell))))
+
+(defun store-collections (cell tree floating)
+  "Store TREE and FLOATING as CELL's tree and floating list, through EDIT-TREE
+and EDIT-FLOATING, writing each only when it is not the one CELL holds: an edit
+of one collection leaves the other the same object."
+  (unless (eq tree (cell-tree cell))
+    (edit-tree cell (constantly tree)))
+  (unless (eq floating (cell-%floating cell))
+    (edit-floating cell (constantly floating))))
+
+(defun floating-input (cell)
+  "CELL's floating entries paired with their boxes: ((child . box) ...), in
+stored order."
+  (mapcar (lambda (child)
+            (cons child (floating-box cell (child-item child))))
+          (cell-%floating cell)))
+
+(defun cell-windows (cell)
+  "The windows of CELL: the tree's windows in tree order, then the floating
+windows in stored order."
+  (append (tree-windows (cell-tree cell))
+          (floating-windows (cell-%floating cell))))
+
+(defun float-window (cell window)
+  "Float WINDOW in CELL: move its child from the tree to the end of the floating
+list at weight 1, keeping its marks. Signals an error when WINDOW has no
+floating box. Nothing when the tree does not hold WINDOW."
+  (unless (floating-box cell window)
+    (error "orrery: ~A has no floating box to float in." window))
+  (multiple-value-bind (tree floating)
+      (floated (cell-tree cell) (cell-%floating cell) window)
+    (store-collections cell tree floating)))
+
+(defun unfloat-window (cell window tree-position)
+  "Tile WINDOW in CELL again: remove its floating entry and insert it at
+TREE-POSITION carrying the entry's marks. Nothing when WINDOW does not float."
+  (multiple-value-bind (tree floating)
+      (unfloated (cell-tree cell) (cell-%floating cell) window tree-position)
+    (store-collections cell tree floating)))
+
+(defun add-floating (cell child)
+  "Append CHILD to CELL's floating list. CHILD's item must be a window with a
+floating box; the caller ensures CELL does not already hold that window
+\(invariant 1)."
+  (let ((item (child-item child)))
+    (when (container-p item)
+      (error "orrery: a container cannot float: ~S" item))
+    (unless (floating-box cell item)
+      (error "orrery: ~A has no floating box to float in." item))
+    (edit-floating cell (lambda (floating) (append floating (list child))))))
+
+(defun edit-marks (cell window function)
+  "Replace the marks of WINDOW's occurrence in CELL by FUNCTION of them, in
+whichever collection holds it. Nothing when CELL does not hold WINDOW."
+  (multiple-value-bind (tree floating)
+      (with-occurrence-marks (cell-tree cell) (cell-%floating cell)
+                             window function)
+    (store-collections cell tree floating)))
 
 (defun cell-hint (cell)
   "The insertion hint of CELL (see HINT), or NIL."
@@ -143,9 +215,12 @@ first, so a condition that escapes evaluation leaves it empty."
 
 (defun cell-remove-windows (cell windows)
   "Drop the stale plan of CELL, clear its hint when the hint's target is among
-WINDOWS, and remove WINDOWS from its tree. Windows not in the tree are ignored."
+WINDOWS, and remove WINDOWS from its tree and floating list, writing each only
+when it changed. Windows the cell does not hold are ignored."
   (setf (cell-%plan cell) (make-plan))
   (let ((hint (cell-%hint cell)))
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil)))
-  (edit-tree cell (lambda (tree) (tree-remove-windows tree windows))))
+  (multiple-value-bind (tree floating)
+      (without-windows (cell-tree cell) (cell-%floating cell) windows)
+    (store-collections cell tree floating)))

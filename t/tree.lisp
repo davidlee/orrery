@@ -1683,3 +1683,148 @@ a tree whose windows are all marked. Add a row for a new edit.")
     (is (eq 'b (child-item b)))
     (is (eql 3 (child-weight b)))
     (is (equal marks (child-marks b)))))
+
+;;; Floating: a floating list holds children, in the order the windows floated.
+;;; Windows are symbols; a list is written (WINDOW . MARKS) per entry.
+
+(defun tree-with-marks (tree window marks)
+  "TREE with WINDOW's marks set to MARKS."
+  (tree-set-marks tree window (constantly marks)))
+
+(defun floated-forms (tree-literal floating-literal window)
+  "FLOATED of WINDOW over the literals, as (TREE-FORM FLOATING-FORM)."
+  (multiple-value-bind (tree floating)
+      (floated (tree-of tree-literal) (floating-list-of floating-literal) window)
+    (list (tree-form tree) (floating-list-form floating))))
+
+(test floating-a-tiled-window-moves-it-to-the-end-of-the-floats-with-its-marks
+  (let ((tree (tree-with-marks (tree-of '(outer () (a 2) (b 3) c)) 'b '(:maximized :on))))
+    (multiple-value-bind (tree* floating*)
+        (floated tree (floating-list-of '((z))) 'b)
+      (is-tree '(outer () (a 2) c) tree*)
+      (is (equal '((z) (b :maximized :on)) (floating-list-form floating*)))
+      (is (eql 1 (child-weight (second floating*))) "the weight was not reset"))))
+
+(test floating-a-window-not-in-the-tree-changes-nothing
+  (let ((tree (tree-of '(outer () a b)))
+        (floating (floating-list-of '((c :fullscreen :on)))))
+    (multiple-value-bind (tree* floating*) (floated tree floating 'z)
+      (is (eq tree tree*))
+      (is (eq floating floating*)))
+    (multiple-value-bind (tree* floating*) (floated tree floating 'c)
+      (is (eq tree tree*) "a window that already floats is not in the tree")
+      (is (eq floating floating*)))))
+
+(test floating-the-last-window-of-a-nested-container-leaves-a-normalised-tree
+  (with-rules ((op) (tr :transparent-p t))
+    (is (equal `((,op () a) ((b)))
+               (floated-forms `(,op () a (,tr () b)) '() 'b))
+        "the emptied container was kept")
+    (is (equal `((,op () a b) ((c)))
+               (floated-forms `(,op () a (,tr () b c)) '() 'c))
+        "the container left with one child was kept")))
+
+(test unfloating-puts-the-window-at-the-position-with-the-marks-it-had-floating
+  (let ((floating (floating-list-of '((c) (b :maximized :on)))))
+    (multiple-value-bind (tree* floating*)
+        (unfloated (tree-of '(outer () a d)) floating 'b '(:after a))
+      (is-tree '(outer () a b d) tree*)
+      (is (equal '(:maximized :on) (child-marks (tree-child tree* 'b))))
+      (is (eql 1 (child-weight (tree-child tree* 'b))))
+      (is (equal '((c)) (floating-list-form floating*))))))
+
+(test unfloating-a-window-with-no-entry-changes-nothing
+  (let ((tree (tree-of '(outer () a b)))
+        (floating (floating-list-of '((c)))))
+    (dolist (window '(z a))
+      (multiple-value-bind (tree* floating*) (unfloated tree floating window :last)
+        (is (eq tree tree*) "~S" window)
+        (is (eq floating floating*) "~S" window)))))
+
+(defun occurrences-of (window tree floating)
+  "How many times WINDOW occurs in TREE and FLOATING together."
+  (count window (append (tree-windows tree) (floating-windows floating))))
+
+(test a-window-floated-and-unfloated-is-in-the-cell-exactly-once-at-each-step
+  (let ((steps '((:float a) (:float c) (:float a) (:unfloat a :last)
+                 (:unfloat a :last) (:float b) (:unfloat c :first)
+                 (:float c) (:unfloat b (:after a)) (:unfloat z :last))))
+    (loop with tree = (tree-of '(outer () a (inner () b c)))
+          with floating = '()
+          for (kind window position) in steps
+          do (multiple-value-setq (tree floating)
+               (if (eq kind :float)
+                   (floated tree floating window)
+                   (unfloated tree floating window position)))
+             (dolist (name '(a b c))
+               (is (= 1 (occurrences-of name tree floating))
+                   "after ~S ~S: ~S in ~S and ~S" kind window name
+                   (tree-form tree) (floating-list-form floating))))))
+
+(test a-windows-marks-read-and-written-the-same-whether-it-is-tiled-or-floating
+  (let* ((marks '(:maximized :on))
+         (tiled (tree-with-marks (tree-of '(outer () a b)) 'a marks))
+         (floating (floating-list-of `((c . ,marks)))))
+    (is (equal marks (occurrence-marks tiled '() 'a)))
+    (is (equal marks (occurrence-marks (tree-of '(outer () b)) floating 'c)))
+    (is (null (occurrence-marks tiled floating 'z)) "a window in neither has no marks")
+    (flet ((zoomed (window tree floating)
+             (multiple-value-bind (tree* floating*)
+                 (with-occurrence-marks tree floating window
+                   (lambda (old) (with-mark old :fullscreen :on)))
+               (occurrence-marks tree* floating* window))))
+      (is-marks '(:maximized :on :fullscreen :on) (zoomed 'a tiled '()))
+      (is-marks '(:maximized :on :fullscreen :on)
+                (zoomed 'c (tree-of '(outer () b)) floating)))))
+
+(test writing-marks-leaves-the-collection-not-holding-the-window-eq
+  (let ((tree (tree-of '(outer () a b)))
+        (floating (floating-list-of '((c)))))
+    (flet ((set-zoomed (window)
+             (with-occurrence-marks tree floating window
+               (lambda (old) (with-mark old :fullscreen :on)))))
+      (multiple-value-bind (tree* floating*) (set-zoomed 'a)
+        (is (equal '(:fullscreen :on) (child-marks (tree-child tree* 'a))))
+        (is (eq floating floating*)))
+      (multiple-value-bind (tree* floating*) (set-zoomed 'c)
+        (is (eq tree tree*))
+        (is (equal '((c :fullscreen :on)) (floating-list-form floating*))))
+      (multiple-value-bind (tree* floating*) (set-zoomed 'z)
+        (is (eq tree tree*))
+        (is (eq floating floating*))))))
+
+(test without-windows-given-only-a-float-answers-the-same-tree
+  (with-rules ((op) (tr :transparent-p t))
+    ;; normalising would collapse the one-child container
+    (let ((tree (tree-of `(,op () a (,tr () b))))
+          (floating (floating-list-of '((c) (d)))))
+      (multiple-value-bind (tree* floating*) (without-windows tree floating '(c z))
+        (is (eq tree tree*) "a tree holding none of the windows was normalised")
+        (is (equal '((d)) (floating-list-form floating*)))))))
+
+(test without-windows-given-only-a-tile-answers-the-same-floating-list
+  (with-rules ((op) (tr :transparent-p t))
+    (let ((tree (tree-of `(,op () a (,tr () b c))))
+          (floating (floating-list-of '((d)))))
+      (multiple-value-bind (tree* floating*) (without-windows tree floating '(c z))
+        (is-tree `(,op () a b) tree*)
+        (is (eq floating floating*))))))
+
+(test without-windows-removes-from-both-collections-and-nothing-from-neither
+  (with-rules ((op))
+    (let ((tree (tree-of `(,op () a b)))
+          (floating (floating-list-of '((c) (d)))))
+      (multiple-value-bind (tree* floating*) (without-windows tree floating '(a d))
+        (is-tree `(,op () b) tree*)
+        (is (equal '((c)) (floating-list-form floating*))))
+      (multiple-value-bind (tree* floating*) (without-windows tree floating '(z))
+        (is (eq tree tree*))
+        (is (eq floating floating*))))))
+
+(test floating-windows-lists-the-windows-in-stored-order-and-floating-entry-finds-one
+  (let ((floating (floating-list-of '((c :maximized :on) (a) (b)))))
+    (is (equal '(c a b) (floating-windows floating)))
+    (is (null (floating-windows '())))
+    (is (eq (first floating) (floating-entry floating 'c)))
+    (is (eq (third floating) (floating-entry floating 'b)))
+    (is (null (floating-entry floating 'z)))))

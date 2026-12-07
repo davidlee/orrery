@@ -1199,3 +1199,82 @@ would report. Return the proposals and focus requests the manage sent, in order.
     (is (null (window-by-id wm "w3")) "a window river closed")
     (is (null (window-by-id wm (window-id stranger))) "a window not in the WM's list")
     (is (null (window-by-id wm "nope")))))
+
+;;; Floating: a window that floats is a member of its cell, so a context holding
+;;; only floats is not blank, a float is counted, listed, focused and detached
+;;; like a tile. The fixture floats in the current cell, each at *FLOAT-BOX*.
+
+(test a-context-whose-only-window-floats-is-not-blank-and-survives-tidying
+  (destructuring-bind (f) (adopted-windows :f)
+    (let* ((wm (make-test-wm :tree '(share-h ()) :floating (floats-in-box f)
+                             :contexts '((:name "web"))))
+           (home (current-context wm)))
+      (is-false (context-blank-p home))
+      (switch-to-context wm (find-context wm "web"))
+      (is (eq home (find-context wm home))
+          "the context left behind, holding only a float, was collected as blank"))))
+
+(test removing-a-context-counts-its-floats-among-the-orphans
+  (destructuring-bind (a b c f g) (adopted-windows :a :b :c :f :g)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f g)
+                            :contexts (list (list :tree (list 'share-h nil a c))))))
+      (register-windows wm a b c f g)
+      ;; the home context alone holds b, f and g
+      (let ((warnings (warnings-from (lambda () (remove-context wm (current-context wm))))))
+        (is (= 1 (length warnings)))
+        (is (search "3 window" (first warnings))
+            "the warning does not count the floats: ~S" warnings)))))
+
+(test the-contexts-query-lists-a-contexts-floats-after-its-tiles
+  (let* ((a (identified-window "a"))
+         (b (identified-window "b"))
+         (f (identified-window "f"))
+         (g (identified-window "g"))
+         (wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box g f)))
+         (item (first (served-items wm "contexts"))))
+    (is (equal '("a" "b" "g" "f") (array-list (item-field item "windows"))))))
+
+(test detaching-the-focused-float-removes-its-entry-and-focus-falls-to-the-next-window
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
+                            :focus (list a f))))
+      (register-windows wm a f)
+      (is (eq f (primary-focus wm)) "fixture: the float is focused")
+      (warnings-from (lambda () (detach-from-context wm f (current-context wm))))
+      (is (null (floating-form (current-cell wm))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (eq a (primary-focus wm)))
+      (is (equal (list f) (orphans wm))))))
+
+(test a-click-on-a-float-focuses-it
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
+                            :focus (list a))))
+      (run-command wm #'click-focus (first (wm-seats wm)) f)
+      (is (eq f (primary-focus wm))))))
+
+(test focus-history-follows-membership-when-a-focused-float-is-detached
+  (destructuring-bind (a b f) (adopted-windows :a :b :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f)
+                             :focus (list a b)))
+           (seat (first (wm-seats wm))))
+      (register-windows wm a b f)
+      (run-command wm #'click-focus seat f)
+      (is (eq f (primary-focus wm)) "fixture: the float was focused")
+      (warnings-from (lambda () (detach-from-context wm f (current-context wm))))
+      (is (seat-history seat))
+      (is (every (lambda (occurrence)
+                   (member (occurrence-window occurrence)
+                           (cell-windows (occurrence-cell occurrence))))
+                 (seat-history seat))
+          "a history entry names a window its cell no longer holds"))))
+
+(test a-clients-zoom-request-clears-the-mark-on-a-floating-occurrence-as-on-a-tiled-one
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a)
+                            :floating (floats-in-box (list f :maximized :on :fullscreen :on)))))
+      (mark-in-cell (current-cell wm) a :maximized :on)
+      (run-command wm #'orrery.wm::client-requests wm f :maximized t)
+      (run-command wm #'orrery.wm::client-requests wm a :maximized t)
+      (is-marks '(:fullscreen :on) (cdr (first (floating-form (current-cell wm)))))
+      (is-marks '() (window-marks (cell-tree (current-cell wm)) a)))))

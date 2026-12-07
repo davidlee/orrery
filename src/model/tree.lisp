@@ -642,6 +642,76 @@ itself when WINDOW is absent or the marks are unchanged."
                        (child-with old
                                    :marks (funcall function (child-marks old))))))
 
+;;; Floating: a list of children beside the tree
+
+(defun floating-windows (floating)
+  "The windows of FLOATING, a floating list, in stored order."
+  (mapcar #'child-item floating))
+
+(defun floating-entry (floating window)
+  "WINDOW's entry in FLOATING, a child, or NIL when it does not float."
+  (find window floating :key #'child-item :test #'eq))
+
+(defun floated (tree floating window)
+  "WINDOW's child moved from TREE to the end of FLOATING at weight 1, keeping
+its marks: (values tree* floating*). Both unchanged when WINDOW is not in
+TREE."
+  (let ((child (tree-child tree window)))
+    (if child
+        (values (tree-remove-windows tree (list window))
+                (append floating (list (fresh-child child))))
+        (values tree floating))))
+
+(defun unfloated (tree floating window tree-position)
+  "WINDOW inserted into TREE at TREE-POSITION carrying the marks of its entry in
+FLOATING, which is removed: (values tree* floating*). Both unchanged when
+WINDOW does not float."
+  (let ((entry (floating-entry floating window)))
+    (if entry
+        (values (tree-set-marks (tree-insert tree window tree-position)
+                                window (constantly (child-marks entry)))
+                (remove entry floating :test #'eq))
+        (values tree floating))))
+
+(defun occurrence-marks (tree floating window)
+  "The marks of WINDOW's occurrence in TREE or FLOATING, whichever holds it, or
+NIL when neither does."
+  (let ((child (or (tree-child tree window)
+                   (floating-entry floating window))))
+    (and child (child-marks child))))
+
+(defun with-occurrence-marks (tree floating window function)
+  "WINDOW's marks, in whichever of TREE and FLOATING holds it, replaced by
+FUNCTION of them: (values tree* floating*). The collection not holding WINDOW
+comes back EQ."
+  (let ((entry (floating-entry floating window)))
+    (cond ((tree-child tree window)
+           (values (tree-set-marks tree window function) floating))
+          (entry
+           (let ((new (child-with entry
+                                  :marks (funcall function (child-marks entry)))))
+             (values tree
+                     (if (eq new entry)
+                         floating
+                         (substitute new entry floating :test #'eq)))))
+          (t
+           (values tree floating)))))
+
+(defun without-windows (tree floating windows)
+  "TREE and FLOATING without any of WINDOWS: (values tree* floating*). The tree
+is normalised once when it holds one of them. A collection holding none comes
+back EQ."
+  (values (if (some (lambda (window) (tree-child tree window)) windows)
+              (tree-remove-windows tree windows)
+              tree)
+          (if (some (lambda (entry)
+                      (member (child-item entry) windows :test #'eq))
+                    floating)
+              (remove-if (lambda (entry)
+                           (member (child-item entry) windows :test #'eq))
+                         floating)
+              floating)))
+
 ;;; Normalise
 
 (defun collapsible-p (container)

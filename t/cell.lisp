@@ -745,3 +745,168 @@ of this file uses symbols: arranging records each window's informed zoom."
                    (mapcar #'second (calls-named kind adopted)))
             "~S requests: ~S" kind adopted))
       (is (null again) "a second manage step sent ~S" again))))
+
+;;; Floating: a cell's floating list sits beside its tree. A window that floats
+;;; needs a box (BOXED-WINDOW); a cell is read through FLOATING-FORM and
+;;; CELL-WINDOWS.
+
+(test cell-remove-windows-drops-a-floating-windows-entry-and-leaves-the-tree-eq
+  (with-rules ((op) (tr :transparent-p t))
+    (destructuring-bind (f g) (adopted-windows :f :g)
+      ;; normalising this tree would collapse the one-child container
+      (let* ((cell (cell-with-floats `(,op () a (,tr () b))
+                                     (floats-in-box f g)))
+             (tree (cell-tree cell)))
+        (cell-remove-windows cell (list f))
+        (is (equal (list (list g)) (floating-form cell)))
+        (is (eq tree (cell-tree cell)) "removing a float rebuilt the tree")))))
+
+(test cell-remove-windows-drops-tiles-and-floats-together-and-keeps-the-other-floats
+  (with-rules ((op))
+    (destructuring-bind (f g) (adopted-windows :f :g)
+      (let ((cell (cell-with-floats `(,op () a b)
+                                    (floats-in-box f (list g :maximized :on)))))
+        (cell-remove-windows cell (list 'a f 'z))
+        (is-tree `(,op () b) (cell-tree cell))
+        (is (equal `((,g :maximized :on)) (floating-form cell)))))))
+
+(test add-floating-appends-an-entry-with-its-marks
+  (destructuring-bind (f g) (adopted-windows :f :g)
+    (let ((cell (cell-with-floats '(master-stack () a) (floats-in-box f))))
+      (setf (floating-box cell g) (apply #'rect *float-box*))
+      (add-floating cell (child g 1 '(:maximized :on)))
+      (is (equal `((,f) (,g :maximized :on)) (floating-form cell))))))
+
+(test add-floating-refuses-a-window-with-no-box
+  (let ((cell (cell-with-floats '(master-stack () a) '()))
+        (boxless (adopted-window :boxless :boxless-node)))
+    (signals error (add-floating cell (child boxless)))
+    (is (null (floating-form cell)))))
+
+(test add-floating-refuses-a-container
+  (let ((cell (cell-with-floats '(master-stack () a) '())))
+    (signals error (add-floating cell (child (container 'master-stack))))
+    (is (null (floating-form cell)))))
+
+(test float-window-without-a-box-signals-and-changes-nothing
+  (let* ((boxless (adopted-window :boxless :boxless-node))
+         (cell (cell-with-floats `(master-stack () ,boxless) '()))
+         (tree (cell-tree cell)))
+    (signals error (float-window cell boxless))
+    (is (eq tree (cell-tree cell)))
+    (is (null (floating-form cell)))))
+
+(test a-box-set-through-floating-box-reads-back-for-the-same-window-in-another-cell
+  (let ((window (adopted-window :w :w-node))
+        (box (rect 1/8 1/8 3/4 3/4))
+        (one (cell-with-floats '(master-stack () a) '()))
+        (other (cell-with-floats '(master-stack () b) '())))
+    (is (null (floating-box other window)) "a window that never floated has no box")
+    (setf (floating-box one window) box)
+    (is (eq box (floating-box other window)))
+    (is (eq box (floating-box one window)))))
+
+(test float-window-moves-a-tile-with-its-marks-to-the-floats-and-unfloat-window-moves-it-back
+  (with-rules ((op))
+    (let* ((b (boxed-window :b))
+           (cell (cell-with-floats `(,op () a ,b c) (floats-in-box (boxed-window :f)))))
+      (mark-in-cell cell b :maximized :on)
+      (float-window cell b)
+      (is-tree `(,op () a c) (cell-tree cell))
+      (is (equal `((,b :maximized :on)) (cdr (floating-form cell)))
+          "a float goes after the floats it joins")
+      (unfloat-window cell b '(:after a))
+      (is-tree `(,op () a ,b c) (cell-tree cell))
+      (is (equal '(:maximized :on) (window-marks (cell-tree cell) b)))
+      (is (= 1 (length (floating-form cell)))))))
+
+(test float-window-leaves-a-window-the-cell-does-not-tile-and-unfloat-window-one-that-does-not-float
+  (with-rules ((op))
+    (let* ((a (boxed-window :a))
+           (f (boxed-window :f))
+           (cell (cell-with-floats `(,op () ,a) (floats-in-box f)))
+           (tree (cell-tree cell))
+           (floats (floating-form cell)))
+      (float-window cell f)
+      (unfloat-window cell a :last)
+      (is (eq tree (cell-tree cell)))
+      (is (equal floats (floating-form cell))))))
+
+(defun members-once-p (cell names)
+  "True when CELL holds each window named NAMES, by proxy, exactly once and holds
+no other."
+  (let ((proxies (mapcar #'window-proxy (cell-windows cell))))
+    (and (= (length proxies) (length names))
+         (every (lambda (name) (= 1 (count name proxies))) names))))
+
+(test a-window-is-in-the-cell-exactly-once-across-floats-unfloats-adds-and-removals
+  (with-rules ((op))
+    (destructuring-bind (a b c f) (mapcar #'boxed-window '(:a :b :c :f))
+      (let ((cell (cell-with-floats `(,op () ,a ,b ,c) '())))
+        (flet ((check (step names)
+                 (is (members-once-p cell names) "after ~A: ~S" step
+                     (mapcar #'window-proxy (cell-windows cell)))))
+          (float-window cell a)
+          (check "float a" '(:a :b :c))
+          (float-window cell a)
+          (check "float a again" '(:a :b :c))
+          (add-floating cell (child f))
+          (check "add f" '(:a :b :c :f))
+          (unfloat-window cell a :last)
+          (check "unfloat a" '(:a :b :c :f))
+          (unfloat-window cell a :last)
+          (check "unfloat a again" '(:a :b :c :f))
+          (float-window cell c)
+          (check "float c" '(:a :b :c :f))
+          (cell-remove-windows cell (list f b))
+          (check "remove f and b" '(:a :c))
+          (cell-remove-windows cell (list c))
+          (check "remove c" '(:a)))))))
+
+(test cell-windows-lists-the-tree-in-tree-order-then-the-floats-in-stored-order
+  (with-rules ((op) (tr :transparent-p t))
+    (destructuring-bind (f g) (adopted-windows :f :g)
+      (let ((cell (cell-with-floats `(,op () a (,tr () b c) d)
+                                    (floats-in-box g f))))
+        (is (equal `(a b c d ,g ,f) (cell-windows cell)))
+        (is (equal '(a) (cell-windows (cell-with-floats '(master-stack () a) '()))))))))
+
+(test floating-input-pairs-each-entry-with-its-box-in-stored-order
+  (destructuring-bind (f g) (adopted-windows :f :g)
+    (let ((cell (cell-with-floats '(master-stack () a)
+                                  (list (list g '(0 0 1 1) '(:maximized :on))
+                                        (list f '(1/4 1/4 1/2 1/2))))))
+      (is (equal `((,g (:maximized :on) (0 0 1 1)) (,f () (1/4 1/4 1/2 1/2)))
+                 (mapcar (lambda (pair)
+                           (list (child-item (car pair)) (child-marks (car pair))
+                                 (rect-form (cdr pair))))
+                         (floating-input cell)))))))
+
+(test edit-marks-on-a-float-changes-its-entry-and-leaves-the-tree-eq
+  (with-rules ((op))
+    (destructuring-bind (f g) (adopted-windows :f :g)
+      (let* ((cell (cell-with-floats `(,op () a b) (floats-in-box f g)))
+             (tree (cell-tree cell)))
+        (edit-marks cell g (lambda (marks) (with-mark marks :fullscreen :on)))
+        (is (equal `((,f) (,g :fullscreen :on)) (floating-form cell)))
+        (is (eq tree (cell-tree cell)))))))
+
+(test edit-marks-on-a-tile-changes-its-child-and-leaves-the-floats-alone
+  (with-rules ((op))
+    (destructuring-bind (f) (adopted-windows :f)
+      (let* ((cell (cell-with-floats `(,op () a b) (floats-in-box f)))
+             (entries (mapcar #'car (floating-input cell))))
+        (edit-marks cell 'a (lambda (marks) (with-mark marks :fullscreen :on)))
+        (is (equal '(:fullscreen :on) (window-marks (cell-tree cell) 'a)))
+        (is (equal entries (mapcar #'car (floating-input cell)))
+            "a tile's mark edit rewrote a floating entry")))))
+
+(test edit-marks-on-a-window-the-cell-lacks-changes-nothing
+  (with-rules ((op))
+    (destructuring-bind (f) (adopted-windows :f)
+      (let* ((cell (cell-with-floats `(,op () a) (floats-in-box (list f :maximized :on))))
+             (tree (cell-tree cell))
+             (entries (mapcar #'car (floating-input cell))))
+        (edit-marks cell 'z (lambda (marks) (with-mark marks :fullscreen :on)))
+        (is (eq tree (cell-tree cell)))
+        (is (equal entries (mapcar #'car (floating-input cell))))))))

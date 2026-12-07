@@ -6,19 +6,18 @@
 
 (defun context-item (context position)
   "CONTEXT as a plist for the CONTEXTS query, at its 1-based POSITION in the
-sequence, with the ids of the windows in its cell."
+sequence, with the ids of the windows in its cell: the tree's then the floats."
   (list :id (context-id context)
         :position position
         :name (context-name context)
         :current (eq context (current-context))
         :windows (mapcar #'window-id
-                         (tree-windows
-                          (cell-tree (context-cell context))))))
+                         (cell-windows (context-cell context)))))
 
 (defquery contexts ()
   "Every context of the WM, in sequence order, with its 1-based position, its
 name (null when it has none), whether it is current, and the ids of the windows
-in its cell."
+in its cell: the tree's, then the floats."
   (:fields (id :id) (position :integer) (name :string) (current :boolean)
            (windows :ids))
   (:line name position id)               ; the designator last (DEC-178)

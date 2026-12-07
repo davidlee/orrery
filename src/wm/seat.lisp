@@ -97,8 +97,8 @@ TAKE-FOCUS."
   (take-focus seat cell window))
 
 (defun click-focus (seat window)
-  "Focus WINDOW for SEAT when it is in the current cell's tree, by USER-FOCUS.
-Otherwise nothing (DEC-020)."
+  "Focus WINDOW for SEAT when the current cell holds it, tiled or floating, by
+USER-FOCUS. Otherwise nothing (DEC-020)."
   (let ((cell (current-cell)))
     (when (and (not (seat-removed-p seat)) (cell-holds-p cell window))
       (user-focus seat cell window))))

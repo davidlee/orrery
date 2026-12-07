@@ -18,8 +18,22 @@
   (fullscreen-requested-p nil)     ; the client asked to be fullscreen
   (maximize-requested-p nil)       ; the client asked to be maximised
   (informed-zoom nil)              ; what orrery last told the client
-  (attributes nil))                ; a sorted alist of key string to a string
+  (attributes nil)                 ; a sorted alist of key string to a string
                                    ; or strings of them, or nil
+  (floating-box nil))              ; a rect of fractions, or nil until it
+                                   ; first floats
+
+(defun floating-box (cell window)
+  "WINDOW's floating box, a rect of fractions, or NIL until it first floats.
+CELL is ignored: a box belongs to the window, not to the cell."
+  (declare (ignore cell))
+  (window-floating-box window))
+
+(defun (setf floating-box) (box cell window)
+  "Set WINDOW's floating box to BOX; return BOX. CELL is ignored: a box belongs
+to the window, not to the cell."
+  (declare (ignore cell))
+  (setf (window-floating-box window) box))
 
 (setf (documentation 'window-id 'function)
       "The id WINDOW was given when river announced it: a name ORRERY minted,
@@ -378,17 +392,15 @@ context."
 
 (defun client-requests (wm window zoom on-p)
   "Record that WINDOW's client asked to enter (ON-P) or leave ZOOM, and clear
-ZOOM's mark on every occurrence of WINDOW."
+ZOOM's mark on every occurrence of WINDOW, tiled or floating."
   (setf (window-zoom-requested-p window zoom) on-p)
   ;; The newer act wins over the user's marks of that zoom, everywhere
   ;; (DEC-157); the other zoom's marks stay. A window in no cell yet, adopted
   ;; or not, only gets its flag set.
   (dolist (cell (window-cells wm window))
-    (edit-tree cell
-               (lambda (tree)
-                 (tree-set-marks tree window
-                                 (lambda (marks)
-                                   (with-mark marks zoom nil)))))))
+    (edit-marks cell window
+                (lambda (marks)
+                  (with-mark marks zoom nil)))))
 
 (defun record-lost-fullscreen (wm output)
   "Record that river ended fullscreen for the windows on OUTPUT, as it does when

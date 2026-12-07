@@ -50,14 +50,51 @@ that the last ends as the most recent; return SEAT."
 what SWITCH-WINDOW starts."
   (start-switch (window-occurrences windows cell)))
 
+(defparameter *float-box* '(1/4 1/4 1/2 1/2)
+  "The box tests float their windows in, as the fixtures take it: (x y width
+height), fractions of the padded area.")
+
+(defun floats-in-box (&rest entries)
+  "The floats for MAKE-TEST-WM's :FLOATING or CELL-WITH-FLOATS: each of ENTRIES,
+a window or a list (WINDOW . MARKS), floating in *FLOAT-BOX*."
+  (mapcar (lambda (entry)
+            (destructuring-bind (window &rest marks) (if (consp entry) entry (list entry))
+              (list window *float-box* marks)))
+          entries))
+
+(defun boxed-window (name &optional (box (apply #'rect *float-box*)))
+  "An adopted window whose proxy is NAME, a keyword, with the floating box BOX, a
+rect of fractions: one that may float."
+  (let ((window (adopted-window name (intern (format nil "~A-NODE" name) :keyword))))
+    (setf (floating-box *bare-cell* window) box)
+    window))
+
+(defun add-floats (cell floating)
+  "Float into CELL, in order, each of FLOATING, a list of (WINDOW BOX [MARKS]):
+WINDOW a window struct, BOX a list (x y width height) of fractions, which is
+set as the window's floating box, and MARKS its marks as a floating entry. The
+cell must not hold the windows. Return CELL."
+  (loop for (window box marks) in floating
+        do (setf (floating-box cell window) (apply #'rect box))
+           (add-floating cell (child window 1 marks)))
+  cell)
+
+(defun cell-with-floats (tree floating)
+  "A cell whose tree is the literal TREE and whose floating list holds FLOATING,
+as for ADD-FLOATS."
+  (add-floats (make-cell :tree (tree-of tree) :minter (counting-minter)) floating))
+
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
-                       workspace-manager contexts minter)
+                       workspace-manager contexts minter floating)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
 windows the first seat focuses in that cell, in focus order, the most recent last;
-AREA (x y width height) an output river has sized. CONTEXTS describes the further
+AREA (x y width height) an output river has sized. FLOATING, a list of (WINDOW BOX
+[MARKS]) as for ADD-FLOATS, is what the current context's cell floats, seeded
+after the further contexts and the sequence rules, so FOCUS may name those
+windows. CONTEXTS describes the further
 contexts, most recently used first after the first: a list of plists, one per
 context, whose keys are all optional, :TREE, :PLAN and :FOCUS as above for that
 context's cell and :NAME its name. The sequence rules apply, so a further context
@@ -94,6 +131,7 @@ plan from that, never from the literal."
           (add-further-context wm spec))
         (when contexts
           (tidy-contexts wm))
+        (add-floats (current-cell wm) floating)
         (when area
           (destructuring-bind (x y width height) area
             (push (sized-output width height :x x :y y) (wm-outputs wm))))
@@ -196,6 +234,21 @@ WM's context order: a list of zoom-marks and NILs."
   "The literal for CELL's tree."
   (tree-form (cell-tree cell)))
 
+(defun floating-list-of (entries)
+  "A floating list from ENTRIES, each (WINDOW . MARKS): the entry for WINDOW
+with those marks, at weight 1."
+  (mapcar (lambda (entry) (child (car entry) 1 (cdr entry))) entries))
+
+(defun floating-list-form (floating)
+  "The literal for FLOATING, a floating list: ((WINDOW . MARKS) ...), in stored
+order. The inverse of FLOATING-LIST-OF."
+  (mapcar (lambda (entry) (cons (child-item entry) (child-marks entry))) floating))
+
+(defun floating-form (cell)
+  "The literal for CELL's floating list, as for FLOATING-LIST-FORM, read through
+its floating input."
+  (floating-list-form (mapcar #'car (floating-input cell))))
+
 (defun adopted-windows (&rest names)
   "One adopted window for each of NAMES, keywords: its proxy is the name and its
 node the name with -NODE."
@@ -216,17 +269,17 @@ and read them back with WINDOW-IN."
   (pairlis names (apply #'adopted-windows names)))
 
 (defun window-in (wm name)
-  "The window of WM's current cell whose proxy is NAME."
-  (find name (tree-windows (cell-tree (current-cell wm))) :key #'window-proxy))
+  "The window of WM's current cell, tiled or floating, whose proxy is NAME."
+  (find name (cell-windows (current-cell wm)) :key #'window-proxy))
 
 (defun membership-state (wm)
   "What a membership operation may change in WM, as data: for each cell, in the
-WM's list order, its tree literal, the primary seat's focus history there and
-the cell's hint."
+WM's list order, its tree literal, its floating literal, the primary seat's
+focus history there and the cell's hint."
   (let ((seat (current-seat wm)))
     (mapcar (lambda (cell)
-              (list (cell-tree-form cell) (seat-focus-history seat cell)
-                    (hint-data (cell-hint cell))))
+              (list (cell-tree-form cell) (floating-form cell)
+                    (seat-focus-history seat cell) (hint-data (cell-hint cell))))
             (context-cells wm))))
 
 (defun context-state (wm)

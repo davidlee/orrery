@@ -15,13 +15,14 @@
 ;;; removed context would restore it and its stale cell. See design § Contexts
 ;;; and the sequence (DEC-091, DEC-099, DEC-104).
 ;;;
-;;; A window is in a context when it is a leaf of that context's cell's tree
-;;; (DEC-096): there is no join table. WINDOW-CONTEXTS reads that and ORPHANS
-;;; lists the windows it finds nowhere. ATTACHABLE-P is the one test of whether
-;;; a window may take part: adopted, open and one of the WM's windows. PLACE-IN-
-;;; CONTEXT is the placement itself, without an eligibility check; ATTACH-TO-
-;;; CONTEXT, DETACH-FROM-CONTEXT and MOVE-TO-CONTEXT are what a command calls.
-;;; See design § Memberships.
+;;; A window is in a context when it is a member of that context's cell: a leaf
+;;; of its tree or an entry of its floating list (DEC-096): there is no join
+;;; table. CELL-WINDOWS reads that and ORPHANS lists the windows it finds
+;;; nowhere. ATTACHABLE-P is the one test of whether a window may take part:
+;;; adopted, open and one of the WM's windows. PLACE-IN-CONTEXT is the
+;;; placement itself, without an eligibility check; ATTACH-TO-CONTEXT,
+;;; DETACH-FROM-CONTEXT and MOVE-TO-CONTEXT are what a command calls. See
+;;; design § Memberships.
 
 (defstruct (context (:constructor make-context (id ordinal cell)))
   "A context: a place for one task's windows."
@@ -38,10 +39,10 @@ when it has none. The one reader of the policy."
   (or (context-new-window-policy context) *new-window-policy*))
 
 (defun context-blank-p (context)
-  "True when CONTEXT has no name and no window in its cell's tree. The only
-test the sequence rules need."
+  "True when CONTEXT has no name and no member in its cell: no tree leaf and no
+float. The only test the sequence rules need."
   (and (null (context-name context))
-       (null (tree-windows (cell-tree (context-cell context))))))
+       (null (cell-windows (context-cell context)))))
 
 ;;; The WM's list of contexts
 
@@ -95,18 +96,19 @@ it was removed or collected names nothing."
 ;;; Memberships: which contexts hold a window
 
 (defun cell-holds-p (cell window)
-  "True when WINDOW is a leaf of CELL's tree. TREE-INSERT keeps a window in a
-cell at most once, so the leaf is the whole membership."
-  (member window (tree-windows (cell-tree cell))))
+  "True when WINDOW is a member of CELL: a leaf of its tree or an entry of its
+floating list. A cell holds a window at most once (invariant 1), so membership
+is the whole test."
+  (member window (cell-windows cell)))
 
 (defun window-contexts (wm window)
-  "The contexts of WM whose cell's tree holds WINDOW as a leaf."
+  "The contexts of WM whose cell holds WINDOW, tiled or floating."
   (remove-if-not (lambda (context)
                    (cell-holds-p (context-cell context) window))
                  (wm-contexts wm)))
 
 (defun window-cells (wm window)
-  "The cells of WM whose tree holds WINDOW as a leaf, in most recently used
+  "The cells of WM that hold WINDOW, tiled or floating, in most recently used
 order."
   (remove-if-not (lambda (cell) (cell-holds-p cell window)) (context-cells wm)))
 
@@ -259,11 +261,11 @@ attachable. Otherwise what PLACE-IN-CONTEXT returns."
     (place-in-context wm seat window context)))
 
 (defun detach-from-context (wm window context)
-  "Remove WINDOW from CONTEXT's cell: its leaf and the stale plan with it, the
-hint when WINDOW was its target, and every seat's occurrences of it there, each
-seat's focus falling to the next window of that cell. Warn when WINDOW is now in
-no context. An unattachable window changes nothing and is refused; a window the
-cell does not hold changes nothing."
+  "Remove WINDOW from CONTEXT's cell: its leaf or floating entry, the stale plan,
+the hint when WINDOW was its target, and every seat's occurrences of it there,
+each seat's focus falling to the next window of that cell. Warn when WINDOW is
+now in no context. An unattachable window changes nothing and is refused; a
+window the cell does not hold changes nothing."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (when (and (check-attachable wm window)
@@ -319,7 +321,7 @@ blank. No client window is closed."
              ;; its own cell's windows that no other context holds
              (orphaned (count-if (lambda (window)
                                    (null (rest (window-contexts wm window))))
-                                 (tree-windows (cell-tree cell)))))
+                                 (cell-windows cell))))
         (setf (wm-contexts wm) (remove context (wm-contexts wm) :test #'eq))
         (forget-occurrences wm (lambda (occurrence)
                                  (eq (occurrence-cell occurrence) cell)))

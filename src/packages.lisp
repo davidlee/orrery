@@ -67,6 +67,8 @@ caller-owned memory, and shared memory."))
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-to-end #:tree-sibling
+   #:floated #:unfloated #:floating-windows #:floating-entry
+   #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
@@ -197,8 +199,10 @@ mailbox and gate locks."))
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
-   ;; the cell: one tree and its latest plan
+   ;; the cell: one tree, its floating list and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   #:cell-windows #:floating-input #:floating-box #:edit-floating
+   #:float-window #:unfloat-window #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p
