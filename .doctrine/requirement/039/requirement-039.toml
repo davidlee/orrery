@@ -4,7 +4,7 @@ version = 1
 id = 39
 slug = "survive-orrery-restart"
 title = "The arrangement survives an orrery restart"
-status = "pending"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

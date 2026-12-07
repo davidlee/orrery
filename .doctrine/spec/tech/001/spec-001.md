@@ -25,8 +25,11 @@ thread waits for events in `wl_display_dispatch`. Off-thread callers use
 guarded function from another thread.
 
 Two objects coordinate with callers. The *mailbox* is a queue protected by a
-mutex. At the start of a manage sequence the WM thread takes the queued
-messages as a batch and runs them in arrival order. The *gate* protects sends
+mutex. Each manage sequence drains it with `drain`: it runs the items present
+when it starts, in arrival order, one at a time, each leaving the mailbox as it
+starts, so an item that unwinds loses only itself. When an item's run leaves
+abnormally with items still queued, the drain requests another sequence,
+unless the sequence started `:stopped`. The *gate* protects sends
 from other threads against connection teardown. Closing it waits for a sender
 already inside and excludes later senders.
 
@@ -57,9 +60,14 @@ The `manage_start` event opens a sequence. orrery runs these steps in the
 normal path, then sends `manage_finish`. See [Shutdown](#shutdown) for the
 stop path.
 
-1. Run the mailbox batch. REPL changes and key-bound commands can affect
+0. Settle the restore (`settle-restore`): when the WM holds a saved state,
+   the hold is released and no stop was requested, build it and install it
+   (SL-017 design § Restore).
+1. Drain the mailbox. REPL changes and key-bound commands can affect
    later steps in this sequence.
-2. Reap closed windows, then adopt new ones. Clear their chrome, every cell's
+2. Reap closed windows, then adopt new ones, unless the WM is held for a
+   restore. An adoption right after a restore is quiet: it places the windows
+   that opened while no orrery ran without taking the focus. Clear their chrome, every cell's
    stale plan and their tree entries before destroying the window and node proxies.
    Drop the closed windows from each seat's focus history. Insert new
    windows into the current context's tree and give each the primary seat's focus as it
@@ -71,6 +79,20 @@ stop path.
    closures and adoption. It suppresses repeat requests for the same focus,
    allowing a layer surface to keep the keyboard while orrery's focus is
    unchanged (IMP-039).
+
+Every sequence, however it ends and in every stop phase, calls
+`publish-state` in the cleanup of an `unwind-protect` around the whole
+sequence. It builds an immutable snapshot and, when it differs from the last
+one published, hands each state subscriber `(old new)`. Nothing is published
+while a restore is unsettled. `publish-state` signals nothing.
+
+Subscriber contract: a subscriber is added and removed on the WM thread, or
+given to `start :subscribers`; one added after a publish is called once with
+`(nil last)`. It returns at once, does no I/O, and reads only the snapshot. A
+signalled failure is contained and reported. It must not exit nonlocally
+(`throw`, `go`, `return-from`, or a restart): that skips the later
+subscribers, and during an unwinding step it replaces the error being
+unwound. This is a documented limit (QUE-010).
 
 A binding press queues work for the seat whose binding fired. river
 schedules a manage sequence after the press (DEC-009). REPL callers can use
@@ -182,6 +204,17 @@ what it has bound and disconnects. On success it publishes `*wm*` and
 starts the WM thread. `spawn` starts a shell command with the managed
 display in `WAYLAND_DISPLAY`.
 
+`main` starts through `start-restored`. It resolves the restart-state path and
+the river session's identity (`restart-store`), starts the saver, reads the
+file (`read-restart-state`), and starts the WM *held*, with what was read
+and with the saver subscribed. `start` seeds the minter so no new id
+collides with a saved one. After the init file loads, `release-restore-hold`
+posts one mailbox item that clears the hold and applies the restore. A file
+that is missing, unreadable, of another format or from another river session
+is reported once and gives a fresh start; an unreadable one is set aside as
+`.bad`. An interrupt during the read ends the start and leaves the file as
+it was, unmarked. The saver is stopped after the WM thread ends.
+
 ### Shutdown
 
 `stop` calls `end-session` through `call-in-wm`. `end-session` records the
@@ -200,6 +233,9 @@ When river reports `finished`, or refuses window management with
 `unavailable`, the dispatch loop ends. The WM thread closes the gate,
 cleans up chrome, releases the globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
+
+When `main` unwinds, it stops the saver, which writes the newest snapshot
+it holds; a publish after that is lost (DEC-203).
 
 When called from another thread, `stop` also waits for the WM thread, up
 to a separate join timeout. A stop called on the WM thread returns without
@@ -287,8 +323,10 @@ change the order if it preserves the requirements.
 
 ## Concerns
 
-- **Thread ownership (REQ-027).** The criterion that only the mailbox and
-  gate are shared omits lifecycle and reply coordination. ADR-004 also
+- **Thread ownership (REQ-027).** The shared objects are named: the mailbox,
+  the gate, reply coordination, the restart-state handoff (immutable values
+  only) and the saver's set-aside mark (REV-023). Startup and shutdown
+  lifecycle state is still outside that list. ADR-004 also
   allows off-thread reads of immutable tree and plan values, while REQ-027
   reserves all WM state reads to the WM thread. The distinction is between
   obtaining a current value from a live cell and reading a value the caller

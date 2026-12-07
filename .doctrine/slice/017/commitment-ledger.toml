@@ -6793,3 +6793,12 @@ basis = "RV-077 F-16"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-415"
+class = "realisation"
+change = "PHASE-07/EX-4's add-context :id :ordinal was not made; the existing positional make-context (id ordinal cell) makes a context with a given id, ordinal and cell, and the restore uses it"
+basis = "SL-017 notes § Autonomy log, PHASE-07; RV-085 F-3"
+phase = "reconcile"
+retires = false
+successor = ""

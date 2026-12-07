@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · audit done (RV-085, six findings terminal, concluded; F-4/F-5 fixed in the audit; code cb7bae89, doctrine 4362246d; slice status reconcile) · next: /reconcile SL-017 from RV-085's § Reconciliation Brief
+fresh-as-of: 2026-12-08 · reconcile done (RV-085 § Reconciliation Outcome; REV-023 done; QUE-010 answered; conformance 0 undeclared) · next: /close SL-017
 
 ### Produced
 - PHASE-01..12 — implemented by /super-orchestrator, nine charters (C1..C9); code 25e27d5f (rename), 4d56f05d, 0d5649e9, 1c0bd6ae, 22fb89d1, 7532cf2e, 460a830d, 388d250f, e28129f5, e5acaa96, d44f4422, 5d0ee058 (ISS-022), 63656eda, fed5c9e1; doctrine committed separately per phase. Per-phase detail: § Implementation run; envelope decisions: § Autonomy log; seat rulings: orchestration.md § Run progress
@@ -26,10 +26,9 @@ fresh-as-of: 2026-12-08 · audit done (RV-085, six findings terminal, concluded;
 - mem.pattern.doctrine.late-completed-flip-rebinds-delta — re-check `boundaries.toml` after a late `completed` flip (RV-085 F-1)
 
 ### Open
-- QUE-010 — user ruled (a), documented limit (RV-085 F-6); reconcile settles it
 - RSK-013 — production restart within ms of a crash can be refused by river
 - CHR-027 — suite budgets
-- reconcile owes: RV-085 § Reconciliation Brief (per-slice items 1-7, governance REVs)
+- reconciled 2026-12-08: RV-085 § Reconciliation Outcome; REV-023 done; QUE-010 answered (a); REQ-039 active
 - ISS-021 — out of scope; unchanged
 - Weak verdicts accepted in the commitment ledger: C-098, C-122, C-184, C-219, C-220, C-292
 

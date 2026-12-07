@@ -5,3 +5,6 @@
      never structurally parsed (the storage rule). -->
 
 Amended 2026-12-07 by DEC-201: the per-window facts also hold the client's fullscreen and maximise requests.
+
+
+Note 2026-12-08 (SL-017 reconcile, REV-023; user reply "agreed"): drafting gave two types, `snapshot` (live, window objects as keys) and `saved-state` (identifier strings at leaves), sharing their fact records; the text also admits finite floats and `t`.

@@ -191,3 +191,29 @@ These are the design's § Records to change at reconcile, plus F-4 and F-6:
 - REQ-039: status, with coverage evidence (VT 26/26; VH-1 met 2026-12-08).
 - QUE-010: settle as (a), a documented limit, citing the user's ruling of
   2026-12-08 (knowledge settle, not a REV).
+
+## Reconciliation Outcome
+
+Reconciled 2026-12-08 on the user's "agreed" to the reconcile proposal.
+
+### Direct edits applied
+- Item 1 (F-2): six `design-target` selectors added (`src/session/runtime-files.lisp`, `src/wm/seat.lisp`, `t/commands.lisp`, `t/skipping.lisp`, `t/headless.lisp`, `t/control-headless.lisp`). `doctrine slice conformance 17`: undeclared 0, undelivered 0, conformant 47.
+- Item 2 (F-2, F-3, C-418): design § Code impact. New rows for `src/session/runtime-files.lisp`, `src/wm/seat.lisp` and `src/model/control.lisp` (`clean-line-text` export). `runtime-file-path` removed from the session restart-state row. Cell, restore, control, context, model restart-state and session rows updated as the brief lists.
+- Item 3 (F-3): commitment ledger, realisation variance on C-415 (`make-context`, not `add-context :id :ordinal`).
+- Item 4 (F-4): `settle-restore` listing handles `restart-state-fault`. The type is defined in § Applying a restore. An interrupt is not a failed build. § What a failed restore leaves, § The cases (unreadable row), § Order of the checks and § Refinements DEC-199 now say `restart-state-fault`. **Variance from the brief:** the interrupted read is a separate row in § The cases, not part of the interrupted-restore row, because its columns differ. **Beyond the brief, same finding:** § The codec's two `serious-condition` passages (the reader paragraph and Decoding) now say `restart-state-fault`.
+- Item 5 (F-5): § What `main` does: `start` seeds the minter through `restored-minter`.
+- Item 6 (F-6): § Subscribing gains the no-nonlocal-exit bullet (a documented limit, QUE-010). § The publish point › Invariants narrows the containment guarantee to signalled failures.
+- Item 7 (C-340, C-348, C-243): the build-signals row splits the report between the WM and the saver. The read handler spans from the `lstat`. The `start-restored` listing and the bullet pass a set-aside function.
+
+### REVs completed
+- REV-023 (`reconcile-sl-017`): done. ADR-002, REQ-027, SPEC-001 (§ The WM thread and the mailbox, § Manage sequence with the subscriber contract, § Startup and shutdown, § Shutdown, § Concerns) and PRD-001 § 6 Startup were modified by hand. REQ-039 auto-landed pending → active, with a VH coverage cell under SL-017 (VH-1, 2026-12-08). Rationale is in revision-023.md.
+
+### Outside the REV (same approval; REV-021 precedent)
+- Dated notes on DEC-085, DEC-090, DEC-173, DEC-193..DEC-195, DEC-197..DEC-200, DEC-202 and DEC-203. DEC-196 needed nothing new: its DEC-204 amendment and its design refinements were already recorded on 2026-12-07. DEC-201 has no refinement row.
+- IMP-008: a § Reconciled note pointing it at `publish-state`.
+- QUE-010: settled answered, option (a), on the user's ruling of 2026-12-08.
+
+### Left open
+- RSK-013, CHR-027 (unchanged; carried in notes § Harvest). ISS-021 is out of scope.
+
+Reconcile pass complete. Next: /close.

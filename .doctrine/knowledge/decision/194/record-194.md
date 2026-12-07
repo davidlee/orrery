@@ -5,3 +5,6 @@
      never structurally parsed (the storage rule). -->
 
 Rule symbols resolve with find-symbol at restore time, which DEC-200 places after the init file has loaded, so user-defined rules are found.
+
+
+Note 2026-12-08 (SL-017 reconcile, REV-023; user reply "agreed"): the package is bound to KEYWORD on both sides, or `nil` reads back as a keyword; the reader uses a restricted readtable, since `#S` and `#n=` act even with `*read-eval*` nil; a rule is saved as two strings (package, symbol). A fallback rule keeps membership and order; normalisation may collapse the container. A tree that comes back whole is not normalised.

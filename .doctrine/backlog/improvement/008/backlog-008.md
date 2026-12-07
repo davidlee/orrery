@@ -42,3 +42,7 @@ state changed. Persistence is its first subscriber; this feed subscribes to it
 rather than building its own. SL-017's design reads this item so the mechanism
 leaves room for the feed to learn what changed. The encodings stay separate:
 the feed is a public, lossy view; the persisted form is private and lossless.
+
+## Reconciled 2026-12-08 (SL-017, REV-023)
+
+The publish point exists: `add-state-subscriber` / `remove-state-subscriber` in `src/wm/restore.lisp`, or `start :subscribers`. The feed subscribes to `publish-state` and builds no seam of its own. Subscriber contract: SPEC-001 § Manage sequence, including no nonlocal exit (QUE-010).

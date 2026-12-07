@@ -327,8 +327,9 @@ The standard reader still recurses once per level of list nesting. A file
 nested a few hundred thousand levels deep exhausts the control stack inside
 `read`, and the condition SBCL signals then is a `storage-condition`, not a
 reader error. So the session's reader (§ Degraded starts) refuses a file over
-the size bound before it reads, and treats any `serious-condition` signalled
-while reading or decoding as an unreadable file. The codec does not try to
+the size bound before it reads, and treats any `restart-state-fault` (every
+`serious-condition` but an interrupt) signalled while reading or decoding as
+an unreadable file. The codec does not try to
 bound the reader's recursion itself.
 
 **One domain, two users.** What may be written and what is accepted on
@@ -364,7 +365,7 @@ caught by the saver, which decodes each text before it writes it
 (§ The file and the saver). Every file the saver writes therefore decodes.
 
 **Decoding** never signals past the reader. The session's reader wraps the
-read in `handler-case` for `serious-condition` (§ Degraded starts); the
+read in `handler-case` for `restart-state-fault` (§ Degraded starts); the
 decoder itself checks what was read and returns a saved state or a problem
 string. It checks:
 
@@ -734,6 +735,15 @@ every focus act that changes nothing.
   that never comes. The state feed will register this way.
 - A subscriber must return at once and do no I/O. It runs on the manage path
   (REQ-023). The persistence subscriber does one `put` into the handoff.
+- **A subscriber must not exit nonlocally**: no `throw`, `go` or
+  `return-from` out of it, and no restart invoked. `call-guarded` contains
+  conditions, not transfers of control. A subscriber that exits this way
+  skips the later subscribers and the rest of the publish. The published
+  slot already holds the new snapshot, so a skipped subscriber's next `old`
+  is one it never received. If it happens while a step's error is unwinding
+  the sequence, the throw replaces that error, and the error's report is
+  lost. WM state stays consistent. This is a documented limit, not guarded
+  (QUE-010).
 
 ### What a subscriber may read
 
@@ -769,7 +779,8 @@ later slice that adds such a fact adds it to the snapshot and to
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
   first. Only `publish-state` writes it.
-- A subscriber's failure never reaches `manage`.
+- A subscriber's signalled failure never reaches `manage`. A nonlocal exit
+  is outside this guarantee (§ Subscribing).
 
 ### Tests this section owes
 
@@ -1191,13 +1202,13 @@ calls the same function `main` does, with its own path. Inside it:
 
 ```lisp
 (let* ((saver (and path (start-saver :path path :session session :delay delay)))
-       (saved (and path (read-restart-state path session saver)))
+       (set-aside (and saver (lambda () (saver-set-aside saver))))
+       (saved (and path (read-restart-state path session set-aside)))
        (wm (start :display display
                   :restore saved
                   :hold t
                   :subscribers (and saver (list (saver-subscriber saver)))
-                  :on-restore-failed (and saver
-                                          (lambda () (saver-set-aside saver))))))
+                  :on-restore-failed set-aside)))
   (values wm saver))
 ```
 
@@ -1211,10 +1222,13 @@ calls the same function `main` does, with its own path. Inside it:
   is stopped after it.
 - **`read-restart-state`** opens the file, reads and checks the header,
   decodes the body, and reports the outcome. It returns a saved state or
-  NIL. On an unreadable or malformed file it marks the saver to set the file
-  aside. § Degraded starts lists every outcome.
+  NIL. On an unreadable or malformed file it calls its set-aside function,
+  which marks the saver to set the file aside: `start-restored` passes one
+  that calls `saver-set-aside`, so session code reads no saver. § Degraded
+  starts lists every outcome.
 - **`start`** gains four keyword arguments and passes them to the WM. It
-  seeds the minter with `saved-state-ids` of the saved state before
+  seeds the minter through `restored-minter`, which makes a minter that has
+  already issued every id in `saved-state-ids` of the saved state, before
   anything is minted (DEC-085), so no id made in this process can collide
   with a saved one. `start` itself reads no file.
 - **`release-restore-hold`** posts one item to the WM's mailbox and requests
@@ -1350,13 +1364,13 @@ and a build that fails leaves those ids issued and unused, which is harmless.
                (not (wm-stopping wm)))
       (setf (wm-pending-restore wm) :applying)
       (handler-case (build-restore wm saved)
-        (serious-condition (condition)
+        (restart-state-fault (condition)
           ;; on-restore-failed sets the saver's mark: first
           (let ((mark (wm-on-restore-failed wm)))
             (when mark (funcall mark)))
           (setf (wm-pending-restore wm) nil)
           ;; then the report
-          (report-guarded "restoring the saved state" condition))
+          (report-guarded "restart state: restoring the saved state" condition))
         (:no-error (built)
           ;; runs after the handler is gone: outside it
           (install-restore wm built)
@@ -1368,12 +1382,18 @@ longer in force, so the install is outside it, and the only way to the
 install is a build that returned. `on-restore-failed` must not signal: the
 one `main` passes is a slot write (`saver-set-aside`).
 
+`restart-state-fault` (orrery.model) is any `serious-condition` but SBCL's
+interrupts, `sb-sys:interactive-interrupt` and `sb-ext:timeout`. An interrupt
+says that orrery was stopped, not that the saved state is bad.
+
 **Only the build can fail cleanly.** The handler covers the build alone, so
 a build that exhausts the stack counts as a failed restore, as an error
 does, and a failed restore has installed nothing. A condition from the
 install is not handled here: it leaves `settle-restore` like any other
 escape (below). No condition caught by this handler can come from a WM that
-the install has partly written.
+the install has partly written. An interrupt is not a failed build: it is not
+a `restart-state-fault`, so it leaves `settle-restore` with the slot at
+`:applying`, as the next paragraphs say.
 
 **The slot is cleared only once the outcome is committed**, because clearing
 it reopens publishing (DEC-202): on success, after the install; on failure,
@@ -1496,7 +1516,7 @@ so every client is told. `send-focus` sends the restored focus.
 
 ### What a failed restore leaves
 
-If the build signals, nothing was installed: the WM has the contexts it
+If the build signals a `restart-state-fault`, nothing was installed: the WM has the contexts it
 was constructed with. `settle-restore` calls `on-restore-failed` (which
 marks the saver to set the file aside), clears the slot, reports the
 condition, and returns. The same sequence then adopts every window as new,
@@ -1648,17 +1668,18 @@ DEC-199, DEC-202.
 |---|---|---|---|---|
 | No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, a display that names no socket, or an inherited connection (`WAYLAND_SOCKET` present) | `restart-store` | as today: no restore, no saving | none | once, with the reason |
 | No file | `read-restart-state` | fresh | written by the first save | once |
-| Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
+| Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` but an interrupt while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
-| The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |
+| The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once: the WM reports the condition's type, and the saver's set-aside report names the `.bad` path; the file is the evidence |
 | The restore is interrupted: a nonlocal exit or interrupt during the build, or anything that leaves the install unreturned | `settle-restore` | as far as the install got; nothing is published for the rest of the process, and the restore is not tried again | **kept** in place, not set aside: the next start restores from it | by how control left, not by where the restore ran: an `error` inside the release item gets the drain's warning; a condition that reaches the event's debugger hook gets the skipped-event line; a throw gets no line. orrery adds none |
+| The read is interrupted | `read-restart-state` | does not: the start ends | **kept** in place, not marked | by whatever handles the interrupt; orrery adds none |
 | river below protocol v4 | `build-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
 | A rule that does not resolve to a function | `tree-from-saved` | restored, that container under the default rule | saved as usual | once per container |
 | A write fails | the saver | not affected | the last good file stays | once, and once on recovery |
 
 "Fresh" means what orrery does today: one context, every window adopted into
-it. In every case but the first and the interrupted restore the session
+it. In every case but the first and the two interrupted ones the session
 then saves, so the next restart has a file. After an interrupted restore
 nothing is saved for the rest of the process, and the next restart reads the
 file that was there. If the path itself cannot be written (a directory sits there,
@@ -1687,8 +1708,9 @@ flowchart TB
 The format is checked before the session, and both before the body is read.
 A file from another version or another session is never decoded.
 
-**No file stops a start.** Everything from the open to the decoded state runs
-inside one `handler-case` for `serious-condition` in `read-restart-state`.
+**No file stops a start.** Everything from the `lstat` to the decoded state
+runs inside one `handler-case` for `restart-state-fault` in
+`read-restart-state`: every `serious-condition` but an interrupt.
 `main` catches only stream and reader errors today, and a file nested deeply
 enough exhausts the control stack inside `read`, which signals a
 `storage-condition`, neither of those. Escaping, it would end the start
@@ -1696,7 +1718,9 @@ before the file was marked, and the session's restart loop (README) would
 read the same file again on every restart. Caught, it is an unreadable file:
 reported, set aside, and a fresh start. `call-in-wm` already handles stack
 exhaustion this way (`src/session/session.lisp:208`). The size bound, checked
-from `lstat` before the open, keeps the read itself to a known cost.
+from `lstat` before the open, keeps the read itself to a known cost. An
+interrupt still ends the start: it says orrery was stopped, and the file is
+kept, not marked.
 
 ### Setting a file aside
 
@@ -1927,21 +1951,24 @@ table is the index.
 
 | path | change |
 |---|---|
-| `src/model/restart-state.lisp` (new) | `+restart-state-format+`; the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable; the shared domain: `restart-datum-p`, `param-entry-p`, `+restart-state-max-bytes+`, `+restart-state-max-depth+` |
+| `src/model/restart-state.lisp` (new) | `+restart-state-format+`; the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `restored-minter`, the type `restart-state-fault`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable; the shared domain: `restart-datum-p`, `param-entry-p`, `+restart-state-max-bytes+`, `+restart-state-max-depth+` |
+| `src/model/control.lisp` | `clean-line-text` exported, so a session report can clean the text it quotes |
 | `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
 | `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; calls its `on-stranded` function, if it was given one, when an item's run leaves abnormally with items still queued; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
 | `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, passes `drain` a function that calls `send-manage-dirty` inside `call-guarded`, unless the sequence started `:stopped`, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; new `send-manage-dirty`, which sends `manage_dirty` directly, as manage steps do (distinct from the session's `request-manage`), and which `leave-for-stop` now uses; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
-| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
-| `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
-| `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
+| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `say-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
+| `src/wm/context.lisp` | `place-in-context` and `window-arrived` gain `:focus`, so a quiet adoption keeps the anchor and remembers the window; the existing `make-context` makes a context with a given id, ordinal and cell |
+| `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup, replaces `cell-holds-p` at every caller |
+| `src/wm/seat.lisp` | `replace-stored-history`, which the install uses to write the primary seat's history; `sent-focus` may hold `:restored`, which equals no window, so `send-focus` states the focus |
 | `src/river/river.lisp` | the `identifier` event handler |
-| `src/session/restart-state.lisp` (new) | `runtime-file-path`, `default-state-path`, `session-identity`, `restart-store`, `read-restart-state`, `write-restart-state`, `report-restart-state` |
+| `src/session/runtime-files.lisp` (new) | `given-string`, `runtime-directory-file`, `runtime-file-path`: the one place that joins the runtime directory and a name, and says an empty string is unset. Its own file, loaded before `control.lisp`, because a home in `restart-state.lisp` would make a serial-load cycle with `control.lisp` |
+| `src/session/restart-state.lisp` (new) | `default-state-path`, `session-identity`, `restart-store`, `read-restart-state`, `write-restart-state`, `report-restart-state` |
 | `src/session/saver.lisp` (new) | `start-saver`, `saver-subscriber`, `saver-set-aside`, `stop-saver`, the loop |
-| `src/session/control.lisp` | `default-socket-path` uses `runtime-file-path` |
-| `src/session/session.lisp` | `start` gains `:restore`, `:hold`, `:subscribers`, `:on-restore-failed` and seeds the minter; new `release-restore-hold` |
+| `src/session/control.lisp` | `default-socket-path` uses `runtime-file-path`; `path-directory-problem`, shared with `restart-store` |
+| `src/session/session.lisp` | `start` gains `:restore`, `:hold`, `:subscribers`, `:on-restore-failed` and seeds the minter through `restored-minter`; new `release-restore-hold` |
 | `src/session/main.lisp` | `start-restored`; `main` calls it, releases the hold after the init file, and stops the saver |
 | `src/packages.lisp`, `orrery.asd` | the new files and names |
 | `README.md` | the restart paragraph no longer says the layout is lost; the init-file section says its WM-state changes are replaced by a restore and that it must return; the state file's path, the `.bad` file, and how to start fresh |
@@ -1982,7 +2009,7 @@ Drafting changed these details. Each keeps its decision's intent.
 | DEC-195 | unmatched leaves pruned with the existing removal | dropped while the tree is built: an unmatched leaf has no window to remove |
 | DEC-196 | leaves read off-thread through `window-id` | no window slot is read off the WM thread; facts are copied into the snapshot |
 | DEC-197 | writes a temporary file, renames it | the temporary file is made by `mkstemp`; a failed write is retried; a text is written only if it decodes |
-| DEC-199 | every bad case becomes a fresh start | a file over the size bound, and any `serious-condition` while reading, are unreadable files |
+| DEC-199 | every bad case becomes a fresh start | a file over the size bound, and any `restart-state-fault` while reading, are unreadable files |
 | DEC-197, DEC-203 | a SIGTERM is covered by the final write | the saver writes the newest snapshot it has when `main` unwinds; later publishes are lost |
 | DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, an inherited connection (`WAYLAND_SOCKET` present, any value) has none, and without one there is no store |
 | DEC-202 | with no file, publishing starts at the first manage | `main` always holds, so publishing starts at the release |

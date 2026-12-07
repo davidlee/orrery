@@ -159,7 +159,12 @@ Signals:
 present; an error in it is reported and defaults apply. A first context
 exists, and each output is laid out within the area panels leave free.
 When river already has windows from an earlier orrery, the new one resumes the
-arrangement that orrery left (FR-023).
+arrangement that orrery left (FR-023): it reads the state the last orrery
+saved, waits for the init file, then restores the contexts, layouts and focus,
+and adopts windows that opened in the gap as new. A saved state that is
+missing, unreadable, of another format or from an earlier river session is
+reported once and gives a fresh start; an unreadable one is kept as `.bad`.
+Startup never fails because of it.
 
 **New window.** A new window joins the current context on the focused output,
 enters the focused container at the place its layout defines (master or end

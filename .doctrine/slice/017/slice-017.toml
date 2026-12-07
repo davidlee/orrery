@@ -138,6 +138,36 @@ intent = "design-target"
 selector = "t/session-script.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "src/session/runtime-files.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
+[[selector]]
+selector = "t/skipping.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
+[[selector]]
+selector = "t/control-headless.lisp"
+intent = "design-target"
+note = "RV-085 F-2: changed outside the phase files"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

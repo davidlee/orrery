@@ -16,5 +16,5 @@ tags = []
 acceptance_criteria = [
   "A guarded reader (current-cell, current-seat, fresh-plan) called off the WM thread signals an error that names call-in-wm.",
   "A change made from the REPL through call-in-wm reaches river in the same manage sequence that runs it.",
-  "The mailbox and the gate are the only WM state shared between threads. The control socket's thread also reads the command table: each table value is immutable, a definition replaces it with one setf, and a request reads it once.",
+  "The state shared between threads is the mailbox, the gate, each synchronous call's reply coordination, the restart-state handoff (immutable snapshots only, DEC-197) and the saver's set-aside mark. The control socket's thread also reads the command table: each table value is immutable, a definition replaces it with one setf, and a request reads it once.",
 ]

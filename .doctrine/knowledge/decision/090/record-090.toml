@@ -7,7 +7,7 @@ title = "An id is opaque to L1: nil or any object, compared with equal; the mint
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
