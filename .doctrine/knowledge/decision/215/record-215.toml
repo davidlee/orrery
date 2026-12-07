@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 215
+slug = "attach-adjacent-window-only"
+title = "The adjacent-context attach commands attach the focused window only, also when a container is outlined"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "attach-to-next/previous-context share window-to-adjacent with the move and carry commands (src/commands/commands.lisp). DEC-212 makes move and carry act on the outlined container through item-to-adjacent. Attaching a container to another context as well is a non-goal of SL-018."
+choice = "attach-to-next-context and attach-to-previous-context keep window-to-adjacent and attach the focused window, with or without an outline. Only move and carry use item-to-adjacent."
+alternatives = ["do nothing with a warning while a container is outlined (removes behaviour that works today)", "attach each window of the container, flat (the follow-up arriving early; loses the structure)"]
+rationale = "Attach is unchanged and the non-goal holds. The cost, accepted until the attach-a-container follow-up: the outline means the container for move and carry, and the window for attach."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

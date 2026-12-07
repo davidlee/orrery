@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · audit RV-086 done (9 findings terminal, concluded); status reconcile · f4157744
+fresh-as-of: 2026-12-08 · reconciled (RV-086 § Reconciliation Outcome, REV-022 done); /close next
 
 ### Produced
 - Design locked rev 47; RV-078 concluded. Plan PHASE-01, 02, 05, 03, 04; ledger 169 rows; RV-079, RV-080 concluded
@@ -24,7 +24,7 @@ fresh-as-of: 2026-12-08 · audit RV-086 done (9 findings terminal, concluded); s
 - audit gates: another session's uncommitted red tests break gates in the main copy; run them on the committed line in a detached scratch worktree (§ Audit)
 
 ### Open
-- /reconcile SL-018 from RV-086 § Reconciliation Brief (F-1..F-4)
+- /close SL-018
 - CHR-027 / CHR-028 suite budgets; ISS-023 perturb flake
 - bookmarks sl-018, sl-018-b and worktrees .worktrees/sl-018, -b: remove only after main/stable pass ecd0d3bb
 

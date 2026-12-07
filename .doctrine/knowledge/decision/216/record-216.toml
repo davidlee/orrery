@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 216
+slug = "container-arrival-commanding-seat"
+title = "A moved container's windows join the commanding seat's history only: those it focused first in that order, the rest after in tree order"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-213 appends a moved container's windows to 'each seat's history' in that seat's source order. Today a window gets a history occurrence for one seat only: the primary seat at adoption (src/wm/wm.lisp), the commanding seat on a move or attach (window-arrived). So a seat's history can lack windows of the container, and 'each seat' goes further than a single-window move. A container with no window in a seat's history shows its first window (recent-window)."
+choice = "Refines DEC-213. Only the commanding seat gets destination occurrences, one for every arriving window, appended to the back of its history: first the windows its history held in the source, in that order, then the windows it never focused, in tree order. Other seats get no destination occurrences, as for a single moved window. Every seat's source occurrences are dropped, as today."
+alternatives = ["every seat, each in its own order, skipping windows it never focused (a container of one window would behave differently from one window for other seats)", "every seat, and change the single-window move to match (widens the slice; changes behaviour that works)"]
+rationale = "One arrival rule for a window and a container. The cost: another seat's active children inside the moved container reset to the first-window fallback, as already happens for a single moved window."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

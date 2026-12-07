@@ -13,3 +13,9 @@ A reviewer (Codex) found that DEC-084 did not say where a cell gets its minter: 
 ## Amendment (2026-12-05, design review RV-034 F-1)
 
 The unchecked contract has two conditions, at make-cell's :tree and at the result of an edit-tree function: each id is empty or from the cell's minter; and no id is on two containers. The second can be broken by a hand-written function that returns both an old and a rebuilt version of one container. It is a caller's error, like a window held twice. An edit-tree function may also return a different root, which has its own id or is stamped with a new one.
+
+
+
+## Amendment (2026-12-08, SL-018 reconcile, RV-086 F-4; user reply "agreed")
+
+The tree now has two writers: `edit-tree` and `store-edited-trees` (src/wm/cell.lisp). The second stores two trees, each the result of `edited-tree` (the computing half of `edit-tree`), with two slot writes and nothing between them, so a container moved between cells is never in both. Both store only stamped trees, so "a cell's tree is fully stamped" still holds. The id contract reads "each id is empty or came from the WM's minter": every cell of a WM shares one minter (DEC-085), and a container moved to another context keeps the id the source cell stamped.

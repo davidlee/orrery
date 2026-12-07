@@ -70,6 +70,16 @@ intent = "design-target"
 selector = "t/selection.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "added at reconcile (RV-086 F-2)"
+
+[[selector]]
+selector = "t/fixtures/ids.lisp"
+intent = "design-target"
+note = "added at reconcile (RV-086 F-2)"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-077"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 214
+slug = "carry-keeps-the-outline-on-the-moved-container-in-the-destination-a-move-that-stays-leaves-no"
+title = "Carry keeps the outline on the moved container in the destination; a move that stays leaves no outline"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A seat selection is (window, levels, tree, history) and applies only under the eq tree (DEC-069), so any cross-context move voids it. DEC-073 keeps the selection after acting."
+choice = "After carry the seat's selection is selection-of the grafted container in the destination tree, under the focused window and the seat's history: the same container stays outlined, so a second carry moves it again. After a move that stays, nothing is written: the source selection voids by DEC-069. No outline results when the arriving item is not an outlinable container (stripped to one window and collapsed, DEC-210) or when the focused window is not in it (the destination already held it)."
+alternatives = ["no outline after either (a second carry would move only the focused window, leaving the rest behind)"]
+rationale = "DEC-073 applied where the container now lives; repeated carry presses act on the same unit."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

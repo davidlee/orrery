@@ -137,11 +137,12 @@ bar height (DEC-036, DEC-039).
 
 ## Tree edits
 
-The cell calls these pure edits through `edit-tree` (SPEC-001).
+The cell calls these pure edits through `edit-tree`, or, for a move between two cells, `edited-tree` and `store-edited-trees` (SPEC-001).
 
 | Edit | Effect |
 |---|---|
-| `tree-insert` | Add a window with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. A duplicate window leaves the tree as it was. |
+| `tree-insert` | Add an item (a window, or a container with its structure, inner weights and id) with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. An item already in the tree leaves the tree as it was. The result is normalised, so a container that arrives with one child under a transparent rule collapses to that child. |
+| `remove-item` | Remove any item, a window or a container; not normalised. The tree itself when the item is absent. |
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
 | `tree-swap`, `tree-to-end` | Reorder within one container, keeping the children's weights; the item may be a window or a container. A swap at an end moves the item to the other end, the others keeping their order. `tree-to-end` moves it to `:first` or `:last`, or, already there, swaps it with the one child beside it. |
 | `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. |

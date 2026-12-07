@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 210
+slug = "a-container-moved-to-another-context-leaves-the-windows-the-destination-already-holds-where-they"
+title = "A container moved to another context leaves the windows the destination already holds where they are and grafts the rest"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-018 moves the outlined container between contexts by cut and graft. A window can be in several contexts (REQ-007), so the destination may already hold some of the container's windows; a cell holds a window at most once (ADR-005)."
+choice = "Each window the destination already holds is left where it is there, with its own occurrence and mark (DEC-153, window by window), and is removed from the subtree before the graft; the subtree is normalised and the rest arrives with the structure. Every window of the container leaves the source. When every window overlaps, the move is a detach from the source, as for one window today."
+alternatives = ["refuse the move with a warning (blocks a move the user meant)", "move the overlapping windows into the grafted structure (rearranges the destination behind the user's back; contradicts DEC-153)"]
+rationale = "DEC-153 applied per window: an existing occurrence owns its place and mark. Nothing in the destination moves that the user did not ask to move; the only cost is that the arriving structure can lose children, which normalise tidies."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 211
+slug = "a-container-moved-to-another-context-enters-the-destination-at-entry-position-as-a-moved-window"
+title = "A container moved to another context enters the destination at entry-position, as a moved window does, taking the hint"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-018 grafts the outlined container into the destination tree. A moved window is placed by entry-position (src/wm/context.lisp:235): the destination context's policy, the seat's most recent tile there as anchor, and the cell's one-shot hint (DEC-025), which it takes."
+choice = "The grafted container is placed by entry-position, exactly as a moved window: same policy, same anchor, and it takes the destination's hint. A :beside hint whose handler gives no position groups the container with the target, as for a window (tree-insert, GROUP-CHILDREN). The container's child enters at weight 1, as tree-insert gives any item; weights inside the container travel."
+alternatives = ["always :last in the destination root (ignores the policy and a prepared split; a second placement rule)", "policy and anchor but leave the hint (a hint would then mean the next window but not a moved container)"]
+rationale = "One placement rule for anything that enters a cell; nothing new to learn or maintain; a split the user prepared receives whatever is sent there next."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

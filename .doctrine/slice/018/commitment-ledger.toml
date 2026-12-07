@@ -2393,3 +2393,21 @@ basis = "RV-080 F-2"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-063"
+class = "realisation"
+change = "resolved at reconcile: design.md now names cell-holds-window-p"
+basis = "RV-086 F-3; user assent 'agreed' (2026-12-08)"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-123"
+class = "realisation"
+change = "resolved at reconcile: design.md now names cell-holds-window-p"
+basis = "RV-086 F-3; user assent 'agreed' (2026-12-08)"
+phase = "reconcile"
+retires = false
+successor = ""

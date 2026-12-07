@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 212
+slug = "the-adjacent-context-move-and-carry-commands-act-on-the-outlined-container-else-the-focused-window"
+title = "The adjacent-context move and carry commands act on the outlined container, else the focused window; move-window stays window-only"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "move-to-next/previous-context and carry-to-next/previous-context reach the focused window through window-to-adjacent (src/commands/commands.lisp). move-window is the public REPL and control-socket function: its first argument is a window, defaulting to the focused one; the socket takes window ids (DEC-117) and containers have no public handle."
+choice = "window-to-adjacent becomes item-to-adjacent: it passes selected-item, the outlined container when there is one, else the focused window (DEC-158). move-window keeps its window argument and meaning. With the root outlined the commands change nothing (DEC-158). With a float focused there is no outlined container (outlined-container needs the focus in the tree), so the float moves as today."
+alternatives = ["move-window also takes a container, defaulting to the outlined one (widens a public type no caller can use)"]
+rationale = "The keys are where the outline is visible and meant; the public function keeps a narrow, explicit contract. Edge cases follow from existing rules, no new ones."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"

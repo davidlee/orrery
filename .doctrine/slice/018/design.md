@@ -300,7 +300,7 @@ destination occurrences (DEC-216, which narrows DEC-213's "each seat").
 
 4. Read:
    - `windows`: `(tree-windows container)`
-   - `overlap`: those the destination cell holds (`cell-holds-p`)
+   - `overlap`: those the destination cell holds (`cell-holds-window-p`)
    - `arriving`: the rest, in tree order
    - `ordered`: `(recent-first arriving (seat-focus-history seat source-cell))`
 5. Compute the two trees with `edited-tree`:
@@ -385,7 +385,9 @@ and not for a container. The two paths share the arrival rule
 - **No seat.** `entry-position` already works without one (no anchor, so
   the policy alone decides); the history writes are skipped.
 - **Destination is current.** Not reachable from the commands. The windows
-  are still appended to the back of the history and the focus is left alone.
+  are still appended to the back of the commanding seat's history. Its focus
+  there is left alone when it has one; when it has none, the first arrival
+  becomes its focus, as for an attach (RV-084 F-2).
 - **Marks.** A mark belongs to an occurrence (DEC-153). Arriving windows keep
   theirs because their children travel. Overlapping windows keep the
   destination's and lose the source's.
@@ -504,7 +506,7 @@ was focused, and keep a moved container outlined (DEC-214)."
   (let* ((focus (focused-window))
          (source-cell (current-cell))
          (arrived (move-item item context)))
-    (unless (cell-holds-p source-cell focus)
+    (unless (cell-holds-window-p source-cell focus)
       (focus-in-context focus context)
       (when (container-p item)
         (outline-arrived arrived focus context)))))
@@ -613,6 +615,8 @@ on the default keymap or on default variable values (STD-001).
 | `t/tree.lisp`, `t/focus-history.lisp`, `t/selection.lisp`, `t/context.lisp` | the tests each section lists |
 | `t/context-headless.lisp` | one case, below |
 | `t/fixtures/wm.lisp` | a helper only if the tests repeat the same structured two-context WM (STD-003) |
+| `t/commands.lisp` | `select-up`, `wm-seat`, `preview-candidate` move to `t/fixtures/wm.lisp` (STD-003) |
+| `t/fixtures/ids.lisp` | the fault tests' minter: `signalling-minter`, `minter-fault`, `minter-fault-call-of` |
 
 No new shipped default and no keymap change: the existing keys gain the
 behaviour. So POL-002's perturbation run needs no new row.

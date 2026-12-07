@@ -26,4 +26,5 @@ acceptance_criteria = [
   "Focus steps to the next or previous sibling of the selected item, wrapping, and selects that sibling.",
   "A container's children can be rotated either way, reversed, and given equal weights.",
   "With a container outlined, growing and shrinking move that container's edges, and the outline stays on it.",
+  "With a container outlined, the adjacent-context move and carry commands act on that container; carry keeps it outlined in the destination.",
 ]

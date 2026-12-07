@@ -109,3 +109,39 @@ records the design already listed for reconcile (F-4).
   marks; overlap keeps the destination's).
 - F-4 / SPEC-002 (draft): list the graft (`tree-insert` of a container) and
   `remove-item` among the tree edits.
+
+## Reconciliation Outcome
+
+User assent to every drafted write: "agreed" (2026-12-08).
+
+### Direct edits applied
+- F-1: design.md § Boundary conditions, "Destination is current": the focus
+  is left alone when the seat has one there; otherwise the first arrival
+  becomes it, as for an attach (RV-084 F-2).
+- F-2: selector registry, design-target `t/commands.lisp` and
+  `t/fixtures/ids.lisp` added (note: RV-086 F-2); design.md § Code impact
+  gains the two rows. `slice conformance 18`: 16 conformant, 0 undeclared,
+  0 undelivered.
+- F-3: design.md `cell-holds-p` → `cell-holds-window-p` (step 4 and the
+  `carry-item` body); commitment-ledger variances appended for C-063 and
+  C-123 recording the resolution.
+
+### Knowledge records (`knowledge edit`, appended notes; SL-012/013 precedent)
+- F-4: DEC-084 (second tree writer `store-edited-trees`; ids from the WM's
+  minter), DEC-073 and DEC-158 (point to DEC-214 when the item leaves the
+  cell), DEC-214 (a collapsed arrival outlines the inner container),
+  DEC-096 and DEC-153 (a container move applies them window by window).
+
+### REVs completed
+- REV-022 (`reconcile-sl-018`): done. REQ-014 gains the adjacent-context
+  move/carry criterion; SPEC-002 § Tree edits: `tree-insert` adds any item,
+  new `remove-item` row, and the intro names `edited-tree` /
+  `store-edited-trees` for a move between cells. Rationale in
+  revision-022.md.
+
+### Withdrawn / tolerated / follow-up
+- F-5, F-6: tolerated (rationale in the dispositions).
+- F-7: follow-up, CHR-027 / CHR-028. F-9: follow-up, ISS-023.
+- F-8: aligned (VH-1 met by the user).
+
+Reconcile pass complete — handoff to /close.

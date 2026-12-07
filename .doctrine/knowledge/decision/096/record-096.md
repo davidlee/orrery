@@ -8,3 +8,9 @@
 ## Note, 2026-12-07 (SL-016 reconcile, RV-075)
 
 Widened by SL-016: a membership is a tree leaf or a floating entry (ADR-005 amended by REV-021).
+
+
+
+## Note (2026-12-08, SL-018 reconcile, RV-086 F-4; user reply "agreed")
+
+A container move (`move-container-to-context`) applies this window by window but is not attach-then-detach: both trees are stored together, so no window is in no context at any step. Each arriving window's occurrence goes to the back of the commanding seat's history only (DEC-216).
