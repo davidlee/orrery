@@ -294,3 +294,14 @@ logs its reason.
   ceiling wandering into jj/.doctrine). For the morning report: a new memory
   (c48a96fc) says multi-modifier chords are hard on the user's keyboard;
   DEC-181 names `Super+Shift+v`, so it was followed.
+- **C7 PHASE-07 (2026-12-07): completed.** Code 6d74fbcb, doctrine
+  4368ba1f. Gate: test 6749 / 0, lint 0, integration 945 / 0 (+9), style
+  pass, perturb 19 / 19; PHASE-01..07, 09 VT pass. EX-5: 9 moved
+  assertions, none weakened (before/after in notes), plus 13 arity-only
+  edits (`render-operations` dropped its unused FOCUSED). No-float
+  regression row equals today's order; hit-tile tie-break tests
+  byte-identical. Review (pi): no blocker; F-4..F-9 fixed (F-5 a VT-4
+  variance: the "adopted" test sends the raise list without `render`).
+  Control: floats without `:top` → integration 943 / 2. Sonnet tests; no
+  Opus; pi ~$0.11. For C8: give the shadow its own chrome key kind so
+  `raise-operations` leaves it out; `hit-tile` uses planned rects only.
