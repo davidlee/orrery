@@ -6,7 +6,7 @@ slug = "navigation-manipulation-ergonomics"
 title = "Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when"
 status = "open"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = []
 
 [relationships]
@@ -81,4 +81,8 @@ target = "CPT-005"
 [[relation]]
 label = "related"
 target = "DEC-073"
+
+[[relation]]
+label = "related"
+target = "IDE-007"
 
