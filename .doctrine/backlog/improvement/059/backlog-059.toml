@@ -3,12 +3,12 @@ version = 1
 
 id = 59
 slug = "minter-can-admit-ids-read-from-outside-the-session-restore-external-commands"
-title = "Minter can admit ids read from outside the session (restore, external commands)"
+title = "Minter can be seeded with ids kept across a restart"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:process", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -29,3 +29,7 @@ target = "SL-009"
 [[relation]]
 label = "related"
 target = "DEC-085"
+
+[[relation]]
+label = "related"
+target = "IDE-014"
