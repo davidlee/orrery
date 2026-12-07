@@ -1131,10 +1131,10 @@ The WM has two new slots:
 
 | slot | value | written by |
 |---|---|---|
-| `pending-restore` | a saved state, or NIL | construction; `settle-restore` clears it |
+| `pending-restore` | a saved state, `:applying`, or NIL | construction; `settle-restore` sets `:applying` while it applies, then clears it once the outcome is committed |
 | `held-p` | true from construction until released | construction; `release-restore` clears it |
 
-`restore-unsettled-p` is true when either is set.
+`restore-unsettled-p` is true when `held-p` is true or `pending-restore` is not NIL, `:applying` included.
 
 ```mermaid
 stateDiagram-v2
@@ -1145,7 +1145,10 @@ stateDiagram-v2
   HeldPending --> Settled: release, restore applied or failed
   Held --> Settled: release
   Pending --> Settled: first manage, restore applied or failed
+  HeldPending --> Stuck: release, something escaped the apply
+  Pending --> Stuck: first manage, something escaped the apply
   Settled --> [*]
+  Stuck --> [*]: unsettled until the process ends
 ```
 
 While held:
@@ -1165,7 +1168,8 @@ covers init forms and control-socket commands alike: the socket starts
 before the init file loads, and a command that runs while held is
 acknowledged, then discarded when a saved state applies, without a report.
 A context the init file makes or names is discarded the same way. The
-window is the init file's load time. The README's init-file section says
+window runs until the release has run: the init file's load time, and the
+moment until the next sequence after it. The README's init-file section says
 so.
 
 **A stop ends the wait.** Once a stop has been requested (`wm-stopping` is
@@ -1390,8 +1394,8 @@ and never again.
 - **An id of a window that closed before the restart may be reissued**, since
   the minter is seeded only with ids in the file (DEC-193).
 - **A control-socket command run while held is acknowledged and then
-  replaced** by the restore, without a report (§ The hold). The window is
-  the init file's load time.
+  replaced** by the restore, without a report (§ The hold). The window
+  runs until the release has run.
 
 ### Invariants
 
@@ -1492,7 +1496,7 @@ DEC-199, DEC-202.
 | Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
-| The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition |
+| The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |
 | river below protocol v4 | `apply-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
 | A rule that does not resolve to a function | `tree-from-saved` | restored, that container under the default rule | saved as usual | once per container |
 | A write fails | the saver | not affected | the last good file stays | once, and once on recovery |
