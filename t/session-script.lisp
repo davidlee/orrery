@@ -79,3 +79,88 @@ runtime directory (ISS-015); river's socket and orrery's state file go in
                    "orrery outlived river by 20 seconds")
           (when (process-alive-p pid)
             (sb-unix:unix-kill pid sb-unix:sigkill)))))))
+
+(defun wait-for-pid-and-display (marker)
+  "The orrery pid and river display name the init file of records-pid wrote to
+MARKER, as (pid display); NIL until both are there."
+  (wait-for (lambda ()
+              (when (probe-file marker)
+                (let* ((lines (uiop:split-string (uiop:read-file-string marker)
+                                                 :separator '(#\Newline)))
+                       (pid (parse-integer (first lines) :junk-allowed t)))
+                  (and pid (second lines) (plusp (length (second lines)))
+                       (list pid (second lines))))))
+            :timeout 180))
+
+(defun start-restored-once-river-lets-go (path session display &key (timeout 5))
+  "START-RESTORED for PATH and SESSION on DISPLAY, started again, for up to
+TIMEOUT seconds, while river refuses window management. River frees a killed
+window manager's binding only once it has handled the client's hang-up, which
+can come after the process is gone; until then it answers a new binding with
+unavailable, and the WM ends at once. A refused start runs no manage sequence,
+so its saver writes nothing."
+  (let ((deadline (+ (get-internal-real-time)
+                     (* timeout internal-time-units-per-second))))
+    (loop
+      (multiple-value-bind (wm saver) (start-restored path session :display display)
+        (if (and (wait-for (lambda () (wm-finished-p wm)) :timeout 0.2)
+                 (< (get-internal-real-time) deadline))
+            (progn (stop) (stop-saver saver))
+            (return (values wm saver)))))))
+
+(test a-kill-recovers-recent-state
+  "A session runs with XDG_RUNTIME_DIR set to the test's directory, orrery as
+shipped (production delay). (1) The init file reports orrery's pid. (2) An
+edit, a rename of the current context, goes through the control socket. (3) The
+state file decodes with the new name within 5 s of the reply. (4) orrery is
+killed with SIGKILL, so nothing is written at exit. (5) A new orrery in this
+image restores from the same path, and its current context has the new name."
+  (with-saved-values (*rules* *new-window-policy*)
+    (setf *rules* '(master-stack share-h share-v overlay tabbed)
+          *new-window-policy* :after-focused)
+    (with-session-directory
+      (with-socket-path (socket)
+        (let* ((marker (merge-pathnames "orrery-pid" *session-directory*))
+               (runtime (runtime-directory-in *session-directory*))
+               (name "recovered-by-the-saver")
+               (river (launch-session "records-pid" marker socket)))
+          (unwind-protect
+               (destructuring-bind (&optional pid display-name)
+                   (wait-for-pid-and-display marker)
+                 (is-true pid "the init file never ran; see river.log")
+                 (when pid
+                   (let ((display (uiop:native-namestring
+                                   (uiop:merge-pathnames* display-name runtime))))
+                     (multiple-value-bind (path session)
+                         (restart-store
+                          :xdg-runtime-dir (string-right-trim
+                                            "/" (uiop:native-namestring runtime))
+                          :wayland-display display-name
+                          :wayland-socket nil)
+                       (is-true session "river gave no session identity")
+                       (let ((reply (com.inuoe.jzon:parse
+                                     (socket-exchange
+                                      socket (request-line "rename-context" name)))))
+                         (is-true (succeeded-p reply) "the rename failed: ~S" reply))
+                       (multiple-value-bind (decoded seconds)
+                           (call-timed (lambda ()
+                                         (wait-for (lambda ()
+                                                     (member name (file-context-names path)
+                                                             :test #'equal))
+                                                   :timeout 5)))
+                         (format t "~&kill test: rename to decoded file in ~,2F s~%" seconds)
+                         (is-true decoded
+                                  "the state file never decoded with the new name within 5 s")
+                         (is (<= seconds 5)))
+                       (sb-unix:unix-kill pid sb-unix:sigkill)
+                       (is-true (wait-for (lambda () (not (process-alive-p pid))) :timeout 20)
+                                "orrery outlived SIGKILL")
+                       (call-with-started-orrery
+                        (lambda () (start-restored-once-river-lets-go path session display))
+                        (lambda (wm saver)
+                          (declare (ignore saver))
+                          (release-restore-hold wm)
+                          (is-eventually (equal name (in-wm (context-name (current-context wm))))
+                                         "the restored current context lacks the new name")))))))
+            (uiop:terminate-process river)
+            (uiop:wait-process river)))))))

@@ -27,20 +27,39 @@ does not wrap."
 
 ;;; A session with the test's own keys, and windows placed in contexts.
 
-(defun call-with-bound-session (keys style function)
+(defun call-with-saving-session (function &key (style (make-style)))
+  "Call FUNCTION with the display of a fresh session like CALL-WITH-SESSION's,
+but started as main starts orrery: through START-RESTORED, so a saver
+subscribed at the production delay watches the run. The hold is released at
+once. Before the stop, check the saver wrote a state file."
+  (with-headless-river (display)
+    (with-state-path (path)
+      (call-with-started-orrery
+       (lambda () (start-restored path *saved-session* :display display))
+       (lambda (wm saver)
+         (declare (ignore saver))
+         (release-restore-hold wm)
+         (multiple-value-prog1 (with-session-directory (funcall function display))
+           (is-true (wait-for (lambda () (file-state-form path)) :timeout 5)
+                    "the saver wrote no state file while the session ran")))
+       :style style))))
+
+(defun call-with-bound-session (keys style function
+                                &key (session #'call-with-session))
   "Call FUNCTION with the display of a fresh session under STYLE whose root
 keymap binds KEYS, a list of alternating key strings and commands, once the
 seat holds a binding object for each. *NEW-WINDOW-POLICY* is set to the test's
-own value for the run."
+own value for the run. SESSION, called as (SESSION function :style style),
+makes the session."
   (with-saved-values (*new-window-policy*)
     (setf *new-window-policy* :after-focused)
     (with-test-switcher (:root (apply #'test-keymap keys))
-      (call-with-session
-       (lambda (display)
-         (wait-for-seat)
-         (loop for (key) on keys by #'cddr do (await-binding key))
-         (funcall function display))
-       :style style))))
+      (funcall session
+               (lambda (display)
+                 (wait-for-seat)
+                 (loop for (key) on keys by #'cddr do (await-binding key))
+                 (funcall function display))
+               :style style))))
 
 (defun populate-contexts (counts)
   "Fill the contexts 1, 2, ... of the session, one per element of COUNTS, with
@@ -151,7 +170,8 @@ contexts), as MEASURE-SWITCHES gives the first two."
                                (loop repeat rounds
                                      append (hops "F5" (seat-binding "F5")
                                                   "F6" (seat-binding "F6") proxies)))
-           (list samples failure (reduce #'+ *timing-counts*) (length proxies))))))))
+           (list samples failure (reduce #'+ *timing-counts*) (length proxies))))))
+   :session #'call-with-saving-session))
 
 (defun timing-line (samples windows contexts)
   "One line stating SAMPLES' p95 and extent, and what the measurement is and is not."

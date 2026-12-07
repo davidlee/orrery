@@ -212,13 +212,6 @@ ENTRIES."
 ;;; Tests that need no WM run without a session: a request that fails before
 ;;; the call never reaches it.
 
-(defun request-line (name &rest arguments)
-  "The request line for command NAME with ARGUMENTS (strings or integers)."
-  (let ((request (make-hash-table :test 'equal)))
-    (setf (gethash "cmd" request) name
-          (gethash "args" request) (coerce arguments 'vector))
-    (com.inuoe.jzon:stringify request)))
-
 (defun exchange (server line &key (timeout 5))
   "SERVER's reply to LINE over its socket, parsed; NIL when the server closed
 the connection without one."
@@ -232,10 +225,6 @@ the connection without one."
 (defun listed-items (server name)
   "The items, as a list of hash tables, of the query NAME over SERVER's socket."
   (coerce (gethash "ok" (socket-call server name)) 'list))
-
-(defun succeeded-p (reply)
-  "True when REPLY is a success."
-  (and (hash-table-p reply) (nth-value 1 (gethash "ok" reply)) t))
 
 (defun fine-table ()
   "A table of one command that does nothing."

@@ -182,3 +182,14 @@ pair made here."
                (sb-bsd-sockets:socket-close accepted)
                (sb-bsd-sockets:socket-close client)))
         (sb-bsd-sockets:socket-close listener)))))
+
+(defun request-line (name &rest arguments)
+  "The request line for command NAME with ARGUMENTS (strings or integers)."
+  (let ((request (make-hash-table :test 'equal)))
+    (setf (gethash "cmd" request) name
+          (gethash "args" request) (coerce arguments 'vector))
+    (com.inuoe.jzon:stringify request)))
+
+(defun succeeded-p (reply)
+  "True when REPLY is a success."
+  (and (hash-table-p reply) (nth-value 1 (gethash "ok" reply)) t))

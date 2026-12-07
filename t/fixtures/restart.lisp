@@ -3,19 +3,26 @@
 
 (in-package #:orrery/tests)
 
+(defun call-with-started-orrery (start function &key (style (make-style)))
+  "Call FUNCTION with the WM and the saver that START, a function of no
+arguments answering (values wm saver), makes, under STYLE as the global *STYLE*
+for the whole run. Stop the WM, then the saver (when there is one), afterwards."
+  (with-saved-values (*style*)
+    (setf *style* style)
+    (multiple-value-bind (wm saver) (funcall start)
+      (unwind-protect (funcall function wm saver)
+        (stop)
+        (when saver
+          (stop-saver saver))))))
+
 (defun call-with-restored-orrery (function display path session delay style)
   "Call FUNCTION with the WM and the saver START-RESTORED makes for PATH and
 SESSION on DISPLAY (the saver is NIL when PATH is), under STYLE as the global
 *STYLE* for the whole run. The hold is left on: FUNCTION releases it, as main
 does once its init file has loaded. Stop the WM, then the saver, afterwards."
-  (with-saved-values (*style*)
-    (setf *style* style)
-    (multiple-value-bind (wm saver)
-        (start-restored path session :display display :delay delay)
-      (unwind-protect (funcall function wm saver)
-        (stop)
-        (when saver
-          (stop-saver saver))))))
+  (call-with-started-orrery
+   (lambda () (start-restored path session :display display :delay delay))
+   function :style style))
 
 (defmacro with-restored-orrery (((wm saver) display path
                                  &key (session '*saved-session*) (delay 0.05)

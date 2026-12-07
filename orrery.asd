@@ -184,7 +184,7 @@
                (:file "chrome-headless" :depends-on ("headless"))
                (:file "context-headless" :depends-on ("headless"))
                (:file "modes-headless" :depends-on ("headless"))
-               (:file "session-script" :depends-on ("headless"))
+               (:file "session-script" :depends-on ("headless" "fixtures/restart"))
                (:file "control-headless" :depends-on ("headless"))
                (:file "fixtures/pointer" :depends-on ("headless"))
                (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
