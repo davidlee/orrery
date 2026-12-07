@@ -44,6 +44,55 @@ research/research.md (gitignored).
   adapts the camera step's param read and merges the `rule-traits` slots
   (DEC-221).
 
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-08. Charters C1=PHASE-01,
+C2=PHASE-02, C3=PHASE-03, strictly serial. Sketch: `orchestration.md`
+(rulings, per-phase tiering, parking). Authority: design.md (locked) >
+plan.toml > the sketch.
+
+**Where.** jj workspace `.worktrees/sl-020` (`sl-020@`), base `ffa47730`
+(`xtnpnkwy`, `default@-` at preflight). `.envrc` copied and allowed;
+`CL_SOURCE_REGISTRY` names the workspace. Code: `jj commit <paths> -m …`
+in the workspace, explicit paths only. Doctrine verbs in the main copy,
+except `slice verify-vt 20 -p .` and `slice phases 20 -p .` (workspace).
+`record-delta 20 PHASE-NN --commit <sha> --force` runs **after** the
+`completed` flip.
+
+**Main copy is not ours.** At preflight it held other sessions'
+uncommitted work: `flake.nix`, backlogs 024/025/099, a jj memory, four
+observation records. Never commit, revert or gate those. The workspace was
+clean. SL-019 runs alongside in `.worktrees/sl-019` (DEC-221 merge rule;
+see the sketch).
+
+**Host gate** (workspace root, fresh shell): `nix develop -c just gate`
+and `nix develop -c just perturb`. Baseline at `ffa47730`: unit
+8249/8249, lint 0 warnings. Perturb first run: 18/19, cursor/session
+`SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE` failed (the
+ISS-023 flake; log in a vanished nix-shell tmp dir); rerun 19/19, exit 0.
+PHASE-03 runs `just integration` once.
+
+**quotient** (probe 2026-12-08, `implement` form, `cwd` = workspace):
+accepted; root writable; `sbcl`, `just`, `shellcheck`, guarded `git`
+present; `jj`, `nix`, `direnv` absent. `just test` 8249/8249 and `just
+lint` 0 warnings, equal to the host: no sandbox-only failures, no form
+change. The sub-orchestrator runs jj diffs and commits. Never run a host
+gate and a jail compile at once in this tree (shared
+`~/.cache/common-lisp`).
+
+**Env.** `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` and
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset: spawns run in the background
+(parents woken by notification); Sonnet/Opus available to charters.
+Permission mode: auto.
+
+**Owed.** PHASE-01/EX-8 (VH-1) and PHASE-03/VH-1: the user's river checks
+after C3, before audit (user ruling). Codex: one review on PHASE-02
+(`gpt-6.2-sol`), one reserve held by the seat for a twice-failed phase.
+
+## Autonomy log
+
+<!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+
 ## Plan approval and orchestration rulings (2026-12-08)
 
 - User: "plan agreed" — PHASE-01/EN-1's approval.
