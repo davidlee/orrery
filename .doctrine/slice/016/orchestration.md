@@ -249,3 +249,15 @@ logs its reason.
   tests; no Opus; pi ~$0.10. Plan adaptation: `evaluated-plan :floating`
   moved to new PHASE-03/EX-8. Deferred to PHASE-09: `move-to-context` of a
   window floating in the source signals (unreachable before the toggle).
+- **C3 PHASE-03 (2026-12-07): completed.** Code 08248525, doctrine
+  d7be1740 (record-delta `--force`: IDE-020's ccda351b, 10a3a8aa in range).
+  Gate: test 6355 / 0, lint 0, integration 903 / 0, style pass, perturb
+  19 / 19; PHASE-01..03 VT pass. Worked example `(489 301 942 508)` matched
+  first time; no Opus diagnosis. Controls all red (clamp-before-rounding 6,
+  before-insets 17, unstable sort 2, liveness without floating 11, trusting
+  the plan's input 2); control targets corrected and logged (the worked
+  example's clamp offset is (0 0), so clamp rows carry clamp order). Opus
+  review (user ruling): no blocker; F1–F5 fixed, F6 accepted. Sonnet tests;
+  pi ~$0.05. For C4: `*corner-float*` in t/drag-session.lisp is a
+  never-focused fullscreen float — re-check its four drag tests if 04's
+  active occurrence can select it.
