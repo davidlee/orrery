@@ -70,18 +70,22 @@ unlinked onto it."
 (defun file-state-form (path)
   "The file at PATH read as the restart-state reader does, as a body literal
 \(see SAVED-STATE-FORM): NIL when there is no file, and (values NIL problem)
-when it does not read. It asserts nothing, so a wait may call it often; a
-caller compares its answer with SNAPSHOT-STATE-FORM's."
-  (with-open-file (stream path :if-does-not-exist nil)
-    (when stream
-      (multiple-value-bind (format session problem) (read-restart-header stream)
-        (declare (ignore format session))
-        (if problem
-            (values nil problem)
-            (multiple-value-bind (saved problem) (decode-restart-state stream)
-              (if saved
-                  (saved-state-form saved)
-                  (values nil problem))))))))
+when it does not read, including when reading it exhausts the stack (a file
+nested too deeply). It asserts nothing, so a wait may call it often; a caller
+compares its answer with SNAPSHOT-STATE-FORM's."
+  (handler-case
+      (with-open-file (stream path :if-does-not-exist nil)
+        (when stream
+          (multiple-value-bind (format session problem) (read-restart-header stream)
+            (declare (ignore format session))
+            (if problem
+                (values nil problem)
+                (multiple-value-bind (saved problem) (decode-restart-state stream)
+                  (if saved
+                      (saved-state-form saved)
+                      (values nil problem)))))))
+    (serious-condition (condition)
+      (values nil (princ-to-string (type-of condition))))))
 
 (defun snapshot-state-form (snapshot)
   "What the file for SNAPSHOT decodes to, as a body literal."

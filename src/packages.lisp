@@ -181,7 +181,7 @@ caller-owned memory, shared memory, and statx."))
    #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
    #:parse-request #:validate-request #:perform-call
    #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
-   #:snake-case #:encode-item #:item-line
+   #:snake-case #:encode-item #:item-line #:clean-line-text
    ;; attributes
    #:attribute-payload #:attribute-payload-map #:merge-attributes
    #:attribute-value-p #:attribute-record-p #:within-record-bounds-p
@@ -362,8 +362,9 @@ mailbox and gate locks."))
    #:start-control-socket #:stop-control-socket
    #:control-server #:control-server-path #:control-server-device
    #:control-server-inode #:control-server-thread
-   ;; the session's files in the runtime directory, and its identity
-   #:runtime-file-path #:default-state-path #:session-identity
+   ;; the session's files in the runtime directory, its identity, and the store
+   #:runtime-file-path #:default-state-path #:restart-store #:read-restart-state
+   #:session-identity
    ;; the restart state's file, the report about it, and the saver
    #:write-restart-state #:report-restart-state #:restart-text-problem
    #:restart-text-refused #:start-saver #:stop-saver #:saver-subscriber

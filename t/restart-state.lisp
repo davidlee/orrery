@@ -179,6 +179,21 @@ OVERRIDES: only the window checks can fail it."
       (is (equal '(1) session))
       (is (null problem)))))
 
+(test a-header-of-another-format-or-session-is-refused-before-the-body-is-read
+  ;; the session reads the header, decides, and never decodes the body after it
+  (let ((body '(:contexts "not contexts" :windows 7)))
+    (is-problem "the body after the header" body)
+    (dolist (header (list (header-for :format 2)
+                          (header-for :session '(1 2 3 4))))
+      (with-input-from-string (stream (restart-file-text body header))
+        (multiple-value-bind (format session problem) (read-restart-header stream)
+          (is (equal (getf (rest header) :format) format))
+          (is (equal (getf (rest header) :session) session))
+          (is (null problem))
+          (is (equal (printed body)
+                     (string-trim '(#\Newline #\Space) (uiop:slurp-input-stream :string stream)))
+              "the header reader took something of the body"))))))
+
 (test a-header-that-is-not-one-is-a-problem-not-a-signal
   (flet ((problem-of (text)
            (with-input-from-string (stream text)

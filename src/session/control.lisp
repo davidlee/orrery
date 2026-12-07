@@ -129,6 +129,18 @@ link; NIL when there is no such file."
                           (sb-posix:stat-ino status)))
     (sb-posix:syscall-error () nil)))
 
+(defun path-directory-problem (path)
+  "What is wrong with the directory holding PATH, or NIL when it exists, is owned
+by the caller and has permission bits 0700: \"its directory D is not there\"
+when it is missing, else DIRECTORY-PROBLEM's text."
+  (let* ((directory (uiop:pathname-directory-pathname path))
+         (status (stat-file (uiop:native-namestring directory))))
+    (if (null status)
+        (format nil "its directory ~A is not there" directory)
+        (directory-problem (sb-posix:stat-uid status)
+                           (sb-posix:stat-mode status)
+                           (sb-posix:getuid)))))
+
 (defstruct control-server
   "A control socket server, and what its thread shares with its starter: the
 path it bound and that file's identity (NIL once stop has recorded it gone), the
@@ -419,14 +431,8 @@ the caller's dynamic environment, and the server keeps them."
              (return-from start nil)))
       (let ((problem (socket-path-problem path)))
         (when problem (fail "~A" problem)))
-      (let* ((directory (uiop:pathname-directory-pathname path))
-             (status (stat-file (uiop:native-namestring directory))))
-        (if (null status)
-            (fail "~A: its directory ~A is not there" path directory)
-            (let ((problem (directory-problem (sb-posix:stat-uid status)
-                                              (sb-posix:stat-mode status)
-                                              (sb-posix:getuid))))
-              (when problem (fail "~A: ~A" path problem)))))
+      (let ((problem (path-directory-problem path)))
+        (when problem (fail "~A: ~A" path problem)))
       (let ((listener (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
         (handler-case (sb-bsd-sockets:socket-bind listener path)
           (sb-bsd-sockets:address-in-use-error ()

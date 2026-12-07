@@ -376,3 +376,480 @@ listener is closed and the files removed afterwards."
         (publish-and-await saver path (windows-snapshot 3))
         (is (= 1 (reported-count (format nil "could not set the old file aside at ~A" bad)))
             "reports: ~S" (reported-lines))))))
+
+;;; Degraded starts (SL-017 PHASE-09): the store from the environment, and the
+;;; file read at start. The environment is never touched: restart-store is
+;;; given its variables as arguments, and the reader is given a set-aside
+;;; function that records its calls.
+
+(defun output-lines (text)
+  "The non-empty lines of TEXT."
+  (remove "" (uiop:split-string text :separator '(#\Newline)) :test #'string=))
+
+(defun capturing-lines (thunk)
+  "Call THUNK with *ERROR-OUTPUT* captured: (values its first value, the lines it
+wrote, the serious condition that escaped it or NIL). It never lets a serious
+condition through: a STORAGE-CONDITION is not an ERROR, and the framework would
+not catch it. It asserts nothing, so it may run on a thread."
+  (let ((output (make-string-output-stream)))
+    (handler-case
+        (let ((value (let ((*error-output* output)) (funcall thunk))))
+          (values value (output-lines (get-output-stream-string output)) nil))
+      (serious-condition (condition)
+        (values nil nil condition)))))
+
+(defun reporting-lines (thunk)
+  "As CAPTURING-LINES, but an escaped condition fails the test: (values value
+lines)."
+  (multiple-value-bind (value lines escaped) (capturing-lines thunk)
+    (when escaped
+      (fail "a ~S escaped" (type-of escaped)))
+    (values value lines)))
+
+(defun store-result (&key xdg-runtime-dir wayland-display wayland-socket)
+  "What restart-store answers for the given variables: (values path session
+lines), the lines it reported."
+  (multiple-value-bind (answers lines)
+      (reporting-lines (lambda ()
+                         (multiple-value-list
+                          (restart-store :xdg-runtime-dir xdg-runtime-dir
+                                         :wayland-display wayland-display
+                                         :wayland-socket wayland-socket))))
+    (values (first answers) (second answers) lines)))
+
+(defun read-result (path set-aside &optional (session *saved-session*))
+  "What read-restart-state answers for PATH and SESSION, calling SET-ASIDE to
+mark: (values saved-state lines)."
+  (reporting-lines (lambda () (read-restart-state path session set-aside))))
+
+(defun counting-set-aside (&optional (action (constantly nil)))
+  "A set-aside function that calls ACTION and counts its calls: (values the
+function, a function that answers the count)."
+  (let ((calls 0))
+    (values (lambda (&rest arguments)
+              (declare (ignore arguments))
+              (incf calls)
+              (funcall action))
+            (lambda () calls))))
+
+(defun put-text (path text)
+  "Make PATH hold TEXT, written as UTF-8."
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :external-format :utf-8)
+    (write-string text stream)))
+
+(defun bad-path-of (path)
+  "Where the saver keeps the file it sets aside from PATH."
+  (concatenate 'string path ".bad"))
+
+(defun octets-or-nil (path)
+  "The octets of the file at PATH, NIL when there is none."
+  (and (probe-file path) (file-octets path)))
+
+(defun mentions-p (line &rest fragments)
+  "True when LINE contains every one of FRAGMENTS."
+  (every (lambda (fragment) (search fragment line)) fragments))
+
+(defun entries-of (directory)
+  "The names in DIRECTORY, sorted."
+  (directory-entry-names (concatenate 'string directory "/entry")))
+
+(defun call-with-listening-display (function &key (display "wayland-t"))
+  "Call FUNCTION with a fresh directory of mode 0700 and DISPLAY, the name of a
+socket with a real listener in it (in a subdirectory when DISPLAY has a slash).
+The listener is closed and the directory deleted afterwards."
+  (with-socket-path (anchor)
+    (let* ((directory (directory-of anchor))
+           (socket (concatenate 'string directory "/" display)))
+      (ensure-directories-exist socket)
+      (let ((listener (make-bound-socket socket :listen t)))
+        (unwind-protect (funcall function directory display)
+          (ignore-errors (sb-bsd-sockets:socket-close listener)))))))
+
+(defmacro with-listening-display ((directory display &rest keys) &body body)
+  "Run BODY with DIRECTORY and DISPLAY as CALL-WITH-LISTENING-DISPLAY gives them."
+  `(call-with-listening-display (lambda (,directory ,display) ,@body) ,@keys))
+
+;;; restart-store
+
+(test restart-store-answers-the-path-and-the-identity-of-the-socket-and-touches-nothing
+  (with-listening-display (directory display)
+    (let ((before (entries-of directory)))
+      (multiple-value-bind (path session lines)
+          (store-result :xdg-runtime-dir directory :wayland-display display)
+        (is (equal (default-state-path directory display) path))
+        (is (= 4 (length session)))
+        (is (equal (session-identity directory display) session))
+        (is (null lines) "reported ~S" lines)
+        (is (equal before (entries-of directory)))))))
+
+(test restart-store-gives-no-store-and-one-line-when-a-variable-is-unset-or-empty
+  (with-listening-display (directory display)
+    (let ((before (entries-of directory)))
+      (dolist (case (list (list nil display) (list "" display)
+                          (list directory nil) (list directory "")))
+        (destructuring-bind (given-directory given-display) case
+          (multiple-value-bind (path session lines)
+              (store-result :xdg-runtime-dir given-directory :wayland-display given-display)
+            (is (null path) "~S gave a path" case)
+            (is (null session) "~S gave a session" case)
+            (is (= 1 (length lines)) "~S reported ~S" case lines)
+            (is (every (lambda (line) (mentions-p line "XDG_RUNTIME_DIR" "WAYLAND_DISPLAY"))
+                       lines)
+                "~S: the line names neither variable: ~S" case lines))))
+      (is (equal before (entries-of directory)) "something was created"))))
+
+(test restart-store-gives-no-store-when-the-runtime-directory-is-missing
+  (with-state-path (path)
+    (let* ((directory (directory-of path))
+           (gone (concatenate 'string directory "/gone")))
+      (multiple-value-bind (store-path session lines)
+          (store-result :xdg-runtime-dir gone :wayland-display "wayland-t")
+        (is (null store-path))
+        (is (null session))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line "gone" "its directory")) lines) "~S" lines))
+      (is (null (directory-entry-names path)) "something was created"))))
+
+(test restart-store-gives-no-store-when-the-runtime-directory-fails-directory-problem
+  ;; the socket is real, so the directory's mode is the only thing wrong
+  (with-listening-display (directory display)
+    (sb-posix:chmod directory #o755)
+    (let ((problem (directory-problem (sb-posix:getuid) #o755 (sb-posix:getuid)))
+          (before (entries-of directory)))
+      (is (stringp problem) "the control proves nothing")
+      (multiple-value-bind (path session lines)
+          (store-result :xdg-runtime-dir directory :wayland-display display)
+        (is (null path))
+        (is (null session))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line problem)) lines)
+            "the line does not give the reason ~S: ~S" problem lines))
+      (is (equal before (entries-of directory))))))
+
+(test restart-store-gives-no-store-for-a-display-that-names-no-socket
+  (with-state-path (path)
+    (let ((directory (directory-of path)))
+      (put-text (concatenate 'string directory "/a-file") "x")
+      (dolist (display '("missing" "a-file"))
+        (multiple-value-bind (store-path session lines)
+            (store-result :xdg-runtime-dir directory :wayland-display display)
+          (is (null store-path) "~A gave a path" display)
+          (is (null session))
+          (is (= 1 (length lines)) "~A reported ~S" display lines)
+          (is (every (lambda (line) (mentions-p line display "not a socket")) lines) "~S" lines)))
+      (is (equal '("a-file") (entries-of directory)) "something was created"))))
+
+(test restart-store-gives-no-store-for-a-display-that-is-a-path
+  ;; a socket really is at DIR/a/b; the state path's directory, DIR/orrery-a/,
+  ;; is not there
+  (with-listening-display (directory display :display "a/b")
+    (let ((before (entries-of directory)))
+      (is (session-identity directory display) "the control proves nothing")
+      (multiple-value-bind (path session lines)
+          (store-result :xdg-runtime-dir directory :wayland-display display)
+        (is (null path))
+        (is (null session))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line "orrery-a")) lines) "~S" lines))
+      (is (equal before (entries-of directory))))))
+
+(test restart-store-gives-no-store-whenever-WAYLAND_SOCKET-is-present-and-leaves-the-file-alone
+  ;; every other check passes: a real listener, a usable directory, a file
+  ;; whose header matches the listener (RV-074 F-11)
+  (with-listening-display (directory display)
+    (let* ((path (default-state-path directory display))
+           (identity (session-identity directory display)))
+      (put-text path (restart-file-text (body-literal) (header-for :session identity)))
+      (is (equal path (store-result :xdg-runtime-dir directory :wayland-display display))
+          "without WAYLAND_SOCKET the store was refused: the control proves nothing")
+      (let ((bytes (file-octets path))
+            (inode (file-inode path))
+            (before (entries-of directory)))
+        (dolist (value '("3" ""))
+          (multiple-value-bind (store-path session lines)
+              (store-result :xdg-runtime-dir directory :wayland-display display
+                            :wayland-socket value)
+            (is (null store-path) "WAYLAND_SOCKET ~S gave a path" value)
+            (is (null session))
+            (is (= 1 (length lines)) "WAYLAND_SOCKET ~S reported ~S" value lines)
+            (is (every (lambda (line) (mentions-p line "WAYLAND_SOCKET")) lines)
+                "~S" lines)
+            (is (equalp bytes (file-octets path)) "the file was replaced")
+            (is (eql inode (file-inode path)) "the file was replaced")
+            (is (equal before (entries-of directory)))))))))
+
+;;; read-restart-state: files that are not read
+
+(test no-file-is-a-fresh-start-with-one-line-and-nothing-created
+  (with-state-path (path)
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines) (read-result path set-aside)
+        (is (null saved))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line path)) lines) "~S" lines)
+        (is (= 0 (funcall calls)) "a missing file was marked")
+        (is (null (directory-entry-names path)) "something was created")))))
+
+(test a-valid-file-for-the-session-is-returned-and-nothing-is-reported
+  (with-state-path (path)
+    (put-text path (restart-file-text (body-literal)))
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines) (read-result path set-aside)
+        (is (equal (body-literal) (and saved (saved-state-form saved))))
+        (is (null lines) "reported ~S" lines)
+        (is (= 0 (funcall calls)))))))
+
+(defun check-unreadable (path description)
+  "Check that read-restart-state, given the file at PATH, answers NIL, reports
+one line that names PATH and its .bad, marks the file once, and leaves it where
+it is."
+  (let ((bytes (file-octets path)))
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines) (read-result path set-aside)
+        (is (null saved) "~A: the file was read" description)
+        (is (= 1 (length lines)) "~A: reported ~S" description lines)
+        (is (every (lambda (line) (mentions-p line path (bad-path-of path))) lines)
+            "~A: the line names no .bad: ~S" description lines)
+        (is (= 1 (funcall calls)) "~A: marked ~D times" description (funcall calls))
+        (is (equalp bytes (file-octets path)) "~A: the file changed" description)
+        (is (equal (list (file-namestring path)) (directory-entry-names path))
+            "~A: the directory changed" description)))))
+
+(test an-unreadable-file-is-reported-once-marked-once-and-kept-under-its-own-name
+  (dolist (case (list (cons "an empty file" "")
+                      (cons "a truncated header" "(:orrery-restart-state :format")
+                      (cons "a header of something else"
+                            (restart-file-text (body-literal)
+                                               '(:something-else :format 1 :session (1))))
+                      (cons "a truncated body"
+                            (format nil "~A~%(:contexts (" (printed (header-for))))
+                      (cons "a malformed body"
+                            (restart-file-text '(:contexts "no" :windows 7)))
+                      (cons "a hash form"
+                            (format nil "~A~%#.(error \"read-time evaluation\")"
+                                    (printed (header-for))))))
+    (with-state-path (path)
+      (put-text path (cdr case))
+      (check-unreadable path (car case)))))
+
+(test a-path-that-is-not-a-regular-file-is-unreadable
+  (with-state-path (path)
+    (ensure-directories-exist (uiop:ensure-directory-pathname path))
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines) (read-result path set-aside)
+        (is (null saved))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line path "regular")) lines) "~S" lines)
+        (is (= 1 (funcall calls)))))))
+
+(defun read-result-within (seconds path set-aside)
+  "As READ-RESULT, run on a thread that is joined for SECONDS: (values saved lines
+finished-p). A reader that blocks, on a FIFO say, is released and reported as
+unfinished, so it cannot hang the suite."
+  (flet ((join (thread) (sb-thread:join-thread thread :timeout seconds :default :timeout)))
+    (let* ((thread (sb-thread:make-thread
+                    (lambda ()
+                      (multiple-value-list
+                       (capturing-lines (lambda () (read-restart-state path *saved-session*
+                                                                       set-aside)))))
+                    :name "read-restart-state under test"))
+           (answers (join thread)))
+      (when (eq answers :timeout)
+        ;; opening the FIFO for reading and writing does not block, and
+        ;; releases a reader blocked in its open
+        (sb-posix:close (sb-posix:open path sb-posix:o-rdwr))
+        (setf answers (join thread)))
+      (if (eq answers :timeout)
+          (values nil nil nil)
+          (destructuring-bind (saved lines escaped) answers
+            (when escaped
+              (fail "a ~S escaped" (type-of escaped)))
+            (values saved lines t))))))
+
+(test a-fifo-is-reported-as-unreadable-and-does-not-block
+  (with-state-path (path)
+    (sb-posix:mkfifo path #o600)
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines finished-p) (read-result-within 5 path set-aside)
+        (is-true finished-p "the reader blocked on the FIFO")
+        (is (null saved))
+        (when finished-p
+          (is (= 1 (length lines)) "reported ~S" lines)
+          (is (every (lambda (line) (mentions-p line path "regular")) lines) "~S" lines)
+          (is (= 1 (funcall calls))))))))
+
+(defun make-sparse-file (path size)
+  "Make a file at PATH of SIZE octets that takes no room, all zero."
+  (let ((descriptor (sb-posix:open path (logior sb-posix:o-wronly sb-posix:o-creat) #o600)))
+    (unwind-protect (sb-posix:ftruncate descriptor size)
+      (sb-posix:close descriptor))))
+
+(test a-file-over-the-size-bound-is-unreadable-because-of-its-size
+  ;; a file read for its content would fail its header instead
+  (with-state-path (path)
+    (make-sparse-file path (1+ +restart-state-max-bytes+))
+    ;; nor can it be opened: a reader that opens before the size check fails
+    ;; on the open, not on the bound (unless the suite runs as root)
+    (sb-posix:chmod path 0)
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (multiple-value-bind (saved lines) (read-result path set-aside)
+        (is (null saved))
+        (is (= 1 (length lines)) "reported ~S" lines)
+        (is (every (lambda (line) (mentions-p line path "size bound")) lines) "~S" lines)
+        (is (= 1 (funcall calls)))))))
+
+;;; read-restart-state: files read and refused, and the set-aside
+
+(defun check-foreign-file-is-replaced (header &rest fragments)
+  "Check that a file with HEADER, valid for another format or session, and a
+malformed body is answered as fresh with one line naming PATH and FRAGMENTS, is
+not marked, and is replaced by the first save with no .bad."
+  (with-state-path (path)
+    (put-text path (restart-file-text '(:contexts "no" :windows 7) header))
+    (with-saver (saver path)
+      (multiple-value-bind (set-aside calls)
+          (counting-set-aside (lambda () (saver-set-aside saver)))
+        (multiple-value-bind (saved lines) (read-result path set-aside)
+          (is (null saved))
+          (is (= 1 (length lines)) "reported ~S" lines)
+          (is (every (lambda (line)
+                       (and (mentions-p line path)
+                            (apply #'mentions-p
+                                   (let ((start (search path line)))
+                                     (concatenate 'string (subseq line 0 start)
+                                                  (subseq line (+ start (length path)))))
+                                   fragments)))
+                     lines)
+              "the line lacks ~S: ~S" fragments lines)
+          (is (= 0 (funcall calls)) "the file was marked")))
+      (let ((fresh (windows-snapshot 2)))
+        (publish-and-await saver path fresh)
+        (is (equal (list (file-namestring path)) (directory-entry-names path))
+            "the first save left something beside the file")))))
+
+(test a-file-of-another-format-is-refused-with-both-numbers-and-replaced
+  (check-foreign-file-is-replaced (header-for :format 7)
+                                  "7" (princ-to-string +restart-state-format+)))
+
+(test a-file-of-another-session-is-refused-and-replaced
+  (check-foreign-file-is-replaced (header-for :session '(1 2 3 4)) "session"))
+
+(test the-format-is-checked-before-the-session
+  (check-foreign-file-is-replaced (header-for :format 7 :session '(1 2 3 4))
+                                  "7" (princ-to-string +restart-state-format+)))
+
+(test an-unreadable-file-is-set-aside-at-the-first-save
+  (with-state-path (path)
+    (put-text path (format nil "~A~%(:contexts (" (printed (header-for))))
+    (let ((old (file-octets path))
+          (bad (bad-path-of path)))
+      (with-saver (saver path)
+        (multiple-value-bind (set-aside calls)
+            (counting-set-aside (lambda () (saver-set-aside saver)))
+          (multiple-value-bind (saved lines) (read-result path set-aside)
+            (is (null saved))
+            (is (= 1 (funcall calls)))
+            (is (= 1 (length lines)) "reported ~S" lines)
+            (is (every (lambda (line) (mentions-p line bad)) lines) "~S" lines))
+          (let ((fresh (windows-snapshot 2)))
+            (publish-and-await saver path fresh)
+            (is (equalp old (octets-or-nil bad)) ".bad does not hold the old bytes")))))))
+
+(test an-unreadable-file-stays-under-its-own-name-and-is-reported-again-before-a-save
+  (with-state-path (path)
+    (put-text path "(:orrery-restart-state :format")
+    (multiple-value-bind (set-aside calls) (counting-set-aside)
+      (dotimes (attempt 2)
+        (multiple-value-bind (saved lines) (read-result path set-aside)
+          (is (null saved))
+          (is (= 1 (length lines)) "read ~D reported ~S" attempt lines)))
+      (is (= 2 (funcall calls)) "each read marks the file")
+      (is (equal (list (file-namestring path)) (directory-entry-names path))))))
+
+(test one-bad-file-is-kept-a-second-set-aside-replaces-it
+  (with-state-path (path)
+    (let ((bad (bad-path-of path)))
+      (with-saver (saver path)
+        (multiple-value-bind (set-aside calls)
+            (counting-set-aside (lambda () (saver-set-aside saver)))
+          (declare (ignore calls))
+          (flet ((set-aside-garbage (text snapshot)
+                   (put-text path text)
+                   (let ((bytes (file-octets path)))
+                     (multiple-value-bind (saved lines) (read-result path set-aside)
+                       (is (null saved))
+                       (is (= 1 (length lines)) "reported ~S" lines)
+                       (is (every (lambda (line) (mentions-p line bad)) lines) "~S" lines))
+                     (publish-and-await saver path snapshot)
+                     (is (equalp bytes (octets-or-nil bad))
+                         ".bad does not hold the bytes just set aside")
+                     bytes)))
+            (let ((first (set-aside-garbage "first (garbage" (windows-snapshot 2)))
+                  (second (set-aside-garbage "second )garbage" (windows-snapshot 3))))
+              (is (equalp second (octets-or-nil bad)))
+              (is (not (equalp first (octets-or-nil bad))) "the first .bad was kept"))))))))
+
+;;; read-restart-state: stack exhaustion (RV-074 F-1)
+
+(defun deeply-nested-file-text (depth)
+  "A file with a valid header for *SAVED-SESSION*, then a body of DEPTH open
+parentheses: nested deeper than the control stack allows the reader's recursion,
+and still inside the size bound."
+  (with-output-to-string (stream)
+    (format stream "~A~%" (printed (header-for)))
+    (write-string (make-string depth :initial-element #\() stream)))
+
+(test a-file-that-exhausts-the-stack-is-unreadable-set-aside-and-never-escapes
+  ;; rejects: a reader whose handler-case catches only ERROR. A
+  ;; storage-condition is a serious-condition and not an error: READ-RESULT
+  ;; catches whatever escapes, and fails.
+  (with-state-path (path)
+    (put-text path (deeply-nested-file-text 1000000))
+    (is (restart-state-fits-p (file-size path)) "the file is over the size bound")
+    (let ((old (file-octets path))
+          (bad (bad-path-of path)))
+      (with-saver (saver path)
+        (multiple-value-bind (set-aside calls)
+            (counting-set-aside (lambda () (saver-set-aside saver)))
+          (dotimes (attempt 2)
+            (multiple-value-bind (saved lines) (read-result path set-aside)
+              (is (null saved) "read ~D returned a state" attempt)
+              (is (= 1 (length lines)) "read ~D reported ~S" attempt lines)
+              (is (every (lambda (line) (mentions-p line path bad)) lines) "~S" lines)))
+          (is (= 2 (funcall calls)))
+          (is (equalp old (file-octets path)) "the file moved before the first save")
+          (let ((fresh (windows-snapshot 3)))
+            (publish-and-await saver path fresh)
+            (is (equalp old (octets-or-nil bad)) ".bad does not hold the old bytes")
+            (multiple-value-bind (saved lines) (read-result path set-aside)
+              (is (equal (snapshot-state-form fresh) (and saved (saved-state-form saved)))
+                  "the second read did not find the new file")
+              (is (null lines) "reported ~S" lines)
+              (is (= 2 (funcall calls))))))))))
+
+;;; A restore that fails sets the file aside (RV-076 F-3)
+
+(test a-failed-restore-sets-the-file-aside-and-the-first-save-replaces-it
+  (with-state-path (path)
+    (with-saver (saver path)
+      (publish-and-await saver path (windows-snapshot 2))
+      (let* ((old (file-octets path))
+             (old-form (file-state-form path))
+             (wm (make-test-wm :minter (alphabet-minter) :pending-restore (saved-state-of)
+                               :subscribers (list (saver-subscriber saver))
+                               :on-restore-failed (lambda () (saver-set-aside saver)))))
+        (let ((*error-output* (make-string-output-stream)))
+          (with-manage-config
+            (with-test-root ((test-keymap))
+              (call-with-definitions
+               (list (cons 'orrery.wm::build-restore
+                           (lambda (&rest arguments)
+                             (declare (ignore arguments))
+                             (error "orrery test: the build failed"))))
+               (lambda () (manage-sent wm))))))
+        (let ((fresh (state-snapshot wm)))
+          (is (not (equal old-form (snapshot-state-form fresh))) "the control proves nothing")
+          (is-true (await-file-state path fresh) "the path never held the fresh state")
+          (is (equalp old (octets-or-nil (bad-path-of path)))
+              ".bad does not hold the old bytes"))))))

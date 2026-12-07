@@ -224,6 +224,11 @@ FOCUS: (context-index . window), most recent first, the index 0-based."
 (defparameter *saved-session* '(38 1042 1796629000 512000000)
   "The session identity the fixtures' files are written for.")
 
+(defun header-for (&key (format +restart-state-format+) (session *saved-session*))
+  "A header literal for the file format FORMAT and the river session SESSION: by
+default a valid header for *SAVED-SESSION*."
+  (list :orrery-restart-state :format format :session session))
+
 (defun encode-snapshot (snapshot &optional (session *saved-session*))
   "SNAPSHOT encoded for SESSION: (values text notes)."
   (let (notes)

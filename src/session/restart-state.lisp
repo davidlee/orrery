@@ -1,9 +1,10 @@
 ;;;; Restart state: the path the session's state file takes, beside its control
 ;;;; socket, the identity of the session the socket stands for — what a start
-;;;; checks before it trusts a file — and the one way the state is written to
-;;;; it. PHASE-06 adds the report, the text check and the write, and PHASE-09
-;;;; adds the store. See SL-017 design § The path, § Session identity,
-;;;; § Writing the file and § Failures.
+;;;; checks before it trusts a file — the way a start reads that file, and the
+;;;; one way the state is written to it. PHASE-06 adds the report, the text
+;;;; check and the write; PHASE-09 adds the store and the reader. See SL-017
+;;;; design § The path, § Session identity, § Degraded starts, § Writing the
+;;;; file and § Failures.
 
 (in-package #:orrery.session)
 
@@ -27,7 +28,127 @@ signals for a missing or odd file."
         (when (eq type :socket)
           (list device inode seconds nanoseconds))))))
 
-;;; The report, shared by the saver and the store
+;;; The store: what a start may read, and what it may write, or nothing
+
+(defun restart-store (&key (xdg-runtime-dir (uiop:getenv "XDG_RUNTIME_DIR"))
+                           (wayland-display (uiop:getenv "WAYLAND_DISPLAY"))
+                           (wayland-socket (uiop:getenv "WAYLAND_SOCKET")))
+  "The path of the session's state file and the identity of the river session
+it belongs to, from the given variables or the environment: (values path
+session), or NIL after one report on *ERROR-OUTPUT* when the session has no
+usable store. An inherited connection, WAYLAND_SOCKET present whatever its
+value, gives none: the descriptor may lead to another compositor than
+DIR/DISPLAY names. So does either variable unset or empty, a state path whose
+directory is missing or fails DIRECTORY-PROBLEM, and a display name that leads
+to no socket. Nothing is created, read or written here."
+  (cond
+    (wayland-socket
+     (report-restart-state
+      "not saving or restoring state: WAYLAND_SOCKET is set, so the compositor may not be the one WAYLAND_DISPLAY names")
+     nil)
+    ((or (null (given-string xdg-runtime-dir))
+         (null (given-string wayland-display)))
+     (report-restart-state
+      "not saving or restoring state: XDG_RUNTIME_DIR and WAYLAND_DISPLAY must both be set")
+     nil)
+    (t
+     (let ((path (default-state-path xdg-runtime-dir wayland-display)))
+       (let ((problem (path-directory-problem path)))
+         (cond
+           (problem
+            (report-restart-state "not saving or restoring state: ~A: ~A"
+                                  path problem)
+            nil)
+           (t
+            (let ((session (session-identity xdg-runtime-dir wayland-display)))
+              (if session
+                  (values path session)
+                  (progn
+                    (report-restart-state
+                     "not saving or restoring state: ~A/~A is not a socket"
+                     xdg-runtime-dir wayland-display)
+                    nil))))))))))
+
+;;; Reading the file: every bad case is reported and leaves a fresh start
+
+(defun unreadable-restart-state (path reason set-aside)
+  "Call SET-ASIDE to mark PATH, then report that PATH is unreadable for REASON,
+a string or a condition's type, and answer NIL. Neither the call nor the report
+may end the start: each is guarded. The reason may quote the file, so its
+control characters are replaced: a report is one line."
+  (handler-case (funcall set-aside)
+    (serious-condition () nil))
+  (report-restart-state
+   "~A is unreadable (~A); starting fresh, and it is set aside at ~A at the first save"
+   path (clean-line-text (princ-to-string reason)) (concatenate 'string path ".bad"))
+  nil)
+
+(defun reading-silently (function)
+  "Call FUNCTION with *ERROR-OUTPUT* discarded. The read itself reports
+nothing: READ-RESTART-STATE reports its outcome afterwards, outside this
+binding, and SBCL's own notice of an exhausted control stack is not a report."
+  (let ((*error-output* (make-broadcast-stream)))
+    (funcall function)))
+
+(defun restart-file-status (path)
+  "The lstat of PATH, or NIL when there is no file there. Any other failure
+signals."
+  (handler-case (sb-posix:lstat path)
+    (sb-posix:syscall-error (condition)
+      (if (= (sb-posix:syscall-errno condition) sb-posix:enoent)
+          nil
+          (error condition)))))
+
+(defun read-restart-file (path session unreadable)
+  "Read the regular file at PATH: its header, then, when the header is of this
+format and SESSION, its body. Answer the saved state, or NIL after one report;
+UNREADABLE, a function of the reason, answers for a bad header or body."
+  (with-open-file (stream path :direction :input :external-format :utf-8)
+    (multiple-value-bind (format stored-session problem)
+        (reading-silently (lambda () (read-restart-header stream)))
+      (cond
+        (problem (funcall unreadable problem))
+        ((/= format +restart-state-format+)
+         (report-restart-state "~A has format ~D, not ~D; starting fresh"
+                               path format +restart-state-format+)
+         nil)
+        ((not (equal stored-session session))
+         (report-restart-state "~A is from another river session; starting fresh"
+                               path)
+         nil)
+        (t
+         (multiple-value-bind (saved problem)
+             (reading-silently (lambda () (decode-restart-state stream)))
+           (if problem
+               (funcall unreadable problem)
+               saved)))))))
+
+(defun read-restart-state (path session set-aside)
+  "Read the restart state at PATH for SESSION and answer the saved state, or
+NIL after one report on *ERROR-OUTPUT*. A missing file is a fresh start; a file
+that is not a regular file, is over the size bound, has a bad header or body,
+or signals any serious condition while it is read is unreadable, and SET-ASIDE,
+a function of no arguments, is called for it. A file of another format or from
+another river session is refused before its body is read and is not marked.
+The lstat decides before anything is opened. Nothing here signals: everything
+from the lstat on is inside one handler-case for SERIOUS-CONDITION."
+  (flet ((unreadable (reason)
+           (unreadable-restart-state path reason set-aside)))
+    (handler-case
+        (let ((status (restart-file-status path)))
+          (cond
+            ((null status)
+             (report-restart-state "no saved state at ~A; starting fresh" path)
+             nil)
+            ((/= (logand (sb-posix:stat-mode status) sb-posix:s-ifmt) sb-posix:s-ifreg)
+             (unreadable "not a regular file"))
+            ((not (restart-state-fits-p (sb-posix:stat-size status)))
+             (unreadable "over the size bound"))
+            (t (read-restart-file path session #'unreadable))))
+      (serious-condition (condition)
+        (unreadable (type-of condition))))))
+
+;;; The report, shared by the saver, the store and the reader
 
 (defun report-restart-state (control &rest arguments)
   "Say CONTROL, a format control string, and ARGUMENTS on *ERROR-OUTPUT* as one
