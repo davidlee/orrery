@@ -26,12 +26,19 @@ note = """
 Raiser re-check of the full RV-071 ledger against the materialised SL-016 design run revision 56, the accepted DEC-190 and REQ-016/REQ-038 records, and the current WM, model and test-fixture sources. Verified F-2 and F-4 through F-8 against the revised hint and shared-box reconciliation rows, the successful rule-plan boundary, the positive shadow integration witness, shared fixture reuse, and the corrected data-flow diagrams. Contested F-1 after replaying both event orders in the current SBCL WM fixture: flag-only request and release commute, but request-first clearing a fullscreen :off mark vetoes the swap while release-first commits it, with no intermediate render in either case. The float case follows from the draft's floating-child comparison and was not run in River. Checked F-9's ledger criterion against the explicit list in style-with and the set-style path. With each field set away from its constructor default and padding changed, dropping any one field is observable; a nil-shadow case complements, rather than replaces, the discriminating shadow input if nil is the default. The code-impact row names all three fields and the answer places the check in the phase adding them. F-9 remains answered on the control route until phase transcription. F-3 remains withdrawn.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Re-checked the F-1 response against SL-016 revision 61, current mark clearing and swap-release checks, and an independent four-case SBCL WM fixture replay. The revised design handles checked-input changes before release and preserves the established flag-only behavior. Also confirmed that the hint anchor wording no longer assumes that a tile under a zoomed float stays visible. F-1 is verified at design level. F-9 remains answered pending phase transcription on the control route.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-016"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A client zoom can bypass the swap release guard"
 detail = "The liveness claim in design.md:1372-1378 leaves the release comparison on the rule plan. A client fullscreen request can set the requested flag without changing marks, tree identity or the floating input. The handler sets the flag before manage (src/river/river.lisp:78-80, src/wm/wm.lisp:368-380), unchanged marks reuse the child and tree (src/model/tree.lisp:637-643), and manage drains release work before arrange and settle (src/river/river.lisp:173-176, src/wm/wm.lisp:224-246). drag-finish compares the old shown plan and fresh-plan, which evaluates rules without zoom (src/wm/drag.lisp:125-142, src/wm/wm.lisp:412-417). I reproduced a still-live swap, a changed tree after release, and the resulting fullscreen plan in one manage sequence using t/fixtures/drags.lisp and t/fixtures/requests.lisp. The current probe uses a tiled client. The draft extends the same path to a focused, unmarked float, so the same flag-only change can invalidate the pending shown plan without changing either compared layout. Specify that release checks the impending shown zoom or otherwise sees zoom-request changes before editing. Test a swap during which the already-focused, unmarked float requests fullscreen ahead of release in the same manage sequence, with unchanged tree and history. Assert no swap and exactly one op_end."
@@ -66,6 +73,13 @@ disposition = "fix-now"
 route = "review"
 response = """
 Contest accepted: the Liveness prose overgeneralised. A same-sequence request that clears a mark replaces the tree (or, for a focused float, the floating input), so its order against the release decides the outcome. Request first vetoes the drop; release first swaps. Both match a serial order with no frame between. Repaired in section Membership, Liveness: a same-sequence change that alters what the drop checks (tree, floating input, history, fresh layout) vetoes the drop when handled before the release; only a change that alters none of them, such as a fullscreen request on a window with no mark to clear, lets the drop act with the zoom shown after it. No release-time zoom guard is added, as agreed for the flag-only case. Also from the F-2 verify note: section The toggle no longer claims the anchor tile stays visible; the hint applies whether or not a zoomed float hides it.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against materialised SL-016 revision 61. The liveness text now distinguishes a same-sequence change that invalidates a checked input from a flag-only request (design.md:1383-1406). Replayed all four combinations in the current SBCL WM fixture. With no fullscreen mark, both orders swapped. With a fullscreen :off mark, request-first vetoed the swap and release-first committed it. All four ended fullscreen and emitted one op_end. The draft's floating case also matches the specified mechanism: client-requests edits the float's marks, and a changed child fails the floating-input identity comparison (design.md:326-329, 1186-1200). The replay used tiled windows in the current fixture. It verifies the revised design rule, not an implemented float path.
 """
 
 [[finding]]
