@@ -289,13 +289,6 @@ return SEAT's drag, which must have started."
 
 ;;; Adapters: the handler changes no state, the posted message does
 
-(defun posted-message-of (wm thunk)
-  "The one message THUNK, a call of a river handler, posts to WM; NIL, with a failed
-check, when it posts none or several."
-  (let ((messages (posted-by-river wm thunk)))
-    (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-    (and (= 1 (length messages)) (first messages))))
-
 (test river-seat-op-delta-only-posts
   ;; design § Events and adapters: the posted message steps the seat's drag.
   (let* ((proxy (make-instance 'rwm:river-seat-v1))

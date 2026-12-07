@@ -141,6 +141,14 @@ bound as on the WM thread, and take what it posted off WM's mailbox, oldest firs
     (funcall thunk))
   (take-all (wm-mailbox wm)))
 
+(defun posted-message-of (wm thunk)
+  "The one message THUNK, a call of a river handler, posts to WM; NIL, with a failed
+check, when it posts none or several."
+  (let* ((messages (posted-by-river wm thunk))
+         (posted (length messages)))
+    (is (= 1 posted) "expected one posted message, got ~S" messages)
+    (and (= 1 posted) (first messages))))
+
 (defun session-event-work (wm handler)
   "The items river's session lock event HANDLER, a function of the manager
 proxy, posts to WM, built with a river_window_manager_v1 manager."

@@ -237,19 +237,17 @@ FORM, once the seat has focused each of FOCUSED in order."
          (seat (seat-holding "Super+x" proxy))
          (wm (make-test-wm :seats (list seat)))
          (stranger (fresh-binding-proxy)))
-    (let ((*wm* wm))
-      (xkb-bindings:river-xkb-binding-v1-pressed proxy))
-    (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
-    (let ((messages (take-all (wm-mailbox wm))))
-      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-      (when (and messages (functionp (first messages)))
-        (funcall (first messages))
+    (let ((message (posted-message-of
+                    wm (lambda () (xkb-bindings:river-xkb-binding-v1-pressed proxy)))))
+      (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
+      (when (functionp message)
+        (funcall message)
         (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
-    (let ((*wm* wm))
-      (xkb-bindings:river-xkb-binding-v1-pressed stranger))
-    (is (null (take-all (wm-mailbox wm))) "an unbound proxy posted work")))
+    (is (null (posted-by-river
+               wm (lambda () (xkb-bindings:river-xkb-binding-v1-pressed stranger))))
+        "an unbound proxy posted work")))
 
 (test a-failing-command-warns-with-its-key-and-target
   "IMP-012: one broken binding reports itself and stops there. The warning
@@ -1001,34 +999,34 @@ makes requests fail, as for REQUESTS-SENT."
            (wm (make-test-wm :seats (list seat))))
       (setf (seat-xkb-seat seat) proxy)
       ;; a key river ate: the handler posts, and the one-shot mode ends when it runs
-      (let ((*wm* wm))
-        (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key proxy))
-      (is (eq '*test-keymap* (seat-keymap seat)) "the handler changed the seat")
-      (let ((messages (take-all (wm-mailbox wm))))
-        (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-        (when (and messages (functionp (first messages)))
-          (funcall (first messages))
+      (let ((message (posted-message-of
+                      wm (lambda ()
+                           (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key
+                            proxy)))))
+        (is (eq '*test-keymap* (seat-keymap seat)) "the handler changed the seat")
+        (when (functionp message)
+          (funcall message)
           (is (eq '*root-keymap* (seat-keymap seat)))))
       ;; a modifiers update: the handler posts, and the message records new and known.
       ;; River's bitfields arrive unmarshalled, as (bits . keywords).
-      (let ((*wm* wm))
-        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
-         proxy (rwm:river-seat-v1-unmarshal-modifiers 0)
-         (rwm:river-seat-v1-unmarshal-modifiers *super*)))
-      (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
-      (let ((messages (take-all (wm-mailbox wm))))
-        (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-        (when (and messages (functionp (first messages)))
-          (funcall (first messages))
+      (let ((message (posted-message-of
+                      wm (lambda ()
+                           (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
+                            proxy (rwm:river-seat-v1-unmarshal-modifiers 0)
+                            (rwm:river-seat-v1-unmarshal-modifiers *super*))))))
+        (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
+        (when (functionp message)
+          (funcall message)
           (is (eql *super* (seat-modifiers seat)))
           (is (eql *super* (seat-known seat)))))
       ;; a proxy no seat holds posts nothing
-      (let ((*wm* wm))
-        (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key stranger)
-        (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
-         stranger (rwm:river-seat-v1-unmarshal-modifiers 0)
-         (rwm:river-seat-v1-unmarshal-modifiers *super*)))
-      (is (null (take-all (wm-mailbox wm))) "a stranger posted work"))))
+      (is (null (posted-by-river
+                 wm (lambda ()
+                      (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key stranger)
+                      (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
+                       stranger (rwm:river-seat-v1-unmarshal-modifiers 0)
+                       (rwm:river-seat-v1-unmarshal-modifiers *super*)))))
+          "a stranger posted work"))))
 
 (test river-seat-pointer-position-only-posts
   ;; SL-012 design § Events and adapters: the handler changes no state; the
@@ -1037,18 +1035,16 @@ makes requests fail, as for REQUESTS-SENT."
          (stranger (make-instance 'rwm:river-seat-v1))
          (seat (make-seat proxy))
          (wm (make-test-wm :seats (list seat))))
-    (let ((*wm* wm))
-      (rwm:river-seat-v1-pointer-position proxy 123 321))
-    (is (null (seat-pointer-position seat)) "the handler changed the seat")
-    (let ((messages (take-all (wm-mailbox wm))))
-      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-      (when (and messages (functionp (first messages)))
-        (funcall (first messages))
+    (let ((message (posted-message-of
+                    wm (lambda () (rwm:river-seat-v1-pointer-position proxy 123 321)))))
+      (is (null (seat-pointer-position seat)) "the handler changed the seat")
+      (when (functionp message)
+        (funcall message)
         (is (equal '(123 . 321) (seat-pointer-position seat)))))
     ;; a proxy no seat holds posts nothing
-    (let ((*wm* wm))
-      (rwm:river-seat-v1-pointer-position stranger 5 6))
-    (is (null (take-all (wm-mailbox wm))) "a stranger posted work")))
+    (is (null (posted-by-river
+               wm (lambda () (rwm:river-seat-v1-pointer-position stranger 5 6))))
+        "a stranger posted work")))
 
 (test manage-runs-xkb-seats-between-bindings-and-reap
   ;; design § The bindings-seat: reconcile-bindings, then reconcile-xkb-seats, then
@@ -1374,20 +1370,18 @@ a fresh seat's binding object for it is pressed."
          (seat (seat-holding "Super+MouseLeft" proxy))
          (wm (make-test-wm :seats (list seat)))
          (stranger (fresh-pointer-binding-proxy)))
-    (let ((*wm* wm))
-      (rwm:river-pointer-binding-v1-pressed proxy))
-    (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
-    (let ((messages (take-all (wm-mailbox wm))))
-      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-      (when (and messages (functionp (first messages)))
-        (funcall (first messages))
+    (let ((message (posted-message-of
+                    wm (lambda () (rwm:river-pointer-binding-v1-pressed proxy)))))
+      (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
+      (when (functionp message)
+        (funcall message)
         (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
     ;; a proxy no seat holds posts nothing
-    (let ((*wm* wm))
-      (rwm:river-pointer-binding-v1-pressed stranger))
-    (is (null (take-all (wm-mailbox wm))) "a stranger's press posted work")))
+    (is (null (posted-by-river
+               wm (lambda () (rwm:river-pointer-binding-v1-pressed stranger))))
+        "a stranger's press posted work")))
 
 ;;; Taking focus and clicking (SL-012 PHASE-03, ISS-007). TAKE-FOCUS is the
 ;;; user's request, so SEND-FOCUS sends it even when the focus is unchanged; a
@@ -1514,17 +1508,19 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)
                            :seats (list seat))))
     (register-windows wm a b)
-    (let ((*wm* wm))
-      (rwm:river-seat-v1-window-interaction proxy (window-proxy a)))
-    (is (eq b (primary-focus wm)) "the handler changed the focus")
-    (let ((messages (take-all (wm-mailbox wm))))
-      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
-      (when (and messages (functionp (first messages)))
-        (run-command wm (first messages))
+    (let ((message (posted-message-of
+                    wm (lambda ()
+                         (rwm:river-seat-v1-window-interaction
+                          proxy (window-proxy a))))))
+      (is (eq b (primary-focus wm)) "the handler changed the focus")
+      (when (functionp message)
+        (run-command wm message)
         (is (eq a (primary-focus wm)))))
     ;; a seat or a window the WM does not hold posts nothing
-    (let ((*wm* wm))
-      (rwm:river-seat-v1-window-interaction (make-instance 'rwm:river-seat-v1)
-                                            (window-proxy a))
-      (rwm:river-seat-v1-window-interaction proxy (make-instance 'rwm:river-window-v1)))
-    (is (null (take-all (wm-mailbox wm))) "a stranger posted work")))
+    (is (null (posted-by-river
+               wm (lambda ()
+                    (rwm:river-seat-v1-window-interaction
+                     (make-instance 'rwm:river-seat-v1) (window-proxy a))
+                    (rwm:river-seat-v1-window-interaction
+                     proxy (make-instance 'rwm:river-window-v1)))))
+        "a stranger posted work")))
