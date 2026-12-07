@@ -33,8 +33,8 @@ the focused window on screen.
 2. **Root only.** `(set-rule 'run-h :root)` makes a cell's root `run-h`; it
    is the explicit way in (REPL or init file). `run-h` is not in `*rules*`,
    so cycling the root rule moves away from it. A `root-only-p` trait, checked
-   by `set-rule`, `cycle-rule` and `group`, refuses it on a non-root container
-   with a warning (DEC-222).
+   by `set-rule` and `group`, refuses it on a non-root container with a
+   warning; `cycle-rule` skips it there (DEC-222).
 3. **Camera.** An opaque value (today one integer x offset) owned by one
    module (DEC-218), held in cell state in memory only (DEC-220), recorded in
    the plan, moved by one pure step after evaluation, following the most
@@ -42,18 +42,21 @@ the focused window on screen.
    (default 32 px; DEC-221):
 
    ```
-   camera' = camera                  if the window lies within [cam+m, cam+vw-m]
-           = window.left  - m        if it lies off the left
-           = window.right + m - vw   if it lies off the right
+   m'      = max(0, min(m, ⌊(vw − width)/2⌋))
+   camera' = camera               the tile lies wholly within [vx, vx+vw] on screen
+           = left  − (vx + m')    it lies off the left, or is wider than vw
+           = right − (vx+vw − m') it lies off the right
    ```
 
-   It teleports; no animation. A root that is not `run-h` keeps the camera
-   at 0, so other layouts do not change.
+   (`vx`, `vw`: the viewport's x and width; `left`, `right`, `width`: the
+   tile's canvas edges and width.) Columns that fit never scroll; the margin
+   applies only on landing (DEC-218, amended on RV-087 F-1). It teleports; no animation. A root whose rule is not
+   root-only keeps the origin camera, so other layouts do not change.
 4. **Navigation reaches off-screen columns** (REQ-013 criteria 1 and 2):
    the camera translates tiles, which preserves neighbour answers, so no
    neighbour code changes.
 5. **New windows go at the end** of the strip: the context's new-window
-   position `:last` (DEC-097), configuration, no new code. An explicit split
+   policy `:last` (DEC-097), configuration, no new code. An explicit split
    hint (DEC-025) still wins.
 6. **Floats stay fixed to the viewport**; they do not scroll.
 7. **Grow and shrink along the strip do nothing**: `run-move-edge` returns
@@ -74,16 +77,19 @@ the focused window on screen.
 
 ## Affected surface (coarse)
 
+The design's § Code impact is the full list. In short:
+
+- `src/model/camera.lisp` (new): the camera value and its functions.
 - `src/model/builtin-rules.lisp`, `src/model/rule.lisp`,
-  `src/model/geometry.lisp`: the rule and its traits.
-- `src/model/plan.lisp`: the camera in the plan; evaluation.
-- `src/model/neighbour.lisp`, `src/model/direction.lisp`: canvas-space
-  neighbours.
-- `t/fixtures/`, `t/properties.lisp`: `gen-tree-literal :root-rule`.
-- `src/wm/cell.lisp`: camera state.
-- `src/wm/paint.lisp` / render path: offset placements.
-- `src/commands/commands.lisp`: `set-rule` / `cycle-rule` root-only guard.
-- `t/**`: tests and fixtures.
+  `src/model/resize.lisp`: the rule, its params and traits.
+- `src/model/plan.lisp`, `src/model/drag.lisp`: the camera step, the plan's
+  camera slot, `plan-current-p`.
+- `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/wm/drag.lisp`: camera state and
+  the plan input.
+- `src/commands/commands.lisp`: the root-only refusal.
+- `t/**`: tests; `gen-tree-literal :root-rule` in `t/properties.lisp`.
+
+Neighbours, render and chrome do not change: they read the translated plan.
 
 ## Risks, assumptions, open questions
 
@@ -94,9 +100,12 @@ the focused window on screen.
   follows (DEC-219), its lifetime (DEC-220), where width and margin live
   (DEC-221), the root-only guard (DEC-222), new windows via `:last`, the
   `run-h` traits, the test approach.
-- **To confirm in drafting:** an off-screen tab bar moves with its
-  translated container entry; a switcher preview that focuses its window
-  moves the camera like any focus change.
+- **Assumption (ASM-004):** a single output. Plan rects are global, so with
+  a second output beside the laid-out one, off-strip windows would be drawn
+  there; IMP-102 carries the follow-up.
+- **Confirmed in drafting:** an off-screen tab bar moves with its translated
+  container entry; a switcher preview moves the camera like any focus
+  change.
 - **Known unguarded path:** ADR-005's output-loss graft (unbuilt) would nest
   a `run-h` root (DEC-220).
 
