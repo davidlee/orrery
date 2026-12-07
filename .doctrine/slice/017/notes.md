@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · implementation done (PHASE-01..12 completed; VH-1 met by the user) · 2e0e9307; next: /audit SL-017
+fresh-as-of: 2026-12-08 · audit done (RV-085, six findings terminal, concluded; F-4/F-5 fixed in the audit) · next: /reconcile SL-017 from RV-085's § Reconciliation Brief
 
 ### Produced
 - PHASE-01..12 — implemented by /super-orchestrator, nine charters (C1..C9); code 25e27d5f (rename), 4d56f05d, 0d5649e9, 1c0bd6ae, 22fb89d1, 7532cf2e, 460a830d, 388d250f, e28129f5, e5acaa96, d44f4422, 5d0ee058 (ISS-022), 63656eda, fed5c9e1; doctrine committed separately per phase. Per-phase detail: § Implementation run; envelope decisions: § Autonomy log; seat rulings: orchestration.md § Run progress
@@ -14,6 +14,7 @@ fresh-as-of: 2026-12-08 · implementation done (PHASE-01..12 completed; VH-1 met
 - VH-1 — met by the user: a kill of orrery in the daily session, layout intact; user accepted the kill for the stop-worded criterion
 - minted: ISS-022 — integration tests wrote state files into the real runtime dir (resolved, 5d0ee058); CHR-027 — unit and integration suites over their soft budgets; RSK-013 — river refuses a restart before it handles the killed WM's hang-up; QUE-010 — subscriber nonlocal exit during an unwinding step
 - audit inputs: PHASE-07 F-5 and PHASE-09's twin (an interrupt during build/read counts as a failed restore, against design prose); code changed outside phase files (`cell-holds-window-p` at 7 callers, `report-guarded` over `say-guarded`, `path-directory-problem`, `place-in-context`/`window-arrived` `:focus`); minter seeding has no non-vacuous session test
+- audit RV-085 (2026-12-08): F-1 PHASE-12 delta re-recorded to fed5c9e1 (had swept SL-018); F-2/F-3 selectors and § Code impact lag (design-wrong); F-4 (major) interrupts no longer condemn a saved state — `restart-state-fault` bounds the build's and the read's handlers (user ruling, fixed); F-5 `restored-minter` with a non-vacuous test (user ruling, fixed); F-6 QUE-010 → documented limit (user ruling). Gate after fixes: see RV-085 § Synthesis
 - working copy left: foreign `flake.nix`, `scripts/promote`, observation records, SL-019 scoping, SL-018's RV-084; 18 stale `/run/user/1000/orrery-wayland-*.state` files from before ISS-022 (the user's to delete)
 
 ### Learned
@@ -21,12 +22,14 @@ fresh-as-of: 2026-12-08 · implementation done (PHASE-01..12 completed; VH-1 met
 - `sbcl --script` implies `--lose-on-corruption`: stack exhaustion is fatal there (notes § Implementation run, preflight)
 - same-named test helpers in two t/ files silently redefine each other when the integration system loads (perturb red, `just test` green) — friction observation recorded by C4
 - another agent's `doctrine worktree gc` moved the shared jj line mid-run (mem.pattern.jj.git-branch-delete-hides-unpromoted)
+- mem.fact.sbcl.interrupt-is-serious-condition — a `serious-condition` handler catches C-c and timeouts (RV-085 F-4)
+- mem.pattern.doctrine.late-completed-flip-rebinds-delta — re-check `boundaries.toml` after a late `completed` flip (RV-085 F-1)
 
 ### Open
-- QUE-010 — subscriber throw while a step's error unwinds loses the report: documented limit or guard (the user's call)
+- QUE-010 — user ruled (a), documented limit (RV-085 F-6); reconcile settles it
 - RSK-013 — production restart within ms of a crash can be refused by river
 - CHR-027 — suite budgets
-- reconcile owes: records in design § Code impact and governance (incl. DEC-195, DEC-200 refinement notes) and the plan variances C-418, C-340, C-348, C-243; F-5 interrupt tension
+- reconcile owes: RV-085 § Reconciliation Brief (per-slice items 1-7, governance REVs)
 - ISS-021 — out of scope; unchanged
 - Weak verdicts accepted in the commitment ledger: C-098, C-122, C-184, C-219, C-220, C-292
 

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a250a8f29b7e2280615aa6825f2b8b"
+memory_key = "mem.fact.sbcl.interrupt-is-serious-condition"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "SBCL interrupts are serious-conditions: a handler-case for serious-condition catches C-c and timeouts"
+summary = "sb-sys:interactive-interrupt and sb-ext:timeout (and sb-sys:deadline-timeout) are serious-conditions but not errors; a serious-condition handler that treats its condition as evidence of bad input will misclassify an interrupt."
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/model/restart-state.lisp", "src/wm/restore.lisp", "src/session/restart-state.lisp"]
+globs = []
+commands = []
+tags = ["sbcl", "conditions", "orrery"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "1e8ee468a38a9fadddb303c842f461997cd34047"
+ref_name = ""
+checkout_state_id = "6f92110dbf7edabaed2d7e9d24fe4086f031578a141d19dbb692fbac57e81482"
+base_commit = "1d06f4714378a7bafa97ef0c67d0453c2cd3d0fa"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

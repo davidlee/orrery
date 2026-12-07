@@ -1,0 +1,42 @@
+memory_uid = "mem_01a250a8f2d97863a0f9ff29a146685e"
+memory_key = "mem.pattern.doctrine.late-completed-flip-rebinds-delta"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Re-check a phase's recorded delta after flipping it completed late on a shared line"
+summary = "SL-017 PHASE-12's registry row ended at SL-018's tip after the phase was flipped completed a day after its --commit record; slice conformance then showed foreign paths as undeclared."
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine slice conformance", "doctrine slice record-delta", "doctrine slice phase"]
+tags = ["doctrine", "audit", "conformance", "jj"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "1e8ee468a38a9fadddb303c842f461997cd34047"
+ref_name = ""
+checkout_state_id = "d9e0da881895d88437c984641f06ccf0c48fd4019ad361058d1b6a3d8026d615"
+base_commit = "1d06f4714378a7bafa97ef0c67d0453c2cd3d0fa"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "medium"
+weight = 0
+

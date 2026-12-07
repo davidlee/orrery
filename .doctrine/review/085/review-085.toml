@@ -1,0 +1,191 @@
+id    = 85
+slug  = "sl-017-audit-conformance"
+title = "SL-017 audit — conformance"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Conformance audit of SL-017 against its locked design (run rev 114), plan, commitment ledger and ADR-002/003/005, REQ-039, POL-001/002, STD-001..003. Examined: slice conformance (after re-recording PHASE-12's delta), the run notes, autonomy log and seat rulings, design § Code impact and governance, § Applying a restore, § Degraded starts, the ledger's variances and weak verdicts, verify-vt (26/26), and two fresh host gates (before and after the F-4/F-5 fixes, both green). Six findings, all verified; F-4 and F-5 fixed in the audit on the user's rulings; F-6 settles QUE-010 as a documented limit."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-017"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Expected PHASE-12's recorded delta to be fed5c9e1's patch; observed a range ending at SL-018's ecd0d3bb"
+detail = """
+Expected: notes § PHASE-12 says `record-delta --commit fed5c9e1 --force`, so the registry row would be [fed5c9e1^, fed5c9e1].
+Observed: `.doctrine/state/slice/017/boundaries.toml` PHASE-12 = 0561ea3a..ecd0d3bb. That range holds 969d79d6 ("hax on bindings", the user's keymap), fed5c9e1, two SL-017 doctrine commits and five SL-018 commits (0c3759f9, b11a4ec2, a2348951, 15297c55, ecd0d3bb). `slice conformance 17` then listed 15 undeclared paths, incl. src/commands/commands.lisp, t/context.lisp and .doctrine/slice/018/* — none SL-017's. Inference: the row was rewritten after the seat's record (likely the automatic solo phase-binding when PHASE-12 flipped `completed` on 2026-12-08, with HEAD then at SL-018's tip).
+Consequence: PHASE-12/VA-1's "nothing in src/commands/ changes" would read as violated from the registry."""
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 17 PHASE-12 --commit fed5c9e1 --force`. Conformance reread: undeclared 15 → 6, all SL-017's (F-2). No other phase row ends outside SL-017's commits (each matches its `--commit` in notes). Process lesson for harvest: flipping a phase `completed` after foreign commits landed on the line can rebind its delta to HEAD; re-check `boundaries.toml` after a late flip."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed during the audit: `doctrine slice record-delta 17 PHASE-12 --commit fed5c9e1 --force`. Conformance reread: undeclared 15 → 6, all SL-017's (F-2). No other phase row ends outside SL-017's commits (each matches its `--commit` in notes). Process lesson for harvest: flipping a phase `completed` after foreign commits landed on the line can rebind its delta to HEAD; re-check `boundaries.toml` after a late flip."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-recorded; conformance reread shows only SL-017's paths."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected every edited path under a design-target selector; observed 6 undeclared paths"
+detail = """
+`doctrine slice conformance 17` (after F-1's re-record): undeclared 6, undelivered 0, conformant 41.
+- src/session/runtime-files.lisp (new, 7532cf2e): plan variance C-418 (RV-077 F-4) moved `runtime-file-path` out of src/session/restart-state.lisp to break a load cycle with control.lisp; the selector and § Code impact were not updated.
+- src/wm/seat.lisp (22fb89d1, 388d250f): `cell-holds-window-p` callers (PHASE-04 F-1) and the restore's seat writer `replace-stored-history` plus `sent-focus :restored` (PHASE-07). § Code impact has no seat.lisp row.
+- t/commands.lisp, t/skipping.lisp (1c0bd6ae): `*exit-session-requests*`/`session-wm` and `recurse-forever` moved to t/fixtures/ (STD-003).
+- t/headless.lisp (460a830d): `wait-for`/`is-eventually` moved to t/fixtures/waiting.lisp.
+- t/control-headless.lisp (1c0bd6ae, 7532cf2e): `directory-of` moved to t/fixtures/directories.lisp; `requests-failing-before-the-call-post-nothing` compares the queue before/after (one-at-a-time drain broke its empty-queue premise; seat confirmed the assertion is as strong).
+Each is explained in notes § Autonomy log and was gated green. None is scope creep; the registry and § Code impact lag the run."""
+disposition = "design-wrong"
+response = "The registry and § Code impact lag a run whose every out-of-design touch was recorded and gated. Reconcile: `doctrine slice selector add` design-target for src/session/runtime-files.lisp, src/wm/seat.lisp, t/commands.lisp, t/skipping.lisp, t/headless.lisp, t/control-headless.lisp (load-bearing: conformance reads the registry), mirrored as rows in design § Code impact (see F-3). Brief: Per-slice (direct edit) items 1-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The registry and § Code impact lag a run whose every out-of-design touch was recorded and gated. Reconcile: `doctrine slice selector add` design-target for src/session/runtime-files.lisp, src/wm/seat.lisp, t/commands.lisp, t/skipping.lisp, t/headless.lisp, t/control-headless.lisp (load-bearing: conformance reads the registry), mirrored as rows in design § Code impact (see F-3). Brief: Per-slice (direct edit) items 1-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists: Per-slice items 1-2."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected § Code impact to name the existing code the slice changed; observed five behaviour-preserving changes it omits"
+detail = '''
+Evidence (code read, gates green per notes):
+1. `cell-holds-window-p` (src/wm/cell.lisp:149) replaced the recursive `cell-holds-p` at all 7 callers in src/wm/context.lisp and src/wm/seat.lisp (PHASE-04 review F-1); `rg 'cell-holds-p\b' src t` → none. § Code impact says only "an iterative membership test for the publish cleanup".
+2. `say-guarded` (src/wm/restore.lisp:17) added; `report-guarded` restated over it (PHASE-07). Not named.
+3. `path-directory-problem` (src/session/control.lisp:132) extracted from `start-control-socket`, lines unchanged, shared with `restart-store` (PHASE-09). § Code impact's control.lisp row names only `default-socket-path`.
+4. `window-arrived` gains `&key (focus t)` (src/wm/context.lisp:244) beside `place-in-context`. Only `place-in-context` is named.
+5. `replace-stored-history` (src/wm/seat.lisp:115) and the seat's `sent-focus` value `:restored`; `clean-line-text` exported from orrery.model and reused by the reader.
+Also: plan PHASE-07/EX-4's `add-context :id :ordinal` was not made; the build uses the existing `make-context (id ordinal cell)` (autonomy log, PHASE-07). The design's wording ("a way to make a context with a given id, ordinal and cell") is met; the commitment ledger records no variance for it.'''
+disposition = "design-wrong"
+response = "All five are behaviour-preserving or design-intended, gated green, and reviewed in-phase. The design is the stale party. Reconcile: § Code impact gains src/session/runtime-files.lisp (C-418), src/wm/seat.lisp (`replace-stored-history`, `sent-focus :restored`, callers of `cell-holds-window-p`); the cell.lisp row says `cell-holds-window-p` replaces `cell-holds-p` everywhere; the restore.lisp row adds `say-guarded`; the control.lisp row adds `path-directory-problem`; the context.lisp row names `window-arrived :focus` and that the existing `make-context` is the way to make a context with given id/ordinal/cell. The commitment ledger appends a realisation variance for PHASE-07/EX-4's `add-context :id :ordinal` (not made; `make-context` used). Brief: Per-slice items 2-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "All five are behaviour-preserving or design-intended, gated green, and reviewed in-phase. The design is the stale party. Reconcile: § Code impact gains src/session/runtime-files.lisp (C-418), src/wm/seat.lisp (`replace-stored-history`, `sent-focus :restored`, callers of `cell-holds-window-p`); the cell.lisp row says `cell-holds-window-p` replaces `cell-holds-p` everywhere; the restore.lisp row adds `say-guarded`; the control.lisp row adds `path-directory-problem`; the context.lisp row names `window-arrived :focus` and that the existing `make-context` is the way to make a context with given id/ordinal/cell. The commitment ledger appends a realisation variance for PHASE-07/EX-4's `add-context :id :ordinal` (not made; `make-context` used). Brief: Per-slice items 2-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entries exist: Per-slice items 2-3."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Expected an interrupt during the restore's build or the read to keep the file; observed SBCL interrupts handled as a failed restore / unreadable file, setting a good file aside"
+detail = """
+Design § Applying a restore (prose, l.1386-1398) and § Degraded starts › The cases (row "The restore is interrupted", l.1655): "a nonlocal exit or an interrupt during the build" leaves the slot `:applying`, publishes nothing and keeps the file.
+The design's own `settle-restore` listing (l.1352) wraps the build in `handler-case … (serious-condition …)`. In SBCL `sb-sys:interactive-interrupt` and `sb-ext:timeout` are `serious-condition`s (probed by the PHASE-07 Opus review: `subtypep` T). So the code, following the listing, treats an interrupt in the build as a failed build: `on-restore-failed` marks the file and the next save sets it aside as `.bad` and writes the fresh state — the layout is lost for the next restart. PHASE-09's reader has the same shape: its `serious-condition` handler takes an interrupt mid-read as an unreadable file (the cases table's "any other serious-condition while reading" agrees with the code).
+The design is internally inconsistent; the code follows the listing. Exposure today: nothing in orrery interrupts the WM thread; a C-c at a REPL attached to the WM thread, or a `sb-ext:with-timeout` around a start, would. Deferred from PHASE-07 F-5 and PHASE-09 to audit/reconcile."""
+disposition = "fix-now"
+response = """User ruling (2026-12-08, asked in session: "Fix code"): the prose's intent stands — an interrupt is not evidence the file is bad. The build's and the read's handlers stop catching SBCL interrupts (`sb-sys:interactive-interrupt`, `sb-ext:timeout`): one shared condition type for "a fault that condemns the saved state", used by `settle-restore` and `read-restart-state`. An interrupt in the build then leaves `:applying` (file kept, nothing published), as the design prose and flowchart say; one in the read ends the start with the file kept. Test-first, before reconcile. Reconcile mirrors it in the design: the `settle-restore` listing's handler type, and the cases table's unreadable row ("any other serious-condition but an interrupt") plus the interrupted row naming the read."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """User ruling (2026-12-08, asked in session: "Fix code"): the prose's intent stands — an interrupt is not evidence the file is bad. The build's and the read's handlers stop catching SBCL interrupts (`sb-sys:interactive-interrupt`, `sb-ext:timeout`): one shared condition type for "a fault that condemns the saved state", used by `settle-restore` and `read-restart-state`. An interrupt in the build then leaves `:applying` (file kept, nothing published), as the design prose and flowchart say; one in the read ends the start with the file kept. Test-first, before reconcile. Reconcile mirrors it in the design: the `settle-restore` listing's handler type, and the cases table's unreadable row ("any other serious-condition but an interrupt") plus the interrupted row naming the read."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed: red (interrupted build called on-restore-failed), green, control (handler back to serious-condition → 4 failed), post-fix host gate green. Design mirror in brief item 4 and the SPEC-001/DEC-199 REV lines."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected a test that fails if `start` stops seeding the minter; observed only a smoke test"
+detail = """
+Design § What `main` does / REQ-039: the minter is seeded with the saved state's ids so no id made later collides with a restored one (src/session/session.lisp:147, `(make-minter :issued (and restore (saved-state-ids restore)))`).
+t/restart-headless.lisp `start-seeds-the-minter-with-the-saved-ids` mints 100 ids from a random generator and checks none is a saved id; its docstring says it "cannot prove the seeding". Removing `:issued` leaves it green (collision chance per mint about 1 in 32^7). PHASE-07's seeded-minter test proves `make-minter :issued`, not `start`'s wiring. PHASE-10 review accepted this; the seat flagged it for audit.
+Consequence if the wiring regressed: a collision is near-impossible per mint, but if it happened the next decode refuses the duplicate id and sets the file aside (layout lost at the following restart). Making it non-vacuous needs a seam: the generator passed to `start`, or the seeding extracted into a named function taking one."""
+disposition = "fix-now"
+response = """Correction to the detail's consequence (decoder read, `register-id` src/model/restart-state.lisp:314): a collision does not set the file aside. The saver's decode-before-write check refuses every write while both holders of the id live (reported), id lookups are ambiguous, and a later restart restores the last good file. User ruling (2026-12-08): "add a real test unless it takes > 0.5s to run". Fix: seeding extracted into a named pure function taking a generator, tested with a generator that offers a saved id first; `start` uses it. Unit-level, well under 0.5 s."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Correction to the detail's consequence (decoder read, `register-id` src/model/restart-state.lisp:314): a collision does not set the file aside. The saver's decode-before-write check refuses every write while both holders of the id live (reported), id lookups are ambiguous, and a later restart restores the last good file. User ruling (2026-12-08): "add a real test unless it takes > 0.5s to run". Fix: seeding extracted into a named pure function taking a generator, tested with a generator that offers a saved id first; `start` uses it. Unit-level, well under 0.5 s."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Fixed: restored-minter tested with a generator offering saved ids first; control (no :issued) → 1 failed; unit-level, far under the user's 0.5 s bound. Brief item 5."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected the subscriber contract to cover nonlocal exits; observed a subscriber throw during an unwinding step loses that step's report (QUE-010)"
+detail = "PHASE-04/VA-1 probe (`.doctrine/state/slice/017/va1-probe.lisp`): a subscriber `throw` to a catch outside `manage` skips later subscribers and the publish (WM state consistent, `manage_finish` still sent). If it happens while a step's `error` is unwinding the sequence, the throw replaces the error and `skip-event` never reports it. The design's subscriber contract (§ Subscribing: return at once, no I/O) says nothing on nonlocal exits; C-122 (subscribers return at once) carries a weak verdict. Today's only subscriber is the saver's, which only puts into the handoff. Recorded as QUE-010 (open, the user's call): (a) documented limit, (b) contract plus guard, (c) defer to ISS-021."
+disposition = "design-wrong"
+response = """User ruling (2026-12-08, asked in session): QUE-010 option (a), a documented limit. The subscriber contract is incomplete, not the code. Reconcile: design § Subscribing (and its invariant) adds "a subscriber must not exit nonlocally; one that does skips the later subscribers and the publish, and while a step's error unwinds the sequence it replaces that error, whose report is lost"; SPEC-001's subscriber contract gets the same line by REV; QUE-010 is settled citing this ruling. No code."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """User ruling (2026-12-08, asked in session): QUE-010 option (a), a documented limit. The subscriber contract is incomplete, not the code. Reconcile: design § Subscribing (and its invariant) adds "a subscriber must not exit nonlocally; one that does skips the later subscribers and the publish, and while a step's error unwinds the sequence it replaces that error, whose report is lost"; SPEC-001's subscriber contract gets the same line by REV; QUE-010 is settled citing this ruling. No code."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief item 6 and the SPEC-001 § Manage sequence / QUE-010 settle lines exist."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

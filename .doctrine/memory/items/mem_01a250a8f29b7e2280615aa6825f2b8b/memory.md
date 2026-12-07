@@ -1,0 +1,5 @@
+Probed 2026-12-08 (SBCL in the repo's `nix develop`): `(subtypep 'sb-sys:interactive-interrupt 'serious-condition)` → T, `(subtypep 'sb-ext:timeout 'serious-condition)` → T, `(subtypep 'sb-sys:deadline-timeout 'sb-ext:timeout)` → T; neither is an `error`.
+
+Consequence: `(handler-case … (serious-condition …))` catches a C-c at a REPL on that thread and any `sb-ext:with-timeout`. That is right for containment (skip-event, call-guarded), wrong where the handler concludes something about its input. SL-017 audit RV-085 F-4: the restore's build and the state-file read set a good file aside on an interrupt.
+
+Pattern: when a handler judges input as bad, use `orrery.model:restart-state-fault` (`(and serious-condition (not (or sb-sys:interactive-interrupt sb-ext:timeout)))`) or a type like it. Test it with `(error 'sb-sys:interactive-interrupt)` from a replaced step. `manage-recorded` fails on any escaping serious condition, so convert the interrupt to a throw inside its `around` (see `interrupt-unwinding`, t/restore.lisp).
