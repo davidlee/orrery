@@ -143,6 +143,15 @@ in the **workspace** would be (none expected): interrupt.
   `keywords` don't match what the tests call is fixed in `plan.toml`
   (in-envelope; SL-018 PHASE-03 needed this).
 - **record-delta**: `doctrine slice record-delta 19 PHASE-NN --commit <sha> --force`
+  — run it **after** flipping the phase `completed`: the flip rebinds the
+  phase's boundary to the main copy's range and overwrites an earlier
+  record-delta (C3 finding; PHASE-02's row went wrong this way).
+- **verify-vt in the workspace reads the workspace's `plan.toml`**, which is
+  the base's: VT keyword fixes committed in the main copy are invisible
+  there (PHASE-02 VT-2 shows FAIL in the workspace for this reason only).
+  Judge only the current phase's VTs; landing resolves the rest.
+- **Perturb flake ISS-023** (cursor-theme, `DELETE-FILE-ERROR` on
+  `state.tmp`): rerun once; capture the failing log.
   (the default range sweeps other sessions' commits).
 - **pi in the workspace** cannot run jj (no jj in the jail); the
   sub-orchestrator runs diffs and commits itself.
