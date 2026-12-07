@@ -1968,3 +1968,60 @@ a tree whose windows are all marked. Add a row for a new edit.")
     (is (eq (first floating) (floating-entry floating 'c)))
     (is (eq (third floating) (floating-entry floating 'b)))
     (is (null (floating-entry floating 'z)))))
+
+;;; left-max-adjusted (SL-019 PHASE-04): the master moves one column-step
+
+(defun left-count-of (container)
+  "How many stack windows sit left of the master of the master-stack CONTAINER."
+  (length (master-columns (container-children container) (rule-params container))))
+
+(defun adjusted-states (container deltas)
+  "The (LEFT-COUNT STORED-CAP) of CONTAINER after each of DELTAS in turn through
+LEFT-MAX-ADJUSTED, and the container after the last."
+  (let ((states '()))
+    (dolist (delta deltas)
+      (setf container (left-max-adjusted container delta))
+      (push (list (left-count-of container) (getf (rule-params container) :left-max))
+            states))
+    (values (nreverse states) container)))
+
+(test adjusting-up-walks-the-master-from-left-to-right-and-back
+  (let ((tree (tree-of '(master-stack () m a b c))))
+    (multiple-value-bind (states end)
+        (adjusted-states tree '(1 1 1))
+      (is (equal '((1 1) (2 2) (3 :all)) states))
+      ;; the master is on the right: one more step changes nothing
+      (is (eq end (left-max-adjusted end 1)))
+      (multiple-value-bind (states left) (adjusted-states end '(-1 -1 -1))
+        (is (equal '((2 2) (1 1) (0 0)) states))
+        (is (eq left (left-max-adjusted left -1)))))))
+
+(test reaching-every-stack-window-stores-all-so-a-new-window-joins-the-left
+  (let* ((full (nth-value 1 (adjusted-states (tree-of '(master-stack () m a b)) '(1 1))))
+         (grown (tree-insert full 'c :last)))
+    (is (eq :all (getf (rule-params full) :left-max)))
+    (is (equal '((a b c) m ()) (columns-of (tree-form grown))))))
+
+(test one-stack-window-adjusting-flips-the-master-between-left-and-right
+  ;; C-161: with one stack window the command flips the master between left
+  ;; and right
+  (let* ((tree (tree-of '(master-stack () m a)))
+         (right (left-max-adjusted tree 1))
+         (left (left-max-adjusted right -1)))
+    (is (equal '(() m (a)) (columns-of (tree-form tree))))
+    (is (equal '((a) m ()) (columns-of (tree-form right))))
+    (is (equal '(() m (a)) (columns-of (tree-form left))))))
+
+(test one-press-from-a-stale-cap-changes-the-layout
+  ;; the cap 5 shows one window left of the master of a two-window stack
+  (let ((tree (tree-of '(master-stack (:left-max 5) m a b))))
+    (is (= 1 (left-count-of tree)))
+    (is (= 0 (left-count-of (left-max-adjusted tree -1))))
+    (is (= 2 (left-count-of (left-max-adjusted tree 1))))))
+
+(test with-no-stack-adjusting-changes-nothing
+  (dolist (form '((master-stack () m) (master-stack ())))
+    (let ((tree (tree-of form)))
+      (dolist (delta '(1 -1))
+        (is (eq tree (left-max-adjusted tree delta))
+            "~S by ~D" form delta)))))

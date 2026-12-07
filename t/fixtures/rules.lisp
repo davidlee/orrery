@@ -33,3 +33,12 @@ window, :all when only LEFT does (the master on the right)."
                    (right (list :left-max (length left)))
                    (t (list :left-max :all)))))
     `(master-stack (,@params ,@cap) ,master ,@left ,@right)))
+
+(defun columns-of (form)
+  "The columns the master-stack literal FORM shows, as (LEFT MASTER RIGHT): the
+items of its left column, its master item, and the items of its right column."
+  (let ((container (tree-of form)))
+    (multiple-value-bind (left master right)
+        (master-columns (container-children container) (rule-params container))
+      (list (mapcar #'child-item left) (and master (child-item master))
+            (mapcar #'child-item right)))))

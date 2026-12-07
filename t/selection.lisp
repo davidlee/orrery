@@ -636,3 +636,54 @@ EXPECTED, a container of TREE, under a history of WINDOW."
         (history (mru-raise nil 'a)))
     (is-tree '(share-h () b (overlay () a (share-v () x y))) tree)
     (is (null (arrived-selection '(x y) tree 'a history)))))
+
+;;; Acting on the first container that satisfies a predicate (SL-019 PHASE-04)
+
+(defun has-rule-p (rule)
+  "A container predicate: true of the containers whose rule is RULE."
+  (lambda (container) (eq rule (container-rule container))))
+
+(test a-predicate-sends-the-edit-to-the-first-container-of-the-lineage-that-satisfies-it
+  (with-deep-tree (tree)
+    (let ((history (mru-raise nil 'w)))
+      ;; from the inner container (level 0) and from the middle one (level 2)
+      ;; the first middle container is the middle one; inner is skipped
+      (dolist (level '(0 2))
+        (multiple-value-bind (new-tree new-selection)
+            (edit-through-selection (selection-at 'w level tree history)
+                                    tree 'w history #'marked (has-rule-p middle))
+          (is-tree `(,outer () x (,middle (:marker t) (,inner () w y) z)) new-tree)
+          (is (= level (level-of new-selection new-tree 'w history))
+              "the selection kept its level ~D" level)))))
+  ;; two nested containers of one rule: the inner one, nearest the selection,
+  ;; is the first the predicate meets
+  (with-rules ((same))
+    (let* ((tree (tree-of `(,same () x (,same () w y))))
+           (history (mru-raise nil 'w)))
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection (selection-at 'w 0 tree history)
+                                  tree 'w history #'marked (has-rule-p same))
+        (is-tree `(,same () x (,same (:marker t) w y)) new-tree)
+        (is (= 0 (level-of new-selection new-tree 'w history)))))))
+
+(test a-predicate-no-container-at-or-above-the-selection-satisfies-leaves-tree-and-selection
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (below (selection-at 'w 3 tree history))
+           (none (selection-at 'w 0 tree history)))
+      ;; nothing above the root satisfies a rule only the middle has
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection below tree 'w history #'marked (has-rule-p middle))
+        (is (eq tree new-tree))
+        (is (eq below new-selection)))
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection none tree 'w history #'marked (constantly nil))
+        (is (eq tree new-tree))
+        (is (eq none new-selection))))))
+
+(test no-predicate-acts-on-the-selected-container-as-before
+  (with-deep-tree (tree)
+    (let ((history (mru-raise nil 'w)))
+      (is-tree `(,outer () x (,middle () (,inner (:marker t) w y) z))
+               (edit-through-selection (selection-at 'w 0 tree history)
+                                       tree 'w history #'marked nil)))))

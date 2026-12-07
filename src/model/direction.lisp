@@ -165,6 +165,24 @@ side, else :first, so it becomes the master; :last travelling :top or :bottom;
            (or (column-top container (opposite-side side)) :first))
           (t :last))))
 
+(defun master-stack-mirror (container)
+  "CONTAINER, a master-stack, mirrored: the master keeps its place, the whole
+left column and the whole right one exchange places, and everywhere each
+column keeps its order and every child its weight. :left-max becomes the old
+right count, :all when only the right column held windows and 0 when only the
+left. CONTAINER itself for a lone master or no children."
+  (let ((params (rule-params container)))
+    (multiple-value-bind (left master right)
+        (master-columns (container-children container) params)
+      (if (or left right)
+          (container-with-rule-params
+           (replace-children container (cons master (append right left)))
+           (params-with params :left-max
+                        (cond ((null left) :all)
+                              ((null right) 0)
+                              (t (length right)))))
+          container))))
+
 ;;; The edit
 
 (defun enter-container (container child side inputs)

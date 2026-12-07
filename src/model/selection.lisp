@@ -88,20 +88,28 @@ lineage: the difference in their lengths."
   (- (length (lineage old-tree focus))
      (length (lineage new-tree focus))))
 
-(defun edit-through-selection (selection tree focus history fn)
+(defun edit-through-selection (selection tree focus history fn &optional predicate)
   "Apply FN, a container-to-container function, to the container SELECTION
 stands for in TREE: a selected container itself, or the container holding a
-selected window. Returns (values new-tree new-selection). NEW-TREE is
-normalised. NEW-SELECTION names FOCUS, stores NEW-TREE and HISTORY, and lowers
-its level by the number of levels the edit removed from FOCUS's lineage,
-floored at 0. TREE and SELECTION unchanged when the resolver gives nil;
-NEW-SELECTION is nil without a FOCUS."
-  (let ((lineage (selected-lineage selection tree focus history)))
-    (if lineage
-        (let* ((target (if (container-p (first lineage))
-                           lineage
-                           (rest lineage)))
-               (new-tree (edit-lineage target fn)))
+selected window. With PREDICATE, a container predicate, apply it to the first
+container of that lineage, from the selected level up, that satisfies it.
+Returns (values new-tree new-selection). NEW-TREE is normalised.
+NEW-SELECTION names FOCUS, stores NEW-TREE and HISTORY, and lowers its level by
+the number of levels the edit removed from FOCUS's lineage, floored at 0. TREE
+and SELECTION unchanged when the resolver gives nil or PREDICATE matches
+nothing; NEW-SELECTION is nil without a FOCUS."
+  (let* ((lineage (selected-lineage selection tree focus history))
+         (target (and lineage
+                      (if predicate
+                          (member-if (lambda (item)
+                                       (and (container-p item)
+                                            (funcall predicate item)))
+                                     lineage)
+                          (if (container-p (first lineage))
+                              lineage
+                              (rest lineage))))))
+    (if target
+        (let ((new-tree (edit-lineage target fn)))
           (if focus
               (values new-tree
                       (make-seat-selection
@@ -117,13 +125,15 @@ NEW-SELECTION is nil without a FOCUS."
 selection was made by: an edit's result is stamped, and stamping a tree that
 gained a container hands the cell a copy, so a selection made against the
 result would never apply (RSK-011). SELECTION's level is already the edit's,
-and stamping keeps the tree's shape, so only its tree is stale. NIL when
-SELECTION is."
+and stamping keeps the tree's shape, so only its tree is stale. SELECTION
+itself when it stands against TREE already; NIL when SELECTION is."
   (and selection
-       (make-seat-selection (seat-selection-window selection)
-                            (seat-selection-levels selection)
-                            tree
-                            (seat-selection-history selection))))
+       (if (eq tree (seat-selection-tree selection))
+           selection
+           (make-seat-selection (seat-selection-window selection)
+                                (seat-selection-levels selection)
+                                tree
+                                (seat-selection-history selection)))))
 
 ;;; The outline's input
 

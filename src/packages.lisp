@@ -49,9 +49,9 @@ caller-owned memory, shared memory, and statx."))
    #:placement #:placement-rect #:placement-visible-p #:hidden-placement
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
-   #:rule-traits-root-only-p
-   #:rule-axis #:rule-handler #:rule-reserve #:rule-root-only-p
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
+   #:rule-traits-reserve #:rule-traits-root-only-p
+   #:rule-axis #:rule-mirror #:rule-handler #:rule-reserve #:rule-root-only-p
    ;; sides
    #:axis-step #:side-rule #:side-ordered
    ;; direction handlers, by name
@@ -74,7 +74,7 @@ caller-owned memory, shared memory, and statx."))
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:window-layer #:layer-windows #:other-layer-window
    #:occurrence-marks #:with-occurrence-marks #:without-windows
-   #:container-rotated #:container-mirrored #:container-equalised
+   #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group
    #:tree-set-rule #:tree-set-param #:container-with-rule #:edit-container
    #:rule-params-key #:rule-params #:container-with-rule-params
@@ -85,11 +85,12 @@ caller-owned memory, shared memory, and statx."))
    #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
-   #:master-columns #:left-count #:run-h #:run-width #:run-margin
+   #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
    #:entry-predecessor #:column-top #:tree-move #:plan-neighbour
+   #:master-stack-mirror
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
@@ -419,7 +420,7 @@ mailbox and gate locks."))
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus-next-sibling #:focus-previous-sibling
-   #:rotate-next #:rotate-previous #:mirror #:equalise
+   #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
@@ -475,7 +476,8 @@ mailbox and gate locks."))
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
-   #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
+   #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
+   #:rule-traits-reserve
    #:rule-axis #:axis-step
    #:entry-predecessor
    ;; styles
@@ -520,7 +522,7 @@ mailbox and gate locks."))
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus-next-sibling #:focus-previous-sibling
-   #:rotate-next #:rotate-previous #:mirror #:equalise
+   #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
@@ -590,4 +592,5 @@ Start a fresh Lisp image once more after SL-020 lands: it adds a slot to the
 struct rule-traits, so a running image cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-019 lands: it changes the stored
-shape of a container's params, so a running image's trees do not match."))
+shape of a container's params and adds a slot to the struct rule-traits, so a
+running image's trees do not match and it cannot be reloaded across it."))

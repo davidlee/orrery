@@ -45,6 +45,24 @@ anything else."
         ((typep left-max '(integer 0)) (min left-max (max 0 (1- n))))
         (t 0)))
 
+;; LEFT-MAX-ADJUSTED lives here, not in tree.lisp, because tree.lisp compiles
+;; first in the system and LEFT-COUNT is defined below it (POL-001 allows no
+;; forward reference).
+
+(defun left-max-adjusted (container delta)
+  "CONTAINER, a master-stack, with its left count moved by DELTA and stored as
+:left-max: the visible left count clamped to the stack, kept as :all at the
+top so the master stays on the right as the stack grows. CONTAINER itself when
+nothing changes or it has no stack."
+  (let* ((n (length (rest (container-children container))))
+         (params (rule-params container))
+         (visible (left-count (getf params :left-max 0) n))
+         (left (min n (max 0 (+ visible delta)))))
+    (if (= left visible)
+        container
+        (container-with-rule-params
+         container (params-with params :left-max (if (= left n) :all left))))))
+
 (defun master-columns (children params)
   "The columns of a master-stack with CHILDREN and its PARAMS entry, as
 \(values left master right): two lists of children, in order, around the master
@@ -138,7 +156,7 @@ bar height, and at most as high as RECT."
       (rule-traits 'master-stack)
       (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge
                         :step 'master-stack-step :beside 'master-stack-beside
-                        :entry 'master-stack-entry)
+                        :entry 'master-stack-entry :mirror 'master-stack-mirror)
       (rule-traits 'overlay)
       (make-rule-traits)
       (rule-traits 'tabbed)

@@ -160,15 +160,6 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
 
 ;;; master-stack: the columns. See design § The column model.
 
-(defun columns-of (form)
-  "The columns the master-stack literal FORM shows, as (LEFT MASTER RIGHT): the
-items of its left column, its master item, and the items of its right column."
-  (let ((container (tree-of form)))
-    (multiple-value-bind (left master right)
-        (master-columns (container-children container) (rule-params container))
-      (list (mapcar #'child-item left) (and master (child-item master))
-            (mapcar #'child-item right)))))
-
 (defun root-placements (form &key (rect *tile*))
   "The placements, as data, that the rule of the container literal FORM gives
 its own children in RECT, under its own params."
@@ -1139,3 +1130,54 @@ wide and as high as it is, left to right from its left edge."
     (is (equal `(run-h ,*strip-params* a (share-v () (b 6/5) (c 4/5)) d)
                (move-edge-form `(run-h ,*strip-params* a (share-v () b c) d)
                                'b :bottom 1/10)))))
+
+(in-suite built-in-rules)
+
+;;; master-stack: mirror (SL-019 PHASE-04). A rule may own its mirror; the
+;;; master-stack's swaps its columns and keeps the master.
+
+(defun mirrored-form (form)
+  "The literal for the container literal FORM mirrored as its rule says."
+  (tree-form (rule-mirrored (tree-of form))))
+
+(test mirror-keeps-the-master-and-each-columns-order-and-swaps-the-counts
+  ;; two windows left of the master, three right: after, three left and two right
+  (let ((mirrored (mirrored-form (columns '(a b) 'm '(c d e)))))
+    (is (equal '((c d e) m (a b)) (columns-of mirrored)))
+    (is (= 3 (getf (second mirrored) :left-max)))))
+
+(test mirror-swaps-master-left-and-master-right
+  (is (equal '(master-stack (:left-max :all) m a b)
+             (mirrored-form (columns '() 'm '(a b)))))
+  (is (equal '(master-stack (:left-max 0) m a b)
+             (mirrored-form (columns '(a b) 'm '())))))
+
+(test mirror-moves-the-weights-with-their-children
+  (is (equal '(master-stack (:left-max 2) m (c 2) d a (b 3))
+             (mirrored-form (columns '(a (b 3)) 'm '((c 2) d))))))
+
+(test mirror-twice-restores-the-layout
+  ;; the layout, not the stored cap: master-left, centred and master-right
+  (dolist (form (list (columns '() 'm '(a b c)) (columns '(a b) 'm '(c d e))
+                      (columns '(a b c) 'm '())
+                      ;; a stale cap beyond the stack (C-131)
+                      '(master-stack (:left-max 5) m a b)))
+    (is (equal (columns-of form) (columns-of (mirrored-form (mirrored-form form))))
+        "~S" form)))
+
+(test mirror-of-a-rule-without-the-trait-reverses
+  (dolist (rule '(share-h overlay))
+    (let ((tree (tree-of `(,rule () a (b 2) c))))
+      (is-tree `(,rule () c (b 2) a) (rule-mirrored tree))
+      (is-tree `(,rule () c (b 2) a) (container-mirrored tree)))))
+
+(test the-mirror-trait-names-the-master-stacks-function-and-defaults-to-reversing
+  (is (eq 'master-stack-mirror (rule-mirror 'master-stack)))
+  (dolist (rule '(share-h share-v overlay tabbed))
+    (is (eq 'container-mirrored (rule-mirror rule)) "~S" rule)))
+
+(test mirroring-an-empty-container-or-a-lone-master-answers-the-container
+  (dolist (form '((master-stack ()) (master-stack () m)))
+    (let ((tree (tree-of form)))
+      (is (eq tree (rule-mirrored tree)) "~S" form)
+      (is (eq tree (master-stack-mirror tree)) "~S" form))))

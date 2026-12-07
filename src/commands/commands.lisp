@@ -305,14 +305,17 @@ Nothing while a float has the focus."
         (when seat
           (setf (seat-selection seat) (selection-in-tree kept tree)))))))
 
-(defun edit-selected-container (fn)
+(defun edit-selected-container (fn &optional predicate)
   "Apply FN, container to container, to the container the current seat's
 selection stands for in the current cell, and keep the selection (DEC-073):
-the new tree goes to the cell, the new selection to the seat. Without a seat,
-edits the root."
+the new tree goes to the cell, the new selection to the seat. With PREDICATE,
+a container predicate, applies FN to the first container of the selection's
+lineage that satisfies it, and changes nothing when none does (see
+EDIT-THROUGH-SELECTION).
+Without a seat, edits the root."
   (edit-through-seat-selection
    (lambda (selection tree focus history)
-     (edit-through-selection selection tree focus history fn))))
+     (edit-through-selection selection tree focus history fn predicate))))
 
 (defun edit-selected-item (function &rest arguments)
   "Edit the tree to (FUNCTION tree item . ARGUMENTS), ITEM being the current
@@ -380,14 +383,37 @@ for, as for SET-RULE, one place back: the first child becomes the last."
                              (container-rotated container :previous))))
 
 (defcommand mirror ()
-  "Put the children of the container the current seat's selection stands for,
-as for SET-RULE, in reverse order."
-  (edit-selected-container #'container-mirrored))
+  "Mirror the container the current seat's selection stands for, as for
+SET-RULE, the way its rule says (DEC-209): reversed, or, for a master-stack,
+with its columns swapped and the master kept."
+  (edit-selected-container #'rule-mirrored))
 
 (defcommand equalise ()
   "Give every child of the container the current seat's selection stands for,
 as for SET-RULE, weight 1."
   (edit-selected-container #'container-equalised))
+
+;;; The delta of a command that moves in steps: a whole number, counted from
+;;; the keymap's literal or the socket's number.
+
+(defun parse-delta-argument (value)
+  "VALUE, a whole number of steps, or nil."
+  (and (integerp value) value))
+
+(define-parameter-type delta :parse #'parse-delta-argument)
+
+(defun master-stack-container-p (container)
+  "True when CONTAINER's rule is master-stack."
+  (eq 'master-stack (container-rule container)))
+
+(defcommand adjust-left-max ((delta delta))
+  "Move the master of the nearest master-stack at or above the container the
+current seat's selection stands for one column-step (DEC-208): DELTA more stack
+windows to its left, so the master moves rightwards, or, negative, that many
+fewer. Nothing when no master-stack is at or above the selection."
+  (edit-selected-container (lambda (container)
+                             (left-max-adjusted container delta))
+                           #'master-stack-container-p))
 
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the selected item by DELTA, a
@@ -908,6 +934,9 @@ contain 1-16 strings. Each payload and resulting record has at most
   ;; a mode's keys are not looked up in the root keymap
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
+  ;; a command with an argument is bound with a lambda (README § Commands)
+  ("period" (lambda () (adjust-left-max 1)))
+  ("comma" (lambda () (adjust-left-max -1)))
   ("Super+period" focus-next-sibling)
   ("Super+comma" focus-previous-sibling))
 

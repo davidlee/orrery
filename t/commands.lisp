@@ -1950,3 +1950,45 @@ windows are named by keyword."
     (let ((wm (adopting)))
       (leave-mode (wm-seat wm))
       (is (eq :n (focused-name wm)) "cancelled: the new tile"))))
+
+;;; adjust-left-max and mirror on a master-stack (SL-019 PHASE-04). The tests
+;;; invoke the commands directly: no key, no shipped binding.
+
+(defparameter *master-in-a-row* '(master-stack () (share-h () p q) a b)
+  "A master-stack whose master slot holds a share-h container.")
+
+(test adjust-left-max-finds-the-master-stack-from-inside-the-master-slot
+  ;; p's container is the share-h; the master-stack above it is the target
+  (let ((wm (command-wm *master-in-a-row* 'p)))
+    (run-command wm 'adjust-left-max 1)
+    (is (equal '(master-stack (:left-max 1) (share-h () p q) a b)
+               (cell-form wm)))))
+
+(test adjust-left-max-with-no-master-stack-above-changes-nothing
+  ;; the master-stack below the selection is not a target
+  (dolist (delta '(1 -1))
+    (let* ((wm (outlined-wm '(share-h () a (master-stack () b c d)) 'a 1))
+           (tree (cell-tree (current-cell wm)))
+           (selection (seat-selection (first (wm-seats wm)))))
+      (is-true selection "fixture: a selection is made")
+      (run-command wm 'adjust-left-max delta)
+      (is (eq tree (cell-tree (current-cell wm))) "~D changed the tree" delta)
+      (is (eq selection (seat-selection (first (wm-seats wm))))
+          "~D changed the selection" delta))))
+
+(test adjust-left-max-keeps-the-selection
+  (let* ((wm (outlined-wm *master-in-a-row* 'p 1))
+         (id (outline-id wm)))
+    (is (integerp id) "fixture: a container is outlined")
+    (run-command wm 'adjust-left-max 1)
+    (is (equal '(master-stack (:left-max 1) (share-h () p q) a b) (cell-form wm))
+        "the command acted")
+    (is (eql id (outline-id wm)))))
+
+(test mirror-on-a-master-stack-keeps-the-master-and-the-selection
+  (let* ((wm (outlined-wm (columns '(a) 'm '(b)) 'm 1))
+         (id (outline-id wm)))
+    (is (integerp id) "fixture: a container is outlined")
+    (run-command wm 'mirror)
+    (is (equal '((b) m (a)) (columns-of (cell-form wm))))
+    (is (eql id (outline-id wm)))))

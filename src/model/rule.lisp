@@ -26,8 +26,10 @@ AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule
 with one child collapses into that child. ROOT-ONLY-P: the commands never apply
 the rule below a cell's root. MOVE-EDGE, STEP, BESIDE and ENTRY name the
 handlers answering the four direction questions, or are nil for the default.
-RESERVE names the function (params rect style) -> (values reserve content) that
-cuts a reserve from the container's rect, or is nil for none."
+MIRROR names the function (container to container) that mirrors a container of
+this rule, or is nil for CONTAINER-MIRRORED. RESERVE names the function (params
+rect style) -> (values reserve content) that cuts a reserve from the
+container's rect, or is nil for none."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
   (root-only-p nil :read-only t)
@@ -35,6 +37,7 @@ cuts a reserve from the container's rect, or is nil for none."
   (step nil :read-only t)
   (beside nil :read-only t)
   (entry nil :read-only t)
+  (mirror nil :read-only t)
   (reserve nil :read-only t))
 
 (defun rule-traits (rule)
@@ -56,6 +59,11 @@ cuts a reserve from the container's rect, or is nil for none."
 (defun rule-reserve (rule)
   "The name of the reserve function of the symbol RULE, or nil for none."
   (rule-traits-reserve (rule-traits rule)))
+
+(defun rule-mirror (rule)
+  "The name of the mirror function of the symbol RULE: its trait, else
+CONTAINER-MIRRORED."
+  (or (rule-traits-mirror (rule-traits rule)) 'container-mirrored))
 
 (defun rule-handler (rule question)
   "The name of the handler of the symbol RULE for QUESTION (:move-edge, :step,

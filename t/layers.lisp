@@ -207,7 +207,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     split-mode group-mode resize-mode shape-mode
     swap-next swap-previous promote demote
-    rotate-next rotate-previous mirror equalise cycle-rule set-rule cycle-root-rule
+    rotate-next rotate-previous mirror equalise adjust-left-max
+    cycle-rule set-rule cycle-root-rule
     select-parent select-child focus-next-sibling focus-previous-sibling
     focus focus-left focus-right focus-up focus-down
     *entry-policy* move move-left move-right move-up move-down
@@ -228,7 +229,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     split-weighted rule-traits make-rule-traits
     rule-traits-axis rule-traits-transparent-p rule-traits-move-edge
     rule-traits-step rule-traits-beside rule-traits-entry
-    rule-traits-reserve rule-axis axis-step
+    rule-traits-mirror rule-traits-reserve rule-axis axis-step
     entry-predecessor
     child-item child-weight container-rule container-children container-params
     placement-rect placement-visible-p plan-placement

@@ -73,7 +73,12 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    rotates the children of the selection's container
 ;;                    (rotate-next: Right, Down; rotate-previous: Left, Up);
 ;;                    in the mode, without Super
-;;                      m            mirror: the children in reverse order
+;;                      m            mirror: the children in reverse order,
+;;                                   or, for a master-stack, its columns
+;;                                   swapped with the master kept
+;;                      . / ,        the master of the nearest master-stack
+;;                                   one column-step right / left
+;;                                   (adjust-left-max)
 ;;                      e            equalise: every child's weight 1
 ;;                      o            pick-orphan: leave the mode, choose a
 ;;                                   window in no context in noctalia's

@@ -188,6 +188,14 @@ a focus history and an entry policy."
         :history (random-pool-history)
         :entry-policy (alexandria:random-elt '(:after-recent :last))))
 
+(defun random-column-edit ()
+  "One edit of a master-stack's columns as data: a mirror, or an adjust-left-max
+of one step either way, on a master-stack drawn by index (see
+MASTER-STACK-WINDOW)."
+  (if (chance-p 2)
+      (list :mirror :nth (random 1000))
+      (list :adjust-left-max :nth (random 1000) (alexandria:random-elt '(-1 1)))))
+
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
 is targeted). The steps that name a window name it by its index among the
@@ -276,19 +284,47 @@ master-stack root of 1 to 5 children and an edge move of one of its windows."
 
 ;;; Edits as data
 
+(defun window-at (windows index)
+  "The window at INDEX modulo the number of WINDOWS; nil when there are none."
+  (and windows (nth (mod index (length windows)) windows)))
+
+(defun apply-at-window (tree index window-of function)
+  "TREE with FUNCTION applied to TREE and the window WINDOW-OF draws from TREE
+at INDEX; TREE itself when it draws none."
+  (let ((window (funcall window-of tree index)))
+    (if window (funcall function tree window) tree)))
+
 (defun nth-window (tree index)
   "The window of TREE at INDEX modulo their number: a random move draws its
 window from the tree it is applied to. Nil when TREE has none."
-  (let ((windows (tree-windows tree)))
-    (and windows (nth (mod index (length windows)) windows))))
+  (window-at (tree-windows tree) index))
 
 (defun apply-move (tree index side &key history entry-policy)
   "TREE with the window at INDEX (see NTH-WINDOW) moved towards SIDE; TREE
 itself when it has no window."
-  (let ((window (nth-window tree index)))
-    (if window
-        (tree-move tree window side :history history :entry-policy entry-policy)
-        tree)))
+  (apply-at-window tree index #'nth-window
+                   (lambda (tree window)
+                     (tree-move tree window side
+                                :history history :entry-policy entry-policy))))
+
+(defun master-stack-window (tree index)
+  "A window held directly by a master-stack with a stack window, chosen by INDEX
+modulo their number; nil when TREE has none."
+  (let ((candidates (remove-if-not
+                     (lambda (window)
+                       (let ((holder (tree-container-of tree window)))
+                         (and (eq 'master-stack (container-rule holder))
+                              (rest (container-children holder)))))
+                     (tree-windows tree))))
+    (window-at candidates index)))
+
+(defun apply-column-edit (tree index function)
+  "TREE with FUNCTION, container to container, applied to the master-stack the
+window MASTER-STACK-WINDOW draws at INDEX sits in; TREE itself when there is
+none."
+  (apply-at-window tree index #'master-stack-window
+                   (lambda (tree window)
+                     (edit-container tree window function))))
 
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
@@ -300,6 +336,10 @@ APPLY-GROUP's. The kinds that change nothing but the tree: every kind but
     (case kind
       (:move (apply #'apply-move tree (rest arguments)))
       (:group (apply-group tree edit))
+      (:mirror (apply-column-edit tree (third edit) #'rule-mirrored))
+      (:adjust-left-max (apply-column-edit tree (third edit)
+                                           (lambda (container)
+                                             (left-max-adjusted container (fourth edit)))))
       (t (apply (ecase kind
                   (:insert 'tree-insert) (:swap 'tree-swap)
                   (:to-end 'tree-to-end) (:set-rule 'tree-set-rule)
@@ -1570,9 +1610,26 @@ move's input; and how many of the steps were hops."
                       defects)))))))
     (values defects hops)))
 
+(defun mirror-defect (form)
+  "Two values: NIL, or the reason the mirror of the master-stack literal FORM,
+whose children are all windows, changed its master or its set of children, or
+mirroring twice did not restore its columns; and whether the mirror had a
+stack to swap."
+  (let* ((tree (tree-of form))
+         (mirrored (rule-mirrored tree)))
+    (values (cond ((not (eql (master-item tree) (master-item mirrored)))
+                   :master-changed)
+                  ((not (same-windows-p (tree-windows mirrored) (tree-windows tree)))
+                   :children-changed)
+                  ((not (equal (columns-of form)
+                               (columns-of (tree-form (rule-mirrored mirrored)))))
+                   :twice-not-restored))
+            (rest (container-children tree)))))
+
 (test local-steps-keep-the-master-and-the-columns
   (with-fixed-random-state
-    (let ((hops 0))
+    (let ((hops 0)
+          (mirrors 0))
       (with-centred-reach ()
         (for-all ((form (gen-tree-literal :rules '(master-stack) :max-depth 0
                                           :max-children 6 :allow-empty nil))
@@ -1581,26 +1638,39 @@ move's input; and how many of the steps were hops."
           (multiple-value-bind (defects count) (local-step-defects form history)
             (incf hops count)
             (is (null defects) "in ~S with history ~S, a local step broke the master or the columns: ~S"
-                form history defects))))
-      (is (plusp hops) "no trial took a hop"))))
+                form history defects))
+          (multiple-value-bind (defect stacked-p) (mirror-defect form)
+            (when stacked-p (incf mirrors))
+            (is (null defect) "in ~S, mirror: ~S" form defect))))
+      (is (plusp hops) "no trial took a hop")
+      (is (plusp mirrors) "no trial mirrored a master-stack with a stack"))))
 
 (test directional-moves-keep-the-windows
-  ;; windows-conserved states it for every edit; this one is directional moves
-  ;; only, and counts the moves taken from a tree with a centred layout
+  ;; windows-conserved states it for every edit; this one is directional moves,
+  ;; adjust-left-max and mirror only, and counts the moves taken from a tree with
+  ;; a centred layout and the column edits applied to a master-stack with a stack
   (with-fixed-random-state
-    (let ((centred-moves 0))
+    (let ((centred-moves 0)
+          (column-edits 0))
       (for-all ((root (gen-nested-edit-root))
                 (moves (lambda () (loop repeat (random-between 1 20)
-                                        collect (random-move)))))
+                                        collect (if (chance-p 3)
+                                                    (random-column-edit)
+                                                    (random-move))))))
         (let ((tree (tree-of root)))
           (dolist (move moves)
             (when (some #'centred-container-p (tree-containers tree))
               (incf centred-moves))
+            (when (and (member (first move) '(:adjust-left-max :mirror))
+                       (master-stack-window tree (third move)))
+              (incf column-edits))
             (setf tree (apply-edit tree move))
             (is (and (same-windows-p (leaf-ids tree) (literal-windows root))
                      (same-windows-p (evaluated-windows tree) (literal-windows root)))
                 "from ~S, the move ~S left ~S" root move (tree-form tree)))))
-      (is (plusp centred-moves) "no move was taken from a centred layout"))))
+      (is (plusp centred-moves) "no move was taken from a centred layout")
+      (is (plusp column-edits)
+          "no adjust-left-max or mirror was applied to a master-stack with a stack"))))
 
 ;;; The focused window stays visible
 

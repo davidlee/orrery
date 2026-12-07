@@ -659,6 +659,11 @@ children. Focus is untouched."
 children. Focus is untouched."
   (replace-children container (reverse (container-children container))))
 
+(defun rule-mirrored (container)
+  "CONTAINER mirrored as its rule says: the mirror function its rule names
+\(see RULE-MIRROR), CONTAINER-MIRRORED by default."
+  (funcall (rule-mirror (container-rule container)) container))
+
 (defun container-equalised (container)
   "CONTAINER with every child at weight 1, not entering child containers;
 weights are reset, not redistributed. Focus is untouched."
