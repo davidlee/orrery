@@ -20,8 +20,11 @@
   (informed-zoom nil)              ; what orrery last told the client
   (attributes nil)                 ; a sorted alist of key string to a string
                                    ; or strings of them, or nil
-  (floating-box nil))              ; a rect of fractions, or nil until it
+  (floating-box nil)               ; a rect of fractions, or nil until it
                                    ; first floats
+  (identifier nil))                ; river's id for the window, sent once and
+                                   ; kept across a restart (design § The
+                                   ; identifier)
 
 (defun floating-box (cell window)
   "WINDOW's floating box, a rect of fractions, or NIL until it first floats.
@@ -149,7 +152,30 @@ first render. Only RENDER writes it: pointer input reaches only the layout the
 user sees (design § The pointer target).")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
-cleared by session_unlocked. No drag outlives a lock (DEC-130).")))
+cleared by session_unlocked. No drag outlives a lock (DEC-130).")
+   (pending-restore :initarg :pending-restore :initform nil
+                    :accessor wm-pending-restore
+                    :documentation "The restore still owed to the WM: a saved
+state, :APPLYING while SETTLE-RESTORE installs it, or NIL when none is
+pending. Only SETTLE-RESTORE writes it.")
+   (held-p :initarg :held-p :initform nil :accessor wm-held-p
+           :documentation "True while the hold is on: no window is adopted
+into a cell and nothing is published, until RELEASE-RESTORE clears it (design
+§ The hold).")
+   (on-restore-failed :initarg :on-restore-failed :initform nil
+                      :reader wm-on-restore-failed
+                      :documentation "A function of no arguments, or NIL: called
+when a pending restore fails to build, before SETTLE-RESTORE clears the slot,
+so the saver learns of the failure before any publish (DEC-202).")
+   (published-state :initform nil :accessor wm-published-state
+                    :documentation "The snapshot last handed to the state
+subscribers, or NIL before the first publish. Only PUBLISH-STATE writes it.")
+   (state-subscribers :initarg :subscribers :initform '()
+                      :accessor wm-state-subscribers
+                      :documentation "The state subscribers, in the order they
+are called: those the WM was made with, then those ADD-STATE-SUBSCRIBER
+appended, less those it removed. Each is called with the old and the new
+snapshot.")))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
   "Give WM its contexts: the first wraps CELL when one was passed, and a
@@ -212,9 +238,10 @@ send is not repeated."
 
 ;;; Manage sequence: window management state.
 
-;; CALL-GUARDED is defined in restore.lisp, after this file; declaring it here
-;; keeps the call below free of undefined-function warnings.
+;; CALL-GUARDED and PUBLISH-STATE are defined in restore.lisp, after this file;
+;; declaring them here keeps the calls below free of undefined-function warnings.
 (declaim (ftype (function (t t) t) call-guarded))
+(declaim (ftype (function (t) t) publish-state))
 
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
@@ -255,37 +282,40 @@ the drain asks for one more sequence for those it left queued, unless the stop
 had already happened. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
-REQUEST-EXIT)."
-  (let ((phase (wm-stopping wm)))       ; as it was before this sequence
-    (clear-ended-drags wm)
-    (drain (wm-mailbox wm)
-           :on-stranded (unless (eq phase :stopped)
-                          (lambda ()
-                            (call-guarded "the drain's request"
-                                          (lambda () (send-manage-dirty wm))))))
-    (case phase
-      (:leaving
-       (river-window-manager-v1-stop (wm-manager wm))
-       (setf (wm-stopping wm) :stopped))
-      (:stopped)
-      (t                                ; NIL or :REQUESTED
-       (when (eq (wm-stopping wm) :requested)
-         (leave-for-stop wm))
-       (reap-closed-windows wm)
-       (adopt-new-windows wm)
-       (tidy-contexts wm)
-       (reconcile-bindings wm)
-       (reconcile-xkb-seats wm)
-       (reconcile-cursor-themes wm)
-       (reconcile-layer-seats wm)
-       (reconcile-layer-outputs wm)
-       (reconcile-workspaces wm)
-       (reap-removed-seats wm)
-       (arrange wm)
-       (settle-drags wm)
-       (send-focus wm)
-       (when (wm-exit-requested wm)
-         (send-exit-session wm))))))
+REQUEST-EXIT). However the sequence ends, it publishes the state it leaves to
+WM's state subscribers (see PUBLISH-STATE)."
+  (unwind-protect
+      (let ((phase (wm-stopping wm)))    ; as it was before this sequence
+        (clear-ended-drags wm)
+        (drain (wm-mailbox wm)
+               :on-stranded (unless (eq phase :stopped)
+                              (lambda ()
+                                (call-guarded "the drain's request"
+                                              (lambda () (send-manage-dirty wm))))))
+        (case phase
+          (:leaving
+           (river-window-manager-v1-stop (wm-manager wm))
+           (setf (wm-stopping wm) :stopped))
+          (:stopped)
+          (t                              ; NIL or :REQUESTED
+           (when (eq (wm-stopping wm) :requested)
+             (leave-for-stop wm))
+           (reap-closed-windows wm)
+           (adopt-new-windows wm)
+           (tidy-contexts wm)
+           (reconcile-bindings wm)
+           (reconcile-xkb-seats wm)
+           (reconcile-cursor-themes wm)
+           (reconcile-layer-seats wm)
+           (reconcile-layer-outputs wm)
+           (reconcile-workspaces wm)
+           (reap-removed-seats wm)
+           (arrange wm)
+           (settle-drags wm)
+           (send-focus wm)
+           (when (wm-exit-requested wm)
+             (send-exit-session wm)))))
+    (publish-state wm)))
 
 ;;; Ending the session itself: river's own exit, which ends every client with it.
 

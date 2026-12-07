@@ -65,6 +65,13 @@
 ;;; Title and app id arrive as events; they request no manage sequence, as
 ;;; river follows each event with one. A null title arrives as NIL.
 
+;;; River sends the identifier once, right after it announces the window and
+;;; before the sequence's manage_start (design § The identifier); the slot is
+;;; written once and never again.
+
+(defmethod river-window-v1-identifier ((proxy river-window-v1) identifier)
+  (setf (window-identifier (window-of proxy)) identifier))
+
 (defmethod river-window-v1-title ((proxy river-window-v1) title)
   (setf (window-title (window-of proxy)) title))
 

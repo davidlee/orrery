@@ -226,6 +226,8 @@ mailbox and gate locks."))
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cell
    #:wm-locked-p #:wm-finished-p #:wm-thread
+   #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
+   #:wm-published-state #:wm-state-subscribers
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm
@@ -233,15 +235,16 @@ mailbox and gate locks."))
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree, its floating list and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:cell-windows #:cell-floating #:floating-input #:floating-box
-   #:edit-floating
+   #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
+   #:floating-box #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
    #:context-new-window-policy #:context-blank-p
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id
-   #:window-contexts #:window-cells #:attachable-p #:orphans #:attach-to-context
+   #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
+   #:attach-to-context
    #:detach-from-context #:move-to-context #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
@@ -258,7 +261,7 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p
-   #:window-attributes #:write-window-attributes
+   #:window-attributes #:write-window-attributes #:window-identifier
    ;; the client requests orrery honours, and the state they record
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
@@ -286,6 +289,9 @@ mailbox and gate locks."))
    #:exit-session-supported-p #:exit-session-unsupported-text
    ;; the manage sequence's own request, and its guards
    #:send-manage-dirty #:call-guarded #:report-guarded
+   ;; the publish point: what a sequence hands its subscribers
+   #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
+   #:state-snapshot #:publish-state
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:entry-position #:window-arrived #:add-context

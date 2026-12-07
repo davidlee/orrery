@@ -73,8 +73,7 @@ a grab here picks the :right edge, the divider between a and b.")
 the drag session tests set themselves, never the shipped ones (STD-001)."
   `(with-test-root ((test-keymap))
      (with-minimum-share
-       (let ((*style* (make-style))
-             (*rules* '(share-h share-v)))
+       (with-manage-config
          ,@body))))
 
 (defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context

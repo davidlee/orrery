@@ -131,6 +131,22 @@ windows in stored order."
   (append (tree-windows (cell-tree cell))
           (floating-windows (cell-%floating cell))))
 
+(defun cell-holds-window-p (cell window)
+  "True when WINDOW is a member of CELL: a leaf of its tree or an entry of its
+floating list. A cell holds a window at most once (invariant 1), so membership
+is the whole test. The containers still to visit are an explicit list, and nothing
+here recurses: it runs in PUBLISH-STATE, in MANAGE's cleanup, where a second
+walk of the stack after one exhaustion would be fatal."
+  (flet ((entry-of-p (entry) (eq (child-item entry) window)))
+    (or (some #'entry-of-p (cell-%floating cell))
+        (loop with pending = (list (cell-tree cell))
+              for container = (pop pending)
+              while container
+              thereis (loop for entry in (container-children container)
+                            when (entry-of-p entry) return t
+                            when (container-p (child-item entry))
+                              do (push (child-item entry) pending))))))
+
 (defun float-window (cell window)
   "Float WINDOW in CELL: move its child from the tree to the end of the floating
 list at weight 1, keeping its marks. Signals an error when WINDOW has no

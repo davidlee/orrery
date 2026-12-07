@@ -100,7 +100,7 @@ TAKE-FOCUS."
   "Focus WINDOW for SEAT when the current cell holds it, tiled or floating, by
 USER-FOCUS. Otherwise nothing (DEC-020)."
   (let ((cell (current-cell)))
-    (when (and (not (seat-removed-p seat)) (cell-holds-p cell window))
+    (when (and (not (seat-removed-p seat)) (cell-holds-window-p cell window))
       (user-focus seat cell window))))
 
 (defun remember-window (seat cell window)

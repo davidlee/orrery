@@ -13,3 +13,10 @@ exhaustion: a serious condition that is not an ERROR."))
 (defmethod sb-gray:stream-write-char ((stream exhausted-stream) char)
   (declare (ignore char))
   (error 'storage-condition))
+
+(defun deeply-nested-list (depth)
+  "A list nested DEPTH levels, ((( ... NIL ... ))), built without recursion:
+printing it, or any recursive walk, exhausts the control stack."
+  (let ((list '()))
+    (dotimes (level depth list)
+      (setf list (list list)))))

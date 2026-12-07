@@ -95,22 +95,22 @@ it was removed or collected names nothing."
 
 ;;; Memberships: which contexts hold a window
 
-(defun cell-holds-p (cell window)
-  "True when WINDOW is a member of CELL: a leaf of its tree or an entry of its
-floating list. A cell holds a window at most once (invariant 1), so membership
-is the whole test."
-  (member window (cell-windows cell)))
-
 (defun window-contexts (wm window)
-  "The contexts of WM whose cell holds WINDOW, tiled or floating."
+  "The contexts of WM whose cell holds WINDOW, tiled or floating. No recursion:
+STATE-SNAPSHOT calls it in MANAGE's cleanup."
   (remove-if-not (lambda (context)
-                   (cell-holds-p (context-cell context) window))
+                   (cell-holds-window-p (context-cell context) window))
                  (wm-contexts wm)))
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
 order."
-  (remove-if-not (lambda (cell) (cell-holds-p cell window)) (context-cells wm)))
+  (remove-if-not (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
+
+(defun cell-context (wm cell)
+  "The context of WM whose cell is CELL (compared with EQ), or NIL: the inverse
+of WINDOW-CONTEXTS, which finds the contexts that hold a window."
+  (find cell (wm-contexts wm) :key #'context-cell :test #'eq))
 
 (defun attachable-p (wm window)
   "True when WINDOW may take part in an operation on WM: one of its windows,
@@ -258,7 +258,7 @@ has checked eligibility (ATTACH-TO-CONTEXT) or is adoption, which places a
 window no cell holds; true when it placed the window."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
-    (unless (cell-holds-p cell window)
+    (unless (cell-holds-window-p cell window)
       (let ((tree-position (entry-position context cell seat)))
         (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
         (window-arrived wm seat window context)
@@ -307,7 +307,7 @@ window the cell does not hold changes nothing."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (when (and (check-attachable wm window)
-               (cell-holds-p cell window))
+               (cell-holds-window-p cell window))
       (cell-remove-windows cell (list window))
       (forget-occurrences wm (lambda (occurrence)
                                (and (eq (occurrence-cell occurrence) cell)
@@ -332,10 +332,10 @@ leaves WINDOW in SOURCE alone."
   ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
   (cond ((eq destination source))
         ((not (check-attachable wm window)))
-        ((not (cell-holds-p (context-cell source) window))
+        ((not (cell-holds-window-p (context-cell source) window))
          (refuse "orrery: ~A is not in the source context; nothing moved."
                  window))
-        ((cell-holds-p (context-cell destination) window)
+        ((cell-holds-window-p (context-cell destination) window)
          (detach-from-context wm window source))
         (t
          ;; DEC-153: the new occurrence carries the source's marks; the

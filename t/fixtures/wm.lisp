@@ -84,9 +84,19 @@ cell must not hold the windows. Return CELL."
 as for ADD-FLOATS."
   (add-floats (make-cell :tree (tree-of tree) :minter (counting-minter)) floating))
 
+(defmacro with-manage-config (&body body)
+  "Run BODY with the globals a manage sequence, or an edit it follows, reads bound
+to the tests' own values: the rules a new cell's root takes, the new-window
+policy, and the style a plan is evaluated in (STD-001)."
+  `(let ((*rules* '(share-h share-v))
+         (*new-window-policy* :after-focused)
+         (*style* (make-style)))
+     ,@body))
+
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
                        (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
-                       workspace-manager contexts minter floating)
+                       workspace-manager contexts minter floating
+                       subscribers pending-restore held-p on-restore-failed)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
 \(a new cell's tree without one), and PLAN the cell's stored plan, a plan or a plan
 literal (a new cell's empty plan without one); SEATS its seats, by default one; FOCUS the
@@ -102,7 +112,10 @@ that is blank, unnamed and not last is collected, and a trailing blank one is
 added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
 stand-ins that the request recorders ignore; LAYER-SHELL the
 river_layer_shell_v1 proxy and WORKSPACE-MANAGER the river_workspace_manager_v1
-proxy, each by default NIL: not bound. The WM and its cells share
+proxy, each by default NIL: not bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and
+ON-RESTORE-FAILED are the WM's initargs of those names (state subscribers, the
+restore it waits for, whether the hold is on, and what its failure calls), by
+default none. The WM and its cells share
 one new counting minter, or MINTER when given. A cell stores its tree stamped, a copy whenever the tree
 has a container without an id: read the tree back with CELL-TREE, and evaluate a
 plan from that, never from the literal."
@@ -124,7 +137,9 @@ plan from that, never from the literal."
       (let ((wm (make-instance
                  'wm :minter minter :manager manager :xkb-bindings xkb-bindings
                      :layer-shell layer-shell :workspace-manager workspace-manager
-                     :cell (new-cell tree plan))))
+                     :cell (new-cell tree plan)
+                     :subscribers subscribers :pending-restore pending-restore
+                     :held-p held-p :on-restore-failed on-restore-failed)))
         (setf (wm-seats wm) seats)
         (focus-in-order (first seats) (current-cell wm) focus)
         (dolist (spec contexts)
@@ -320,12 +335,15 @@ focus history there and the cell's hint."
 order, their names and MEMBERSHIP-STATE. Compare with EQUAL."
   (list (context-sequence wm) (context-names wm) (membership-state wm)))
 
-(defun identified-window (id &key (adopted-p t))
+(defun identified-window (id &key (adopted-p t) identifier)
   "A window with the id ID, adopted unless ADOPTED-P is NIL (as river announced
-it, not yet adopted). No proxy: it is not registered with any WM."
+it, not yet adopted), and river's IDENTIFIER, a string, when one is given. No
+proxy: it is not registered with any WM."
   (let ((window (make-window nil nil id)))
     (when adopted-p
       (setf (orrery.wm::window-new-p window) nil))
+    (when identifier
+      (setf (window-identifier window) identifier))
     window))
 
 (defun context-ids (wm)
