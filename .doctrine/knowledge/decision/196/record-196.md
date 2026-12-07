@@ -8,3 +8,6 @@ Amended 2026-12-07 by DEC-202: nothing is published while a restore is pending; 
 
 
 Amended 2026-12-07 by DEC-204: publish-state runs at the exit of every manage sequence, in every stop phase and whether or not a later step failed; "never in stop phases" no longer holds.
+
+
+Refined 2026-12-07 by the SL-017 design (accepted by the user at design review): the primary seat's focus list is compared by value, not with eq, because the snapshot builds a new list each time and mru-raise makes a new history even when the order is unchanged; a subscriber added after a publish is called once, at once, with (nil last); no window slot is read off the WM thread: each window's facts are copied into the snapshot, and window objects are identity keys only.

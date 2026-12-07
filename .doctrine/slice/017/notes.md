@@ -11,6 +11,8 @@ fresh-as-of: 2026-12-07 · reviewing (design run rev 108)
 ### Produced
 - design.md — eight sections; revised to design-run rev 108. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be). Revs 93-98: the drain owns the wakeup (`on-stranded` on an item's abnormal exit, bounded by progress; `send-manage-dirty`), replacing `request-manage-after-unwind`, after Codex's rev-92 contest of F-18; two pi rounds (seam adversary)
 - DEC-201..DEC-204 — settled earlier; amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
+- DEC-196 — the user accepted the design's three refinements (focus list by value; late subscriber called with `(nil last)`; window facts copied, no slot read off-thread); refinement note appended to DEC-196
+- held control-socket edits — the user ruled "whatever simplifies the design": kept as a documented limit (refusing needs a WM-thread error path and would also refuse startup queries); README says the release is the boundary
 - RV-074 — Codex verified F-16 and F-17 at rev 88 and raised F-18 (major) and F-19 (minor); both answered at rev 92 (F-18: the user chose option A, withdrawing the stop-recovery promise). Codex's rev-92 final verify: F-19 verified; F-18 contested (pre-drain fault spins the queue-only wakeup), answered at rev 98 with the drain-owned wakeup the user chose; Codex verified F-18 at rev 98 and raised F-20..F-22 (minor), answered at rev 100; pi consistency sweep folded in at rev 102; Codex verified F-20, F-22, contested F-21 (release timing) and raised F-23 (nit), both answered at rev 104 (FIFO retention only); pi wording residue at rev 106; Codex verified F-21, F-23 and raised F-24 (minor: hold window documented as ending at the next sequence), answered at rev 108
 - ISS-021 — minted: an unwind in a stop sequence strands river's stop (predates this slice), with the constraints a fix must meet; related ISS-020
 - slice-017.md scope reconciled with DEC-201..DEC-204; it does not yet name the mailbox change (`src/model/mailbox.lisp`, `drain`)
@@ -22,12 +24,9 @@ fresh-as-of: 2026-12-07 · reviewing (design run rev 108)
 - Codex companion runs can exit status 1 mid-turn; resume recovers (memory: codex-exits-mid-turn)
 
 ### Open
-- RV-074 review_pass stale — the design changed after Codex's rev-88 conclude. A fresh Codex verify of F-18, F-19 and the rev-89..92 changes is needed, then a conclude, before a `conducted` disposition
-- pi-found repairs (revs 84-92) are not on the ledger; list them in the Codex brief
+- RV-074 — Codex verified F-16..F-24 and concluded at rev 108 ("ready to lock on their merits"). `review_pass STALE` is the RV's source-file cache (another session's edits), not the design. F-1, F-2, F-5, F-6, F-10..F-15 are answered but never raiser-verified; the user has not yet chosen whether to have them verified before a `conducted` disposition
 - run step review.scope — not discharged; the scope must also absorb the mailbox `drain` change
 - DEC-195, DEC-200 — the design now refines how the release reaches the WM (a single post; survives an earlier item's unwind through `drain`); note owed at reconcile with the other refinements in design.md § Code impact and governance
-- DEC-196 — design refines it (focus compared by value; late-subscriber call); needs the user's view at section review
-- held control-socket edits replaced by the restore — documented limit; the user has not yet been asked whether to refuse them instead
 - section review (adversarial then human), review disposition, design acceptance — none started
 - SL-016 — implementation in progress in another session; the codec's cell shape rests on its locked design
 
