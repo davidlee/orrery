@@ -43,8 +43,10 @@ From the IMP-080 sketch (each settled with the user unless marked):
    over column adjacency. Moving towards the master swaps with it. Up at the
    top / down at the bottom of a stack column hops to the same end of the
    other column (a ring), changing k by one; a hop that would empty its
-   column climbs instead, so directional moves never change the number of
-   columns. Either master edge moves `:ratio`; both side columns stay equal.
+   column climbs instead, so a step between window children never changes
+   the number of columns. (A move that enters a child container, or climbs
+   out, takes a child away and can.) Either master edge moves `:ratio`; both
+   side columns stay equal.
 3. **Entry.** A window entering from one side joins the top of that side's
    column if the column will hold a window once it is in, k unchanged (a
    full column overflows its bottom window to the top of the right column);

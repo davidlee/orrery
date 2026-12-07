@@ -149,8 +149,7 @@ only code that knows the entry layout.
 
 (defun rule-params (container)
   "The params entry of CONTAINER's current rule: a plist, empty when the
-rule has none. A stored entry that is not a plist (a proper list of even
-length) reads as empty.")
+rule has none.")
 
 (defun container-with-rule-params (container entry)
   "CONTAINER with ENTRY as its current rule's params entry; CONTAINER itself
@@ -161,6 +160,30 @@ when ENTRY is the entry it has (EQ).")
 change only these three functions, the tree's value comparison and the
 restart codec call it.
 
+### The stored shape, checked where it enters
+
+The shape is one type, `params`: a plist whose keys are keywords and whose
+values are plists (proper lists of even length). It is checked at the two
+places a params value enters the model from outside, so the accessors never
+meet a malformed one and need no fallback.
+
+- **The `container` constructor** signals a type error for a `:params` that
+  is not of that type. This covers both levels: `'(:left-max)` (an odd
+  outer list) and `'(:master-stack (:left-max))` (an odd entry) are both
+  refused. So is the flat form, `'(:ratio 1/3)`: its value is not a plist.
+  A caller that still writes flat params is told at once.
+- **The restart decoder** applies the same type, and also requires an
+  entry's keys to be keywords and its values plain data (see Boundary
+  conditions).
+
+**Ownership.** The constructor copies the outer plist, as today, and now
+also the spine of each entry. A caller that later modifies the list it
+passed cannot change the tree, and the restart saver, which holds params by
+reference, cannot see such a change. Values inside an entry are held by
+reference, as flat values are today, under the tree's rule that stored
+values are never modified. `container-with-rule-params` goes through the
+constructor, so the same holds for an entry a handler writes.
+
 ### The REPL API and custom rules
 
 `container` and `container-params` are exported from the REPL facade, so the
@@ -168,10 +191,7 @@ stored shape is public. After this change:
 
 - **`:params` given to `container` is the stored value**: a plist of entries.
   `(container 'master-stack :params '(:master-stack (:ratio 1/3)) …)` sets
-  the ratio. The flat form `'(:ratio 1/3)` is still a legal value but no
-  rule reads it, so the container uses its defaults. `container` does not
-  translate or reject the flat form: it cannot tell a flat param from an
-  entry of a rule it does not know.
+  the ratio. The flat form is a type error.
 - **`container-params` returns every entry.** Code that wants the current
   rule's params calls `rule-params`.
 - **A custom rule's function and reserve function** need no change: they
@@ -237,18 +257,12 @@ flowchart LR
   today.
 - **Saved state: the decoder checks the entry shape.** Plain data is not
   enough: `(:master-stack (:left-max))` is plain data, and reading it with
-  `getf` signals. In the new format every top-level value is a rule's entry,
-  so `params-problem` requires each to be a plist: a proper list of even
-  length whose keys are keywords and whose values are plain data. A file
-  that fails is refused as any malformed file is.
-- **A malformed entry from the REPL.** `container` does not validate
-  `:params`. `rule-params` is the guard: an entry that is not a plist reads
-  as empty, so a rule sees its defaults and nothing signals. What a rule
-  does with a well-formed entry holding a bad value is the rule's business
+  `getf` signals. `params-problem` requires the `params` type, and for each
+  entry keyword keys and plain-data values. A file that fails is refused as
+  any malformed file is.
+- **A bad value in a well-formed entry** is the rule's business
   (`left-count` reads a bad `:left-max` as 0); declared param schemas are
   IMP-055.
-- **Value comparison.** `tree-equal-p` compares params with `equal`, which
-  holds for nested plists.
 
 ### Tests this section owes
 
@@ -256,17 +270,17 @@ flowchart LR
 |---|---|
 | a rule sees only its own params | a `:ratio` written while the container is one rule is not read by another rule that uses `:ratio` (the IMP-023 failure, now a passing test) |
 | params survive a rule switch | `:ratio` and `:left-max` set on a master-stack are in force again after `cycle-rule` goes round and returns (the existing `:ratio` round trip, kept, plus `:left-max`) |
-| `tree-set-param` writes to the current rule | after a set, the current rule reads the value and another rule's entry is the same object as before |
+| `tree-set-param` writes to the current rule | after a set, the current rule reads the value and another rule's entry is unchanged |
 | a nested entry survives save and restore | a container with two rules' entries round-trips through the restart codec |
 | one unsaveable param does not cost the entry | an entry holding a ratio and a function-valued param saves the ratio and reports the other |
-| a malformed entry is refused on decode and harmless in memory | a saved `(:master-stack (:left-max))` fails the decoder's check; the same value given to `container` places with the rule's defaults |
+| malformed params are refused at both levels | `container` signals a type error for an odd outer list, an odd entry and a flat param; the decoder refuses a saved `(:master-stack (:left-max))` |
+| the tree does not share a caller's list | modifying the list passed as `:params`, at either level, after construction leaves the container's params unchanged |
 | a file of the old format is discarded | a state file with the previous format number is reported and not restored (the existing format test, with the new number) |
-| a flat `:params` is not read | a master-stack built with `:params '(:ratio 1/3)` places with the default ratio |
 
 The tree-literal test helper (`t/tree-literal.lisp`) takes a container's
 params as written, so tests state the nested form directly; no helper change
 is needed. Existing tests that write flat params for a rule move to the
-nested form.
+nested form; the constructor's type error finds each one.
 
 One existing oracle must change with the code, or it stops measuring
 anything: `divider-shares` in `t/properties.lisp` reads `:ratio` from the
@@ -447,6 +461,10 @@ master: `:right` in the left column, `:left` in the right column.
 A nil answer means "not in this container": `tree-move` then climbs, as
 today. With `:left-max` 0 the table gives today's answers exactly.
 
+The table is the handler's answer. What `tree-move` does with an answer that
+names a container is a separate rule, below, and the guarantees in this
+section are stated for moves between window children.
+
 A swap with the master changes no column's size, so `:left-max` is untouched.
 
 ### A step that names a container enters it
@@ -463,7 +481,13 @@ the left column is now empty, so the master is on the left.
 
 The same holds for a master moving towards a column whose entry predecessor
 is a container, and for a column window stepping onto a container above or
-below it.
+below it. When it is the master that leaves, the next child becomes the
+master: from centred `(M L (share-v R1 R2))`, moving `M` `:right` gives
+`(L (share-v R1 M R2))`, with `L` now the master.
+
+So a move that enters a container, like one that climbs out of the
+master-stack, takes a child away, and the columns are read again from what
+is left. Such a move can empty a column and can change the master.
 
 The alternative, exchanging whole children when the target is a container,
 was not taken: a container in the master slot could then not be entered by a
@@ -491,8 +515,8 @@ or from the bottom to the bottom: a ring around the master.
 
 **A hop is allowed** when the other column holds a window and the window's own
 column holds at least two. Otherwise the answer is nil and the move climbs.
-So a hop never empties a column and never creates one: directional moves do
-not change the number of columns, and a side layout behaves as today.
+So a hop never empties a column and never creates one, and a side layout
+behaves as today.
 
 **The result** is a new child order and a new cap: the child moves to the
 same end of the other column, and `:left-max` becomes the *visible* left count plus one
@@ -642,11 +666,15 @@ describes what is on screen.
 
 ### Invariants
 
-- The master changes only by a swap with it or by a newcomer that becomes
-  the master. Hop and mirror keep it.
-- Step, hop and mirror keep the set of children. Only `(:replace …)` and the
-  mirror write `:left-max` here.
-- A directional move never changes the number of columns that hold a window.
+- Swap, in-column step, hop and mirror keep the set of children.
+- A hop and a mirror keep the master. A swap with the master exchanges it
+  with one child and moves nothing else.
+- A step between window children (swap, in-column step, hop) never changes
+  the number of columns that hold a window.
+- A move that takes a child out of the container, by entering a child
+  container or by climbing, guarantees none of the three above: the columns
+  and the master are whatever the remaining children give.
+- Only `(:replace …)` and the mirror write `:left-max` here.
 - With `:left-max` absent or 0, every answer equals today's except entry
   travelling `:left` (top, not bottom).
 
@@ -657,14 +685,15 @@ describes what is on screen.
 | a column window swaps with the master on its facing side | from either column; the columns keep their sizes |
 | a centred master swaps into the column it moves towards | with the window most recently focused there |
 | the entry policy picks the swap partner | under `:entry-policy :last` the master swaps with the column's last window, though another was focused more recently |
-| a move towards a container master enters it | `tree-move` of a column window towards a master that is a container puts the window inside that container; the master's container stays the first child |
+| a move towards a container master enters it | `tree-move` of a column window towards a master that is a container puts the window inside that container; the master's container stays the first child, and a column that lost its only window is gone |
+| a master that enters a column's container hands over | from `(M L (share-v R1 R2))`, moving `M` `:right` puts it inside the container and `L` becomes the master |
 | outer sides climb | a left-column window moving `:left` leaves the container as it would leave a share-h |
 | a hop keeps the end | top goes to top, bottom to bottom, in both directions; the left count changes by one |
 | the same move again undoes a hop | after a hop the window is at the same end of the other column, so repeating the move hops it back; children and visible columns are restored. (The opposite move steps it along the new column.) |
-| a hop never empties or creates a column | the last window of a column climbs; in a side layout the stack's ends climb as today |
+| a hop never empties or creates a column | at a column's last window the handler answers nil, so the move climbs; in a side layout the stack's ends are answered nil as today |
 | a hop steps from the visible count | with a cap above the visible count, a hop out of the left column still moves the window to the right column |
 | a `(:replace …)` that loses a child is an error | a test rule whose step answers a child list missing a child |
-| a hop keeps the container's identity | its id, its rule and another rule's params entry are the same after a hop |
+| a hop keeps the container's identity | its id and its rule are the same after a hop, and another rule's params entry is unchanged |
 | entry from each side, in each layout | the rows of the table above |
 | entry and beside-the-master agree | for every layout and side, the newcomer's place is the same by either route |
 | the master slot may hold a container | beside the master `:bottom` groups it; the group is the first child and is placed as the master |
@@ -787,7 +816,7 @@ reads the shipped keymap or the default `*new-window-policy*`.
 | `src/model/builtin-rules.lisp` | `left-count`, `master-columns` replace `master-and-stack`; `master-stack` places three columns; master-stack's traits name its mirror |
 | `src/model/resize.lisp` | `move-divider` over columns with the clamp of § The column model, through the params accessors; `move-stack-edge` trades within a column |
 | `src/model/direction.lisp` | `master-stack-step` with the hop; `column-top`; `master-stack-beside`, `master-stack-entry`; `master-stack-mirror`; `tree-move`'s `(:replace …)` branch |
-| `src/model/tree.lisp` | `tree-set-param` writes the current rule's entry; `rule-mirrored`; `left-max-adjusted`; `new-window-policy`, `policy-position`, `tree-insert` for `:first-in-focused` |
+| `src/model/tree.lisp` | the `params` type, checked and copied two levels deep by the `container` constructor; `tree-set-param` writes the current rule's entry; `rule-mirrored`; `left-max-adjusted`; `new-window-policy`, `policy-position`, `tree-insert` for `:first-in-focused` |
 | `src/model/selection.lisp` | `edit-through-selection` takes an optional predicate |
 | `src/model/plan.lisp` | `container-reserve` and `rule-placements` pass `rule-params` |
 | `src/model/restart-state.lisp` | `+restart-state-format+` goes up; `encode-params` filters inside an entry; `params-problem` requires each entry to be a plist |
@@ -858,7 +887,7 @@ the columns are the oracle elsewhere.
 
 ### Properties
 
-Three properties over generated master-stack trees. `random-params` in
+Four properties over generated master-stack trees. `random-params` in
 `t/properties.lisp` gains `:left-max` values, including `:all` and caps above
 the stack size, and writes the nested params form. The oracles
 `sharing-weights` and `divider-shares` there read the columns: weights are
@@ -875,7 +904,8 @@ tile is in the other column, at the end the move was made towards.
 | property | states |
 |---|---|
 | columns partition the stack | left then right is the stack, in order, for every cap and size |
-| moves keep the windows | any sequence of directional moves, `adjust-left-max` and mirror keeps the set of windows, and no move but a swap or an arrival changes the master |
+| edits keep the windows | any sequence of directional moves, `adjust-left-max` and mirror keeps the tree's set of windows |
+| local steps keep the master and the columns | in a master-stack whose children are all windows, a hop or a mirror keeps the master, and a swap, in-column step or hop keeps the number of columns that hold a window |
 | the floor holds | after any edge move every column that holds a window has at least `*minimum-share*`, or has not shrunk (the existing property, now measuring through `rule-params`) |
 
 ### No headless case
