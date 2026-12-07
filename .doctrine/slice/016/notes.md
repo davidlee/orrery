@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · audited (RV-075), before reconcile · 17fad396
+fresh-as-of: 2026-12-07 · closed (RV-075 audited, REV-021 reconciled) · e599a6be
 
 ### Produced
 
@@ -29,12 +29,14 @@ fresh-as-of: 2026-12-07 · audited (RV-075), before reconcile · 17fad396
 
 - mem.pattern.orrery.pi-implement-brief-bounds — pi briefs name host-only
   recipes, forbid VCS, set an answer point
+- mem.pattern.orrery.variance-never-amends-plan-criteria — a variance is
+  read against an immutable plan criterion, never amends it (RV-075 F-2)
 
 ### Open
 
 - Audit done: RV-075 (7 findings terminal, no blocker; gate 6791/0, lint 0,
   integration 967/0 after the rebind, style pass, perturb 19/19, VT 30/30).
-  Reconcile follows RV-075 § Reconciliation Brief; plan criteria PHASE-06/EX-5
+  Reconciled: REV-021 done, RV-075 § Reconciliation Outcome; plan criteria PHASE-06/EX-5
   and VA-1 stay as written (read against C-116, C-134). The carried audit
   items are settled there: VA-1 layering F-5 aligned, VT-4 F-4 tolerated,
   Opus F3 → F-3, Super+Alt+v → F-2
