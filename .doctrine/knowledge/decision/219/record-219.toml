@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 219
+slug = "sl-020-camera-follows-the-most-recent-tile-and-is-not-clamped-to-the-strip"
+title = "SL-020 camera follows the most recent tile, and is not clamped to the strip"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-218 computes the camera from a focused tile. Focus may be a float, absent, a hidden tile, or zoomed, and the root rule may leave run-h. Closing columns can leave the camera past the strip's end."
+choice = "The camera follows recent-tile (tree.lisp: the first window of the focus history that the tree holds, so floats are skipped). No such tile: the camera is unchanged. A hidden tile is followed by its rect. Zoom is shown after the camera step and needs nothing. A root other than run-h gives the origin camera. The camera is not clamped to [0, strip width - viewport width]: an empty stretch past an end stays until focus moves."
+alternatives = ["Clamp the camera to the strip's ends: no empty space, but end columns sit flush with no margin; addable later inside the camera module (DEC-218)"]
+rationale = "One rule covers every case with an existing function. Follow-only is the simplest rule that could work (user, 2026-12-07)."
+consequences = ["show-camera takes the focus history and reads recent-tile", "Clamping to the strip is a later change inside the camera module"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-020"

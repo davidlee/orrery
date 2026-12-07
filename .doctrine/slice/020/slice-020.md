@@ -25,17 +25,21 @@ the focused window on screen.
 
 ## Scope & Objectives
 
-1. **`run-h` rule.** Every child gets the same width, one fixed fraction of
-   the viewport (a style value), and the full height. Offsets are a prefix sum
-   plus gaps. Weights are ignored. A child may be a container and lays out
+1. **`run-h` rule.** Every child gets the same width, the root's `:width`
+   param (a fraction of the viewport, default 1/2; DEC-221), and the full
+   height. Offsets are a prefix sum; the leaf step adds gaps. Weights are
+   ignored. A child may be a container and lays out
    inside its column as usual: not designed for, not designed out.
 2. **Root only.** `(set-rule 'run-h :root)` makes a cell's root `run-h`; it
-   is the explicit way in (REPL or init file). Cycling the root rule moves
-   away from `run-h` to another rule. `run-h` must not land on a non-root
-   container, by `set-rule` or by `cycle-rule`.
-3. **Camera.** An x offset held in cell state (CPT-001), moved only when
-   focus changes, by one pure function of (previous camera, focused window's
-   rect, viewport width, margin `m`):
+   is the explicit way in (REPL or init file). `run-h` is not in `*rules*`,
+   so cycling the root rule moves away from it. A `root-only-p` trait, checked
+   by `set-rule`, `cycle-rule` and `group`, refuses it on a non-root container
+   with a warning (DEC-222).
+3. **Camera.** An opaque value (today one integer x offset) owned by one
+   module (DEC-218), held in cell state in memory only (DEC-220), recorded in
+   the plan, moved by one pure step after evaluation, following the most
+   recent tile (DEC-219), with margin `m` the root's `:margin` param
+   (default 32 px; DEC-221):
 
    ```
    camera' = camera                  if the window lies within [cam+m, cam+vw-m]
@@ -45,17 +49,19 @@ the focused window on screen.
 
    It teleports; no animation. A root that is not `run-h` keeps the camera
    at 0, so other layouts do not change.
-4. **Navigation in canvas space.** Directional focus and move find
-   neighbours in the canvas, so off-screen columns stay reachable (REQ-013
-   criteria 1 and 2).
-5. **New windows go at the end** of the strip. An explicit split hint
-   (DEC-025) still wins.
+4. **Navigation reaches off-screen columns** (REQ-013 criteria 1 and 2):
+   the camera translates tiles, which preserves neighbour answers, so no
+   neighbour code changes.
+5. **New windows go at the end** of the strip: the context's new-window
+   position `:last` (DEC-097), configuration, no new code. An explicit split
+   hint (DEC-025) still wins.
 6. **Floats stay fixed to the viewport**; they do not scroll.
-7. **Grow and shrink along the strip do nothing.**
-8. **Style values**: the column width and the margin, each with a
-   perturbation row (POL-002).
-9. **The plan carries the camera** (it already records its area); render
-   draws placements offset by it.
+7. **Grow and shrink along the strip do nothing**: `run-move-edge` returns
+   its own container (DEC-028).
+8. **No style values and no perturbation rows** (DEC-221).
+9. **The plan carries the camera** (it already records its area); tiles and
+   container entries are translated in the plan, so render, chrome, hit-test
+   and drag are unchanged.
 
 ## Non-Goals
 
@@ -73,8 +79,7 @@ the focused window on screen.
 - `src/model/plan.lisp`: the camera in the plan; evaluation.
 - `src/model/neighbour.lisp`, `src/model/direction.lisp`: canvas-space
   neighbours.
-- `src/model/style.lisp`: the two style values.
-- `src/model/tree.lisp`: new-window position under `run-h`.
+- `t/fixtures/`, `t/properties.lisp`: `gen-tree-literal :root-rule`.
 - `src/wm/cell.lisp`: camera state.
 - `src/wm/paint.lisp` / render path: offset placements.
 - `src/commands/commands.lisp`: `set-rule` / `cycle-rule` root-only guard.
@@ -85,21 +90,21 @@ the focused window on screen.
 - **Assumption:** river places a window at negative or past-the-edge
   coordinates without complaint (IMP-052 cites `set_position`; SL-016's float
   overhang exercised it).
-- **Open:** where the camera is computed: in evaluation (the plan answers
-  it, from the previous plan's camera) or in the cell after evaluation.
-  Purity argues for a plan input.
-- **Open:** how "new windows at the end" is expressed: `run-h` forcing the
-  `:last` position, or the context's new-window policy set to `:last`.
-- **Open:** how the root-only rule is stated: a rule trait, or a check in
-  `set-rule` / `cycle-rule`.
-- **Open:** what an off-screen window's focus-switcher preview or tab bar
-  does (likely nothing new; verify).
+- **Settled in design inquiry:** the camera mechanism (DEC-218), what it
+  follows (DEC-219), its lifetime (DEC-220), where width and margin live
+  (DEC-221), the root-only guard (DEC-222), new windows via `:last`, the
+  `run-h` traits, the test approach.
+- **To confirm in drafting:** an off-screen tab bar moves with its
+  translated container entry; a switcher preview that focuses its window
+  moves the camera like any focus change.
+- **Known unguarded path:** ADR-005's output-loss graft (unbuilt) would nest
+  a `run-h` root (DEC-220).
 
 ## Verification / closure intent
 
-- Pure tests: `run-h` placement; the camera function's three cases plus a
-  window wider than the viewport; canvas-space neighbours reach off-screen
-  columns; root-only guard; new window lands last.
+- Pure tests per module (rule, camera, plan, neighbour, commands, resize)
+  and one property over `run-h`-rooted trees: after the camera step the
+  recent tile lies within the margin (design inquiry inq-8).
 - Default-perturbation run green (POL-002), zero warnings (POL-001).
 - By hand on river: a root `run-h` with more columns than fit; focus walks
   off both edges and the strip follows.

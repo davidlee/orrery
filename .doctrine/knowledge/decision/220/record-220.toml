@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 220
+slug = "sl-020-camera-lives-in-the-cell-in-memory-only-not-saved-across-restart"
+title = "SL-020 camera lives in the cell, in memory only; not saved across restart"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-218 puts the previous camera in a cell slot. Cells survive a context switch; the restart state saves trees (rule symbols included) under a format number; ADR-005 grafts a lost output's tree as a subtree into a surviving cell (unbuilt); SL-018 moves containers between trees but never the root (SL-018 design.md: 'The root is never moved')."
+choice = "The camera is per cell and in memory only. A context switch keeps it. Restart does not save it: the run-h root survives in the saved tree and the first plan starts at the origin camera, then follows focus. SL-018 cannot nest a run-h, since the root never moves; ADR-005's output-loss graft would, and must handle it when built."
+alternatives = ["Save the camera in the restart state: a format bump for a value focus restores anyway"]
+rationale = "No new persistence; focus recovers the camera on the first plan (user, 2026-12-07)."
+consequences = ["No restart-state format change", "Output-loss grafting (ADR-005, unbuilt) must not nest a run-h root, e.g. by switching it to share-h first"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-020"

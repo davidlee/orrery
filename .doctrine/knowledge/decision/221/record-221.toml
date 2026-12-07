@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 221
+slug = "sl-020-column-width-and-camera-margin-are-params-of-the-run-h-root-not-style-values"
+title = "SL-020 column width and camera margin are params of the run-h root, not style values"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "run-h needs a column width; the camera step (DEC-218) needs a margin. ADR-004 §6: rules never see the style. Precedent: master-stack reads (getf params :ratio 1/2). Each shipped style value adds a perturbation row (POL-002), lengthening the run. SL-019 (DEC-206) will give a container one params entry per rule."
+choice = "Both live in the run-h root container's params: :width, the column width as a fraction of the viewport, default 1/2, read by run-h; :margin, the camera margin in pixels, default 32, read by the camera step from the root's params through the same accessor the evaluator uses to hand a rule its params. No style slot, no perturbation row. Tests pass both explicitly (STD-001). Changing them at the REPL is tree-set-param; a set-param command is IMP-019."
+alternatives = ["Width as a style value: bends ADR-004 §6 (rules never see the style)", "Margin as a style value: the camera step can read it, but costs a perturbation row and splits scrolling settings across two homes"]
+rationale = "One home for every scrolling knob, on the container that is the scrolling strip; no perturbation rows (user, 2026-12-08: the less we perturb the less I wait)."
+consequences = ["Whichever of SL-019 and SL-020 lands second adapts the one param read in the camera step", "No style.lisp or perturb-defaults change"]
+decided_by = "user"
+decided_on = "2026-12-08"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-020"
