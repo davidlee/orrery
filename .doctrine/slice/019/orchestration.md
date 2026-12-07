@@ -21,6 +21,10 @@ seat (super-orchestrator)                    workspace: .worktrees/sl-019 (jj wo
         landing on the line: seat + user, after C5
 ```
 
+**Supervision** (user ruling, 2026-12-08): unattended, for the most part:
+the super-orchestrator envelope as written; interrupts by push
+notification; the user is present for preflight and landing.
+
 **Order: serial.** Each phase's EN-1 names its predecessor; all share
 `src/packages.lisp`.
 
@@ -47,10 +51,14 @@ A jj workspace has no branch to move or delete, and jj works in place.
   | grep CL_SOURCE` names the workspace, not the root
   (mem.pattern.jj.gate-in-workspace). `.worktrees/` is gitignored and under
   the quotient root, so pi runs there with `cwd` = the workspace.
-- **Base**: the line's tip (`default@-`, a committed revision). If RV-085's
-  fixes are committed by preflight, base on them: PHASE-01 rewrites the same
-  codec (`encode-params`, `params-problem`, `+restart-state-format+`), so
-  basing after them avoids the one semantic merge this slice can foresee.
+- **Base** (user ruling, 2026-12-08): the line's tip **after RV-085's
+  fixes are committed** (they were nearly done at sketch time). PHASE-01
+  rewrites the same codec (`encode-params`, `params-problem`,
+  `+restart-state-format+`), so this avoids the one foreseeable semantic
+  merge. Preflight checks `jj st` in the main copy: if
+  `src/model/restart-state.lisp` or `t/restart-state.lisp` is still
+  uncommitted there, do not fork; ask the user, or (if they are away) stop
+  with a one-line push.
 - **Source and tests**: edited and committed in the workspace only, with
   `jj commit <paths> -m …` run there.
 - **Doctrine state**: slice-019 files may be committed in either place, but
@@ -98,11 +106,14 @@ in the **workspace** would be (none expected): interrupt.
    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset at sketch time: spawns run in
    the background; Sonnet/Opus available to sub-orchestrators. Log the
    permission mode.
-6. **Codex.** Planned once (C3). Before the first call list models per the
-   user's global instructions and report any superseded tier. If out of
-   quota (it was at design review, 2026-12-07), fall back per memory
-   "Pi threads when Codex is unavailable": two pi `judgement` threads with
-   different briefs, Opus adjudicating contested findings.
+6. **Codex** (user ruling, 2026-12-08): available, sparingly: **one
+   review, at most two** for the whole run. Planned: C3 (PHASE-03). The
+   second is held in reserve for, in order: a phase that fails twice and
+   needs a diagnosis; else PHASE-06's property oracles if pi's review
+   leaves doubt. The seat spends it, not a sub-orchestrator on its own.
+   Before the first call list models per the user's global instructions and
+   report any superseded tier. Brief Codex to record findings on the ledger
+   as it goes (memory: Codex exits mid-turn).
 7. Write notes § Implementation run (main copy); commit it with this file
    before C1.
 
