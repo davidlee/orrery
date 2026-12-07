@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24ece34587141a30e13bc0dcb00d9"
+memory_key = "mem.pattern.orrery.pi-implement-brief-bounds"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "pi implement briefs name the host-only recipes, forbid VCS, and set an answer point"
+summary = "Brief pi implement runs: only just test / just lint / targeted tests; never integration, style-independence or perturb; no jj, no .doctrine reads beyond named files; answer by ~40 requests"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["pi", "quotient", "orchestration"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "2edc69cb27727bc77eac8f46f3ad98534c93df1e"
+ref_name = ""
+checkout_state_id = "c29a8229ec1a3d2da19d005c38c364f2f236dcf557d9edc3875c9ae61a4eceaa"
+base_commit = "464db85bff7958f2ef569e2a9f072ad63fa6e3bf"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-016"
+

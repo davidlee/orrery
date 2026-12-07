@@ -6,37 +6,40 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · plan (design locked, revision 64) · b383d368
+fresh-as-of: 2026-12-07 · implementation complete (PHASE-01..09), before audit · 464db85b
 
 ### Produced
 
-- DEC-180..DEC-192 (accepted); REV-018 (done; REQ-016 criterion 4)
-- IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, IMP-090,
-  QUE-004 (noted)
-- RV-071 (the design review pass; opened on entering reviewing)
-- design.md sections: Overview, State, The plan, Focus and commands, The
-  toggle and placement, Stacking and render, Zoom, Membership, context
-  moves and the pointer, The shadow, Verification, Code impact and
-  governance (all eleven)
+- PHASE-01..09 completed by the /super-orchestrator run; code c5e7f33c,
+  8f232aeb, 08248525, 0ab13645, 37a6fd41, 35423d37, 668bec29, 6d74fbcb,
+  9d8fe507; Super+Alt+v rebind eb705d5f (user ruling, after the run).
+  Per-phase evidence: § Implementation run; envelope decisions: § Autonomy
+  log; charter log: orchestration.md § Run progress
+- Gate at the last code commit (fresh nix develop): test 6791 / 0, lint 0,
+  style pass, perturb 19 / 19; integration 967 / 0 at 9d8fe507 (not re-run
+  after the keymap-only rebind)
+- Plan adaptations: PHASE-03/EX-8 appended (fixture moved from PHASE-02)
+- Ledger variances added: C-267 (contexts query in context-item, SL-015),
+  C-116 and C-134 (Super+Alt+v)
+- minted: IMP-097 — float style readers not on the orrery facade; CHR-022 —
+  duplicated fixture setups (PHASE-05 Opus F8); CHR-023 — README
+  attach-to-context keys disagree with the keymap (found after the run)
 
 ### Learned
 
-- Drafting choices and Codex review dispositions: the dated sections below
+- mem.pattern.orrery.pi-implement-brief-bounds — pi briefs name host-only
+  recipes, forbid VCS, set an answer point
 
 ### Open
 
-- Plan committed and reviewed (RV-072 commitments, RV-073 sequencing); phase
-  sheets materialised. Execution order 01, 02, 03, 04, 09, 05, 06, 07, 08.
-  Next: the user approves the plan → `slice status 16 ready` →
-  `/phase-plan` PHASE-01.
-- RV-071 F-9 (route control) is transcribed as PHASE-01/EX-6; the raiser
-  verifies it now that phases exist.
-- Before PHASE-05 and PHASE-06: re-check that `Super+v` and `Super+Shift+v`
-  are free (another session is editing the root keymap).
-- Reconcile: amend ADR-004 §4 and §7, ADR-005, CPT-001, REQ-038, SPEC-002
-  and the DEC wording listed in design § Code impact; DEC-180..187 refined
-  forms; C-335's variance (criterion 4's integration test uses a live
-  padding change).
+- Audit first: slice-wide VA-1 flags (PHASE-08 entry: `start-drag`'s float
+  check, layer routing in src/wm/context.lisp); PHASE-07 VT-4 variance
+  ("adopted" test sends the raise list without render); PHASE-05 Opus F3
+  (an unsendable float empties fresh-plan) — Autonomy log
+- Reconcile: ADR-004 §4 and §7, ADR-005, CPT-001, REQ-038, SPEC-002, the
+  DEC wording in design § Code impact, DEC-180..187 refined forms; C-335;
+  DEC-181, design § Focus and PHASE-06/EX-5, VA-1 for Super+Alt+v (C-116,
+  C-134)
 
 ## 2026-12-07: inquiry state before drafting
 
