@@ -13,7 +13,7 @@ seat (super-orchestrator)                                   fork: .worktrees/sl-
   ├── C1  PHASE-01      pure model (seat drives directly, /pi-orchestrate)   S tests, pi code, own review
   │        ── land C1 (seat + user) ──
   │        ── GATE: SL-017 PHASE-07 completed ──
-  ├── C2  PHASE-02      the move between cells                               S tests, pi code, O review
+  ├── C2  PHASE-02      the move between cells                               S tests, pi code, Codex review
   ├── C3  PHASE-05      fault tests (signalling minter, codec round trip)    S tests, sub-orch fixes, pi review
   └── C4  PHASE-03, 04  commands + kept outline; headless case, all gates    S tests, pi code, pi review
         each Cn = a fresh sub-orchestrator (agent type `sub-orchestrator`)
@@ -55,6 +55,9 @@ that ref reached — it hid ~30 commits on 2026-12-07. Rules for this run:
   then move `@`'s parent, or as the user prefers), checking
   `git merge-base --is-ancestor <tip> main`-style reachability before any
   ref is deleted, and deleting bookmarks only via `jj bookmark delete`.
+- **Trigger (user ruling, 2026-12-07):** the user says when SL-017 PHASE-07
+  is done; then the seat merges `sl-018` (PHASE-01) onto the working line
+  and starts PHASE-02. Until that word, C1's work stays on `sl-018`.
 - Land after C1 (so the fork for C2 starts from a line that has both
   PHASE-01 and SL-017 PHASE-07), and after C4. Expect a merge point in
   `src/packages.lisp` (both slices export into it every phase).
@@ -106,7 +109,14 @@ that ref reached — it hid ~30 commits on 2026-12-07. Rules for this run:
 - **record-delta**: `doctrine slice record-delta 18 --commit <sha> --force`
   (the default range will sweep foreign commits).
 - **Reviews**: RV-078 (design), RV-079, RV-080 (plan) concluded; do not
-  reopen. **No Codex** unless the user says so.
+  reopen. **Codex: available, use judiciously** (user ruling, 2026-12-07).
+  Planned use: one Codex review (strong tier) of PHASE-02, the slice's
+  correctness core; Opus adjudicates only contested findings. Elsewhere pi
+  `judgement` or the sub-orchestrator's read; a phase that fails twice may
+  earn a Codex diagnosis. Before the first Codex call in a session, list
+  models (`codex debug models | jq …`, per the user's global instructions)
+  and report any tier superseded. Brief Codex to record on the ledger as it
+  goes (memory: codex exits mid-turn).
 
 ## Per phase
 
@@ -117,7 +127,7 @@ logs its reason.
 | phase | tests | code | review | main risk → mitigation and negative controls |
 |---|---|---|---|---|
 | 01 model | S: EX-5's list verbatim, as tree literals, in t/tree.lisp, t/focus-history.lisp, t/selection.lisp | pi: rename (mechanical, `\bremove-window\b`), `tree-insert` param + docstring, `recent-first`, `arrived-selection` (bodies verbatim in design § Model) | sub-orch read against VA-1 | **Characterisation tests that cannot go red.** EX-5's tree-insert/collapse cases describe behaviour `tree-insert` + `normalise` already have: they will pass on first run. Controls: make `normalise-child` keep a one-child transparent container → the collapse tests red; drop `reitem`'s mark clearing → the marks test red; let `arrived-selection` consider the root → sole-content test red. VA-1 grep: `\bremove-window\b` (not `tree-remove-windows`) |
-| 02 move | S: EX-5's list in t/context.lisp; the structured two-context WM helper in t/fixtures/wm.lisp | pi: `edited-tree`, `store-edited-trees`, `expect-departure`, `forget-cell-windows`, `move-container-to-context` | **O review** (reason: the step order that keeps every state between steps valid, and "nothing between the two stores can signal", are the slice's correctness core) | Premise drift from SL-017 PHASE-07 (EN-3: re-read every named function; a premise that no longer holds → `/consult`, an interrupt). Controls: store the trees in two `edit-tree` calls with a minting step between → VA-1 read fails; remember arrivals for every seat → second-seat test red; skip `expect-departure` → source-hint test red |
+| 02 move | S: EX-5's list in t/context.lisp; the structured two-context WM helper in t/fixtures/wm.lisp | pi: `edited-tree`, `store-edited-trees`, `expect-departure`, `forget-cell-windows`, `move-container-to-context` | **Codex review** (strong tier; reason: the step order that keeps every state between steps valid, and "nothing between the two stores can signal", are the slice's correctness core); O adjudicates contested findings | Premise drift from SL-017 PHASE-07 (EN-3: re-read every named function; a premise that no longer holds → `/consult`, an interrupt). Controls: store the trees in two `edit-tree` calls with a minting step between → VA-1 read fails; remember arrivals for every seat → second-seat test red; skip `expect-departure` → source-hint test red |
 | 05 faults | S: two fault tests; `signalling-minter` in t/fixtures/ids.lisp (wraps `alphabet-minter`) | sub-orch: fixes only (no new src) | pi `judgement`: late-fault assertions match EX-1 | **A fault test that faults for the wrong reason.** The minter must signal on the call the test intends: assert the signal came from the intended step (e.g. condition slot or call count), not just that something signalled. Control: a counting minter outside the alphabet → round trip fails for the wrong reason (RV-080 F-1) — confirm the helper avoids it |
 | 03 commands | S: EX-5's list in t/context.lisp with the test's own keymap | pi: `item-to-adjacent`, `move-item`, `carry-item`, `outline-arrived`; remove `carry-window`; rewire four commands; docstrings; README | pi `judgement` | Existing four-command tests must be untouched in the diff (VA-1, RV-079 F-5): check `git diff --stat` on them. Controls: root check outside `item-to-adjacent` → root-outlined test red; carry focusing before the move completes → second-carry test red |
 | 04 headless | S: one case in t/context-headless.lisp (re-read after SL-017 PHASE-12) | — | sub-orch read | Integration is host-only: sub-orch runs it. SL-017 PHASE-12 edits the same file: re-fork after it lands if needed. VH-1 is the user's; leave open |
