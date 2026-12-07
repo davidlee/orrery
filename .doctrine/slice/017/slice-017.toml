@@ -43,6 +43,11 @@ label = "governed_by"
 target = "ADR-005"
 
 [[relation]]
+label = "references"
+role = "implements"
+target = "REQ-039"
+
+[[relation]]
 label = "related"
 target = "IDE-014"
 

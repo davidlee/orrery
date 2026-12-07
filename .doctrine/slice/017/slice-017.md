@@ -99,19 +99,18 @@ In scope:
   loses everything on a crash, which is one of the main cases.
 - **Q3 Thread.** ADR-002 makes the WM thread the owner of state. Encode on the
   WM thread and write elsewhere, or write on the WM thread?
-- **Q4 End of initial announcement.** When may unmatched leaves be pruned?
-  Assumed: after the first manage sequence following bind, river has announced
-  every existing window. To be confirmed against river's source.
+- **Q4 End of initial announcement.** Answered by research (river source):
+  every surviving window is announced, with its identifier, in the first manage
+  sequence after bind. See `research/research.md` § Cross-thread findings 1.
 - **Q7 Session identity.** How does orrery tell that a file came from this
   river session? Matching identifiers alone is not enough: a session with only
   named empty contexts has no window to match. Candidates: river's PID and
   start time, or a token in the runtime directory.
 - **Q5 Format versioning.** The tree shape is still moving. Version the file
   and discard on mismatch, or migrate?
-- **Q6 Spec coverage.** PRD-001 OQ-3 (context persistence) is open, and no
-  requirement covers persistence. This slice needs a PRD revision: a
-  requirement for surviving an orrery restart, and a partial answer to OQ-3
-  (yes within a river session; across sessions, post-v1).
+- **Q6 Spec coverage.** Resolved 2026-12-07 by REV-020: REQ-039 (PRD-001
+  FR-023) is the requirement this slice implements; PRD-001 OQ-3 is answered
+  in part.
 - **A1** river is built with protocol v4 or later wherever orrery runs.
 - **R1** SL-016 changes the cell (floating boxes). Sequenced after SL-016 so
   the codec covers its final shape.

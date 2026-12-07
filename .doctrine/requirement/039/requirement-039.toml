@@ -1,0 +1,24 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 39
+slug = "survive-orrery-restart"
+title = "The arrangement survives an orrery restart"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "When orrery restarts while river keeps running, the new orrery resumes the arrangement the old one left."
+tags = []
+acceptance_criteria = [
+  "The contexts are as before: their names, sequence order, new-window settings, and which one is current.",
+  "Each context's layout is as before: containers, their layouts and parameters, window order, and floating windows with their boxes. Every window river still has is where it was, in every context that held it.",
+  "Focus is as before: the focused window, and the active child of each container.",
+  "A window that closed while no orrery ran leaves no gap. A window that opened while no orrery ran joins as a new window.",
+  "orrery reports a saved state that is missing, unreadable, incompatible, or from an earlier river session, and starts fresh. Startup never fails because of it.",
+  "An orrery that ends without stopping cleanly (a crash or a kill) resumes from state at most a few seconds old.",
+  "Saving never delays window management.",
+]

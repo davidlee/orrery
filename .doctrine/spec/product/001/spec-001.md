@@ -92,8 +92,9 @@ Boundary assumptions:
 - **Policy is pure.** Arrangement decisions are functions of state, testable
   without a compositor; protocol handling stays thin.
 - **Arrangement is kept.** How the user grouped and ordered windows is
-  state. Changing a layout, switching context or losing an output never
-  discards it; only an explicit command from the user changes it.
+  state. Changing a layout, switching context, losing an output or
+  restarting orrery never discards it; only an explicit command from the user
+  changes it.
 
 ## 4. Requirements
 
@@ -157,6 +158,8 @@ Signals:
 **Startup.** river runs orrery from its init. orrery loads the init file if
 present; an error in it is reported and defaults apply. A first context
 exists, and each output is laid out within the area panels leave free.
+When river already has windows from an earlier orrery, the new one resumes the
+arrangement that orrery left (FR-023).
 
 **New window.** A new window joins the current context on the focused output,
 enters the focused container at the place its layout defines (master or end
@@ -261,6 +264,10 @@ waited for.
 - **OQ-3: Context persistence.** Should context names (and window
   membership by app id) survive a restart, as umbriel's named workspaces do?
   Affects startup behaviour and the init file interface.
+  **Resolved in part 2026-12-07 (author), REV-020:** within one river
+  session, yes, by river's window identifier (FR-023). Across a session
+  restart: post-v1 (IDE-014). App id was rejected as a key, because it doesn't
+  identify a window.
 - **OQ-4: Scratchpad scope.** Is a scratchpad global (one window across
   contexts) or per context? umbriel's are global; affects the scratchpad
   requirement's acceptance.
